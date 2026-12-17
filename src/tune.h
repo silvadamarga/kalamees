@@ -60,6 +60,8 @@
     X(box_cap,            15, "Bunker", "Log box holds this many logs (without the woodshed)") \
     X(shed_cap,           60, "Bunker", "Log box holds this many with the woodshed") \
     X(smoke_food_pct,    125, "Bunker", "Smoked fish: food as % of cooked (never goes bad)") \
+    X(meal_perch,          1, "Bunker", "Bone meal from grinding a perch (any kind, also burnt)") \
+    X(meal_pike,           3, "Bunker", "Bone meal from grinding a pike") \
     X(dig_confirm_ms,   4000, "Bunker", "Dig face: second A within this many ms starts digging") \
     X(flicker_pct,       100, "Bunker", "Lamp and fire flicker strength (%, 0 = steady)") \
     /* cooking */ \

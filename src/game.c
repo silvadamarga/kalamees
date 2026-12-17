@@ -18,7 +18,7 @@
 #define SAVE_MAGIC 0x4B4C4D31u /* "KLM1" */
 /* Save format rule: never move or resize a field; add new ones at the END of Save and
  * bump SAVE_VERSION, then give them defaults in migrate(). Saves from SAVE_OLDEST on load. */
-#define SAVE_VERSION 10
+#define SAVE_VERSION 11
 #define SAVE_OLDEST 5
 #define SEC_PER_MIN 60
 #define DAY 1440
@@ -202,6 +202,8 @@ typedef struct {
     Tree trees_w[NTREES_W];
     /* v10: the mixed woods (world x moved east by another 320) */
     Tree trees_w2[NTREES_W2];
+    /* v11: fish ground into bone meal, fertilizer for the potato room to come (Silver) */
+    uint16_t bonemeal, pad11;
 } Save;
 
 static Save S;
@@ -251,7 +253,7 @@ static struct {
     int16_t jig_x;                /* hole being jigged (x), 0 = not jigging */
     char banner[32];
     uint32_t banner_until;
-    uint8_t show_pack, craft_open, craft_sel;
+    uint8_t show_pack, craft_open, craft_sel, pack_sel, grind_ok;
     uint8_t away;
     int32_t away_min;
     int32_t a_food0, a_food1, a_hp0, a_hp1, a_flags, a_lost, a_spoiled, a_stove0, a_stove1;
@@ -420,6 +422,7 @@ static void new_winter(int64_t clock)
 #define V8_START __builtin_offsetof(Save, rooms)
 #define V9_START __builtin_offsetof(Save, trees_w)
 #define V10_START __builtin_offsetof(Save, trees_w2)
+#define V11_START __builtin_offsetof(Save, bonemeal)
 #define V5_SIZE 592                     /* sizeof Save in version 5 (ended with rng + padding) */
 _Static_assert(V6_START == 588, "v5 fields must not move");
 _Static_assert(V7_START == 616, "v6 fields must not move");
@@ -456,6 +459,7 @@ static int load_save(void)
     if (from < 8) mset((uint8_t *)&S + V8_START, 0, sizeof S - V8_START);
     if (from < 9) mset((uint8_t *)&S + V9_START, 0, sizeof S - V9_START);
     if (from < 10) mset((uint8_t *)&S + V10_START, 0, sizeof S - V10_START);
+    if (from < 11) mset((uint8_t *)&S + V11_START, 0, sizeof S - V11_START);
     migrate(from);
     return 1;
 }
@@ -1230,6 +1234,54 @@ static int menu_items(uint8_t *it)
     return n;
 }
 
+/* ------------------------------------------------------------------ pack: grind fish */
+/* In the pack (TIME) the D-pad picks an item. A on a fish asks, A again grinds it into
+ * bone meal (Silver: fertilizer for a potato room later). B or TIME closes the pack. */
+static int fish_meal(int k)
+{
+    return k == IT_KR || k == IT_KC || k == IT_KS ? TUN.meal_pike : TUN.meal_perch;
+}
+static const char *item_name(int k)
+{
+    switch (k) {
+    case IT_PR: return "RAW PERCH"; case IT_PC: return "COOKED PERCH"; case IT_KR: return "RAW PIKE";
+    case IT_KC: return "COOKED PIKE"; case IT_PS: return "SMOKED PERCH"; case IT_KS: return "SMOKED PIKE";
+    default: return "BURNT FISH";
+    }
+}
+static void pack_pick(int i)
+{
+    R.grind_ok = 0;
+    if (!S.npack) { say("THE PACK IS EMPTY"); return; }
+    R.pack_sel = (uint8_t)iclamp(i, 0, S.npack - 1);
+    say(item_name(S.pack[R.pack_sel].k));
+}
+static void pack_input(uint32_t pr)
+{
+    if (pr & BTN_B) { R.show_pack = 0; R.grind_ok = 0; R.msg[0] = 0; return; }
+    int i = R.pack_sel;
+    if (pr & BTN_LEFT) pack_pick(i - 1);
+    if (pr & BTN_RIGHT) pack_pick(i + 1);
+    if (pr & BTN_UP) pack_pick(i - 4 >= 0 ? i - 4 : i);
+    if (pr & BTN_DOWN) pack_pick(i + 4 < S.npack ? i + 4 : i);
+    if (!(pr & BTN_A)) return;
+    if (!S.npack) { R.show_pack = 0; return; }
+    int k = S.pack[R.pack_sel].k, m = fish_meal(k);
+    SB b = sb(R.msg, sizeof R.msg);
+    if (!R.grind_ok) {
+        R.grind_ok = 1;
+        ss(&b, "A AGAIN: GRIND, +"); si(&b, m); ss(&b, " MEAL");
+        return;
+    }
+    remove_item(R.pack_sel);
+    S.bonemeal = (uint16_t)imin(9999, S.bonemeal + m);
+    R.grind_ok = 0;
+    ss(&b, "GROUND IT: +"); si(&b, m); ss(&b, " BONE MEAL");
+    sfx(SFX_CHOP, 1);
+    if (R.pack_sel >= S.npack && S.npack) R.pack_sel = (uint8_t)(S.npack - 1);
+    R.dirty = 1;
+}
+
 /* ------------------------------------------------------------------ input */
 static void input(uint32_t dt)
 {
@@ -1291,11 +1343,8 @@ static void input(uint32_t dt)
         return;
     }
     if (R.jig_x && (pr & (BTN_A | BTN_B | BTN_UP | BTN_DOWN | BTN_LEFT | BTN_RIGHT))) { jig_stop("STOPPED JIGGING"); return; }
-    if (pr & BTN_TIME) { R.show_pack = !R.show_pack; return; }
-    if (R.show_pack) {
-        if (pr & (BTN_A | BTN_B)) R.show_pack = 0;
-        return;
-    }
+    if (pr & BTN_TIME) { R.show_pack = !R.show_pack; R.grind_ok = 0; if (R.show_pack) pack_pick(R.pack_sel); return; }
+    if (R.show_pack) { pack_input(pr); return; }
 
     int dir = (b & BTN_LEFT) ? -1 : (b & BTN_RIGHT) ? 1 : 0;
     if (dir && !busy()) {
@@ -1755,11 +1804,13 @@ static void draw_pack(void)
     gfx_text_right(134, 30, buf, C_I);
     for (int i = 0; i < MAX_PACK; i++) {
         int cx = 14 + (i % 4) * 30, cy = 44 + (i / 4) * 24;
-        draw_box(cx, cy, 28, 22, C_B2, C_B1);
+        int sel = i == R.pack_sel && i < S.npack;
+        draw_box(cx, cy, 28, 22, sel ? (R.grind_ok ? C_R : C_B1) : C_B2, sel ? C_Y : C_B1);
         if (i < S.npack) gfx_sprite(item_icon(S.pack[i].k), 0, cx + 3, cy + 4, 0);
     }
     b = sb(buf, sizeof buf); si(&b, S.nsled); ss(&b, "/"); si(&b, sled_cap()); row(14, 134, 124, "SLED", buf, C_W);
     b = sb(buf, sizeof buf); si(&b, S.bones); row(14, 134, 180, "BONES", buf, C_W);
+    b = sb(buf, sizeof buf); si(&b, S.bonemeal); row(14, 134, 194, "BONE MEAL", buf, C_W);
     b = sb(buf, sizeof buf); si(&b, box_total()); ss(&b, "/"); si(&b, box_cap()); row(14, 134, 138, "LOG BOX", buf, C_W);
     b = sb(buf, sizeof buf); si(&b, S.caught_perch); row(14, 134, 152, "PERCH", buf, C_W);
     b = sb(buf, sizeof buf); si(&b, S.caught_pike); row(14, 134, 166, "PIKE", buf, C_W);
@@ -1958,7 +2009,8 @@ static const char *hint(void)
     if (R.menu_open) return "A:PICK B:BACK";
     if (R.char_open) return "<>:COLOUR B:BACK";
     if (R.craft_open) return "A:MAKE B:BACK";
-    if (R.away || R.show_pack) return "A:OK";
+    if (R.show_pack) return S.npack ? (R.grind_ok ? "A:GRIND B:NO" : "A:GRIND B:BACK") : "B:BACK";
+    if (R.away) return "A:OK";
     if (S.asleep) return "ANY KEY:WAKE";
     if (busy()) return "...";
     if (R.jig_x) return "ANY KEY:STOP";

@@ -71,6 +71,9 @@ picture (room_*.png) that bunker_build() stamps into the unpacked world, with th
   logs that do not fit stay on the sled.
 - Fish cellar: A stores every fish in the pack, UP takes one out (cooked first). Up to 12; nothing goes bad there.
 - Smokehouse: A smokes a raw fish for 1 log. Smoked fish never goes bad and gives 25% more food (smoke_food_pct).
+Bone meal (save v11): in the pack (TIME) the D-pad picks an item; A on a fish asks, A again grinds it into
+bone meal (perch and burnt fish 1, pike 3: tune.h meal_perch, meal_pike). The count shows in the pack as BONE MEAL
+and is kept for a potato-growing room to come. B or TIME closes the pack.
 Rooms, the dig and the cellar are part of the winter (save v8) and start over with a new one.
 Crafting: workbench in the workshop, the angler hammers for 2.4 s. Bones come from cooking and smoking (perch 1, pike 2).
 Rod (bites -10%/tier), sled (+5 logs/tier), stove (logs +25% heat/tier), lures (bigger fish, pike -10%/tier).
