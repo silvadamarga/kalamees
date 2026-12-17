@@ -5,15 +5,19 @@ One game core in portable C, two thin platform layers.
 ```
 src/platform.h     the platform API (buttons, ms clock, unix clock, present, save/load, tone)
 src/game.c         the whole game: rules, timers, skills, UI, drawing
+src/tune.h         tuning numbers (const on the device, live-editable in the dev build)
+src/dev.inc        dev build hooks for the dashboard (-DKALAMEES_DEV only)
 src/gfx.c/.h       320x240 frame of palette indices, sprite/text drawing
 src/assets.c/.h    GENERATED art + font (python3 art/export.py)
 art/png/           source pictures (from kalamees-art scripts and the design canvas)
 art/scripts/       Python (numpy/Pillow) scripts that drew the pictures
 art/export.py      PNG -> 4-bit, RLE sprites, LZSS for world/starved screens
 web/               browser layer (WebAssembly via plain clang) + page shell
+dev/               test/tuning dashboard page (see "Dev dashboard")
 gw/                Game & Watch layer for retro-go (see "Game & Watch" below)
 tools/             inline_html.py (single-file page), sim.mjs + topng.py (headless test)
 build_web.sh       builds build/index.html
+build_dev.sh       builds build/dev.wasm + build/dev.html (the dashboard)
 ```
 
 Rules the core follows so the port stays easy: no malloc, no libc, integer maths only,
@@ -21,7 +25,8 @@ fixed-size state, one save struct (~490 bytes). Time: one game minute = 60 s of 
 device clock; everything keeps running while the game is off and fast-forwards on start.
 Fishing (Silver's check-in pace): set lines are timed in real seconds, perch 20 min, pike 40 min at level 1
 (-4% per level). Jigging: DOWN at an empty hole, stay there, a perch in ~2 min; any button or moving stops it
-(not saved). All pace numbers are together under "pace" at the top of src/game.c.
+(not saved). All pace and balance numbers are in src/tune.h (one line each); trees and recipes are the
+TREE and RECIPE tables in src/game.c. The dev dashboard (below) changes them live.
 A hole gives 8 fish, then is fished out for 1 h. Cooked perch = 1 h of food (pike 80 points, burnt 15 min).
 Trees give 3 logs: spruce (WC 1) 10-20 s, 30 min heat; pine (WC 10) 10-20 s, 45 min; birch (WC 15) ~30 s, 1 h.
 World is 2636 px: deep woods (0-640) | the picture (640-1996) | far ice (1996-2636, faster bites, bigger fish).
@@ -48,6 +53,33 @@ build, or older than SAVE_OLDEST, starts a new winter.
 First-run hints: one-time tips (S.tips bits), kept across winters; saves from before v6 skip them.
 Death screen: days survived, best winter, catches, this winter's biggest perch and pike (* = biggest ever)
 and the all-time biggest. Browser testing tools are hidden: hold B + TIME for 2 s to show or hide them.
+
+## Dev dashboard
+
+A page for playing the game while changing its numbers, state and clock. It uses its own save
+(`kalamees.dev.*` in localStorage), so the normal web build's winter is untouched.
+
+    ./build_dev.sh                    # build/dev.wasm and the single-file build/dev.html
+    python3 tools/dev_server.py       # http://127.0.0.1:8765/  (Rebuild, Auto rebuild, Apply to source)
+
+build/dev.html also works on its own (file://, no server), without the rebuild and apply buttons.
+
+- Time: pause, 1x-3600x, skip 10 min to 1 day, and an action-speed setting for chopping, jigging and animations.
+- Tune: every number in src/tune.h, grouped, with the default beside it. Presets, JSON export/import,
+  "Copy changes", and "Apply to source", which writes the values into tune.h and the TREE/RECIPE tables and rebuilds.
+- Tables: trees (level, XP, heat, chop times) and recipes (level, logs, bones, XP).
+- State: live save fields (food, hearts, stove, XP, logs, bones, gear tiers), the pack and the holes.
+- Actions: teleport, give items, bite now, fill the sled or stove, set levels, kill or revive, and scenarios
+  (mid game, endgame, cold and hungry...).
+- Balance: what the numbers mean in play: perch a day to break even, check-ins, heat per log, chopping
+  minutes per day, time from full to dead, crafting totals, XP to max, and a per-level table.
+- History: food, stove and hearts per game minute (it also covers skipped time). Events: every message line with its game time.
+- Snapshots: keep a winter and its tuning; restoring one keeps the line timers where they were.
+- Notes: a scratchpad; "Stamp state" adds the time, state and changed tuning.
+- Rebuild hot-swaps the wasm and keeps the winter, so C or art changes show up without losing your place.
+
+Add a knob: one `X(name, default, group, help)` line in src/tune.h, then use `TUN.name` in game.c.
+The dashboard lists it by itself. Device builds keep `TUN` const, so the values compile to constants as before.
 
 ## Game & Watch (retro-go)
 

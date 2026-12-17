@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalamees dev dashboard</title>
+<link rel="icon" href="data:,">
+<meta name="claude:search" content="Test and tuning dashboard for Kalamees, a pixel-art winter ice-fishing survival game: play it, change pace and balance numbers live, edit trees and recipes, set state, run actions, watch food and stove history, compare balance math, keep snapshots and notes.">
+<style>
+:root{color-scheme:dark;--bg:#0c1018;--panel:#131a26;--panel2:#1a2232;--ink:#e6ebf5;--mute:#8e9ab2;--line:#2a3448;--acc:#f2c46a;--chg:#3b2f12;--chgb:#8a6a1e;--bad:#ff7a7a;--good:#6fd39a;--series:#338ced;--grid:#232c3d}
+:root[data-theme=light]{color-scheme:light;--bg:#eef1f6;--panel:#fff;--panel2:#f4f6fa;--ink:#141a26;--mute:#566079;--line:#cfd6e3;--acc:#9a6a00;--chg:#fff2cc;--chgb:#d9b24a;--bad:#c62828;--good:#1b7a43;--series:#257de0;--grid:#e3e7ef}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:17px;margin:0 12px 0 0;font-weight:650}
+header .sp{flex:1}
+button,select,input,textarea{font:inherit;color:inherit}
+button{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:4px 10px;cursor:pointer;min-height:30px}
+button:hover{border-color:var(--mute)}
+button[aria-pressed=true]{background:#1d2a4f;color:#f2c46a;border-color:#3b4f8a}
+:root[data-theme=light] button[aria-pressed=true]{background:#1d2a4f;color:#ffe2a0}
+button.warn{border-color:#6b2b2b}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+input[type=number],input[type=text],select{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:3px 6px;min-height:28px}
+input[type=number]{width:92px;text-align:right;font-variant-numeric:tabular-nums}
+code,.mono{font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace}
+.pill{font:600 12px ui-monospace,monospace;color:var(--mute);padding:2px 8px;border:1px solid var(--line);border-radius:99px}
+.pill.on{color:var(--good);border-color:var(--good)}
+.pill.off{color:var(--bad);border-color:var(--bad)}
+main{display:grid;grid-template-columns:minmax(0,980px) minmax(380px,1fr);gap:14px;padding:14px}
+@media(max-width:1250px){main{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.card h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:0 0 8px;font-weight:650}
+.play{display:flex;flex-direction:column;gap:12px}
+.screenrow{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:12px}
+@media(max-width:760px){.screenrow{grid-template-columns:1fr}}
+.scr{background:#000;border-radius:10px;padding:8px;border:2px solid #3a2f12}
+canvas#cv{display:block;width:100%;aspect-ratio:4/3;image-rendering:pixelated;image-rendering:crisp-edges;background:#0a232e}
+.btns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.btns button{font-weight:650;min-height:36px;touch-action:none;user-select:none}
+.btns button.on{filter:brightness(1.6)}
+.hud{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-variant-numeric:tabular-nums;align-content:start}
+.hud dt{color:var(--mute)}
+.hud dd{margin:0;text-align:right;font-weight:600}
+.timebar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.timebar .lbl{color:var(--mute);font-size:12px;margin:0 2px 0 8px}
+.timebar .lbl:first-child{margin-left:0}
+#clock{font:600 15px ui-monospace,monospace;margin-right:8px}
+.charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:760px){.charts{grid-template-columns:1fr}}
+.chart{position:relative}
+.chart .ttl{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-bottom:2px}
+.chart .ttl b{color:var(--ink);font-weight:600}
+.chart canvas{display:block;width:100%;height:120px}
+.tip{position:absolute;pointer-events:none;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:3px 7px;font:12px ui-monospace,monospace;white-space:nowrap;display:none;z-index:3}
+#log{height:180px;overflow:auto;font:12.5px ui-monospace,monospace;margin:0;padding:0;list-style:none}
+#log li{display:grid;grid-template-columns:86px 1fr;gap:8px;padding:1px 0;border-bottom:1px solid var(--grid)}
+#log li span{color:var(--mute)}
+#log li.dev b{color:var(--acc);font-weight:500}
+#log li b{font-weight:500}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}
+.tabs button{border-radius:7px}
+.panel{display:none}
+.panel.show{display:block}
+.side{position:sticky;top:10px;align-self:start;max-height:calc(100vh - 20px);overflow:auto}
+@media(max-width:1250px){.side{position:static;max-height:none}}
+.toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+details{border:1px solid var(--line);border-radius:9px;margin-bottom:8px;background:var(--panel2)}
+details>summary{cursor:pointer;padding:6px 10px;font-weight:650;list-style:none;display:flex;justify-content:space-between}
+details>summary::-webkit-details-marker{display:none}
+details>summary .n{color:var(--acc);font-weight:500;font-size:12px}
+.knob{display:grid;grid-template-columns:minmax(0,1fr) auto auto 30px;gap:6px;align-items:center;padding:4px 10px;border-top:1px solid var(--grid)}
+.knob label{display:flex;flex-direction:column;cursor:default}
+.knob small{color:var(--mute);font-size:12px;line-height:1.3}
+.knob .hint{font:12px ui-monospace,monospace;color:var(--mute);min-width:52px;text-align:right}
+.knob.chg{background:var(--chg)}
+.knob.chg input{border-color:var(--chgb)}
+.knob .rst{visibility:hidden;padding:0;min-height:26px;width:28px}
+.knob.chg .rst{visibility:visible}
+.knob .ro{font:600 13px ui-monospace,monospace;text-align:right;width:92px}
+table.grid{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+table.grid th,table.grid td{padding:3px 5px;border-bottom:1px solid var(--grid);text-align:right}
+table.grid th:first-child,table.grid td:first-child{text-align:left;white-space:nowrap}
+table.grid th{color:var(--mute);font-weight:600;font-size:12px}
+table.grid input[type=number]{width:70px}
+table.grid td.chg input{background:var(--chg);border-color:var(--chgb)}
+table.bal td:nth-child(2){font-weight:600;white-space:nowrap}
+table.bal td.note{color:var(--mute);font-size:12px;text-align:left}
+.actgrid{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+h3{font-size:13px;margin:10px 0 6px;color:var(--mute);font-weight:650}
+h3:first-child{margin-top:0}
+.snap{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--grid)}
+.snap small{color:var(--mute);display:block}
+textarea#notes{width:100%;min-height:360px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;font:13px/1.5 ui-monospace,monospace;resize:vertical}
+.muted{color:var(--mute)}
+.small{font-size:12px}
+#buildlog{white-space:pre-wrap;font:12px ui-monospace,monospace;max-height:200px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px;display:none;margin:0 0 10px}
+.keys{color:var(--mute);font-size:12.5px;margin:0}
+kbd{font:600 11px ui-monospace,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--panel2)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Kalamees dev</h1>
+  <span class="pill" id="srv" title="tools/dev_server.py: rebuild and apply-to-source">no server</span>
+  <button id="rebuild" hidden title="Run ./build_dev.sh and hot-swap the wasm; the winter carries over">Rebuild</button>
+  <button id="autob" hidden aria-pressed="false" title="Rebuild when src/ or art/png/ changes">Auto rebuild</button>
+  <span class="sp"></span>
+  <button id="snd" aria-pressed="false">Sound off</button>
+  <button id="shot" title="Save the screen as a PNG">Screenshot</button>
+  <button id="theme">Light</button>
+</header>
+<main>
+<section class="play">
+  <div class="card">
+    <div class="screenrow">
+      <div>
+        <div class="scr"><canvas id="cv" width="320" height="240" aria-label="Game screen"></canvas></div>
+        <div class="btns">
+          <button data-b="1" aria-label="Left">◀</button><button data-b="4" aria-label="Up">▲</button>
+          <button data-b="8" aria-label="Down">▼</button><button data-b="2" aria-label="Right">▶</button>
+          <button data-b="16">A</button><button data-b="32">B</button>
+          <button data-b="64">GAME</button><button data-b="128">TIME</button>
+        </div>
+      </div>
+      <dl class="hud" id="hud"></dl>
+    </div>
+  </div>
+  <div class="card">
+    <div class="timebar">
+      <span id="clock">-</span>
+      <span class="lbl">Time</span>
+      <button id="pause" aria-pressed="false">Pause</button>
+      <span id="speeds"></span>
+      <span class="lbl">Skip</span>
+      <button data-skip="600">+10 m</button><button data-skip="3600">+1 h</button><button data-skip="28800">+8 h</button><button data-skip="86400">+1 day</button>
+      <span class="lbl" title="Speeds up the millisecond clock: chopping, jigging, animations">Action speed</span>
+      <select id="actspd"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select>
+    </div>
+    <p class="keys" style="margin-top:8px"><kbd>←→↑↓</kbd>/<kbd>WASD</kbd> move · <kbd>X</kbd>/<kbd>K</kbd>/<kbd>Space</kbd> A · <kbd>Z</kbd>/<kbd>J</kbd> B · <kbd>T</kbd> TIME · <kbd>G</kbd> GAME · <kbd>F</kbd> 60× on/off · <kbd>P</kbd> pause · <kbd>H</kbd> +1 h · <kbd>N</kbd> +8 h. Game time = device clock (1 game minute = 60 s).</p>
+  </div>
+  <div class="card">
+    <div class="toolbar" style="justify-content:space-between;margin-bottom:6px">
+      <h2 style="margin:0">History</h2>
+      <span><span class="muted small">Range</span> <select id="range"><option value="360">6 h</option><option value="1440" selected>1 day</option><option value="4320">3 days</option><option value="10080">7 days</option><option value="0">all</option></select>
+      <button id="histclr">Clear</button></span>
+    </div>
+    <div class="charts">
+      <div class="chart" id="ch-food"><div class="ttl"><span>Food <span class="small">(of 100)</span></span><b></b></div><canvas></canvas><div class="tip"></div></div>
+      <div class="chart" id="ch-stove"><div class="ttl"><span>Stove <span class="small">(h of heat)</span></span><b></b></div><canvas></canvas><div class="tip"></div></div>
+      <div class="chart" id="ch-hp"><div class="ttl"><span>Hearts</span><b></b></div><canvas></canvas><div class="tip"></div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="toolbar" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">Events</h2><button id="logclr">Clear</button></div>
+    <ul id="log"></ul>
+  </div>
+</section>
+
+<section class="side card">
+  <pre id="buildlog"></pre>
+  <nav class="tabs" id="tabs"></nav>
+
+  <div class="panel" data-tab="Tune">
+    <div class="toolbar">
+      <input type="text" id="tq" placeholder="Filter knobs" style="flex:1">
+      <label class="small"><input type="checkbox" id="tchg"> changed only</label>
+    </div>
+    <div class="toolbar">
+      <select id="presets"><option value="">Presets…</option></select>
+      <button id="pload">Load</button><button id="psave">Save as…</button><button id="pdel">Delete</button>
+      <button id="treset" class="warn">Reset all</button>
+    </div>
+    <div class="toolbar">
+      <button id="tcopy" title="Copy the changed values as text">Copy changes</button>
+      <button id="texp">Export JSON</button><button id="timp">Import JSON</button>
+      <button id="tapply" hidden title="Write the current values into src/tune.h and the TREE/RECIPE tables in src/game.c, then rebuild">Apply to source</button>
+    </div>
+    <p class="small muted" id="tsum"></p>
+    <div id="tune"></div>
+  </div>
+
+  <div class="panel" data-tab="Tables">
+    <h3>Trees <span class="small">(3 logs a tree by default; heat is per log; times are the whole tree at the required level)</span></h3>
+    <table class="grid" id="ttrees"></table>
+    <h3 style="margin-top:14px">Recipes <span class="small">(tier: crafting level and materials)</span></h3>
+    <table class="grid" id="trecipes"></table>
+    <p class="small muted">Changed cells are yellow. They save with the tuning (presets, export, Apply to source).</p>
+  </div>
+
+  <div class="panel" data-tab="State">
+    <p class="small muted">Live save fields. Type a value and press Enter. Grey fields are read-only here; use Actions.</p>
+    <div id="state"></div>
+    <h3>Pack</h3><div id="pack" class="small mono"></div>
+    <h3>Holes</h3><table class="grid" id="holes"></table>
+  </div>
+
+  <div class="panel" data-tab="Actions">
+    <h3>Go to</h3><div class="actgrid" id="a-go"></div>
+    <h3>Items</h3><div class="actgrid" id="a-items"></div>
+    <h3>Fishing</h3><div class="actgrid" id="a-fish"></div>
+    <h3>Wood and stove</h3><div class="actgrid" id="a-wood"></div>
+    <h3>Skills and gear</h3><div class="actgrid" id="a-skill"></div>
+    <div class="toolbar"><select id="lvskill"><option value="0">Fishing</option><option value="1">Cooking</option><option value="2">Woodcutting</option><option value="3">Crafting</option></select>
+      level <input type="number" id="lvval" value="10" min="1" max="99" style="width:64px"><button id="lvset">Set level</button></div>
+    <h3>Life</h3><div class="actgrid" id="a-life"></div>
+    <h3>Scenarios <span class="small">(start a new winter, then set it up)</span></h3><div class="actgrid" id="a-scen"></div>
+  </div>
+
+  <div class="panel" data-tab="Balance">
+    <div class="toolbar">
+      <span class="small muted">Assume</span>
+      <select id="blv"><option value="cur">current levels</option><option value="1">all level 1</option><option value="5">all level 5</option><option value="10">all level 10</option><option value="15">all level 15</option><option value="20">all level 20</option></select>
+      <select id="btier"><option value="cur">current gear</option><option value="0">gear tier 0</option><option value="1">tier 1</option><option value="2">tier 2</option><option value="3">tier 3</option></select>
+      <label class="small"><input type="checkbox" id="bfar"> far ice</label>
+    </div>
+    <div id="bal"></div>
+  </div>
+
+  <div class="panel" data-tab="Snapshots">
+    <div class="toolbar">
+      <input type="text" id="sname" placeholder="Snapshot name" style="flex:1">
+      <button id="ssave">Save snapshot</button>
+    </div>
+    <div class="toolbar">
+      <label class="small"><input type="checkbox" id="stune" checked> restore its tuning too</label>
+      <span class="sp" style="flex:1"></span>
+      <button id="sexp">Export all</button><button id="simp">Import</button>
+    </div>
+    <p class="small muted">A snapshot keeps the whole save. Restoring it moves the clock and line timers so the winter goes on where it stopped (no catch-up on the gap).</p>
+    <div id="snaps"></div>
+  </div>
+
+  <div class="panel" data-tab="Notes">
+    <div class="toolbar">
+      <button id="nstamp" title="Insert the time, state and changed tuning at the cursor">Stamp state</button>
+      <button id="nexp">Download .md</button>
+      <span class="small muted" id="nsaved"></span>
+    </div>
+    <textarea id="notes" placeholder="Ideas, test results, things to try. Saved in this browser as you type."></textarea>
+  </div>
+</section>
+</main>
+<input type="file" id="file" accept="application/json,.json" hidden>
+<script>
+{
+const WASM_B64 = "__WASM_BASE64__";
+const K = { save: 'kalamees.dev.save', clock: 'kalamees.dev.clock', tune: 'kalamees.dev.tune', presets: 'kalamees.dev.presets',
+  snaps: 'kalamees.dev.snaps', notes: 'kalamees.dev.notes', ui: 'kalamees.dev.ui' };
+const store = {
+  mem: {},
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return store.mem[k] ?? null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { store.mem[k] = v; } },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} delete store.mem[k]; },
+  json(k, d) { try { return JSON.parse(store.get(k)) ?? d; } catch (e) { return d; } },
+  put(k, v) { store.set(k, JSON.stringify(v)); },
+};
+const $ = (id) => document.getElementById(id);
+const el = (tag, attrs = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (v !== undefined && v !== null && v !== false) e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat()) if (c !== null && c !== undefined) e.append(c.nodeType ? c : String(c));
+  return e;
+};
+const DAY = 1440;
+const fmtMin = (m) => { m = Math.round(m); if (m < 0) m = 0; const d = Math.floor(m / DAY), h = Math.floor(m % DAY / 60), mi = m % 60;
+  return d ? `${d}d ${h}h` : h ? (mi ? `${h}h ${mi}m` : `${h}h`) : `${mi}m`; };
+const fmtSec = (s) => s >= 3600 ? fmtMin(s / 60) : s >= 60 ? `${Math.floor(s / 60)}m${s % 60 ? ' ' + Math.round(s % 60) + 's' : ''}` : `${Math.round(s)}s`;
+const gameTime = (t) => `D${Math.floor(t / DAY) + 1} ${String(Math.floor(t % DAY / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+const r1 = (v) => Math.round(v * 10) / 10;
+const download = (name, text, type = 'application/json') => {
+  const a = el('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+const ui = Object.assign({ tab: 'Tune', sound: false, theme: 'dark', range: 1440, auto: false }, store.json(K.ui, {}));
+const saveUi = () => store.put(K.ui, ui);
+document.documentElement.dataset.theme = ui.theme;
+
+/* ---------------------------------------------------------------- clock */
+const clk = Object.assign({ off: 0, speed: 1, paused: false, act: 1 }, store.json(K.clock, {}));
+clk.speed = 1; clk.paused = false;     /* a reload always starts at real time */
+const saveClk = () => store.put(K.clock, clk);
+let lastReal = performance.now(), vms = performance.now();
+function tick() {
+  const t = performance.now(), dt = (t - lastReal) / 1000;
+  lastReal = t;
+  if (clk.paused) clk.off -= dt; else clk.off += dt * (clk.speed - 1);
+  vms += dt * 1000 * clk.act;
+}
+const vtime = () => Date.now() / 1000 + clk.off;
+function skip(s) { clk.off += s; saveClk(); devlog(`skip +${fmtSec(s)}`); }
+
+/* ---------------------------------------------------------------- sound */
+let ac = null;
+function tone(f, ms) {
+  if (!ui.sound || !f) return;
+  try {
+    ac = ac || new AudioContext();
+    if (ac.state === 'suspended') ac.resume();
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+    o.type = 'square'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.05, t); g.gain.setValueAtTime(0.05, t + ms / 1000 * 0.8); g.gain.linearRampToValueAtTime(0, t + ms / 1000);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + ms / 1000 + 0.02);
+  } catch (e) {}
+}
+
+/* ---------------------------------------------------------------- wasm */
+const b64 = {
+  enc(u8) { let s = ''; for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return btoa(s); },
+  dec(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; },
+};
+const cv = $('cv'), ctx = cv.getContext('2d'), img = ctx.createImageData(320, 240);
+let mem = null, ex = null, held = 0, padHeld = 0;
+const env = {
+  js_buttons: () => held | padHeld,
+  js_millis: () => Math.floor(vms) >>> 0,
+  js_time: () => vtime(),
+  js_present: (p) => { img.data.set(new Uint8Array(mem.buffer, p, 320 * 240 * 4)); ctx.putImageData(img, 0, 0); },
+  js_save: (p, n) => store.set(K.save, b64.enc(new Uint8Array(mem.buffer, p, n))),
+  js_load: (p, max) => {
+    const s = store.get(K.save); if (!s) return 0;
+    try { const u = b64.dec(s); if (u.length > max) return 0; new Uint8Array(mem.buffer, p, u.length).set(u); return u.length; } catch (e) { return 0; }
+  },
+  js_tone: (f, ms) => tone(f, ms),
+};
+const cstr = (p) => { const u = new Uint8Array(mem.buffer); let n = p; while (u[n]) n++; return new TextDecoder().decode(u.subarray(p, n)); };
+
+let knobs = [[], []], kidx = [{}, {}], defaults = {};
+let tune = store.json(K.tune, {});         /* overrides: name -> value */
+function readKnobs() {
+  knobs = [0, 1].map((l) => Array.from({ length: ex.dev_count(l) }, (_, i) => ({
+    l, i, name: cstr(ex.dev_name(l, i)), group: cstr(ex.dev_group(l, i)), help: cstr(ex.dev_help(l, i)),
+    lo: ex.dev_lo(l, i), hi: ex.dev_hi(l, i), ro: !!ex.dev_ro(l, i) })));
+  kidx = knobs.map((ks) => Object.fromEntries(ks.map((k) => [k.name, k])));
+}
+const T = (name) => { const k = kidx[0][name]; return k ? ex.dev_get(0, k.i) : 0; };
+const ST = (name) => { const k = kidx[1][name]; return k ? ex.dev_get(1, k.i) : 0; };
+const INFO = { dead: 0, zone: 1, lvFish: 2, lvCook: 3, lvWood: 4, lvCraft: 5, maxLines: 6, linesOut: 7, waitPct: 8, burnPct: 9, sledCap: 10, foodRate: 11, alive: 12, jigLeft: 13, x: 14 };
+const info = (w) => ex.dev_info(INFO[w]);
+
+async function wasmBytes(fresh) {
+  if (!fresh && !WASM_B64.startsWith('__')) return b64.dec(WASM_B64);
+  const r = await fetch('../build/dev.wasm?t=' + Date.now());
+  if (!r.ok) throw new Error('build/dev.wasm: ' + r.status + ' (run ./build_dev.sh)');
+  return new Uint8Array(await r.arrayBuffer());
+}
+async function boot(fresh) {
+  const bytes = await wasmBytes(fresh);
+  if (ex) ex.web_suspend();                /* the winter goes on in the new build */
+  const { instance } = await WebAssembly.instantiate(bytes, { env });
+  ex = instance.exports; mem = ex.memory;
+  readKnobs();
+  defaults = Object.fromEntries(knobs[0].map((k) => [k.name, ex.dev_get(0, k.i)]));
+  ex.web_init();
+  applyTune();
+  histSeen = 0;
+  buildTune(); buildTables(); buildState(); buildBalance();
+}
+function applyTune() {
+  for (const [n, v] of Object.entries(tune)) {
+    const k = kidx[0][n];
+    if (!k) { continue; }
+    ex.dev_set(0, k.i, v);
+    if (ex.dev_get(0, k.i) === defaults[n]) delete tune[n];
+  }
+  store.put(K.tune, tune);
+}
+
+/* ---------------------------------------------------------------- input */
+const KEYS = { ArrowLeft: 1, KeyA: 1, ArrowRight: 2, KeyD: 2, ArrowUp: 4, KeyW: 4, ArrowDown: 8, KeyS: 8,
+  KeyX: 16, KeyK: 16, Space: 16, KeyZ: 32, KeyJ: 32, KeyG: 64, Enter: 64, KeyT: 128 };
+const typing = (e) => e.target.closest && (e.target.closest('input,textarea,select') || (e.target.closest('button') && (e.code === 'Space' || e.code === 'Enter')));
+addEventListener('keydown', (e) => {
+  if (typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+  const b = KEYS[e.code];
+  if (b) { held |= b; e.preventDefault(); return; }
+  if (e.repeat) return;
+  if (e.code === 'KeyF') setSpeed(clk.speed === 60 ? 1 : 60);
+  else if (e.code === 'KeyP') setPause(!clk.paused);
+  else if (e.code === 'KeyH') skip(3600);
+  else if (e.code === 'KeyN') skip(8 * 3600);
+});
+addEventListener('keyup', (e) => { const b = KEYS[e.code]; if (b) held &= ~b; });
+addEventListener('blur', () => { held = 0; padHeld = 0; });
+document.querySelectorAll('.btns [data-b]').forEach((b) => {
+  const bit = +b.dataset.b;
+  const on = (e) => { e.preventDefault(); padHeld |= bit; b.classList.add('on'); b.setPointerCapture && b.setPointerCapture(e.pointerId); };
+  const off = () => { padHeld &= ~bit; b.classList.remove('on'); };
+  b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off);
+  b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
+});
+
+/* ---------------------------------------------------------------- time bar */
+const SPEEDS = [1, 10, 60, 600, 3600];
+for (const s of SPEEDS) $('speeds').append(el('button', { 'data-speed': s, onclick: () => setSpeed(s) }, s + '×'), ' ');
+function setSpeed(s) { clk.speed = s; clk.paused = false; saveClk(); timeUi(); }
+function setPause(p) { clk.paused = p; saveClk(); timeUi(); }
+function timeUi() {
+  document.querySelectorAll('[data-speed]').forEach((b) => b.setAttribute('aria-pressed', !clk.paused && +b.dataset.speed === clk.speed));
+  $('pause').setAttribute('aria-pressed', clk.paused);
+  $('actspd').value = String(clk.act);
+}
+$('pause').onclick = () => setPause(!clk.paused);
+document.querySelectorAll('[data-skip]').forEach((b) => b.onclick = () => skip(+b.dataset.skip));
+$('actspd').onchange = () => { clk.act = +$('actspd').value; saveClk(); };
+timeUi();
+
+/* ---------------------------------------------------------------- header */
+function headerUi() {
+  $('snd').setAttribute('aria-pressed', ui.sound); $('snd').textContent = ui.sound ? 'Sound on' : 'Sound off';
+  $('theme').textContent = ui.theme === 'dark' ? 'Light' : 'Dark';
+  $('autob').setAttribute('aria-pressed', ui.auto);
+}
+$('snd').onclick = () => { ui.sound = !ui.sound; saveUi(); headerUi(); };
+$('theme').onclick = () => { ui.theme = ui.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = ui.theme; saveUi(); headerUi(); drawCharts(); };
+$('shot').onclick = () => {
+  const c = el('canvas', { width: 960, height: 720 }), x = c.getContext('2d');
+  x.imageSmoothingEnabled = false; x.drawImage(cv, 0, 0, 960, 720);
+  const t = ST('game_min');
+  c.toBlob((b) => { const a = el('a', { href: URL.createObjectURL(b), download: `kalamees-${gameTime(t).replace(/[ :]/g, '-')}.png` }); a.click(); });
+};
+headerUi();
+
+/* ---------------------------------------------------------------- tabs */
+const TABS = ['Tune', 'Tables', 'State', 'Actions', 'Balance', 'Snapshots', 'Notes'];
+for (const t of TABS) $('tabs').append(el('button', { 'data-t': t, onclick: () => showTab(t) }, t));
+function showTab(t) {
+  ui.tab = t; saveUi();
+  document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.t === t));
+  document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('show', p.dataset.tab === t));
+  if (t === 'Balance') buildBalance();
+  if (t === 'Snapshots') buildSnaps();
+}
+
+/* ---------------------------------------------------------------- event log */
+const logEl = $('log');
+let lastMsg = '';
+function logLine(text, dev) {
+  const t = ex ? ST('game_min') : 0;
+  logEl.prepend(el('li', { class: dev ? 'dev' : '' }, el('span', {}, gameTime(t)), el('b', {}, text)));
+  while (logEl.children.length > 400) logEl.lastChild.remove();
+}
+const devlog = (t) => logLine('· ' + t, true);
+$('logclr').onclick = () => { logEl.textContent = ''; };
+
+/* ---------------------------------------------------------------- tune panel */
+const TABLE_GROUPS = new Set(['Trees', 'Recipes']);
+function hintFor(name, v) {
+  if (name.endsWith('_s')) return fmtSec(v);
+  if (name.endsWith('_min')) return fmtMin(v);
+  if (name.endsWith('_pct10')) return (v / 10) + '%';
+  if (name.endsWith('_ms')) return r1(v / 1000) + 's';
+  return '';
+}
+function setTune(name, v, quiet) {
+  const k = kidx[0][name]; if (!k) return;
+  const before = ex.dev_get(0, k.i);
+  ex.dev_set(0, k.i, Math.round(+v));
+  const now = ex.dev_get(0, k.i);
+  if (now === defaults[name]) delete tune[name]; else tune[name] = now;
+  store.put(K.tune, tune);
+  if (!quiet && now !== before) devlog(`${name} ${before} → ${now}`);
+  refreshTuneRow(name); refreshTableCell(name); tuneSummary();
+  if (ui.tab === 'Balance') buildBalance();
+}
+function tuneSummary() {
+  const n = Object.keys(tune).length;
+  $('tsum').textContent = n ? `${n} value${n > 1 ? 's differ' : ' differs'} from the defaults in the source.` : 'All values are the defaults from the source.';
+}
+let tuneRows = {};
+function buildTune() {
+  const box = $('tune'); box.textContent = ''; tuneRows = {};
+  const q = $('tq').value.trim().toLowerCase(), only = $('tchg').checked;
+  const groups = {};
+  for (const k of knobs[0]) {
+    if (TABLE_GROUPS.has(k.group)) continue;
+    if (q && !(k.name + ' ' + k.help).toLowerCase().includes(q)) continue;
+    if (only && !(k.name in tune)) continue;
+    (groups[k.group] ||= []).push(k);
+  }
+  const open = ui.open || {};
+  for (const [g, ks] of Object.entries(groups)) {
+    const nchg = ks.filter((k) => k.name in tune).length;
+    const d = el('details', { open: q || only || open[g] !== false },
+      el('summary', {}, g, el('span', { class: 'n' }, nchg ? `${nchg} changed` : '')));
+    d.addEventListener('toggle', () => { ui.open = { ...(ui.open || {}), [g]: d.open }; saveUi(); });
+    for (const k of ks) {
+      const inp = el('input', { type: 'number', min: k.lo, max: k.hi, step: 1, 'aria-label': k.name });
+      inp.addEventListener('change', () => setTune(k.name, inp.value));
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') setTune(k.name, inp.value); });
+      const hint = el('span', { class: 'hint' });
+      const rst = el('button', { class: 'rst', title: `Back to ${defaults[k.name]}`, onclick: () => setTune(k.name, defaults[k.name]) }, '↺');
+      const row = el('div', { class: 'knob' }, el('label', { title: `default ${defaults[k.name]}` }, el('code', {}, k.name), el('small', {}, k.help)), hint, inp, rst);
+      tuneRows[k.name] = { row, inp, hint };
+      d.append(row);
+      refreshTuneRow(k.name);
+    }
+    box.append(d);
+  }
+  if (!box.children.length) box.append(el('p', { class: 'muted' }, 'Nothing matches.'));
+  tuneSummary(); presetsUi();
+}
+function refreshTuneRow(name) {
+  const r = tuneRows[name]; if (!r) return;
+  const v = T(name);
+  if (document.activeElement !== r.inp) r.inp.value = v;
+  r.hint.textContent = hintFor(name, v);
+  r.row.classList.toggle('chg', name in tune);
+  r.row.querySelector('.rst').title = `Back to ${defaults[name]}`;
+}
+$('tq').oninput = buildTune; $('tchg').onchange = buildTune;
+$('treset').onclick = () => {
+  if (!Object.keys(tune).length) return;
+  if (!confirm('Put every tuning value back to the source defaults?')) return;
+  for (const n of Object.keys(tune)) setTune(n, defaults[n], true);
+  devlog('tuning reset to defaults'); buildTune(); buildTables();
+};
+function changesText() {
+  const rows = Object.entries(tune).map(([n, v]) => `${n}: ${defaults[n]} → ${v}`);
+  return rows.length ? rows.join('\n') : '(no changes)';
+}
+$('tcopy').onclick = async () => { try { await navigator.clipboard.writeText(changesText()); devlog('changes copied'); } catch (e) { prompt('Copy:', changesText()); } };
+$('texp').onclick = () => download('kalamees-tune.json', JSON.stringify(tune, null, 2));
+let fileCb = null;
+$('file').onchange = async () => { const f = $('file').files[0]; $('file').value = ''; if (f && fileCb) fileCb(JSON.parse(await f.text())); };
+const pickJson = (cb) => { fileCb = cb; $('file').click(); };
+$('timp').onclick = () => pickJson((o) => { loadTune(o.tune || o); devlog('tuning imported'); });
+function loadTune(o) {
+  for (const n of Object.keys(tune)) if (!(n in o)) setTune(n, defaults[n], true);
+  for (const [n, v] of Object.entries(o)) setTune(n, v, true);
+  buildTune(); buildTables();
+}
+/* presets */
+function presetsUi() {
+  const ps = store.json(K.presets, {}), sel = $('presets'), cur = sel.value;
+  sel.textContent = ''; sel.append(el('option', { value: '' }, 'Presets…'));
+  for (const n of Object.keys(ps).sort()) sel.append(el('option', { value: n }, `${n} (${Object.keys(ps[n]).length})`));
+  sel.value = cur in ps ? cur : '';
+}
+$('psave').onclick = () => {
+  const n = prompt('Preset name:', $('presets').value || ''); if (!n) return;
+  const ps = store.json(K.presets, {}); ps[n] = { ...tune }; store.put(K.presets, ps); presetsUi(); $('presets').value = n; devlog(`preset "${n}" saved`);
+};
+$('pload').onclick = () => { const n = $('presets').value, ps = store.json(K.presets, {}); if (!ps[n]) return; loadTune(ps[n]); devlog(`preset "${n}" loaded`); };
+$('pdel').onclick = () => { const n = $('presets').value, ps = store.json(K.presets, {}); if (!ps[n] || !confirm(`Delete preset "${n}"?`)) return; delete ps[n]; store.put(K.presets, ps); presetsUi(); };
+
+/* ---------------------------------------------------------------- tables */
+const tableInputs = {};
+function cellInput(name) {
+  const k = kidx[0][name];
+  const inp = el('input', { type: 'number', min: k.lo, max: k.hi, step: 1, 'aria-label': name, title: `${k.help} (default ${defaults[name]})` });
+  inp.addEventListener('change', () => setTune(name, inp.value));
+  const td = el('td', {}, inp);
+  tableInputs[name] = { inp, td };
+  refreshTableCell(name);
+  return td;
+}
+function refreshTableCell(name) {
+  const c = tableInputs[name]; if (!c) return;
+  if (document.activeElement !== c.inp) c.inp.value = T(name);
+  c.td.classList.toggle('chg', name in tune);
+}
+function buildTables() {
+  const TR = ['spruce', 'pine', 'birch'], TF = ['req', 'xp', 'heat', 'lo_ms', 'hi_ms'];
+  const tt = $('ttrees'); tt.textContent = '';
+  tt.append(el('tr', {}, el('th', {}, 'tree'), ...['level', 'xp/log', 'heat/log (min)', 'chop lo (ms)', 'chop hi (ms)'].map((h) => el('th', {}, h))));
+  for (const t of TR) tt.append(el('tr', {}, el('td', {}, t), ...TF.map((f) => cellInput(`${t}.${f}`))));
+  const RI = ['rod', 'sled', 'stove', 'lures'], RF = ['lv', 'spruce', 'pine', 'birch', 'bones', 'xp'];
+  const rt = $('trecipes'); rt.textContent = '';
+  rt.append(el('tr', {}, el('th', {}, 'item'), ...['craft lv', 'spruce', 'pine', 'birch', 'bones', 'xp'].map((h) => el('th', {}, h))));
+  for (const u of RI) for (const tier of [1, 2, 3]) rt.append(el('tr', {}, el('td', {}, `${u} ${'*'.repeat(tier)}`), ...RF.map((f) => cellInput(`${u}.${tier}.${f}`))));
+}
+
+/* ---------------------------------------------------------------- state panel */
+const stateRows = {};
+function buildState() {
+  const box = $('state'); box.textContent = '';
+  const groups = {};
+  for (const k of knobs[1]) (groups[k.group] ||= []).push(k);
+  for (const [g, ks] of Object.entries(groups)) {
+    const d = el('details', { open: true }, el('summary', {}, g));
+    for (const k of ks) {
+      let ctl;
+      if (k.ro) ctl = el('span', { class: 'ro' });
+      else {
+        ctl = el('input', { type: 'number', min: k.lo, max: k.hi, step: 1, 'aria-label': k.name });
+        const set = () => { const before = ex.dev_get(1, k.i); ex.dev_set(1, k.i, Math.round(+ctl.value)); devlog(`${k.name} ${before} → ${ex.dev_get(1, k.i)}`); };
+        ctl.addEventListener('change', set);
+      }
+      const hint = el('span', { class: 'hint' });
+      d.append(el('div', { class: 'knob' }, el('label', {}, el('code', {}, k.name), el('small', {}, k.help)), hint, ctl, el('span')));
+      stateRows[k.name] = { ctl, hint, k };
+    }
+    box.append(d);
+  }
+}
+const ITEM = { 1: 'raw perch', 2: 'cooked perch', 3: 'raw pike', 4: 'cooked pike', 5: 'burnt' };
+function refreshState() {
+  for (const [n, r] of Object.entries(stateRows)) {
+    const v = ex.dev_get(1, r.k.i);
+    if (r.k.ro) r.ctl.textContent = n === 'game_min' || n === 'born' ? gameTime(v) : v;
+    else if (document.activeElement !== r.ctl) r.ctl.value = v;
+    r.hint.textContent = n === 'stove' || n === 'record' ? fmtMin(v) : n.endsWith('_xp') ? 'lv ' + lvOf(v) : '';
+  }
+  const np = ST('pack'), items = [];
+  for (let i = 0; i < np; i++) items.push(`${ITEM[ex.dev_item(i, 0)] || '?'} (${fmtMin(ex.dev_item(i, 1))} old)`);
+  $('pack').textContent = items.length ? items.join(' · ') : 'empty';
+  const ht = $('holes'); ht.textContent = '';
+  ht.append(el('tr', {}, ...['x', 'line', 'bite in', 'caught', 'fished out'].map((h) => el('th', {}, h))));
+  for (let i = 0; i < ST('holes'); i++) {
+    const fish = ex.dev_hole(i, 1), flag = ex.dev_hole(i, 2), left = ex.dev_hole(i, 3), out = ex.dev_hole(i, 5);
+    ht.append(el('tr', {}, el('td', {}, ex.dev_hole(i, 0) + (ex.dev_hole(i, 0) >= 1996 ? ' far' : '')),
+      el('td', {}, fish === 2 ? 'pike' : fish === 1 ? 'perch' : '-'),
+      el('td', {}, fish ? (flag ? 'BITE' : fmtSec(Math.max(0, left))) : '-'),
+      el('td', {}, `${ex.dev_hole(i, 4)}/${T('hole_catches')}`), el('td', {}, out ? fmtMin(out) : '-')));
+  }
+}
+const lvOf = (xp) => Math.min(T('max_lvl'), Math.floor(Math.sqrt(Math.floor(xp / Math.max(1, T('lvl_xp'))))) + 1);
+
+/* ---------------------------------------------------------------- HUD */
+const ZONES = ['woods', 'home', 'bunker', 'ice'];
+function refreshHud() {
+  const food = ST('food'), stove = ST('stove'), rate = info('foodRate');
+  const rows = [
+    ['Day', gameTime(ST('game_min'))],
+    ['Alive', fmtMin(info('alive'))],
+    ['Where', `${ZONES[info('zone')]} x${info('x')}`],
+    ['Hearts', '♥'.repeat(ST('hearts')) + '♡'.repeat(Math.max(0, 5 - ST('hearts')))],
+    ['Food', `${food} · ${food > 0 ? fmtMin(food * 14400 / rate) + ' left' : 'STARVING'}`],
+    ['Stove', stove > 0 ? fmtMin(stove) : 'out'],
+    ['Logs', `box ${ST('box_spruce')}/${ST('box_pine')}/${ST('box_birch')} · sled ${ST('sled')}/${info('sledCap')}`],
+    ['Bones', ST('bones')],
+    ['Fishing', `lv ${info('lvFish')} · lines ${info('linesOut')}/${info('maxLines')} · wait ${info('waitPct')}%`],
+    ['Cooking', `lv ${info('lvCook')} · burn ${info('burnPct')}%`],
+    ['Woodcut', `lv ${info('lvWood')}`],
+    ['Crafting', `lv ${info('lvCraft')} · ${['rod', 'sled', 'stove', 'lures'].map((u) => ST('tier_' + u)).join('/')}`],
+    ['Jig', info('jigLeft') >= 0 ? fmtSec(info('jigLeft')) : '-'],
+    ['Caught', `${ST('caught_perch')} perch · ${ST('caught_pike')} pike`],
+  ];
+  if (info('dead')) rows.unshift(['', 'DEAD']);
+  const h = $('hud'); h.textContent = '';
+  for (const [a, b] of rows) h.append(el('dt', {}, a), el('dd', {}, b));
+  const d = new Date(vtime() * 1000);
+  $('clock').textContent = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' }) +
+    (clk.paused ? ' (paused)' : clk.speed !== 1 ? ` (${clk.speed}×)` : '');
+}
+
+/* ---------------------------------------------------------------- history */
+let hist = [], histSeen = 0;   /* [t, food (pts), stove (min), hearts] */
+function pullHist() {
+  const n = ex.dev_hist_count(), cap = ex.dev_hist_cap();
+  if (n < histSeen) histSeen = 0;
+  let from = Math.max(histSeen, n - cap);
+  const a = new Int32Array(mem.buffer, ex.dev_hist_ptr(), cap * 3);
+  for (let j = from; j < n; j++) {
+    const o = (j % cap) * 3, t = a[o];
+    if (hist.length && t < hist[hist.length - 1][0]) { hist = []; devlog('new winter: history restarted'); }
+    hist.push([t, a[o + 1] / 100, a[o + 2] >> 8, a[o + 2] & 255]);
+  }
+  histSeen = n;
+  if (hist.length > 60000) hist = hist.slice(-50000);
+}
+$('histclr').onclick = () => { hist = []; drawCharts(); };
+$('range').value = String(ui.range);
+$('range').onchange = () => { ui.range = +$('range').value; saveUi(); drawCharts(); };
+const CH = [
+  { id: 'ch-food', col: 1, max: () => 100, fmt: (v) => r1(v), ref: () => T('regen_food'), refLbl: 'heals above' },
+  { id: 'ch-stove', col: 2, max: () => T('stove_max_min') / 60, scale: 1 / 60, fmt: (v) => fmtMin(v * 60) },
+  { id: 'ch-hp', col: 3, max: () => 5, step: true, fmt: (v) => v },
+];
+const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function visible() {
+  if (!hist.length) return [];
+  const t1 = hist[hist.length - 1][0], t0 = ui.range ? t1 - ui.range : -Infinity;
+  let i = hist.length - 1; while (i > 0 && hist[i - 1][0] >= t0) i--;
+  return hist.slice(i);
+}
+function drawCharts() {
+  const pts = visible();
+  for (const c of CH) {
+    const wrap = $(c.id), canvas = wrap.querySelector('canvas'), dpr = devicePixelRatio || 1;
+    const W = canvas.clientWidth, H = canvas.clientHeight;
+    if (canvas.width !== W * dpr) { canvas.width = W * dpr; canvas.height = H * dpr; }
+    const g = canvas.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    const L = 30, R = 6, Tp = 6, B = 18, pw = W - L - R, ph = H - Tp - B, max = Math.max(1, c.max());
+    const t0 = pts.length ? pts[0][0] : 0, t1 = pts.length ? Math.max(pts[pts.length - 1][0], t0 + 1) : 1;
+    const X = (t) => L + (t - t0) / (t1 - t0) * pw, Y = (v) => Tp + ph - Math.min(1, Math.max(0, v / max)) * ph;
+    g.font = '11px ui-monospace,monospace'; g.fillStyle = css('--mute'); g.strokeStyle = css('--grid'); g.lineWidth = 1;
+    for (const f of [0, 0.5, 1]) {
+      const y = Math.round(Y(max * f)) + 0.5; g.beginPath(); g.moveTo(L, y); g.lineTo(W - R, y); g.stroke();
+      g.textAlign = 'right'; g.fillText(r1(max * f), L - 4, y + 4);
+    }
+    if (c.ref && pts.length) { const y = Math.round(Y(c.ref())) + 0.5; g.setLineDash([3, 3]); g.strokeStyle = css('--mute'); g.beginPath(); g.moveTo(L, y); g.lineTo(W - R, y); g.stroke(); g.setLineDash([]); }
+    if (pts.length) {
+      g.textAlign = 'left'; g.fillText(gameTime(t0), L, H - 4); g.textAlign = 'right'; g.fillText(gameTime(t1), W - R, H - 4);
+      g.strokeStyle = css('--series'); g.lineWidth = 2; g.lineJoin = 'round'; g.beginPath();
+      const stepN = Math.max(1, Math.floor(pts.length / (pw * 2)));
+      let prevY = null;
+      for (let i = 0; i < pts.length; i += (i + stepN < pts.length ? stepN : Math.max(1, pts.length - 1 - i))) {
+        const v = pts[i][c.col] * (c.scale || 1), x = X(pts[i][0]), y = Y(v);
+        if (prevY === null) g.moveTo(x, y); else if (c.step) { g.lineTo(x, prevY); g.lineTo(x, y); } else g.lineTo(x, y);
+        prevY = y;
+      }
+      g.stroke();
+      const last = pts[pts.length - 1][c.col] * (c.scale || 1);
+      wrap.querySelector('.ttl b').textContent = c.fmt(last);
+    } else {
+      g.textAlign = 'center'; g.fillText('history fills as game minutes pass', L + pw / 2, Tp + ph / 2);
+      wrap.querySelector('.ttl b').textContent = '';
+    }
+    if (c.hover != null && pts.length) {
+      const x = c.hover; let best = pts[0];
+      for (const p of pts) if (Math.abs(X(p[0]) - x) < Math.abs(X(best[0]) - x)) best = p;
+      const bx = Math.round(X(best[0])) + 0.5, v = best[c.col] * (c.scale || 1);
+      g.strokeStyle = css('--mute'); g.lineWidth = 1; g.beginPath(); g.moveTo(bx, Tp); g.lineTo(bx, Tp + ph); g.stroke();
+      g.fillStyle = css('--series'); g.strokeStyle = css('--panel'); g.lineWidth = 2;
+      g.beginPath(); g.arc(bx, Y(v), 4, 0, 7); g.fill(); g.stroke();
+      const tip = wrap.querySelector('.tip'); tip.style.display = 'block';
+      tip.textContent = `${gameTime(best[0])}  ${c.fmt(v)}`;
+      tip.style.left = Math.min(W - tip.offsetWidth, Math.max(0, bx - tip.offsetWidth / 2)) + 'px'; tip.style.top = '-6px';
+    } else wrap.querySelector('.tip').style.display = 'none';
+  }
+}
+for (const c of CH) {
+  const cvs = $(c.id).querySelector('canvas');
+  cvs.addEventListener('pointermove', (e) => { c.hover = e.offsetX; drawCharts(); });
+  cvs.addEventListener('pointerleave', () => { c.hover = null; drawCharts(); });
+}
+addEventListener('resize', drawCharts);
+
+/* ---------------------------------------------------------------- actions */
+const DA = { GIVE: 0, BITE_NOW: 1, TREES_BACK: 2, NEW_WINTER: 3, KILL: 4, REVIVE: 5, FILL_STOVE: 6, GOTO: 7, GOTO_BUNKER: 8, MAX_SKILLS: 9,
+  CLEAR_PACK: 10, RESET_TIPS: 11, FILL_SLED: 12, JIG_NOW: 13, ALL_GEAR: 14, STARVE: 15, CLEAR_HOLES: 16, UNFISH_HOLES: 17, SET_LEVEL: 18 };
+const act = (name, a, arg = 0, arg2 = 0) => { const ok = ex.dev_action(DA[a], arg, arg2); devlog(name + (ok ? '' : ' (not possible now)')); return ok; };
+const OFS = 640;
+const ACTIONS = {
+  'a-go': [['Deep woods', 'GOTO', 300], ['Home woods', 'GOTO', OFS + 150], ['Hatch', 'GOTO', OFS + 456], ['Stove', 'GOTO_BUNKER', OFS + 404],
+    ['Bed', 'GOTO_BUNKER', OFS + 484], ['Workbench', 'GOTO_BUNKER', OFS + 530], ['Shore ice', 'GOTO', OFS + 700], ['Far ice', 'GOTO', 2200]],
+  'a-items': [['+ raw perch', 'GIVE', 1], ['+ cooked perch', 'GIVE', 2], ['+ raw pike', 'GIVE', 3], ['+ cooked pike', 'GIVE', 4], ['+ burnt', 'GIVE', 5], ['Empty pack', 'CLEAR_PACK']],
+  'a-fish': [['Bite now (all lines)', 'BITE_NOW'], ['Jig bite now', 'JIG_NOW'], ['Holes not fished out', 'UNFISH_HOLES'], ['Remove holes', 'CLEAR_HOLES']],
+  'a-wood': [['Trees grow back', 'TREES_BACK'], ['Fill sled: spruce', 'FILL_SLED', 0], ['Fill sled: pine', 'FILL_SLED', 2], ['Fill sled: birch', 'FILL_SLED', 1], ['Fill stove', 'FILL_STOVE']],
+  'a-skill': [['Max all skills', 'MAX_SKILLS'], ['All gear tier 3', 'ALL_GEAR']],
+  'a-life': [['Revive', 'REVIVE'], ['Food to 0', 'STARVE'], ['Kill', 'KILL'], ['Show hints again', 'RESET_TIPS'], ['New winter', 'NEW_WINTER']],
+};
+for (const [box, list] of Object.entries(ACTIONS))
+  for (const [label, a, arg] of list) $(box).append(el('button', { onclick: () => act(label, a, arg || 0), class: a === 'KILL' || a === 'NEW_WINTER' ? 'warn' : '' }, label));
+$('lvset').onclick = () => act(`${$('lvskill').selectedOptions[0].text} level ${$('lvval').value}`, 'SET_LEVEL', +$('lvskill').value, +$('lvval').value);
+const setS = (n, v) => { const k = kidx[1][n]; if (k) ex.dev_set(1, k.i, v); };
+const SCEN = {
+  'Fresh winter': () => {},
+  'Day 3, settled': () => { [0, 1, 2].forEach((s) => ex.dev_action(DA.SET_LEVEL, s, 5)); setS('box_spruce', 12); setS('bones', 6); setS('food', 70); setS('stove', 600);
+    for (let i = 0; i < 3; i++) ex.dev_action(DA.GIVE, 2, 0); ex.dev_action(DA.GIVE, 1, 0); },
+  'Mid game': () => { [0, 1, 2, 3].forEach((s) => ex.dev_action(DA.SET_LEVEL, s, 10)); ['rod', 'sled', 'stove', 'lures'].forEach((u) => setS('tier_' + u, 1));
+    setS('box_spruce', 20); setS('box_pine', 20); setS('box_birch', 4); setS('bones', 20); setS('food', 60); setS('stove', 900);
+    for (let i = 0; i < 4; i++) ex.dev_action(DA.GIVE, 1, 0); },
+  'Ready to craft all': () => { [0, 1, 2, 3].forEach((s) => ex.dev_action(DA.SET_LEVEL, s, 15)); setS('box_spruce', 40); setS('box_pine', 40); setS('box_birch', 40); setS('bones', 99);
+    ex.dev_action(DA.GOTO_BUNKER, OFS + 530, 0); },
+  'Endgame': () => { ex.dev_action(DA.MAX_SKILLS, 0, 0); ex.dev_action(DA.ALL_GEAR, 0, 0); setS('box_birch', 30); setS('bones', 50); ex.dev_action(DA.GOTO, 2200, 0); },
+  'Cold and hungry': () => { setS('food', 6); setS('stove', 0); setS('box_spruce', 0); ex.dev_action(DA.GOTO, OFS + 150, 0); },
+  'Last heart': () => { setS('food', 0); setS('hearts', 1); setS('stove', 0); },
+};
+for (const [name, fn] of Object.entries(SCEN))
+  $('a-scen').append(el('button', { onclick: () => { if (!confirm(`Start a new winter as "${name}"? The current winter ends (take a snapshot first if you want it).`)) return;
+    ex.dev_action(DA.NEW_WINTER, 0, 0); setS('tips', 0xffff); fn(); ex.dev_save_now(); hist = []; devlog(`scenario: ${name}`); } }, name));
+
+/* ---------------------------------------------------------------- balance */
+function buildBalance() {
+  if (!ex) return;
+  const lvSel = $('blv').value, tierSel = $('btier').value, far = $('bfar').checked;
+  const L = (cur) => lvSel === 'cur' ? cur : Math.min(+lvSel, T('max_lvl'));
+  const tier = (u) => tierSel === 'cur' ? ST('tier_' + u) : +tierSel;
+  const lf = L(info('lvFish')), lc = L(info('lvCook')), lw = L(info('lvWood')), lcr = L(info('lvCraft'));
+  const waitPct = Math.max(T('wait_floor_pct'), 100 - T('wait_lvl_pct') * (lf - 1));
+  const farF = far ? T('far_wait_pct') / 100 : 1, rodF = (100 - T('rod_pct') * tier('rod')) / 100, lureF = (100 - T('lure_pct') * tier('lures')) / 100;
+  const perchW = Math.max(5, T('perch_wait_s') * waitPct / 100 * farF * rodF);
+  const pikeW = Math.max(5, T('pike_wait_s') * waitPct / 100 * farF * rodF * lureF);
+  const jigW = Math.max(5, T('jig_wait_s') * waitPct / 100 * farF * rodF);
+  const lines = Math.min(10, 1 + Math.floor((lf - 1) / Math.max(1, T('lvls_per_line'))));
+  const burn = Math.max(T('burn_floor_pct'), Math.floor((T('burn_start_pct10') - (lc - 1) * T('burn_lvl_pct10') + 5) / 10));
+  const eat = 1 + T('eat_lvl_pct') * (lc - 1) / 100;
+  const warm = T('drain_warm_min'), cold = T('drain_cold_min');
+  const perchFood = T('perch_food_min') * eat, pikeFood = T('pike_food_min') * eat, burntFood = T('burnt_food_min') * eat;
+  const avgPerch = perchFood * (1 - burn / 100) + burntFood * burn / 100;       /* warm minutes of food per perch cooked */
+  const perchDay = 1440 / avgPerch, perchDayCold = perchDay * warm / Math.max(1, cold);
+  const linePerHour = lines * 3600 / perchW, jigPerHour = 3600 / (jigW + 4.5);
+  const starveAll = 5 * T('starve_heart_min');
+  const f0 = T('start_food') / 100, st0 = Math.min(T('start_stove_min'), T('stove_max_min'));
+  const idleEmpty = f0 <= st0 / warm ? f0 * warm : st0 + (f0 - st0 / warm) * cold;
+  const stoveF = (100 + T('stove_tier_pct') * tier('stove')) / 100;
+  const sled = Math.min(25, T('sled_base') + T('sled_tier') * tier('sled'));
+  const trees = ['spruce', 'pine', 'birch'].map((t) => {
+    const req = T(t + '.req'), heat = T(t + '.heat') * stoveF, logs = Math.max(1, T('tree_logs'));
+    const spd = Math.max(T('chop_floor_pct'), 100 - T('chop_lvl_pct') * (lw - req));
+    const msLog = (T(t + '.lo_ms') + T(t + '.hi_ms')) / 2 / logs * spd / 100, secLog = Math.max(1, Math.round(msLog / 1200)) * 1.2;
+    return { t, req, heat, secLog, locked: lw < req, perDay: 1440 / Math.max(1, heat) };
+  });
+  const lvXp = (l) => Math.max(1, T('lvl_xp')) * (l - 1) * (l - 1), maxXp = lvXp(T('max_lvl'));
+  const sec = (title, rows) => el('div', {}, el('h3', {}, title), el('table', { class: 'grid bal' }, rows.map(([a, b, n]) => el('tr', {}, el('td', {}, a), el('td', {}, b), el('td', { class: 'note' }, n || '')))));
+  const box = $('bal'); box.textContent = '';
+  box.append(el('p', { class: 'small muted' }, `Fishing lv ${lf}, cooking lv ${lc}, woodcut lv ${lw}, crafting lv ${lcr}. Gear rod ${tier('rod')} sled ${tier('sled')} stove ${tier('stove')} lures ${tier('lures')}${far ? ', far ice' : ''}. Game time runs at the real clock, so "per hour" is the same in both. Averages; waits vary ±${T('wait_jitter_pct')}%.`));
+  box.append(sec('Food', [
+    ['Full bar lasts', `${fmtMin(warm)} warm · ${fmtMin(cold)} cold`, `asleep ×${r1(100 / Math.max(1, T('sleep_pct')))}`],
+    ['Perch eaten to break even', `${r1(perchDay)}/day warm · ${r1(perchDayCold)}/day cold`, `with ${burn}% burnt`],
+    ['One cooked perch', fmtMin(perchFood), `pike ${fmtMin(pikeFood)} · burnt ${fmtMin(burntFood)}`],
+    ['From full to dead (no food)', fmtMin(warm + starveAll), `warm: ${fmtMin(warm)} to empty, then 5 hearts × ${fmtMin(T('starve_heart_min'))}`],
+    ['New winter to dead (idle)', fmtMin(idleEmpty + starveAll), `food empty after ${fmtMin(idleEmpty)}: stove burns ${fmtMin(T('start_stove_min'))}, then cold`],
+    ['Cooked fish keeps', fmtMin(T('spoil_min'))],
+  ]));
+  box.append(sec('Fishing', [
+    ['Perch line wait', fmtSec(perchW), `pike ${fmtSec(pikeW)} · jig ${fmtSec(jigW)}`],
+    ['Lines at once', lines, `next at lv ${1 + lines * Math.max(1, T('lvls_per_line'))}`],
+    ['Perch/hour, all set lines', r1(linePerHour), `= ${r1(linePerHour * avgPerch / 60)} h of food per hour`],
+    ['Perch/hour, jigging', r1(jigPerHour), `= ${r1(jigPerHour * avgPerch / 60)} h of food per hour, if you stand there`],
+    ['Check-ins a day for food', r1(perchDay / lines), 'set-line rounds, landing every line each time'],
+    ['Hole', `${T('hole_catches')} fish, rest ${fmtMin(T('hole_rest_min'))}`, `freezes after ${fmtMin(T('hole_life_min'))} · fish escape after ${fmtSec(T('escape_s'))}`],
+  ]));
+  box.append(sec('Heat', trees.map((tr) => [tr.t[0].toUpperCase() + tr.t.slice(1) + (tr.locked ? ` (lv ${tr.req})` : ''),
+    `${fmtMin(tr.heat)}/log · ${r1(tr.perDay)} logs/day`, `${r1(tr.secLog)} s chopping a log · ${r1(tr.perDay * tr.secLog / 60)} min chopping per day of heat`]).concat([
+    ['Sled trip', `${sled} logs`, trees.map((tr) => `${tr.t} ${fmtMin(sled * tr.heat)}`).join(' · ')],
+    ['Stove holds', fmtMin(T('stove_max_min')), `stumps grow back in ${fmtMin(T('tree_regrow_min'))}`],
+  ])));
+  const RI = ['rod', 'sled', 'stove', 'lures'];
+  const craftRows = RI.map((u) => {
+    const s = { spruce: 0, pine: 0, birch: 0, bones: 0, xp: 0 };
+    for (const t of [1, 2, 3]) for (const f of Object.keys(s)) s[f] += T(`${u}.${t}.${f}`);
+    return [u, `${s.spruce} S · ${s.pine} P · ${s.birch} B · ${s.bones} bones`, `levels ${[1, 2, 3].map((t) => T(`${u}.${t}.lv`)).join('/')} · ${s.xp} xp`, s];
+  });
+  const tot = craftRows.reduce((a, r) => { for (const f in r[3]) a[f] = (a[f] || 0) + r[3][f]; return a; }, {});
+  box.append(sec('Crafting, all tiers', craftRows.map((r) => r.slice(0, 3)).concat([
+    ['All upgrades', `${tot.spruce} S · ${tot.pine} P · ${tot.birch} B · ${tot.bones} bones`, `bones = ${tot.bones} perch cooked (pike give 2) · crafting XP ${tot.xp} → lv ${lvOf(tot.xp)}`],
+  ])));
+  box.append(sec('Levels', [
+    ['XP for max level', `${maxXp} (lv ${T('max_lvl')})`, `lv 5: ${lvXp(5)} · lv 10: ${lvXp(10)} · lv 15: ${lvXp(15)}`],
+    ['Fishing to max', `${Math.ceil(maxXp / Math.max(1, T('perch_xp')))} perch`, `or ${Math.ceil(maxXp / Math.max(1, T('pike_xp')))} pike`],
+    ['Cooking to max', `${Math.ceil(maxXp / Math.max(1, T('cook_perch_xp')))} perch cooked`],
+    ['Woodcut to pine / birch', `${Math.ceil(lvXp(T('pine.req')) / Math.max(1, T('spruce.xp')))} / ${Math.ceil(lvXp(T('birch.req')) / Math.max(1, T('spruce.xp')))} spruce logs`, 'counting spruce only'],
+  ]));
+  /* per-level table */
+  const lt = el('table', { class: 'grid' }, el('tr', {}, ...['lv', 'xp', 'lines', 'perch wait', 'pike wait', 'jig', 'burn'].map((h) => el('th', {}, h))));
+  for (let l = 1; l <= T('max_lvl'); l++) {
+    const wp = Math.max(T('wait_floor_pct'), 100 - T('wait_lvl_pct') * (l - 1));
+    lt.append(el('tr', {}, el('td', {}, l), el('td', {}, lvXp(l)), el('td', {}, Math.min(10, 1 + Math.floor((l - 1) / Math.max(1, T('lvls_per_line'))))),
+      el('td', {}, fmtSec(Math.max(5, T('perch_wait_s') * wp / 100 * farF * rodF))), el('td', {}, fmtSec(Math.max(5, T('pike_wait_s') * wp / 100 * farF * rodF * lureF))),
+      el('td', {}, fmtSec(Math.max(5, T('jig_wait_s') * wp / 100 * farF * rodF))),
+      el('td', {}, Math.max(T('burn_floor_pct'), Math.floor((T('burn_start_pct10') - (l - 1) * T('burn_lvl_pct10') + 5) / 10)) + '%')));
+  }
+  box.append(el('h3', {}, 'By level (fishing waits use the gear above; burn uses the cooking level)'), lt);
+}
+['blv', 'btier', 'bfar'].forEach((id) => $(id).onchange = buildBalance);
+
+/* ---------------------------------------------------------------- snapshots */
+function buildSnaps() {
+  const box = $('snaps'); box.textContent = '';
+  const snaps = store.json(K.snaps, []);
+  if (!snaps.length) box.append(el('p', { class: 'muted' }, 'No snapshots yet.'));
+  snaps.forEach((s, i) => box.append(el('div', { class: 'snap' },
+    el('div', {}, el('b', {}, s.name), el('small', {}, `${s.day} · ${new Date(s.at).toLocaleString()} · ${Object.keys(s.tune || {}).length} tuning changes`)),
+    el('div', {}, el('button', { onclick: () => restoreSnap(s) }, 'Restore'), ' ',
+      el('button', { onclick: () => { if (!confirm(`Delete snapshot "${s.name}"?`)) return; snaps.splice(i, 1); store.put(K.snaps, snaps); buildSnaps(); } }, 'Delete')))));
+}
+$('ssave').onclick = () => {
+  ex.dev_save_now();
+  const snaps = store.json(K.snaps, []);
+  const name = $('sname').value.trim() || `${gameTime(ST('game_min'))} food ${ST('food')}`;
+  snaps.unshift({ name, at: Date.now(), day: gameTime(ST('game_min')), save: store.get(K.save), tune: { ...tune } });
+  store.put(K.snaps, snaps); $('sname').value = ''; buildSnaps(); devlog(`snapshot "${name}"`);
+};
+function restoreSnap(s) {
+  if ($('stune').checked) loadTune(s.tune || {});
+  store.set(K.save, s.save);
+  if (!ex.dev_restore()) { devlog('snapshot could not load (save format?)'); return; }
+  hist = []; devlog(`restored "${s.name}"`);
+}
+$('sexp').onclick = () => download('kalamees-snapshots.json', JSON.stringify(store.json(K.snaps, []), null, 1));
+$('simp').onclick = () => pickJson((o) => { if (!Array.isArray(o)) return; store.put(K.snaps, o.concat(store.json(K.snaps, []))); buildSnaps(); devlog(`${o.length} snapshots imported`); });
+
+/* ---------------------------------------------------------------- notes */
+$('notes').value = store.get(K.notes) || '';
+let notesT = 0;
+$('notes').oninput = () => { clearTimeout(notesT); notesT = setTimeout(() => { store.set(K.notes, $('notes').value); $('nsaved').textContent = 'saved ' + new Date().toLocaleTimeString(); }, 400); };
+$('nstamp').onclick = () => {
+  const ta = $('notes'), p = ta.selectionStart;
+  const s = `\n## ${gameTime(ST('game_min'))} (${new Date().toLocaleString()})\n` +
+    `- state: food ${ST('food')}, stove ${fmtMin(ST('stove'))}, hearts ${ST('hearts')}, lv fish ${info('lvFish')} cook ${info('lvCook')} wood ${info('lvWood')} craft ${info('lvCraft')}, alive ${fmtMin(info('alive'))}\n` +
+    `- tuning: ${Object.keys(tune).length ? Object.entries(tune).map(([n, v]) => `${n} ${defaults[n]}→${v}`).join(', ') : 'defaults'}\n- `;
+  ta.value = ta.value.slice(0, p) + s + ta.value.slice(p); ta.focus(); ta.selectionStart = ta.selectionEnd = p + s.length; ta.oninput();
+};
+$('nexp').onclick = () => download('kalamees-notes.md', $('notes').value, 'text/markdown');
+
+/* ---------------------------------------------------------------- dev server (tools/dev_server.py) */
+let server = false, srcStamp = null, building = false;
+async function api(path, body) {
+  const r = await fetch('/api/' + path, body === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  return r.json();
+}
+async function detectServer() {
+  if (location.protocol === 'file:') return;
+  try { const r = await api('ping'); server = !!r.ok; srcStamp = r.stamp; } catch (e) { server = false; }
+  $('srv').textContent = server ? 'dev server' : 'no server'; $('srv').className = 'pill ' + (server ? 'on' : 'off');
+  $('rebuild').hidden = $('autob').hidden = $('tapply').hidden = !server;
+}
+function showBuild(text, ok) { const b = $('buildlog'); b.style.display = 'block'; b.textContent = text; b.style.borderColor = ok ? 'var(--line)' : 'var(--bad)'; }
+async function rebuild(why) {
+  if (building) return; building = true; $('rebuild').disabled = true; $('rebuild').textContent = 'Building…';
+  try {
+    const r = await api('build', { art: true });
+    showBuild(r.log, r.ok);
+    if (r.ok) { await boot(true); devlog(`rebuilt${why ? ' (' + why + ')' : ''}, hot-swapped`); setTimeout(() => { if (!building) $('buildlog').style.display = 'none'; }, 4000); }
+    else devlog('build failed, see the log above the tabs');
+    srcStamp = r.stamp ?? srcStamp;
+  } catch (e) { showBuild(String(e), false); }
+  building = false; $('rebuild').disabled = false; $('rebuild').textContent = 'Rebuild';
+}
+$('rebuild').onclick = () => rebuild();
+$('autob').onclick = () => { ui.auto = !ui.auto; saveUi(); headerUi(); };
+setInterval(async () => {
+  if (!server || !ui.auto || building) return;
+  try { const r = await api('ping'); if (r.stamp !== srcStamp) { srcStamp = r.stamp; rebuild('source changed'); } } catch (e) {}
+}, 1500);
+$('tapply').onclick = async () => {
+  const n = Object.keys(tune).length;
+  if (!n) { devlog('nothing to apply: all values are the defaults'); return; }
+  if (!confirm(`Write ${n} changed value${n > 1 ? 's' : ''} into src/tune.h / src/game.c as the new defaults and rebuild?\n\n${changesText()}`)) return;
+  const values = Object.fromEntries(knobs[0].map((k) => [k.name, T(k.name)]));
+  const r = await api('apply', { values });
+  showBuild(r.log, r.ok);
+  if (!r.ok) return;
+  tune = {}; store.put(K.tune, tune);
+  await rebuild('applied to source');
+};
+
+/* ---------------------------------------------------------------- main loop */
+document.addEventListener('visibilitychange', () => { if (document.hidden && ex) { ex.web_suspend(); saveClk(); } });
+addEventListener('pagehide', () => { if (ex) ex.web_suspend(); saveClk(); });
+let frame = 0;
+function loop() {
+  tick();
+  if (ex) {
+    try { ex.web_frame(); } catch (e) { devlog('wasm trap: ' + e.message); ex = null; }
+  }
+  if (ex) {
+    const m = cstr(ex.dev_msg());
+    if (m !== lastMsg) { if (m) logLine(m); lastMsg = m; }
+    if (++frame % 15 === 0) {
+      refreshHud(); pullHist(); drawCharts();
+      if (ui.tab === 'State') refreshState();
+      if (ui.tab === 'Tune') for (const n of Object.keys(tuneRows)) refreshTuneRow(n);
+    }
+    if (frame % 60 === 0) saveClk();
+  }
+  requestAnimationFrame(loop);
+}
+showTab(TABS.includes(ui.tab) ? ui.tab : 'Tune');
+detectServer().then(() => boot(server)).then(() => { devlog('ready'); requestAnimationFrame(loop); })
+  .catch((e) => { ctx.fillStyle = '#fff'; ctx.font = '12px monospace'; ctx.fillText('Could not start: ' + e.message, 8, 20); showBuild(String(e.stack || e), false); });
+}
+</script>
+</body>
+</html>

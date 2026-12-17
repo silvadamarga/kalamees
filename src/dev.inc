@@ -1,0 +1,284 @@
+/* Kalamees dev build hooks (-DKALAMEES_DEV only; ./build_dev.sh). Included at the end of
+ * game.c so it can reach S, R, TUN and the tables. Never part of a device build.
+ *
+ * Two lists of "knobs" the dashboard (dev/) reads and writes by index:
+ *   list 0 = tuning: every TUN field (tune.h), the tree table and the recipe table
+ *   list 1 = state:  live fields of the save (food, hearts, XP, logs, tiers...)
+ * plus actions (give items, bite now, teleport...), a per-minute history of food,
+ * stove and hearts, and snapshot restore that keeps line timers where they were. */
+#define DEV_EXPORT(name) __attribute__((export_name(#name)))
+
+typedef struct {
+    const char *name, *group, *help;
+    void *p;
+    uint8_t size, sign;     /* bytes of the field, signed or not */
+    int32_t scale;          /* shown value = raw / scale */
+    int32_t lo, hi;         /* allowed shown values */
+    uint8_t ro;             /* read-only in the dashboard */
+} Knob;
+
+#define DEV_MAX_KNOBS 192
+static Knob dev_k[2][DEV_MAX_KNOBS];
+static int dev_n[2];
+static char dev_pool[6144];
+static int dev_pool_n;
+
+static const char *dev_str2(const char *a, const char *b)
+{
+    char *d = dev_pool + dev_pool_n;
+    SB s = sb(d, (int)sizeof dev_pool - dev_pool_n);
+    ss(&s, a); ss(&s, b);
+    dev_pool_n += s.n + 1;
+    return d;
+}
+static Knob *dev_add(int list, const char *name, const char *group, const char *help, void *p, int size, int sign,
+                     int32_t lo, int32_t hi)
+{
+    if (dev_n[list] >= DEV_MAX_KNOBS) return 0;
+    Knob *k = &dev_k[list][dev_n[list]++];
+    k->name = name; k->group = group; k->help = help; k->p = p;
+    k->size = (uint8_t)size; k->sign = (uint8_t)sign; k->scale = 1; k->lo = lo; k->hi = hi; k->ro = 0;
+    return k;
+}
+#define DEV_FIELD(list, name, group, help, field, sign, lo, hi) \
+    dev_add(list, name, group, help, &(field), (int)sizeof(field), sign, lo, hi)
+
+static int32_t dev_raw_get(const Knob *k)
+{
+    switch (k->size) {
+    case 1: return k->sign ? *(int8_t *)k->p : *(uint8_t *)k->p;
+    case 2: return k->sign ? *(int16_t *)k->p : *(uint16_t *)k->p;
+    default: return *(int32_t *)k->p;
+    }
+}
+static void dev_raw_set(const Knob *k, int32_t v)
+{
+    switch (k->size) {
+    case 1: if (k->sign) *(int8_t *)k->p = (int8_t)v; else *(uint8_t *)k->p = (uint8_t)v; break;
+    case 2: if (k->sign) *(int16_t *)k->p = (int16_t)v; else *(uint16_t *)k->p = (uint16_t)v; break;
+    default: *(int32_t *)k->p = v; break;
+    }
+}
+
+static void dev_build(void)
+{
+    if (dev_n[0]) return;
+    /* tuning: tune.h */
+#define DEV_TUNE(n, d, g, h) dev_add(0, #n, g, h, &TUN.n, 4, 1, 0, 1000000);
+    TUNE_LIST(DEV_TUNE)
+#undef DEV_TUNE
+    /* tuning: trees (TREE_SPRUCE, TR_BIRCH, TR_PINE order in the table) */
+    static const char *const tn[3] = {"spruce", "birch", "pine"};
+    for (int i = 0; i < 3; i++) {
+        TreeInfo *t = (TreeInfo *)&TREE[i];
+        DEV_FIELD(0, dev_str2(tn[i], ".req"), "Trees", "Woodcutting level needed", t->req, 0, 1, 99);
+        DEV_FIELD(0, dev_str2(tn[i], ".xp"), "Trees", "Woodcutting XP per log", t->xp, 0, 0, 255);
+        DEV_FIELD(0, dev_str2(tn[i], ".heat"), "Trees", "Stove minutes per log", t->heat, 0, 0, 1440);
+        DEV_FIELD(0, dev_str2(tn[i], ".lo_ms"), "Trees", "Whole-tree chop time, fastest (ms at the required level)", t->lo_ms, 0, 0, 65535);
+        DEV_FIELD(0, dev_str2(tn[i], ".hi_ms"), "Trees", "Whole-tree chop time, slowest (ms at the required level)", t->hi_ms, 0, 0, 65535);
+    }
+    /* tuning: recipes, item.tier.field */
+    static const char *const un[NUP] = {"rod", "sled", "stove", "lures"};
+    static const char *const tiers[3] = {".1.", ".2.", ".3."};
+    for (int u = 0; u < NUP; u++)
+        for (int t = 0; t < 3; t++) {
+            Recipe *r = (Recipe *)&RECIPE[u][t];
+            const char *base = dev_str2(un[u], tiers[t]);
+            DEV_FIELD(0, dev_str2(base, "lv"), "Recipes", "Crafting level needed", r->lv, 0, 1, 99);
+            DEV_FIELD(0, dev_str2(base, "spruce"), "Recipes", "Spruce logs", r->spruce, 0, 0, 255);
+            DEV_FIELD(0, dev_str2(base, "pine"), "Recipes", "Pine logs", r->pine, 0, 0, 255);
+            DEV_FIELD(0, dev_str2(base, "birch"), "Recipes", "Birch logs", r->birch, 0, 0, 255);
+            DEV_FIELD(0, dev_str2(base, "bones"), "Recipes", "Bones", r->bones, 0, 0, 255);
+            DEV_FIELD(0, dev_str2(base, "xp"), "Recipes", "Crafting XP for making it", r->xp, 0, 0, 255);
+        }
+
+    /* state */
+    Knob *k;
+    k = DEV_FIELD(1, "food", "Player", "Food, points of 100", S.food, 1, 0, 100); k->scale = FOOD_ONE;
+    DEV_FIELD(1, "hearts", "Player", "Hearts, 0 = dead at the next minute", S.hp, 1, 0, 5);
+    DEV_FIELD(1, "stove", "Player", "Stove heat left (game min)", S.stove, 1, 0, 1000000);
+    DEV_FIELD(1, "asleep", "Player", "1 = asleep in bed", S.asleep, 0, 0, 1);
+    DEV_FIELD(1, "under", "Player", "1 = in the bunker (use the teleport actions)", S.under, 0, 0, 1)->ro = 1;
+    DEV_FIELD(1, "x", "Player", "World x (0..2636)", S.px, 1, 0, WORLD_W)->ro = 1;
+    DEV_FIELD(1, "fish_xp", "Skills", "Fishing XP", S.fish_xp, 1, 0, 1000000);
+    DEV_FIELD(1, "cook_xp", "Skills", "Cooking XP", S.cook_xp, 1, 0, 1000000);
+    DEV_FIELD(1, "wc_xp", "Skills", "Woodcutting XP", S.wc_xp, 1, 0, 1000000);
+    DEV_FIELD(1, "craft_xp", "Skills", "Crafting XP", S.craft_xp, 1, 0, 1000000);
+    DEV_FIELD(1, "box_spruce", "Stuff", "Spruce logs in the box", S.box[TR_SPRUCE], 0, 0, 999);
+    DEV_FIELD(1, "box_pine", "Stuff", "Pine logs in the box", S.box[TR_PINE], 0, 0, 999);
+    DEV_FIELD(1, "box_birch", "Stuff", "Birch logs in the box", S.box[TR_BIRCH], 0, 0, 999);
+    DEV_FIELD(1, "bones", "Stuff", "Bones", S.bones, 0, 0, 9999);
+    DEV_FIELD(1, "sled", "Stuff", "Logs on the sled (use the sled action to fill)", S.nsled, 0, 0, MAX_SLED)->ro = 1;
+    DEV_FIELD(1, "pack", "Stuff", "Items in the pack", S.npack, 0, 0, MAX_PACK)->ro = 1;
+    DEV_FIELD(1, "tier_rod", "Gear", "Rod tier 0..3", S.tier[UP_ROD], 0, 0, 3);
+    DEV_FIELD(1, "tier_sled", "Gear", "Sled tier 0..3", S.tier[UP_SLED], 0, 0, 3);
+    DEV_FIELD(1, "tier_stove", "Gear", "Stove tier 0..3", S.tier[UP_STOVE], 0, 0, 3);
+    DEV_FIELD(1, "tier_lures", "Gear", "Lures tier 0..3", S.tier[UP_LURE], 0, 0, 3);
+    DEV_FIELD(1, "game_min", "Winter", "Game minutes since the epoch (DAY = t/1440 + 1)", S.t, 1, 0, 0x7fffffff)->ro = 1;
+    DEV_FIELD(1, "born", "Winter", "Game minute this winter started", S.born, 1, 0, 0x7fffffff)->ro = 1;
+    DEV_FIELD(1, "record", "Winter", "Best winter (game min)", S.record, 1, 0, 0x7fffffff);
+    DEV_FIELD(1, "caught_perch", "Winter", "Perch caught this winter", S.caught_perch, 0, 0, 65535);
+    DEV_FIELD(1, "caught_pike", "Winter", "Pike caught this winter", S.caught_pike, 0, 0, 65535);
+    DEV_FIELD(1, "holes", "Winter", "Holes in the ice", S.nholes, 0, 0, MAX_HOLES)->ro = 1;
+    DEV_FIELD(1, "tips", "Winter", "First-run hints seen (bits; 0 = show all again)", S.tips, 0, 0, 65535);
+}
+
+DEV_EXPORT(dev_count) int dev_count(int list) { dev_build(); return dev_n[list & 1]; }
+DEV_EXPORT(dev_name) const char *dev_name(int list, int i) { return dev_k[list & 1][i].name; }
+DEV_EXPORT(dev_group) const char *dev_group(int list, int i) { return dev_k[list & 1][i].group; }
+DEV_EXPORT(dev_help) const char *dev_help(int list, int i) { return dev_k[list & 1][i].help; }
+DEV_EXPORT(dev_lo) int32_t dev_lo(int list, int i) { return dev_k[list & 1][i].lo; }
+DEV_EXPORT(dev_hi) int32_t dev_hi(int list, int i) { return dev_k[list & 1][i].hi; }
+DEV_EXPORT(dev_ro) int dev_ro(int list, int i) { return dev_k[list & 1][i].ro; }
+DEV_EXPORT(dev_get) int32_t dev_get(int list, int i)
+{
+    const Knob *k = &dev_k[list & 1][i];
+    return dev_raw_get(k) / k->scale;
+}
+DEV_EXPORT(dev_set) void dev_set(int list, int i, int32_t v)
+{
+    const Knob *k = &dev_k[list & 1][i];
+    if (k->ro) return;
+    dev_raw_set(k, iclamp(v, k->lo, k->hi) * k->scale);
+    if (list == 1) { S.dead = S.hp <= 0 && S.dead; R.dirty = 1; }
+}
+
+/* Current message line (R.msg) and a few live readouts that are not save fields. */
+DEV_EXPORT(dev_msg) const char *dev_msg(void) { return R.msg; }
+DEV_EXPORT(dev_info) int32_t dev_info(int what)
+{
+    switch (what) {
+    case 0: return S.dead;
+    case 1: return zone();
+    case 2: return lv(S.fish_xp);
+    case 3: return lv(S.cook_xp);
+    case 4: return lv(S.wc_xp);
+    case 5: return lv(S.craft_xp);
+    case 6: return max_lines();
+    case 7: return lines_out();
+    case 8: return wait_pct();
+    case 9: return burn_pct();
+    case 10: return sled_cap();
+    case 11: return food_rate();
+    case 12: return S.t - S.born;
+    case 13: return R.jig_x ? (int32_t)(R.jig_end - R.now) / 1000 : -1;
+    case 14: return px();
+    default: return 0;
+    }
+}
+/* Holes: x, kind on the line (0 none, 1 perch, 2 pike), flag, seconds to the bite, catches. */
+DEV_EXPORT(dev_hole) int32_t dev_hole(int i, int what)
+{
+    if (i < 0 || i >= S.nholes) return 0;
+    Hole *h = &S.holes[i];
+    switch (what) {
+    case 0: return h->x;
+    case 1: return h->fish;
+    case 2: return h->flag;
+    case 3: return h->fish ? (int32_t)(h->ready_s - R.now_s) : 0;
+    case 4: return h->catches;
+    case 5: return h->empty && S.t < h->empty ? h->empty - S.t : 0;
+    default: return 0;
+    }
+}
+/* Pack contents: item kind (IT_PR 1, IT_PC 2, IT_KR 3, IT_KC 4, IT_B 5) and age (game min). */
+DEV_EXPORT(dev_item) int32_t dev_item(int i, int what)
+{
+    if (i < 0 || i >= S.npack) return 0;
+    return what ? S.t - S.pack[i].made : S.pack[i].k;
+}
+
+static void dev_teleport(int x, int under)
+{
+    R.act = ACT_NONE; R.chop = -1; R.jig_x = 0; R.walking = 0; R.craft_open = 0; R.show_pack = 0;
+    S.asleep = 0;
+    S.under = (uint8_t)under;
+    set_px(under ? iclamp(x, OFS + 356, OFS + 570) : iclamp(x, 12, WORLD_W - 12));
+}
+
+/* Actions. Return 1 if done. */
+enum {
+    DA_GIVE, DA_BITE_NOW, DA_TREES_BACK, DA_NEW_WINTER, DA_KILL, DA_REVIVE, DA_FILL_STOVE, DA_GOTO, DA_GOTO_BUNKER,
+    DA_MAX_SKILLS, DA_CLEAR_PACK, DA_RESET_TIPS, DA_FILL_SLED, DA_JIG_NOW, DA_ALL_GEAR, DA_STARVE, DA_CLEAR_HOLES,
+    DA_UNFISH_HOLES, DA_SET_LEVEL
+};
+DEV_EXPORT(dev_action) int dev_action(int a, int arg, int arg2)
+{
+    R.dirty = 1;
+    switch (a) {
+    case DA_GIVE:
+        if (arg < IT_PR || arg > IT_B || S.npack >= MAX_PACK) return 0;
+        add_item((uint8_t)arg);
+        return 1;
+    case DA_BITE_NOW:
+        for (int i = 0; i < S.nholes; i++) if (S.holes[i].fish && !S.holes[i].flag) S.holes[i].ready_s = R.now_s;
+        return 1;
+    case DA_TREES_BACK:
+        for (int i = 0; i < NTREES; i++) S.trees[i].left = (int8_t)tree_logs(S.trees[i].kind);
+        return 1;
+    case DA_NEW_WINTER: new_winter(plat_unix_time()); return 1;
+    case DA_KILL: S.hp = 0; S.dead = 1; S.record = imax(S.record, S.t - S.born); R.act = ACT_NONE; R.chop = -1; return 1;
+    case DA_REVIVE: S.dead = 0; S.hp = 5; S.food = imax(S.food, 50 * FOOD_ONE); S.starve_acc = 0; return 1;
+    case DA_FILL_STOVE: S.stove = STOVE_MAX; return 1;
+    case DA_GOTO: dev_teleport(arg, 0); return 1;
+    case DA_GOTO_BUNKER: dev_teleport(arg ? arg : HATCH_X, 1); return 1;
+    case DA_MAX_SKILLS: {
+        int32_t xp = LVL_XP * (TUN.max_lvl - 1) * (TUN.max_lvl - 1);
+        S.fish_xp = S.cook_xp = S.wc_xp = S.craft_xp = xp;
+        return 1;
+    }
+    case DA_SET_LEVEL: {               /* arg: 0 fishing, 1 cooking, 2 woodcut, 3 crafting; arg2: level */
+        int32_t l = iclamp(arg2, 1, TUN.max_lvl), xp = LVL_XP * (l - 1) * (l - 1);
+        int32_t *f[4] = {&S.fish_xp, &S.cook_xp, &S.wc_xp, &S.craft_xp};
+        if (arg < 0 || arg > 3) return 0;
+        *f[arg] = xp;
+        return 1;
+    }
+    case DA_CLEAR_PACK: S.npack = 0; return 1;
+    case DA_RESET_TIPS: S.tips = 0; return 1;
+    case DA_FILL_SLED:
+        while (S.nsled < sled_cap()) S.sled[S.nsled++] = (uint8_t)iclamp(arg, 0, 2);
+        return 1;
+    case DA_JIG_NOW: if (!R.jig_x) return 0; R.jig_end = R.now; return 1;
+    case DA_ALL_GEAR: for (int u = 0; u < NUP; u++) S.tier[u] = 3; return 1;
+    case DA_STARVE: S.food = 0; return 1;
+    case DA_CLEAR_HOLES: S.nholes = 0; R.act_hole = -1; R.jig_x = 0; return 1;
+    case DA_UNFISH_HOLES: for (int i = 0; i < S.nholes; i++) { S.holes[i].empty = 0; S.holes[i].catches = 0; } return 1;
+    default: return 0;
+    }
+}
+
+/* History: one sample per simulated game minute (also during catch-up after a skip).
+ * Ring of DEV_HIST samples, 3 words each: game minute, food (hundredths of a point),
+ * stove minutes << 8 | hearts. */
+#define DEV_HIST 16384
+static int32_t dev_hist[DEV_HIST * 3];
+static uint32_t dev_hist_n;
+static void dev_sample(void)
+{
+    int32_t *p = &dev_hist[(dev_hist_n % DEV_HIST) * 3];
+    p[0] = S.t;
+    p[1] = S.food / (FOOD_ONE / 100);
+    p[2] = (imin(S.stove, 0x7fffff) << 8) | (uint8_t)imax(0, S.hp);
+    dev_hist_n++;
+}
+DEV_EXPORT(dev_hist_ptr) int32_t *dev_hist_ptr(void) { return dev_hist; }
+DEV_EXPORT(dev_hist_count) uint32_t dev_hist_count(void) { return dev_hist_n; }
+DEV_EXPORT(dev_hist_cap) uint32_t dev_hist_cap(void) { return DEV_HIST; }
+DEV_EXPORT(dev_hist_clear) void dev_hist_clear(void) { dev_hist_n = 0; }
+
+/* Snapshot restore: load the save blob the page put back in storage, then move the
+ * device clock and every line timer forward by the time since the snapshot, so the
+ * winter continues as it was instead of catching up on the gap. */
+DEV_EXPORT(dev_restore) int dev_restore(void)
+{
+    if (!load_save()) return 0;
+    int64_t d = plat_unix_time() - S.clock;
+    S.clock += d;
+    for (int i = 0; i < S.nholes; i++) S.holes[i].ready_s += d;
+    R.pxf = S.px << 8;                  /* save_now() writes the position from R */
+    save_now();
+    game_init();
+    return 1;
+}
+DEV_EXPORT(dev_save_now) void dev_save_now(void) { save_now(); }

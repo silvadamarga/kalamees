@@ -12,6 +12,7 @@
 #include "platform.h"
 #include "gfx.h"
 #include "assets.h"
+#include "tune.h"
 
 /* ------------------------------------------------------------------ tuning */
 #define SAVE_MAGIC 0x4B4C4D31u /* "KLM1" */
@@ -27,7 +28,6 @@
 #define MAX_PACK 12
 #define MAX_SLED 25                /* sled holds 10 + 5 per upgrade */
 #define NTREES 17
-#define STOVE_MAX DAY
 /* World: deep woods (0..640) | the picture: woods, bunker, shore lake (640..1996) |
  * far ice (1996..2636). The bunker was widened by 76 px (art/widen_bunker.py). The new areas repeat and mirror parts of the picture, so they
  * cost no extra art. OFS is where the original picture starts. */
@@ -37,25 +37,26 @@
 #define STOVE_X (OFS + 410)
 #define BED_X (OFS + 462)         /* bed: OFS+462..505, workbench: OFS+506..570 */
 #define BENCH_X (OFS + 506)
-#define SLEEP_PCT 75              /* food drain while asleep in bed */
 #define WORLD_W 2636
 #define MAX_CATCHUP (30 * DAY)
-/* ---- pace: the numbers that decide how the game feels on the device ---- */
-/* Silver (Dec 17): "check-in pace" for set lines, and jigging at a hole for a quick perch. */
-#define PERCH_WAIT_S 1200         /* set line, level 1, real seconds: 20 min */
-#define PIKE_WAIT_S 2400          /* tip-up with a perch for bait: 40 min */
-#define JIG_WAIT_S 120            /* jigging: stand at the hole, a perch in about 2 min */
-#define ESCAPE_S (3 * 3600)       /* a hooked fish gets away after 3 h */
-#define HOLE_CATCHES 8            /* fish per hole before it is fished out for an hour */
-/* Food per item. Warm stove drain is 100 points a day, so one hour = 100/24 points.
- * Silver: a cooked perch = 1 hour of food. Burnt fish = 15 min. */
-#define FOOD_HOUR (100 * FOOD_ONE / 24)
-#define FOOD_PERCH FOOD_HOUR
-#define FOOD_PIKE (80 * FOOD_ONE)
-#define FOOD_BURNT (FOOD_HOUR / 4)
-#define DRAIN_WARM 1000           /* food units a minute: 100 points last 24 h with the stove lit */
-#define DRAIN_COLD 1500           /* ...16 h with it cold */
-#define STARVE_HEART_MIN 720      /* at 0 food, lose a heart every 12 h (5 hearts = 2.5 days) */
+/* ---- pace: the numbers that decide how the game feels on the device ----
+ * They live in tune.h (perch/pike/jig waits, food values, drain, chop times...) as TUN.name.
+ * Silver (Dec 17): "check-in pace" for set lines (perch 20 min, pike 40 min), jigging for a
+ * quick perch (~2 min), a cooked perch = 1 hour of food, burnt fish = 15 min. */
+static TUNE_CONST Tune TUN = {
+#define TUNE_DEF(n, d, g, h) d,
+    TUNE_LIST(TUNE_DEF)
+#undef TUNE_DEF
+};
+#define STOVE_MAX TUN.stove_max_min
+#define HOLE_CATCHES TUN.hole_catches
+/* Food units eaten a minute: warm 1000 (100 points last 24 h), cold 1500 (16 h). Item food
+ * is given in minutes of warm drain: perch 60 = 1 h, pike 1152 = 80 points, burnt 15. */
+#define DRAIN_WARM (FOOD_MAX / (TUN.drain_warm_min > 0 ? TUN.drain_warm_min : 1))
+#define DRAIN_COLD (FOOD_MAX / (TUN.drain_cold_min > 0 ? TUN.drain_cold_min : 1))
+#define FOOD_PERCH (TUN.perch_food_min * DRAIN_WARM)
+#define FOOD_PIKE (TUN.pike_food_min * DRAIN_WARM)
+#define FOOD_BURNT (TUN.burnt_food_min * DRAIN_WARM)
 
 enum { IT_NONE, IT_PR, IT_PC, IT_KR, IT_KC, IT_B };   /* raw/cooked perch, raw/cooked pike, burnt */
 enum { TR_SPRUCE, TR_BIRCH, TR_PINE };
@@ -65,9 +66,8 @@ enum { Z_WOODS, Z_HOME, Z_BUNKER, Z_ICE };
 /* Silver (Dec 17): every tree gives 3 logs. Whole-tree chop time at the required level:
  * spruce 10-20 s, pine 10-20 s, birch ~30 s; faster by 4% per level above (to 40%).
  * Heat for the 3 logs: spruce 30 min, pine 45 min, birch 1 h. */
-#define TREE_LOGS 3
 typedef struct { uint8_t req, xp; uint16_t heat; uint16_t lo_ms, hi_ms; const char *name; } TreeInfo;
-static const TreeInfo TREE[3] = {
+static TUNE_CONST TreeInfo TREE[3] = {
     {1, 10, 10, 10000, 20000, "SPRUCE"}, {15, 40, 20, 25000, 35000, "BIRCH"}, {10, 25, 15, 10000, 20000, "PINE"},
 };
 static const struct { int16_t x; uint8_t kind; } TREE_POS[NTREES] = {
@@ -90,7 +90,7 @@ static const struct { int16_t x, y, d; uint8_t pike; uint8_t dur; } SWIM[] = {
 enum { UP_ROD, UP_SLED, UP_STOVE, UP_LURE, NUP };
 typedef struct { uint8_t lv, spruce, pine, birch, bones, xp; } Recipe;
 static const char *const UP_NAME[NUP] = {"ROD", "SLED", "STOVE", "LURES"};
-static const Recipe RECIPE[NUP][3] = {
+static TUNE_CONST Recipe RECIPE[NUP][3] = {
     /* rod: perch and pike bite 10% faster per tier */
     {{1, 4, 0, 0, 2, 25}, {3, 0, 4, 0, 6, 60}, {6, 0, 0, 4, 12, 120}},
     /* sled: +5 logs per tier */
@@ -270,29 +270,32 @@ static void sfx_update(void)
 }
 
 /* ------------------------------------------------------------------ skills */
-static int lv(int xp) { return imin(20, isqrt(xp / 12) + 1); }
+#define LVL_XP imax(1, TUN.lvl_xp)
+static int lv(int xp) { return imin(TUN.max_lvl, isqrt(xp / LVL_XP) + 1); }
 static int lv_pct(int xp)
 {
     int l = lv(xp);
-    if (l >= 20) return 100;
-    int a = 12 * (l - 1) * (l - 1), b = 12 * l * l;
+    if (l >= TUN.max_lvl) return 100;
+    int a = LVL_XP * (l - 1) * (l - 1), b = LVL_XP * l * l;
     return 100 * (xp - a) / (b - a);
 }
-static int max_lines(void) { return 1 + (lv(S.fish_xp) - 1) / 3; }
-static int wait_pct(void) { return imax(20, 100 - 4 * (lv(S.fish_xp) - 1)); }
-static int burn_pct(void) { return imax(5, (350 - (lv(S.cook_xp) - 1) * 34 + 5) / 10); }
-static int chop_speed(int kind) { return imax(40, 100 - 4 * (lv(S.wc_xp) - TREE[kind].req)); }   /* % of base time */
+static int max_lines(void) { return imin(MAX_HOLES, 1 + (lv(S.fish_xp) - 1) / imax(1, TUN.lvls_per_line)); }
+static int wait_pct(void) { return imax(TUN.wait_floor_pct, 100 - TUN.wait_lvl_pct * (lv(S.fish_xp) - 1)); }
+/* bite waits vary +-wait_jitter_pct (default 10: 90..110%) */
+static int jitter_pct(void) { return 100 - TUN.wait_jitter_pct + rndn(2 * TUN.wait_jitter_pct + 1); }
+static int burn_pct(void) { return imax(TUN.burn_floor_pct, (TUN.burn_start_pct10 - (lv(S.cook_xp) - 1) * TUN.burn_lvl_pct10 + 5) / 10); }
+static int chop_speed(int kind) { return imax(TUN.chop_floor_pct, 100 - TUN.chop_lvl_pct * (lv(S.wc_xp) - TREE[kind].req)); }   /* % of base time */
 static int chop_secs(int kind) { return (TREE[kind].lo_ms + TREE[kind].hi_ms) / 2 * chop_speed(kind) / 100000; }
 /* swings (1.2 s each) until the next log */
 static int log_swings(int kind)
 {
     const TreeInfo *t = &TREE[kind];
-    int ms = (t->lo_ms + rndn(t->hi_ms - t->lo_ms + 1)) / TREE_LOGS * chop_speed(kind) / 100;
+    int ms = (t->lo_ms + rndn(imax(1, t->hi_ms - t->lo_ms + 1))) / imax(1, TUN.tree_logs) * chop_speed(kind) / 100;
     return imax(1, (ms + 600) / 1200);
 }
-static int tree_logs(int kind) { (void)kind; return TREE_LOGS; }
-static int sled_cap(void) { return 10 + 5 * S.tier[UP_SLED]; }
-static int log_heat(int kind) { return TREE[kind].heat * (100 + 25 * S.tier[UP_STOVE]) / 100; }
+static int tree_logs(int kind) { (void)kind; return iclamp(TUN.tree_logs, 1, 100); }
+static int sled_cap(void) { return iclamp(TUN.sled_base + TUN.sled_tier * S.tier[UP_SLED], 1, MAX_SLED); }
+static int log_heat(int kind) { return TREE[kind].heat * (100 + TUN.stove_tier_pct * S.tier[UP_STOVE]) / 100; }
 
 static void banner(const char *skill, int level)
 {
@@ -321,12 +324,12 @@ static void new_winter(int64_t clock)
     S.rng = seed ? seed : 1;
     S.clock = clock;
     S.t = 480; S.born = 480; S.record = rec;
-    S.food = 80 * FOOD_ONE; S.hp = 5; S.stove = 480;
+    S.food = iclamp(TUN.start_food, 1, 100) * FOOD_ONE; S.hp = 5; S.stove = iclamp(TUN.start_stove_min, 0, STOVE_MAX);
     S.px = OFS + 430; S.face = -1;
     S.npack = 2;
     S.pack[0].k = IT_PC; S.pack[0].made = 480;
     S.pack[1].k = IT_PC; S.pack[1].made = 480;
-    S.box[TR_SPRUCE] = 2;
+    S.box[TR_SPRUCE] = (uint16_t)imax(0, TUN.start_logs);
 #ifdef KALAMEES_TEST
     S.box[TR_SPRUCE] = S.box[TR_PINE] = S.box[TR_BIRCH] = 20; S.bones = 40;   /* headless tests only */
 #endif
@@ -382,9 +385,12 @@ typedef struct { int flags, lost, spoiled, went_out; } SimOut;
 static int food_rate(void)
 {
     int r = S.stove > 0 ? DRAIN_WARM : DRAIN_COLD;
-    return S.asleep ? r * SLEEP_PCT / 100 : r;
+    return S.asleep ? r * TUN.sleep_pct / 100 : r;
 }
 
+#ifdef KALAMEES_DEV
+static void dev_sample(void);
+#endif
 static void sim_minute(SimOut *o)
 {
     S.t++;
@@ -392,19 +398,19 @@ static void sim_minute(SimOut *o)
     S.food -= food_rate();
     if (S.food <= 0) {
         S.food = 0; S.regen_acc = 0;
-        if (++S.starve_acc >= STARVE_HEART_MIN) { S.hp--; S.starve_acc = 0; }
+        if (++S.starve_acc >= TUN.starve_heart_min) { S.hp--; S.starve_acc = 0; }
     } else {
         S.starve_acc = 0;
-        if (S.food >= 50 * FOOD_ONE && S.hp < 5) { if (++S.regen_acc >= 360) { S.hp++; S.regen_acc = 0; } }
+        if (S.food >= TUN.regen_food * FOOD_ONE && S.hp < 5) { if (++S.regen_acc >= TUN.regen_min) { S.hp++; S.regen_acc = 0; } }
     }
     int n = 0;
     for (int i = 0; i < S.nholes; i++) {
         Hole *h = &S.holes[i];
         if (h->fish) {
             if (!h->flag && S.clock >= h->ready_s) { h->flag = 1; o->flags++; }
-            if (h->flag && S.clock >= h->ready_s + ESCAPE_S) { h->fish = F_NONE; h->flag = 0; o->lost++; }
+            if (h->flag && S.clock >= h->ready_s + TUN.escape_s) { h->fish = F_NONE; h->flag = 0; o->lost++; }
         }
-        if (S.t < h->made + DAY) S.holes[n++] = *h;      /* holes freeze over after a day */
+        if (S.t < h->made + TUN.hole_life_min) S.holes[n++] = *h;      /* holes freeze over after a day */
         else if (R.act_hole == i) R.act_hole = -1;
     }
     S.nholes = (uint8_t)n;
@@ -413,7 +419,7 @@ static void sim_minute(SimOut *o)
     n = 0;
     for (int i = 0; i < S.npack; i++) {
         Item *it = &S.pack[i];
-        if ((it->k == IT_PC || it->k == IT_KC) && S.t >= it->made + 2 * DAY) { o->spoiled++; continue; }
+        if ((it->k == IT_PC || it->k == IT_KC) && S.t >= it->made + TUN.spoil_min) { o->spoiled++; continue; }
         S.pack[n++] = *it;
     }
     S.npack = (uint8_t)n;
@@ -421,6 +427,9 @@ static void sim_minute(SimOut *o)
         S.dead = 1;
         S.record = imax(S.record, S.t - S.born);
     }
+#ifdef KALAMEES_DEV
+    dev_sample();
+#endif
 }
 
 static void catch_up(int64_t now_s)
@@ -544,7 +553,7 @@ static void land_finish(void)
     int pike = R.flop_kind == F_PIKE;
     int l0 = lv(S.fish_xp);
     add_item(pike ? IT_KR : IT_PR);
-    S.fish_xp += pike ? 40 : 10;
+    S.fish_xp += pike ? TUN.pike_xp : TUN.perch_xp;
     if (pike) S.caught_pike++; else S.caught_perch++;
     if (pike && R.fish_g > (int)S.best_pike_g) { S.best_pike_g = (uint32_t)R.fish_g; S.best_pike_cm = (uint16_t)R.fish_cm; }
     if (!pike && R.fish_g > (int)S.best_perch_g) { S.best_perch_g = (uint32_t)R.fish_g; S.best_perch_cm = (uint16_t)R.fish_cm; }
@@ -553,7 +562,7 @@ static void land_finish(void)
     SB b = sb(R.msg, sizeof R.msg);
     ss(&b, pike ? "PIKE " : "PERCH "); si(&b, R.fish_cm); ss(&b, "CM ");
     weight(&b, R.fish_g);
-    pop_xp(pike ? 40 : 10);
+    pop_xp(pike ? TUN.pike_xp : TUN.perch_xp);
     sfx(SFX_CATCH, 4);
     if (lv(S.fish_xp) > l0) banner("FISHING", lv(S.fish_xp));
 }
@@ -570,7 +579,7 @@ static void act_update(void)
             if (R.act_hole >= 0 && R.act_hole < S.nholes) {
                 Hole *h = &S.holes[R.act_hole];
                 h->fish = F_NONE; h->flag = 0;
-                if (++h->catches >= HOLE_CATCHES) { h->empty = S.t + 60; h->catches = 0; }
+                if (++h->catches >= HOLE_CATCHES) { h->empty = S.t + TUN.hole_rest_min; h->catches = 0; }
             }
             start_phase(0, 880);
             return;
@@ -594,7 +603,7 @@ static void act_update(void)
         int burnt = R.act_flag & 1, l0 = lv(S.cook_xp);
         S.pack[i].k = burnt ? IT_B : (k == IT_PR ? IT_PC : IT_KC);
         S.pack[i].made = S.t;
-        int xp = burnt ? 2 : (k == IT_PR ? 12 : 30);
+        int xp = burnt ? TUN.cook_burnt_xp : (k == IT_PR ? TUN.cook_perch_xp : TUN.cook_pike_xp);
         S.cook_xp += xp;
         S.bones += k == IT_KR ? 2 : 1;
         if (burnt) { say("BURNT IT!"); sfx(SFX_BAD, 2); }
@@ -631,10 +640,10 @@ static void set_line(int hi, int fish)
         if (i < 0) { say("NEED RAW PERCH"); return; }
         remove_item(i);
     }
-    int wait = (fish == F_PIKE ? PIKE_WAIT_S : PERCH_WAIT_S) * (90 + rndn(21)) / 100 * wait_pct() / 100;
-    if (h->x >= FAR_X) wait = wait * 3 / 4;
-    wait = wait * (100 - 10 * S.tier[UP_ROD]) / 100;
-    if (fish == F_PIKE) wait = wait * (100 - 10 * S.tier[UP_LURE]) / 100;
+    int wait = (fish == F_PIKE ? TUN.pike_wait_s : TUN.perch_wait_s) * jitter_pct() / 100 * wait_pct() / 100;
+    if (h->x >= FAR_X) wait = wait * TUN.far_wait_pct / 100;
+    wait = wait * (100 - TUN.rod_pct * S.tier[UP_ROD]) / 100;
+    if (fish == F_PIKE) wait = wait * (100 - TUN.lure_pct * S.tier[UP_LURE]) / 100;
     wait = imax(5, wait);
     h->fish = (uint8_t)fish; h->flag = 0;
     h->ready_s = R.now_s + wait;
@@ -712,7 +721,8 @@ static void land(int hi)
         int pike = h->fish == F_PIKE, l = lv(S.fish_xp);
         int far = h->x >= FAR_X;
         int lu = S.tier[UP_LURE];
-        int lo = pike ? 45 + far * 10 + lu * 3 : 14 + far * 3 + lu, hi2 = pike ? 95 + far * 15 + lu * 5 : 34 + far * 4 + lu * 2;
+        int lo = pike ? TUN.pike_cm_lo + far * 10 + lu * 3 : TUN.perch_cm_lo + far * 3 + lu;
+        int hi2 = pike ? TUN.pike_cm_hi + far * 15 + lu * 5 : TUN.perch_cm_hi + far * 4 + lu * 2;
         int r = rndn(1000);
         int skew = (r * r / 1000 * imax(0, 20 - l) + r * imin(20, l)) / 20;   /* bigger fish with level */
         R.fish_cm = lo + skew * (hi2 - lo) / 1000;
@@ -727,15 +737,15 @@ static void land(int hi)
 }
 
 /* Jigging: stay at an empty hole working the lure; a perch takes it in about
- * JIG_WAIT_S (faster with Fishing level, the rod and on far ice). Moving or any
+ * TUN.jig_wait_s (faster with Fishing level, the rod and on far ice). Moving or any
  * button stops it. Not saved: closing the game stops jigging. */
 static void jig_start(int hi)
 {
     Hole *h = &S.holes[hi];
     if (h->empty && S.t < h->empty) { say("FISHED OUT"); return; }
-    int wait = JIG_WAIT_S * (90 + rndn(21)) / 100 * wait_pct() / 100;
-    if (h->x >= FAR_X) wait = wait * 3 / 4;
-    wait = imax(5, wait * (100 - 10 * S.tier[UP_ROD]) / 100);
+    int wait = TUN.jig_wait_s * jitter_pct() / 100 * wait_pct() / 100;
+    if (h->x >= FAR_X) wait = wait * TUN.far_wait_pct / 100;
+    wait = imax(5, wait * (100 - TUN.rod_pct * S.tier[UP_ROD]) / 100);
     R.jig_x = h->x; R.jig_start = R.now; R.jig_end = R.now + (uint32_t)wait * 1000;
     say("JIGGING...");
     S.tips |= TIP_JIG | TIP_LINE | TIP_FLAG;
@@ -875,7 +885,7 @@ static void swing_update(void)
     S.sled[S.nsled++] = tr->kind;
     tr->left--;
     int fell = tr->left <= 0, full = S.nsled >= sled_cap();
-    if (fell) { tr->back = S.t + 60; R.falling = R.chop; R.fall_start = R.now; sfx(SFX_FELL, 5); }
+    if (fell) { tr->back = S.t + TUN.tree_regrow_min; R.falling = R.chop; R.fall_start = R.now; sfx(SFX_FELL, 5); }
     else sfx(SFX_LOG, 2);
     pop_xp(info->xp);
     if (fell) say("THE TREE FALLS");
@@ -936,7 +946,7 @@ static void input(uint32_t dt)
         if (!R.walking) { R.walking = 1; R.walk_start = R.now; }
         R.chop = -1;
         S.face = (int8_t)dir;
-        R.pxf += dir * (int32_t)dt * 23;          /* ~90 px per second */
+        R.pxf += dir * (int32_t)dt * TUN.walk_speed;   /* 23: ~90 px per second */
         R.pxf = iclamp(R.pxf, lo << 8, hi << 8);
         S.px = (int16_t)(R.pxf >> 8);
         if (pr & (BTN_LEFT | BTN_RIGHT)) R.msg[0] = 0;
@@ -1175,7 +1185,7 @@ static void draw_land_panel(void)
             const TreeInfo *in = &TREE[S.trees[ti].kind];
             ss(&b, in->name); ss(&b, " LV "); si(&b, in->req); ss(&b, " ~"); si(&b, chop_secs(S.trees[ti].kind)); ss(&b, "S");
         } else { ss(&b, "STUMP "); dur(&b, S.trees[ti].back - S.t); }
-        b = sb(bb, sizeof bb); ss(&b, "SLED "); si(&b, S.nsled); ss(&b, "/10");
+        b = sb(bb, sizeof bb); ss(&b, "SLED "); si(&b, S.nsled); ss(&b, "/"); si(&b, sled_cap());
     } else {
         b = sb(t, sizeof t); ss(&b, "STOVE ");
         if (S.stove > 0) dur(&b, S.stove); else ss(&b, "OUT");
@@ -1453,3 +1463,7 @@ void game_frame(void)
     plat_present(g_fb);
     if (R.dirty && R.now - R.last_save > 1000) save_now();
 }
+
+#ifdef KALAMEES_DEV
+#include "dev.inc"      /* test dashboard hooks (dev/), dev build only */
+#endif

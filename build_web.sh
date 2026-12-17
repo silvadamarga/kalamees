@@ -3,6 +3,8 @@
 # Needs clang with the wasm32 target and wasm-ld (lld). No Emscripten required.
 set -e
 cd "$(dirname "$0")"
+# wasm-ld: from lld; ROCm ships one too
+command -v wasm-ld >/dev/null 2>&1 || { [ -x /opt/rocm/lib/llvm/bin/wasm-ld ] && PATH="$PATH:/opt/rocm/lib/llvm/bin"; }
 mkdir -p build
 python3 art/export.py
 clang --target=wasm32 -O2 -nostdlib -ffreestanding -fno-builtin -Wall -Wextra -Wno-unused-parameter \
