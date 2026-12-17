@@ -1196,8 +1196,14 @@ static void press_a(void)
     if (hi < 0) {
         for (int i = 0; i < S.nholes; i++) if (iabs(S.holes[i].x - x) < 24) { say("TOO CLOSE"); return; }
         if (SPR_a_neighbour_jig.frames && iabs(x - NEIGH_HOLE) < 24) { say("THAT IS HIS SPOT"); return; }
-        if (S.nholes >= max_holes()) {
-            SB b = sb(R.msg, sizeof R.msg); ss(&b, "MAX "); si(&b, max_holes()); ss(&b, " HOLES"); sfx(SFX_BAD, 2); return;
+        if (S.nholes >= max_holes()) {   /* Silver: at the limit the oldest hole without a line freezes over */
+            int old = -1;
+            for (int i = 0; i < S.nholes; i++)
+                if (!S.holes[i].fish && (old < 0 || S.holes[i].made < S.holes[old].made)) old = i;
+            if (old < 0) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "MAX "); si(&b, max_holes()); ss(&b, " HOLES"); sfx(SFX_BAD, 2); return; }
+            for (int i = old; i < S.nholes - 1; i++) S.holes[i] = S.holes[i + 1];
+            S.nholes--;
+            if (R.act_hole == old) R.act_hole = -1; else if (R.act_hole > old) R.act_hole--;
         }
         if (!on_river(x) && x < OFS + 628) { say("FURTHER OUT"); return; }
         Hole *h = &S.holes[S.nholes++];
@@ -2054,13 +2060,7 @@ static void draw_world(void)
             int e = h->empty - S.t;
             SB b = sb(buf, sizeof buf); si(&b, e / 60); ss(&b, ":"); si2(&b, e % 60);
             gfx_text_center(lx + bw / 2, ly + 12, buf, C_W);
-        } else if (h->catches) {          /* fish left in this hole */
-            int lx = hx - bw / 2 - cam, ly = vy(TUN.hole_box_y);
-            draw_box(lx, ly, bw, bh, C_K, C_B2);
-            gfx_text_center(lx + bw / 2, ly + 3, "LEFT", C_I);
-            SB b = sb(buf, sizeof buf); si(&b, HOLE_CATCHES - h->catches); ss(&b, "/"); si(&b, HOLE_CATCHES);
-            gfx_text_center(lx + bw / 2, ly + 12, buf, C_W);
-        }
+        }   /* Silver: no "fish left" box */
     }
 
     /* the neighbour on his bucket, with his own hole (extra) */
