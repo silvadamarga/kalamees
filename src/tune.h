@@ -36,6 +36,7 @@
     X(drain_warm_min,   1440, "Food", "Full food bar lasts (game min) with the stove lit") \
     X(drain_cold_min,    960, "Food", "Full food bar lasts (game min) with the stove cold") \
     X(sleep_pct,          75, "Food", "Food drain asleep in bed (% of normal)") \
+    X(outside_pct,       200, "Food", "Food drain outside the bunker (% of normal)") \
     X(perch_food_min,     60, "Food", "Cooked perch = this many minutes of warm drain") \
     X(pike_food_min,    1152, "Food", "Cooked pike = this many minutes of warm drain") \
     X(burnt_food_min,     15, "Food", "Burnt fish = this many minutes of warm drain") \

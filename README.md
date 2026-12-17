@@ -60,6 +60,7 @@ art's lights) runs gfx_light() over the finished world each frame, so lamps and 
 the angler too; a cold stove darkens its corner. gfx_light() remaps colours through SHADE (export.py: each
 colour 1-3 steps darker or warmer-brighter) with ordered dither for the fractions.
 Bunker (warm lamp-lit 8-bit art): a winter starts with the core only, left to right stove, ladder, bed.
+Outside the bunker food drains 2x as fast (tune.h outside_pct 200; also while the game is closed outside).
 A at the bed = sleep: food drains at 75% (also while the game is off), any button wakes you. Sleep animation:
 art/sleep.py -> sleep.png. More rooms are dug to the left, one at a time, in a fixed order: stand at the dig face
 (the bare earth at the left end), A shows the cost, A again pays the logs and starts digging; the room is ready
@@ -71,7 +72,10 @@ picture (room_*.png) that bunker_build() stamps into the unpacked world, with th
   logs that do not fit stay on the sled.
 - Fish cellar: A stores every fish in the pack, UP takes one out (cooked first). Up to 12; nothing goes bad there.
 - Smokehouse: A smokes a raw fish for 1 log. Smoked fish never goes bad and gives 25% more food (smoke_food_pct).
-Bone meal (save v11): in the pack (TIME) the D-pad picks an item; A on a fish asks, A again grinds it into
+Item card: in the pack (TIME) the first D-pad or A press picks an item and shows it 4x big with its size
+(fish caught from now on remember cm and weight in the item's spare bytes, no save change), food, bone meal
+and time until it goes bad. B leaves the card, B again closes the pack.
+Bone meal (save v11): in the pack the D-pad picks an item; A on a fish asks, A again grinds it into
 bone meal (perch and burnt fish 1, pike 3: tune.h meal_perch, meal_pike). The count shows in the pack as BONE MEAL
 and is kept for a potato-growing room to come. B or TIME closes the pack.
 Rooms, the dig and the cellar are part of the winter (save v8) and start over with a new one.
@@ -83,7 +87,7 @@ Colour: 8-bit. The frame and all art are palette indices, one byte per pixel. ar
 from the art: indices 0-15 are the original 16 colours (C_K, C_B2, ... in assets.h), and any other RGB colour a
 PNG uses is added after them, up to 255 colours (PAL_COLOURS). Index 255 is the transparent pixel in sprites.
 Sprite rows are RLE: 1 byte for a transparent run, 2 for a colour run, literal stretches for detailed rows.
-Size today: art 196 KB compressed, whole wasm 278 KB. World picture in RAM: 325 KB (1356x240 bytes); the
+Size today: art 196 KB compressed, whole wasm 289 KB. World picture in RAM: 325 KB (1356x240 bytes); the
 starved screen is unpacked straight into the frame when it is shown.
 Test build with resources: add -DKALAMEES_TEST to the clang line (20 of each log, 40 bones, a raw perch and a raw pike).
 

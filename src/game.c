@@ -159,7 +159,7 @@ static const Seg SEGS[] = {
 };
 
 /* ------------------------------------------------------------------ saved state */
-typedef struct { uint8_t k; uint8_t pad[3]; int32_t made; } Item;
+typedef struct { uint8_t k, cm; uint8_t g[2]; int32_t made; } Item;   /* cm/g: size when caught, 0 = unknown */
 typedef struct { int8_t left; uint8_t kind; uint8_t pad[2]; int32_t back; } Tree;
 /* ready_s: device time (s) when the fish bites. Line waits are in real seconds. */
 typedef struct { int16_t x; uint8_t fish, flag; int32_t made, empty; uint8_t catches, pad[3]; int64_t ready_s; } Hole;
@@ -253,7 +253,7 @@ static struct {
     int16_t jig_x;                /* hole being jigged (x), 0 = not jigging */
     char banner[32];
     uint32_t banner_until;
-    uint8_t show_pack, craft_open, craft_sel, pack_sel, grind_ok;
+    uint8_t show_pack, craft_open, craft_sel, pack_sel, grind_ok, pack_card;
     uint8_t away;
     int32_t away_min;
     int32_t a_food0, a_food1, a_hp0, a_hp1, a_flags, a_lost, a_spoiled, a_stove0, a_stove1;
@@ -406,6 +406,7 @@ static void new_winter(int64_t clock)
 #ifdef KALAMEES_TEST
     S.box[TR_SPRUCE] = S.box[TR_PINE] = S.box[TR_BIRCH] = 20; S.bones = 40;   /* headless tests only */
     S.pack[2].k = IT_PR; S.pack[2].made = 480; S.pack[3].k = IT_KR; S.pack[3].made = 480; S.npack = 4;
+    S.pack[3].cm = 64; S.pack[3].g[0] = 0xB8; S.pack[3].g[1] = 0x0B;   /* a 64 cm, 3 kg pike */
 #endif
     for (int i = 0; i < NTREES_ALL; i++) { tree(i)->kind = TREE_POS[i].kind; tree(i)->left = (int8_t)tree_logs(tree(i)->kind); }
     R.act = ACT_NONE; R.chop = -1; R.falling = -1; R.flop_kind = 0;
@@ -481,6 +482,7 @@ typedef struct { int flags, lost, spoiled, went_out; } SimOut;
 static int food_rate(void)
 {
     int r = S.stove > 0 ? DRAIN_WARM : DRAIN_COLD;
+    if (!S.under) r = r * TUN.outside_pct / 100;    /* Silver: out in the cold you get hungry 2x faster */
     return S.asleep ? r * TUN.sleep_pct / 100 : r;
 }
 
@@ -633,7 +635,7 @@ static int busy(void) { return R.act != ACT_NONE; }
 static int lines_out(void) { int n = 0; for (int i = 0; i < S.nholes; i++) if (S.holes[i].fish) n++; return n; }
 static int find_item(uint8_t k) { for (int i = 0; i < S.npack; i++) if (S.pack[i].k == k) return i; return -1; }
 static void remove_item(int i) { for (int j = i; j < S.npack - 1; j++) S.pack[j] = S.pack[j + 1]; S.npack--; }
-static void add_item(uint8_t k) { if (S.npack < MAX_PACK) { S.pack[S.npack].k = k; S.pack[S.npack].made = S.t; S.npack++; } }
+static void add_item(uint8_t k) { if (S.npack < MAX_PACK) { Item *it = &S.pack[S.npack++]; it->k = k; it->cm = 0; it->g[0] = it->g[1] = 0; it->made = S.t; } }
 static int box_total(void) { return S.box[0] + S.box[1] + S.box[2]; }
 static int box_cap(void) { return imax(1, S.rooms > RM_SHED ? TUN.shed_cap : TUN.box_cap); }
 /* Sled logs go into the log box (the pile by the hatch and the box by the stove are one store),
@@ -763,7 +765,13 @@ static void land_finish(void)
 {
     int pike = R.flop_kind == F_PIKE;
     int l0 = lv(S.fish_xp);
+    int n0 = S.npack;
     add_item(pike ? IT_KR : IT_PR);
+    if (S.npack > n0) {
+        Item *it = &S.pack[S.npack - 1];
+        int g = imin(65535, R.fish_g);
+        it->cm = (uint8_t)imin(255, R.fish_cm); it->g[0] = (uint8_t)g; it->g[1] = (uint8_t)(g >> 8);
+    }
     S.fish_xp += pike ? TUN.pike_xp : TUN.perch_xp;
     if (pike) S.caught_pike++; else S.caught_perch++;
     if (pike && R.fish_g > (int)S.best_pike_g) { S.best_pike_g = (uint32_t)R.fish_g; S.best_pike_cm = (uint16_t)R.fish_cm; }
@@ -1058,6 +1066,15 @@ static void press_down(void)
     R.dirty = 1;
 }
 
+/* Food units an item gives when eaten (raw fish: 0, cook it first). */
+static int food_value(int k)
+{
+    if (k == IT_PR || k == IT_KR) return 0;
+    int base = k == IT_KC || k == IT_KS ? FOOD_PIKE : k == IT_PC || k == IT_PS ? FOOD_PERCH : FOOD_BURNT;
+    if (k == IT_KS || k == IT_PS) base = base / 100 * TUN.smoke_food_pct;
+    return base / 100 * (100 + 2 * (lv(S.cook_xp) - 1));
+}
+
 static void press_b(void)
 {
     if (busy()) return;
@@ -1069,9 +1086,7 @@ static void press_b(void)
     if (i < 0) { say("NOTHING COOKED"); return; }
     if (S.food >= 99 * FOOD_ONE) { say("NOT HUNGRY"); return; }
     int k = S.pack[i].k;
-    int base = k == IT_KC || k == IT_KS ? FOOD_PIKE : k == IT_PC || k == IT_PS ? FOOD_PERCH : FOOD_BURNT;
-    if (k == IT_KS || k == IT_PS) base = base / 100 * TUN.smoke_food_pct;
-    int val = base / 100 * (100 + 2 * (lv(S.cook_xp) - 1));
+    int val = food_value(k);
     remove_item(i);
     S.food = imin(FOOD_MAX, S.food + val);
     say(k == IT_KC ? "ATE PIKE" : k == IT_PC ? "ATE PERCH" : k == IT_KS ? "ATE SMOKED PIKE" : k == IT_PS ? "ATE SMOKED PERCH" : "ATE BURNT FISH");
@@ -1252,13 +1267,21 @@ static const char *item_name(int k)
 static void pack_pick(int i)
 {
     R.grind_ok = 0;
-    if (!S.npack) { say("THE PACK IS EMPTY"); return; }
+    if (!S.npack) { R.pack_card = 0; say("THE PACK IS EMPTY"); return; }
+    R.pack_card = 1;
     R.pack_sel = (uint8_t)iclamp(i, 0, S.npack - 1);
     say(item_name(S.pack[R.pack_sel].k));
 }
 static void pack_input(uint32_t pr)
 {
-    if (pr & BTN_B) { R.show_pack = 0; R.grind_ok = 0; R.msg[0] = 0; return; }
+    if (pr & BTN_B) {                               /* B: leave the item card first, then the pack */
+        if (R.pack_card) { R.pack_card = 0; R.grind_ok = 0; R.msg[0] = 0; return; }
+        R.show_pack = 0; R.grind_ok = 0; R.msg[0] = 0; return;
+    }
+    if (!R.pack_card) {                             /* first press only opens the card */
+        if (pr & (BTN_LEFT | BTN_RIGHT | BTN_UP | BTN_DOWN | BTN_A)) pack_pick(R.pack_sel);
+        return;
+    }
     int i = R.pack_sel;
     if (pr & BTN_LEFT) pack_pick(i - 1);
     if (pr & BTN_RIGHT) pack_pick(i + 1);
@@ -1279,6 +1302,7 @@ static void pack_input(uint32_t pr)
     ss(&b, "GROUND IT: +"); si(&b, m); ss(&b, " BONE MEAL");
     sfx(SFX_CHOP, 1);
     if (R.pack_sel >= S.npack && S.npack) R.pack_sel = (uint8_t)(S.npack - 1);
+    if (!S.npack) R.pack_card = 0;
     R.dirty = 1;
 }
 
@@ -1343,7 +1367,7 @@ static void input(uint32_t dt)
         return;
     }
     if (R.jig_x && (pr & (BTN_A | BTN_B | BTN_UP | BTN_DOWN | BTN_LEFT | BTN_RIGHT))) { jig_stop("STOPPED JIGGING"); return; }
-    if (pr & BTN_TIME) { R.show_pack = !R.show_pack; R.grind_ok = 0; if (R.show_pack) pack_pick(R.pack_sel); return; }
+    if (pr & BTN_TIME) { R.show_pack = !R.show_pack; R.grind_ok = 0; R.pack_card = 0; R.msg[0] = 0; return; }
     if (R.show_pack) { pack_input(pr); return; }
 
     int dir = (b & BTN_LEFT) ? -1 : (b & BTN_RIGHT) ? 1 : 0;
@@ -1794,6 +1818,37 @@ static void row(int x, int xr, int y, const char *l, const char *v, uint8_t vc)
     gfx_text_right(xr, y, v, vc);
 }
 
+/* Right half of the pack while an item is picked: the fish 4x big and what it is worth. */
+static void draw_item_card(int x, int xr)
+{
+    char buf[32];
+    SB b;
+    const Item *it = &S.pack[R.pack_sel];
+    int k = it->k, g = it->g[0] | it->g[1] << 8;
+    const Sprite *s = item_icon(k);
+    gfx_text(x, 30, item_name(k), C_Y);
+    int sc = 4, w = s->fw * sc, h = s->h * sc, cx = (x + xr) / 2;
+    draw_box(cx - w / 2 - 6, 42, w + 12, h + 10, C_B2, C_B1);
+    gfx_sprite_parts(s, 0, 0, 0, cx - w / 2, 47, 0, sc);
+    int y = 112;
+    b = sb(buf, sizeof buf);
+    if (it->cm) { si(&b, it->cm); ss(&b, "CM "); weight(&b, g); } else ss(&b, "-");
+    row(x, xr, y, "SIZE", buf, C_W);
+    int fv = food_value(k);
+    b = sb(buf, sizeof buf); if (fv) dur(&b, fv / DRAIN_WARM); else ss(&b, "COOK IT");
+    row(x, xr, y + 14, "FOOD", buf, fv ? C_W : C_I);
+    b = sb(buf, sizeof buf); ss(&b, "+"); si(&b, fish_meal(k));
+    row(x, xr, y + 28, "BONE MEAL", buf, C_W);
+    b = sb(buf, sizeof buf);
+    if (k == IT_PC || k == IT_KC) {
+        int left = it->made + TUN.spoil_min - S.t;
+        if (left > 0) dur(&b, left); else ss(&b, "NOW");
+    } else if (k == IT_PS || k == IT_KS) ss(&b, "NEVER"); else ss(&b, "-");
+    row(x, xr, y + 42, "GOES BAD IN", buf, C_W);
+    b = sb(buf, sizeof buf); si(&b, R.pack_sel + 1); ss(&b, " OF "); si(&b, S.npack);
+    gfx_text_right(xr, 196, buf, C_I);
+}
+
 static void draw_pack(void)
 {
     char buf[32];
@@ -1804,7 +1859,7 @@ static void draw_pack(void)
     gfx_text_right(134, 30, buf, C_I);
     for (int i = 0; i < MAX_PACK; i++) {
         int cx = 14 + (i % 4) * 30, cy = 44 + (i / 4) * 24;
-        int sel = i == R.pack_sel && i < S.npack;
+        int sel = R.pack_card && i == R.pack_sel && i < S.npack;
         draw_box(cx, cy, 28, 22, sel ? (R.grind_ok ? C_R : C_B1) : C_B2, sel ? C_Y : C_B1);
         if (i < S.npack) gfx_sprite(item_icon(S.pack[i].k), 0, cx + 3, cy + 4, 0);
     }
@@ -1817,6 +1872,7 @@ static void draw_pack(void)
     gfx_rect(144, 30, 1, 180, C_B1);
 
     int x = 152, xr = 306;
+    if (R.pack_card && R.pack_sel < S.npack) { draw_item_card(x, xr); return; }
     gfx_text(x, 30, "SKILLS", C_Y);
     const char *names[4] = {"FISHING", "COOKING", "WOODCUT", "CRAFTING"};
     int xps[4] = {S.fish_xp, S.cook_xp, S.wc_xp, S.craft_xp};
@@ -2009,7 +2065,7 @@ static const char *hint(void)
     if (R.menu_open) return "A:PICK B:BACK";
     if (R.char_open) return "<>:COLOUR B:BACK";
     if (R.craft_open) return "A:MAKE B:BACK";
-    if (R.show_pack) return S.npack ? (R.grind_ok ? "A:GRIND B:NO" : "A:GRIND B:BACK") : "B:BACK";
+    if (R.show_pack) return !R.pack_card ? (S.npack ? "D-PAD:PICK B:BACK" : "B:BACK") : R.grind_ok ? "A:GRIND B:NO" : "A:GRIND B:BACK";
     if (R.away) return "A:OK";
     if (S.asleep) return "ANY KEY:WAKE";
     if (busy()) return "...";
