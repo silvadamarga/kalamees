@@ -14,6 +14,8 @@
     /* fishing: set lines are timed in real seconds */ \
     X(perch_wait_s,     1200, "Fishing", "Set line: perch bites after (real s, fishing lv 1)") \
     X(pike_wait_s,      2400, "Fishing", "Tip-up: pike bites after (real s, fishing lv 1)") \
+    X(roach_pct,          40, "Fishing", "Lake line or jig: % roach (the rest perch); Silver: mostly perch or roach") \
+    X(burbot_pct,         35, "Fishing", "Baited tip-up: % burbot (the rest pike)") \
     X(jig_wait_s,        120, "Fishing", "Jigging: perch bites after (real s, fishing lv 1)") \
     X(trout_wait_s,     1500, "Fishing", "River line: trout bites after (real s, fishing lv 1; Silver: 25 min)") \
     X(trout_jig_s,       300, "Fishing", "River jigging: trout bites after (real s, fishing lv 1; Silver: 5 min)") \
@@ -33,10 +35,16 @@
     X(lvls_per_line,       3, "Fishing", "One more line every N fishing levels") \
     X(perch_xp,           10, "Fishing", "Fishing XP for a perch") \
     X(pike_xp,            40, "Fishing", "Fishing XP for a pike") \
+    X(roach_xp,            8, "Fishing", "Fishing XP for a roach") \
+    X(burbot_xp,          30, "Fishing", "Fishing XP for a burbot") \
     X(perch_cm_lo,        14, "Fishing", "Smallest perch (cm, shore, no lure)") \
     X(perch_cm_hi,        34, "Fishing", "Biggest perch (cm, shore, no lure)") \
     X(pike_cm_lo,         45, "Fishing", "Smallest pike (cm, shore, no lure)") \
     X(pike_cm_hi,         95, "Fishing", "Biggest pike (cm, shore, no lure)") \
+    X(roach_cm_lo,        14, "Fishing", "Smallest roach (cm)") \
+    X(roach_cm_hi,        32, "Fishing", "Biggest roach (cm)") \
+    X(burbot_cm_lo,       35, "Fishing", "Smallest burbot (cm)") \
+    X(burbot_cm_hi,       75, "Fishing", "Biggest burbot (cm)") \
     X(trout_xp,           20, "Fishing", "Fishing XP for a trout") \
     X(trout_cm_lo,        25, "Fishing", "Smallest trout (cm, no lure)") \
     X(trout_cm_hi,        55, "Fishing", "Biggest trout (cm, no lure)") \
@@ -47,6 +55,8 @@
     X(outside_pct,       200, "Food", "Food drain outside the bunker (% of normal)") \
     X(perch_food_min,     60, "Food", "Cooked perch = this many minutes of warm drain") \
     X(pike_food_min,    1152, "Food", "Cooked pike = this many minutes of warm drain") \
+    X(roach_food_min,     45, "Food", "Cooked roach = this many minutes of warm drain") \
+    X(burbot_food_min,   480, "Food", "Cooked burbot = this many minutes of warm drain") \
     X(trout_food_min,    120, "Food", "Cooked trout = this many minutes of warm drain") \
     X(burnt_food_min,     15, "Food", "Burnt fish = this many minutes of warm drain") \
     X(eat_lvl_pct,         2, "Food", "Food from eating +% per cooking level") \
@@ -73,6 +83,8 @@
     X(smoke_food_pct,    125, "Bunker", "Smoked fish: food as % of cooked (never goes bad)") \
     X(meal_perch,          1, "Bunker", "Bone meal from grinding a perch (any kind, also burnt)") \
     X(meal_pike,           3, "Bunker", "Bone meal from grinding a pike") \
+    X(meal_roach,          1, "Bunker", "Bone meal from grinding a roach") \
+    X(meal_burbot,         2, "Bunker", "Bone meal from grinding a burbot") \
     X(meal_trout,          2, "Bunker", "Bone meal from grinding a trout") \
     X(dig_confirm_ms,   4000, "Bunker", "Dig face: second A within this many ms starts digging") \
     X(flicker_pct,       100, "Bunker", "Lamp and fire flicker strength (%, 0 = steady)") \
@@ -89,6 +101,8 @@
     X(burn_floor_pct,     5, "Cooking", "Burn chance never below (%)") \
     X(cook_perch_xp,     12, "Cooking", "Cooking XP for a perch") \
     X(cook_pike_xp,      30, "Cooking", "Cooking XP for a pike") \
+    X(cook_roach_xp,      10, "Cooking", "Cooking XP for a roach") \
+    X(cook_burbot_xp,     24, "Cooking", "Cooking XP for a burbot") \
     X(cook_trout_xp,     18, "Cooking", "Cooking XP for a trout") \
     X(cook_burnt_xp,      2, "Cooking", "Cooking XP for burning one") \
     /* skills and player */ \

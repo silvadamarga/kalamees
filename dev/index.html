@@ -623,7 +623,7 @@ function buildState() {
     box.append(d);
   }
 }
-const ITEM = { 1: 'raw perch', 2: 'cooked perch', 3: 'raw pike', 4: 'cooked pike', 5: 'burnt', 6: 'smoked perch', 7: 'smoked pike', 8: 'raw trout', 9: 'cooked trout', 10: 'smoked trout' };
+const ITEM = { 1: 'raw perch', 2: 'cooked perch', 3: 'raw pike', 4: 'cooked pike', 5: 'burnt', 6: 'smoked perch', 7: 'smoked pike', 8: 'raw trout', 9: 'cooked trout', 10: 'smoked trout', 11: 'raw roach', 12: 'cooked roach', 13: 'smoked roach', 14: 'raw burbot', 15: 'cooked burbot', 16: 'smoked burbot' };
 function refreshState() {
   for (const [n, r] of Object.entries(stateRows)) {
     const v = ex.dev_get(1, r.k.i);

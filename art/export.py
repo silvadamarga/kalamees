@@ -61,6 +61,8 @@ SPRITES = [
     # western woods backdrops (art/scripts/west.py), drawn over the deep-woods strip's top rows
     ('band_old', 'band_old.png'), ('band_mix', 'band_mix.png'), ('band_bog', 'band_bog.png'), ('band_river', 'band_river.png'), ('tree_birch_bog', 'tree_birch_bog.png'),
     ('i_potato', 'i_potato.png'), ('i_baked', 'i_baked.png'), ('i_tr', 'i_tr.png'), ('i_tc', 'i_tc.png'), ('i_ts', 'i_ts.png'),
+    # roach and burbot as catches (art/scripts/new_fish.py)
+    ('i_rr', 'i_rr.png'), ('i_rc', 'i_rc.png'), ('i_rs', 'i_rs.png'), ('i_lr', 'i_lr.png'), ('i_lc', 'i_lc.png'), ('i_ls', 'i_ls.png'),
     # things under the western woods (art/scripts/under.py)
     ('u_bear', 'u_bear.png'), ('u_fox', 'u_fox.png'), ('u_roots', 'u_roots.png'), ('u_antler', 'u_antler.png'),
     ('u_oak', 'u_oak.png'), ('u_hoard', 'u_hoard.png'), ('u_sword', 'u_sword.png'), ('u_frog', 'u_frog.png'),
@@ -69,7 +71,8 @@ SPRITES = [
 # emitted; without an idea it is an empty sprite (frames 0) and costs no flash.
 OPTIONAL_ANIMS = ['neighbour_jig', 'fox_trot', 'raven_hop', 'burbot_swim', 'roach_swim']
 EXTRA_ANIMS = [('sleep', 'sleep.png', 4, 700, 1, 0, 19),   # art/sleep.py
-               ('potato', 'potato.png', 6, 1000, 0, 8, 15)]  # art/scripts/potato.py: growth stages + bone meal
+               ('potato', 'potato.png', 6, 1000, 0, 8, 15),
+               ('roach_flop', 'roach_flop.png', 4, 110, 1, 11, 19), ('burbot_flop', 'burbot_flop.png', 4, 110, 1, 17, 18)]  # art/scripts/potato.py: growth stages + bone meal
 OPAQUE = [('world', 'world_v7.png'), ('starved', 'starved.png')]
 
 

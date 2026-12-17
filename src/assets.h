@@ -52,6 +52,12 @@ extern const Sprite SPR_i_baked;
 extern const Sprite SPR_i_tr;
 extern const Sprite SPR_i_tc;
 extern const Sprite SPR_i_ts;
+extern const Sprite SPR_i_rr;
+extern const Sprite SPR_i_rc;
+extern const Sprite SPR_i_rs;
+extern const Sprite SPR_i_lr;
+extern const Sprite SPR_i_lc;
+extern const Sprite SPR_i_ls;
 extern const Sprite SPR_u_bear;
 extern const Sprite SPR_u_fox;
 extern const Sprite SPR_u_roots;
@@ -126,6 +132,8 @@ extern const Sprite SPR_p_hold_trout;
 
 extern const Sprite SPR_a_sleep;
 extern const Sprite SPR_a_potato;
+extern const Sprite SPR_a_roach_flop;
+extern const Sprite SPR_a_burbot_flop;
 extern const uint8_t FONT8_DATA[816]; /* 8 bytes per glyph, ASCII 32..127 (127 = middle dot), 128..133 = Õ Ä Ö Ü Š Ž */
 #define SHADE_LEVELS 3
 extern const uint8_t SHADE[2 * SHADE_LEVELS + 1][256];  /* gfx_light() remaps */
