@@ -426,6 +426,8 @@ static int lv_pct(int xp)
     return 100 * (xp - a) / (b - a);
 }
 static int max_lines(void) { return imin(MAX_HOLES, 1 + (lv(S.fish_xp) - 1) / imax(1, TUN.lvls_per_line)); }
+/* Holes you may have open at once: your lines plus holes_extra (one for jigging); they freeze over after hole_life_min */
+static int max_holes(void) { return imax(1, imin(MAX_HOLES, max_lines() + TUN.holes_extra)); }
 static int wait_pct(void) { return imax(TUN.wait_floor_pct, 100 - TUN.wait_lvl_pct * (lv(S.fish_xp) - 1)); }
 /* bite waits vary +-wait_jitter_pct (default 10: 90..110%) */
 static int jitter_pct(void) { return 100 - TUN.wait_jitter_pct + rndn(2 * TUN.wait_jitter_pct + 1); }
@@ -1143,7 +1145,9 @@ static void press_a(void)
     if (hi < 0) {
         for (int i = 0; i < S.nholes; i++) if (iabs(S.holes[i].x - x) < 24) { say("TOO CLOSE"); return; }
         if (SPR_a_neighbour_jig.frames && iabs(x - NEIGH_HOLE) < 24) { say("THAT IS HIS SPOT"); return; }
-        if (S.nholes >= MAX_HOLES) { say("TOO MANY HOLES"); return; }
+        if (S.nholes >= max_holes()) {
+            SB b = sb(R.msg, sizeof R.msg); ss(&b, "MAX "); si(&b, max_holes()); ss(&b, " HOLES"); sfx(SFX_BAD, 2); return;
+        }
         if (!on_river(x) && x < OFS + 628) { say("FURTHER OUT"); return; }
         Hole *h = &S.holes[S.nholes++];
         mset(h, 0, sizeof *h);
@@ -1670,6 +1674,29 @@ static int pingpong(uint32_t period_ms, int d, int *off)
     *off = back ? (int)((period_ms - ph) * (uint32_t)d / half) : (int)(ph * (uint32_t)d / half);
     return back;
 }
+/* -amp..amp and back over period ms */
+static int sway(uint32_t period, int amp, uint32_t phase)
+{
+    int p = (int)((R.now + phase) % period), h = (int)period / 2;
+    return (p < h ? p : (int)period - p) * 4 * amp / (int)period - amp;
+}
+/* Light in the water (Silver): soft shafts through the ice that sway and pulse, and a
+ * brighter one under every open hole. gfx_shaft lights water colours only. */
+static void water_light(void)
+{
+    if (!TUN.water_light) return;
+    int top = vy(62), h = vy(150) - top;
+    for (int wx = (cam / 76) * 76 + 30; wx < cam + SCREEN_W + 40; wx += 76) {
+        uint32_t ph = (uint32_t)wx * 37;
+        int lvl = TUN.water_light * (70 + sway(5200 + wx % 1700, 30, ph)) / 100;
+        gfx_shaft(wx - cam, top, h, 14, 44, sway(6100 + wx % 900, 10, ph), lvl, R.now + ph);
+    }
+    for (int i = 0; i < S.nholes; i++) {
+        int x = S.holes[i].x - cam;
+        if (x < -40 || x > SCREEN_W + 40) continue;
+        gfx_shaft(x, top, h, 8, 36, sway(4300, 6, (uint32_t)i * 900), TUN.water_light * 3 / 2, R.now + (uint32_t)i * 700);
+    }
+}
 static void swim(const Sprite *s, int x, int y, int d, int dur_s)
 {
     if (!s->frames) return;
@@ -1872,6 +1899,7 @@ static void draw_world(void)
         swim(SWIM[i].pike == 2 ? &SPR_a_trout_swim : SWIM[i].pike ? &SPR_a_pike_swim : &SPR_a_perch_swim, SWIM[i].x, SWIM[i].y, SWIM[i].d, SWIM[i].dur);
     for (int i = 0; i < (int)(sizeof EXTRA_SWIM / sizeof EXTRA_SWIM[0]); i++)
         swim(i < NBURBOT ? &SPR_a_burbot_swim : &SPR_a_roach_swim, EXTRA_SWIM[i].x, EXTRA_SWIM[i].y, EXTRA_SWIM[i].d, EXTRA_SWIM[i].dur);
+    water_light();
 
     /* fox in the deep woods, raven on the bunker roof (extras) */
     if (SPR_a_fox_trot.frames) {

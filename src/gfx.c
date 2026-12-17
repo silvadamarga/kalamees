@@ -138,6 +138,54 @@ void gfx_light(int cx, int cy, int r, int lvl, int x0, int y0, int x1, int y1)
     }
 }
 
+void gfx_shaft(int cx, int y0, int h, int w0, int w1, int skew, int lvl, unsigned t)
+{
+    static const uint8_t B[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
+    static uint8_t water[256], lit[256], ready;
+    if (!ready) {             /* bluish-green colours are water; lit[c] = the next brighter one */
+        int lum[256];
+        for (int c = 0; c < 256; c++) {
+            uint32_t v = PALETTE_RGB[c];
+            int r = v >> 16 & 255, g = v >> 8 & 255, b = v & 255;
+            water[c] = c < PAL_COLOURS && b > r + 16 && g > r + 8;
+            lum[c] = r * 3 + g * 6 + b;
+        }
+        for (int c = 0; c < 256; c++) {
+            lit[c] = (uint8_t)c;
+            if (!water[c]) continue;
+            int best = 1 << 30;
+            for (int k = 0; k < 256; k++) {
+                uint32_t a = PALETTE_RGB[c], bb = PALETTE_RGB[k];
+                int kr = bb >> 16 & 255, kg = bb >> 8 & 255, kb = bb & 255;
+                if (!water[k] || lum[k] <= lum[c] + 60 || 2 * (kg - kr) < kb - kr) continue;   /* teal, not lilac */
+                int dr = (int)(bb >> 16 & 255) - (int)(a >> 16 & 255), dg = (int)(bb >> 8 & 255) - (int)(a >> 8 & 255), db = (int)(bb & 255) - (int)(a & 255);
+                int d = dr * dr + dg * dg + db * db;
+                if (d < best) { best = d; lit[c] = (uint8_t)k; }
+            }
+        }
+        ready = 1;
+    }
+    if (h <= 0 || lvl <= 0) return;
+    for (int j = 0; j < h; j++) {
+        int y = y0 + j;
+        if (y < 0 || y >= SCREEN_H) continue;
+        int half = (w0 + (w1 - w0) * j / h) / 2 + 1;
+        int mid = cx + skew * j / h;
+        int streak = (int)((unsigned)(j * 5) + t / 24) & 63;          /* moving bands, 0..63 */
+        streak = streak < 32 ? streak : 63 - streak;
+        int depth = lvl * (h - j) / h * (40 + streak) / 72;
+        uint8_t *row = g_fb + y * SCREEN_W;
+        for (int x = mid - half; x <= mid + half; x++) {
+            if (x < 0 || x >= SCREEN_W || !water[row[x]]) continue;
+            int d = x - mid; if (d < 0) d = -d;
+            int fp = depth * (half - d) / half;
+            int l = fp >> 6;
+            if (((fp & 63) >> 2) > B[y & 3][x & 3]) l++;
+            if (l > 0) row[x] = l > 1 ? lit[lit[row[x]]] : lit[row[x]];
+        }
+    }
+}
+
 /* Translation hook (game.c sets it): every text drawn goes through it. */
 const char *(*gfx_tr)(const char *s);
 
