@@ -18,7 +18,7 @@
 #define SAVE_MAGIC 0x4B4C4D31u /* "KLM1" */
 /* Save format rule: never move or resize a field; add new ones at the END of Save and
  * bump SAVE_VERSION, then give them defaults in migrate(). Saves from SAVE_OLDEST on load. */
-#define SAVE_VERSION 17
+#define SAVE_VERSION 18
 #define SAVE_OLDEST 5
 #define SEC_PER_MIN 60
 #define DAY 1440
@@ -259,6 +259,8 @@ typedef struct {
     uint32_t best_roach_g, best_burbot_g;
     /* v17: energy (Silver): drains outside, comes back by the warm stove, in bed and by eating */
     int32_t energy;
+    /* v18: game mode (Silver): 0 medium (so a fresh save is medium), 1 easy, 2 hard; kept across winters */
+    uint8_t mode, pad18[3];
 } Save;
 
 static Save S;
@@ -481,11 +483,11 @@ static void new_winter(int64_t clock)
     uint32_t rpg = S.rec_perch_g, rkg = S.rec_pike_g, rtg = S.rec_trout_g;
     uint16_t rtc = S.rec_trout_cm;
     uint32_t seed = S.rng ^ (uint32_t)clock ^ R.now;
-    uint8_t look[4], lang = S.lang;
+    uint8_t look[4], lang = S.lang, mode = S.mode;
     mcpy(look, S.look, sizeof look);
     mset(&S, 0, sizeof S);
     mcpy(S.look, look, sizeof look);
-    S.lang = lang;
+    S.lang = lang; S.mode = mode;
     S.tips = tips; S.rec_perch_cm = rpc; S.rec_pike_cm = rkc; S.rec_perch_g = rpg; S.rec_pike_g = rkg;
     S.rec_trout_g = rtg; S.rec_trout_cm = rtc;
     S.magic = SAVE_MAGIC; S.version = SAVE_VERSION; S.size = sizeof S;
@@ -529,6 +531,7 @@ static void new_winter(int64_t clock)
 #define V15_START __builtin_offsetof(Save, lang)
 #define V16_START __builtin_offsetof(Save, caught_roach)
 #define V17_START __builtin_offsetof(Save, energy)
+#define V18_START __builtin_offsetof(Save, mode)
 #define V5_SIZE 592                     /* sizeof Save in version 5 (ended with rng + padding) */
 _Static_assert(V6_START == 588, "v5 fields must not move");
 _Static_assert(V7_START == 616, "v6 fields must not move");
@@ -578,6 +581,7 @@ static int load_save(void)
     if (from < 15) mset((uint8_t *)&S + V15_START, 0, sizeof S - V15_START);
     if (from < 16) mset((uint8_t *)&S + V16_START, 0, sizeof S - V16_START);
     if (from < 17) mset((uint8_t *)&S + V17_START, 0, sizeof S - V17_START);
+    if (from < 18) mset((uint8_t *)&S + V18_START, 0, sizeof S - V18_START);
     migrate(from);
     return 1;
 }
@@ -595,18 +599,22 @@ void game_suspend(void) { save_now(); }
 /* ------------------------------------------------------------------ simulation */
 typedef struct { int flags, lost, spoiled, went_out; } SimOut;
 
+/* Game mode (Silver): food and energy drain this % of medium. */
+static int mode_pct(void) { return S.mode == 1 ? TUN.easy_pct : S.mode == 2 ? TUN.hard_pct : 100; }
+
 /* Food units eaten per game minute: more when the stove is cold, less asleep in bed. */
 static int food_rate(void)
 {
     int r = S.stove > 0 ? DRAIN_WARM : DRAIN_COLD;
     if (!S.under) r = r * TUN.outside_pct / 100;    /* Silver: out in the cold you get hungry 2x faster */
+    r = r * mode_pct() / 100;
     return S.asleep ? r * TUN.sleep_pct / 100 : r;
 }
 
 /* Energy per game minute: drains outside, comes back by the lit stove or in bed. */
 static int energy_rate(void)
 {
-    if (!S.under && !S.asleep) return -(ENERGY_MAX / imax(1, TUN.energy_out_min));
+    if (!S.under && !S.asleep) return -(ENERGY_MAX / imax(1, TUN.energy_out_min) * mode_pct() / 100);
     if (S.asleep) return ENERGY_MAX / imax(1, TUN.energy_sleep_min);
     if (S.stove > 0) return ENERGY_MAX / imax(1, TUN.energy_rest_min);
     return 0;
@@ -1545,12 +1553,13 @@ static int char_rows(uint8_t *r)
 }
 
 /* GAME menu items: CHARACTER only when this build can recolour the angler. */
-enum { MI_CONTINUE, MI_CHARACTER, MI_NEW, MI_LANG };
+enum { MI_CONTINUE, MI_CHARACTER, MI_NEW, MI_LANG, MI_MODE };
 static int menu_items(uint8_t *it)
 {
     int n = 0;
     it[n++] = MI_CONTINUE;
     if (PART_N) it[n++] = MI_CHARACTER;
+    it[n++] = MI_MODE;
     it[n++] = MI_LANG;
     it[n++] = MI_NEW;
     return n;
@@ -1636,7 +1645,7 @@ static void input(uint32_t dt)
         return;
     }
     if (R.menu_open) {
-        uint8_t it[4];
+        uint8_t it[5];
         int n = menu_items(it);
         if (pr & BTN_UP) { R.menu_sel = (uint8_t)((R.menu_sel + n - 1) % n); R.menu_sure = 0; }
         if (pr & BTN_DOWN) { R.menu_sel = (uint8_t)((R.menu_sel + 1) % n); R.menu_sure = 0; }
@@ -1645,6 +1654,7 @@ static void input(uint32_t dt)
             if (it[R.menu_sel] == MI_CONTINUE) R.menu_open = 0;
             else if (it[R.menu_sel] == MI_CHARACTER) { R.menu_open = 0; R.char_open = 1; R.char_sel = 0; }
             else if (it[R.menu_sel] == MI_LANG) { S.lang = !S.lang; R.msg[0] = 0; R.dirty = 1; }
+            else if (it[R.menu_sel] == MI_MODE) { static const uint8_t NEXT[3] = {2, 0, 1}; S.mode = NEXT[S.mode % 3]; R.dirty = 1; }
             else if (!R.menu_sure) R.menu_sure = 1;
             else {
                 S.record = imax(S.record, S.t - S.born);
@@ -2530,8 +2540,9 @@ static void draw_menu(void)
 {
     char buf[32];
     SB b;
-    static const char *const ITEM[4] = {"CONTINUE", "CHARACTER", "NEW WINTER", "LANGUAGE: ENGLISH"};
-    uint8_t it[4];
+    static const char *const ITEM[5] = {"CONTINUE", "CHARACTER", "NEW WINTER", "LANGUAGE: ENGLISH", "MODE: MEDIUM"};
+    static const char *const MODE[3] = {"MODE: MEDIUM", "MODE: EASY", "MODE: HARD"};
+    uint8_t it[5];
     int n = menu_items(it), top = 58 - (n - 2) * 12;
     draw_box(70, top, 180, 86 + n * 24, C_K, C_B1);
     b = sb(buf, sizeof buf); ss(&b, "DAY "); si(&b, S.t / DAY + 1);
@@ -2541,7 +2552,7 @@ static void draw_menu(void)
     for (int i = 0; i < n; i++) {
         int y = top + 24 + i * 24, sel = i == R.menu_sel, sure = it[i] == MI_NEW && R.menu_sure;
         draw_box(78, y, 164, 20, sel ? C_B2 : C_K, sel ? C_Y : C_B2);
-        gfx_text_center(160, y + 6, sure ? "SURE? A:YES" : ITEM[it[i]], sure ? C_R : C_W);
+        gfx_text_center(160, y + 6, sure ? "SURE? A:YES" : it[i] == MI_MODE ? MODE[S.mode % 3] : ITEM[it[i]], sure ? C_R : C_W);
     }
     int y = top + 30 + n * 24;
     gfx_text_center(160, y, R.menu_sure ? "THIS WINTER ENDS" : "TIME KEEPS RUNNING", C_L);

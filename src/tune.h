@@ -55,6 +55,8 @@
     X(energy_rest_min,  120, "Energy", "By the lit stove: empty to full energy (game min)") \
     X(energy_sleep_min,  60, "Energy", "Asleep in bed: empty to full energy (game min); Silver: sleeping restores") \
     X(energy_eat,        15, "Energy", "Energy points from eating anything") \
+    X(easy_pct,          60, "Energy", "EASY mode: food and energy drain this % of medium") \
+    X(hard_pct,         150, "Energy", "HARD mode: food and energy drain this % of medium") \
     X(energy_tired,      20, "Energy", "Below this you walk slower (half speed at 0)") \
     X(sleep_pct,          75, "Food", "Food drain asleep in bed (% of normal)") \
     X(outside_pct,       200, "Food", "Food drain outside the bunker (% of normal)") \
