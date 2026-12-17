@@ -13,6 +13,15 @@ PAL = {
     'G1': '#6f8a3a', 'M': '#4a2f22', 'R': '#d9573a', 'Y': '#f2c46a',
 }
 RGB = {k: tuple(int(v[i:i + 2], 16) for i in (1, 3, 5)) for k, v in PAL.items()}
+# Look overrides: art/ideas.py runs this file with LOOK set to draw graphics ideas (another coat,
+# hat, fish colours). Without LOOK every colour is the game's own.
+LOOK = globals().get('LOOK') or {}
+
+
+def lk(key, default):
+    return LOOK.get(key, default)
+
+
 BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0
 
 
@@ -132,6 +141,10 @@ HEAD_BACK = [
     "KYYYYYYYYYYK....",
 ]
 HL = {'W': 'W', 's': 'S', 'K': 'K', 'R': 'R', 'm': 'M', 'o': 'O', 'Y': 'Y'}
+HEAD_R = lk('head_r', HEAD_R)
+HEAD_BLINK = lk('head_blink', HEAD_BLINK)
+HEAD_BACK = lk('head_back', HEAD_BACK)
+HL = dict(HL, **lk('hl', {}))
 CW, CH = 48, 48     # angler cell
 CX, FY = 20, 40     # body centre column and boot sole row
 
@@ -185,7 +198,7 @@ def angler(p):
         c.limb([sh, el, hd], 2, colr)
         hx, hy = round(hd[0]), round(hd[1])
         c.rect(hx - 1, hy - 1, hx + 1, hy + 1, 'K')
-        c.rect(hx - 1, hy - 1, hx, hy, 'M' if not p.get('mittR') else 'R')
+        c.rect(hx - 1, hy - 1, hx, hy, lk('mitt', 'M') if not p.get('mittR') else 'R')
         return hd
 
     ft_b = p.get('foot_b', (CX - 3, FY - 1))
@@ -199,8 +212,8 @@ def angler(p):
     if tool and p.get('tool_back'):
         tool(c, hd_b, hd_f)
     if not back:
-        arm(sh_b, hd_b, 'B2', p.get('bend_b', 1))
-    leg(hip_b, ft_b, 'B2')
+        arm(sh_b, hd_b, lk('coat_d', 'B2'), p.get('bend_b', 1))
+    leg(hip_b, ft_b, lk('legs', 'B2'))
     # torso (coat), slightly sheared by lean
     for y in range(shy - 2, hipy + 2):
         f = (hipy - y) / max(1, hipy - shy)
@@ -213,14 +226,14 @@ def angler(p):
         off = round(lean * f)
         x0, x1 = CX - 5 + off, CX + 5 + off
         for x in range(x0, x1 + 1):
-            col = 'B1'
+            col = lk('coat', 'B1')
             if (x == x0 and not back) or y >= hipy - 1 or (back and x == x1):
-                col = 'B2'
+                col = lk('coat_d', 'B2')
             c.put(x, y, col)
     if back:  # coat seam
         for y in range(shy, hipy - 1):
-            c.put(CX, y, 'B2')
-    leg(hip_f, ft_f, 'B2' if not back else 'B2')
+            c.put(CX, y, lk('coat_d', 'B2'))
+    leg(hip_f, ft_f, lk('legs', 'B2'))
     # scarf tail
     tail = p.get('tail', 0)
     tx = CX - 6 + lean
@@ -230,7 +243,7 @@ def angler(p):
             c.rect(sx - 2, top + 11 + dy, sx + 1, top + 12 + dy, 'K')
         for dy in range(0, 4):
             sx = tx - (1 if dy >= 2 else 0) - (tail if dy == 3 else 0)
-            c.rect(sx - 1, top + 11 + dy, sx, top + 11 + dy, 'Y' if dy < 3 else 'R')
+            c.rect(sx - 1, top + 11 + dy, sx, top + 11 + dy, lk('scarf', 'Y') if dy < 3 else lk('scarf_end', 'R'))
     head = HEAD_BACK if back else (HEAD_BLINK if p.get('blink') else HEAD_R)
     hrgba = rows_to_rgba(head, HL)
     c.paste(hrgba, CX - 8 + lean + p.get('headx', 0), top + p.get('heady', 0))
@@ -238,8 +251,8 @@ def angler(p):
         if p.get('tool_mid'):
             tool(c, hd_b, hd_f)
     if back:
-        arm(sh_b, hd_b, 'B1', p.get('bend_b', 1))
-    arm(sh_f, hd_f, 'B1', p.get('bend_f', 1))
+        arm(sh_b, hd_b, lk('coat', 'B1'), p.get('bend_b', 1))
+    arm(sh_f, hd_f, lk('coat', 'B1'), p.get('bend_f', 1))
     if tool and not p.get('tool_back') and not p.get('tool_mid'):
         tool(c, hd_b, hd_f)
     post = p.get('post')
@@ -308,6 +321,11 @@ def fish_img(kind, bend=None, flip=False, scale=1.0, cooked=None):
         L, T, H = int(25 * scale), max(3, int(5 * scale)), 2.4 * scale
     else:
         L, T, H = 7, 2, 1.6
+    fc = lk(kind, {}) if kind in ('perch', 'pike') else {}
+    BACK, SIDE = fc.get('back', 'G2'), fc.get('side', 'G1')
+    BELLY = fc.get('belly', 'Y' if kind == 'perch' else 'S')
+    MARK, FIN = fc.get('mark', 'G2' if kind == 'perch' else 'Y'), fc.get('fin', 'R' if kind == 'perch' else 'M')
+    STRIPES = fc.get('stripes', (.3, .48, .66))
     W = L + T + 6
     Hh = int(H * 2 + 12)
     c = Cell(W, Hh)
@@ -344,18 +362,18 @@ def fish_img(kind, bend=None, flip=False, scale=1.0, cooked=None):
                 if (i * 5 + yy * 3) % 9 == 0 and cooked != 'burnt':
                     col = 'M'
             elif kind == 'perch':
-                col = 'G2' if f < 0.28 else ('G1' if f < 0.72 else 'Y')
-                if 0.28 <= f < 0.72 and i in (int(L * .3), int(L * .48), int(L * .66)):
-                    col = 'G2'
+                col = BACK if f < 0.28 else (SIDE if f < 0.72 else BELLY)
+                if 0.28 <= f < 0.72 and i in [int(L * s) for s in STRIPES]:
+                    col = MARK
             elif kind == 'pike':
-                col = 'G2' if f < 0.3 else ('G1' if f < 0.74 else 'S')
-                if 0.3 <= f < 0.74 and (i * 3 + yy * 5) % 7 == 0 and t < 0.8:
-                    col = 'Y'
+                col = BACK if f < 0.3 else (SIDE if f < 0.74 else BELLY)
+                if 0.3 <= f < 0.74 and (i * 3 + yy * 5) % fc.get('spots', 7) == 0 and t < 0.8:
+                    col = MARK
             else:
                 col = 'O'
             c.put(x, cy + yy + dy(x), col)
     # tail fork
-    tc = 'R' if kind == 'perch' else ('M' if kind == 'pike' else 'O')
+    tc = FIN if kind in ('perch', 'pike') else 'O'
     if cooked:
         tc = 'M' if cooked != 'burnt' else 'K'
     for k in range(T):
@@ -371,34 +389,34 @@ def fish_img(kind, bend=None, flip=False, scale=1.0, cooked=None):
             for i in range(int(L * .42), int(L * .78)):
                 x = x0 + i
                 hh = prof(i / (L - 1))
-                c.put(x, cy - math.ceil(hh) - 1 + dy(x), 'R' if i % 2 else 'G2')
+                c.put(x, cy - math.ceil(hh) - 1 + dy(x), FIN if i % 2 else BACK)
                 if i % 2:
-                    c.put(x, cy - math.ceil(hh) - 2 + dy(x), 'R')
+                    c.put(x, cy - math.ceil(hh) - 2 + dy(x), FIN)
             for i in (int(L * .35), int(L * .55)):
                 x = x0 + i
                 hh = prof(i / (L - 1))
-                c.put(x, cy + math.ceil(hh) + 1 + dy(x), 'R')
+                c.put(x, cy + math.ceil(hh) + 1 + dy(x), FIN)
         else:
             for i in range(int(L * .12), int(L * .26)):
                 x = x0 + i
                 hh = prof(i / (L - 1))
-                c.put(x, cy - math.ceil(hh) - 1 + dy(x), 'G2')
-                c.put(x, cy + math.ceil(hh) + 1 + dy(x), 'M')
+                c.put(x, cy - math.ceil(hh) - 1 + dy(x), BACK)
+                c.put(x, cy + math.ceil(hh) + 1 + dy(x), FIN)
             x = x0 + int(L * .55)
-            c.put(x, cy + math.ceil(prof(.55)) + 1 + dy(x), 'M')
+            c.put(x, cy + math.ceil(prof(.55)) + 1 + dy(x), FIN)
     c.outline('K')
     # eye + mouth after outline
     ex = x0 + int(L * (0.86 if kind == 'perch' else 0.84))
     ey = cy - (1 if kind != 'mini' else 0)
     if kind != 'mini':
-        c.put(ex, ey + dy(ex), 'W' if cooked else 'Y')
+        c.put(ex, ey + dy(ex), 'W' if cooked else fc.get('eye', 'Y'))
         c.put(ex + 1, ey + dy(ex + 1), 'K')
         if kind == 'pike':
             for x in range(x0 + int(L * .86), x0 + L):
                 c.put(x, cy + 1 + dy(x), 'K')
         gx = x0 + int(L * 0.76)
-        c.put(gx, cy + dy(gx), 'G2' if not cooked else 'M')
-        c.put(gx, cy + 1 + dy(gx), 'G2' if not cooked else 'M')
+        c.put(gx, cy + dy(gx), BACK if not cooked else 'M')
+        c.put(gx, cy + 1 + dy(gx), BACK if not cooked else 'M')
     a = c.a
     if flip:
         a = a[:, ::-1]
@@ -443,8 +461,9 @@ for k in range(8):
     ph = 2 * math.pi * k / 8
     fa = math.cos(ph) * 4.2
     fb = -fa
-    la = max(0, math.sin(ph)) * 2.2
-    lb = max(0, -math.sin(ph)) * 2.2
+    # a foot lifts while it swings forward (x rising) and is planted while it moves back
+    la = max(0, -math.sin(ph)) * 2.2
+    lb = max(0, math.sin(ph)) * 2.2
     bob = 1 if k % 4 == 0 else 0
     p = dict(bob=bob, foot_f=(CX + 1 + fa, FY - 1 - la), foot_b=(CX - 1 + fb, FY - 1 - lb),
              hand_f=(CX + 2 + fb * 0.8, FY - 7 + bob - abs(fb) * 0.3), hand_b=(CX - 2 + fa * 0.8, FY - 7 + bob - abs(fa) * 0.3),
@@ -519,6 +538,26 @@ for k in range(4):
              tool=line_tool((CX + 13, FY + 7)), bob=k % 2)
     pull.append(angler(p))
 add('pull', pull, 130, anchor=ANG['anchor'])
+
+
+# jig: sitting on the sled (game.c draws it under him) facing the hole, a short rod held out, the tip
+# jigs (4 frames; the game steps them every 350 ms in time with the lure: low, mid, high, mid). The line
+# drops to the hole at CX + 12 (game.c jig_start puts the angler 12 px from the hole).
+def jig_rod(lift):
+    def f(c, hb, hf):
+        tip = (CX + 12, FY - 14 - lift)
+        c.thick([(hf[0] + 1, hf[1]), tip], 1, 'O')
+        c.line(CX + 12, tip[1] + 1, CX + 12, FY + 7, 'S')
+    return f
+
+
+jig = []
+for k in range(4):
+    lift = [0, 2, 4, 2][k]
+    p = dict(crouch=4, lean=1, bob=1 if k == 0 else 0, foot_b=(CX + 5, FY - 1), foot_f=(CX + 7, FY - 1),
+             hand_b=(CX + 6, FY - 10), hand_f=(CX + 8, FY - 11 - lift // 2), tool=jig_rod(lift))
+    jig.append(angler(p))
+add('jig', jig, 350, anchor=ANG['anchor'])
 
 
 # hold up a fish (2 frames each species), fish hanging from the raised hand, wiggling
@@ -758,10 +797,25 @@ for k in range(4):
     bait.append(c)
 add('bait', bait, 160, anchor=[2, 0])
 
+# small catch for the pile on the sled (game.c stacks up to 3 like the logs)
+PILE_LEG = {'k': 'K', 'd': 'G2', 'g': 'G1', 'y': 'Y', 'r': 'R', 'w': 'W', 's': 'S', 'm': 'M'}
+add('pile_perch', [rows_to_rgba([
+    "....rkrk....",
+    "rk.kddddddk.",
+    "rrkgdgdgggwk",
+    "rk.kyyyyyyk.",
+    "....r..r....",
+], PILE_LEG)], 1000, loop=False, anchor=[0, 0])
+add('pile_pike', [rows_to_rgba([
+    "m...kdddddddkk..",
+    "mkkdgygggygggwkk",
+    "m...ksssssssskk.",
+], PILE_LEG)], 1000, loop=False, anchor=[0, 0])
+
 # --------------------------------------------------------------- pack it
-ORDER = ['idle', 'walk', 'chop', 'climb', 'drill', 'setline', 'pull', 'hold_perch', 'hold_pike', 'cook', 'cook_burn',
+ORDER = ['idle', 'walk', 'chop', 'climb', 'drill', 'setline', 'pull', 'jig', 'hold_perch', 'hold_pike', 'cook', 'cook_burn',
          'addlog', 'eat', 'perch_swim', 'pike_swim', 'perch_hooked', 'pike_hooked', 'perch_flop', 'pike_flop',
-         'fall_spruce', 'fall_birch', 'fall_pine', 'fire', 'fire_cold', 'smoke', 'bait']
+         'fall_spruce', 'fall_birch', 'fall_pine', 'fire', 'fire_cold', 'smoke', 'bait', 'pile_perch', 'pile_pike']
 y = 0
 W = 0
 meta = {}
@@ -778,8 +832,8 @@ for name in ORDER:
         atlas[m['y']:m['y'] + m['h'], i * m['w']:(i + 1) * m['w']] = cell
 Image.fromarray(atlas, 'RGBA').save('out/anim_atlas.png')
 json.dump(dict(w=W, h=y, anims=meta), open('out/anim_atlas.json', 'w'), indent=1)
-# preview
-bg = np.zeros((y, W, 3), np.uint8); bg[:] = (40, 52, 70)
-pv = Image.fromarray(bg); pv.paste(Image.fromarray(atlas, 'RGBA'), (0, 0), Image.fromarray(atlas, 'RGBA'))
-pv.resize((W * 3, y * 3), Image.NEAREST).save('/tmp/atlas_preview.png')
-print(W, y, {k: (v['n'], v['w'], v['h']) for k, v in meta.items()})
+if __name__ == '__main__':     # art/ideas.py runs this file too; only a direct run writes the preview
+    bg = np.zeros((y, W, 3), np.uint8); bg[:] = (40, 52, 70)
+    pv = Image.fromarray(bg); pv.paste(Image.fromarray(atlas, 'RGBA'), (0, 0), Image.fromarray(atlas, 'RGBA'))
+    pv.resize((W * 3, y * 3), Image.NEAREST).save('/tmp/atlas_preview.png')
+    print(W, y, {k: (v['n'], v['w'], v['h']) for k, v in meta.items()})

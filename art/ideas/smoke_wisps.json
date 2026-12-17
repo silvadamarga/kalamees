@@ -1,0 +1,24 @@
+{
+ "id": "smoke_wisps",
+ "slot": "smoke",
+ "title": "Thin wisps",
+ "note": "One thin curling thread of smoke that breaks up as it rises.",
+ "bg": "snow",
+ "in_game": true,
+ "w": 320,
+ "h": 35,
+ "anims": {
+  "smoke": {
+   "y": 0,
+   "w": 20,
+   "h": 34,
+   "n": 16,
+   "ms": 110,
+   "loop": true,
+   "anchor": [
+    8,
+    32
+   ]
+  }
+ }
+}

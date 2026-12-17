@@ -8,6 +8,10 @@ Serves the repo, and three endpoints the page uses:
   POST /api/build  runs ./build_dev.sh, returns {ok, log, stamp}; the page hot-swaps the wasm
   POST /api/apply  {values: {knob: value}} writes them as the new defaults into src/tune.h
                    (TUNE_LIST) and the TREE / RECIPE tables in src/game.c
+  GET  /api/ideas  graphics ideas: art/ideas/index.json, chosen.json and the game atlas layout
+  POST /api/choose {slot, id}  picks an idea for a slot (id null = the game's own art) in
+                   art/ideas/chosen.json; the page then rebuilds
+  POST /api/ideas  reruns art/ideas.py (after editing an idea's drawing)
 Listens on 127.0.0.1 only. POSTs must be JSON from a localhost page.
 """
 import http.server
@@ -19,7 +23,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
-WATCH = [ROOT / "src", ROOT / "art" / "png", ROOT / "web" / "platform_web.c"]
+WATCH = [ROOT / "src", ROOT / "art" / "png", ROOT / "art" / "ideas", ROOT / "web" / "platform_web.c"]
+IDEAS = ROOT / "art" / "ideas"
 TREE_ORDER = ["spruce", "birch", "pine"]          # TR_SPRUCE, TR_BIRCH, TR_PINE
 RECIPE_ORDER = ["rod", "sled", "stove", "lures"]  # UP_ROD, UP_SLED, UP_STOVE, UP_LURE
 RECIPE_FIELDS = ["lv", "spruce", "pine", "birch", "bones", "xp"]
@@ -39,6 +44,35 @@ def stamp():
 def build():
     r = subprocess.run(["./build_dev.sh"], cwd=ROOT, capture_output=True, text=True, timeout=300)
     return r.returncode == 0, (r.stdout + r.stderr).strip()
+
+
+def ideas_state():
+    idx = json.loads((IDEAS / "index.json").read_text()) if (IDEAS / "index.json").exists() else {"slots": [], "ideas": []}
+    chosen = json.loads((IDEAS / "chosen.json").read_text()) if (IDEAS / "chosen.json").exists() else {}
+    base = json.loads((ROOT / "art" / "png" / "anim_atlas.json").read_text())["anims"]
+    return {"ok": True, "slots": idx["slots"], "ideas": idx["ideas"], "chosen": chosen, "base": base, "stamp": stamp()}
+
+
+def choose(slot, iid):
+    state = ideas_state()
+    if slot not in [s["id"] for s in state["slots"]]:
+        raise ValueError(f"unknown slot {slot}")
+    chosen = state["chosen"]
+    if iid:
+        idea = next((i for i in state["ideas"] if i["id"] == iid), None)
+        if not idea or idea["slot"] != slot:
+            raise ValueError(f"no idea {iid} in slot {slot}")
+        if not idea["in_game"]:
+            raise ValueError(f"{iid} is preview only: the game has no animation for it yet")
+        chosen[slot] = iid
+    else:
+        chosen.pop(slot, None)
+    p = IDEAS / "chosen.json"
+    if chosen:
+        p.write_text(json.dumps(chosen, indent=1, sort_keys=True) + "\n")
+    elif p.exists():
+        p.unlink()
+    return chosen
 
 
 def apply_values(values):
@@ -127,6 +161,8 @@ class H(http.server.SimpleHTTPRequestHandler):
             return
         if self.path.startswith("/api/ping"):
             return self.reply({"ok": True, "stamp": stamp()})
+        if self.path.startswith("/api/ideas"):
+            return self.reply(ideas_state())
         return super().do_GET()
 
     def do_POST(self):
@@ -140,6 +176,11 @@ class H(http.server.SimpleHTTPRequestHandler):
             if self.path == "/api/apply":
                 log = apply_values(body.get("values") or {})
                 return self.reply({"ok": True, "log": "\n".join(log)})
+            if self.path == "/api/choose":
+                return self.reply({"ok": True, "chosen": choose(body.get("slot"), body.get("id"))})
+            if self.path == "/api/ideas":
+                r = subprocess.run([sys.executable, "art/ideas.py"], cwd=ROOT, capture_output=True, text=True, timeout=120)
+                return self.reply({"ok": r.returncode == 0, "log": (r.stdout + r.stderr).strip()})
             return self.send_error(404)
         except Exception as e:                      # report to the page
             return self.reply({"ok": False, "log": f"{type(e).__name__}: {e}"})

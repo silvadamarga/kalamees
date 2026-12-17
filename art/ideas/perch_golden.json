@@ -1,0 +1,48 @@
+{
+ "id": "perch_golden",
+ "slot": "perch",
+ "title": "Perch: golden",
+ "note": "Lake-shallows colours: golden sides, green bands, red eye.",
+ "bg": "water",
+ "in_game": true,
+ "w": 156,
+ "h": 67,
+ "anims": {
+  "perch_swim": {
+   "y": 0,
+   "w": 26,
+   "h": 20,
+   "n": 6,
+   "ms": 120,
+   "loop": true,
+   "anchor": [
+    13,
+    10
+   ]
+  },
+  "perch_hooked": {
+   "y": 21,
+   "w": 26,
+   "h": 20,
+   "n": 4,
+   "ms": 90,
+   "loop": true,
+   "anchor": [
+    13,
+    10
+   ]
+  },
+  "perch_flop": {
+   "y": 42,
+   "w": 26,
+   "h": 24,
+   "n": 4,
+   "ms": 110,
+   "loop": true,
+   "anchor": [
+    13,
+    23
+   ]
+  }
+ }
+}

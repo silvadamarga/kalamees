@@ -1,0 +1,24 @@
+{
+ "id": "bait_spoon",
+ "slot": "bait",
+ "title": "Spoon lure",
+ "note": "A small silver spoon that turns and flashes.",
+ "bg": "water",
+ "in_game": true,
+ "w": 24,
+ "h": 7,
+ "anims": {
+  "bait": {
+   "y": 0,
+   "w": 6,
+   "h": 6,
+   "n": 4,
+   "ms": 160,
+   "loop": true,
+   "anchor": [
+    2,
+    0
+   ]
+  }
+ }
+}

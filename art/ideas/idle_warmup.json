@@ -1,0 +1,24 @@
+{
+ "id": "idle_warmup",
+ "slot": "idle",
+ "title": "Warming up",
+ "note": "Claps the mitts twice and stamps both feet; snow flies off.",
+ "bg": "snow",
+ "in_game": true,
+ "w": 384,
+ "h": 49,
+ "anims": {
+  "idle": {
+   "y": 0,
+   "w": 48,
+   "h": 48,
+   "n": 8,
+   "ms": 220,
+   "loop": true,
+   "anchor": [
+    20,
+    40
+   ]
+  }
+ }
+}

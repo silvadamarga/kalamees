@@ -1,0 +1,24 @@
+{
+ "id": "fire_embers",
+ "slot": "fire",
+ "title": "Low embers",
+ "note": "A bed of pulsing coals with small flames: a quieter, cosier stove.",
+ "bg": "bunker",
+ "in_game": true,
+ "w": 120,
+ "h": 13,
+ "anims": {
+  "fire": {
+   "y": 0,
+   "w": 20,
+   "h": 12,
+   "n": 6,
+   "ms": 160,
+   "loop": true,
+   "anchor": [
+    0,
+    0
+   ]
+  }
+ }
+}

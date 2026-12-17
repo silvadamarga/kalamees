@@ -1,0 +1,323 @@
+{
+ "slots": [
+  {
+   "id": "player",
+   "title": "Player",
+   "help": "The angler: all 14 animations",
+   "extra": false
+  },
+  {
+   "id": "idle",
+   "title": "Idle pose",
+   "help": "Only the standing animation (applied after Player)",
+   "extra": false
+  },
+  {
+   "id": "perch",
+   "title": "Perch",
+   "help": "Swimming, hooked and landed",
+   "extra": false
+  },
+  {
+   "id": "pike",
+   "title": "Pike",
+   "help": "Swimming, hooked and landed",
+   "extra": false
+  },
+  {
+   "id": "fire",
+   "title": "Stove fire",
+   "help": "The fire in the stove",
+   "extra": false
+  },
+  {
+   "id": "smoke",
+   "title": "Chimney smoke",
+   "help": "Smoke from the bunker chimney",
+   "extra": false
+  },
+  {
+   "id": "bait",
+   "title": "Bait",
+   "help": "What hangs on the line",
+   "extra": false
+  },
+  {
+   "id": "neighbour",
+   "title": "NPC: neighbour",
+   "help": "Sits on a bucket on the far ice and jigs",
+   "extra": true
+  },
+  {
+   "id": "fox",
+   "title": "NPC: fox",
+   "help": "Trots back and forth in the deep woods",
+   "extra": true
+  },
+  {
+   "id": "raven",
+   "title": "NPC: raven",
+   "help": "Hops about on the bunker roof",
+   "extra": true
+  },
+  {
+   "id": "burbot",
+   "title": "Fish: burbot",
+   "help": "Swims along the lake bottom (to look at, not caught)",
+   "extra": true
+  },
+  {
+   "id": "roach",
+   "title": "Fish: roach",
+   "help": "A small school in mid water (to look at, not caught)",
+   "extra": true
+  }
+ ],
+ "ideas": [
+  {
+   "id": "player_ushanka",
+   "slot": "player",
+   "title": "Ushanka, green parka",
+   "note": "Grey fur hat with ear flaps, green parka, red scarf.",
+   "bg": "snow",
+   "in_game": true,
+   "names": [
+    "idle",
+    "walk",
+    "chop",
+    "climb",
+    "drill",
+    "setline",
+    "pull",
+    "jig",
+    "hold_perch",
+    "hold_pike",
+    "cook",
+    "cook_burn",
+    "addlog",
+    "eat"
+   ]
+  },
+  {
+   "id": "player_beard",
+   "slot": "player",
+   "title": "Old fisherman",
+   "note": "Grey beard, blue knit cap, red-brown work jacket.",
+   "bg": "snow",
+   "in_game": true,
+   "names": [
+    "idle",
+    "walk",
+    "chop",
+    "climb",
+    "drill",
+    "setline",
+    "pull",
+    "jig",
+    "hold_perch",
+    "hold_pike",
+    "cook",
+    "cook_burn",
+    "addlog",
+    "eat"
+   ]
+  },
+  {
+   "id": "player_floatsuit",
+   "slot": "player",
+   "title": "Float suit",
+   "note": "Yellow flotation suit, black beanie, brown hair. Easy to spot on the ice.",
+   "bg": "snow",
+   "in_game": true,
+   "names": [
+    "idle",
+    "walk",
+    "chop",
+    "climb",
+    "drill",
+    "setline",
+    "pull",
+    "jig",
+    "hold_perch",
+    "hold_pike",
+    "cook",
+    "cook_burn",
+    "addlog",
+    "eat"
+   ]
+  },
+  {
+   "id": "idle_warmup",
+   "slot": "idle",
+   "title": "Warming up",
+   "note": "Claps the mitts twice and stamps both feet; snow flies off.",
+   "bg": "snow",
+   "in_game": true,
+   "names": [
+    "idle"
+   ]
+  },
+  {
+   "id": "perch_bold",
+   "slot": "perch",
+   "title": "Perch: bold bands",
+   "note": "Five dark bands instead of three, pale belly.",
+   "bg": "water",
+   "in_game": true,
+   "names": [
+    "perch_swim",
+    "perch_hooked",
+    "perch_flop"
+   ]
+  },
+  {
+   "id": "perch_golden",
+   "slot": "perch",
+   "title": "Perch: golden",
+   "note": "Lake-shallows colours: golden sides, green bands, red eye.",
+   "bg": "water",
+   "in_game": true,
+   "names": [
+    "perch_swim",
+    "perch_hooked",
+    "perch_flop"
+   ]
+  },
+  {
+   "id": "pike_dark",
+   "slot": "pike",
+   "title": "Pike: dark, red fins",
+   "note": "Dark green body with light spots and red-brown fins.",
+   "bg": "water",
+   "in_game": true,
+   "names": [
+    "pike_swim",
+    "pike_hooked",
+    "pike_flop"
+   ]
+  },
+  {
+   "id": "pike_silver",
+   "slot": "pike",
+   "title": "Pike: silver",
+   "note": "Cold blue-silver pike with white spots, for the far ice.",
+   "bg": "water",
+   "in_game": true,
+   "names": [
+    "pike_swim",
+    "pike_hooked",
+    "pike_flop"
+   ]
+  },
+  {
+   "id": "fire_tall",
+   "slot": "fire",
+   "title": "Tall flames",
+   "note": "Five tongues that fill the firebox, white-hot at the root, more sparks.",
+   "bg": "bunker",
+   "in_game": true,
+   "names": [
+    "fire"
+   ]
+  },
+  {
+   "id": "fire_embers",
+   "slot": "fire",
+   "title": "Low embers",
+   "note": "A bed of pulsing coals with small flames: a quieter, cosier stove.",
+   "bg": "bunker",
+   "in_game": true,
+   "names": [
+    "fire"
+   ]
+  },
+  {
+   "id": "smoke_wisps",
+   "slot": "smoke",
+   "title": "Thin wisps",
+   "note": "One thin curling thread of smoke that breaks up as it rises.",
+   "bg": "snow",
+   "in_game": true,
+   "names": [
+    "smoke"
+   ]
+  },
+  {
+   "id": "bait_spoon",
+   "slot": "bait",
+   "title": "Spoon lure",
+   "note": "A small silver spoon that turns and flashes.",
+   "bg": "water",
+   "in_game": true,
+   "names": [
+    "bait"
+   ]
+  },
+  {
+   "id": "bait_jig",
+   "slot": "bait",
+   "title": "Jig with a red bead",
+   "note": "Lead jig head with a red bead and a little green tail, bobbing.",
+   "bg": "water",
+   "in_game": true,
+   "names": [
+    "bait"
+   ]
+  },
+  {
+   "id": "npc_neighbour",
+   "slot": "neighbour",
+   "title": "Neighbour on a bucket",
+   "note": "Another ice fisher sits on an upturned bucket and jigs a short rod; mustard hat, sheepskin coat.",
+   "bg": "snow",
+   "in_game": true,
+   "names": [
+    "neighbour_jig"
+   ]
+  },
+  {
+   "id": "npc_fox",
+   "slot": "fox",
+   "title": "Fox",
+   "note": "A red fox trots along the shore, bushy white-tipped tail.",
+   "bg": "snow",
+   "in_game": true,
+   "names": [
+    "fox_trot"
+   ]
+  },
+  {
+   "id": "npc_raven",
+   "slot": "raven",
+   "title": "Raven",
+   "note": "A raven hops about and pecks at the snow near the holes.",
+   "bg": "snow",
+   "in_game": true,
+   "names": [
+    "raven_hop"
+   ]
+  },
+  {
+   "id": "fish_burbot",
+   "slot": "burbot",
+   "title": "Burbot (luts)",
+   "note": "Long mottled brown-olive night fish with a single chin barbel; bites in the dark hours.",
+   "bg": "water",
+   "in_game": true,
+   "names": [
+    "burbot_swim"
+   ]
+  },
+  {
+   "id": "fish_roach",
+   "slot": "roach",
+   "title": "Roach (s\u00e4rg)",
+   "note": "Small silver shoal fish with red fins and a red eye; easy bites, small food.",
+   "bg": "water",
+   "in_game": true,
+   "names": [
+    "roach_swim"
+   ]
+  }
+ ]
+}

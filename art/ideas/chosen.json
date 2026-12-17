@@ -1,0 +1,8 @@
+{
+ "burbot": "fish_burbot",
+ "fox": "npc_fox",
+ "neighbour": "npc_neighbour",
+ "player": "player_ushanka",
+ "raven": "npc_raven",
+ "roach": "fish_roach"
+}

@@ -12,6 +12,7 @@ src/assets.c/.h    GENERATED art + font (python3 art/export.py)
 art/png/           source pictures (from kalamees-art scripts and the design canvas)
 art/scripts/       Python (numpy/Pillow) scripts that drew the pictures
 art/export.py      PNG -> 4-bit, RLE sprites, LZSS for world/starved screens
+art/ideas.py       graphics ideas -> art/ideas/ (Graphics tab in the dev dashboard)
 web/               browser layer (WebAssembly via plain clang) + page shell
 dev/               test/tuning dashboard page (see "Dev dashboard")
 gw/                Game & Watch layer for retro-go (see "Game & Watch" below)
@@ -32,6 +33,11 @@ Trees give 3 logs: spruce (WC 1) 10-20 s, 30 min heat; pine (WC 10) 10-20 s, 45 
 World is 2636 px: deep woods (0-640) | the picture (640-1996) | far ice (1996-2636, faster bites, bigger fish).
 The picture is world_v6.png: world_v5 with the bunker widened by 76 px (art/widen_bunker.py) for the workbench.
 The new areas reuse mirrored strips of the world picture, so they add no art bytes.
+View (tune.h, "View: ..." groups): the picture is drawn 30 px lower with generated night sky on top, and picture
+rows 102-125 are left out, so the bunker and the lake are 24 px shorter. All world y values in game.c are picture
+rows; vy() maps them to the screen, and sprites keep their bottom edge on the mapped row.
+The other View groups place the screen furniture: top bar (height, icon row, bar x/width/height), land panel
+(position, size, margins, title row, progress bar, bottom row), hole timer boxes, +XP text, level-up banner, bottom bar.
 Bunker, left to right: stove, ladder, bed, workbench. A at the bed = sleep: food drains at 75%
 (also while the game is off), any button wakes you. Sleep animation: art/sleep.py -> sleep.png.
 Crafting: workbench at the right end of the bunker, the angler hammers for 2.4 s. Bones come from cooking (perch 1, pike 2).
@@ -74,9 +80,23 @@ build/dev.html also works on its own (file://, no server), without the rebuild a
 - Balance: what the numbers mean in play: perch a day to break even, check-ins, heat per log, chopping
   minutes per day, time from full to dead, crafting totals, XP to max, and a per-level table.
 - History: food, stove and hearts per game minute (it also covers skipped time). Events: every message line with its game time.
+- Graphics: ideas for other art (angler looks, perch and pike colours, stove fire, smoke, bait, an idle pose)
+  and extras (neighbour, fox, raven, burbot, roach), animated side by side with the game's own art.
+  "Use" swaps an idea into the game and rebuilds; "Game art" / "Turn off" goes back. Needs the dev server.
 - Snapshots: keep a winter and its tuning; restoring one keeps the line timers where they were.
 - Notes: a scratchpad; "Stamp state" adds the time, state and changed tuning.
 - Rebuild hot-swaps the wasm and keeps the winter, so C or art changes show up without losing your place.
+
+Graphics ideas live in art/ideas/: one small atlas per idea (<id>.png + <id>.json, the anim_atlas format),
+made by `python3 art/ideas.py` (add `--sheet` for art/ideas/sheet.png with all of them). Angler and fish
+ideas are art/scripts/anim.py run with a LOOK (coat, hat rows, fish colours), so every pose matches;
+the rest are drawn in art/scripts/ideas_extra.py. A choice is saved in art/ideas/chosen.json
+({slot: idea id}) and art/export.py swaps those animations in, so it reaches every build (web, dev,
+Game & Watch). Ideas that replace game art must keep the animation names and cell sizes. Extras use the
+names in OPTIONAL_ANIMS (art/export.py); when none is picked the sprite is empty (frames 0) and game.c skips
+it. Extras are scenery: the neighbour sits on the far ice (x 2290, no drilling at his hole), the fox trots
+in the deep woods, the raven hops on the bunker roof and keeps away from you, burbot swim along the bottom
+and roach in small schools. They are not caught and not saved.
 
 Add a knob: one `X(name, default, group, help)` line in src/tune.h, then use `TUN.name` in game.c.
 The dashboard lists it by itself. Device builds keep `TUN` const, so the values compile to constants as before.

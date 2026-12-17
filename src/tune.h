@@ -66,7 +66,42 @@
     /* skills and player */ \
     X(lvl_xp,             12, "Skills", "Level curve: XP for level L is lvl_xp * (L-1)^2") \
     X(max_lvl,            20, "Skills", "Highest skill level") \
-    X(walk_speed,         23, "Skills", "Walk speed (1/256 px per ms; 23 = ~90 px/s)")
+    X(walk_speed,         23, "Skills", "Walk speed (1/256 px per ms; 23 = ~90 px/s)") \
+    /* view: how the 240-row world picture sits on the screen (no game rules) */ \
+    X(view_lift,          30, "View: world", "World moved down by (px); the gap on top is new night sky") \
+    X(view_cut_y,        102, "View: world", "Picture row where the cut starts (bunker interior is rows 70-153)") \
+    X(view_cut_h,         24, "View: world", "Picture rows cut out there: lower bunker, shallower lake") \
+    X(view_sky_fade,      16, "View: world", "New sky: rows from the picture's blue to plain black") \
+    /* top bar (screen px) */ \
+    X(hud_h,              16, "View: top bar", "Top bar height") \
+    X(hud_line,            2, "View: top bar", "Line under the top bar (px thick)") \
+    X(hud_y,               5, "View: top bar", "Hearts, icons and bars: top row") \
+    X(hud_hearts_x,        6, "View: top bar", "First heart x (hearts are 9 px apart)") \
+    X(hud_food_x,         55, "View: top bar", "Food icon x (its bar starts 11 px right)") \
+    X(hud_food_w,         50, "View: top bar", "Food bar width") \
+    X(hud_stove_x,       124, "View: top bar", "Flame icon x (its bar starts 10 px right)") \
+    X(hud_stove_w,        34, "View: top bar", "Stove bar width") \
+    X(hud_bar_h,           7, "View: top bar", "Food and stove bar height") \
+    /* land panel: woods only (screen px) */ \
+    X(panel_x,            10, "View: land panel", "Panel left edge") \
+    X(panel_y,           172, "View: land panel", "Panel top on the surface") \
+    X(panel_under_dy,      4, "View: land panel", "In the bunker the panel is this much higher") \
+    X(panel_w,           300, "View: land panel", "Panel width") \
+    X(panel_h,            44, "View: land panel", "Panel height") \
+    X(panel_pad,           8, "View: land panel", "Inner margin left and right (text and bar)") \
+    X(panel_title_dy,      7, "View: land panel", "Title row: px below the panel top") \
+    X(panel_bar_dy,       18, "View: land panel", "Progress bar: px below the panel top") \
+    X(panel_bar_h,         6, "View: land panel", "Progress bar height") \
+    X(panel_row_dy,       29, "View: land panel", "Bottom text row: px below the panel top") \
+    /* other screen text and boxes */ \
+    X(hole_box_dy,         6, "View: boxes & text", "Line timer box: px below the bait") \
+    X(hole_box_y,         75, "View: boxes & text", "LEFT / OUT box top (picture row)") \
+    X(hole_box_w,         44, "View: boxes & text", "Hole box width") \
+    X(hole_box_h,         22, "View: boxes & text", "Hole box height (text rows at +3 and +12)") \
+    X(pop_y,               6, "View: boxes & text", "Floating +XP text start, surface (picture row)") \
+    X(pop_y_under,       102, "View: boxes & text", "Floating +XP text start, bunker (picture row)") \
+    X(banner_y,           26, "View: boxes & text", "Level-up banner top (screen px)") \
+    X(foot_h,             16, "View: boxes & text", "Bottom message bar height (screen px)")
 
 typedef struct {
 #define TUNE_FIELD(n, d, g, h) int32_t n;

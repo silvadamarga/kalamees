@@ -1,0 +1,24 @@
+{
+ "id": "fish_burbot",
+ "slot": "burbot",
+ "title": "Burbot (luts)",
+ "note": "Long mottled brown-olive night fish with a single chin barbel; bites in the dark hours.",
+ "bg": "water",
+ "in_game": true,
+ "w": 204,
+ "h": 19,
+ "anims": {
+  "burbot_swim": {
+   "y": 0,
+   "w": 34,
+   "h": 18,
+   "n": 6,
+   "ms": 130,
+   "loop": true,
+   "anchor": [
+    17,
+    9
+   ]
+  }
+ }
+}

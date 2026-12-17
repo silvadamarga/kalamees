@@ -1,0 +1,24 @@
+{
+ "id": "bait_jig",
+ "slot": "bait",
+ "title": "Jig with a red bead",
+ "note": "Lead jig head with a red bead and a little green tail, bobbing.",
+ "bg": "water",
+ "in_game": true,
+ "w": 24,
+ "h": 7,
+ "anims": {
+  "bait": {
+   "y": 0,
+   "w": 6,
+   "h": 6,
+   "n": 4,
+   "ms": 160,
+   "loop": true,
+   "anchor": [
+    2,
+    0
+   ]
+  }
+ }
+}

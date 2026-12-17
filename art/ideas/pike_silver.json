@@ -1,0 +1,48 @@
+{
+ "id": "pike_silver",
+ "slot": "pike",
+ "title": "Pike: silver",
+ "note": "Cold blue-silver pike with white spots, for the far ice.",
+ "bg": "water",
+ "in_game": true,
+ "w": 228,
+ "h": 61,
+ "anims": {
+  "pike_swim": {
+   "y": 0,
+   "w": 38,
+   "h": 18,
+   "n": 6,
+   "ms": 120,
+   "loop": true,
+   "anchor": [
+    19,
+    9
+   ]
+  },
+  "pike_hooked": {
+   "y": 19,
+   "w": 38,
+   "h": 18,
+   "n": 4,
+   "ms": 90,
+   "loop": true,
+   "anchor": [
+    19,
+    9
+   ]
+  },
+  "pike_flop": {
+   "y": 38,
+   "w": 38,
+   "h": 22,
+   "n": 4,
+   "ms": 110,
+   "loop": true,
+   "anchor": [
+    19,
+    21
+   ]
+  }
+ }
+}

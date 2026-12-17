@@ -1,0 +1,24 @@
+{
+ "id": "npc_neighbour",
+ "slot": "neighbour",
+ "title": "Neighbour on a bucket",
+ "note": "Another ice fisher sits on an upturned bucket and jigs a short rod; mustard hat, sheepskin coat.",
+ "bg": "snow",
+ "in_game": true,
+ "w": 384,
+ "h": 49,
+ "anims": {
+  "neighbour_jig": {
+   "y": 0,
+   "w": 48,
+   "h": 48,
+   "n": 8,
+   "ms": 180,
+   "loop": true,
+   "anchor": [
+    20,
+    40
+   ]
+  }
+ }
+}

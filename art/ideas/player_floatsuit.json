@@ -1,0 +1,180 @@
+{
+ "id": "player_floatsuit",
+ "slot": "player",
+ "title": "Float suit",
+ "note": "Yellow flotation suit, black beanie, brown hair. Easy to spot on the ice.",
+ "bg": "snow",
+ "in_game": true,
+ "w": 384,
+ "h": 686,
+ "anims": {
+  "idle": {
+   "y": 0,
+   "w": 48,
+   "h": 48,
+   "n": 8,
+   "ms": 220,
+   "loop": true,
+   "anchor": [
+    20,
+    40
+   ]
+  },
+  "walk": {
+   "y": 49,
+   "w": 48,
+   "h": 48,
+   "n": 8,
+   "ms": 90,
+   "loop": true,
+   "anchor": [
+    20,
+    40
+   ]
+  },
+  "chop": {
+   "y": 98,
+   "w": 48,
+   "h": 48,
+   "n": 6,
+   "ms": 200,
+   "loop": true,
+   "anchor": [
+    20,
+    40
+   ]
+  },
+  "climb": {
+   "y": 147,
+   "w": 48,
+   "h": 48,
+   "n": 4,
+   "ms": 150,
+   "loop": true,
+   "anchor": [
+    20,
+    40
+   ]
+  },
+  "drill": {
+   "y": 196,
+   "w": 48,
+   "h": 48,
+   "n": 4,
+   "ms": 110,
+   "loop": true,
+   "anchor": [
+    20,
+    40
+   ]
+  },
+  "setline": {
+   "y": 245,
+   "w": 48,
+   "h": 48,
+   "n": 5,
+   "ms": 120,
+   "loop": false,
+   "anchor": [
+    20,
+    40
+   ]
+  },
+  "pull": {
+   "y": 294,
+   "w": 48,
+   "h": 48,
+   "n": 4,
+   "ms": 130,
+   "loop": true,
+   "anchor": [
+    20,
+    40
+   ]
+  },
+  "jig": {
+   "y": 343,
+   "w": 48,
+   "h": 48,
+   "n": 4,
+   "ms": 350,
+   "loop": true,
+   "anchor": [
+    20,
+    40
+   ]
+  },
+  "hold_perch": {
+   "y": 392,
+   "w": 48,
+   "h": 48,
+   "n": 4,
+   "ms": 160,
+   "loop": true,
+   "anchor": [
+    20,
+    40
+   ]
+  },
+  "hold_pike": {
+   "y": 441,
+   "w": 48,
+   "h": 48,
+   "n": 4,
+   "ms": 160,
+   "loop": true,
+   "anchor": [
+    20,
+    40
+   ]
+  },
+  "cook": {
+   "y": 490,
+   "w": 48,
+   "h": 48,
+   "n": 8,
+   "ms": 170,
+   "loop": true,
+   "anchor": [
+    20,
+    40
+   ]
+  },
+  "cook_burn": {
+   "y": 539,
+   "w": 48,
+   "h": 48,
+   "n": 8,
+   "ms": 170,
+   "loop": true,
+   "anchor": [
+    20,
+    40
+   ]
+  },
+  "addlog": {
+   "y": 588,
+   "w": 48,
+   "h": 48,
+   "n": 6,
+   "ms": 110,
+   "loop": false,
+   "anchor": [
+    20,
+    40
+   ]
+  },
+  "eat": {
+   "y": 637,
+   "w": 48,
+   "h": 48,
+   "n": 6,
+   "ms": 160,
+   "loop": false,
+   "anchor": [
+    20,
+    40
+   ]
+  }
+ }
+}

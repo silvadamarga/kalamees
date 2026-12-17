@@ -1,0 +1,24 @@
+{
+ "id": "npc_raven",
+ "slot": "raven",
+ "title": "Raven",
+ "note": "A raven hops about and pecks at the snow near the holes.",
+ "bg": "snow",
+ "in_game": true,
+ "w": 144,
+ "h": 21,
+ "anims": {
+  "raven_hop": {
+   "y": 0,
+   "w": 24,
+   "h": 20,
+   "n": 6,
+   "ms": 150,
+   "loop": true,
+   "anchor": [
+    12,
+    18
+   ]
+  }
+ }
+}

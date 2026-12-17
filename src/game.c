@@ -37,6 +37,7 @@
 #define STOVE_X (OFS + 410)
 #define BED_X (OFS + 462)         /* bed: OFS+462..505, workbench: OFS+506..570 */
 #define BENCH_X (OFS + 506)
+#define PILE_X (OFS + 483)        /* the wood pile by the hatch: walking past it unloads the sled */
 #define WORLD_W 2636
 #define MAX_CATCHUP (30 * DAY)
 /* ---- pace: the numbers that decide how the game feels on the device ----
@@ -83,6 +84,18 @@ static const struct { int16_t x, y, d; uint8_t pike; uint8_t dur; } SWIM[] = {
     {OFS + 1186, 86, 100, 0, 21}, {2076, 120, 200, 1, 40}, {2226, 96, 150, 0, 30}, {2376, 140, 180, 1, 44}, {2496, 104, 90, 0, 22},
 };
 #define NSWIM ((int)(sizeof SWIM / sizeof SWIM[0]))
+
+/* Extras from the dev dashboard's Graphics tab (art/ideas/chosen.json). Each sprite is empty
+ * (frames 0) unless an idea for it is picked, and then is drawn at its anchor. Scenery only:
+ * no rules use them, except that you cannot drill a hole under the neighbour. */
+#define GROUND_Y 51                /* picture row the angler's boots stand on */
+#define NEIGH_X 2290               /* neighbour on the far ice; his line goes down at +20 */
+#define NEIGH_HOLE (NEIGH_X + 20)
+static const struct { int16_t x, y, d; uint8_t dur; } EXTRA_SWIM[] = {   /* burbot, then roach */
+    {OFS + 980, 182, 150, 60}, {2380, 176, 120, 50},
+    {OFS + 760, 100, 140, 26}, {OFS + 778, 107, 140, 26}, {OFS + 766, 113, 140, 26}, {2150, 104, 110, 22}, {2166, 110, 110, 22},
+};
+#define NBURBOT 2
 
 /* Crafting (Silver, Dec 17): upgrade rod, sled, stove and lures at the bunker workbench.
  * Materials: logs from the log box and bones (cooking a fish gives 1, a pike 2).
@@ -528,13 +541,25 @@ static int zone(void)
     return Z_HOME;
 }
 static int tree_at(int x) { for (int i = 0; i < NTREES; i++) if (iabs(TREE_POS[i].x - x) <= 14) return i; return -1; }
-static int hole_at(int x) { for (int i = 0; i < S.nholes; i++) if (iabs(S.holes[i].x - x) <= 8) return i; return -1; }
+static int hole_at(int x) { for (int i = 0; i < S.nholes; i++) if (iabs(S.holes[i].x - x) <= 12) return i; return -1; }   /* holes are 24+ apart */
 static int busy(void) { return R.act != ACT_NONE; }
 static int lines_out(void) { int n = 0; for (int i = 0; i < S.nholes; i++) if (S.holes[i].fish) n++; return n; }
 static int find_item(uint8_t k) { for (int i = 0; i < S.npack; i++) if (S.pack[i].k == k) return i; return -1; }
 static void remove_item(int i) { for (int j = i; j < S.npack - 1; j++) S.pack[j] = S.pack[j + 1]; S.npack--; }
 static void add_item(uint8_t k) { if (S.npack < MAX_PACK) { S.pack[S.npack].k = k; S.pack[S.npack].made = S.t; S.npack++; } }
 static int box_total(void) { return S.box[0] + S.box[1] + S.box[2]; }
+/* Sled logs go into the log box (the pile by the hatch and the box by the stove are one store). */
+static int unload_sled(void)
+{
+    int n = S.nsled;
+    if (!n) return 0;
+    for (int i = 0; i < n; i++) S.box[S.sled[i]]++;
+    S.nsled = 0;
+    SB b = sb(R.msg, sizeof R.msg); ss(&b, "UNLOADED "); si(&b, n); ss(&b, " LOGS");
+    sfx(SFX_LOG, 2);
+    R.dirty = 1;
+    return n;
+}
 
 /* ------------------------------------------------------------------ actions */
 static void start_phase(const Sprite *anim, uint32_t ms)
@@ -611,14 +636,7 @@ static void act_update(void)
         if (lv(S.cook_xp) > l0) banner("COOKING", lv(S.cook_xp));
         break;
     }
-    case ACT_CLIMB_DOWN: {
-        int n = S.nsled;
-        for (int i = 0; i < n; i++) S.box[S.sled[i]]++;
-        S.nsled = 0;
-        if (n) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "UNLOADED "); si(&b, n); ss(&b, " LOGS"); }
-        else say("HOME");
-        break;
-    }
+    case ACT_CLIMB_DOWN: if (!unload_sled()) say("HOME"); break;
     case ACT_CLIMB_UP: say("OUT IN THE COLD"); break;
     case ACT_CRAFT: craft_finish(R.act_flag); break;
     default: break;
@@ -696,6 +714,7 @@ static void press_a(void)
     int hi = hole_at(x);
     if (hi < 0) {
         for (int i = 0; i < S.nholes; i++) if (iabs(S.holes[i].x - x) < 24) { say("TOO CLOSE"); return; }
+        if (SPR_a_neighbour_jig.frames && iabs(x - NEIGH_HOLE) < 24) { say("THAT IS HIS SPOT"); return; }
         if (S.nholes >= MAX_HOLES) { say("TOO MANY HOLES"); return; }
         if (x < OFS + 628) { say("FURTHER OUT"); return; }
         Hole *h = &S.holes[S.nholes++];
@@ -747,6 +766,7 @@ static void jig_start(int hi)
     if (h->x >= FAR_X) wait = wait * TUN.far_wait_pct / 100;
     wait = imax(5, wait * (100 - TUN.rod_pct * S.tier[UP_ROD]) / 100);
     R.jig_x = h->x; R.jig_start = R.now; R.jig_end = R.now + (uint32_t)wait * 1000;
+    R.walking = 0; set_px(h->x - 12 * S.face);  /* sit on the sled: the jig pose's line drops 12 px in front */
     say("JIGGING...");
     S.tips |= TIP_JIG | TIP_LINE | TIP_FLAG;
 }
@@ -950,6 +970,7 @@ static void input(uint32_t dt)
         R.pxf = iclamp(R.pxf, lo << 8, hi << 8);
         S.px = (int16_t)(R.pxf >> 8);
         if (pr & (BTN_LEFT | BTN_RIGHT)) R.msg[0] = 0;
+        if (!S.under && S.nsled && iabs(S.px - PILE_X) <= 10) unload_sled();
         int area = S.under ? 0 : S.px < OFS ? 1 : S.px >= FAR_X ? 2 : 0;
         if (area != R.area) {
             if (area == 1) say("DEEP WOODS: PINE AND BIRCH");
@@ -975,23 +996,94 @@ static int anim_frame(const Sprite *s, uint32_t start)
     if (s->loop) return (int)(f % s->frames);
     return (int)imin((int)f, s->frames - 1);
 }
-static void spr_world(const Sprite *s, int f, int wx, int wy, int flip) { gfx_sprite(s, f, wx - cam, wy, flip); }
+/* View (tune.h "View"): the picture is drawn view_lift rows lower, with new sky on top,
+ * and picture rows view_cut_y .. view_cut_y + view_cut_h - 1 are left out (a lower bunker,
+ * a shallower lake). Every world y in this file is a picture row; vy() turns it into a
+ * screen row. Sprites keep their bottom edge on the mapped row, so things standing on a
+ * floor stay on it whatever the cut. */
+static int view_cut_h(void) { return imax(0, TUN.view_cut_h); }
+static int vy(int y)
+{
+    int c = iclamp(y - TUN.view_cut_y, 0, view_cut_h());
+    return y + TUN.view_lift - c;
+}
+static void spr_world(const Sprite *s, int f, int wx, int wy, int flip)
+{
+    gfx_sprite(s, f, wx - cam, vy(wy + s->h) - s->h, flip);
+}
+/* Draw with the sprite's anchor (ax, ay) at world point wx, wy; empty sprites draw nothing. */
+static void spr_anchor(const Sprite *s, int f, int wx, int wy, int flip)
+{
+    if (!s->frames) return;
+    spr_world(s, f, wx - (flip ? s->fw - 1 - s->ax : s->ax), wy - s->ay, flip);
+}
+/* Out and back over d px in period_ms; returns 1 on the way back. */
+static int pingpong(uint32_t period_ms, int d, int *off)
+{
+    uint32_t ph = R.now % period_ms, half = period_ms / 2;
+    int back = ph >= half;
+    *off = back ? (int)((period_ms - ph) * (uint32_t)d / half) : (int)(ph * (uint32_t)d / half);
+    return back;
+}
+static void swim(const Sprite *s, int x, int y, int d, int dur_s)
+{
+    if (!s->frames) return;
+    int off, back = pingpong(dur_s * 1000u, d, &off);
+    spr_world(s, anim_frame(s, 0), x - s->fw / 2 + off, y - s->h / 2, back);
+}
+
+/* New sky above the picture: its top rows are a B2/K dither, so carry that on and fade it
+ * to plain black over view_sky_fade rows, with a few stars. d = rows above the picture (1..). */
+static uint8_t sky_px(int wx, int d)
+{
+    static const uint8_t BAYER[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
+    uint32_t h = (uint32_t)wx * 73856093u ^ (uint32_t)d * 19349663u;
+    h ^= h >> 13; h *= 0x5bd1e995u; h ^= h >> 15;
+    if (h % 173 == 0) return C_L;
+    if (h % 907 == 1) return C_S;
+    int fade = imax(1, TUN.view_sky_fade);
+    int lvl = d >= fade ? 0 : 11 * (fade - d) / fade;      /* picture top is ~11/16 B2 */
+    return BAYER[d & 3][wx & 3] < lvl ? C_B2 : C_K;
+}
+
+/* The catch on the sled: up to 3 raw fish piled like the logs, on top of them. x: left of the pile,
+ * base: the world row the pile rests on. */
+static void draw_sled_fish(int x, int base)
+{
+    static const int8_t dx[3] = {0, 3, 1};
+    int n = 0;
+    for (int i = 0; i < S.npack && n < 3; i++) {
+        int k = S.pack[i].k;
+        if (k != IT_PR && k != IT_KR) continue;
+        const Sprite *f = k == IT_PR ? &SPR_a_pile_perch : &SPR_a_pile_pike;
+        base -= n ? 3 : 0;          /* each fish lies 3 rows up on the one below */
+        spr_world(f, 0, x + dx[n], base - f->h, n & 1);
+        n++;
+    }
+}
 
 /* Draw the visible slice of the world from the unpacked picture, strip by strip. */
 static void draw_ground(void)
 {
-    const int stride = SPR_world.w / 2;
+    const int stride = SPR_world.w / 2, ph = SPR_world.h;
+    const int lift = TUN.view_lift, cut_y = TUN.view_cut_y, cut_h = view_cut_h();
     int si = 0;
     for (int i = 0; i < SCREEN_W; i++) {
         int wx = cam + i;
         while (si < (int)(sizeof SEGS / sizeof SEGS[0]) - 1 && wx >= SEGS[si].x + SEGS[si].w) si++;
         const Seg *g = &SEGS[si];
         int col = g->mirror ? g->src + g->w - 1 - (wx - g->x) : g->src + (wx - g->x);
-        const uint8_t *src = world_pix + (col >> 1);
+        const uint8_t *base = world_pix + (col >> 1);
         uint8_t *dst = g_fb + i;
         int odd = col & 1;
-        for (int y = 0; y < SPR_world.h; y++, src += stride, dst += SCREEN_W)
+        for (int y = 0; y < SCREEN_H; y++, dst += SCREEN_W) {
+            int r = y - lift;
+            if (r < 0) { *dst = sky_px(wx, -r); continue; }
+            if (r >= cut_y) r += cut_h;
+            if (r >= ph) { *dst = C_K; continue; }
+            const uint8_t *src = base + r * stride;
             *dst = odd ? (*src & 15) : (*src >> 4);
+        }
     }
 }
 
@@ -1017,13 +1109,22 @@ static void draw_world(void)
     spr_world(S.stove > 0 ? &SPR_a_fire : &SPR_a_fire_cold, anim_frame(S.stove > 0 ? &SPR_a_fire : &SPR_a_fire_cold, 0), OFS + 367, 134, 0);
     if (S.stove > 0) spr_world(&SPR_a_smoke, anim_frame(&SPR_a_smoke, 0), OFS + 370, -5, 0);
 
-    /* fish swimming under the ice */
-    for (int i = 0; i < NSWIM; i++) {
-        const Sprite *s = SWIM[i].pike ? &SPR_a_pike_swim : &SPR_a_perch_swim;
-        uint32_t period = SWIM[i].dur * 1000u, ph = R.now % period, half = period / 2;
-        int back = ph >= half;
-        int off = back ? (int)((period - ph) * SWIM[i].d / half) : (int)(ph * SWIM[i].d / half);
-        spr_world(s, anim_frame(s, 0), SWIM[i].x - s->fw / 2 + off, SWIM[i].y - s->h / 2, back);
+    /* fish swimming under the ice (burbot and roach only when picked in the Graphics tab) */
+    for (int i = 0; i < NSWIM; i++)
+        swim(SWIM[i].pike ? &SPR_a_pike_swim : &SPR_a_perch_swim, SWIM[i].x, SWIM[i].y, SWIM[i].d, SWIM[i].dur);
+    for (int i = 0; i < (int)(sizeof EXTRA_SWIM / sizeof EXTRA_SWIM[0]); i++)
+        swim(i < NBURBOT ? &SPR_a_burbot_swim : &SPR_a_roach_swim, EXTRA_SWIM[i].x, EXTRA_SWIM[i].y, EXTRA_SWIM[i].d, EXTRA_SWIM[i].dur);
+
+    /* fox in the deep woods, raven on the bunker roof (extras) */
+    if (SPR_a_fox_trot.frames) {
+        int off, back = pingpong(41000, 470, &off);
+        spr_anchor(&SPR_a_fox_trot, anim_frame(&SPR_a_fox_trot, 0), 90 + off, GROUND_Y, back);
+    }
+    if (SPR_a_raven_hop.frames) {
+        int off, back = pingpong(23000, 34, &off);
+        int rx = OFS + 404 + off;                                    /* on the snow of the bunker roof (row 45) */
+        if (iabs(px() - rx) > 36 || S.under)                         /* it keeps away from you */
+            spr_anchor(&SPR_a_raven_hop, anim_frame(&SPR_a_raven_hop, 0), rx, 46, back);
     }
 
     /* trees */
@@ -1048,6 +1149,7 @@ static void draw_world(void)
     }
 
     /* holes, lines, fish on the line */
+    const int bw = imax(8, TUN.hole_box_w), bh = imax(6, TUN.hole_box_h);
     for (int i = 0; i < S.nholes; i++) {
         Hole *h = &S.holes[i];
         int hx = h->x;
@@ -1058,7 +1160,7 @@ static void draw_world(void)
             int pike = h->fish == F_PIKE;
             int flap = h->flag && ((R.now / 250) & 1) ? -1 : 0;
             spr_world(h->flag ? &SPR_tipup_up : &SPR_tipup_down, 0, hx - 11, 22 + flap, 0);
-            gfx_rect(hx - cam, 65, 1, end - 65, C_I);
+            gfx_rect(hx - cam, vy(65), 1, vy(end) - vy(65), C_I);
             int left = (int)(h->ready_s - R.now_s);    /* seconds */
             if (!h->flag) {
                 spr_world(&SPR_a_bait, anim_frame(&SPR_a_bait, 0), hx - 2, end, 0);
@@ -1071,49 +1173,57 @@ static void draw_world(void)
                 const Sprite *s = pike ? &SPR_a_pike_hooked : &SPR_a_perch_hooked;
                 spr_world(s, anim_frame(s, 0), hx - (pike ? 32 : 20), end - 9, 0);
             }
-            int lx = hx - 22 - cam, ly = end + 6;
-            draw_box(lx, ly, 44, 22, h->flag ? C_R : C_K, h->flag ? C_Y : C_B1);
-            gfx_text_center(lx + 22, ly + 3, pike ? "PIKE" : "PERCH", C_W);
+            int lx = hx - bw / 2 - cam, ly = vy(end) + TUN.hole_box_dy;
+            draw_box(lx, ly, bw, bh, h->flag ? C_R : C_K, h->flag ? C_Y : C_B1);
+            gfx_text_center(lx + bw / 2, ly + 3, pike ? "PIKE" : "PERCH", C_W);
             SB b = sb(buf, sizeof buf);
             if (h->flag) ss(&b, "BITE!");
             else if (left >= 3600) { si(&b, left / 3600); ss(&b, "H"); si2(&b, left / 60 % 60); }
             else { left = imax(0, left); si(&b, left / 60); ss(&b, ":"); si2(&b, left % 60); }
-            gfx_text_center(lx + 22, ly + 12, buf, C_W);
+            gfx_text_center(lx + bw / 2, ly + 12, buf, C_W);
         } else if (R.jig_x == hx) {        /* jigging: lure hops, a perch comes in near the end */
             int bob = (int)((R.now - R.jig_start) / 350 % 4); bob = bob == 3 ? 1 : bob;
             int jend = end - 6 * bob;
-            gfx_rect(hx - cam, 52, 1, jend - 52, C_I);
+            gfx_rect(hx - cam, vy(52), 1, vy(jend) - vy(52), C_I);
             spr_world(&SPR_a_bait, anim_frame(&SPR_a_bait, 0), hx - 2, jend, 0);
             int left = (int)((int32_t)(R.jig_end - R.now) / 1000);
             if (left <= 20) {
                 int nib = (R.now % 1400) * 3 / 700; nib = nib > 3 ? 6 - nib : nib;
                 spr_world(&SPR_a_perch_swim, anim_frame(&SPR_a_perch_swim, 0), hx - 28 + nib, end - 8, 0);
             }
-            int lx = hx - 22 - cam, ly = end + 6;
-            draw_box(lx, ly, 44, 22, C_K, C_Y);
-            gfx_text_center(lx + 22, ly + 3, "JIG", C_Y);
+            int lx = hx - bw / 2 - cam, ly = vy(end) + TUN.hole_box_dy;
+            draw_box(lx, ly, bw, bh, C_K, C_Y);
+            gfx_text_center(lx + bw / 2, ly + 3, "JIG", C_Y);
             SB b = sb(buf, sizeof buf); left = imax(0, left); si(&b, left / 60); ss(&b, ":"); si2(&b, left % 60);
-            gfx_text_center(lx + 22, ly + 12, buf, C_W);
+            gfx_text_center(lx + bw / 2, ly + 12, buf, C_W);
         } else if (h->empty && S.t < h->empty) {
-            int lx = hx - 22 - cam, ly = 75;
-            draw_box(lx, ly, 44, 22, C_K, C_B2);
-            gfx_text_center(lx + 22, ly + 3, "OUT", C_I);
+            int lx = hx - bw / 2 - cam, ly = vy(TUN.hole_box_y);
+            draw_box(lx, ly, bw, bh, C_K, C_B2);
+            gfx_text_center(lx + bw / 2, ly + 3, "OUT", C_I);
             int e = h->empty - S.t;
             SB b = sb(buf, sizeof buf); si(&b, e / 60); ss(&b, ":"); si2(&b, e % 60);
-            gfx_text_center(lx + 22, ly + 12, buf, C_W);
+            gfx_text_center(lx + bw / 2, ly + 12, buf, C_W);
         } else if (h->catches) {          /* fish left in this hole */
-            int lx = hx - 22 - cam, ly = 75;
-            draw_box(lx, ly, 44, 22, C_K, C_B2);
-            gfx_text_center(lx + 22, ly + 3, "LEFT", C_I);
+            int lx = hx - bw / 2 - cam, ly = vy(TUN.hole_box_y);
+            draw_box(lx, ly, bw, bh, C_K, C_B2);
+            gfx_text_center(lx + bw / 2, ly + 3, "LEFT", C_I);
             SB b = sb(buf, sizeof buf); si(&b, HOLE_CATCHES - h->catches); ss(&b, "/"); si(&b, HOLE_CATCHES);
-            gfx_text_center(lx + 22, ly + 12, buf, C_W);
+            gfx_text_center(lx + bw / 2, ly + 12, buf, C_W);
         }
     }
 
+    /* the neighbour on his bucket, with his own hole (extra) */
+    if (SPR_a_neighbour_jig.frames) {
+        spr_world(&SPR_hole, 0, NEIGH_HOLE - 9, 47, 0);
+        spr_anchor(&SPR_a_neighbour_jig, anim_frame(&SPR_a_neighbour_jig, 0), NEIGH_X, GROUND_Y, 0);
+    }
+
     /* sled and logs */
-    int sx = S.under ? OFS + 432 : (R.chop >= 0 ? x - 30 : (S.face > 0 ? x - 28 : x + 10));
+    int sit = R.jig_x && !R.act;                 /* jigging: he sits on the sled */
+    int sx = S.under ? OFS + 432 : sit ? (S.face > 0 ? x - 13 : x - 4) : (R.chop >= 0 ? x - 30 : (S.face > 0 ? x - 28 : x + 10));
     spr_world(S.face > 0 || S.under ? &SPR_sled_r : &SPR_sled_l, 0, sx, 43, 0);
     for (int i = 0; i < imin(3, S.nsled); i++) spr_world(&SPR_log, 0, sx + 2, 40 - i * 5, 0);
+    draw_sled_fish(sx + 2, S.nsled ? 46 - 5 * imin(3, S.nsled) : 48);
 
     /* angler */
     const Sprite *a = &SPR_a_idle;
@@ -1122,7 +1232,7 @@ static void draw_world(void)
     else if (R.act == ACT_LAND && R.phase == 1) { a = &SPR_a_idle; }
     else if (R.chop >= 0) { a = &SPR_a_chop; st = R.chop_start; }
     else if (R.walking) { a = &SPR_a_walk; st = R.walk_start; }
-    else if (R.jig_x) a = &SPR_a_pull;
+    else if (R.jig_x) a = &SPR_a_jig;
     int flip = R.chop < 0 && S.face < 0 && a != &SPR_a_climb;
     int top = S.under ? 112 : 11;
     if (R.act == ACT_CLIMB_DOWN || R.act == ACT_CLIMB_UP) {
@@ -1133,7 +1243,7 @@ static void draw_world(void)
         spr_world(&SPR_a_sleep, anim_frame(&SPR_a_sleep, 0), OFS + 465, 122, 0);
         for (int i = 0; i < 3; i++) {             /* Zs drift up and to the right */
             int t = (int)((R.now / 10 + i * 100) % 300);
-            gfx_text_shadow(OFS + 478 + t / 20 - cam, 118 - t / 12, t < 150 ? "z" : "Z", C_W, C_K);
+            gfx_text_shadow(OFS + 478 + t / 20 - cam, vy(118 - t / 12), t < 150 ? "z" : "Z", C_W, C_K);
         }
     } else {
         int fr = R.jig_x && !R.act ? (int)((R.now - R.jig_start) / 350 % 4) : anim_frame(a, st);
@@ -1147,62 +1257,50 @@ static void draw_world(void)
     }
     if ((int32_t)(R.pop_until - R.now) > 0) {
         int rise = (int)(2400 - (R.pop_until - R.now)) / 300;
-        gfx_text_shadow(x - 20 - cam, (S.under ? 102 : 6) - rise, R.pop, C_Y, C_K);
+        gfx_text_shadow(x - 20 - cam, vy(S.under ? TUN.pop_y_under : TUN.pop_y) - rise, R.pop, C_Y, C_K);
     }
 }
 
 static void draw_hud(void)
 {
     char buf[32];
-    gfx_rect(0, 0, SCREEN_W, 16, C_K);
-    gfx_rect(0, 16, SCREEN_W, 2, C_B2);
-    for (int i = 0; i < 5; i++) gfx_sprite(i < S.hp ? &SPR_heart : &SPR_heart_empty, 0, 6 + i * 9, 5, 0);
-    gfx_sprite(&SPR_food, 0, 55, 5, 0);
-    draw_bar(66, 5, 50, 7, S.food / FOOD_ONE, S.food < 20 * FOOD_ONE ? C_R : C_Y);
-    gfx_sprite(S.stove > 0 ? &SPR_flame : &SPR_flame_out, 0, 124, 4, 0);
-    draw_bar(134, 5, 34, 7, S.stove * 100 / STOVE_MAX, C_R);
+    const int y = TUN.hud_y, bh = imax(3, TUN.hud_bar_h);
+    gfx_rect(0, 0, SCREEN_W, TUN.hud_h, C_K);
+    gfx_rect(0, TUN.hud_h, SCREEN_W, TUN.hud_line, C_B2);
+    for (int i = 0; i < 5; i++) gfx_sprite(i < S.hp ? &SPR_heart : &SPR_heart_empty, 0, TUN.hud_hearts_x + i * 9, y, 0);
+    gfx_sprite(&SPR_food, 0, TUN.hud_food_x, y, 0);
+    draw_bar(TUN.hud_food_x + 11, y, imax(3, TUN.hud_food_w), bh, S.food / FOOD_ONE, S.food < 20 * FOOD_ONE ? C_R : C_Y);
+    gfx_sprite(S.stove > 0 ? &SPR_flame : &SPR_flame_out, 0, TUN.hud_stove_x, y - 1, 0);
+    draw_bar(TUN.hud_stove_x + 10, y, imax(3, TUN.hud_stove_w), bh, S.stove * 100 / STOVE_MAX, C_R);
     SB b = sb(buf, sizeof buf);
     ss(&b, "DAY "); si(&b, S.t / DAY + 1); ss(&b, " "); si2(&b, (S.t % DAY) / 60); ss(&b, ":"); si2(&b, S.t % 60);
-    gfx_text_right(314, 5, buf, C_W);
+    gfx_text_right(314, y, buf, C_W);
 }
 
 static void draw_land_panel(void)
 {
-    int z = zone();
-    if (z == Z_ICE) return;
+    if (zone() != Z_WOODS) return;     /* the progress panel is for woodcutting only */
     char t[32], r[16], a[40], bb[24];
-    int pct;
     SB b;
-    if (z == Z_WOODS) {
-        int ti = tree_at(px());
-        int l = lv(S.wc_xp);
-        b = sb(t, sizeof t); ss(&b, "WOODCUTTING LV "); si(&b, l);
-        b = sb(r, sizeof r); si(&b, lv_pct(S.wc_xp)); ss(&b, "%");
-        pct = lv_pct(S.wc_xp);
-        b = sb(a, sizeof a);
-        if (ti < 0) ss(&b, "WALK TO A TREE");
-        else if (S.trees[ti].left > 0) {
-            const TreeInfo *in = &TREE[S.trees[ti].kind];
-            ss(&b, in->name); ss(&b, " LV "); si(&b, in->req); ss(&b, " ~"); si(&b, chop_secs(S.trees[ti].kind)); ss(&b, "S");
-        } else { ss(&b, "STUMP "); dur(&b, S.trees[ti].back - S.t); }
-        b = sb(bb, sizeof bb); ss(&b, "SLED "); si(&b, S.nsled); ss(&b, "/"); si(&b, sled_cap());
-    } else {
-        b = sb(t, sizeof t); ss(&b, "STOVE ");
-        if (S.stove > 0) dur(&b, S.stove); else ss(&b, "OUT");
-        b = sb(r, sizeof r); ss(&b, S.stove > 0 ? "WARM" : "COLD");
-        pct = S.stove * 100 / STOVE_MAX;
-        b = sb(a, sizeof a); ss(&b, "BOX "); si(&b, box_total()); ss(&b, " SLED "); si(&b, S.nsled);
-        int raw = 0;
-        for (int i = 0; i < S.npack; i++) if (S.pack[i].k == IT_PR || S.pack[i].k == IT_KR) raw++;
-        b = sb(bb, sizeof bb); ss(&b, "RAW "); si(&b, raw);
-    }
-    int y = S.under ? 168 : 172;
-    draw_box(10, y, 300, 44, C_K, C_B1);
-    gfx_text(18, y + 7, t, C_Y);
-    gfx_text_right(302, y + 7, r, C_I);
-    draw_bar(18, y + 18, 284, 6, pct, C_G1);
-    gfx_text(18, y + 29, a, C_W);
-    gfx_text_right(302, y + 29, bb, C_W);
+    int ti = tree_at(px());
+    b = sb(t, sizeof t); ss(&b, "WOODCUTTING LV "); si(&b, lv(S.wc_xp));
+    b = sb(r, sizeof r); si(&b, lv_pct(S.wc_xp)); ss(&b, "%");
+    int pct = lv_pct(S.wc_xp);
+    b = sb(a, sizeof a);
+    if (ti < 0) ss(&b, "WALK TO A TREE");
+    else if (S.trees[ti].left > 0) {
+        const TreeInfo *in = &TREE[S.trees[ti].kind];
+        ss(&b, in->name); ss(&b, " LV "); si(&b, in->req); ss(&b, " ~"); si(&b, chop_secs(S.trees[ti].kind)); ss(&b, "S");
+    } else { ss(&b, "STUMP "); dur(&b, S.trees[ti].back - S.t); }
+    b = sb(bb, sizeof bb); ss(&b, "SLED "); si(&b, S.nsled); ss(&b, "/"); si(&b, sled_cap());
+    int y = TUN.panel_y - (S.under ? TUN.panel_under_dy : 0);
+    int x0 = TUN.panel_x, w = imax(8, TUN.panel_w), l = x0 + TUN.panel_pad, rt = x0 + w - TUN.panel_pad;
+    draw_box(x0, y, w, imax(6, TUN.panel_h), C_K, C_B1);
+    gfx_text(l, y + TUN.panel_title_dy, t, C_Y);
+    gfx_text_right(rt, y + TUN.panel_title_dy, r, C_I);
+    draw_bar(l, y + TUN.panel_bar_dy, imax(3, rt - l), imax(3, TUN.panel_bar_h), pct, C_G1);
+    gfx_text(l, y + TUN.panel_row_dy, a, C_W);
+    gfx_text_right(rt, y + TUN.panel_row_dy, bb, C_W);
 }
 
 static const Sprite *item_icon(int k)
@@ -1394,21 +1492,23 @@ static void draw(void)
         draw_world();
         if (!R.show_pack && !R.away && !R.craft_open) draw_land_panel();
         if ((int32_t)(R.banner_until - R.now) > 0) {
-            draw_box(50, 26, 220, 20, C_Y, C_K);
-            gfx_text_center(160, 32, R.banner, C_K);
+            draw_box(50, TUN.banner_y, 220, 20, C_Y, C_K);
+            gfx_text_center(160, TUN.banner_y + 6, R.banner, C_K);
         }
         if (R.show_pack) draw_pack();
         if (R.craft_open) draw_craft();
         if (R.away) draw_away();
         draw_hud();
     }
-    gfx_rect(0, 224, SCREEN_W, 16, C_K);
+    const int foot = SCREEN_H - TUN.foot_h;
+    gfx_rect(0, foot, SCREEN_W, TUN.foot_h, C_K);
     const char *h = hint();
     const char *m = R.msg;
     if (!m[0]) {
         int z = zone();
         int x = px();
-        m = z == Z_WOODS ? (x < OFS ? "DEEP WOODS" : "THE WOODS") : z == Z_ICE && x >= FAR_X ? "FAR ICE" : z == Z_HOME ? "HOME" : z == Z_BUNKER ? "BUNKER" : "THE LAKE";
+        if (SPR_a_neighbour_jig.frames && !S.under && iabs(x - NEIGH_X) < 28) m = "NEIGHBOUR: SLOW DAY, EH?";
+        else m = z == Z_WOODS ? (x < OFS ? "DEEP WOODS" : "THE WOODS") : z == Z_ICE && x >= FAR_X ? "FAR ICE" : z == Z_HOME ? "HOME" : z == Z_BUNKER ? "BUNKER" : "THE LAKE";
     }
     int hw = gfx_text_w(h);
     /* keep the message clear of the hint */
@@ -1417,8 +1517,8 @@ static void draw(void)
     int n = 0;
     while (m[n] && n < maxc && n < 47) { mb[n] = m[n]; n++; }
     mb[n] = 0;
-    gfx_text(6, 228, mb, C_W);
-    gfx_text_right(314, 228, h, C_Y);
+    gfx_text(6, foot + 4, mb, C_W);
+    gfx_text_right(314, foot + 4, h, C_Y);
 }
 
 /* ------------------------------------------------------------------ entry points */

@@ -1,0 +1,24 @@
+{
+ "id": "fish_roach",
+ "slot": "roach",
+ "title": "Roach (s\u00e4rg)",
+ "note": "Small silver shoal fish with red fins and a red eye; easy bites, small food.",
+ "bg": "water",
+ "in_game": true,
+ "w": 132,
+ "h": 17,
+ "anims": {
+  "roach_swim": {
+   "y": 0,
+   "w": 22,
+   "h": 16,
+   "n": 6,
+   "ms": 110,
+   "loop": true,
+   "anchor": [
+    11,
+    8
+   ]
+  }
+ }
+}

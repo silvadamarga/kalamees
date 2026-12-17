@@ -1,0 +1,24 @@
+{
+ "id": "fire_tall",
+ "slot": "fire",
+ "title": "Tall flames",
+ "note": "Five tongues that fill the firebox, white-hot at the root, more sparks.",
+ "bg": "bunker",
+ "in_game": true,
+ "w": 160,
+ "h": 13,
+ "anims": {
+  "fire": {
+   "y": 0,
+   "w": 20,
+   "h": 12,
+   "n": 8,
+   "ms": 110,
+   "loop": true,
+   "anchor": [
+    0,
+    0
+   ]
+  }
+ }
+}

@@ -1,0 +1,24 @@
+{
+ "id": "npc_fox",
+ "slot": "fox",
+ "title": "Fox",
+ "note": "A red fox trots along the shore, bushy white-tipped tail.",
+ "bg": "snow",
+ "in_game": true,
+ "w": 240,
+ "h": 25,
+ "anims": {
+  "fox_trot": {
+   "y": 0,
+   "w": 40,
+   "h": 24,
+   "n": 6,
+   "ms": 100,
+   "loop": true,
+   "anchor": [
+    20,
+    22
+   ]
+  }
+ }
+}

@@ -9,3 +9,5 @@ shots/
 __pycache__/
 *.pyc
 .DS_Store
+# art/ideas.py --sheet preview
+art/ideas/sheet.png

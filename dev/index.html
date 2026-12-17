@@ -96,6 +96,18 @@ textarea#notes{width:100%;min-height:360px;background:var(--bg);border:1px solid
 .small{font-size:12px}
 #buildlog{white-space:pre-wrap;font:12px ui-monospace,monospace;max-height:200px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px;display:none;margin:0 0 10px}
 .keys{color:var(--mute);font-size:12.5px;margin:0}
+.gx-slot{margin-bottom:8px}
+.gx-slot>summary small{color:var(--mute);font-weight:400}
+.gx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;padding:8px}
+.gx-card{border:1px solid var(--line);border-radius:9px;padding:7px;background:var(--panel);display:flex;flex-direction:column;gap:5px}
+.gx-card.use{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.gx-card b{font-size:13px}
+.gx-card p{margin:0;font-size:12px;color:var(--mute);line-height:1.35}
+.gx-card canvas{display:block;align-self:center;max-width:100%;image-rendering:pixelated;image-rendering:crisp-edges;border-radius:6px}
+.gx-card select{width:100%}
+.gx-card .row{display:flex;gap:6px;align-items:center;justify-content:space-between}
+.gx-badge{font:600 11px ui-monospace,monospace;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:0 6px;white-space:nowrap}
+.gx-badge.in{color:var(--good);border-color:var(--good)}
 kbd{font:600 11px ui-monospace,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--panel2)}
 </style>
 </head>
@@ -215,6 +227,20 @@ kbd{font:600 11px ui-monospace,monospace;border:1px solid var(--line);border-bot
       <label class="small"><input type="checkbox" id="bfar"> far ice</label>
     </div>
     <div id="bal"></div>
+  </div>
+
+  <div class="panel" data-tab="Graphics">
+    <div class="toolbar">
+      <span class="small muted">Background</span>
+      <select id="gxbg"><option value="auto">auto</option><option value="snow">snow</option><option value="water">water</option><option value="bunker">bunker</option><option value="dark">dark</option></select>
+      <span class="small muted">Zoom</span>
+      <select id="gxzoom"><option>2</option><option selected>3</option><option>4</option></select>
+      <label class="small"><input type="checkbox" id="gxflip"> facing left</label>
+      <span class="sp" style="flex:1"></span>
+      <button id="gxmake" title="Run art/ideas.py again (after changing an idea's drawing)">Regenerate</button>
+    </div>
+    <p class="small muted" id="gxsum">Graphics ideas need tools/dev_server.py.</p>
+    <div id="gx"></div>
   </div>
 
   <div class="panel" data-tab="Snapshots">
@@ -424,7 +450,7 @@ $('shot').onclick = () => {
 headerUi();
 
 /* ---------------------------------------------------------------- tabs */
-const TABS = ['Tune', 'Tables', 'State', 'Actions', 'Balance', 'Snapshots', 'Notes'];
+const TABS = ['Tune', 'Tables', 'State', 'Actions', 'Balance', 'Graphics', 'Snapshots', 'Notes'];
 for (const t of TABS) $('tabs').append(el('button', { 'data-t': t, onclick: () => showTab(t) }, t));
 function showTab(t) {
   ui.tab = t; saveUi();
@@ -432,6 +458,7 @@ function showTab(t) {
   document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('show', p.dataset.tab === t));
   if (t === 'Balance') buildBalance();
   if (t === 'Snapshots') buildSnaps();
+  if (t === 'Graphics') buildGraphics();
 }
 
 /* ---------------------------------------------------------------- event log */
@@ -931,6 +958,118 @@ $('tapply').onclick = async () => {
   await rebuild('applied to source');
 };
 
+/* ---------------------------------------------------------------- graphics ideas (art/ideas.py) */
+/* Every idea is a small atlas (art/ideas/<id>.png + .json). "Use" writes art/ideas/chosen.json
+   through the dev server and rebuilds, so the game gets the new animations; preview-only ideas
+   (NPCs, new fish) have no place in the game yet. */
+const gx = { data: null, cards: [], imgs: {}, raf: 0 };
+Object.assign(ui, { gxbg: ui.gxbg || 'auto', gxzoom: ui.gxzoom || 3, gxflip: !!ui.gxflip, gxopen: ui.gxopen || {} });
+$('gxbg').value = ui.gxbg; $('gxzoom').value = ui.gxzoom; $('gxflip').checked = ui.gxflip;
+$('gxbg').onchange = () => { ui.gxbg = $('gxbg').value; saveUi(); };
+$('gxflip').onchange = () => { ui.gxflip = $('gxflip').checked; saveUi(); };
+$('gxzoom').onchange = () => { ui.gxzoom = +$('gxzoom').value; saveUi(); renderGraphics(); };
+$('gxmake').onclick = async () => {
+  $('gxmake').disabled = true; $('gxmake').textContent = 'Running…';
+  try { const r = await api('ideas', {}); showBuild(r.log, r.ok); gx.imgs = {}; await buildGraphics(); } catch (e) { showBuild(String(e), false); }
+  $('gxmake').disabled = false; $('gxmake').textContent = 'Regenerate';
+};
+const GX_BG = { snow: ['#1d2a4f', '#c3d4ea'], water: ['#174554', null], bunker: ['#4a2f22', '#0b1020'], dark: ['#0b1020', null] };
+function gxImg(src) {
+  if (!gx.imgs[src]) { const im = new Image(); im.src = src; gx.imgs[src] = im; }
+  return gx.imgs[src];
+}
+async function buildGraphics() {
+  if (!server) { $('gxsum').textContent = 'Graphics ideas need tools/dev_server.py (python3 tools/dev_server.py, then open http://127.0.0.1:8765/).'; return; }
+  try { gx.data = await api('ideas'); } catch (e) { $('gxsum').textContent = 'Could not load ideas: ' + e; return; }
+  gx.v = Date.now();
+  renderGraphics();
+}
+function renderGraphics() {
+  const d = gx.data; if (!d) return;
+  const box = $('gx'); box.textContent = ''; gx.cards = [];
+  const n = d.ideas.length, inGame = d.ideas.filter((i) => i.in_game).length, used = Object.keys(d.chosen).length;
+  $('gxsum').textContent = n ? `${n} ideas, ${inGame} can go in the game. ${used ? 'In use: ' + Object.entries(d.chosen).map(([s, i]) => `${s} = ${d.ideas.find((x) => x.id === i)?.title || i}`).join(', ') + '.' : 'The game uses its own art everywhere.'} Use rebuilds the game with that art (all builds: web, dev and Game & Watch).`
+    : 'No ideas yet: run python3 art/ideas.py.';
+  for (const slot of d.slots) {
+    const ideas = d.ideas.filter((i) => i.slot === slot.id);
+    if (!ideas.length) continue;
+    const anyIn = ideas.some((i) => i.in_game);
+    const cur = d.chosen[slot.id] || null;
+    const det = el('details', { class: 'gx-slot', open: ui.gxopen[slot.id] !== false },
+      el('summary', {}, el('span', {}, slot.title + ' ', el('small', {}, slot.help)), el('span', { class: 'n' }, slot.extra ? (cur ? 'on' : 'off') : anyIn ? (cur ? 'idea in use' : 'game art') : 'preview only')));
+    det.ontoggle = () => { ui.gxopen[slot.id] = det.open; saveUi(); };
+    const grid = el('div', { class: 'gx-grid' });
+    if (slot.extra) {
+      grid.append(gxCard({ id: null, title: 'Off', note: 'Not in the game.', in_game: true, bg: ideas[0].bg }, slot.id, cur === null, '', {}, []));
+    } else if (anyIn) {
+      /* the game's own art for this slot, for comparison */
+      const names = [...new Set(ideas.filter((i) => i.in_game).flatMap((i) => i.names))].filter((nm) => d.base[nm]);
+      grid.append(gxCard({ id: null, title: 'Game art', note: 'What the game draws now.', in_game: true, bg: ideas[0].bg }, slot.id, cur === null, '/art/png/anim_atlas.png', d.base, names));
+    }
+    for (const i of ideas) grid.append(gxCard(i, slot.id, cur === i.id, `/art/ideas/${i.id}.png?v=${gx.v}`, null, i.names));
+    det.append(grid); box.append(det);
+  }
+  if (!gx.raf) gx.raf = requestAnimationFrame(gxTick);
+}
+function gxCard(idea, slot, inUse, src, meta, names) {
+  const card = el('div', { class: 'gx-card' + (inUse ? ' use' : '') });
+  const c = { idea, src, meta, names, anim: null, canvas: el('canvas'), sel: el('select') };
+  const load = async () => {
+    if (!c.meta) { const r = await fetch(`/art/ideas/${idea.id}.json?v=${gx.v}`); c.meta = (await r.json()).anims; }
+    const list = c.names.filter((nm) => c.meta[nm]);
+    for (const nm of list) c.sel.append(el('option', { value: nm }, `${nm} (${c.meta[nm].n} frames)`));
+    c.sel.value = list.includes(ui['gxanim_' + slot]) ? ui['gxanim_' + slot] : list[0];
+    c.sel.hidden = list.length < 2;
+    sizeCanvas(c);
+  };
+  c.sel.onchange = () => { ui['gxanim_' + slot] = c.sel.value; saveUi(); for (const o of gx.cards) if (o.slot === slot && [...o.sel.options].some((x) => x.value === c.sel.value)) { o.sel.value = c.sel.value; sizeCanvas(o); } };
+  c.slot = slot;
+  const label = idea.id === null && !names.length ? (inUse ? 'Off' : 'Turn off') : inUse ? 'In use' : idea.in_game ? 'Use' : 'Preview only';
+  const btn = el('button', { 'aria-pressed': inUse, disabled: !idea.in_game || inUse || !server }, label);
+  btn.onclick = () => gxChoose(slot, idea.id, idea.title);
+  card.append(el('div', { class: 'row' }, el('b', {}, idea.title), el('span', { class: 'gx-badge' + (idea.in_game ? ' in' : '') }, idea.in_game ? 'game' : 'preview')),
+    names.length ? c.canvas : null, c.sel, idea.note ? el('p', {}, idea.note) : null, btn);
+  gx.cards.push(c);
+  load().catch((e) => { card.append(el('p', {}, 'Could not load: ' + e)); });
+  return card;
+}
+function sizeCanvas(c) {
+  const m = c.meta && c.meta[c.sel.value]; c.anim = m || null; if (!m) return;
+  const big = Math.max(m.w, m.h), pad = 4;
+  const z = c.z = ui.gxzoom * (big < 16 ? 4 : big < 30 ? 2 : 1);     /* small sprites (bait, fire) get bigger */
+  c.canvas.width = (m.w + pad * 2) * z; c.canvas.height = (m.h + pad * 2) * z; c.pad = pad;
+}
+function gxTick(t) {
+  gx.raf = 0;
+  if (ui.tab !== 'Graphics' || !gx.cards.length) return;
+  for (const c of gx.cards) {
+    const m = c.anim; if (!m) continue;
+    const z = c.z;
+    const im = gxImg(c.src); if (!im.complete || !im.naturalWidth) continue;
+    const x = c.canvas.getContext('2d'); x.imageSmoothingEnabled = false;
+    const bg = GX_BG[ui.gxbg === 'auto' ? c.idea.bg || 'snow' : ui.gxbg] || GX_BG.dark;
+    const W = c.canvas.width, H = c.canvas.height, pad = c.pad;
+    x.fillStyle = bg[0]; x.fillRect(0, 0, W, H);
+    if (bg[1] && m.anchor[1] > 0) { x.fillStyle = bg[1]; x.fillRect(0, (pad + m.anchor[1] + 1) * z, W, H); }
+    let f = Math.floor(t / (m.ms || 100));
+    f = m.loop ? f % m.n : Math.min(f % (m.n + 6), m.n - 1);      /* one-shots hold the last frame, then replay */
+    x.save();
+    if (ui.gxflip) { x.translate(W, 0); x.scale(-1, 1); }
+    x.drawImage(im, f * m.w, m.y, m.w, m.h, pad * z, pad * z, m.w * z, m.h * z);
+    x.restore();
+  }
+  gx.raf = requestAnimationFrame(gxTick);
+}
+async function gxChoose(slot, id, title) {
+  try {
+    const r = await api('choose', { slot, id });
+    if (!r.ok) { showBuild(r.log, false); return; }
+    devlog(`graphics: ${slot} = ${id ? title : 'off / game art'}`);
+    gx.data.chosen = r.chosen; renderGraphics();
+    await rebuild('graphics: ' + slot);
+  } catch (e) { showBuild(String(e), false); }
+}
+
 /* ---------------------------------------------------------------- main loop */
 document.addEventListener('visibilitychange', () => { if (document.hidden && ex) { ex.web_suspend(); saveClk(); } });
 addEventListener('pagehide', () => { if (ex) ex.web_suspend(); saveClk(); });
@@ -953,7 +1092,7 @@ function loop() {
   requestAnimationFrame(loop);
 }
 showTab(TABS.includes(ui.tab) ? ui.tab : 'Tune');
-detectServer().then(() => boot(server)).then(() => { devlog('ready'); requestAnimationFrame(loop); })
+detectServer().then(() => boot(server)).then(() => { devlog('ready'); if (ui.tab === 'Graphics') buildGraphics(); requestAnimationFrame(loop); })
   .catch((e) => { ctx.fillStyle = '#fff'; ctx.font = '12px monospace'; ctx.fillText('Could not start: ' + e.message, 8, 20); showBuild(String(e.stack || e), false); });
 }
 </script>

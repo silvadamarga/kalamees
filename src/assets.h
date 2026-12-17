@@ -37,6 +37,7 @@ extern const Sprite SPR_a_climb;
 extern const Sprite SPR_a_drill;
 extern const Sprite SPR_a_setline;
 extern const Sprite SPR_a_pull;
+extern const Sprite SPR_a_jig;
 extern const Sprite SPR_a_hold_perch;
 extern const Sprite SPR_a_hold_pike;
 extern const Sprite SPR_a_cook;
@@ -56,6 +57,13 @@ extern const Sprite SPR_a_fire;
 extern const Sprite SPR_a_fire_cold;
 extern const Sprite SPR_a_smoke;
 extern const Sprite SPR_a_bait;
+extern const Sprite SPR_a_pile_perch;
+extern const Sprite SPR_a_pile_pike;
+extern const Sprite SPR_a_neighbour_jig;
+extern const Sprite SPR_a_fox_trot;
+extern const Sprite SPR_a_raven_hop;
+extern const Sprite SPR_a_burbot_swim;
+extern const Sprite SPR_a_roach_swim;
 extern const Sprite SPR_a_sleep;
 extern const uint8_t FONT8_DATA[768]; /* 8 bytes per glyph, ASCII 32..127 (127 = middle dot) */
 

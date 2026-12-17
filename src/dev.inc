@@ -17,7 +17,7 @@ typedef struct {
     uint8_t ro;             /* read-only in the dashboard */
 } Knob;
 
-#define DEV_MAX_KNOBS 192
+#define DEV_MAX_KNOBS 256
 static Knob dev_k[2][DEV_MAX_KNOBS];
 static int dev_n[2];
 static char dev_pool[6144];
