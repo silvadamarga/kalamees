@@ -216,7 +216,7 @@ On the device:
   world (about 402 KB) are in the overlay's BSS. The overlay area is 724 KB. More colourful art
   compresses worse, so check the overlay size after art changes.
 
-Pack card: the fish 4x big with a cm ruler under it when the fish has a size (Silver). art/scripts/fish_hd.py
+Pack card: the fish from the water (swim_spr, 3x, still swimming when raw; cooked, smoked, burnt recoloured by fish_lut built in RAM) with a cm ruler under it when it has a size (Silver). art/scripts/fish_hd.py
 (detailed fish, Dec 17) is not used: Silver preferred the old pictures in the water and in the pack.
 The woodshed shows a LOG BOX panel with spruce, pine and birch counts while you stand in it.
 

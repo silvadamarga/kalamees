@@ -80,7 +80,7 @@ void gfx_sprite_parts(const Sprite *s, const Sprite *parts, const uint8_t (*map)
             uint8_t c = rle_px(&r);
             uint8_t part = parts ? rle_px(&q) : GFX_KEY;
             if (c == GFX_KEY) continue;
-            int pc = part != GFX_KEY && part ? map[part - 1][c] : c;
+            int pc = part != GFX_KEY && part ? map[part - 1][c] : !parts && map ? map[0][c] : c;   /* no parts: map[0] recolours all */
             int sx = x + (flip ? w - 1 - i : i) * scale;
             for (int dy = 0; dy < scale; dy++) {
                 int sy = y + j * scale + dy;
@@ -138,7 +138,7 @@ void gfx_light(int cx, int cy, int r, int lvl, int x0, int y0, int x1, int y1)
     }
 }
 
-void gfx_shaft(int cx, int y0, int h, int w0, int w1, int skew, int lvl, unsigned t)
+void gfx_shaft(int cx, int y0, int h, int w0, int w1, int skew, int lvl, unsigned t, int dx)
 {
     static const uint8_t B[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
     static uint8_t water[256], lit[256], ready;
@@ -180,7 +180,7 @@ void gfx_shaft(int cx, int y0, int h, int w0, int w1, int skew, int lvl, unsigne
             int d = x - mid; if (d < 0) d = -d;
             int fp = depth * (half - d) / half;
             int l = fp >> 6;
-            if (((fp & 63) >> 2) > B[y & 3][x & 3]) l++;
+            if (((fp & 63) >> 2) > B[y & 3][(x + dx) & 3]) l++;
             if (l > 0) row[x] = l > 1 ? lit[lit[row[x]]] : lit[row[x]];
         }
     }

@@ -1749,12 +1749,12 @@ static void water_light(void)
     for (int wx = (cam / 76) * 76 + 30; wx < cam + SCREEN_W + 40; wx += 76) {
         uint32_t ph = (uint32_t)wx * 37;
         int lvl = TUN.water_light * (70 + sway(5200 + wx % 1700, 30, ph)) / 100;
-        gfx_shaft(wx - cam, top, h, 14, 44, sway(6100 + wx % 900, 10, ph), lvl, R.now + ph);
+        gfx_shaft(wx - cam, top, h, 14, 44, sway(6100 + wx % 900, 10, ph), lvl, R.now + ph, cam);
     }
     for (int i = 0; i < S.nholes; i++) {
         int x = S.holes[i].x - cam;
         if (x < -40 || x > SCREEN_W + 40) continue;
-        gfx_shaft(x, top, h, 8, 36, sway(4300, 6, (uint32_t)i * 900), TUN.water_light * 3 / 2, R.now + (uint32_t)i * 700);
+        gfx_shaft(x, top, h, 8, 36, sway(4300, 6, (uint32_t)i * 900), TUN.water_light * 3 / 2, R.now + (uint32_t)i * 700, cam);
     }
 }
 static void swim(const Sprite *s, int x, int y, int d, int dur_s)
@@ -2244,19 +2244,49 @@ static void draw_ruler(int x0, int w, int cm, int y)
     SB b = sb(buf, sizeof buf); si(&b, cm); ss(&b, " CM");
     gfx_text_right(x0 + w, y + 9, buf, C_W);
 }
+/* Cooked, smoked and burnt colours of every palette colour, by brightness (built once in RAM). */
+static uint8_t fish_lut[3][256];
+static void fish_lut_init(void)
+{
+    static const uint32_t RAMP[3][5] = {{0x3a2014, 0x7a4220, 0xc27a3a, 0xe8b060, 0xf6dc9a},
+                                        {0x24140c, 0x5a3016, 0x94561e, 0xc4862e, 0xe0b05a},
+                                        {0x0b1020, 0x1e1612, 0x2e1e16, 0x3a2418, 0x5a3a24}};
+    for (int m = 0; m < 3; m++)
+        for (int c = 0; c < 256; c++) {
+            uint32_t v = PALETTE_RGB[c];
+            int r = v >> 16 & 255, g = v >> 8 & 255, b = v & 255, lum = (r * 3 + g * 6 + b) / 10;
+            fish_lut[m][c] = (uint8_t)c;
+            if (c >= PAL_COLOURS || lum < 30) continue;          /* keep the dark outline */
+            int t = imin(4, lum * 5 / 256);
+            uint32_t w = RAMP[m][t];
+            int wr = w >> 16 & 255, wg = w >> 8 & 255, wb = w & 255, best = 1 << 30;
+            for (int k = 0; k < PAL_COLOURS; k++) {
+                uint32_t q = PALETTE_RGB[k];
+                int dr = (int)(q >> 16 & 255) - wr, dg = (int)(q >> 8 & 255) - wg, db = (int)(q & 255) - wb;
+                int d = dr * dr + dg * dg + db * db;
+                if (d < best) { best = d; fish_lut[m][c] = (uint8_t)k; }
+            }
+        }
+}
 static void draw_item_card(int x, int xr)
 {
     char buf[32];
     SB b;
     const Item *it = &S.pack[R.pack_sel];
     int k = it->k, g = it->g[0] | it->g[1] << 8;
-    const Sprite *s = item_icon(k);
+    /* Silver: the same fish as in the water, big (raw ones keep swimming); cooked, smoked and
+     * burnt ones are that fish recoloured. */
+    int f = item_fish(k), m = k == IT_B ? 2 : is_smoked(k) ? 1 : is_cooked(k) ? 0 : -1;
+    const Sprite *s = swim_spr(f);
+    static int lut_ready;
+    if (m >= 0 && !lut_ready) { fish_lut_init(); lut_ready = 1; }
     gfx_text(x, 30, item_name(k), C_Y);
-    int sc = 4, w = s->fw * sc, h = s->h * sc, cx = (x + xr) / 2;
+    int sc = imax(1, imin(4, imin(140 / s->fw, 60 / s->h))), w = s->fw * sc, h = s->h * sc, cx = (x + xr) / 2;
     draw_box(cx - w / 2 - 6, 42, w + 12, h + 10, C_B2, C_B1);
-    gfx_sprite_parts(s, 0, 0, 0, cx - w / 2, 47, 0, sc);
-    if (it->cm) draw_ruler(cx - w / 2, w, it->cm, 42 + h + 12);
-    int y = it->cm ? 132 : 112;      /* room for the ruler */
+    gfx_sprite_parts(s, 0, m >= 0 ? (const uint8_t (*)[256])fish_lut[m] : 0, m >= 0 ? 0 : anim_frame(s, 0), cx - w / 2, 47, 0, sc);
+    int bot = 42 + h + 10;
+    if (it->cm) draw_ruler(cx - w / 2 + sc, w - 2 * sc, it->cm, bot + 3);
+    int y = imin(136, it->cm ? bot + 24 : bot + 6);
     b = sb(buf, sizeof buf);
     if (it->cm) { si(&b, it->cm); ss(&b, "CM "); weight(&b, g); } else ss(&b, "-");
     row(x, xr, y, "SIZE", buf, C_W);

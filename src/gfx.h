@@ -33,6 +33,7 @@ void gfx_sprite(const Sprite *s, int f, int x, int y, int flip);
 void gfx_sprite_into(uint8_t *dst, int dw, int dh, const Sprite *s, int f, int x, int y, int flip);
 /* Same, with recoloured parts: `parts` is a sprite of the same size whose pixels name a part
  * (0 = none, 1..; NULL = no parts); a pixel of part p and colour c is drawn as map[p - 1][c]. scale 1 or more. */
+/* parts 0 and map given: every colour c drawn as map[0][c] */
 void gfx_sprite_parts(const Sprite *s, const Sprite *parts, const uint8_t (*map)[256], int f, int x, int y, int flip, int scale);
 /* Light on the screen: inside radius r around cx, cy, pixels get `lvl` steps brighter
  * (lvl > 0) or darker (< 0) at the centre, fading to none at r; lvl is in 1/64 steps and
@@ -40,7 +41,7 @@ void gfx_sprite_parts(const Sprite *s, const Sprite *parts, const uint8_t (*map)
 /* A soft light shaft going down into water: top centre cx,y0, h rows, width w0 -> w1, the
  * bottom shifted skew px, brightness lvl (64 = one step) fading with depth and to the
  * sides, with streaks that move down as t (ms) runs. Only water colours get lit. */
-void gfx_shaft(int cx, int y0, int h, int w0, int w1, int skew, int lvl, unsigned t);
+void gfx_shaft(int cx, int y0, int h, int w0, int w1, int skew, int lvl, unsigned t, int dx);   /* dx: camera x, keeps the dither still */
 void gfx_light(int cx, int cy, int r, int lvl, int x0, int y0, int x1, int y1);
 /* Unpack an LZSS picture into dst (w x h bytes, one per pixel). */
 void gfx_unpack(const Sprite *s, uint8_t *dst);
