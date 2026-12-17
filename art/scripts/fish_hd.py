@@ -265,7 +265,7 @@ def save(a, name):
 
 CARD = {'perch': 74, 'pike': 118, 'trout': 92}      # body length in px on the pack card
 WATER = {'perch': 24, 'pike': 44, 'trout': 32}      # in the water (old sprites 14 / 25 / 19)
-WATER_TOO = False
+WATER_TOO = False   # nothing from here is in the game now (Silver kept the old fish)
 
 if __name__ == '__main__':
     lut = {}

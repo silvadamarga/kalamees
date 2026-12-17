@@ -70,20 +70,6 @@ void gfx_sprite_into(uint8_t *dst, int dw, int dh, const Sprite *s, int f, int x
 
 void gfx_sprite(const Sprite *s, int f, int x, int y, int flip) { gfx_sprite_into(g_fb, SCREEN_W, SCREEN_H, s, f, x, y, flip); }
 
-void gfx_sprite_lut(const Sprite *s, int f, int x, int y, int flip, const uint8_t *lut)
-{
-    Rle r = {frame_data(s, f), 0, 0, 0};
-    int w = s->fw;
-    for (int j = 0; j < s->h; j++) {
-        int sy = y + j;
-        for (int i = 0; i < w; i++) {
-            uint8_t c = rle_px(&r);
-            int sx = x + (flip ? w - 1 - i : i);
-            if (c != GFX_KEY && sy >= 0 && sy < SCREEN_H && sx >= 0 && sx < SCREEN_W) g_fb[sy * SCREEN_W + sx] = lut[c];
-        }
-    }
-}
-
 void gfx_sprite_parts(const Sprite *s, const Sprite *parts, const uint8_t (*map)[256], int f, int x, int y, int flip, int scale)
 {
     Rle r = {frame_data(s, f), 0, 0, 0};

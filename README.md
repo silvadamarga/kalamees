@@ -216,9 +216,6 @@ On the device:
   world (about 402 KB) are in the overlay's BSS. The overlay area is 724 KB. More colourful art
   compresses worse, so check the overlay size after art changes.
 
-Detailed fish (Silver, Dec 17): art/scripts/fish_hd.py draws perch, pike and trout from shape curves at
-4x (lit like a cylinder, species markings, fins, gill cover, eye), shrinks them and snaps to a small palette
-per species. card_*.png is the big fish on the pack item card (cooked, smoked and burnt are the same picture
-drawn through FISH_LUT, so no extra pictures), with a cm ruler under it when the fish has a size.
-In the water Silver kept the old anim.py fish (WATER_TOO = False). Run it, then art/export.py.
+Pack card: the fish 4x big with a cm ruler under it when the fish has a size (Silver). art/scripts/fish_hd.py
+(detailed fish, Dec 17) is not used: Silver preferred the old pictures in the water and in the pack.
 The woodshed shows a LOG BOX panel with spruce, pine and birch counts while you stand in it.

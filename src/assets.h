@@ -7,7 +7,7 @@
 /* Palette as 0xRRGGBB: PAL_COLOURS colours, the rest 0. The first 16 have names. */
 extern const uint32_t PALETTE_RGB[256];
 enum { C_K, C_B2, C_B1, C_L, C_I, C_S, C_W, C_O, C_Q3, C_Q2, C_Q1, C_G2, C_G1, C_M, C_R, C_Y };
-#define PAL_COLOURS 195
+#define PAL_COLOURS 164
 
 #define PIC_WORLD_W 1356
 #define PIC_WORLD_H 240
@@ -60,9 +60,6 @@ extern const Sprite SPR_u_oak;
 extern const Sprite SPR_u_hoard;
 extern const Sprite SPR_u_sword;
 extern const Sprite SPR_u_frog;
-extern const Sprite SPR_card_perch;
-extern const Sprite SPR_card_pike;
-extern const Sprite SPR_card_trout;
 extern const Sprite SPR_a_idle;
 extern const Sprite SPR_a_walk;
 extern const Sprite SPR_a_chop;
@@ -130,7 +127,6 @@ extern const Sprite SPR_p_hold_trout;
 extern const Sprite SPR_a_sleep;
 extern const Sprite SPR_a_potato;
 extern const uint8_t FONT8_DATA[816]; /* 8 bytes per glyph, ASCII 32..127 (127 = middle dot), 128..133 = Õ Ä Ö Ü Š Ž */
-extern const uint8_t FISH_LUT[3][256];  /* raw fish colour -> cooked, smoked, burnt */
 #define SHADE_LEVELS 3
 extern const uint8_t SHADE[2 * SHADE_LEVELS + 1][256];  /* gfx_light() remaps */
 

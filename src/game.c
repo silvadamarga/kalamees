@@ -2138,8 +2138,8 @@ static void row(int x, int xr, int y, const char *l, const char *v, uint8_t vc)
     gfx_text_right(xr, y, v, vc);
 }
 
-/* Right half of the pack while an item is picked: the detailed fish (cooked ones through
- * FISH_LUT), a ruler under it in cm, and what it is worth. */
+/* Right half of the pack while an item is picked: the fish 4x big, a ruler under it in cm
+ * (Silver), and what it is worth. */
 static void draw_ruler(int x0, int w, int cm, int y)
 {
     char buf[12];
@@ -2160,17 +2160,13 @@ static void draw_item_card(int x, int xr)
     SB b;
     const Item *it = &S.pack[R.pack_sel];
     int k = it->k, g = it->g[0] | it->g[1] << 8;
-    int f = k == IT_B ? F_PERCH : item_fish(k);
-    const Sprite *s = f == F_PIKE ? &SPR_card_pike : f == F_TROUT ? &SPR_card_trout : &SPR_card_perch;
+    const Sprite *s = item_icon(k);
     gfx_text(x, 30, item_name(k), C_Y);
-    int w = s->fw, h = s->h, cx = (x + xr) / 2, sx = cx - w / 2;
-    draw_box(sx - 4, 42, w + 8, h + 8, C_B2, C_B1);
-    if (k == IT_B) gfx_sprite_lut(s, 0, sx, 46, 0, FISH_LUT[2]);
-    else if (is_cooked(k)) gfx_sprite_lut(s, 0, sx, 46, 0, FISH_LUT[0]);
-    else if (is_smoked(k)) gfx_sprite_lut(s, 0, sx, 46, 0, FISH_LUT[1]);
-    else gfx_sprite(s, 0, sx, 46, 0);
-    if (it->cm) draw_ruler(sx + 1, w - 2, it->cm, 46 + h + 6);
-    int y = 112;
+    int sc = 4, w = s->fw * sc, h = s->h * sc, cx = (x + xr) / 2;
+    draw_box(cx - w / 2 - 6, 42, w + 12, h + 10, C_B2, C_B1);
+    gfx_sprite_parts(s, 0, 0, 0, cx - w / 2, 47, 0, sc);
+    if (it->cm) draw_ruler(cx - w / 2, w, it->cm, 42 + h + 12);
+    int y = it->cm ? 132 : 112;      /* room for the ruler */
     b = sb(buf, sizeof buf);
     if (it->cm) { si(&b, it->cm); ss(&b, "CM "); weight(&b, g); } else ss(&b, "-");
     row(x, xr, y, "SIZE", buf, C_W);
