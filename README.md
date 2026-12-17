@@ -107,7 +107,12 @@ Colour: 8-bit. The frame and all art are palette indices, one byte per pixel. ar
 from the art: indices 0-15 are the original 16 colours (C_K, C_B2, ... in assets.h), and any other RGB colour a
 PNG uses is added after them, up to 255 colours (PAL_COLOURS). Index 255 is the transparent pixel in sprites.
 Sprite rows are RLE: 1 byte for a transparent run, 2 for a colour run, literal stretches for detailed rows.
-Size today: art 211 KB compressed, whole wasm 315 KB. World picture in RAM: 325 KB (1356x240 bytes); the
+Languages (v15, Silver): English and Estonian, switched in the GAME menu (LANGUAGE: ENGLISH / KEEL: EESTI), saved
+and kept across winters (S.lang). game.c writes every text in English; tr() swaps a whole text or a text piece
+(ss() pieces, say(), and everything gfx_text draws, via gfx_tr) for its Estonian one from lang/et.py, which
+tools/lang.py turns into src/lang_et.inc (and lists any game.c text still missing a translation). The font has
+Õ Ä Ö Ü Š Ž as glyphs 128-133; gfx.c reads them from UTF-8. New texts: add them to lang/et.py, keep them short.
+Size today: art 211 KB compressed, whole wasm 309 KB. World picture in RAM: 325 KB (1356x240 bytes); the
 starved screen is unpacked straight into the frame when it is shown.
 Test build with resources: add -DKALAMEES_TEST to the clang line (20 of each log, 40 bones, a raw perch, a raw pike and Fishing 5 for trout).
 

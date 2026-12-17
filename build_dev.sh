@@ -8,6 +8,7 @@ cd "$(dirname "$0")"
 command -v wasm-ld >/dev/null 2>&1 || { [ -x /opt/rocm/lib/llvm/bin/wasm-ld ] && PATH="$PATH:/opt/rocm/lib/llvm/bin"; }
 mkdir -p build
 [ "$1" = "--no-art" ] || python3 art/export.py
+python3 tools/lang.py
 clang --target=wasm32 -O2 -nostdlib -ffreestanding -fno-builtin -Wall -Wextra -Wno-unused-parameter \
   -DKALAMEES_DEV \
   -Wl,--no-entry -Wl,--export-dynamic -Wl,--strip-all -Wl,-z,stack-size=65536 -Wl,--initial-memory=2097152 \

@@ -44,6 +44,7 @@ void gfx_unpack(const Sprite *s, uint8_t *dst);
 int gfx_text(int x, int y, const char *s, uint8_t c);
 int gfx_text_shadow(int x, int y, const char *s, uint8_t c, uint8_t sh);
 int gfx_text_w(const char *s);
+extern const char *(*gfx_tr)(const char *s);   /* set by the game: translates a text before it is drawn */
 void gfx_text_right(int xr, int y, const char *s, uint8_t c);
 void gfx_text_center(int cx, int y, const char *s, uint8_t c);
 

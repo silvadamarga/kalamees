@@ -18,7 +18,7 @@
 #define SAVE_MAGIC 0x4B4C4D31u /* "KLM1" */
 /* Save format rule: never move or resize a field; add new ones at the END of Save and
  * bump SAVE_VERSION, then give them defaults in migrate(). Saves from SAVE_OLDEST on load. */
-#define SAVE_VERSION 14
+#define SAVE_VERSION 15
 #define SAVE_OLDEST 5
 #define SEC_PER_MIN 60
 #define DAY 1440
@@ -245,6 +245,8 @@ typedef struct {
     uint16_t potatoes, baked;
     /* v14: lures bought from the neighbour this winter (bit per SHOP entry) */
     uint8_t lures, pad14[3];
+    /* v15: language, kept across winters (0 English, 1 Estonian) */
+    uint8_t lang, pad15[3];
 } Save;
 
 static Save S;
@@ -331,7 +333,39 @@ static int isqrt(int v) { int r = 0; while ((r + 1) * (r + 1) <= v) r++; return 
 /* string builder */
 typedef struct { char *p; int n, cap; } SB;
 static SB sb(char *buf, int cap) { SB b = {buf, 0, cap}; buf[0] = 0; return b; }
-static void ss(SB *b, const char *s) { while (*s && b->n < b->cap - 1) b->p[b->n++] = *s++; b->p[b->n] = 0; }
+/* ---- language (Silver: Estonian, switched in the GAME menu). Texts are written in English
+ * everywhere; tr() swaps a whole text or text piece for its Estonian one (lang/et.py ->
+ * lang_et.inc). gfx_text calls it too, so literals drawn directly are translated. */
+#include "lang_et.inc"
+static uint16_t lang_hash[1024];                 /* open addressing: index + 1 into LANG_ET, 0 = empty */
+static uint32_t str_hash(const char *s) { uint32_t h = 2166136261u; while (*s) h = (h ^ (uint8_t)*s++) * 16777619u; return h; }
+static int str_eq(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return *a == *b; }
+static void lang_init(void)
+{
+    for (int i = 0; i < LANG_ET_N; i++) {
+        uint32_t h = str_hash(LANG_ET[i][0]) & 1023;
+        while (lang_hash[h]) h = (h + 1) & 1023;
+        lang_hash[h] = (uint16_t)(i + 1);
+    }
+}
+static const char *tr(const char *s)
+{
+    if (!S.lang || !s[0]) return s;
+    for (uint32_t h = str_hash(s) & 1023; lang_hash[h]; h = (h + 1) & 1023)
+        if (str_eq(LANG_ET[lang_hash[h] - 1][0], s)) return LANG_ET[lang_hash[h] - 1][1];
+    return s;
+}
+_Static_assert(LANG_ET_N < 700, "lang_hash must stay well under full");
+
+static void ss(SB *b, const char *s)
+{
+    s = tr(s);
+    while (*s && b->n < b->cap - 1) {
+        if ((uint8_t)*s >= 0xC0 && b->n >= b->cap - 2) break;   /* never cut a letter in half */
+        b->p[b->n++] = *s++;
+    }
+    b->p[b->n] = 0;
+}
 static void si(SB *b, int v)
 {
     char t[12]; int n = 0;
@@ -430,10 +464,11 @@ static void new_winter(int64_t clock)
     uint32_t rpg = S.rec_perch_g, rkg = S.rec_pike_g, rtg = S.rec_trout_g;
     uint16_t rtc = S.rec_trout_cm;
     uint32_t seed = S.rng ^ (uint32_t)clock ^ R.now;
-    uint8_t look[4];
+    uint8_t look[4], lang = S.lang;
     mcpy(look, S.look, sizeof look);
     mset(&S, 0, sizeof S);
     mcpy(S.look, look, sizeof look);
+    S.lang = lang;
     S.tips = tips; S.rec_perch_cm = rpc; S.rec_pike_cm = rkc; S.rec_perch_g = rpg; S.rec_pike_g = rkg;
     S.rec_trout_g = rtg; S.rec_trout_cm = rtc;
     S.magic = SAVE_MAGIC; S.version = SAVE_VERSION; S.size = sizeof S;
@@ -473,6 +508,7 @@ static void new_winter(int64_t clock)
 #define V12_START __builtin_offsetof(Save, caught_trout)
 #define V13_START __builtin_offsetof(Save, plots)
 #define V14_START __builtin_offsetof(Save, lures)
+#define V15_START __builtin_offsetof(Save, lang)
 #define V5_SIZE 592                     /* sizeof Save in version 5 (ended with rng + padding) */
 _Static_assert(V6_START == 588, "v5 fields must not move");
 _Static_assert(V7_START == 616, "v6 fields must not move");
@@ -518,6 +554,7 @@ static int load_save(void)
     if (from < 12) mset((uint8_t *)&S + V12_START, 0, sizeof S - V12_START);
     if (from < 13) mset((uint8_t *)&S + V13_START, 0, sizeof S - V13_START);
     if (from < 14) mset((uint8_t *)&S + V14_START, 0, sizeof S - V14_START);
+    if (from < 15) mset((uint8_t *)&S + V15_START, 0, sizeof S - V15_START);
     migrate(from);
     return 1;
 }
@@ -1412,12 +1449,13 @@ static int char_rows(uint8_t *r)
 }
 
 /* GAME menu items: CHARACTER only when this build can recolour the angler. */
-enum { MI_CONTINUE, MI_CHARACTER, MI_NEW };
+enum { MI_CONTINUE, MI_CHARACTER, MI_NEW, MI_LANG };
 static int menu_items(uint8_t *it)
 {
     int n = 0;
     it[n++] = MI_CONTINUE;
     if (PART_N) it[n++] = MI_CHARACTER;
+    it[n++] = MI_LANG;
     it[n++] = MI_NEW;
     return n;
 }
@@ -1508,6 +1546,7 @@ static void input(uint32_t dt)
         if (pr & BTN_A) {
             if (it[R.menu_sel] == MI_CONTINUE) R.menu_open = 0;
             else if (it[R.menu_sel] == MI_CHARACTER) { R.menu_open = 0; R.char_open = 1; R.char_sel = 0; }
+            else if (it[R.menu_sel] == MI_LANG) { S.lang = !S.lang; R.msg[0] = 0; R.dirty = 1; }
             else if (!R.menu_sure) R.menu_sure = 1;
             else {
                 S.record = imax(S.record, S.t - S.born);
@@ -2115,9 +2154,9 @@ static void draw_pack(void)
     b = sb(buf, sizeof buf); si(&b, S.bones); row(14, 134, 170, "BONES", buf, C_W);
     b = sb(buf, sizeof buf); si(&b, S.bonemeal); row(14, 134, 180, "BONE MEAL", buf, C_W);
     gfx_text(14, 191, "SPUDS", C_I);                 /* raw (seed) potatoes, then baked ones */
-    gfx_sprite(&SPR_i_potato, 0, 58, 191, 0);
-    b = sb(buf, sizeof buf); si(&b, S.potatoes); gfx_text(70, 191, buf, C_W);
-    gfx_sprite(&SPR_i_baked, 0, 96, 191, 0);
+    gfx_sprite(&SPR_i_potato, 0, 66, 191, 0);
+    b = sb(buf, sizeof buf); si(&b, S.potatoes); gfx_text(78, 191, buf, C_W);
+    gfx_sprite(&SPR_i_baked, 0, 104, 191, 0);
     b = sb(buf, sizeof buf); si(&b, S.baked); gfx_text_right(134, 191, buf, C_W);
     gfx_rect(144, 30, 1, 180, C_B1);
 
@@ -2276,7 +2315,7 @@ static void draw_menu(void)
 {
     char buf[32];
     SB b;
-    static const char *const ITEM[3] = {"CONTINUE", "CHARACTER", "NEW WINTER"};
+    static const char *const ITEM[4] = {"CONTINUE", "CHARACTER", "NEW WINTER", "LANGUAGE: ENGLISH"};
     uint8_t it[3];
     int n = menu_items(it), top = 58 - (n - 2) * 12;
     draw_box(70, top, 180, 86 + n * 24, C_K, C_B1);
@@ -2409,8 +2448,13 @@ static void draw(void)
     /* keep the message clear of the hint */
     char mb[48];
     int maxc = (SCREEN_W - 16 - hw - 8) / 8;
-    int n = 0;
-    while (m[n] && n < maxc && n < 47) { mb[n] = m[n]; n++; }
+    int n = 0, glyphs = 0;
+    m = tr(m);
+    while (m[n] && glyphs < maxc && n < 46) {
+        mb[n] = m[n]; n++;
+        if ((uint8_t)m[n - 1] >= 0xC0) { mb[n] = m[n]; n++; }   /* Õ Ä Ö Ü Š Ž: two bytes */
+        glyphs++;
+    }
     mb[n] = 0;
     gfx_text(6, foot + 4, mb, C_W);
     gfx_text_right(314, foot + 4, h, C_Y);
@@ -2419,6 +2463,7 @@ static void draw(void)
 /* ------------------------------------------------------------------ entry points */
 void game_init(void)
 {
+    if (!gfx_tr) { lang_init(); gfx_tr = tr; }
     mset(&R, 0, sizeof R);
     R.now = plat_millis();
     R.last_ms = R.now;

@@ -126,7 +126,7 @@ extern const Sprite SPR_p_hold_trout;
 
 extern const Sprite SPR_a_sleep;
 extern const Sprite SPR_a_potato;
-extern const uint8_t FONT8_DATA[768]; /* 8 bytes per glyph, ASCII 32..127 (127 = middle dot) */
+extern const uint8_t FONT8_DATA[816]; /* 8 bytes per glyph, ASCII 32..127 (127 = middle dot), 128..133 = Õ Ä Ö Ü Š Ž */
 #define SHADE_LEVELS 3
 extern const uint8_t SHADE[2 * SHADE_LEVELS + 1][256];  /* gfx_light() remaps */
 

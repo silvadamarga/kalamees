@@ -417,7 +417,7 @@ def main():
 
     # Font: Press Start 2P rasterised at 8 px (crisp 8x8 cells), ASCII 32..126 + 127 = middle dot.
     font = ImageFont.truetype(os.path.join(HERE, 'ps2p.ttf'), 8)
-    chars = [chr(i) for i in range(32, 127)] + ['\u00b7']
+    chars = [chr(i) for i in range(32, 127)] + ['\u00b7'] + list('ÕÄÖÜŠŽ')   # 128..133: Estonian (gfx.c decodes UTF-8)
     fdat = bytearray()
     for ch in chars:
         im = Image.new('L', (8, 8))
@@ -430,7 +430,7 @@ def main():
                     b |= 0x80 >> x
             fdat.append(b)
     c.append(carr('FONT8_DATA', fdat).replace('static const', 'const'))
-    h.append('extern const uint8_t FONT8_DATA[%d]; /* 8 bytes per glyph, ASCII 32..127 (127 = middle dot) */' % len(fdat))
+    h.append('extern const uint8_t FONT8_DATA[%d]; /* 8 bytes per glyph, ASCII 32..127 (127 = middle dot), 128..133 = Õ Ä Ö Ü Š Ž */' % len(fdat))
     total += len(fdat)
 
     # Light remap tables for gfx_light(): SHADE[SHADE_LEVELS + l][c] is colour c made l steps

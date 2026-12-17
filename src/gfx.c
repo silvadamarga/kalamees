@@ -138,12 +138,39 @@ void gfx_light(int cx, int cy, int r, int lvl, int x0, int y0, int x1, int y1)
     }
 }
 
+/* Translation hook (game.c sets it): every text drawn goes through it. */
+const char *(*gfx_tr)(const char *s);
+
+/* Next glyph of a UTF-8 string: ASCII as is, Õ Ä Ö Ü Š Ž (either case) as 128..133, else '?'. */
+static int next_glyph(const char **ps)
+{
+    const unsigned char *s = (const unsigned char *)*ps;
+    int ch = *s++;
+    if (ch >= 0xC0 && *s >= 0x80 && *s < 0xC0) {
+        int u = (ch & 0x1F) << 6 | (*s++ & 0x3F);
+        switch (u) {
+        case 0xD5: case 0xF5: ch = 128; break;    /* Õ */
+        case 0xC4: case 0xE4: ch = 129; break;    /* Ä */
+        case 0xD6: case 0xF6: ch = 130; break;    /* Ö */
+        case 0xDC: case 0xFC: ch = 131; break;    /* Ü */
+        case 0x160: case 0x161: ch = 132; break;  /* Š */
+        case 0x17D: case 0x17E: ch = 133; break;  /* Ž */
+        default: ch = '?';
+        }
+    } else if (ch >= 0x80) {
+        while (*s >= 0x80 && *s < 0xC0) s++;
+        ch = '?';
+    }
+    *ps = (const char *)s;
+    return ch < 32 ? '?' : ch;
+}
+
 int gfx_text(int x, int y, const char *s, uint8_t c)
 {
     int x0 = x;
-    for (; *s; s++) {
-        int ch = (unsigned char)*s;
-        if (ch < 32 || ch > 127) ch = '?';
+    if (gfx_tr) s = gfx_tr(s);
+    while (*s) {
+        int ch = next_glyph(&s);
         const uint8_t *g = FONT8_DATA + (ch - 32) * 8;
         for (int r = 0; r < 8; r++) {
             int yy = y + r;
@@ -168,7 +195,8 @@ int gfx_text_shadow(int x, int y, const char *s, uint8_t c, uint8_t sh)
 int gfx_text_w(const char *s)
 {
     int n = 0;
-    while (*s++) n++;
+    if (gfx_tr) s = gfx_tr(s);
+    while (*s) { next_glyph(&s); n++; }
     return n * 8;
 }
 
