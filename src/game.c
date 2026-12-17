@@ -1180,13 +1180,8 @@ static void press_a(void)
         }
         if (S.stove <= 0) { say("COLD STOVE. UP: ADD LOG"); return; }
         int i = first_raw();
-        if (i < 0 && S.potatoes) {                  /* no fish: bake a potato in the embers */
-            set_px(OFS + 404); S.face = -1;
-            say("BAKING A POTATO...");
-            start_act(ACT_BAKE, &SPR_a_cook, 2000);
-            return;
-        }
-        if (i < 0) { say("NO RAW FISH OR POTATOES"); return; }
+        /* Silver: potatoes are money (and later moonshine), not food: no baking */
+        if (i < 0) { say("NO RAW FISH"); return; }
         int f = item_fish(S.pack[i].k);
         int burnt = rndn(100) < burn_pct();
         R.act_flag = (uint8_t)(burnt | (f << 1));
@@ -1740,17 +1735,12 @@ static int sway(uint32_t period, int amp, uint32_t phase)
     int p = (int)((R.now + phase) % period), h = (int)period / 2;
     return (p < h ? p : (int)period - p) * 4 * amp / (int)period - amp;
 }
-/* Light in the water (Silver): soft shafts through the ice that sway and pulse, and a
- * brighter one under every open hole. gfx_shaft lights water colours only. */
+/* Light in the water (Silver): a soft shaft under every open hole that sways and
+ * shimmers (only under holes, Silver). gfx_shaft lights water colours only. */
 static void water_light(void)
 {
     if (!TUN.water_light) return;
     int top = vy(62), h = vy(150) - top;
-    for (int wx = (cam / 76) * 76 + 30; wx < cam + SCREEN_W + 40; wx += 76) {
-        uint32_t ph = (uint32_t)wx * 37;
-        int lvl = TUN.water_light * (70 + sway(5200 + wx % 1700, 30, ph)) / 100;
-        gfx_shaft(wx - cam, top, h, 14, 44, sway(6100 + wx % 900, 10, ph), lvl, R.now + ph, cam);
-    }
     for (int i = 0; i < S.nholes; i++) {
         int x = S.holes[i].x - cam;
         if (x < -40 || x > SCREEN_W + 40) continue;
@@ -2008,7 +1998,11 @@ static void draw_world(void)
     for (int i = 0; i < S.nholes; i++) {
         Hole *h = &S.holes[i];
         int hx = h->x;
-        spr_world(&SPR_hole, 0, hx - 9, 47, 0);
+        spr_world(&SPR_hole, 0, hx - 12, 44, 0);
+        {   /* a glint drifting across the water in the hole's mouth */
+            int gx = hx - 3 + (int)((R.now / 380 + (uint32_t)i * 3) % 6);
+            if (gx - cam >= 0 && gx - cam < SCREEN_W) g_fb[vy(49) * SCREEN_W + gx - cam] = C_W;
+        }
         int end = on_river(hx) ? iclamp(118 - iabs(hx - RIVER_X - RIVER_W / 2), 70, 100)   /* deepest mid-river */
                                : iclamp(60 + (hx - OFS - 610) * 6 / 10, 70, 100);
         char buf[16];
@@ -2071,7 +2065,7 @@ static void draw_world(void)
 
     /* the neighbour on his bucket, with his own hole (extra) */
     if (SPR_a_neighbour_jig.frames) {
-        spr_world(&SPR_hole, 0, NEIGH_HOLE - 9, 47, 0);
+        spr_world(&SPR_hole, 0, NEIGH_HOLE - 12, 44, 0);
         spr_anchor(&SPR_a_neighbour_jig, anim_frame(&SPR_a_neighbour_jig, 0), NEIGH_X, GROUND_Y, 0);
     }
 
@@ -2331,8 +2325,10 @@ static void draw_pack(void)
     gfx_text(14, 192, "SPUDS", C_I);                 /* raw (seed) potatoes, then baked ones */
     gfx_sprite(&SPR_i_potato, 0, 66, 192, 0);
     b = sb(buf, sizeof buf); si(&b, S.potatoes); gfx_text(78, 192, buf, C_W);
-    gfx_sprite(&SPR_i_baked, 0, 104, 192, 0);
-    b = sb(buf, sizeof buf); si(&b, S.baked); gfx_text_right(134, 192, buf, C_W);
+    if (S.baked) {                                   /* baked ones from before potatoes became money */
+        gfx_sprite(&SPR_i_baked, 0, 104, 192, 0);
+        b = sb(buf, sizeof buf); si(&b, S.baked); gfx_text_right(134, 192, buf, C_W);
+    }
     gfx_rect(144, 30, 1, 180, C_B1);
 
     int x = 152, xr = 306;
@@ -2571,7 +2567,7 @@ static const char *hint(void)
     if (z == Z_BUNKER) {
         switch (spot(x)) {
         case SP_LADDER: return "UP:CLIMB";
-        case SP_STOVE: return first_raw() < 0 && S.potatoes ? "A:BAKE UP:LOG" : "A:COOK UP:LOG";
+        case SP_STOVE: return "A:COOK UP:LOG";
         case SP_BED: return "A:SLEEP";
         case SP_DIG: return S.dig_until ? "DIGGING" : "A:DIG";
         case SP_SHOP: return "A:CRAFT";

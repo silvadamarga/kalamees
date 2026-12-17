@@ -44,8 +44,8 @@ x 158/174/190/206 (art/scripts/potato.py: mound, sprout, leafy, flowering, ripe 
 themselves to ripe in 6 h of game time (also while the game is off) and start again after you dig them up.
 A on a growing plant feeds it bone meal (once, 2 meal): 5 potatoes instead of 2. A when ripe digs them up.
 The potatoes show in the soil under each plant (draw_tubers): more and bigger as it grows, the whole harvest when ripe.
-The stove bakes a potato when you have no raw fish (A, 4 cooking XP); B eats baked potatoes after cooked fish,
-before smoked (45 min of food). They never go bad. Pack: SPUDS row = raw potatoes and baked ones.
+Potatoes are money (lure shop) and later moonshine (Silver, Dec 17), not food: the stove no longer bakes them.
+Baked potatoes from older saves can still be eaten with B; the pack shows them only while you have some.
 Lure shop (v14, Silver): A next to the neighbour on the far ice (NEIGH_X) opens his shop. Paid in potatoes and
 bone meal (my call): RED SPOON perch lines -20% (3 spuds), BLOODWORM JIG jigging -25% (4 + 2 meal),
 SILVER MINNOW trout -20% (6 + 3 meal), GOLD SPINNER pike -20% (8 + 6 meal). Bought once, kept for the winter
