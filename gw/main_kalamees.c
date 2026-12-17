@@ -1,0 +1,247 @@
+/* Game & Watch platform for Kalamees, as a native app inside game-and-watch-retro-go
+ * (sylverb fork, tested against commit 50c6334).
+ *
+ * gw/install.sh copies this file to Core/Src/porting/kalamees/ and the core to
+ * kalamees/ in the retro-go tree, then patches retro-go so that "Kalamees" shows up
+ * as its own tab once roms/kalamees/kalamees.kal exists. The core is compiled as one
+ * unit (gw/kalamees_core.c) next to this file, and both land in a RAM overlay the
+ * launcher copies in from external flash, like every retro-go emulator.
+ *
+ * What retro-go keeps for itself:
+ *   PAUSE/SET           retro-go game menu (and PAUSE/SET + d-pad = volume/brightness)
+ *   POWER               save to flash, then deep sleep
+ * Everything else reaches the game: d-pad, A, B, GAME, TIME.
+ *
+ * Saves: the game hands us its save struct often (about once a second while something
+ * changes). We keep it in RAM and write external flash only when it matters: PAUSE/SET
+ * is pressed (so "Quit to menu" never loses anything), power off, the menu's save
+ * entries, and every 5 minutes as a safety net. The slot is the 4 KB that
+ * parse_roms.py gives the kalamees.kal file.
+ *
+ * Time: game time follows the RTC (GW_GetUnixTime). Set the clock in retro-go first. */
+#include "build/config.h"
+
+#ifdef ENABLE_HOMEBREW_KALAMEES
+#include <odroid_system.h>
+#include <stdint.h>
+#include <string.h>
+#include <limits.h>
+
+#include "main.h"
+#include "gw_lcd.h"
+#include "gw_audio.h"
+#include "common.h"
+#include "rom_manager.h"
+#include "appid.h"
+#include "rg_rtc.h"
+
+#include "main_kalamees.h"
+#include "kalamees/src/platform.h"
+#include "kalamees/src/gfx.h"
+#include "kalamees/src/assets.h"
+
+#define KAL_FPS 60
+#define KAL_SAMPLE_RATE 32768                       /* the rate tamalib uses on this SAI setup */
+#define KAL_SAMPLES_PER_FRAME (KAL_SAMPLE_RATE / KAL_FPS)
+#define KAL_FLUSH_MS (5u * 60u * 1000u)
+
+#define SAVE_MAGIC_GW 0x4B4C4D53u                   /* "KLMS": our header in the flash slot */
+#define SAVE_MAX 2048
+
+/* ---------- display ---------- */
+
+static uint16_t lut565[16];
+static const uint8_t *last_fb;
+
+void plat_present(const uint8_t *fb) { last_fb = fb; }
+
+static void blit(void)
+{
+    uint16_t *dst = lcd_get_active_buffer();
+    if (last_fb) {
+        for (int i = 0; i < SCREEN_W * SCREEN_H; i++) dst[i] = lut565[last_fb[i] & 15];
+    }
+    common_ingame_overlay();
+}
+
+/* ---------- buttons and clocks ---------- */
+
+static uint32_t cur_buttons;
+
+uint32_t plat_buttons(void) { return cur_buttons; }
+uint32_t plat_millis(void) { return HAL_GetTick(); }
+int64_t plat_unix_time(void) { return (int64_t)GW_GetUnixTime(); }
+
+static uint32_t map_buttons(const odroid_gamepad_state_t *j)
+{
+    uint32_t b = 0;
+    if (j->values[ODROID_INPUT_LEFT]) b |= BTN_LEFT;
+    if (j->values[ODROID_INPUT_RIGHT]) b |= BTN_RIGHT;
+    if (j->values[ODROID_INPUT_UP]) b |= BTN_UP;
+    if (j->values[ODROID_INPUT_DOWN]) b |= BTN_DOWN;
+    if (j->values[ODROID_INPUT_A]) b |= BTN_A;
+    if (j->values[ODROID_INPUT_B]) b |= BTN_B;
+    if (j->values[ODROID_INPUT_START]) b |= BTN_GAME;    /* GAME button */
+    if (j->values[ODROID_INPUT_SELECT]) b |= BTN_TIME;   /* TIME button */
+    return b;
+}
+
+/* ---------- saves ---------- */
+
+typedef struct {
+    uint32_t magic;
+    uint32_t len;
+    uint8_t data[SAVE_MAX];
+} FlashSave;
+
+static FlashSave save_ram __attribute__((aligned(4)));
+static uint8_t save_pending;
+static uint32_t last_flush_ms;
+
+static const FlashSave *save_slot(void)
+{
+    if (!ACTIVE_FILE || !ACTIVE_FILE->save_address) return 0;
+    return (const FlashSave *)ACTIVE_FILE->save_address;
+}
+
+void plat_save(const void *data, uint32_t len)
+{
+    if (len > SAVE_MAX) return;
+    save_ram.magic = SAVE_MAGIC_GW;
+    save_ram.len = len;
+    memcpy(save_ram.data, data, len);
+    save_pending = 1;
+}
+
+uint32_t plat_load(void *data, uint32_t max)
+{
+    const FlashSave *f = save_slot();
+    if (!f || f->magic != SAVE_MAGIC_GW || f->len == 0 || f->len > max || f->len > SAVE_MAX) return 0;
+    memcpy(data, f->data, f->len);
+    memcpy(&save_ram, f, 8 + f->len);           /* so an unchanged save is not rewritten */
+    return f->len;
+}
+
+static void flush_save(void)
+{
+    const FlashSave *f = save_slot();
+    last_flush_ms = HAL_GetTick();
+    if (!f || !save_pending) return;
+    save_pending = 0;
+    uint32_t size = 8 + save_ram.len;
+    if (memcmp(f, &save_ram, size) == 0) return;    /* flash already holds this */
+    odroid_audio_mute(true);
+    store_save((const uint8_t *)f, (const uint8_t *)&save_ram, (size + 3) & ~3u);
+    odroid_audio_mute(false);
+}
+
+/* Called by retro-go: power button, "Save & Continue", "Save & Quit", "Power off". */
+static bool SaveState(char *pathName)
+{
+    (void)pathName;
+    game_suspend();                             /* hands the latest state to plat_save */
+    flush_save();
+    return true;
+}
+
+/* "Reload": the game always runs from its one save, so there is nothing to swap in. */
+static bool LoadState(char *pathName)
+{
+    (void)pathName;
+    return true;
+}
+
+/* ---------- sound: one square-wave tone at a time ---------- */
+
+static volatile uint32_t tone_left;             /* samples still to play */
+static volatile uint32_t tone_half;             /* half period in samples */
+static uint32_t tone_phase;
+
+void plat_tone(uint16_t freq_hz, uint16_t ms)
+{
+    if (!freq_hz || !ms) { tone_left = 0; return; }
+    uint32_t half = KAL_SAMPLE_RATE / (2u * freq_hz);
+    tone_half = half ? half : 1;
+    tone_phase = 0;
+    tone_left = (uint32_t)KAL_SAMPLE_RATE * ms / 1000u;
+}
+
+static void submit_audio(void)
+{
+    int16_t *buf = audio_get_active_buffer();
+    uint16_t n = audio_get_buffer_length();
+    if (common_emu_sound_loop_is_muted() || !tone_left) {
+        if (!tone_left) tone_phase = 0;
+        memset(buf, 0, n * sizeof(int16_t));
+        return;
+    }
+    /* volume at most 1/8 of full scale: a raw square wave is loud on this speaker */
+    int16_t hi = (int16_t)((int32_t)common_emu_sound_get_volume() * SHRT_MAX >> 11);
+    for (uint16_t i = 0; i < n; i++) {
+        if (tone_left) {
+            buf[i] = tone_phase < tone_half ? hi : (int16_t)-hi;
+            if (++tone_phase >= 2 * tone_half) tone_phase = 0;
+            tone_left--;
+        } else {
+            buf[i] = 0;
+        }
+    }
+}
+
+/* ---------- main loop ---------- */
+
+_Noreturn void app_main_kalamees(uint8_t load_state, uint8_t start_paused, uint8_t save_slot_nr)
+{
+    (void)load_state; (void)start_paused; (void)save_slot_nr;   /* one save, always loaded */
+    odroid_gamepad_state_t joystick;
+    uint8_t pause_was = 0;
+
+    odroid_system_init(APPID_KALAMEES, KAL_SAMPLE_RATE);
+    odroid_system_emu_init(&LoadState, &SaveState, NULL);
+
+    for (int i = 0; i < 16; i++) {
+        uint32_t c = PALETTE_RGB[i];
+        lut565[i] = (uint16_t)(((c >> 19) & 0x1F) << 11 | ((c >> 10) & 0x3F) << 5 | ((c >> 3) & 0x1F));
+    }
+
+    lcd_clear_buffers();
+    lcd_set_refresh_rate(KAL_FPS);
+    common_emu_state.frame_time_10us = (uint16_t)(100000 / KAL_FPS);
+    common_emu_state.pause_after_frames = 0;
+
+    odroid_input_read_gamepad(&joystick);
+    cur_buttons = map_buttons(&joystick);
+    game_init();
+    last_flush_ms = HAL_GetTick();
+
+    odroid_dialog_choice_t options[] = { ODROID_DIALOG_CHOICE_LAST };
+
+    audio_start_playing(KAL_SAMPLES_PER_FRAME);
+
+    for (;;) {
+        wdog_refresh();
+        bool draw = common_emu_frame_loop();
+        odroid_input_read_gamepad(&joystick);
+
+        /* PAUSE/SET opens retro-go's menu, whose "Quit to menu" does not save: save first. */
+        if (joystick.values[ODROID_INPUT_VOLUME] && !pause_was) SaveState(NULL);
+        pause_was = joystick.values[ODROID_INPUT_VOLUME];
+
+        common_emu_input_loop(&joystick, options, &blit);   /* menu, macros, power button */
+        cur_buttons = map_buttons(&joystick);
+
+        game_frame();
+
+        if (draw) {
+            blit();
+            lcd_swap();
+        }
+
+        if (save_pending && HAL_GetTick() - last_flush_ms > KAL_FLUSH_MS) flush_save();
+
+        submit_audio();
+        common_emu_sound_sync(false);
+    }
+}
+
+#endif

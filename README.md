@@ -11,7 +11,7 @@ art/png/           source pictures (from kalamees-art scripts and the design can
 art/scripts/       Python (numpy/Pillow) scripts that drew the pictures
 art/export.py      PNG -> 4-bit, RLE sprites, LZSS for world/starved screens
 web/               browser layer (WebAssembly via plain clang) + page shell
-gw/platform_gw.c   Game & Watch layer: sketch, not built yet
+gw/                Game & Watch layer for retro-go (see "Game & Watch" below)
 tools/             inline_html.py (single-file page), sim.mjs + topng.py (headless test)
 build_web.sh       builds build/index.html
 ```
@@ -48,3 +48,35 @@ build, or older than SAVE_OLDEST, starts a new winter.
 First-run hints: one-time tips (S.tips bits), kept across winters; saves from before v6 skip them.
 Death screen: days survived, best winter, catches, this winter's biggest perch and pike (* = biggest ever)
 and the all-time biggest. Browser testing tools are hidden: hold B + TIME for 2 s to show or hide them.
+
+## Game & Watch (retro-go)
+
+Kalamees runs as its own tab in [game-and-watch-retro-go](https://github.com/sylverb/game-and-watch-retro-go)
+(sylverb fork, written against commit `50c6334`). It works like the Tamagotchi app there: the code runs
+from a RAM overlay that the launcher copies in from external flash.
+
+```
+gw/main_kalamees.c    platform layer: buttons, RTC, LCD, square-wave sound, flash saves, main loop
+gw/kalamees_core.c    game.c + gfx.c + assets.c as one compile unit (avoids clashing with pce-go's gfx.c)
+gw/main_kalamees.h    app_main_kalamees() for the launcher
+gw/make_logos.py      makes gw/logos_kalamees.c: the tab's header text and perch icon (1-bit)
+gw/patch_retro_go.py  copies all of the above into a retro-go tree and edits its build and launcher
+```
+
+Add it to a retro-go checkout, then build as usual:
+
+    python3 gw/patch_retro_go.py ~/game-and-watch-retro-go
+    cd ~/game-and-watch-retro-go && make -j4 GNW_TARGET=zelda EXTFLASH_SIZE_MB=4
+
+The patcher creates `roms/kalamees/kalamees.kal`; retro-go only builds systems that have a file in `roms/`.
+Every edit is anchored on retro-go's text and the script stops if an anchor is missing. Running it again is
+safe; it re-copies the sources, so run it after every change to `src/` or `gw/`.
+
+On the device:
+- PAUSE/SET opens retro-go's menu (volume, brightness, quit). POWER saves and sleeps.
+  D-pad, A, B, GAME and TIME go to the game.
+- The save is kept in RAM and written to its 4 KB flash slot when PAUSE/SET is pressed, on power off,
+  from the menu's save entries, and every 5 minutes.
+- Game time follows the RTC, so set the clock in retro-go first.
+- Memory: the overlay holds the code and the art (about 95 KB compressed); g_fb, the unpacked
+  world and the starved screen (about 280 KB) are in the overlay's BSS. The overlay area is 724 KB.

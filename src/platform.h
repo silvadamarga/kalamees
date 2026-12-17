@@ -2,7 +2,7 @@
  * The core (game.c, gfx.c, assets.c) never touches hardware; each platform implements
  * these functions and calls game_init() once and game_frame() about 60 times a second.
  *
- * Implementations: web/platform_web.c (browser, WebAssembly) and gw/platform_gw.c
+ * Implementations: web/platform_web.c (browser, WebAssembly) and gw/main_kalamees.c
  * (Game & Watch, retro-go). */
 #ifndef KALAMEES_PLATFORM_H
 #define KALAMEES_PLATFORM_H
