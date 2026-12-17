@@ -279,6 +279,8 @@ static struct {
     uint32_t prev_btn;
     int32_t pxf;              /* player x in 1/256 px */
     uint8_t walking;
+    int8_t auto_dir, tap_dir;           /* double tap left/right: walk on by itself (Silver) */
+    uint32_t tap_ms;
     uint32_t walk_start;
     /* action */
     uint8_t act, phase, act_flag;
@@ -1660,13 +1662,22 @@ static void input(uint32_t dt)
     if (pr & BTN_TIME) { R.show_pack = !R.show_pack; R.grind_ok = 0; R.pack_card = 0; R.msg[0] = 0; return; }
     if (R.show_pack) { pack_input(pr); return; }
 
-    int dir = (b & BTN_LEFT) ? -1 : (b & BTN_RIGHT) ? 1 : 0;
+    /* Silver: double tap left or right to walk on by itself; any other press stops it */
+    if (pr & (BTN_LEFT | BTN_RIGHT)) {
+        int d = (pr & BTN_LEFT) ? -1 : 1;
+        if (R.auto_dir) R.auto_dir = 0;
+        else if (d == R.tap_dir && R.now - R.tap_ms < (uint32_t)TUN.double_tap_ms) R.auto_dir = (int8_t)d;
+        R.tap_dir = (int8_t)d; R.tap_ms = R.now;
+    }
+    if ((pr & ~(BTN_LEFT | BTN_RIGHT)) || busy()) R.auto_dir = 0;
+    int dir = (b & BTN_LEFT) ? -1 : (b & BTN_RIGHT) ? 1 : R.auto_dir;
     if (dir && !busy()) {
         int lo = S.under ? bunker_left() + 8 : 12, hi = S.under ? OFS + 505 : WORLD_W - 12;
         if (!R.walking) { R.walking = 1; R.walk_start = R.now; }
         R.chop = -1;
         S.face = (int8_t)dir;
         R.pxf += dir * (int32_t)dt * TUN.walk_speed;   /* 23: ~90 px per second */
+        if (R.pxf <= lo << 8 || R.pxf >= hi << 8) R.auto_dir = 0;
         R.pxf = iclamp(R.pxf, lo << 8, hi << 8);
         S.px = (int16_t)(R.pxf >> 8);
         if (pr & (BTN_LEFT | BTN_RIGHT)) R.msg[0] = 0;

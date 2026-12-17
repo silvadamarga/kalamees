@@ -226,3 +226,4 @@ drawn when the line goes in but the hole only says BAIT until it is landed (no p
 Roach and burbot (F_ROACH, F_BURBOT; items IT_RR/RC/RS, IT_LR/LC/LS) cook, smoke, spoil, store
 and grind like the rest; art/scripts/new_fish.py makes their icons and flop frames from the picked roach / burbot
 ideas, and they hold / pile like perch / pike. Numbers are mine (tune.h roach_* / burbot_*).
+Double tap left or right (within tune.h double_tap_ms, 300) walks on by itself until any button, the other direction or the end of the area (Silver).
