@@ -32,17 +32,25 @@ Fishing (Silver's check-in pace): set lines are timed in real seconds, perch 20 
 TREE and RECIPE tables in src/game.c. The dev dashboard (below) changes them live.
 A hole gives 8 fish, then is fished out for 1 h. Cooked perch = 1 h of food (pike 80 points, burnt 15 min).
 Trees give 3 logs: spruce (WC 1) 10-20 s, 30 min heat; pine (WC 10) 10-20 s, 45 min; birch (WC 15) ~30 s, 1 h.
-World is 3916 px: the bog (0-320) | mixed woods (320-640) | old forest (640-1280) | deep woods (1280-1920) |
-the picture (1920-3276) | far ice (3276-3916, faster bites, bigger fish). The western three are the
-deep-woods soil with their own 320x56 sky-and-treeline band on top (band_bog/mix/old.png from art/scripts/west.py,
-about 22 KB together): old forest = giant snowy spruces in front of a moonlit blue forest, spruce and pine to chop;
+World is 4236 px: the bog (0-320) | mixed woods (320-640) | the river (640-960) | old forest (960-1600) |
+deep woods (1600-2240) | the picture (2240-3596) | far ice (3596-4236, faster bites, bigger fish). The western ones are the
+deep-woods soil with their own 320x56 sky-and-treeline band on top (band_bog/mix/old/river.png from art/scripts/west.py,
+about 30 KB together): old forest = giant snowy spruces in front of a moonlit blue forest, spruce and pine to chop;
 mixed woods = white birches among dark spruces, spruce and birch to chop; the bog = open raised bog with stunted
-pines and dwarf birches, a watchtower, frozen pools and a boardwalk, only birch to chop (Silver).
+pines and dwarf birches, a watchtower, open steaming pools, a boardwalk and a tilled patch, only birch to chop (Silver).
+Since v12 the bog has NO SNOW (Silver: for growing potatoes later): green moss, birches with leaves (tree_birch_bog.png).
+The river (v12, Silver): a frozen river between the mixed woods and the old forest. Its picture is the lake shore
+(strip 560-719 of the picture, then mirrored) with band_river on top; ice from RIVER_X+58 to +262. Fish there:
+TROUT only (set line A, or jig DOWN at 150% of the perch jig time; no tip-ups), needs Fishing 5 (tune.h trout_lv).
+Trout numbers (mine, all in tune.h): bite 30 min at lv 1, 25-55 cm, 20 XP, cooked = 2 h of food, 18 cooking XP,
+1 bone, 2 bone meal. Items IT_TR/TC/TS cook, smoke, spoil, store and grind like the others; anim.py draws
+hold_trout, trout_swim/hooked/flop, pile_trout and the i_tr/i_tc icons (art/scripts/trout_icons.py makes i_ts).
 Under the ground there (UNDER table, art/scripts/under.py, 2.4 KB): a bear asleep in its den (snoring), a fox in
 its earth, giant spruce roots, a shed elk antler, a bog oak trunk, a pot of old coins, an iron sword and a frog
 sleeping in the mud. Scenery only, kept in rows 56-101 (the view cut and the wood panel hide the rest).
 Trees: the first 17 in Save.trees, bog + old forest in Save.trees_w (v9), mixed woods in Save.trees_w2 (v10);
-tree(i) finds any of them. Old saves move east (v8: +1280, v9: +320 for everything east of the bog).
+tree(i) finds any of them. Old saves move east (v8: +1280, v9: +320 for everything east of the bog, v11: +320 for
+everything from the river on).
 The picture is world_v7.png (art/bunker.py): world_v6 (art/widen_bunker.py) with the old bunker turned back into soil and the
 new 8-bit core bunker painted in.
 The new areas reuse mirrored strips of the world picture, so they add no art bytes.
@@ -87,9 +95,9 @@ Colour: 8-bit. The frame and all art are palette indices, one byte per pixel. ar
 from the art: indices 0-15 are the original 16 colours (C_K, C_B2, ... in assets.h), and any other RGB colour a
 PNG uses is added after them, up to 255 colours (PAL_COLOURS). Index 255 is the transparent pixel in sprites.
 Sprite rows are RLE: 1 byte for a transparent run, 2 for a colour run, literal stretches for detailed rows.
-Size today: art 196 KB compressed, whole wasm 289 KB. World picture in RAM: 325 KB (1356x240 bytes); the
+Size today: art 210 KB compressed, whole wasm 307 KB. World picture in RAM: 325 KB (1356x240 bytes); the
 starved screen is unpacked straight into the frame when it is shown.
-Test build with resources: add -DKALAMEES_TEST to the clang line (20 of each log, 40 bones, a raw perch and a raw pike).
+Test build with resources: add -DKALAMEES_TEST to the clang line (20 of each log, 40 bones, a raw perch, a raw pike and Fishing 5 for trout).
 
 Build the browser version: `./build_web.sh` (needs clang with wasm32 + wasm-ld, python3 with numpy and Pillow).
 Headless check: `node tools/sim.mjs build/kalamees.wasm script.json outdir && python3 tools/topng.py outdir`.
@@ -111,7 +119,7 @@ tools keep theirs. The angler must be exactly anim.py's drawing (the game's or a
 hat letters are its `parts` in art/ideas.py); otherwise the export prints a note and the menu item is hidden.
 The bed (sleep) sprite is not recoloured and always shows the man.
 First-run hints: one-time tips (S.tips bits), kept across winters; saves from before v6 skip them.
-Death screen: days survived, best winter, catches, this winter's biggest perch and pike (* = biggest ever)
+Death screen: days survived, best winter, catches, this winter's biggest perch, pike and trout (* = biggest ever)
 and the all-time biggest. Browser testing tools are hidden: hold B + TIME for 2 s to show or hide them.
 
 ## Dev dashboard

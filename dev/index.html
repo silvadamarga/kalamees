@@ -623,7 +623,7 @@ function buildState() {
     box.append(d);
   }
 }
-const ITEM = { 1: 'raw perch', 2: 'cooked perch', 3: 'raw pike', 4: 'cooked pike', 5: 'burnt' };
+const ITEM = { 1: 'raw perch', 2: 'cooked perch', 3: 'raw pike', 4: 'cooked pike', 5: 'burnt', 6: 'smoked perch', 7: 'smoked pike', 8: 'raw trout', 9: 'cooked trout', 10: 'smoked trout' };
 function refreshState() {
   for (const [n, r] of Object.entries(stateRows)) {
     const v = ex.dev_get(1, r.k.i);
@@ -639,7 +639,7 @@ function refreshState() {
   for (let i = 0; i < ST('holes'); i++) {
     const fish = ex.dev_hole(i, 1), flag = ex.dev_hole(i, 2), left = ex.dev_hole(i, 3), out = ex.dev_hole(i, 5);
     ht.append(el('tr', {}, el('td', {}, ex.dev_hole(i, 0) + (ex.dev_hole(i, 0) >= FAR_X ? ' far' : '')),
-      el('td', {}, fish === 2 ? 'pike' : fish === 1 ? 'perch' : '-'),
+      el('td', {}, fish === 3 ? 'trout' : fish === 2 ? 'pike' : fish === 1 ? 'perch' : '-'),
       el('td', {}, fish ? (flag ? 'BITE' : fmtSec(Math.max(0, left))) : '-'),
       el('td', {}, `${ex.dev_hole(i, 4)}/${T('hole_catches')}`), el('td', {}, out ? fmtMin(out) : '-')));
   }
@@ -665,7 +665,7 @@ function refreshHud() {
     ['Woodcut', `lv ${info('lvWood')}`],
     ['Crafting', `lv ${info('lvCraft')} · ${['rod', 'sled', 'stove', 'lures'].map((u) => ST('tier_' + u)).join('/')}`],
     ['Jig', info('jigLeft') >= 0 ? fmtSec(info('jigLeft')) : '-'],
-    ['Caught', `${ST('caught_perch')} perch · ${ST('caught_pike')} pike`],
+    ['Caught', `${ST('caught_perch')} perch · ${ST('caught_pike')} pike · ${ST('caught_trout')} trout`],
   ];
   if (info('dead')) rows.unshift(['', 'DEAD']);
   const h = $('hud'); h.textContent = '';
@@ -762,11 +762,11 @@ addEventListener('resize', drawCharts);
 const DA = { GIVE: 0, BITE_NOW: 1, TREES_BACK: 2, NEW_WINTER: 3, KILL: 4, REVIVE: 5, FILL_STOVE: 6, GOTO: 7, GOTO_BUNKER: 8, MAX_SKILLS: 9,
   CLEAR_PACK: 10, RESET_TIPS: 11, FILL_SLED: 12, JIG_NOW: 13, ALL_GEAR: 14, STARVE: 15, CLEAR_HOLES: 16, UNFISH_HOLES: 17, SET_LEVEL: 18 };
 const act = (name, a, arg = 0, arg2 = 0) => { const ok = ex.dev_action(DA[a], arg, arg2); devlog(name + (ok ? '' : ' (not possible now)')); return ok; };
-const OFS = 1920, FAR_X = 3276;
+const OFS = 2240, FAR_X = 3596;
 const ACTIONS = {
-  'a-go': [['Bog', 'GOTO', 150], ['Mixed woods', 'GOTO', 470], ['Old forest', 'GOTO', 900], ['Deep woods', 'GOTO', 1580], ['Home woods', 'GOTO', OFS + 150], ['Hatch', 'GOTO', OFS + 456], ['Stove', 'GOTO_BUNKER', OFS + 404],
-    ['Bed', 'GOTO_BUNKER', OFS + 484], ['Workbench', 'GOTO_BUNKER', OFS + 530], ['Shore ice', 'GOTO', OFS + 700], ['Far ice', 'GOTO', 3480]],
-  'a-items': [['+ raw perch', 'GIVE', 1], ['+ cooked perch', 'GIVE', 2], ['+ raw pike', 'GIVE', 3], ['+ cooked pike', 'GIVE', 4], ['+ burnt', 'GIVE', 5], ['Empty pack', 'CLEAR_PACK']],
+  'a-go': [['Bog', 'GOTO', 150], ['Mixed woods', 'GOTO', 470], ['River ice', 'GOTO', 800], ['Old forest', 'GOTO', 1220], ['Deep woods', 'GOTO', 1900], ['Home woods', 'GOTO', OFS + 150], ['Hatch', 'GOTO', OFS + 456], ['Stove', 'GOTO_BUNKER', OFS + 404],
+    ['Bed', 'GOTO_BUNKER', OFS + 484], ['Workbench', 'GOTO_BUNKER', OFS + 530], ['Shore ice', 'GOTO', OFS + 700], ['Far ice', 'GOTO', FAR_X + 204]],
+  'a-items': [['+ raw perch', 'GIVE', 1], ['+ cooked perch', 'GIVE', 2], ['+ raw pike', 'GIVE', 3], ['+ cooked pike', 'GIVE', 4], ['+ burnt', 'GIVE', 5], ['+ raw trout', 'GIVE', 8], ['+ cooked trout', 'GIVE', 9], ['Empty pack', 'CLEAR_PACK']],
   'a-fish': [['Bite now (all lines)', 'BITE_NOW'], ['Jig bite now', 'JIG_NOW'], ['Holes not fished out', 'UNFISH_HOLES'], ['Remove holes', 'CLEAR_HOLES']],
   'a-wood': [['Trees grow back', 'TREES_BACK'], ['Fill sled: spruce', 'FILL_SLED', 0], ['Fill sled: pine', 'FILL_SLED', 2], ['Fill sled: birch', 'FILL_SLED', 1], ['Fill stove', 'FILL_STOVE']],
   'a-skill': [['Max all skills', 'MAX_SKILLS'], ['All gear tier 3', 'ALL_GEAR']],

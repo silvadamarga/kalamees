@@ -15,6 +15,9 @@
     X(perch_wait_s,     1200, "Fishing", "Set line: perch bites after (real s, fishing lv 1)") \
     X(pike_wait_s,      2400, "Fishing", "Tip-up: pike bites after (real s, fishing lv 1)") \
     X(jig_wait_s,        120, "Fishing", "Jigging: perch bites after (real s, fishing lv 1)") \
+    X(trout_wait_s,     1800, "Fishing", "River line: trout bites after (real s, fishing lv 1)") \
+    X(trout_jig_pct,     150, "Fishing", "River jigging takes this % of the perch jig time") \
+    X(trout_lv,            5, "Fishing", "Fishing level needed for river trout") \
     X(wait_jitter_pct,    10, "Fishing", "Bite waits vary by +- this %") \
     X(wait_lvl_pct,        4, "Fishing", "Bite wait -% per fishing level") \
     X(wait_floor_pct,     20, "Fishing", "Bite wait never below this % of base") \
@@ -32,6 +35,9 @@
     X(perch_cm_hi,        34, "Fishing", "Biggest perch (cm, shore, no lure)") \
     X(pike_cm_lo,         45, "Fishing", "Smallest pike (cm, shore, no lure)") \
     X(pike_cm_hi,         95, "Fishing", "Biggest pike (cm, shore, no lure)") \
+    X(trout_xp,           20, "Fishing", "Fishing XP for a trout") \
+    X(trout_cm_lo,        25, "Fishing", "Smallest trout (cm, no lure)") \
+    X(trout_cm_hi,        55, "Fishing", "Biggest trout (cm, no lure)") \
     /* food: one game minute = 60 s of device clock */ \
     X(drain_warm_min,   1440, "Food", "Full food bar lasts (game min) with the stove lit") \
     X(drain_cold_min,    960, "Food", "Full food bar lasts (game min) with the stove cold") \
@@ -39,6 +45,7 @@
     X(outside_pct,       200, "Food", "Food drain outside the bunker (% of normal)") \
     X(perch_food_min,     60, "Food", "Cooked perch = this many minutes of warm drain") \
     X(pike_food_min,    1152, "Food", "Cooked pike = this many minutes of warm drain") \
+    X(trout_food_min,    120, "Food", "Cooked trout = this many minutes of warm drain") \
     X(burnt_food_min,     15, "Food", "Burnt fish = this many minutes of warm drain") \
     X(eat_lvl_pct,         2, "Food", "Food from eating +% per cooking level") \
     X(spoil_min,        2880, "Food", "Cooked fish goes bad after (game min)") \
@@ -63,6 +70,7 @@
     X(smoke_food_pct,    125, "Bunker", "Smoked fish: food as % of cooked (never goes bad)") \
     X(meal_perch,          1, "Bunker", "Bone meal from grinding a perch (any kind, also burnt)") \
     X(meal_pike,           3, "Bunker", "Bone meal from grinding a pike") \
+    X(meal_trout,          2, "Bunker", "Bone meal from grinding a trout") \
     X(dig_confirm_ms,   4000, "Bunker", "Dig face: second A within this many ms starts digging") \
     X(flicker_pct,       100, "Bunker", "Lamp and fire flicker strength (%, 0 = steady)") \
     /* cooking */ \
@@ -71,6 +79,7 @@
     X(burn_floor_pct,     5, "Cooking", "Burn chance never below (%)") \
     X(cook_perch_xp,     12, "Cooking", "Cooking XP for a perch") \
     X(cook_pike_xp,      30, "Cooking", "Cooking XP for a pike") \
+    X(cook_trout_xp,     18, "Cooking", "Cooking XP for a trout") \
     X(cook_burnt_xp,      2, "Cooking", "Cooking XP for burning one") \
     /* skills and player */ \
     X(lvl_xp,             12, "Skills", "Level curve: XP for level L is lvl_xp * (L-1)^2") \

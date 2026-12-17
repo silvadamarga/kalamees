@@ -85,7 +85,7 @@ def spruce(a, cx, top, base, half, snowy=True, lichen=False, trunk=0, fill='K', 
             put(a, x, y, 'K' if x > cx - 2 else 'M')
 
 
-def bog_pine(a, cx, base, h):
+def bog_pine(a, cx, base, h, top='W'):
     """Stunted bog pine: thin crooked stem, a flat round crown with snow on top."""
     lean = int(rng.integers(-1, 2))
     for y in range(base - h, base):
@@ -104,7 +104,7 @@ def bog_pine(a, cx, base, h):
                 put(a, x, y, 'K')
         for x in range(cx + lean - tw + side + 1, cx + lean + tw + side):
             if x % 3:
-                put(a, x, ty - 1, 'W')
+                put(a, x, ty - 1, top)
 
 
 # ---------------------------------------------------------------- OLD FOREST
@@ -125,7 +125,7 @@ for x in range(W):                         # deep drifts: a soft, higher snow li
 Image.fromarray(old).save(os.path.join(PNG, 'band_old.png'))
 
 # ---------------------------------------------------------------- MIXED WOODS (spruce and birch)
-def birch(a, cx, top, base, lean=0):
+def birch(a, cx, top, base, lean=0, tip='S'):
     """White birch trunk with black marks and a thin, bare, snow-dusted crown."""
     for y in range(top, base):
         x = cx + (lean * (base - y)) // 30
@@ -138,7 +138,7 @@ def birch(a, cx, top, base, lean=0):
         d = (-1) ** k
         for j in range(1, 6 - k // 2):
             put(a, cx + (lean * (base - y0)) // 30 + d * j, y0 - j // 2, 'L')
-        put(a, cx + d * (6 - k // 2), y0 - 3, 'S')
+        put(a, cx + d * (6 - k // 2), y0 - 3, tip)
 
 
 mix = new()
@@ -160,6 +160,8 @@ for x in range(W):
 Image.fromarray(mix).save(os.path.join(PNG, 'band_mix.png'))
 
 # ---------------------------------------------------------------- THE BOG
+# v12 (Silver, Dec 17): the far west has no snow, so potatoes can grow there. Warm springs
+# keep the bog thawed: green moss, open dark pools, bare wet trees, a tilled patch.
 bog = new()
 sky(bog, glow=True)
 for x in range(W):                         # far, low forest edge on the horizon
@@ -169,11 +171,11 @@ for x in range(250, W):                    # the bog's east edge turns back into
     t = int(42 - (x - 250) * 0.4 + 3 * np.sin(x * 0.5))
     bog[max(8, t):47, x] = C['K']
 for cx in range(258, W + 10, 13):
-    spruce(bog, cx, int(40 - (cx - 250) * 0.45), 46, 6)
+    spruce(bog, cx, int(40 - (cx - 250) * 0.45), 46, 6, snowy=False)
 for cx, h in ((14, 12), (63, 15), (128, 7), (190, 9), (241, 7)):
-    bog_pine(bog, cx, 47, h)
+    bog_pine(bog, cx, 47, h, top='G')
 for cx, t in ((40, 30), (101, 26), (151, 32), (226, 28)):   # dwarf birches: the bog is birch country now
-    birch(bog, cx, t, 47)
+    birch(bog, cx, t, 47, tip='G')
 tx = 172                                   # watchtower: four legs, braces, a roofed lookout
 for y in range(20, 47):
     for lx in (tx - 6 + (47 - y) // 8, tx + 6 - (47 - y) // 8):
@@ -185,16 +187,43 @@ for y in range(12, 20):
     for x in range(tx - 6, tx + 7):
         put(bog, x, y, 'K')
 for x in range(tx - 8, tx + 9):
-    put(bog, x, 11, 'W' if x % 2 else 'S')
+    put(bog, x, 11, 'M' if x % 2 else 'O')        # plank roof, no snow
 put(bog, tx - 2, 15, 'Y'); put(bog, tx - 1, 15, 'O')   # a lit lantern up there
-snow(bog)
-for px0, pw in ((30, 34), (112, 26), (205, 40)):         # frozen bog pools
+for y in range(47, H):                                  # green moss over dark peat, no snow
+    for x in range(W):
+        c = 'G' if y < 49 else 'g' if y < 52 else 'M'
+        if y == 47 and (x * 7) % 5 == 0:
+            c = 'g'
+        if 49 <= y < 52 and (x + y) % 3 == 0:
+            c = 'G'
+        if y >= 52 and (x * 3 + y) % 5 == 0:
+            c = 'K'
+        put(bog, x, y, c)
+for x in range(0, W, 3):                               # grass tufts and cotton grass
+    h = 1 + (x * 5) % 3
+    for k in range(h):
+        put(bog, x, 46 - k, 'G' if k < h - 1 else 'g')
+    if x % 21 == 0:
+        put(bog, x, 45 - h, 'W')
+for px0, pw in ((30, 34), (112, 26), (205, 40)):         # open bog pools, steaming a little
     for y in range(49, 55):
         hw = pw // 2 - abs(y - 52) * 3
         for x in range(px0 + pw // 2 - hw, px0 + pw // 2 + hw):
-            put(bog, x, y, 'I' if (y + x // 5) % 4 else 'S')
+            put(bog, x, y, 'b' if (y + x // 5) % 4 else 'B')
     for x in range(px0 + 6, px0 + pw - 6, 5):
-        put(bog, x, 51, 'W')
+        put(bog, x, 51, 'I')
+    for k in range(3):                                   # warm-spring steam
+        sx = px0 + pw // 2 - 6 + k * 6
+        for y in range(40 - k * 2, 47, 2):
+            put(bog, sx + (y // 2) % 2, y, 'L' if y > 42 else 'B')
+for x in range(286, W):                                  # snow comes back toward the mixed woods
+    for y in range(47, 52):
+        if (x * 13 + y * 7) % 34 < (x - 286) + (51 - y) * 2:
+            put(bog, x, y, 'W' if y == 47 else 'S')
+for x in range(68, 106):                                 # a tilled patch, ready for potatoes
+    for y in (49, 51, 53):
+        put(bog, x, y, 'M' if x % 4 else 'O')
+        put(bog, x, y + 1, 'K' if x % 4 == 1 else 'M')
 for x in range(0, 250):                                  # boardwalk planks across the bog
     y = 54
     if x % 6 == 0:
@@ -203,4 +232,47 @@ for x in range(0, 250):                                  # boardwalk planks acro
         put(bog, x, y - 1, 'O' if (x // 6) % 2 else 'Y')
         put(bog, x, y, 'M')
 Image.fromarray(bog).save(os.path.join(PNG, 'band_bog.png'))
-print('band_old.png, band_mix.png, band_bog.png', W, 'x', H)
+
+# ---------------------------------------------------------------- THE RIVER (v12)
+# Silver (Dec 17): a river between the forests, iced over, for trout. The game draws the
+# picture's lake shore below this (strip 560..719, then the same mirrored), so the ice runs
+# from x 50 to 270 and the soil banks rise on both sides. The ice rows match the lake's.
+riv = new()
+sky(riv, glow=True)
+lake = world[:, 640:640 + 220]
+for x in range(W):                                       # the river valley: far, low trees
+    t = 38 + int(1.5 * np.sin(x * 0.27) + np.sin(x * 0.09))
+    riv[t:47, x] = C['b']
+for cx in range(-4, 70, 9):                              # near banks: dense snowy spruce
+    spruce(riv, cx, 6 + (cx * 7) % 9 + max(0, cx - 40) // 2, 47, 8)
+for cx in range(254, W + 8, 9):
+    spruce(riv, cx, 6 + (cx * 5) % 9 + max(0, 280 - cx) // 2, 47, 8)
+snow(riv)
+for x in range(48, 272):                                  # the ice: the lake's own rows
+    riv[44:H, x] = lake[44:H, min(219, max(0, x - 50))]
+for x in range(48, 272):                                  # snow drifts at the banks thin out onto the ice
+    d = max(0, 8 - min(x - 48, 271 - x)) // 2
+    for y in range(47, 47 + d):
+        put(riv, x, y, 'W' if (x + y) % 3 else 'S')
+for rx in (70, 76, 243, 249):                              # reeds frozen in at the edges
+    for y in range(40, 47):
+        put(riv, rx + (y % 3 == 0), y, 'M' if y > 42 else 'O')
+for sx, sy in ((120, 50), (188, 52)):                     # snowy stones poking through
+    for x in range(sx - 2, sx + 3):
+        put(riv, x, sy, 'K'); put(riv, x, sy - 1, 'W' if abs(x - sx) < 2 else 'S')
+Image.fromarray(riv).save(os.path.join(PNG, 'band_river.png'))
+print('band_old.png, band_mix.png, band_bog.png, band_river.png', W, 'x', H)
+
+# ---------------------------------------------------------------- bog birch without snow (v12)
+# The game's birch sprite with its snow turned to leaves and moss: drawn for the bog's trees.
+tb = np.array(Image.open(os.path.join(PNG, 'tree_birch.png')).convert('RGBA'))
+snowy = lambda p: tuple(p[:3]) in (tuple(C['W']), tuple(C['S'])) and p[3]
+for y in range(tb.shape[0]):
+    for x in range(tb.shape[1]):
+        if not snowy(tb[y, x]):
+            continue
+        if y >= tb.shape[0] - 1 and not 14 <= x <= 17:
+            tb[y, x, :3] = C['G'] if x % 2 else C['g']
+        elif y <= 22 and (not 13 <= x <= 18 or y < 18):
+            tb[y, x, :3] = C['G'] if (x + y) % 3 else C['g']
+Image.fromarray(tb, 'RGBA').save(os.path.join(PNG, 'tree_birch_bog.png'))

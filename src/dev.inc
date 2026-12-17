@@ -99,7 +99,7 @@ static void dev_build(void)
     DEV_FIELD(1, "stove", "Player", "Stove heat left (game min)", S.stove, 1, 0, 1000000);
     DEV_FIELD(1, "asleep", "Player", "1 = asleep in bed", S.asleep, 0, 0, 1);
     DEV_FIELD(1, "under", "Player", "1 = in the bunker (use the teleport actions)", S.under, 0, 0, 1)->ro = 1;
-    DEV_FIELD(1, "x", "Player", "World x (0..3916)", S.px, 1, 0, WORLD_W)->ro = 1;
+    DEV_FIELD(1, "x", "Player", "World x (0..4236)", S.px, 1, 0, WORLD_W)->ro = 1;
     DEV_FIELD(1, "fish_xp", "Skills", "Fishing XP", S.fish_xp, 1, 0, 1000000);
     DEV_FIELD(1, "cook_xp", "Skills", "Cooking XP", S.cook_xp, 1, 0, 1000000);
     DEV_FIELD(1, "wc_xp", "Skills", "Woodcutting XP", S.wc_xp, 1, 0, 1000000);
@@ -123,6 +123,7 @@ static void dev_build(void)
     DEV_FIELD(1, "record", "Winter", "Best winter (game min)", S.record, 1, 0, 0x7fffffff);
     DEV_FIELD(1, "caught_perch", "Winter", "Perch caught this winter", S.caught_perch, 0, 0, 65535);
     DEV_FIELD(1, "caught_pike", "Winter", "Pike caught this winter", S.caught_pike, 0, 0, 65535);
+    DEV_FIELD(1, "caught_trout", "Winter", "Trout caught this winter", S.caught_trout, 0, 0, 65535);
     DEV_FIELD(1, "holes", "Winter", "Holes in the ice", S.nholes, 0, 0, MAX_HOLES)->ro = 1;
     DEV_FIELD(1, "tips", "Winter", "First-run hints seen (bits; 0 = show all again)", S.tips, 0, 0, 65535);
 }
@@ -185,7 +186,7 @@ DEV_EXPORT(dev_hole) int32_t dev_hole(int i, int what)
     default: return 0;
     }
 }
-/* Pack contents: item kind (IT_PR 1, IT_PC 2, IT_KR 3, IT_KC 4, IT_B 5, IT_PS 6, IT_KS 7) and age (game min). */
+/* Pack contents: item kind (IT_PR 1, IT_PC 2, IT_KR 3, IT_KC 4, IT_B 5, IT_PS 6, IT_KS 7, IT_TR 8, IT_TC 9, IT_TS 10) and age (game min). */
 DEV_EXPORT(dev_item) int32_t dev_item(int i, int what)
 {
     if (i < 0 || i >= S.npack) return 0;
@@ -211,7 +212,7 @@ DEV_EXPORT(dev_action) int dev_action(int a, int arg, int arg2)
     R.dirty = 1;
     switch (a) {
     case DA_GIVE:
-        if (arg < IT_PR || arg > IT_KS || S.npack >= MAX_PACK) return 0;
+        if (arg < IT_PR || arg > IT_TS || S.npack >= MAX_PACK) return 0;
         add_item((uint8_t)arg);
         return 1;
     case DA_BITE_NOW:

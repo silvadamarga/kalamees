@@ -319,6 +319,8 @@ def fish_img(kind, bend=None, flip=False, scale=1.0, cooked=None):
         L, T, H = int(14 * scale), max(3, int(4 * scale)), 3.4 * scale
     elif kind == 'pike':
         L, T, H = int(25 * scale), max(3, int(5 * scale)), 2.4 * scale
+    elif kind == 'trout':    # river trout (brown trout): slim, golden sides, dark and red spots
+        L, T, H = int(19 * scale), max(3, int(4 * scale)), 2.9 * scale
     else:
         L, T, H = 7, 2, 1.6
     fc = lk(kind, {}) if kind in ('perch', 'pike') else {}
@@ -326,6 +328,8 @@ def fish_img(kind, bend=None, flip=False, scale=1.0, cooked=None):
     BELLY = fc.get('belly', 'Y' if kind == 'perch' else 'S')
     MARK, FIN = fc.get('mark', 'G2' if kind == 'perch' else 'Y'), fc.get('fin', 'R' if kind == 'perch' else 'M')
     STRIPES = fc.get('stripes', (.3, .48, .66))
+    if kind == 'trout':
+        BACK, SIDE, BELLY, MARK, FIN = 'G2', 'O', 'Y', 'K', 'M'
     W = L + T + 6
     Hh = int(H * 2 + 12)
     c = Cell(W, Hh)
@@ -345,6 +349,11 @@ def fish_img(kind, bend=None, flip=False, scale=1.0, cooked=None):
             if t > 0.78:
                 v *= 1 - (t - 0.78) * 2.6
             return max(0.7, v)
+        if kind == 'trout':
+            v = H * math.sin(math.pi * (0.1 + 0.8 * t)) ** 0.6
+            if t > 0.86:
+                v *= 1 - (t - 0.86) * 2.2
+            return max(0.8, v)
         return max(0.6, H * math.sin(math.pi * (0.1 + 0.8 * t)) ** 0.7)
 
     for i in range(L):
@@ -369,11 +378,17 @@ def fish_img(kind, bend=None, flip=False, scale=1.0, cooked=None):
                 col = BACK if f < 0.3 else (SIDE if f < 0.74 else BELLY)
                 if 0.3 <= f < 0.74 and (i * 3 + yy * 5) % fc.get('spots', 7) == 0 and t < 0.8:
                     col = MARK
+            elif kind == 'trout':
+                col = BACK if f < 0.34 else ('G1' if f < 0.44 and (i + yy) % 2 else SIDE if f < 0.74 else BELLY)
+                if f < 0.62 and t < 0.84 and (i * 5 + yy * 3) % 7 == 0:
+                    col = MARK
+                elif 0.36 <= f < 0.7 and 0.2 < t < 0.8 and (i * 3 + yy * 7) % 11 == 0:
+                    col = 'R'
             else:
                 col = 'O'
             c.put(x, cy + yy + dy(x), col)
     # tail fork
-    tc = FIN if kind in ('perch', 'pike') else 'O'
+    tc = FIN if kind in ('perch', 'pike', 'trout') else 'O'
     if cooked:
         tc = 'M' if cooked != 'burnt' else 'K'
     for k in range(T):
@@ -396,6 +411,18 @@ def fish_img(kind, bend=None, flip=False, scale=1.0, cooked=None):
                 x = x0 + i
                 hh = prof(i / (L - 1))
                 c.put(x, cy + math.ceil(hh) + 1 + dy(x), FIN)
+        elif kind == 'trout':
+            for i in range(int(L * .42), int(L * .6)):      # dorsal fin in the middle of the back
+                x = x0 + i
+                hh = prof(i / (L - 1))
+                c.put(x, cy - math.ceil(hh) - 1 + dy(x), BACK)
+                if int(L * .45) <= i < int(L * .55):
+                    c.put(x, cy - math.ceil(hh) - 2 + dy(x), BACK)
+            x = x0 + int(L * .18)                           # the little adipose fin near the tail
+            c.put(x, cy - math.ceil(prof(.18)) - 1 + dy(x), BACK)
+            for u in (.24, .5, .76):                        # anal, pelvic and pectoral fins
+                x = x0 + int(L * u)
+                c.put(x, cy + math.ceil(prof(u)) + 1 + dy(x), FIN)
         else:
             for i in range(int(L * .12), int(L * .26)):
                 x = x0 + i
@@ -581,6 +608,7 @@ def hold_frames(kind):
 
 add('hold_perch', hold_frames('perch'), 160, anchor=ANG['anchor'])
 add('hold_pike', hold_frames('pike'), 160, anchor=ANG['anchor'])
+add('hold_trout', hold_frames('trout'), 160, anchor=ANG['anchor'])
 
 
 # cook: hold a pan into the firebox, fish flips. 8 frames loop
@@ -690,13 +718,21 @@ def fish_cells(kind, mode, n):
     return out, w, h
 
 
-for kind in ('perch', 'pike'):
+for kind in ('perch', 'pike', 'trout'):
     cs, w, h = fish_cells(kind, 'swim', 6)
     add(kind + '_swim', cs, 120, anchor=[w // 2, h // 2])
     cs, w, h = fish_cells(kind, 'hooked', 4)
     add(kind + '_hooked', cs, 90, anchor=[w // 2, h // 2])
     cs, w, h = fish_cells(kind, 'flop', 4)
     add(kind + '_flop', cs, 110, anchor=[w // 2, h - 1])
+
+# pack icons for the river trout (22x14 like the others, head left): raw and cooked.
+# The smoked one is the cooked one browned by art/bunker.py's smoked_icon (art/scripts/trout_icons.py).
+for name, ck in (('tr', None), ('tc', 'brown')):
+    fi = trim(fish_img('trout', scale=.9, flip=True, cooked=ck))
+    ic = np.zeros((14, 22, 4), np.uint8)
+    ic[(14 - fi.shape[0]) // 2:(14 - fi.shape[0]) // 2 + fi.shape[0], (22 - fi.shape[1]) // 2:(22 - fi.shape[1]) // 2 + fi.shape[1]] = fi
+    Image.fromarray(ic, 'RGBA').save('out/i_%s.png' % name)
 
 # ------------------------------------------------------------ tree fall
 TREE_W, TREE_H, PVX, PVY = 96, 72, 24, 66
@@ -812,10 +848,19 @@ add('pile_pike', [rows_to_rgba([
     "m...ksssssssskk.",
 ], PILE_LEG)], 1000, loop=False, anchor=[0, 0])
 
+add('pile_trout', [rows_to_rgba([
+    ".....dd.......",
+    "m..kddddddddk.",
+    "mmkokrokoookwk",
+    "m..kyyyyyyykk.",
+], dict(PILE_LEG, o='O'))], 1000, loop=False, anchor=[0, 0])
+
 # --------------------------------------------------------------- pack it
 ORDER = ['idle', 'walk', 'chop', 'climb', 'drill', 'setline', 'pull', 'jig', 'hold_perch', 'hold_pike', 'cook', 'cook_burn',
          'addlog', 'eat', 'perch_swim', 'pike_swim', 'perch_hooked', 'pike_hooked', 'perch_flop', 'pike_flop',
-         'fall_spruce', 'fall_birch', 'fall_pine', 'fire', 'fire_cold', 'smoke', 'bait', 'pile_perch', 'pile_pike']
+         'fall_spruce', 'fall_birch', 'fall_pine', 'fire', 'fire_cold', 'smoke', 'bait', 'pile_perch', 'pile_pike',
+         # v12: river trout, added at the end so the older frames keep their place
+         'hold_trout', 'trout_swim', 'trout_hooked', 'trout_flop', 'pile_trout']
 y = 0
 W = 0
 meta = {}
