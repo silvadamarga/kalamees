@@ -431,12 +431,13 @@ static int jitter_pct(void) { return 100 - TUN.wait_jitter_pct + rndn(2 * TUN.wa
 static int burn_pct(void) { return imax(TUN.burn_floor_pct, (TUN.burn_start_pct10 - (lv(S.cook_xp) - 1) * TUN.burn_lvl_pct10 + 5) / 10); }
 static int chop_speed(int kind) { return imax(TUN.chop_floor_pct, 100 - TUN.chop_lvl_pct * (lv(S.wc_xp) - TREE[kind].req)); }   /* % of base time */
 static int chop_secs(int kind) { return (TREE[kind].lo_ms + TREE[kind].hi_ms) / 2 * chop_speed(kind) / 100000; }
-/* swings (1.2 s each) until the next log */
+/* Swings (TUN.swing_ms each, Silver: faster than the old 1.2 s) until the next log. */
+#define SWING_MS imax(200, TUN.swing_ms)
 static int log_swings(int kind)
 {
     const TreeInfo *t = &TREE[kind];
     int ms = (t->lo_ms + rndn(imax(1, t->hi_ms - t->lo_ms + 1))) / imax(1, TUN.tree_logs) * chop_speed(kind) / 100;
-    return imax(1, (ms + 600) / 1200);
+    return imax(1, (ms + SWING_MS / 2) / SWING_MS);
 }
 static int tree_logs(int kind) { (void)kind; return iclamp(TUN.tree_logs, 1, 100); }
 static int sled_cap(void) { return iclamp(TUN.sled_base + TUN.sled_tier * S.tier[UP_SLED], 1, MAX_SLED); }
@@ -1345,7 +1346,7 @@ static void craft_finish(int u)
 static void swing_update(void)
 {
     if (R.chop < 0) return;
-    int sw = (int)((R.now - R.chop_start) / 1200);
+    int sw = (int)((R.now - R.chop_start) / (uint32_t)SWING_MS);
     if (sw <= R.swings) return;
     R.swings = sw;
     Tree *tr = tree(R.chop);
@@ -1892,7 +1893,7 @@ static void draw_world(void)
         if (tr->left > 0 && !falling) {
             int shake = 0;
             if (R.chop == i) {
-                uint32_t p = (R.now - R.chop_start) % 1200;
+                uint32_t p = (R.now - R.chop_start) % (uint32_t)SWING_MS * 1200 / (uint32_t)SWING_MS;   /* as on a 1.2 s swing */
                 shake = (p >= 790 && p < 860) ? 1 : (p >= 860 && p < 930) ? -1 : 0;
             }
             const Sprite *s = tr->kind == TR_SPRUCE ? &SPR_tree_spruce : tr->kind == TR_PINE ? &SPR_tree_pine :
@@ -2013,7 +2014,8 @@ static void draw_world(void)
             gfx_text_shadow(OFS + 478 + t / 20 - cam, vy(118 - t / 12), t < 150 ? "z" : "Z", C_W, C_K);
         }
     } else {
-        int pct = R.act && a == R.act_anim ? TUN.act_speed_pct : a == &SPR_a_walk ? TUN.walk_speed * 100 / 23 : 100;
+        int pct = R.act && a == R.act_anim ? TUN.act_speed_pct : a == &SPR_a_walk ? TUN.walk_speed * 100 / 23 :
+                  a == &SPR_a_chop ? 1200 * 100 / SWING_MS : 100;   /* the chop strip is drawn for a 1.2 s swing */
         int fr = R.jig_x && !R.act ? (int)((R.now - R.jig_start) / 350 % 4) : anim_at(a, st, pct);
     draw_angler(a, fr, x - (flip ? 28 : 20) - cam, vy(top + a->h) - a->h, flip, 1);
     }
