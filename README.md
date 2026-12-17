@@ -39,7 +39,15 @@ rows 102-125 are left out, so the bunker and the lake are 24 px shorter. All wor
 rows; vy() maps them to the screen, and sprites keep their bottom edge on the mapped row.
 The other View groups place the screen furniture: top bar (height, icon row, bar x/width/height), land panel
 (position, size, margins, title row, progress bar, bottom row), hole timer boxes, +XP text, level-up banner, bottom bar.
-Bunker (art/bunker.py, warm lamp-lit 8-bit art): a winter starts with the core only, left to right stove, ladder, bed.
+Bunker art (art/bunker.py): every pixel has a material, a brightness and a depth layer (back wall, things in
+the room, posts and beams). Coloured lights (lanterns, stove, candle, a cold cellar lamp, the smokehouse fire) light
+it with soft shadows on what is behind, rim light on edges facing a light, ambient occlusion and a glow halo; floor
+and ceiling recede to the room's middle. Light falls off over the rows the game shows (the view cut). All bunker
+pictures share 140 colours (k-means, ordered dither). Animated light: game.c's LIGHTS table (same places as the
+art's lights) runs gfx_light() over the finished world each frame, so lamps and fire flicker on everything,
+the angler too; a cold stove darkens its corner. gfx_light() remaps colours through SHADE (export.py: each
+colour 1-3 steps darker or warmer-brighter) with ordered dither for the fractions.
+Bunker (warm lamp-lit 8-bit art): a winter starts with the core only, left to right stove, ladder, bed.
 A at the bed = sleep: food drains at 75% (also while the game is off), any button wakes you. Sleep animation:
 art/sleep.py -> sleep.png. More rooms are dug to the left, one at a time, in a fixed order: stand at the dig face
 (the bare earth at the left end), A shows the cost, A again pays the logs and starts digging; the room is ready
@@ -60,7 +68,7 @@ Colour: 8-bit. The frame and all art are palette indices, one byte per pixel. ar
 from the art: indices 0-15 are the original 16 colours (C_K, C_B2, ... in assets.h), and any other RGB colour a
 PNG uses is added after them, up to 255 colours (PAL_COLOURS). Index 255 is the transparent pixel in sprites.
 Sprite rows are RLE: 1 byte for a transparent run, 2 for a colour run, literal stretches for detailed rows.
-Size today: art 156 KB compressed, whole wasm 239 KB. World picture in RAM: 325 KB (1356x240 bytes); the
+Size today: art 172 KB compressed, whole wasm 255 KB. World picture in RAM: 325 KB (1356x240 bytes); the
 starved screen is unpacked straight into the frame when it is shown.
 Test build with resources: add -DKALAMEES_TEST to the clang line (20 of each log, 40 bones, a raw perch and a raw pike).
 
@@ -157,6 +165,6 @@ On the device:
 - The save is kept in RAM and written to its 4 KB flash slot when PAUSE/SET is pressed, on power off,
   from the menu's save entries, and every 5 minutes.
 - Game time follows the RTC, so set the clock in retro-go first.
-- Memory: the overlay holds the code and the art (about 156 KB compressed); g_fb and the unpacked
+- Memory: the overlay holds the code and the art (about 172 KB compressed); g_fb and the unpacked
   world (about 402 KB) are in the overlay's BSS. The overlay area is 724 KB. More colourful art
   compresses worse, so check the overlay size after art changes.

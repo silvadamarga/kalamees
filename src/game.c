@@ -1357,6 +1357,44 @@ static void draw_sled_fish(int x, int base)
     }
 }
 
+/* Flickering light in the bunker (gfx_light over what is drawn, the angler too). The art
+ * (art/bunker.py) has each light baked in; this moves it a little around that, in 1/64
+ * steps of SHADE. A cold stove darkens its corner instead. Picture x, row, radius. */
+enum { L_LAMP, L_CANDLE, L_STOVE, L_EMBER };
+static const struct { int16_t x, y; uint8_t r, kind; int8_t room; } LIGHTS[] = {
+    {377, 140, 84, L_STOVE, -1}, {424, 82, 60, L_LAMP, -1}, {502, 94, 46, L_CANDLE, -1},
+    {310, 81, 60, L_LAMP, RM_SHOP}, {236, 80, 60, L_LAMP, RM_SHED},
+    {110, 80, 60, L_LAMP, RM_SMOKE}, {77, 148, 50, L_EMBER, RM_SMOKE},
+};
+static int nhash(uint32_t x)
+{
+    x *= 0x9E3779B1u; x ^= x >> 15; x *= 0x85EBCA77u; x ^= x >> 13;
+    return (int)(x & 127) - 64;
+}
+/* Smooth noise -64..64 that changes about every `period` ms. */
+static int vnoise(uint32_t t, uint32_t period, uint32_t seed)
+{
+    uint32_t k = t / period;
+    int f = (int)(t % period), a = nhash(k * 31u + seed), b = nhash((k + 1) * 31u + seed);
+    return a + (b - a) * f / (int)period;
+}
+static void bunker_lights(void)
+{
+    int x0 = bunker_left() - 12 - cam, x1 = CORE_X + 168 - cam, y0 = vy(66), y1 = vy(158);
+    for (int i = 0; i < (int)(sizeof LIGHTS / sizeof LIGHTS[0]); i++) {
+        int k = LIGHTS[i].kind, r = LIGHTS[i].r, cx = OFS + LIGHTS[i].x - cam;
+        if (LIGHTS[i].room >= S.rooms) continue;
+        if (cx + r < 0 || cx - r >= SCREEN_W) continue;
+        uint32_t t = R.now + (uint32_t)i * 7919u;
+        int n = (2 * vnoise(t, k == L_LAMP ? 160 : 90, (uint32_t)i) + vnoise(t, 37, (uint32_t)i + 99)) / 3;
+        int lvl;
+        if (k == L_STOVE) lvl = S.stove > 0 ? 20 + n * 56 / 64 : -110;
+        else if (k == L_EMBER) lvl = R.act == ACT_SMOKE ? 48 + n * 48 / 64 : n * 20 / 64;
+        else lvl = n * (k == L_CANDLE ? 44 : 36) / 64;
+        gfx_light(cx, vy(LIGHTS[i].y), r, lvl, x0, y0, x1, y1);
+    }
+}
+
 /* Draw the visible slice of the world from the unpacked picture, strip by strip. */
 static void draw_ground(void)
 {
@@ -1560,6 +1598,7 @@ static void draw_world(void)
         const Sprite *s = pike ? &SPR_a_pike_flop : &SPR_a_perch_flop;
         spr_world(s, anim_frame(s, R.phase_start), R.flop_x - (pike ? 19 : 13), 52 - (pike ? 22 : 24), S.face < 0);
     }
+    bunker_lights();
     if ((int32_t)(R.pop_until - R.now) > 0) {
         int rise = (int)(2400 - (R.pop_until - R.now)) / 300;
         gfx_text_shadow(x - 20 - cam, vy(S.under ? TUN.pop_y_under : TUN.pop_y) - rise, R.pop, C_Y, C_K);

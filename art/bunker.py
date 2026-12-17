@@ -78,15 +78,34 @@ MAT = {
 MATS = list(MAT)
 
 
+LIGHT_COL = {                      # light colours (linear-ish RGB multipliers)
+    'lamp': (1.0, 0.74, 0.44), 'stove': (1.0, 0.56, 0.26), 'candle': (1.0, 0.8, 0.5),
+    'cold': (0.55, 0.78, 1.0), 'ember': (1.0, 0.48, 0.2),
+}
+AMBIENT = (0.17, 0.17, 0.27)       # cool fill: shadows lean blue, lit parts warm
+WALL, PROP, FRONT = 0, 1, 2        # depth layers: back wall, things in the room, posts/beams/floor edge
+
+
+def view_y(y):
+    """Picture row -> row as the game shows it (rows CUT0..CUT1-1 left out), so lights fall
+    off over the distance the player sees."""
+    return y - min(max(y - CUT0, 0), CUT1 - CUT0)
+
+
 class Art:
     """A picture in picture coordinates: x0, y0 is its top-left. Pixels hold a material,
-    a brightness 0..1 and whether they glow (glowing pixels ignore the light)."""
+    an albedo 0..1 (along the material's ramp), a depth layer and whether they glow.
+    render() lights it: coloured lights with falloff, soft shadows that things cast on
+    what is behind them, rim light on edges facing a light, ambient occlusion in corners
+    and a glow halo around each light."""
 
     def __init__(self, x0, y0, w, h, seed=1):
         self.x0, self.y0, self.w, self.h = x0, y0, w, h
         self.m = np.full((h, w), -1, int)
         self.v = np.zeros((h, w))
         self.g = np.zeros((h, w), bool)
+        self.L = np.zeros((h, w), int)
+        self.layer = PROP
         self.lights = []
         self.rng = random.Random(seed)
 
@@ -99,6 +118,7 @@ class Art:
             self.m[j, i] = MATS.index(mat)
             self.v[j, i] = v
             self.g[j, i] = glow
+            self.L[j, i] = self.layer
 
     def rect(self, x0, y0, x1, y1, mat, v, glow=False):
         """Fill x0..x1-1, y0..y1-1."""
@@ -120,37 +140,121 @@ class Art:
                 k = key[ch]
                 self.put(x + i, y + j, k[0], k[1], len(k) > 2 and k[2])
 
-    def light(self, x, y, r, s):
-        self.lights.append((x, y, r, s))
+    def light(self, x, y, r, s, col='lamp'):
+        self.lights.append((x, y, r, s, col))
 
-    def render(self, ambient):
+    def albedo(self, j, i):
+        rmp = MAT[MATS[self.m[j, i]]]
+        t = float(np.clip(self.v[j, i], 0, 1)) * 7
+        k = min(6, int(t))
+        f = t - k
+        return np.array([(rmp[k][c] * (1 - f) + rmp[k + 1][c] * f) / 255 for c in range(3)])
+
+    def lay(self, j, i):
+        if 0 <= i < self.w and 0 <= j < self.h and self.m[j, i] >= 0 and not self.g[j, i]:
+            return self.L[j, i]
+        return -1
+
+    def occluded(self, j, i, lx, ly):
+        """0..1: how much of light (lx, ly) things in front of pixel (j, i) block (3 samples, soft)."""
+        me = self.L[j, i]
+        hit = 0.0
+        for ox, oy in ((0, 0), (-3, 1), (3, -1)):
+            dx, dy = lx + ox - (i + self.x0), ly + oy - (j + self.y0)
+            d = max(1e-6, (dx * dx + dy * dy) ** 0.5)
+            ux, uy = dx / d, dy / d
+            reach = 9 if me == WALL else 4
+            for st in range(1, min(reach, int(d)) + 1):
+                l2 = self.lay(int(round(j + uy * st)), int(round(i + ux * st)))
+                if l2 > me:
+                    hit += 1.0 - (st - 1) / (reach + 2)       # nearer occluders: darker shadow
+                    break
+        return hit / 3
+
+    def render(self, ambient=1.0):
         h, w = self.m.shape
-        ys, xs = np.mgrid[0:h, 0:w]
-        xs = xs + self.x0
-        ys = ys + self.y0
-        b = np.full((h, w), ambient)
-        for lx, ly, r, s in self.lights:
-            d = np.sqrt((xs - lx) ** 2 + ((ys - ly) * 1.15) ** 2) / r
-            b += s * np.clip(1 - d, 0, 1) ** 1.6
-        out = np.zeros((h, w, 4), np.uint8)
+        occ = (self.m >= 0) & ~self.g
+        out = np.zeros((h, w, 3))
+        alpha = self.m >= 0
+        amb = np.array(AMBIENT) * ambient
+        # ambient occlusion: count nearer-layer pixels around each pixel (7x7)
+        near = np.zeros((h, w))
+        for dj in range(-3, 4):
+            for di in range(-3, 4):
+                sh = np.zeros((h, w), int) - 1
+                ys = slice(max(0, dj), h + min(0, dj))
+                yd = slice(max(0, -dj), h + min(0, -dj))
+                xs = slice(max(0, di), w + min(0, di))
+                xd = slice(max(0, -di), w + min(0, -di))
+                sh[yd, xd] = np.where(occ[ys, xs], self.L[ys, xs], -1)
+                near += sh > self.L
+        ao = 1 - np.clip(near / 49 * 1.3, 0, 0.6)
         for j in range(h):
             for i in range(w):
-                mi = self.m[j, i]
-                if mi < 0:
+                if not alpha[j, i]:
                     continue
-                v = self.v[j, i] if self.g[j, i] else self.v[j, i] * b[j, i]
-                lv = np.clip(v, 0, 1) * 7
-                k = int(lv)
-                if lv - k > BAYER[(j + self.y0) & 3, (i + self.x0) & 3]:
-                    k += 1
-                out[j, i, :3] = MAT[MATS[mi]][min(7, k)]
-                out[j, i, 3] = 255
-        return out
+                px, py = i + self.x0, j + self.y0
+                c = self.albedo(j, i)
+                if self.g[j, i]:
+                    col = c * 1.05
+                else:
+                    e = amb * ao[j, i]
+                    me = self.L[j, i]
+                    for lx, ly, r, s, lc in self.lights:
+                        dx, dy = lx - px, (view_y(ly) - view_y(py)) * 1.1
+                        d = (dx * dx + dy * dy) ** 0.5
+                        f = max(0.0, 1 - d / r) ** 1.5 * s
+                        if f <= 0.002:
+                            continue
+                        f *= 1 - 0.75 * self.occluded(j, i, lx, ly)
+                        if me > WALL and d > 1:                   # rim light / form shadow
+                            ux, uy = dx / d, dy / d
+                            toward = self.lay(int(round(j + uy)), int(round(i + ux)))
+                            away = self.lay(int(round(j - uy)), int(round(i - ux)))
+                            if toward < me:
+                                f *= 1.55
+                            elif away < me:
+                                f *= 0.6
+                        e = e + np.array(LIGHT_COL[lc]) * f
+                    if me == WALL:
+                        e = e * 0.85                              # the back wall sits further away
+                    col = c * e * 1.8
+                for lx, ly, r, s, lc in self.lights:              # glow in the air
+                    d = ((lx - px) ** 2 + ((view_y(ly) - view_y(py)) * 1.1) ** 2) ** 0.5
+                    g = max(0.0, 1 - d / (r * 0.38)) ** 2 * s * 0.16
+                    col = col + np.array(LIGHT_COL[lc]) * g
+                out[j, i] = np.clip(col, 0, 1)
+        rgba = np.zeros((h, w, 4))
+        rgba[..., :3] = out
+        rgba[..., 3] = alpha
+        return rgba
+
+
+def quantize(images, n):
+    """Float RGBA pictures -> one shared palette of n colours (k-means), mapped with a 4x4
+    ordered dither so gradients stay smooth. Returns uint8 RGBA pictures."""
+    px = np.concatenate([im[..., :3][im[..., 3] > 0] for im in images])
+    sample = Image.fromarray((px[None] * 255).astype(np.uint8))
+    pal = sample.quantize(colors=n, method=Image.Quantize.MEDIANCUT, kmeans=8)
+    pal = np.array(pal.getpalette()[:n * 3], float).reshape(n, 3) / 255
+    out = []
+    for im in images:
+        h, w = im.shape[:2]
+        ys, xs = np.mgrid[0:h, 0:w]
+        d = (BAYER[ys & 3, xs & 3] - 0.47)[..., None] * 0.07
+        rgb = np.clip(im[..., :3] + d, 0, 1).reshape(-1, 3)
+        best = np.argmin(((rgb[:, None, :] - pal[None]) ** 2).sum(2), axis=1)
+        q = np.zeros((h, w, 4), np.uint8)
+        q[..., :3] = (pal[best].reshape(h, w, 3) * 255).round().astype(np.uint8)
+        q[..., 3] = (im[..., 3] > 0) * 255
+        out.append(q)
+    return out
 
 
 # ------------------------------------------------------------------ building blocks
 def plank_wall(a, x0, x1, mat='plank', base=0.55):
     """Horizontal boards from the ceiling beam to the floor, 7 rows each, staggered joints."""
+    a.layer = WALL
     rng = a.rng
     y = CEIL + 8
     row = 0
@@ -173,11 +277,13 @@ def plank_wall(a, x0, x1, mat='plank', base=0.55):
                 a.shade(x, gy, -0.1)
         y += 7
         row += 1
+    a.layer = PROP
 
 
 def stone_wall(a, x0, x1):
     """Fieldstone and frost for the fish cellar."""
     rng = a.rng
+    a.layer = WALL
     a.rect(x0, CEIL + 8, x1, FLOOR, 'stone', 0.18)
     y = CEIL + 8
     while y < FLOOR:
@@ -196,9 +302,22 @@ def stone_wall(a, x0, x1):
                         a.put(xx, y + 1, 'ice', 0.85)
             x += wdt
         y += hgt
+    a.layer = PROP
 
 
 def ceiling(a, x0, x1, mat='beam'):
+    """The beam across the front (FRONT layer) and the underside of the roof going back,
+    its boards converging on the room's middle."""
+    a.layer = WALL
+    cx = (x0 + x1) / 2
+    for y in range(CEIL + 8, CEIL + 12):
+        k = y - CEIL - 8
+        for x in range(x0, x1):
+            a.put(x, y, mat, 0.3 - k * 0.04)
+    for xf in range(x0 + 3, x1, 9):
+        for k in range(4):
+            a.put(int(round(cx + (xf - cx) * (1 - 0.05 * k))), CEIL + 8 + k, mat, 0.1)
+    a.layer = FRONT
     for y in range(CEIL, CEIL + 8):
         k = y - CEIL
         v = 0.5 if k < 2 else 0.42 if k < 6 else 0.22
@@ -207,9 +326,25 @@ def ceiling(a, x0, x1, mat='beam'):
     for x in range(x0 + 6, x1, 18):                     # beam bolts
         a.put(x, CEIL + 3, 'iron', 0.6)
         a.put(x, CEIL + 4, 'iron', 0.3)
+    a.layer = PROP
 
 
 def floor(a, x0, x1):
+    """The floor going back (rows FLOOR-6..FLOOR-1, boards converging on the middle, a
+    baseboard where it meets the wall) and its front edge (FRONT layer) under the feet."""
+    a.layer = WALL
+    cx = (x0 + x1) / 2
+    for x in range(x0, x1):
+        a.put(x, FLOOR - 8, 'beam', 0.45)
+        a.put(x, FLOOR - 7, 'beam', 0.2)
+    for y in range(FLOOR - 6, FLOOR):
+        k = FLOOR - 1 - y                                  # 0 = nearest row
+        for x in range(x0, x1):
+            a.put(x, y, 'plank', 0.62 - k * 0.06)
+    for xf in range(x0 + 2, x1, 7):
+        for k in range(6):
+            a.put(int(round(cx + (xf - cx) * (1 - 0.035 * k))), FLOOR - 1 - k, 'plank', 0.28)
+    a.layer = FRONT
     for y in range(FLOOR, FLOOR + 6):
         k = y - FLOOR
         v = 0.6 if k == 0 else 0.45 if k < 3 else 0.28 if k < 5 else 0.12
@@ -219,15 +354,18 @@ def floor(a, x0, x1):
     for x in range(x0 + rng.randint(0, 9), x1, 23):
         for y in range(FLOOR, FLOOR + 5):
             a.put(x, y, 'plank', 0.12)
+    a.layer = PROP
 
 
 def post(a, x, y0=CEIL, y1=FLOOR + 6):
     """A 4-wide timber post: lit side, body, shadow."""
+    a.layer = FRONT
     for y in range(y0, y1):
         for i, v in enumerate((0.62, 0.5, 0.42, 0.2)):
             a.put(x + i, y, 'beam', v)
     for y in (CEIL + 12, FLOOR - 10):
         a.put(x + 1, y, 'iron', 0.6)
+    a.layer = PROP
 
 
 def lantern(a, x, y_top, chain=8):
@@ -245,7 +383,7 @@ def lantern(a, x, y_top, chain=8):
                       '..III..'],
            {'I': ('iron', 0.3), 'i': ('iron', 0.55), 'A': ('amber', 0.55, 1), 'G': ('amber', 0.85, 1),
             'F': ('flame', 0.8, 1), 'f': ('flame', 1.0, 1)})
-    a.light(x, y + 4, 56, 0.75)
+    a.light(x, y + 4, 60, 0.85, 'lamp')
 
 
 def round_log(a, x, y, mat='beam'):
@@ -291,7 +429,7 @@ def draw_core(a):
         for x in range(366, 388):
             a.put(x, y, 'flame', 0.05 + 0.25 * (y - 133) / 15, True)
     a.rect(366, 147, 388, 148, 'flame', 0.55, True)        # embers
-    a.light(377, 140, 80, 1.0)
+    a.light(377, 140, 84, 0.85, 'stove')
 
     # log box by the stove
     bx = 405
@@ -364,7 +502,7 @@ def draw_core(a):
     a.rect(candle_x - 4, 99, candle_x + 3, 101, 'beam', 0.5)
     a.rows(candle_x - 1, 93, ['.f.', '.F.', 'WWW', 'Www', 'Www', 'WWW'],
            {'f': ('flame', 1.0, 1), 'F': ('flame', 0.7, 1), 'W': ('wool', 0.65), 'w': ('wool', 0.85)})
-    a.light(candle_x, 94, 34, 0.5)
+    a.light(candle_x, 94, 46, 0.6, 'candle')
 
 
 # ------------------------------------------------------------------ rooms
@@ -463,7 +601,7 @@ def draw_cellar(a, x0):
         a.put(x0 + 38, y, 'iron', 0.45)
     a.rows(x0 + 35, CEIL + 14, ['..I..', '.IiI.', 'IihiI', 'IihiI', '.III.'],
            {'I': ('iron', 0.4), 'i': ('ice', 0.8, 1), 'h': ('ice', 1.0, 1)})
-    a.light(x0 + 38, CEIL + 17, 52, 0.55)
+    a.light(x0 + 38, CEIL + 17, 56, 0.7, 'cold')
 
 
 def draw_smoke(a, x0):
@@ -478,7 +616,7 @@ def draw_smoke(a, x0):
     for x in range(x0 + 15, x0 + 27):
         for y in range(146, FLOOR):
             a.put(x, y, 'flame', 0.25 + 0.4 * ((x * 5 + y * 3) % 7 == 0), True)
-    a.light(x0 + 21, 148, 46, 0.7)
+    a.light(x0 + 21, 148, 50, 0.8, 'ember')
     a.rect(x0 + 8, 126, x0 + 34, 138, 'beam', 0.4)
     for x in range(x0 + 8, x0 + 34, 4):
         a.rect(x, 126, x + 1, 138, 'beam', 0.22)
@@ -565,27 +703,39 @@ def smoked_icon(src, dst):
     Image.fromarray(out).save(os.path.join(PNG, dst))
 
 
+# Lights, as game.c's LIGHTS table needs them for the flicker (picture x, row, radius):
+# core stove 377,140 r84 / lantern 424,82 r60 / candle 502,94 r36; workshop lantern 310,81;
+# woodshed lantern 236,80; cellar lamp 166,83 (cold, steady); smokehouse lantern 110,80, fire 77,148 r50.
+N_COLOURS = 140                     # the bunker's share of the 255-colour palette
+
+
 def main():
     world = soil_world()
     core = Art(CORE_X0 - 2, 46, CORE_X1 - CORE_X0 + 4, ROOM_Y1 - 46, seed=7)
     draw_core(core)
-    stamp(world, core, core.render(ambient=0.5))
-    Image.fromarray(world).save(os.path.join(PNG, 'world_v7.png'))
-    print('world_v7.png', world.shape[1], 'x', world.shape[0])
-
+    arts, pics = [core], [core.render()]
     draw = dict(workshop=draw_workshop, shed=draw_shed, cellar=draw_cellar, smoke=draw_smoke)
-    amb = dict(workshop=0.5, shed=0.48, cellar=0.42, smoke=0.45)
     for k, name in enumerate(ROOMS):
         x0 = CORE_X0 - ROOM_W * (k + 1)
         a = Art(x0, ROOM_Y0, ROOM_W, ROOM_Y1 - ROOM_Y0, seed=11 + k)
         draw[name](a, x0)
-        Image.fromarray(a.render(ambient=amb[name])).save(os.path.join(PNG, 'room_%s.png' % name))
+        arts.append(a)
+        pics.append(a.render(1.2 if name == 'cellar' else 1.0))
     a = Art(0, ROOM_Y0, 16, ROOM_Y1 - ROOM_Y0, seed=5)
     draw_face(a, 0)
-    Image.fromarray(a.render(ambient=0.5)).save(os.path.join(PNG, 'room_face.png'))
+    a.light(26, 112, 60, 0.6, 'lamp')                        # light from the room beside it
+    arts.append(a)
+    pics.append(a.render())
+    pics = quantize(pics, N_COLOURS)
+    stamp(world, core, pics[0])
+    Image.fromarray(world).save(os.path.join(PNG, 'world_v7.png'))
+    print('world_v7.png', world.shape[1], 'x', world.shape[0])
+    for k, name in enumerate(ROOMS):
+        Image.fromarray(pics[1 + k]).save(os.path.join(PNG, 'room_%s.png' % name))
+    Image.fromarray(pics[-1]).save(os.path.join(PNG, 'room_face.png'))
     smoked_icon('i_pc.png', 'i_ps.png')
     smoked_icon('i_kc.png', 'i_ks.png')
-    print('rooms:', ', '.join(ROOMS), '+ face, smoked icons')
+    print('rooms:', ', '.join(ROOMS), '+ face, smoked icons; %d colours' % N_COLOURS)
 
 
 if __name__ == '__main__':

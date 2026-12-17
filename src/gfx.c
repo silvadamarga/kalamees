@@ -110,6 +110,34 @@ void gfx_unpack(const Sprite *s, uint8_t *dst)
     }
 }
 
+void gfx_light(int cx, int cy, int r, int lvl, int x0, int y0, int x1, int y1)
+{
+    static const uint8_t B[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
+    if (!lvl || r <= 0) return;
+    int r2 = r * r;
+    if (y0 < 0) y0 = 0;
+    if (y1 > SCREEN_H) y1 = SCREEN_H;
+    if (y0 < cy - r) y0 = cy - r;
+    if (y1 > cy + r) y1 = cy + r;
+    if (x0 < 0) x0 = 0;
+    if (x1 > SCREEN_W) x1 = SCREEN_W;
+    int xa = cx - r < x0 ? x0 : cx - r, xb = cx + r > x1 ? x1 : cx + r;
+    for (int y = y0; y < y1; y++) {
+        int dy2 = (y - cy) * (y - cy);
+        uint8_t *row = g_fb + y * SCREEN_W;
+        for (int x = xa; x < xb; x++) {
+            int d2 = (x - cx) * (x - cx) + dy2;
+            if (d2 >= r2) continue;
+            int fp = lvl * (r2 - d2) / r2;
+            int l = fp >> 6;                                   /* floor, also below zero */
+            if (((fp & 63) >> 2) > B[y & 3][x & 3]) l++;
+            if (l < -SHADE_LEVELS) l = -SHADE_LEVELS;
+            if (l > SHADE_LEVELS) l = SHADE_LEVELS;
+            if (l) row[x] = SHADE[l + SHADE_LEVELS][row[x]];
+        }
+    }
+}
+
 int gfx_text(int x, int y, const char *s, uint8_t c)
 {
     int x0 = x;

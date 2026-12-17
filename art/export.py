@@ -32,6 +32,7 @@ PAL_HEX = ['#0b1020', '#1d2a4f', '#3b4f80', '#8a88b4', '#7d9ac4', '#c3d4ea', '#f
 PAL = [tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) for h in PAL_HEX]
 LUT = {c: i for i, c in enumerate(PAL)}
 KEY = 255          # transparent sprite pixel (GFX_KEY); never a colour
+SHADE_LEVELS = 3   # gfx_light() steps each way
 MAX_COLOURS = 255
 
 
@@ -425,6 +426,23 @@ def main():
     h.append('extern const uint8_t FONT8_DATA[%d]; /* 8 bytes per glyph, ASCII 32..127 (127 = middle dot) */' % len(fdat))
     total += len(fdat)
 
+    # Light remap tables for gfx_light(): SHADE[SHADE_LEVELS + l][c] is colour c made l steps
+    # darker (l < 0, a little cooler) or brighter (l > 0, warmer, like lamp light).
+    P = np.array(PAL, float)
+    shade = []
+    for l in range(-SHADE_LEVELS, SHADE_LEVELS + 1):
+        if l < 0:
+            want = P * (1 + 0.16 * l) * np.array([0.96, 0.98, 1.03])
+        else:
+            want = P + (P * 0.17 * l + 9 * l) * np.array([1.0, 0.82, 0.55])
+        dist = ((want[:, None, :] - P[None]) ** 2).sum(2)
+        row = list(np.argmin(dist, axis=1)) + list(range(len(PAL), 256))
+        shade.append(row)
+    h.append('#define SHADE_LEVELS %d' % SHADE_LEVELS)
+    h.append('extern const uint8_t SHADE[2 * SHADE_LEVELS + 1][256];  /* gfx_light() remaps */')
+    c.append('const uint8_t SHADE[%d][256] = {\n%s\n};' % (len(shade), ',\n'.join(
+        '  {' + ','.join(str(int(v)) for v in row) + '}' for row in shade)))
+    total += 256 * len(shade)
     pal = PAL + [(0, 0, 0)] * (256 - len(PAL))
     c.append('const uint32_t PALETTE_RGB[256] = {\n%s\n};' % '\n'.join(
         '  ' + ','.join('0x%02x%02x%02x' % p for p in pal[i:i + 8]) + ',' for i in range(0, 256, 8)))

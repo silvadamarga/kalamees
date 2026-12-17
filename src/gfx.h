@@ -34,6 +34,10 @@ void gfx_sprite_into(uint8_t *dst, int dw, int dh, const Sprite *s, int f, int x
 /* Same, with recoloured parts: `parts` is a sprite of the same size whose pixels name a part
  * (0 = none, 1..; NULL = no parts); a pixel of part p and colour c is drawn as map[p - 1][c]. scale 1 or more. */
 void gfx_sprite_parts(const Sprite *s, const Sprite *parts, const uint8_t (*map)[256], int f, int x, int y, int flip, int scale);
+/* Light on the screen: inside radius r around cx, cy, pixels get `lvl` steps brighter
+ * (lvl > 0) or darker (< 0) at the centre, fading to none at r; lvl is in 1/64 steps and
+ * the fractions are ordered-dithered. Only inside the box x0..x1-1, y0..y1-1. Uses SHADE (assets.h). */
+void gfx_light(int cx, int cy, int r, int lvl, int x0, int y0, int x1, int y1);
 /* Unpack an LZSS picture into dst (w x h bytes, one per pixel). */
 void gfx_unpack(const Sprite *s, uint8_t *dst);
 /* Bitmap text, 8 px cells. Returns the width drawn. */
