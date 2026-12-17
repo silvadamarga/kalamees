@@ -1935,18 +1935,23 @@ static void water_life(void)
         }
     }
 }
-/* A fish going to and fro over d px (Silver: "not all the same direction"): each on its own
- * clock (seed), slowing into the turn, resting a moment, and drifting up and down a little.
+/* A fish going to and fro over d px (Silver: "not all the same direction", "speed as well"):
+ * each on its own clock and speed (seed), every leg glides, darts or dashes, resting a moment, and drifting up and down a little.
  * A school shares a seed so it turns together. */
 static void swim(const Sprite *s, int x, int y, int d, int dur_s, uint32_t seed)
 {
     if (!s->frames) return;
-    uint32_t h = hash32(seed), period = dur_s * 1000u, half = period / 2;
-    uint32_t ph = (R.now + h % period) % period;
+    uint32_t h = hash32(seed), period = dur_s * (550u + h % 1100u), half = period / 2;   /* own speed: 0.55..1.65x */
+    uint32_t ph = (R.now + h % period) % period, cyc = (R.now + h % period) / half;
     int back = ph >= half;
     uint32_t leg = back ? ph - half : ph, rest = half / 8;
     int t = leg < rest ? 0 : (int)((leg - rest) * 1024u / (half - rest));          /* 0..1024 */
-    int e = t * t / 1024 * (3072 - 2 * t) / 1024;                                  /* smoothstep */
+    int e, u = 1024 - t;
+    switch (hash32(h + cyc) % 3) {                                                 /* each leg its own pace */
+    case 0: e = t * t / 1024 * (3072 - 2 * t) / 1024; break;                       /* glide */
+    case 1: e = 1024 - u * u / 1024 * u / 1024; break;                             /* dart off, then drift */
+    default: e = t * t / 1024; break;                                              /* drift, then dash */
+    }
     int off = (back ? 1024 - e : e) * d / 1024;
     if (h & 1) { off = d - off; back = !back; }                                    /* half start the other way */
     int dy = sway(9000 + h % 6000, 2 + (int)(h >> 8 & 1), h);
