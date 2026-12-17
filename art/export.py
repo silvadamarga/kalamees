@@ -55,7 +55,7 @@ SPRITES = [
     ('flame', 'flame.png'), ('flame_out', 'flame_out.png'), ('energy', 'energy.png'),
     # bunker rooms (art/bunker.py), stamped into the world picture in dig order, and the dig face
     ('room_workshop', 'room_workshop.png'), ('room_shed', 'room_shed.png'), ('room_cellar', 'room_cellar.png'),
-    ('room_smoke', 'room_smoke.png'), ('room_face', 'room_face.png'),
+    ('room_smoke', 'room_smoke.png'), ('room_still', 'room_still.png'), ('room_face', 'room_face.png'),
     # western woods backdrops (art/scripts/west.py), drawn over the deep-woods strip's top rows
     ('band_old', 'band_old.png'), ('band_mix', 'band_mix.png'), ('band_bog', 'band_bog.png'), ('band_river', 'band_river.png'), ('tree_birch_bog', 'tree_birch_bog.png'),
     ('i_potato', 'i_potato.png'), ('i_baked', 'i_baked.png'),   # fish items use the swim sprites (Silver, Dec 18)

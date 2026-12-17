@@ -13,6 +13,22 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PNG = os.path.join(HERE, '..', 'png')
 src = np.array(Image.open(os.path.join(PNG, 'world_v7.png')).convert('RGB')).astype(np.int32)
 H, W, _ = src.shape
+
+# ---- shore warp (Silver: "the water/ground transition is too noticeable, a straight line"): the
+# game cuts picture rows 102..125 from the view, so the sloping lake bed jumps there and leaves a
+# flat edge. Under the lake (columns from the shore on, ramping in over 560..620) squash each
+# column so the visible rows show the whole column smoothly instead.
+CUT_Y0, CUT_H0 = 102, 24
+def _view(p): return p - CUT_H0 if p >= CUT_Y0 + CUT_H0 else min(p, CUT_Y0)
+warped = src.copy()
+for c in range(560, W):
+    st = min(1.0, (c - 560) / 60.0)
+    for p in range(56, H):
+        v = _view(p)
+        full = 56 + (v - 56) * (H - 56) / (H - 56 - CUT_H0)
+        sp = int(round(p + st * (full - p)))
+        warped[p, c] = src[min(H - 1, max(0, sp)), c]
+src = warped
 out = src.copy()
 key = lambda c: (c[0] << 16) | (c[1] << 8) | c[2]
 K = (src[..., 0] << 16) | (src[..., 1] << 8) | src[..., 2]
@@ -43,6 +59,61 @@ bay = np.tile(BAYER, (H // 4 + 2, W // 4 + 1))[vyy, xx % 4] if False else BAYER[
 def count3(mask):
     p = np.pad(mask.astype(np.int32), 1)
     return sum(p[1 + dy:1 + dy + H, 1 + dx:1 + dx + W] for dy in (-1, 0, 1) for dx in (-1, 0, 1))
+
+# ---- stones (Silver: "underground stones are too identical"): every stone fully in the soil is
+# replaced by one of its own: size, outline wobble and rock colour all vary.
+B1, LL = (59, 79, 128), (138, 136, 180)
+isst = (K == key(B1)) | (K == key(LL))
+isnb0 = (K == key(N)) | (K == key(B))
+ROCKS = [((29, 42, 79), (59, 79, 128), (138, 136, 180)), ((70, 70, 84), (104, 104, 118), (150, 150, 166)),
+         ((84, 66, 58), (120, 98, 84), (160, 136, 116)), ((40, 48, 64), (66, 76, 96), (104, 116, 138)),
+         ((60, 66, 58), (92, 100, 88), (132, 140, 124))]
+seen = np.zeros_like(isst)
+srng = np.random.default_rng(23)
+nst = 0
+for y0 in range(57, H):
+    for x0 in range(W):
+        if not isst[y0, x0] or seen[y0, x0]: continue
+        stack, pts = [(y0, x0)], []
+        seen[y0, x0] = True
+        while stack:
+            y, x = stack.pop(); pts.append((y, x))
+            for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                ny, nx = y + dy, x + dx
+                if 0 <= ny < H and 0 <= nx < W and isst[ny, nx] and not seen[ny, nx]:
+                    seen[ny, nx] = True; stack.append((ny, nx))
+        ys, xs = [p[0] for p in pts], [p[1] for p in pts]
+        ya, yb, xa, xb = min(ys) - 1, max(ys) + 2, min(xs) - 1, max(xs) + 2
+        if ya < 57 or yb >= H or xa < 1 or xb >= W - 1 or len(pts) < 6: continue
+        ring = np.ones((yb - ya + 2, xb - xa + 2), bool)
+        ring[1:-1, 1:-1] = False
+        box = (slice(ya - 1, yb + 1), slice(xa - 1, xb + 1))
+        if not (isnb0[box] | isst[box])[ring].all(): continue        # touches something: keep it
+        # erase to soil checker, then draw a new stone around the same middle
+        for y in range(ya, yb):
+            for x in range(xa, xb):
+                src[y, x] = N if (x + y) & 1 else B
+        cy, cx = (ya + yb) / 2, (xa + xb) / 2
+        w = int(srng.integers(8, 17)); h = max(6, int(w * srng.uniform(0.55, 0.85)))
+        dark, mid, light = ROCKS[int(srng.integers(len(ROCKS)))]
+        tilt = srng.uniform(-0.12, 0.12)
+        wob = srng.uniform(-0.18, 0.18, size=8)
+        inside = {}
+        for y in range(int(cy - h / 2) - 1, int(cy + h / 2) + 2):
+            for x in range(int(cx - w / 2) - 1, int(cx + w / 2) + 2):
+                if not (57 <= y < H and 0 <= x < W): continue
+                dx, dy = (x + 0.5 - cx) / (w / 2), (y + 0.5 - cy - tilt * (x - cx)) / (h / 2)
+                ang = int((np.arctan2(dy, dx) + np.pi) / (2 * np.pi) * 8) % 8
+                if dx * dx + dy * dy <= (1 + wob[ang]) ** 2 and dy < 0.95: inside[(y, x)] = dy
+        for (y, x), dy in inside.items():
+            edge = any((y + a, x + b) not in inside for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            col = N if edge else light if dy < -0.35 else dark if dy > 0.35 else mid
+            if not edge and srng.random() < 0.08: col = dark if col != dark else mid      # speckles
+            src[y, x] = col
+        nst += 1
+print('stones redrawn', nst)
+K = (src[..., 0] << 16) | (src[..., 1] << 8) | src[..., 2]
+out = src.copy()
 
 isw = (K == key(W0)) | (K == key(W1)) | (K == key(W2))
 isnb = (K == key(N)) | (K == key(B))

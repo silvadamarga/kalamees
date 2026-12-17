@@ -111,7 +111,7 @@ static void dev_build(void)
     DEV_FIELD(1, "bones", "Stuff", "Bones", S.bones, 0, 0, 9999);
     DEV_FIELD(1, "cat_fed", "Stuff", "Fish given to the wild cat", S.cat_fed, 0, 0, 9);
     DEV_FIELD(1, "cat_home", "Stuff", "Cat lives in the bunker (0/1)", S.cat_home, 0, 0, 1);
-    DEV_FIELD(1, "rooms", "Stuff", "Bunker rooms dug: 0 none, 1 workshop, 2 +woodshed, 3 +fish cellar, 4 +smokehouse", S.rooms, 0, 0, NROOMS);
+    DEV_FIELD(1, "rooms", "Stuff", "Bunker rooms dug: 0 none, 1 workshop, 2 +fish cellar, 3 +woodshed, 4 +smokehouse, 5 +puskar room", S.rooms, 0, 0, NROOMS);
     DEV_FIELD(1, "dig_until", "Stuff", "Game minute the room being dug is ready (0 = not digging)", S.dig_until, 1, 0, 1000000000);
     DEV_FIELD(1, "cellar", "Stuff", "Items in the fish cellar", S.ncellar, 0, 0, MAX_CELLAR)->ro = 1;
     DEV_FIELD(1, "sled", "Stuff", "Logs on the sled (use the sled action to fill)", S.nsled, 0, 0, MAX_SLED)->ro = 1;
@@ -130,6 +130,7 @@ static void dev_build(void)
     DEV_FIELD(1, "caught_burbot", "Winter", "Burbot caught this winter", S.caught_burbot, 0, 0, 65535);
     DEV_FIELD(1, "potatoes", "Winter", "Raw (seed) potatoes", S.potatoes, 0, 0, 999);
     DEV_FIELD(1, "baked", "Winter", "Baked potatoes", S.baked, 0, 0, 999);
+    DEV_FIELD(1, "puskar", "Winter", "Bottles of puskar carried (DOWN drinks one)", S.puskar, 0, 0, 99);
     DEV_FIELD(1, "holes", "Winter", "Holes in the ice", S.nholes, 0, 0, MAX_HOLES)->ro = 1;
     DEV_FIELD(1, "tips", "Winter", "First-run hints seen (bits; 0 = show all again)", S.tips, 0, 0, 65535);
 }

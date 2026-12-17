@@ -102,6 +102,9 @@
     X(bones_roach,         1, "Bunker", "Bones from eating a roach") \
     X(bones_burbot,        2, "Bunker", "Bones from eating a burbot") \
     X(bones_trout,         2, "Bunker", "Bones from eating a trout") \
+    X(still_spuds,         3, "Bunker", "Puskar: potatoes for one bottle (plus 1 log for the still's stove)") \
+    X(still_min,          60, "Bunker", "Puskar: game minutes the still runs for one bottle (keeps going while closed)") \
+    X(puskar_energy,      40, "Bunker", "Puskar: energy points from drinking a bottle (DOWN)") \
     X(dig_confirm_ms,   4000, "Bunker", "Dig face: second A within this many ms starts digging") \
     X(flicker_pct,       100, "Bunker", "Lamp and fire flicker strength (%, 0 = steady)") \
     /* potatoes in the bog (v13, Silver): plant, feed bone meal for more, dig up */ \

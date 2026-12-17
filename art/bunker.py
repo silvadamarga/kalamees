@@ -22,6 +22,7 @@ joins the game palette (art/export.py builds it from the art).
 Run: python3 art/bunker.py   (then art/export.py; build_web.sh runs the export)
 """
 import os
+import sys
 import random
 
 import numpy as np
@@ -32,7 +33,8 @@ PNG = os.path.join(HERE, 'png')
 
 CORE_X0, CORE_X1 = 344, 512
 ROOM_W = 72
-ROOMS = ['workshop', 'shed', 'cellar', 'smoke']
+ROOMS = ['workshop', 'cellar', 'shed', 'smoke', 'still']   # dig order (Silver: the fish cellar before the woodshed)
+SEED = dict(workshop=11, shed=12, cellar=13, smoke=14)       # kept from the first order so redraws match
 ROOM_Y0, ROOM_Y1 = 30, 160
 CEIL, FLOOR = 66, 152           # ceiling beam top row, floor row (feet)
 HATCH = 456
@@ -74,6 +76,8 @@ MAT = {
     'smoked': ramp('#1c0e08', '#8a4a1c', '#f4b464'),
     'flame': ramp('#5a1408', '#f06a1c', '#fff6b8'),
     'blue': ramp('#0e1228', '#2e4a8a', '#90b4ec'),
+    'copper': ramp('#1e0c0a', '#a4562a', '#ffd0a0'),
+    'glass': ramp('#101a24', '#6c8ca0', '#f4fcff'),
 }
 MATS = list(MAT)
 
@@ -392,6 +396,41 @@ def round_log(a, x, y, mat='beam'):
            {'K': ('beam', 0.15), 'b': ('straw', 0.45), 's': ('straw', 0.6), 'S': ('straw', 0.78)})
 
 
+def hang_fish(a, x, y, tone=0.0, flip=False):
+    """A smoked fish hung sideways from a hook (9x5; Silver: the old upright ones looked like
+    chickens): string, golden body with a darker back, eye, forked tail."""
+    rows = ['..s......', '..s......', '.KFFFFF.F', 'EfhfffFFF', '.FffffF.F']
+    if flip:
+        rows = [r[::-1] for r in rows]
+    a.rows(x, y, rows, {'s': ('straw', 0.55), 'K': ('smoked', 0.3 + tone), 'F': ('smoked', 0.45 + tone),
+                        'f': ('smoked', 0.7 + tone), 'h': ('amber', 0.92), 'E': ('beam', 0.05)})
+
+
+def rag_rug(a, x0, x1, cols=('red', 'blue', 'straw', 'green')):
+    """A woven rag rug on the floor (Estonian kaltsuvaip): stripes across, fringe at the ends.
+    Every room has one in its own colours, so they belong together."""
+    for x in range(x0, x1):
+        c = cols[((x - x0) // 3) % len(cols)]
+        for y in range(FLOOR - 4, FLOOR):
+            a.put(x, y, c, 0.38 + 0.18 * ((x + y) % 2) + (0.12 if y == FLOOR - 4 else 0))
+    for y in range(FLOOR - 4, FLOOR):
+        if y % 2:
+            a.put(x0 - 1, y, 'wool', 0.6)
+            a.put(x1, y, 'wool', 0.6)
+
+
+def herbs(a, x, y, mat='green', n=7):
+    """A bundle of dried herbs hung upside down from the beam."""
+    for k in range(y, y + 3):
+        a.put(x + 1, k, 'straw', 0.5)
+    a.rect(x, y + 3, x + 3, y + 4, 'red', 0.5)
+    for k in range(n):
+        w = 1 + k // 2
+        for i in range(-w + 1, w + 2):
+            if (i + k) % 2 == 0 or abs(i) < w - 1:
+                a.put(x + 1 + i, y + 4 + k, mat, 0.35 + 0.35 * ((i + k) % 3 == 0))
+
+
 # ------------------------------------------------------------------ the core
 def draw_core(a):
     x0, x1 = CORE_X0, CORE_X1
@@ -446,15 +485,26 @@ def draw_core(a):
     # dried fish on a string over the stove, jars on a shelf, a lantern
     for x in range(352, 404):
         a.put(x, 79 + (abs(x - 378) // 9 == 0), 'straw', 0.6)
-    for i, fx in enumerate(range(356, 402, 9)):
-        a.rows(fx, 80, ['.s.', 'FFF', 'FfF', 'FfF', 'FFF', '.F.', 'FFF', 'F.F'],
-               {'s': ('straw', 0.6), 'F': ('smoked', 0.45), 'f': ('smoked', 0.7)})
+    for i, fx in enumerate(range(354, 400, 10)):
+        hang_fish(a, fx, 80 + (abs(fx + 2 - 378) // 9 == 0), 0.04 * (i % 2), flip=i % 2 == 1)
     a.rect(404, 96, 442, 98, 'beam', 0.55)
     a.rect(404, 98, 442, 99, 'beam', 0.2)
     for i, (jx, mat) in enumerate(((406, 'amber'), (413, 'green'), (420, 'red'), (427, 'amber'), (434, 'green'))):
         a.rows(jx, 87, ['.II.', 'GggG', 'GhgG', 'GggG', 'GhgG', 'GggG', 'GggG', 'GGGG', '.GG.'],
                {'I': ('iron', 0.55), 'G': (mat, 0.4), 'g': (mat, 0.62), 'h': (mat, 0.9)})
     lantern(a, 424, 74, chain=4)
+
+    # a paper calendar between the log box and the ladder (Silver liked the old cabin's): red
+    # top with rings, blank paper; game.c crosses off the days survived on it at run time
+    a.rect(432, 126, 447, 142, 'wool', 0.82)
+    a.rect(432, 126, 447, 130, 'red', 0.55)
+    a.rect(432, 126, 447, 127, 'red', 0.75)
+    for x in (435, 439, 443):
+        a.put(x, 125, 'iron', 0.6)
+        a.put(x, 126, 'iron', 0.35)
+    for x in range(432, 447):
+        a.put(x, 141, 'wool', 0.55)
+    a.put(446, 140, 'wool', 0.6)                           # dog-eared corner
 
     # ladder shaft: a gap in the beam, plank-lined shaft through the soil, the ladder
     a.rect(447, 56, 466, CEIL + 8, 'beam', 0.18)
@@ -506,13 +556,13 @@ def draw_core(a):
 
 
 # ------------------------------------------------------------------ rooms
-def room_frame(a, x0, cellar=False):
+def room_frame(a, x0, cellar=False, w=ROOM_W):
     if cellar:
-        stone_wall(a, x0 + 4, x0 + ROOM_W)
+        stone_wall(a, x0 + 4, x0 + w)
     else:
-        plank_wall(a, x0 + 4, x0 + ROOM_W)
-    ceiling(a, x0, x0 + ROOM_W)
-    floor(a, x0, x0 + ROOM_W)
+        plank_wall(a, x0 + 4, x0 + w)
+    ceiling(a, x0, x0 + w)
+    floor(a, x0, x0 + w)
     post(a, x0)
 
 
@@ -530,8 +580,12 @@ def draw_workshop(a, x0):
     a.rows(x0 + 18, 79, ['WWw..............', 'WRWiSSSSSSSSSSSSi', 'WWwiSSSSSSSSSSSi.', '...iKiKiKiKiKiK..'], I)  # saw
     a.rows(x0 + 38, 79, ['.KSSi', 'KSSSi', 'KSSi.', '..W..', '..W..', '..W..', '..W..', '..w..', '..w..', '..w..'], I)   # axe
     a.rows(x0 + 46, 79, ['.ii.', 'iSSi', 'iSi.', '.iSi', 'iSi.', '.iSi', 'iSi.', '.iSi', 'iSi.', '.ii.'], I)   # auger bit
-    a.rows(x0 + 54, 79, ['RRRRRR', 'RYYYYR', 'RRRRRR', '..ii..', '..ii..', '.KKKK.', '.KiiK.', '.KKKK.'], I)  # lure tin + pliers
-    a.rows(x0 + 61, 79, ['WWWW', 'WiiW', 'WiiW', 'WWWW', '.ww.', '.ww.', '.ww.'], I)   # plane
+    # the winter's biggest catch, mounted on a plaque: a rubber boot
+    a.rows(x0 + 52, 77, ['.WWWWWWWWWWWW.', 'WwwwwwwwwwwwwW', 'WwwccccwwwwwwW', 'WwwGggGwwwwwwW', 'WwwGggGwwwwwwW',
+                         'WwwGggGwwwwwwW', 'WwwGgggGGGwwwW', 'WwwGgggggggGwW', 'WwwKKKKKKKKKwW', 'WwwwwwwwwwwwwW',
+                         '.WWWWWWWWWWWW.', '.....YYYY.....'],
+           {'W': ('beam', 0.66), 'w': ('beam', 0.45), 'G': ('green', 0.45), 'g': ('green', 0.78), 'c': ('wool', 0.85),
+            'K': ('beam', 0.08), 'Y': ('straw', 0.9)})
     # workbench: top at 130, legs, lower shelf, vise
     a.rect(x0 + 8, 130, x0 + 68, 134, 'beam', 0.55)
     a.rect(x0 + 8, 130, x0 + 68, 131, 'straw', 0.6)
@@ -547,6 +601,15 @@ def draw_workshop(a, x0):
     a.rows(x0 + 52, 127, ['.RRR.', 'RYRYR', '.RRR.'], I)                  # half-painted lure
     for i, lx in enumerate((x0 + 18, x0 + 26, x0 + 34, x0 + 42)):
         round_log(a, lx, 138)
+    rag_rug(a, x0 + 16, x0 + 60, ('blue', 'wool', 'red', 'wool'))
+    # a string of finished lures across the pegboard, a mug of tea with steam on the bench
+    for x in range(x0 + 9, x0 + 67):
+        a.put(x, 92 + ((x - x0) % 12 == 6), 'straw', 0.45)
+    for k, lx in enumerate(range(x0 + 12, x0 + 66, 7)):
+        c = ('red', 'amber', 'iron', 'green', 'red', 'blue', 'amber', 'iron')[k % 8]
+        a.rows(lx, 93, ['.i.', 'CcC', 'CcC', '.C.', '.i.'], {'i': ('iron', 0.6), 'c': (c, 0.88), 'C': (c, 0.5)})
+    a.rows(x0 + 49, 121, ['.w..', '..w.', '.w..'], {'w': ('wool', 0.75)})
+    a.rows(x0 + 48, 126, ['RRRR.', 'RrrRR', 'RrrR.', '.RR..'], {'R': ('red', 0.45), 'r': ('red', 0.72)})
     lantern(a, x0 + 38, 74, chain=3)
 
 
@@ -572,6 +635,19 @@ def draw_shed(a, x0):
     a.rows(x0 + 46, 78, ['..yYYy..', '.Y....Y.', 'y..YY..y', 'Y.Y..Y.Y', 'Y.Y..Y.Y', 'y..YY..y', '.Y....Y.', '..yYYy..',
                          '...YY...', '...Y....'], I)
     a.rows(x0 + 58, 78, ['.WW.', 'WwwW', 'WwwW', 'WwwW', 'WwwW', 'WwwW', '.WW.'], I)   # snowshoe
+    # red mittens drying on a string, felt boots hung by their laces, a birch sauna whisk
+    for x in range(x0 + 8, x0 + 36):
+        a.put(x, 89 + ((x - x0) % 14 == 7), 'straw', 0.45)
+    M = {'R': ('red', 0.45), 'r': ('red', 0.72), 'W': ('wool', 0.85)}
+    for mx in (x0 + 11, x0 + 17, x0 + 26):
+        a.rows(mx, 90, ['WWWW.', 'rrrrR', 'rRrrR', 'rrrrR', 'RrrR.', '.RR..'], M)
+    a.rows(x0 + 40, 88, ['.s...s.', '.s...s.', 'GGG.GGG', 'GgG.GgG', 'GgG.GgG', 'GgG.GgG', 'GgGGGgGG', 'GGGGGGGG'],
+           {'s': ('straw', 0.5), 'G': ('stone', 0.35), 'g': ('stone', 0.5)})
+    herbs(a, x0 + 56, CEIL + 8, 'green', 9)
+    a.rows(x0 + 4, 147, ['..SS.', '.SSsS', 'ESSSS', 'SSSSS', 'pSSS.', '....s'],
+           {'S': ('stone', 0.78), 's': ('stone', 0.6), 'E': ('beam', 0.05), 'p': ('red', 0.85)})   # a mouse
+    for k in range(14):                                     # chips on the floor's edge
+        a.put(x0 + 8 + a.rng.randrange(58), FLOOR + a.rng.randrange(2), 'straw', 0.7)
     lantern(a, x0 + 36, 74, chain=2)
 
 
@@ -596,7 +672,19 @@ def draw_cellar(a, x0):
             a.put(x, CEIL + 8 + k, 'ice', 0.9 - k * 0.15)
     a.rows(x0 + 10, 84, ['.wWWWWWw.', 'wWWWWWWWw', 'iiiiiiiii', 'wWWWWWWWw', 'wWWWWWWWw', 'iiiiiiiii', 'wWWWWWWWw',
                          '.wWWWWWw.'], I)
-    a.rows(x0 + 52, 86, ['.hh.', 'hiih', 'hIIh', 'hiih', 'hIIh', '.hh.'], I)    # ice-saw handle? a jar of roe
+    # preserves on a shelf: lingonberries, pickles, mushrooms, honey; a garlic braid
+    a.rect(x0 + 24, 98, x0 + 60, 100, 'beam', 0.55)
+    a.rect(x0 + 24, 98, x0 + 60, 99, 'beam', 0.72)
+    for jx, mat in ((x0 + 25, 'red'), (x0 + 32, 'green'), (x0 + 39, 'straw'), (x0 + 46, 'amber'), (x0 + 53, 'red')):
+        a.rows(jx, 89, ['.WW.', 'IIII', 'GggG', 'GhgG', 'GggG', 'GhgG', 'GggG', 'GGGG', '.GG.'],
+               {'W': ('wool', 0.7), 'I': ('iron', 0.55), 'G': (mat, 0.4), 'g': (mat, 0.62), 'h': ('ice', 0.95)})
+    a.rows(x0 + 9, 93, ['hhhhhhhhhhh', 'hIIIIIIIIIh', 'hIIFFFFIIIh', 'hIFEfffFIFh', 'hIFfffffFFh', 'hIIFFFFIIFh',
+                         'hIIIIIIIIIh', 'hhhhhhhhhhh'],
+           {'h': ('ice', 0.92), 'I': ('ice', 0.6), 'F': ('fish', 0.45), 'f': ('fish', 0.7), 'E': ('beam', 0.05)})
+    for k in range(7):
+        a.put(x0 + 64, CEIL + 8 + k, 'straw', 0.5)
+    for k in range(5):
+        a.rows(x0 + 62 + (k % 2), CEIL + 15 + k * 4, ['.w.', 'wWw', 'wWw', '.w.'], {'w': ('wool', 0.85), 'W': ('wool', 0.6)})
     for y in range(CEIL + 8, CEIL + 14):
         a.put(x0 + 38, y, 'iron', 0.45)
     a.rows(x0 + 35, CEIL + 14, ['..I..', '.IiI.', 'IihiI', 'IihiI', '.III.'],
@@ -626,11 +714,14 @@ def draw_smoke(a, x0):
             a.put(x0 + 19 + i, y, 'iron', v)
     a.rows(x0 + 16, 34, ['KKKKKKKKKK', '.iiiiiiii.'], {'K': ('iron', 0.3), 'i': ('iron', 0.6)})
     # racks of fish hanging in the smoke, haze near the ceiling
-    for ry in (78, 92):
+    for r, ry in enumerate((77, 86, 95)):
         a.rect(x0 + 8, ry, x0 + 68, ry + 1, 'beam', 0.55)
-        for fx in range(x0 + 10, x0 + 66, 6):
-            a.rows(fx, ry + 1, ['.s.', 'FfF', 'FfF', 'FFF', '.F.', 'F.F'],
-                   {'s': ('straw', 0.5), 'F': ('smoked', 0.5), 'f': ('smoked', 0.78)})
+        for k, fx in enumerate(range(x0 + 9, x0 + 64, 10)):
+            if r == 2 and k == 5:                             # someone's sock got in there too
+                a.rows(fx + 2, ry + 1, ['.s...', 'RRR..', 'WWW..', 'RRRRR', 'WWWWW'],
+                       {'s': ('straw', 0.55), 'R': ('red', 0.6), 'W': ('wool', 0.8)})
+                continue
+            hang_fish(a, fx, ry + 1, 0.05 * ((k + r) % 2), flip=r == 1)
     for y in range(CEIL + 8, CEIL + 13):
         for x in range(x0 + 4, x0 + ROOM_W):
             if (x + y * 3) % 5 == 0 and a.rng.random() < 0.6:
@@ -643,7 +734,157 @@ def draw_smoke(a, x0):
     a.rows(x0 + 44, 131, ['......FFFFFFF..', '.F.FFffffffffF.', 'FFFFfffffffFFF.', '.F..FFFFFFFF...', 'WWWWWWWWWWWWWWW'],
            {'F': ('fish', 0.45), 'f': ('fish', 0.75), 'W': ('straw', 0.6)})
     a.rows(x0 + 60, 133, ['iSSSSww'], {'i': ('iron', 0.4), 'S': ('iron', 0.85), 'w': ('beam', 0.4)})
+    rag_rug(a, x0 + 45, x0 + 63, ('red', 'straw', 'red', 'blue'))
+    a.rows(x0 + 35, 143, ['.....', 'IyYyI', 'IYyYI', 'IyyyI', 'IyYyI', 'IyyyI', 'IIIII', '.III.', '.....'],
+           {'I': ('iron', 0.45), 'y': ('straw', 0.55), 'Y': ('straw', 0.8)})        # alder chips
     lantern(a, x0 + 54, 74, chain=2)
+
+STILL_W = 56                        # the last room: only picture x 0..55 is left west of the smokehouse
+
+
+def draw_still(a, x0):
+    """Puskar room (Silver): a small brick stove with its own chimney up to the surface, a
+    copper pot still on it, the pipe into a cooling barrel, drips into a bottle; bottles on a
+    shelf, a sack of potatoes. Rows 102..125 are not shown, so the still sits low."""
+    room_frame(a, x0, w=STILL_W)
+    rng = a.rng
+    for y in range(36, 138):                               # chimney from the stove's back to the surface
+        for i, v in enumerate((0.25, 0.6, 0.45, 0.2)):
+            a.put(x0 + 13 + i, y, 'iron', v)
+    for y in (60, 100, 128):
+        a.rect(x0 + 12, y, x0 + 18, y + 1, 'iron', 0.5)
+    a.rows(x0 + 10, 34, ['KKKKKKKKKK', '.iiiiiiii.'], {'K': ('iron', 0.3), 'i': ('iron', 0.6)})
+    # brick stove
+    for y in range(136, FLOOR):
+        for x in range(x0 + 6, x0 + 25):
+            row = (y - 136) // 3
+            joint = (y - 136) % 3 == 2 or (x - x0 + (row % 2) * 3) % 6 == 0
+            a.put(x, y, 'brick', 0.18 if joint else 0.45 + rng.uniform(-0.06, 0.06) + (0.12 if y == 136 else 0))
+    a.rect(x0 + 5, 135, x0 + 26, 137, 'iron', 0.45)
+    a.rect(x0 + 5, 135, x0 + 26, 136, 'iron', 0.7)
+    a.rect(x0 + 10, 141, x0 + 21, 150, 'iron', 0.3)          # fire door, embers inside
+    for x in range(x0 + 11, x0 + 20):
+        for y in range(143, 149):
+            a.put(x, y, 'flame', 0.12 + 0.3 * ((x * 5 + y * 3) % 7 == 0), True)
+    a.rect(x0 + 10, 141, x0 + 21, 142, 'iron', 0.6)
+    a.put(x0 + 20, 145, 'iron', 0.85)
+    a.light(x0 + 15, 146, 44, 0.45, 'ember')
+    # copper pot still on the stove: a dome with a cap, rivets, the pipe out to the right
+    for y in range(126, 135):
+        half = [4, 6, 7, 8, 8, 8, 8, 8, 7][y - 126]
+        for x in range(x0 + 15 - half, x0 + 16 + half):
+            t = (x - (x0 + 15 - half)) / (2 * half + 1)
+            v = 0.35 + 0.45 * (1 - abs(t - 0.32) * 2.2) + (0.1 if y == 127 else 0)
+            a.put(x, y, 'copper', min(0.95, max(0.12, v)))
+    for x in range(x0 + 8, x0 + 24, 3):
+        a.put(x, 131, 'copper', 0.95)
+    a.rect(x0 + 7, 134, x0 + 24, 135, 'copper', 0.2)
+    for x in range(x0 + 22, x0 + 32):                        # the pipe, sloping down into the barrel
+        y = 127 + (x - x0 - 22) // 4
+        a.put(x, y, 'copper', 0.85)
+        a.put(x, y + 1, 'copper', 0.45)
+    # cooling barrel: staves, iron hoops, cold water on top, the drip spout
+    for y in range(130, FLOOR):
+        for x in range(x0 + 29, x0 + 43):
+            bulge = 1 if 136 <= y <= 146 else 0
+            if x == x0 + 29 - bulge or x == x0 + 42 + bulge:
+                continue
+            v = 0.3 + 0.35 * (1 - abs((x - x0 - 35.5) / 7)) + (0.1 if (x - x0) % 4 == 1 else 0)
+            a.put(x, y, 'plank', v - (0.12 if (x - x0) % 4 == 0 else 0))
+        if 136 <= y <= 146:
+            a.put(x0 + 28, y, 'plank', 0.25)
+            a.put(x0 + 43, y, 'plank', 0.4)
+    for hy in (132, 141, 149):
+        a.rect(x0 + 28, hy, x0 + 44, hy + 1, 'iron', 0.55)
+    a.rect(x0 + 30, 130, x0 + 42, 131, 'ice', 0.7)
+    a.put(x0 + 33, 130, 'ice', 1.0)
+    a.rows(x0 + 43, 143, ['cc.', 'Cc.', '..c'], {'c': ('copper', 0.85), 'C': ('copper', 0.5)})
+    # the bottle under the spout
+    a.rows(x0 + 44, 146, ['.G.', '.G.', 'GgG', 'GhG', 'GwG', 'GwG'],
+           {'G': ('glass', 0.45), 'g': ('glass', 0.7), 'h': ('glass', 0.95), 'w': ('glass', 0.8)})
+    # sack of potatoes
+    a.rows(x0 + 48, 139, ['..pqp..', '.qpPpq.', 'SsSsSsS', 'SsssssS', 'sSsssSs', 'SsssssS', 'SsssSsS',
+                          'SssssSS', 'SsSsssS', 'SssssSS', 'sSSsSSs', 'SSSSSSS', '.SSSSS.'],
+           {'S': ('straw', 0.42), 's': ('straw', 0.55), 'p': ('smoked', 0.55), 'P': ('smoked', 0.75),
+            'q': ('smoked', 0.35)})
+    # shelf of bottles, a lantern, a ladle and a funnel on nails
+    a.rect(x0 + 22, 96, x0 + 55, 98, 'beam', 0.55)
+    a.rect(x0 + 22, 96, x0 + 55, 97, 'beam', 0.72)
+    a.rows(x0 + 42, 85, ['.....kk......', '....CCCC.....', '..CCccccCC...', '.CccccccccCC.', 'CwwwwwwwwwwwC',
+                         'CKwKwKwKwKwKC', 'CwKwwwKwwwKwC', 'CKwKwKwKwKwKC', 'CwwwwwwwwwwwC', 'CcccccccccccC', '.CCCCCCCCCCC.'],
+           {'k': ('beam', 0.4), 'C': ('smoked', 0.4), 'c': ('smoked', 0.62), 'w': ('wool', 0.85), 'K': ('beam', 0.05)})  # XXX
+    for bx in (x0 + 24, x0 + 30, x0 + 36):
+        a.rows(bx, 87, ['.k.', '.G.', '.G.', 'GgG', 'GhG', 'GwG', 'GwG', 'GwG', 'GGG'],
+               {'k': ('beam', 0.4), 'G': ('glass', 0.45), 'g': ('glass', 0.7), 'h': ('glass', 0.95),
+                'w': ('glass', 0.78 if bx % 2 else 0.6)})
+    lantern(a, x0 + 40, 74, chain=1)
+    a.rows(x0 + 5, 78, ['.i.', 'cCc', '.c.', '.c.', '.c.', '.c.', '.c.', 'cCc', 'CcC', '.C.'],
+           {'i': ('iron', 0.6), 'c': ('copper', 0.75), 'C': ('copper', 0.45)})
+    a.rows(x0 + 4, 90, ['..i..', 'ccccc', 'CcccC', '.CcC.', '..c..', '..C..'],
+           {'i': ('iron', 0.6), 'c': ('copper', 0.7), 'C': ('copper', 0.4)})
+    herbs(a, x0 + 25, CEIL + 8, 'straw', 6)                 # caraway for flavour
+    for k, tx in enumerate(range(x0 + 46, x0 + 54, 2)):     # chalk tally of the bottles made
+        for y in range(79, 85):
+            a.put(tx, y, 'wool', 0.85 if y % 3 else 0.6)
+    for x in range(x0 + 45, x0 + 54):
+        a.put(x, 84 - (x - x0 - 45) // 2, 'wool', 0.8)
+    rag_rug(a, x0 + 24, x0 + 29, ('blue', 'red'))
+
+
+def snap_map(im, keep):
+    """Float RGBA -> uint8 RGBA using only the colours in keep (dithered)."""
+    h, w = im.shape[:2]
+    ys, xs = np.mgrid[0:h, 0:w]
+    dth = (BAYER[ys & 3, xs & 3] - 0.47)[..., None] * 0.07
+    rgb = np.clip(im[..., :3] + dth, 0, 1).reshape(-1, 3)
+    best = np.argmin(((rgb[:, None, :] - keep[None]) ** 2).sum(2), axis=1)
+    out = np.zeros((h, w, 4), np.uint8)
+    out[..., :3] = (keep[best].reshape(h, w, 3) * 255).round().astype(np.uint8)
+    out[..., 3] = (im[..., 3] > 0) * 255
+    return out
+
+
+def rooms_only():
+    """Redraw the room pictures (and the core's fish string) without re-running main(), which
+    would re-quantize world_v7 and with it the ground art: colours snap to those the core in
+    world_v7 already uses where one is close; the rest join as a few new ones."""
+    world = np.array(Image.open(os.path.join(PNG, 'world_v7.png')).convert('RGBA'))
+    corepx = world[46:ROOM_Y1, CORE_X0 - 2:CORE_X1 + 2]
+    old = np.array(sorted(set(map(tuple, corepx[..., :3].reshape(-1, 3)))), float) / 255
+    draw = dict(workshop=draw_workshop, shed=draw_shed, cellar=draw_cellar, smoke=draw_smoke, still=draw_still)
+    arts, ims, x0 = [], [], CORE_X0
+    for name in ROOMS:
+        w = STILL_W if name == 'still' else ROOM_W
+        x0 -= w
+        a = Art(x0, ROOM_Y0, w, ROOM_Y1 - ROOM_Y0, seed=SEED.get(name, 31))
+        draw[name](a, x0)
+        arts.append(a)
+        ims.append(a.render(1.2 if name == 'cellar' else 1.0))
+    core = Art(CORE_X0 - 2, 46, CORE_X1 - CORE_X0 + 4, ROOM_Y1 - 46, seed=7)
+    draw_core(core)
+    ims.append(core.render())
+    q = quantize(ims, 140)
+    cols = np.unique(np.concatenate([p[p[..., 3] > 0][:, :3] for p in q]), axis=0).astype(float) / 255
+    keep = []
+    for c in cols:
+        d = ((old - c) ** 2).sum(1)
+        keep.append(old[d.argmin()] if d.min() < 0.0035 else c)
+    keep = np.unique(np.array(keep), axis=0)
+    for name, im in zip(ROOMS, ims):
+        Image.fromarray(snap_map(im, keep)).save(os.path.join(PNG, 'room_%s.png' % name))
+    # the core: only the fish string over the stove and the calendar by the ladder change
+    c = snap_map(ims[-1], keep)
+    for wname in ('world_v7.png', 'world_v8.png'):
+        wp = os.path.join(PNG, wname)
+        wi = np.array(Image.open(wp).convert('RGBA'))
+        if wname == 'world_v8.png':
+            wi = wi.copy()
+        for (y0, y1, xa, xb) in ((78, 92, 352, 404), (124, 143, 431, 448)):    # fish string, calendar
+            sub = c[y0 - 46:y1 - 46, xa - (CORE_X0 - 2):xb - (CORE_X0 - 2)]
+            wi[y0:y1, xa:xb][sub[..., 3] > 0] = sub[sub[..., 3] > 0]
+        Image.fromarray(wi[..., :3] if wname == 'world_v8.png' else wi).save(wp)
+    nnew = len({tuple(k) for k in (keep * 255).round().astype(int)} - {tuple(k) for k in (old * 255).round().astype(int)})
+    print('rooms:', ', '.join(ROOMS), '%d colours, %d not in the core' % (len(keep), nnew))
 
 
 def draw_face(a, x0):
@@ -714,10 +955,12 @@ def main():
     core = Art(CORE_X0 - 2, 46, CORE_X1 - CORE_X0 + 4, ROOM_Y1 - 46, seed=7)
     draw_core(core)
     arts, pics = [core], [core.render()]
-    draw = dict(workshop=draw_workshop, shed=draw_shed, cellar=draw_cellar, smoke=draw_smoke)
+    draw = dict(workshop=draw_workshop, shed=draw_shed, cellar=draw_cellar, smoke=draw_smoke, still=draw_still)
+    x0 = CORE_X0
     for k, name in enumerate(ROOMS):
-        x0 = CORE_X0 - ROOM_W * (k + 1)
-        a = Art(x0, ROOM_Y0, ROOM_W, ROOM_Y1 - ROOM_Y0, seed=11 + k)
+        w = STILL_W if name == 'still' else ROOM_W
+        x0 -= w
+        a = Art(x0, ROOM_Y0, w, ROOM_Y1 - ROOM_Y0, seed=SEED.get(name, 31))
         draw[name](a, x0)
         arts.append(a)
         pics.append(a.render(1.2 if name == 'cellar' else 1.0))
@@ -739,4 +982,7 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    if sys.argv[1:] == ['rooms']:
+        rooms_only()
+    else:
+        main()

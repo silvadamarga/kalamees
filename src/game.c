@@ -18,7 +18,7 @@
 #define SAVE_MAGIC 0x4B4C4D31u /* "KLM1" */
 /* Save format rule: never move or resize a field; add new ones at the END of Save and
  * bump SAVE_VERSION, then give them defaults in migrate(). Saves from SAVE_OLDEST on load. */
-#define SAVE_VERSION 20
+#define SAVE_VERSION 21
 #define SAVE_OLDEST 5
 #define SEC_PER_MIN 60
 #define DAY 1440
@@ -181,12 +181,17 @@ static TUNE_CONST Recipe RECIPE[NUP][3] = {
 /* Bunker rooms, dug in this order at the bunker's left end: logs for the beams, then
  * dig_min game minutes until the room is ready (the game can be off meanwhile). Silver (Dec 17):
  * rooms are ready at once, so dig_min 0 = ready when the dig animation ends. */
-enum { RM_SHOP, RM_SHED, RM_CELLAR, RM_SMOKE, NROOMS };
+enum { RM_SHOP, RM_CELLAR, RM_SHED, RM_SMOKE, RM_STILL, NROOMS };   /* Silver: the fish cellar before the woodshed */
 typedef struct { const char *name; uint8_t spruce, pine, birch; uint16_t dig_min; } RoomInfo;
 static TUNE_CONST RoomInfo ROOM[NROOMS] = {
-    {"WORKSHOP", 6, 0, 0, 0}, {"WOODSHED", 8, 2, 0, 0}, {"FISH CELLAR", 4, 6, 0, 0}, {"SMOKEHOUSE", 0, 4, 6, 0},
+    {"WORKSHOP", 6, 0, 0, 0}, {"FISH CELLAR", 8, 2, 0, 0}, {"WOODSHED", 4, 6, 0, 0}, {"SMOKEHOUSE", 0, 4, 6, 0},
+    {"PUSKAR ROOM", 0, 4, 8, 0},
 };
-static const Sprite *const ROOM_SPR[NROOMS] = {&SPR_room_workshop, &SPR_room_shed, &SPR_room_cellar, &SPR_room_smoke};
+static const Sprite *const ROOM_SPR[NROOMS] = {&SPR_room_workshop, &SPR_room_cellar, &SPR_room_shed, &SPR_room_smoke, &SPR_room_still};
+/* Room widths: the puskar room is narrower, it is all the picture has left (x 0..55). */
+static const uint8_t ROOM_WS[NROOMS] = {ROOM_W, ROOM_W, ROOM_W, ROOM_W, 56};
+#define ROOMS_TOTAL (ROOM_W * 4 + 56)
+_Static_assert(ROOMS_TOTAL <= CORE_X - OFS, "the rooms must fit in the picture west of the core");
 
 /* How the world picture is laid out: strips of the 1356-wide source, some mirrored so
  * every seam matches. */
@@ -267,6 +272,9 @@ typedef struct {
     /* v20: the forest cat (Silver): fed cat_offers times it moves in, then eats a fish a day */
     uint8_t cat_fed, cat_home, cat_missed, pad20;
     int32_t cat_offer, cat_ate;             /* game minute of the last offer / the last daily meal */
+    /* v21: the puskar room (Silver): its still makes a bottle from potatoes and a log */
+    int32_t still_until;                    /* game minute the bottle is ready, 0 = the still is cold */
+    uint8_t puskar, pad21[3];               /* bottles carried */
 } Save;
 
 static Save S;
@@ -283,7 +291,7 @@ _Static_assert(PIC_STARVED_W == SCREEN_W && PIC_STARVED_H == SCREEN_H, "starved 
 
 /* ------------------------------------------------------------------ runtime state */
 enum { ACT_NONE, ACT_DRILL, ACT_SETLINE, ACT_LAND, ACT_COOK, ACT_ADDLOG, ACT_EAT, ACT_CLIMB_DOWN, ACT_CLIMB_UP, ACT_CRAFT,
-       ACT_DIG, ACT_SMOKE, ACT_FARM, ACT_BAKE };
+       ACT_DIG, ACT_SMOKE, ACT_FARM, ACT_BAKE, ACT_STILL };
 
 static struct {
     uint32_t now, last_ms;
@@ -539,6 +547,7 @@ static void new_winter(int64_t clock)
 #define V17_START __builtin_offsetof(Save, energy)
 #define V18_START __builtin_offsetof(Save, mode)
 #define V20_START __builtin_offsetof(Save, cat_fed)
+#define V21_START __builtin_offsetof(Save, still_until)
 #define V5_SIZE 592                     /* sizeof Save in version 5 (ended with rng + padding) */
 _Static_assert(V6_START == 588, "v5 fields must not move");
 _Static_assert(V7_START == 616, "v6 fields must not move");
@@ -564,6 +573,9 @@ static void migrate(int from)
     if (from < 17) S.energy = ENERGY_MAX;
     if (from < 19) { S.bones = (uint16_t)imin(9999, S.bones + S.bonemeal); S.bonemeal = 0; }   /* v19: one resource (Silver) */
     if (from < 13) for (int i = 0; i < NPLOTS; i++) S.plots[i].planted = S.t - TUN.potato_grow_min / 2 - i * 40;
+    /* v21: the fish cellar comes before the woodshed now (Silver). Two rooms used to be the
+     * workshop and the woodshed: give them the cellar too so the woodshed stays. */
+    if (from < 21 && S.rooms == 2) S.rooms = 3;
     S.version = SAVE_VERSION; S.size = sizeof S;
 }
 
@@ -591,6 +603,7 @@ static int load_save(void)
     if (from < 17) mset((uint8_t *)&S + V17_START, 0, sizeof S - V17_START);
     if (from < 18) mset((uint8_t *)&S + V18_START, 0, sizeof S - V18_START);
     if (from < 20) mset((uint8_t *)&S + V20_START, 0, sizeof S - V20_START);
+    if (from < 21) mset((uint8_t *)&S + V21_START, 0, sizeof S - V21_START);
     migrate(from);
     return 1;
 }
@@ -726,7 +739,7 @@ static void catch_up(int64_t now_s)
  * first gets somewhere it helps. Kept short to fit beside the button hint. */
 enum { TIP_HATCH = 1, TIP_BUNKER = 2, TIP_STOVE = 4, TIP_BED = 8, TIP_BENCH = 16, TIP_TREE = 32, TIP_ICE = 64,
        TIP_LINE = 128, TIP_FLAG = 256, TIP_TIME = 512, TIP_EAT = 1024, TIP_JIG = 2048, TIP_DIG = 4096 };
-enum { SP_NONE, SP_DIG, SP_STOVE, SP_LADDER, SP_BED, SP_SHOP, SP_SHED, SP_CELLAR, SP_SMOKE };
+enum { SP_NONE, SP_DIG, SP_STOVE, SP_LADDER, SP_BED, SP_SHOP, SP_CELLAR, SP_SHED, SP_SMOKE, SP_STILL };   /* ROOM order */
 static int spot(int x);
 static void log_counts(SB *b);
 static int zone(void);
@@ -843,21 +856,23 @@ static int unload_sled(void)
 
 /* ------------------------------------------------------------------ bunker rooms */
 static void start_act(int act, const Sprite *anim, uint32_t ms);
-static int room_x(int k) { return CORE_X - ROOM_W * (k + 1); }      /* world x of room k's left post */
-static int bunker_left(void) { return CORE_X - ROOM_W * S.rooms; }
+static int rooms_w(int n) { int w = 0; for (int k = 0; k < n && k < NROOMS; k++) w += ROOM_WS[k]; return w; }
+static int room_x(int k) { return CORE_X - rooms_w(k + 1); }          /* world x of room k's left post */
+static int bunker_left(void) { return CORE_X - rooms_w(S.rooms); }
 static int spot(int x)
 {
     if (iabs(x - HATCH_X) <= 8) return SP_LADDER;
     if (x >= BED_X) return SP_BED;
     if (S.rooms < NROOMS && x < bunker_left() + 14) return SP_DIG;
     if (x >= CORE_X) return x <= STOVE_X ? SP_STOVE : SP_NONE;
-    return SP_SHOP + (CORE_X - 1 - x) / ROOM_W;
+    for (int k = 0; k < S.rooms && k < NROOMS; k++) if (x >= room_x(k)) return SP_SHOP + k;
+    return SP_NONE;
 }
 /* The world picture with the rooms dug so far and the dig face. Run when S.rooms changes. */
 /* The western woods reuse the picture's woods columns 0..319 (SEGS), and dug rooms are
  * stamped into those same columns: keep the untouched pixels there so the rooms show only
  * under the bunker (Silver: "random visible underground room under the forest"). */
-#define KEEP_X0 (CORE_X - OFS - ROOM_W * NROOMS - 12)
+#define KEEP_X0 (CORE_X - OFS - ROOMS_TOTAL - 12 < 0 ? 0 : CORE_X - OFS - ROOMS_TOTAL - 12)
 #define KEEP_X1 320
 #define KEEP_W (KEEP_X1 - KEEP_X0)
 #define KEEP_H 130                                   /* room pictures' height */
@@ -889,9 +904,9 @@ static int room_logs_ok(const RoomInfo *r)
 }
 static void room_cost(SB *b, const RoomInfo *r)
 {
-    if (r->spruce) { si(b, r->spruce); ss(b, "S "); }
-    if (r->pine) { si(b, r->pine); ss(b, "P "); }
-    if (r->birch) { si(b, r->birch); ss(b, "B "); }
+    /* Silver: "8 SPRUCE 2 PINE", not "8S 2P" (Estonian: 8 KUUSK 2 MÄND) */
+    const int need[3] = {r->spruce, r->pine, r->birch}, kind[3] = {TR_SPRUCE, TR_PINE, TR_BIRCH};
+    for (int i = 0; i < 3; i++) if (need[i]) { si(b, need[i]); ss(b, " "); ss(b, TREE[kind[i]].name); ss(b, " "); }
 }
 static void dig(void)
 {
@@ -911,6 +926,46 @@ static void dig(void)
     ss(&b, "DIGGING THE "); ss(&b, r->name); ss(&b, "...");
     sfx(SFX_CHOP, 1);
     start_act(ACT_DIG, &SPR_a_chop, 2400);
+}
+/* The puskar room (Silver: vodka from potatoes, its own stove and chimney). A with potatoes
+ * and a log lights the still; it runs still_min game minutes (also while the game is off),
+ * then A takes the bottle. DOWN anywhere it does nothing else drinks one (energy). */
+static int still_on(void) { return S.still_until && S.t < S.still_until; }
+static void still_a(void)
+{
+    SB b = sb(R.msg, sizeof R.msg);
+    if (still_on()) { ss(&b, "PUSKAR READY IN "); hm(&b, S.still_until - S.t); return; }
+    if (S.still_until) {
+        S.still_until = 0;
+        S.puskar = (uint8_t)imin(99, S.puskar + 1);
+        ss(&b, "GOT A BOTTLE! DOWN: DRINK");
+        sfx(SFX_CATCH, 4);
+        R.dirty = 1;
+        return;
+    }
+    if (S.potatoes < TUN.still_spuds || box_total() <= 0) {
+        ss(&b, "NEED "); si(&b, TUN.still_spuds); ss(&b, " SPUDS AND A LOG"); sfx(SFX_BAD, 2); return;
+    }
+    S.potatoes = (uint16_t)(S.potatoes - TUN.still_spuds);
+    int k = S.box[TR_SPRUCE] ? TR_SPRUCE : S.box[TR_PINE] ? TR_PINE : TR_BIRCH;
+    S.box[k]--;
+    S.still_until = S.t + imax(1, TUN.still_min);
+    set_px(room_x(RM_STILL) + 30); S.face = -1;
+    say("DISTILLING PUSKAR...");
+    sfx(SFX_LOG, 2);
+    start_act(ACT_STILL, &SPR_a_cook, 1600);
+    R.dirty = 1;
+}
+static int drink(void)
+{
+    if (!S.puskar) return 0;
+    S.puskar--;
+    S.energy = imin(ENERGY_MAX, S.energy + TUN.puskar_energy * ENERGY_ONE);
+    say("DRANK PUSKAR. WARM INSIDE!");
+    sfx(SFX_EAT, 5);
+    start_act(ACT_EAT, &SPR_a_eat, 960);
+    R.dirty = 1;
+    return 1;
 }
 /* Fish cellar: A stores every fish in the pack, UP takes one out (cooked first, then
  * smoked, burnt, raw). Food does not go bad in the cellar. */
@@ -1261,6 +1316,7 @@ static void press_a(void)
             start_act(ACT_SMOKE, &SPR_a_cook, 2720);
             return;
         }
+        case SP_STILL: still_a(); return;
         case SP_LADDER: say("UP: CLIMB OUT"); return;
         case SP_BED:
             S.asleep = 1; R.walking = 0; set_px(OFS + 484); S.face = -1;
@@ -1413,8 +1469,9 @@ static void press_down(void)
         start_act(ACT_CLIMB_DOWN, &SPR_a_climb, 900);
         return;
     }
-    if (z != Z_ICE) return;
+    if (z != Z_ICE) { drink(); return; }
     int hi = hole_at(x);
+    if (hi < 0) { drink(); return; }
     if (hi >= 0 && !S.holes[hi].fish) { jig_start(hi); return; }
     if (hi < 0 || !S.holes[hi].fish || S.holes[hi].flag) return;
     S.holes[hi].fish = F_NONE;
@@ -2010,8 +2067,9 @@ static void draw_sled_fish(int x, int base)
 enum { L_LAMP, L_CANDLE, L_STOVE, L_EMBER };
 static const struct { int16_t x, y; uint8_t r, kind; int8_t room; } LIGHTS[] = {
     {377, 140, 84, L_STOVE, -1}, {424, 82, 60, L_LAMP, -1}, {502, 94, 46, L_CANDLE, -1},
-    {310, 81, 60, L_LAMP, RM_SHOP}, {236, 80, 60, L_LAMP, RM_SHED},
+    {310, 81, 60, L_LAMP, RM_SHOP}, {164, 80, 60, L_LAMP, RM_SHED},
     {110, 80, 60, L_LAMP, RM_SMOKE}, {77, 148, 50, L_EMBER, RM_SMOKE},
+    {40, 81, 56, L_LAMP, RM_STILL}, {15, 146, 46, L_EMBER, RM_STILL},
 };
 static int nhash(uint32_t x)
 {
@@ -2037,7 +2095,7 @@ static void bunker_lights(void)
         n = n * TUN.flicker_pct / 100;
         int lvl;
         if (k == L_STOVE) lvl = S.stove > 0 ? 12 + n * 28 / 64 : -110;
-        else if (k == L_EMBER) lvl = R.act == ACT_SMOKE ? 40 + n * 26 / 64 : n * 10 / 64;
+        else if (k == L_EMBER) lvl = (LIGHTS[i].room == RM_STILL ? still_on() : R.act == ACT_SMOKE) ? 40 + n * 26 / 64 : n * 10 / 64;
         else lvl = n * (k == L_CANDLE ? 22 : 16) / 64;
         gfx_light(cx, vy(LIGHTS[i].y), r, lvl, x0, y0, x1, y1);
     }
@@ -2076,7 +2134,7 @@ static void draw_ground(void)
  * sprite's top. Scenery only. Rows 102..125 are cut from the view and the woodcutting panel
  * covers the rows below, so everything sits in rows 56..101. */
 static const struct { int16_t x, y; const Sprite *s; } UNDER[] = {
-    {60, 70, &SPR_u_oak}, {176, 62, &SPR_u_frog}, {120, 92, &SPR_u_sword}, {236, 82, &SPR_u_hoard},
+    {60, 70, &SPR_u_oak}, {286, 64, &SPR_u_frog}, {120, 92, &SPR_u_sword}, {236, 82, &SPR_u_hoard},
     {MIX_X + 108, 56, &SPR_u_roots}, {MIX_X + 160, 74, &SPR_u_fox}, {MIX_X + 250, 84, &SPR_u_antler},
     {OLD_X + 120, 56, &SPR_u_roots}, {OLD_X + 300, 70, &SPR_u_bear}, {OLD_X + 488, 56, &SPR_u_roots},
 };
@@ -2121,6 +2179,23 @@ static void draw_bar(int x, int y, int w, int h, int pct, uint8_t fill)
     gfx_rect(x + 1, y + 1, (w - 2) * iclamp(pct, 0, 100) / 100, h - 2, fill);
 }
 
+/* One potato: an oval w x h (outline included) with a light top-left, a shaded underside and
+ * an eye or two, at screen x, y (top-left). v varies the eyes and the lean. */
+static void draw_potato(int x, int y, int w, int h, int v)
+{
+    int rx2 = w * w, ry2 = h * h;                      /* in half-pixel units: (2dx/w)^2 + (2dy/h)^2 <= 1 */
+    for (int j = 0; j < h; j++)
+        for (int i = 0; i < w; i++) {
+            int dx = 2 * i + 1 - w, dy = 2 * j + 1 - h;
+            if (dx * dx * ry2 + dy * dy * rx2 > rx2 * ry2) continue;
+            int ex = dx + (dx > 0 ? 2 : -2), ey = dy + (dy > 0 ? 2 : -2);
+            int edge = ex * ex * ry2 + dy * dy * rx2 > rx2 * ry2 || dx * dx * ry2 + ey * ey * rx2 > rx2 * ry2;
+            uint8_t c = edge ? C_K : (dx + dy < -w / 2) ? C_Y : (dx + dy > w / 2 + 1) ? C_M : C_O;
+            if (!edge && w > 4 && ((i == 1 + (v % 2) && j == h / 2) || (i == w - 2 && j == 1 && (v & 2)))) c = C_M;   /* eyes */
+            gfx_rect(x + i + ((v & 4) && j == 0), y + j, 1, 1, c);
+        }
+}
+
 /* The potatoes under a plant, seen through the soil (Silver): more and bigger as it grows,
  * all of the harvest (2, or 5 when fed) once it is ripe. Roots run down to them. */
 static void draw_tubers(int i, int st)
@@ -2131,14 +2206,8 @@ static void draw_tubers(int i, int st)
     int big = st >= 3, x0 = PLOT_X[i] - cam;
     if (x0 < -12 || x0 > SCREEN_W + 12) return;
     for (int y = 56; y < 60 + 2 * st; y++) gfx_rect(x0 + ((y / 3) & 1) - 1, vy(y), 1, 1, C_M);   /* roots */
-    for (int k = 0; k < n; k++) {
-        int x = x0 + OX[k], y = vy(OY[k]), w = big ? 5 : 3, h = big ? 4 : 2;
-        gfx_rect(x - 1, y, w + 2, h, C_K);
-        gfx_rect(x, y - 1, w, h + 2, C_K);
-        gfx_rect(x, y, w, h, C_O);
-        gfx_rect(x + 1, y, 1, 1, C_Y);
-        if (big) gfx_rect(x + w - 2, y + h - 1, 1, 1, C_M);
-    }
+    for (int k = 0; k < n; k++)                    /* Silver: round potatoes, not squares */
+        draw_potato(x0 + OX[k] - 1, vy(OY[k]) - 1, big ? 7 + (k & 1) : 5 + (k & 1), big ? 5 + (k == 2) : 4, k);
 }
 
 static void draw_world(void)
@@ -2160,6 +2229,29 @@ static void draw_world(void)
             spr_world(f, 0, room_x(RM_CELLAR) + 9 + (i % 6) * 10, (i < 6 ? 142 : 131) - f->h, i & 1);
         }
 
+    /* the calendar by the ladder (Silver liked the old cabin's): a mark for every day survived,
+     * in fives (four strokes and one across), two groups a row, 20 to a page; then a new page */
+    {
+        int days = (S.t - S.born) / DAY, n = days ? (days - 1) % 20 + 1 : 0;
+        for (int g = 0; g * 5 < n; g++) {
+            int m = imin(5, n - g * 5), gx = OFS + 433 + (g & 1) * 7 - cam, gy = 131 + (g >> 1) * 5;
+            for (int k = 0; k < imin(4, m); k++) gfx_rect(gx + k * 2, vy(gy), 1, 4, C_K);
+            if (m == 5) for (int k = 0; k < 7; k++) gfx_rect(gx + k, vy(gy + 3 - k * 4 / 7), 1, 1, C_R);
+        }
+    }
+    /* the puskar still while it runs: fire in its stove door, a drip at the spout, smoke from
+     * its own chimney (Silver: "wood stove with another chimney") */
+    if (S.rooms > RM_STILL && still_on()) {
+        int sx = room_x(RM_STILL), f = (int)(R.now / 110);
+        static const uint8_t FIRE[4] = {C_R, C_O, C_Y, C_O};
+        for (int x = 11; x < 20; x++)
+            for (int y = 144; y < 149; y++) {
+                int h = nhash((uint32_t)(f * 131 + x * 17 + y * 7)) + 64;   /* 0..127 */
+                if (h < 30 + (y - 144) * 18) gfx_rect(sx + x - cam, vy(y), 1, 1, FIRE[(h + y) & 3]);
+            }
+        if ((R.now / 160) % 5 < 2) gfx_rect(sx + 45 - cam, vy(146 + (int)((R.now / 160) % 5)), 1, 1, C_S);
+        spr_world(&SPR_a_smoke, anim_frame(&SPR_a_smoke, 0), sx + 7, -1, 0);
+    }
     /* stove fire and chimney smoke */
     spr_world(S.stove > 0 ? &SPR_a_fire : &SPR_a_fire_cold, anim_frame(S.stove > 0 ? &SPR_a_fire : &SPR_a_fire_cold, 0), OFS + 367, 134, 0);
     if (S.stove > 0) spr_world(&SPR_a_smoke, anim_frame(&SPR_a_smoke, 0), OFS + 370, -5, 0);
@@ -2329,6 +2421,23 @@ static void draw_world(void)
         spr_world(s, anim_at(s, R.phase_start, TUN.act_speed_pct), R.flop_x - s->fw / 2, 52 - s->h + 1, S.face < 0);
     }
     bunker_lights();
+    if (S.rooms < NROOMS && !S.dig_until) {             /* the dig face glows as you come near */
+        int fx = bunker_left() - 4, d = iabs(px() - fx);
+        if (d < 110) {
+            int lvl = (150 + sway(1600, 60, 0)) * (110 - d) / 110;
+            gfx_light(fx - cam, vy(110), 44, lvl, bunker_left() - 14 - cam, vy(62), bunker_left() + 30 - cam, vy(160));
+            if (d < 70) {                                   /* and the next room's outline, in marching dashes */
+                int x0 = room_x(S.rooms) - cam + 2, x1 = x0 + ROOM_WS[S.rooms] - 4, y0 = vy(68), y1 = vy(154), m = (int)(R.now / 120);
+                uint8_t c = sway(1600, 1, 0) >= 0 ? C_Y : C_O;
+                for (int x = x0; x <= x1; x++) {
+                    if (((x + m) / 3) & 1) { gfx_rect(x, y0, 1, 1, c); gfx_rect(x, y1, 1, 1, c); }
+                }
+                for (int y = y0; y <= y1; y++) {
+                    if (((y + m) / 3) & 1) { gfx_rect(x0, y, 1, 1, c); gfx_rect(x1, y, 1, 1, c); }
+                }
+            }
+        }
+    }
     if ((int32_t)(R.pop_until - R.now) > 0) {
         int rise = (int)(2400 - (R.pop_until - R.now)) / 300;
         gfx_text_shadow(x - 20 - cam, vy(S.under ? TUN.pop_y_under : TUN.pop_y) - rise, R.pop, C_Y, C_K);
@@ -2378,8 +2487,31 @@ static void draw_shed_panel(void)
     draw_bar(l, y + TUN.panel_bar_dy, imax(3, rt - l), imax(3, TUN.panel_bar_h), box_total() * 100 / box_cap(), C_O);
     gfx_text(l, y + TUN.panel_row_dy, a, C_W);
 }
+/* At the dig face (Silver: "building a room should be easier to understand"): the next room,
+ * each wood it takes in green (you have enough) or red, and A:DIG when you can. */
+static void draw_dig_panel(void)
+{
+    const RoomInfo *r = &ROOM[S.rooms];
+    char t[32], a[16];
+    int ok = room_logs_ok(r);
+    int y = TUN.panel_y - TUN.panel_under_dy;
+    int x0 = TUN.panel_x, w = imax(8, TUN.panel_w), l = x0 + TUN.panel_pad, rt = x0 + w - TUN.panel_pad;
+    draw_box(x0, y, w, imax(6, TUN.panel_h), C_K, ok ? C_Y : C_B1);
+    SB b = sb(t, sizeof t); ss(&b, "NEW ROOM: "); ss(&b, r->name);
+    gfx_text(l, y + TUN.panel_title_dy, t, C_Y);
+    gfx_text_right(rt, y + TUN.panel_title_dy, ok ? "A:DIG" : "NEED LOGS", ok ? C_Y : C_R);
+    const int need[3] = {r->spruce, r->pine, r->birch}, kind[3] = {TR_SPRUCE, TR_PINE, TR_BIRCH};
+    int x = l;
+    for (int i = 0; i < 3; i++) {
+        if (!need[i]) continue;
+        b = sb(a, sizeof a); si(&b, need[i]); ss(&b, " "); ss(&b, TREE[kind[i]].name);
+        gfx_text(x, y + TUN.panel_row_dy, a, S.box[kind[i]] >= need[i] ? C_G1 : C_R);
+        x += gfx_text_w(a) + 12;
+    }
+}
 static void draw_land_panel(void)
 {
+    if (zone() == Z_BUNKER && spot(px()) == SP_DIG && !busy() && !S.dig_until) { draw_dig_panel(); return; }
     if (zone() == Z_BUNKER && spot(px()) == SP_SHED && !busy()) { draw_shed_panel(); return; }
     if (zone() != Z_WOODS) return;     /* the progress panel: woodcutting, or a potato plot */
     char t[32], r[16], a[40], bb[24];
@@ -2550,6 +2682,7 @@ static void draw_pack(void)
         gfx_sprite(&SPR_i_baked, 0, 104, 200, 0);
         b = sb(buf, sizeof buf); si(&b, S.baked); gfx_text_right(134, 200, buf, C_W);
     }
+    if (S.puskar || S.rooms > RM_STILL) { b = sb(buf, sizeof buf); si(&b, S.puskar); row(14, 134, 209, "PUSKAR", buf, C_W); }
     gfx_rect(144, 30, 1, 180, C_B1);
 
     int x = 152, xr = 306;
@@ -2802,6 +2935,7 @@ static const char *hint(void)
         case SP_SHED: return "A:COUNT";
         case SP_CELLAR: return "A:STORE UP:TAKE";
         case SP_SMOKE: return "A:SMOKE";
+        case SP_STILL: return still_on() ? "DISTILLING" : S.still_until ? "A:TAKE BOTTLE" : "A:DISTILL";
         default: return "B:EAT";
         }
     }
