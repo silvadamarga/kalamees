@@ -23,7 +23,7 @@ KAL = HERE.parent                               # kalamees/
 def copy_sources(rg: Path):
     dst = rg / "kalamees" / "src"
     dst.mkdir(parents=True, exist_ok=True)
-    for f in ("game.c", "gfx.c", "gfx.h", "assets.c", "assets.h", "platform.h", "tune.h"):
+    for f in ("game.c", "gfx.c", "gfx.h", "assets.c", "assets.h", "platform.h", "tune.h", "lang_et.inc"):
         shutil.copy2(KAL / "src" / f, dst / f)
     port = rg / "Core" / "Src" / "porting" / "kalamees"
     port.mkdir(parents=True, exist_ok=True)
