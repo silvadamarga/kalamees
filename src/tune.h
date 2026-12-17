@@ -88,18 +88,18 @@
     X(box_cap,            15, "Bunker", "Log box holds this many logs (without the woodshed)") \
     X(shed_cap,           60, "Bunker", "Log box holds this many with the woodshed") \
     X(smoke_food_pct,    125, "Bunker", "Smoked fish: food as % of cooked (never goes bad)") \
-    X(meal_perch,          1, "Bunker", "Bone meal from grinding a perch (any kind, also burnt)") \
-    X(meal_pike,           3, "Bunker", "Bone meal from grinding a pike") \
-    X(meal_roach,          1, "Bunker", "Bone meal from grinding a roach") \
-    X(meal_burbot,         2, "Bunker", "Bone meal from grinding a burbot") \
-    X(meal_trout,          2, "Bunker", "Bone meal from grinding a trout") \
+    X(bones_perch,         1, "Bunker", "Bones from eating a perch (any kind, also burnt)") \
+    X(bones_pike,          3, "Bunker", "Bones from eating a pike") \
+    X(bones_roach,         1, "Bunker", "Bones from eating a roach") \
+    X(bones_burbot,        2, "Bunker", "Bones from eating a burbot") \
+    X(bones_trout,         2, "Bunker", "Bones from eating a trout") \
     X(dig_confirm_ms,   4000, "Bunker", "Dig face: second A within this many ms starts digging") \
     X(flicker_pct,       100, "Bunker", "Lamp and fire flicker strength (%, 0 = steady)") \
     /* potatoes in the bog (v13, Silver): plant, feed bone meal for more, dig up */ \
     X(potato_grow_min,   360, "Potatoes", "Wild potato plants are ripe after (game min), then grow again") \
     X(potato_yield,        2, "Potatoes", "Potatoes dug up from a plant") \
-    X(potato_fed_yield,    5, "Potatoes", "Potatoes dug up when it got bone meal") \
-    X(meal_per_feed,       2, "Potatoes", "Bone meal to feed one plant") \
+    X(potato_fed_yield,    5, "Potatoes", "Potatoes dug up when it was fed bones") \
+    X(meal_per_feed,       2, "Potatoes", "Bones to feed one plant") \
     X(potato_food_min,    45, "Potatoes", "Baked potato = this many minutes of warm drain") \
     X(cook_potato_xp,      4, "Potatoes", "Cooking XP for baking a potato") \
     /* cooking */ \

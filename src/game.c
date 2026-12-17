@@ -18,7 +18,7 @@
 #define SAVE_MAGIC 0x4B4C4D31u /* "KLM1" */
 /* Save format rule: never move or resize a field; add new ones at the END of Save and
  * bump SAVE_VERSION, then give them defaults in migrate(). Saves from SAVE_OLDEST on load. */
-#define SAVE_VERSION 18
+#define SAVE_VERSION 19
 #define SAVE_OLDEST 5
 #define SEC_PER_MIN 60
 #define DAY 1440
@@ -144,7 +144,7 @@ static const struct { int16_t x, y, d; uint8_t pike; uint8_t dur; } SWIM[] = {  
 #define GROUND_Y 51                /* picture row the angler's boots stand on */
 #define NEIGH_X (FAR_X + 294)              /* neighbour on the far ice; his line goes down at +20 */
 #define NEIGH_HOLE (NEIGH_X + 20)
-/* v14 (Silver): the neighbour keeps a lure shop. Paid in potatoes and bone meal (my call: he has no
+/* v14 (Silver): the neighbour keeps a lure shop. Paid in potatoes and bones (my call: he has no
  * garden). Each lure is bought once a winter and makes one kind of bite come faster. */
 enum { LU_SPOON, LU_JIG, LU_MINNOW, LU_SPINNER, NLURES };
 typedef struct { const char *name, *effect; uint8_t potatoes, meal, pct; } ShopLure;
@@ -243,7 +243,7 @@ typedef struct {
     /* v10: the mixed woods (world x moved east by another 320) */
     Tree trees_w2[NTREES_W2];
     /* v11: fish ground into bone meal, fertilizer for the potato room to come (Silver) */
-    uint16_t bonemeal, pad11;
+    uint16_t bonemeal, pad11;               /* unused since v19: bone meal and bones are one (S.bones) */
     /* v12: the river and its trout (world x from RIVER_X on moved east by RIVER_W) */
     uint16_t caught_trout, best_trout_cm, rec_trout_cm, pad12;
     uint32_t best_trout_g, rec_trout_g;
@@ -312,7 +312,7 @@ static struct {
     int16_t jig_x;                /* hole being jigged (x), 0 = not jigging */
     char banner[32];
     uint32_t banner_until;
-    uint8_t show_pack, craft_open, craft_sel, pack_sel, grind_ok, pack_card, shop_open, shop_sel;
+    uint8_t show_pack, craft_open, craft_sel, pack_sel, pad_r0, pack_card, shop_open, shop_sel;
     uint8_t away;
     int32_t away_min;
     int32_t a_food0, a_food1, a_hp0, a_hp1, a_flags, a_lost, a_spoiled, a_stove0, a_stove1;
@@ -507,7 +507,7 @@ static void new_winter(int64_t clock)
     S.pack[4].k = IT_RR; S.pack[4].made = 480; S.pack[4].cm = 22; S.npack = 5;   /* + a raw roach (bait) */
     S.pack[3].cm = 64; S.pack[3].g[0] = 0xB8; S.pack[3].g[1] = 0x0B;   /* a 64 cm, 3 kg pike */
     S.fish_xp = 200;                                       /* fishing 5: river trout */
-    S.bonemeal = 10; S.potatoes = 20;
+    S.potatoes = 20;
 #endif
     for (int i = 0; i < NTREES_ALL; i++) { tree(i)->kind = TREE_POS[i].kind; tree(i)->left = (int8_t)tree_logs(tree(i)->kind); }
     R.act = ACT_NONE; R.chop = -1; R.falling = -1; R.flop_kind = 0;
@@ -555,6 +555,7 @@ static void migrate(int from)
         for (int i = 0; i < S.nholes; i++) if (S.holes[i].x >= RIVER_X) S.holes[i].x = (int16_t)(S.holes[i].x + RIVER_W);
     }
     if (from < 17) S.energy = ENERGY_MAX;
+    if (from < 19) { S.bones = (uint16_t)imin(9999, S.bones + S.bonemeal); S.bonemeal = 0; }   /* v19: one resource (Silver) */
     if (from < 13) for (int i = 0; i < NPLOTS; i++) S.plots[i].planted = S.t - TUN.potato_grow_min / 2 - i * 40;
     S.version = SAVE_VERSION; S.size = sizeof S;
 }
@@ -1032,7 +1033,6 @@ static void act_update(void)
         S.pack[i].made = S.t;
         int xp = burnt ? TUN.cook_burnt_xp : cook_xp_of(f);
         S.cook_xp += xp;
-        S.bones += big_fish(f) ? 2 : 1;
         if (burnt) { say("BURNT IT!"); sfx(SFX_BAD, 2); }
         else { SB b = sb(R.msg, sizeof R.msg); ss(&b, "COOKED "); ss(&b, FISH_NAME[f]); pop_xp(xp); sfx(SFX_LOG, 2); }
         if (lv(S.cook_xp) > l0) banner("COOKING", lv(S.cook_xp));
@@ -1061,7 +1061,6 @@ static void act_update(void)
         S.pack[i].k = SMOKED_OF[f];
         S.pack[i].made = S.t;
         S.cook_xp += xp;
-        S.bones += big_fish(f) ? 2 : 1;
         { SB b = sb(R.msg, sizeof R.msg); ss(&b, "SMOKED "); ss(&b, FISH_NAME[f]); }
         pop_xp(xp);
         sfx(SFX_LOG, 2);
@@ -1118,7 +1117,7 @@ static void set_line(int hi, int fish)
     start_act(ACT_SETLINE, &SPR_a_setline, 600);
 }
 
-/* A at a wild potato plant: feed it bone meal (once: more potatoes), dig it up when ripe. */
+/* A at a wild potato plant: feed it bones (once: more potatoes), dig it up when ripe. */
 static void plot_act(int i)
 {
     Plot *p = &S.plots[i];
@@ -1128,10 +1127,10 @@ static void plot_act(int i)
     if (st < 4) {
         int left = p->planted + TUN.potato_grow_min - S.t;
         if (p->fed) { ss(&b, "GROWING. RIPE IN "); dur(&b, left); return; }
-        if (S.bonemeal < TUN.meal_per_feed) { ss(&b, "RIPE IN "); dur(&b, left); ss(&b, ". "); si(&b, TUN.meal_per_feed); ss(&b, " MEAL FEEDS IT"); return; }
-        S.bonemeal = (uint16_t)(S.bonemeal - TUN.meal_per_feed);
+        if (S.bones < TUN.meal_per_feed) { ss(&b, "RIPE IN "); dur(&b, left); ss(&b, ". "); si(&b, TUN.meal_per_feed); ss(&b, " BONES FEED IT"); return; }
+        S.bones = (uint16_t)(S.bones - TUN.meal_per_feed);
         p->fed = 1;
-        ss(&b, "BONE MEAL IN: "); si(&b, TUN.potato_fed_yield); ss(&b, " POTATOES");
+        ss(&b, "FED IT BONES: "); si(&b, TUN.potato_fed_yield); ss(&b, " POTATOES");
     } else {
         int n = p->fed ? TUN.potato_fed_yield : TUN.potato_yield;
         S.potatoes = (uint16_t)imin(999, S.potatoes + n);
@@ -1152,9 +1151,9 @@ static void shop_buy(int u)
     const ShopLure *l = &SHOP[u];
     SB b = sb(R.msg, sizeof R.msg);
     if (S.lures & (1 << u)) { ss(&b, "YOU HAVE THAT ONE"); return; }
-    if (S.potatoes < l->potatoes || S.bonemeal < l->meal) { ss(&b, "NOT ENOUGH SPUDS OR MEAL"); sfx(SFX_BAD, 2); return; }
+    if (S.potatoes < l->potatoes || S.bones < l->meal) { ss(&b, "NOT ENOUGH SPUDS OR BONES"); sfx(SFX_BAD, 2); return; }
     S.potatoes = (uint16_t)(S.potatoes - l->potatoes);
-    S.bonemeal = (uint16_t)(S.bonemeal - l->meal);
+    S.bones = (uint16_t)(S.bones - l->meal);
     S.lures |= (uint8_t)(1 << u);
     ss(&b, "BOUGHT THE "); ss(&b, l->name);
     sfx(SFX_CATCH, 3);
@@ -1398,12 +1397,18 @@ static int food_idle_min(void)
     return heat + (f - heat * w) / c;
 }
 
+/* Bones left over when a fish is eaten (Silver: bones and bone meal are one thing). */
+static int fish_bones(int k)
+{
+    int f = item_fish(k);
+    return f == F_PIKE ? TUN.bones_pike : f == F_TROUT ? TUN.bones_trout : f == F_ROACH ? TUN.bones_roach : f == F_BURBOT ? TUN.bones_burbot : TUN.bones_perch;
+}
+
 static void press_b(void)
 {
     if (busy()) return;
     int i = first_cooked();                         /* cooked first: it goes bad */
     if (i < 0 && S.baked) {                         /* then baked potatoes, they keep */
-        if (S.food >= 99 * FOOD_ONE && S.energy >= 99 * ENERGY_ONE) { say("NOT HUNGRY"); return; }
         S.baked--;
         S.energy = imin(ENERGY_MAX, S.energy + TUN.energy_eat * ENERGY_ONE);
         S.food = imin(FOOD_MAX, S.food + FOOD_POTATO / 100 * (100 + 2 * (lv(S.cook_xp) - 1)));
@@ -1418,14 +1423,16 @@ static void press_b(void)
     if (i < 0) i = find_item(IT_PS);
     if (i < 0) i = find_item(IT_B);
     if (i < 0) { say("NOTHING COOKED"); return; }
-    if (S.food >= 99 * FOOD_ONE && S.energy >= 99 * ENERGY_ONE) { say("NOT HUNGRY"); return; }
     int k = S.pack[i].k;
     int val = food_value(k);
     remove_item(i);
     S.food = imin(FOOD_MAX, S.food + val);
     S.energy = imin(ENERGY_MAX, S.energy + TUN.energy_eat * ENERGY_ONE);   /* Silver: eating gives energy */
-    if (k == IT_B) say("ATE BURNT FISH");
-    else { SB b = sb(R.msg, sizeof R.msg); ss(&b, is_smoked(k) ? "ATE SMOKED " : "ATE "); ss(&b, FISH_NAME[item_fish(k)]); }
+    int bn = fish_bones(k);                         /* Silver: bones come from eating fish */
+    S.bones = (uint16_t)imin(9999, S.bones + bn);
+    { SB b = sb(R.msg, sizeof R.msg);
+      if (k == IT_B) ss(&b, "ATE BURNT FISH"); else { ss(&b, is_smoked(k) ? "ATE SMOKED " : "ATE "); ss(&b, FISH_NAME[item_fish(k)]); }
+      ss(&b, " +"); si(&b, bn); ss(&b, " BONES"); }
     sfx(SFX_EAT, 5);
     start_act(ACT_EAT, &SPR_a_eat, 960);
 }
@@ -1587,14 +1594,9 @@ static int menu_items(uint8_t *it)
     return n;
 }
 
-/* ------------------------------------------------------------------ pack: grind fish */
-/* In the pack (TIME) the D-pad picks an item. A on a fish asks, A again grinds it into
- * bone meal (Silver: fertilizer for a potato room later). B or TIME closes the pack. */
-static int fish_meal(int k)
-{
-    int f = item_fish(k);
-    return f == F_PIKE ? TUN.meal_pike : f == F_TROUT ? TUN.meal_trout : f == F_ROACH ? TUN.meal_roach : f == F_BURBOT ? TUN.meal_burbot : TUN.meal_perch;
-}
+/* ------------------------------------------------------------------ pack: item cards */
+/* In the pack (TIME) the D-pad picks an item and shows its card. B or TIME closes the pack.
+ * (Grinding fish into bone meal is gone since v19: eating a fish gives its bones.) */
 static const char *item_name(int k)
 {
     switch (k) {
@@ -1608,7 +1610,7 @@ static const char *item_name(int k)
 }
 static void pack_pick(int i)
 {
-    R.grind_ok = 0;
+   
     if (!S.npack) { R.pack_card = 0; say("THE PACK IS EMPTY"); return; }
     R.pack_card = 1;
     R.pack_sel = (uint8_t)iclamp(i, 0, S.npack - 1);
@@ -1617,8 +1619,8 @@ static void pack_pick(int i)
 static void pack_input(uint32_t pr)
 {
     if (pr & BTN_B) {                               /* B: leave the item card first, then the pack */
-        if (R.pack_card) { R.pack_card = 0; R.grind_ok = 0; R.msg[0] = 0; return; }
-        R.show_pack = 0; R.grind_ok = 0; R.msg[0] = 0; return;
+        if (R.pack_card) { R.pack_card = 0; R.msg[0] = 0; return; }
+        R.show_pack = 0; R.msg[0] = 0; return;
     }
     if (!R.pack_card) {                             /* first press only opens the card */
         if (pr & (BTN_LEFT | BTN_RIGHT | BTN_UP | BTN_DOWN | BTN_A)) pack_pick(R.pack_sel);
@@ -1629,23 +1631,6 @@ static void pack_input(uint32_t pr)
     if (pr & BTN_RIGHT) pack_pick(i + 1);
     if (pr & BTN_UP) pack_pick(i - 4 >= 0 ? i - 4 : i);
     if (pr & BTN_DOWN) pack_pick(i + 4 < S.npack ? i + 4 : i);
-    if (!(pr & BTN_A)) return;
-    if (!S.npack) { R.show_pack = 0; return; }
-    int k = S.pack[R.pack_sel].k, m = fish_meal(k);
-    SB b = sb(R.msg, sizeof R.msg);
-    if (!R.grind_ok) {
-        R.grind_ok = 1;
-        ss(&b, "A AGAIN: GRIND, +"); si(&b, m); ss(&b, " MEAL");
-        return;
-    }
-    remove_item(R.pack_sel);
-    S.bonemeal = (uint16_t)imin(9999, S.bonemeal + m);
-    R.grind_ok = 0;
-    ss(&b, "GROUND IT: +"); si(&b, m); ss(&b, " BONE MEAL");
-    sfx(SFX_CHOP, 1);
-    if (R.pack_sel >= S.npack && S.npack) R.pack_sel = (uint8_t)(S.npack - 1);
-    if (!S.npack) R.pack_card = 0;
-    R.dirty = 1;
 }
 
 /* ------------------------------------------------------------------ input */
@@ -1718,7 +1703,7 @@ static void input(uint32_t dt)
         return;
     }
     if (R.jig_x && (pr & (BTN_A | BTN_B | BTN_UP | BTN_DOWN | BTN_LEFT | BTN_RIGHT))) { jig_stop("STOPPED JIGGING"); return; }
-    if (pr & BTN_TIME) { R.show_pack = !R.show_pack; R.grind_ok = 0; R.pack_card = 0; R.msg[0] = 0; return; }
+    if (pr & BTN_TIME) { R.show_pack = !R.show_pack; R.pack_card = 0; R.msg[0] = 0; return; }
     if (R.show_pack) { pack_input(pr); return; }
 
     /* Silver: double tap left or right to walk on by itself; any other press stops it */
@@ -2245,7 +2230,7 @@ static void draw_land_panel(void)
         else { ss(&b, "RIPE IN "); dur(&b, p->planted + TUN.potato_grow_min - S.t); }
         b = sb(bb, sizeof bb);
         if (p->fed) ss(&b, "FED");
-        else { ss(&b, "MEAL "); si(&b, S.bonemeal); }
+        else { ss(&b, "BONES "); si(&b, S.bones); }
         int pct = imin(100, el * 100 / imax(1, TUN.potato_grow_min));
         int y = TUN.panel_y;
         int x0 = TUN.panel_x, w = imax(8, TUN.panel_w), l = x0 + TUN.panel_pad, rt = x0 + w - TUN.panel_pad;
@@ -2360,8 +2345,8 @@ static void draw_item_card(int x, int xr)
     int fv = food_value(k);
     b = sb(buf, sizeof buf); if (fv) dur(&b, fv / DRAIN_WARM); else ss(&b, "COOK IT");
     row(x, xr, y + 14, "FOOD", buf, fv ? C_W : C_I);
-    b = sb(buf, sizeof buf); ss(&b, "+"); si(&b, fish_meal(k));
-    row(x, xr, y + 28, "BONE MEAL", buf, C_W);
+    b = sb(buf, sizeof buf); ss(&b, "+"); si(&b, fish_bones(k)); ss(&b, " EATEN");
+    row(x, xr, y + 28, "BONES", buf, C_W);
     b = sb(buf, sizeof buf);
     if (is_cooked(k)) {
         int left = it->made + TUN.spoil_min - S.t;
@@ -2383,7 +2368,7 @@ static void draw_pack(void)
     for (int i = 0; i < MAX_PACK; i++) {
         int cx = 14 + (i % 4) * 30, cy = 44 + (i / 4) * 24;
         int sel = R.pack_card && i == R.pack_sel && i < S.npack;
-        draw_box(cx, cy, 28, 22, sel ? (R.grind_ok ? C_R : C_B1) : C_B2, sel ? C_Y : C_B1);
+        draw_box(cx, cy, 28, 22, sel ? (C_B1) : C_B2, sel ? C_Y : C_B1);
         if (i < S.npack) gfx_sprite(item_icon(S.pack[i].k), 0, cx + 3, cy + 4, 0);
     }
     /* rows 9 px apart; the log box is shown in the woodshed */
@@ -2394,13 +2379,12 @@ static void draw_pack(void)
     b = sb(buf, sizeof buf); si(&b, S.caught_burbot); row(14, 134, 156, "BURBOT", buf, C_W);
     b = sb(buf, sizeof buf); si(&b, S.caught_trout); row(14, 134, 165, "TROUT", buf, C_W);
     b = sb(buf, sizeof buf); si(&b, S.bones); row(14, 134, 174, "BONES", buf, C_W);
-    b = sb(buf, sizeof buf); si(&b, S.bonemeal); row(14, 134, 183, "BONE MEAL", buf, C_W);
-    gfx_text(14, 192, "SPUDS", C_I);                 /* raw (seed) potatoes, then baked ones */
-    gfx_sprite(&SPR_i_potato, 0, 66, 192, 0);
-    b = sb(buf, sizeof buf); si(&b, S.potatoes); gfx_text(78, 192, buf, C_W);
+    gfx_text(14, 183, "SPUDS", C_I);                 /* raw (seed) potatoes, then baked ones */
+    gfx_sprite(&SPR_i_potato, 0, 66, 183, 0);
+    b = sb(buf, sizeof buf); si(&b, S.potatoes); gfx_text(78, 183, buf, C_W);
     if (S.baked) {                                   /* baked ones from before potatoes became money */
-        gfx_sprite(&SPR_i_baked, 0, 104, 192, 0);
-        b = sb(buf, sizeof buf); si(&b, S.baked); gfx_text_right(134, 192, buf, C_W);
+        gfx_sprite(&SPR_i_baked, 0, 104, 183, 0);
+        b = sb(buf, sizeof buf); si(&b, S.baked); gfx_text_right(134, 183, buf, C_W);
     }
     gfx_rect(144, 30, 1, 180, C_B1);
 
@@ -2470,7 +2454,7 @@ static void draw_shop(void)
     draw_box(6, 22, 308, 198, C_K, C_B1);
     gfx_text(14, 30, "NEIGHBOUR'S LURES", C_Y);
     gfx_sprite(&SPR_i_potato, 0, 200, 30, 0);
-    b = sb(buf, sizeof buf); si(&b, S.potatoes); ss(&b, "  MEAL "); si(&b, S.bonemeal); gfx_text_right(306, 30, buf, C_L);
+    b = sb(buf, sizeof buf); si(&b, S.potatoes); ss(&b, "  BONES "); si(&b, S.bones); gfx_text_right(306, 30, buf, C_L);
     gfx_text(14, 42, "BOUGHT ONCE, KEPT ALL WINTER", C_L);
     for (int u = 0; u < NLURES; u++) {
         const ShopLure *l = &SHOP[u];
@@ -2480,8 +2464,8 @@ static void draw_shop(void)
         gfx_text_right(300, y + 6, l->effect, C_Y);
         b = sb(buf, sizeof buf);
         if (own) ss(&b, "YOURS");
-        else { si(&b, l->potatoes); ss(&b, " SPUDS"); if (l->meal) { ss(&b, " "); si(&b, l->meal); ss(&b, " MEAL"); } }
-        gfx_text(20, y + 20, buf, own ? C_L : S.potatoes >= l->potatoes && S.bonemeal >= l->meal ? C_G1 : C_R);
+        else { si(&b, l->potatoes); ss(&b, " SPUDS"); if (l->meal) { ss(&b, " "); si(&b, l->meal); ss(&b, " BONES"); } }
+        gfx_text(20, y + 20, buf, own ? C_L : S.potatoes >= l->potatoes && S.bones >= l->meal ? C_G1 : C_R);
     }
 }
 
@@ -2630,7 +2614,7 @@ static const char *hint(void)
     if (R.char_open) return "<>:COLOUR B:BACK";
     if (R.craft_open) return "A:MAKE B:BACK";
     if (R.shop_open) return "A:BUY B:BACK";
-    if (R.show_pack) return !R.pack_card ? (S.npack ? "D-PAD:PICK B:BACK" : "B:BACK") : R.grind_ok ? "A:GRIND B:NO" : "A:GRIND B:BACK";
+    if (R.show_pack) return !R.pack_card ? (S.npack ? "D-PAD:PICK B:BACK" : "B:BACK") : "B:BACK";
     if (R.away) return "A:OK";
     if (S.asleep) return "ANY KEY:WAKE";
     if (busy()) return "...";
@@ -2639,7 +2623,7 @@ static const char *hint(void)
     if (z == Z_WOODS) {
         if (R.chop >= 0) return "A:STOP";
         int pi = plot_at(x);
-        if (pi >= 0) { int st = plot_stage(pi); return st == 4 ? "A:DIG UP" : S.plots[pi].fed ? "GROWING" : "A:BONE MEAL"; }
+        if (pi >= 0) { int st = plot_stage(pi); return st == 4 ? "A:DIG UP" : S.plots[pi].fed ? "GROWING" : "A:FEED BONES"; }
         return tree_at(x) >= 0 ? "A:CHOP" : "B:EAT";
     }
     if (z == Z_HOME) return iabs(x - HATCH_X) <= 8 ? "DOWN:ENTER" : "B:EAT";
