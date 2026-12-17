@@ -30,7 +30,7 @@
     X(hole_catches,        8, "Fishing", "Fish per hole before it is fished out") \
     X(hole_rest_min,      60, "Fishing", "Fished-out hole recovers after (game min)") \
     X(holes_extra,         1, "Fishing", "Open holes allowed = lines you can set + this (Silver: holes need a limit)") \
-    X(water_light,        80, "Fishing", "Light shafts in the water: brightness (64 = one shade step, 0 = off); holes get 1.5x") \
+    X(water_light,        50, "Fishing", "Light shafts in the water: brightness (64 = one shade step, 0 = off); holes get 1.5x") \
     X(hole_life_min,    1440, "Fishing", "Hole freezes over after (game min)") \
     X(lvls_per_line,       3, "Fishing", "One more line every N fishing levels") \
     X(perch_xp,           10, "Fishing", "Fishing XP for a perch") \
