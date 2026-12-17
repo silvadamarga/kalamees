@@ -18,7 +18,7 @@
 #define SAVE_MAGIC 0x4B4C4D31u /* "KLM1" */
 /* Save format rule: never move or resize a field; add new ones at the END of Save and
  * bump SAVE_VERSION, then give them defaults in migrate(). Saves from SAVE_OLDEST on load. */
-#define SAVE_VERSION 19
+#define SAVE_VERSION 20
 #define SAVE_OLDEST 5
 #define SEC_PER_MIN 60
 #define DAY 1440
@@ -45,6 +45,8 @@
 static const int16_t PLOT_X[NPLOTS] = {158, 174, 190, 206};
 #define RIVER_X 640               /* v12: frozen river for trout between the mixed woods and the old forest */
 #define RIVER_W 320
+#define CAT_X (MIX_X + 212)       /* v20: the wild cat sits between two trees in the mixed woods */
+#define CAT_HOME_X (OFS + 380)    /* and sleeps in front of the stove once it lives in the bunker */
 #define RIVER_ICE0 (RIVER_X + 58) /* the river's ice: drill and fish between these */
 #define RIVER_ICE1 (RIVER_X + 262)
 #define OLD_X (RIVER_X + RIVER_W)
@@ -261,6 +263,9 @@ typedef struct {
     int32_t energy;
     /* v18: game mode (Silver): 0 medium (so a fresh save is medium), 1 easy, 2 hard; kept across winters */
     uint8_t mode, pad18[3];
+    /* v20: the forest cat (Silver): fed cat_offers times it moves in, then eats a fish a day */
+    uint8_t cat_fed, cat_home, cat_missed, pad20;
+    int32_t cat_offer, cat_ate;             /* game minute of the last offer / the last daily meal */
 } Save;
 
 static Save S;
@@ -532,6 +537,7 @@ static void new_winter(int64_t clock)
 #define V16_START __builtin_offsetof(Save, caught_roach)
 #define V17_START __builtin_offsetof(Save, energy)
 #define V18_START __builtin_offsetof(Save, mode)
+#define V20_START __builtin_offsetof(Save, cat_fed)
 #define V5_SIZE 592                     /* sizeof Save in version 5 (ended with rng + padding) */
 _Static_assert(V6_START == 588, "v5 fields must not move");
 _Static_assert(V7_START == 616, "v6 fields must not move");
@@ -583,6 +589,7 @@ static int load_save(void)
     if (from < 16) mset((uint8_t *)&S + V16_START, 0, sizeof S - V16_START);
     if (from < 17) mset((uint8_t *)&S + V17_START, 0, sizeof S - V17_START);
     if (from < 18) mset((uint8_t *)&S + V18_START, 0, sizeof S - V18_START);
+    if (from < 20) mset((uint8_t *)&S + V20_START, 0, sizeof S - V20_START);
     migrate(from);
     return 1;
 }
@@ -598,7 +605,7 @@ static void save_now(void)
 void game_suspend(void) { save_now(); }
 
 /* ------------------------------------------------------------------ simulation */
-typedef struct { int flags, lost, spoiled, went_out; } SimOut;
+typedef struct { int flags, lost, spoiled, went_out, cat; } SimOut;
 
 /* Game mode (Silver): food and energy drain this % of medium. */
 static int mode_pct(void) { return S.mode == 1 ? TUN.easy_pct : S.mode == 2 ? TUN.hard_pct : 100; }
@@ -630,6 +637,8 @@ static int tired_pct(void)
 #ifdef KALAMEES_DEV
 static void dev_sample(void);
 #endif
+static void remove_item(int i);
+static int cat_pick(const Item *arr, int n);
 static void sim_minute(SimOut *o)
 {
     S.t++;
@@ -638,6 +647,16 @@ static void sim_minute(SimOut *o)
     int e0 = S.energy;
     S.energy = iclamp(S.energy + energy_rate(), 0, ENERGY_MAX);
     if (e0 >= TUN.energy_tired * ENERGY_ONE && S.energy < TUN.energy_tired * ENERGY_ONE) say("TIRED: WARM UP BY THE STOVE");
+    if (S.cat_home && S.t - S.cat_ate >= TUN.cat_meal_min) {   /* the cat eats a fish a day: cellar first */
+        S.cat_ate = S.t;
+        int i = cat_pick(S.cellar, S.ncellar), k = 0;
+        if (i >= 0) { k = S.cellar[i].k; for (int j = i; j < S.ncellar - 1; j++) S.cellar[j] = S.cellar[j + 1]; S.ncellar--; }
+        else if ((i = cat_pick(S.pack, S.npack)) >= 0) { k = S.pack[i].k; remove_item(i); }
+        if (k) { S.cat_missed = 0; SB b = sb(R.msg, sizeof R.msg); ss(&b, "THE CAT ATE A "); ss(&b, FISH_NAME[item_fish(k)]); }
+        else if (++S.cat_missed >= TUN.cat_leave_days) { S.cat_home = 0; S.cat_fed = 0; S.cat_missed = 0; say("NO FISH: THE CAT WENT BACK TO THE WOODS"); }
+        else say("THE CAT IS HUNGRY");
+        o->cat++;
+    }
     if (S.food <= 0) {
         S.food = 0; S.regen_acc = 0;
         if (++S.starve_acc >= TUN.starve_heart_min) { S.hp--; S.starve_acc = 0; }
@@ -682,7 +701,7 @@ static void catch_up(int64_t now_s)
     int32_t mins = (int32_t)(gap / SEC_PER_MIN);
     if (mins > MAX_CATCHUP) mins = MAX_CATCHUP;
     int f0 = S.food, h0 = S.hp, st0 = S.stove;
-    SimOut o = {0, 0, 0, 0};
+    SimOut o = {0, 0, 0, 0, 0};
     int32_t i;
     for (i = 0; i < mins && !S.dead; i++) { S.clock += SEC_PER_MIN; sim_minute(&o); }
     if (S.dead) S.clock = now_s;
@@ -799,6 +818,14 @@ static int first_cooked(void)
 static void remove_item(int i) { for (int j = i; j < S.npack - 1; j++) S.pack[j] = S.pack[j + 1]; S.npack--; }
 static void add_item(uint8_t k) { if (S.npack < MAX_PACK) { Item *it = &S.pack[S.npack++]; it->k = k; it->cm = 0; it->g[0] = it->g[1] = 0; it->made = S.t; } }
 static int box_total(void) { return S.box[0] + S.box[1] + S.box[2]; }
+/* The cat likes small fish: raw roach and perch first, pike last. Index into arr or -1. */
+static int cat_pick(const Item *arr, int n)
+{
+    static const uint8_t ORDER[] = {IT_RR, IT_PR, IT_B, IT_RC, IT_PC, IT_RS, IT_PS, IT_TR, IT_LR, IT_TC, IT_LC, IT_TS, IT_LS, IT_KR, IT_KC, IT_KS};
+    for (int o = 0; o < (int)sizeof ORDER; o++)
+        for (int i = 0; i < n; i++) if (arr[i].k == ORDER[o]) return i;
+    return -1;
+}
 static int box_cap(void) { return imax(1, S.rooms > RM_SHED ? TUN.shed_cap : TUN.box_cap); }
 /* Sled logs go into the log box (the pile by the hatch and the box by the stove are one store),
  * as many as fit; the rest stay on the sled. */
@@ -1160,12 +1187,33 @@ static void shop_buy(int u)
     R.dirty = 1;
 }
 
+/* A at the wild cat with a fish in the pack (Silver): after cat_offers meals it moves in. */
+static void cat_offer(void)
+{
+    if (S.cat_fed && S.t - S.cat_offer < TUN.cat_offer_gap_min) { say("THE CAT IS NOT HUNGRY YET"); return; }
+    int i = cat_pick(S.pack, S.npack);
+    if (i < 0) { say("THE CAT WANTS A FISH"); return; }
+    int k = S.pack[i].k;
+    remove_item(i);
+    S.cat_fed++; S.cat_offer = S.t;
+    sfx(SFX_CATCH, 2);
+    R.dirty = 1;
+    if (S.cat_fed >= TUN.cat_offers) {
+        S.cat_home = 1; S.cat_ate = S.t; S.cat_missed = 0;
+        say("THE CAT MOVED INTO THE BUNKER!");
+        return;
+    }
+    SB b = sb(R.msg, sizeof R.msg); ss(&b, "THE CAT ATE THE "); ss(&b, FISH_NAME[item_fish(k)]); ss(&b, " "); si(&b, S.cat_fed); ss(&b, "/"); si(&b, TUN.cat_offers);
+}
+static int near_cat(int x) { return !S.cat_home && !S.under && iabs(x - CAT_X) <= 10; }
+
 static void land(int hi);
 static void press_a(void)
 {
     if (busy()) return;
     int z = zone(), x = px();
     if (z == Z_WOODS) {
+        if (near_cat(x)) { cat_offer(); return; }
         int pi = plot_at(x);
         if (pi >= 0) { plot_act(pi); return; }
         int i = tree_at(x);
@@ -2157,6 +2205,10 @@ static void draw_world(void)
         int fr = R.jig_x && !R.act ? (int)((R.now - R.jig_start) / 350 % 4) : anim_at(a, st, pct);
     draw_angler(a, fr, x - (flip ? 28 : 20) - cam, vy(top + a->h) - a->h, flip, 1);
     }
+    /* the cat (Silver), in front of you: wild in the mixed woods, then on the hearth; asleep while the stove is warm */
+    if (!S.cat_home) spr_anchor(&SPR_a_cat_sit, anim_frame(&SPR_a_cat_sit, 0), CAT_X, GROUND_Y, x < CAT_X);
+    else if (S.stove > 0) spr_anchor(&SPR_a_cat_sleep, anim_frame(&SPR_a_cat_sleep, 0), CAT_HOME_X, 152, 0);
+    else spr_anchor(&SPR_a_cat_sit, anim_frame(&SPR_a_cat_sit, 0), CAT_HOME_X, 152, 0);
 
     if (R.act == ACT_LAND && R.phase == 1) {
         int f = R.flop_kind & 0x7f;
@@ -2622,6 +2674,7 @@ static const char *hint(void)
     int z = zone(), x = px();
     if (z == Z_WOODS) {
         if (R.chop >= 0) return "A:STOP";
+        if (near_cat(x)) return "A:GIVE FISH";
         int pi = plot_at(x);
         if (pi >= 0) { int st = plot_stage(pi); return st == 4 ? "A:DIG UP" : S.plots[pi].fed ? "GROWING" : "A:FEED BONES"; }
         return tree_at(x) >= 0 ? "A:CHOP" : "B:EAT";
