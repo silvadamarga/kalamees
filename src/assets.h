@@ -47,6 +47,8 @@ extern const Sprite SPR_band_mix;
 extern const Sprite SPR_band_bog;
 extern const Sprite SPR_band_river;
 extern const Sprite SPR_tree_birch_bog;
+extern const Sprite SPR_i_potato;
+extern const Sprite SPR_i_baked;
 extern const Sprite SPR_i_tr;
 extern const Sprite SPR_i_tc;
 extern const Sprite SPR_i_ts;
@@ -123,6 +125,7 @@ extern const Sprite SPR_p_eat;
 extern const Sprite SPR_p_hold_trout;
 
 extern const Sprite SPR_a_sleep;
+extern const Sprite SPR_a_potato;
 extern const uint8_t FONT8_DATA[768]; /* 8 bytes per glyph, ASCII 32..127 (127 = middle dot) */
 #define SHADE_LEVELS 3
 extern const uint8_t SHADE[2 * SHADE_LEVELS + 1][256];  /* gfx_light() remaps */

@@ -124,6 +124,8 @@ static void dev_build(void)
     DEV_FIELD(1, "caught_perch", "Winter", "Perch caught this winter", S.caught_perch, 0, 0, 65535);
     DEV_FIELD(1, "caught_pike", "Winter", "Pike caught this winter", S.caught_pike, 0, 0, 65535);
     DEV_FIELD(1, "caught_trout", "Winter", "Trout caught this winter", S.caught_trout, 0, 0, 65535);
+    DEV_FIELD(1, "potatoes", "Winter", "Raw (seed) potatoes", S.potatoes, 0, 0, 999);
+    DEV_FIELD(1, "baked", "Winter", "Baked potatoes", S.baked, 0, 0, 999);
     DEV_FIELD(1, "holes", "Winter", "Holes in the ice", S.nholes, 0, 0, MAX_HOLES)->ro = 1;
     DEV_FIELD(1, "tips", "Winter", "First-run hints seen (bits; 0 = show all again)", S.tips, 0, 0, 65535);
 }

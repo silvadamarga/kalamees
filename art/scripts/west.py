@@ -205,7 +205,7 @@ for x in range(0, W, 3):                               # grass tufts and cotton 
         put(bog, x, 46 - k, 'G' if k < h - 1 else 'g')
     if x % 21 == 0:
         put(bog, x, 45 - h, 'W')
-for px0, pw in ((30, 34), (112, 26), (205, 40)):         # open bog pools, steaming a little
+for px0, pw in ((30, 34), (112, 26), (222, 26)):         # open bog pools, steaming a little
     for y in range(49, 55):
         hw = pw // 2 - abs(y - 52) * 3
         for x in range(px0 + pw // 2 - hw, px0 + pw // 2 + hw):
@@ -220,7 +220,7 @@ for x in range(286, W):                                  # snow comes back towar
     for y in range(47, 52):
         if (x * 13 + y * 7) % 34 < (x - 286) + (51 - y) * 2:
             put(bog, x, y, 'W' if y == 47 else 'S')
-for x in range(68, 106):                                 # a tilled patch, ready for potatoes
+for x in range(150, 216):                                # the potato field (plots at 158..206)
     for y in (49, 51, 53):
         put(bog, x, y, 'M' if x % 4 else 'O')
         put(bog, x, y + 1, 'K' if x % 4 == 1 else 'M')

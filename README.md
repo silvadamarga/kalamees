@@ -39,6 +39,13 @@ about 30 KB together): old forest = giant snowy spruces in front of a moonlit bl
 mixed woods = white birches among dark spruces, spruce and birch to chop; the bog = open raised bog with stunted
 pines and dwarf birches, a watchtower, open steaming pools, a boardwalk and a tilled patch, only birch to chop (Silver).
 Since v12 the bog has NO SNOW (Silver: for growing potatoes later): green moss, birches with leaves (tree_birch_bog.png).
+Potatoes (v13, Silver: grow them in the bog, bone meal for more): 4 plots on the bog field at x 158/174/190/206
+(art/scripts/potato.py: mound, sprout, leafy, flowering, ripe + a bone-meal overlay). A at a plot: plant a seed potato,
+then A again feeds it bone meal (once, 2 meal), then A when ripe digs it up: 2 potatoes, 5 if fed. Ripe after 6 h
+of game time (keeps growing while the game is off). A winter starts with 3 seed potatoes (old saves get 3 too).
+The stove bakes a potato when you have no raw fish (A, 4 cooking XP); B eats baked potatoes after cooked fish,
+before smoked (45 min of food). They never go bad. Pack: SPUDS row = raw potatoes and baked ones. All numbers
+are mine, in tune.h's Potatoes group.
 The river (v12, Silver): a frozen river between the mixed woods and the old forest. Its picture is the lake shore
 (strip 560-719 of the picture, then mirrored) with band_river on top; ice from RIVER_X+58 to +262. Fish there:
 TROUT only (set line A, or jig DOWN at 150% of the perch jig time; no tip-ups), needs Fishing 5 (tune.h trout_lv).
@@ -95,7 +102,7 @@ Colour: 8-bit. The frame and all art are palette indices, one byte per pixel. ar
 from the art: indices 0-15 are the original 16 colours (C_K, C_B2, ... in assets.h), and any other RGB colour a
 PNG uses is added after them, up to 255 colours (PAL_COLOURS). Index 255 is the transparent pixel in sprites.
 Sprite rows are RLE: 1 byte for a transparent run, 2 for a colour run, literal stretches for detailed rows.
-Size today: art 210 KB compressed, whole wasm 307 KB. World picture in RAM: 325 KB (1356x240 bytes); the
+Size today: art 211 KB compressed, whole wasm 315 KB. World picture in RAM: 325 KB (1356x240 bytes); the
 starved screen is unpacked straight into the frame when it is shown.
 Test build with resources: add -DKALAMEES_TEST to the clang line (20 of each log, 40 bones, a raw perch, a raw pike and Fishing 5 for trout).
 
