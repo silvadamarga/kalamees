@@ -7,7 +7,7 @@
 /* Palette as 0xRRGGBB: PAL_COLOURS colours, the rest 0. The first 16 have names. */
 extern const uint32_t PALETTE_RGB[256];
 enum { C_K, C_B2, C_B1, C_L, C_I, C_S, C_W, C_O, C_Q3, C_Q2, C_Q1, C_G2, C_G1, C_M, C_R, C_Y };
-#define PAL_COLOURS 164
+#define PAL_COLOURS 176
 
 #define PIC_WORLD_W 1356
 #define PIC_WORLD_H 240

@@ -1830,9 +1830,40 @@ static int vy(int y)
     int c = iclamp(y - TUN.view_cut_y, 0, view_cut_h());
     return y + TUN.view_lift - c;
 }
+static uint32_t hash32(uint32_t h) { h ^= h >> 16; h *= 0x7feb352du; h ^= h >> 15; h *= 0x846ca68bu; h ^= h >> 16; return h; }
 static void spr_world(const Sprite *s, int f, int wx, int wy, int flip)
 {
     gfx_sprite(s, f, wx - cam, vy(wy + s->h) - s->h, flip);
+}
+/* Fish in the water (Silver: "blend them in, not stickers"): every colour pulled toward the
+ * lake's teal, more the deeper they swim (tune fish_tint / fish_tint_deep, % of the way). */
+static uint8_t water_lut[2][256];
+static void water_lut_init(void)
+{
+    static const int T[3] = {23, 69, 84};                  /* the lake's middle teal */
+    for (int m = 0; m < 2; m++) {
+        int a = m ? TUN.fish_tint_deep : TUN.fish_tint;
+        for (int c = 0; c < 256; c++) {
+            uint32_t v = PALETTE_RGB[c];
+            int r = v >> 16 & 255, g = v >> 8 & 255, b = v & 255;
+            int wr = r + (T[0] - r) * a / 100, wg = g + (T[1] - g) * a / 100, wb = b + (T[2] - b) * a / 100, best = 1 << 30;
+            water_lut[m][c] = (uint8_t)c;
+            if (c >= PAL_COLOURS) continue;
+            for (int k = 0; k < PAL_COLOURS; k++) {
+                uint32_t q = PALETTE_RGB[k];
+                int dr = (int)(q >> 16 & 255) - wr, dg = (int)(q >> 8 & 255) - wg, db = (int)(q & 255) - wb;
+                int d = 2 * dr * dr + 4 * dg * dg + db * db;
+                if (d < best) { best = d; water_lut[m][c] = (uint8_t)k; }
+            }
+        }
+    }
+}
+static void spr_water(const Sprite *s, int f, int wx, int wy, int flip)
+{
+    static int ready, a0 = -1, a1 = -1;
+    if (!ready || a0 != TUN.fish_tint || a1 != TUN.fish_tint_deep) { water_lut_init(); ready = 1; a0 = TUN.fish_tint; a1 = TUN.fish_tint_deep; }
+    int deep = wy + s->h / 2 >= TUN.fish_deep_row;
+    gfx_sprite_parts(s, 0, (const uint8_t (*)[256])water_lut[deep], f, wx - cam, vy(wy + s->h) - s->h, flip, 1);
 }
 /* Draw with the sprite's anchor (ax, ay) at world point wx, wy; empty sprites draw nothing. */
 static void spr_anchor(const Sprite *s, int f, int wx, int wy, int flip)
@@ -1866,22 +1897,81 @@ static void water_light(void)
         gfx_shaft(x, top, h, 8, 36, sway(4300, 6, (uint32_t)i * 900), TUN.water_light * 3 / 2, R.now + (uint32_t)i * 700, cam);
     }
 }
-static void swim(const Sprite *s, int x, int y, int d, int dur_s)
+/* Life in the water (Silver: more pleasing water): specks drifting slowly and bubbles rising
+ * from the bottom, placed per 320 px of world so they stay put as you walk. Dots only show
+ * on water pixels, so they stop at the ice and the lake bed by themselves. */
+static void water_life(void)
+{
+    if (!TUN.water_life) return;
+    int top = vy(60), bot = vy(170), span = bot - top;
+    for (int tile = cam / 320; tile <= (cam + SCREEN_W) / 320; tile++) {
+        for (int i = 0; i < 10; i++) {                       /* current: faint streaks gliding along */
+            uint32_t h = hash32((uint32_t)tile * 389u + (uint32_t)i * 71u + 11u);
+            int len = 5 + (int)(h % 9), sp = 45 + (int)(h >> 8) % 50;       /* ms per px */
+            int x = tile * 320 + (int)((h >> 4) + R.now / (uint32_t)sp) % 320 - cam;
+            int y = top + 4 + (int)((h >> 12) % (uint32_t)(span - 8)) + sway(7000 + h % 5000, 2, h);
+            for (int k = 0; k < len; k++)
+                if (k > 1 && k < len - 2 ? 1 : !((x + k) & 1)) gfx_water_dot(x + k, y, 1 + (k > 2 && k < len - 3));   /* soft ends */
+        }
+        for (int i = 0; i < 26; i++) {                       /* specks: sink slowly, carried by the current */
+            uint32_t h = hash32((uint32_t)tile * 977u + (uint32_t)i * 131u + 7u);
+            int x = tile * 320 + (int)((h % 320) + R.now / (140 + h % 120)) % 320 + sway(5000 + h % 3000, 3, h) - cam;
+            int y = top + (int)((h >> 9) + R.now / (260 + h % 200)) % span;
+            gfx_water_dot(x, y, 1 + (int)(h >> 30 & 1));
+        }
+        for (int i = 0; i < 18; i++) {                       /* glints just under the ice, coming and going */
+            uint32_t h = hash32((uint32_t)tile * 151u + (uint32_t)i * 17u + (uint32_t)(R.now / 600 + i) / 3u);
+            int x = tile * 320 + (int)(h % 320) - cam, y = top + (int)((h >> 10) % 6);
+            gfx_water_dot(x, y, 1); gfx_water_dot(x + 1, y, 1);
+        }
+        for (int i = 0; i < 6; i++) {                        /* bubbles: one rises every few seconds */
+            uint32_t h = hash32((uint32_t)tile * 613u + (uint32_t)i * 29u + 3u);
+            uint32_t per = 5000 + h % 4000, ph = (R.now + h) % (per * 3 / 2);
+            if (ph >= per) continue;                            /* rests a third of the time */
+            int x = tile * 320 + (int)(h % 300) + 10 - cam + ((int)(ph / 400) & 1);
+            int y = bot - (int)(ph * (uint32_t)span / per);
+            gfx_water_dot(x, y - 1, 2); gfx_water_dot(x - 1, y, 2); gfx_water_dot(x + 1, y, 2); gfx_water_dot(x, y + 1, 2);
+            gfx_water_dot(x - 1, y - 1, 3);                     /* a ring with a bright glint */
+        }
+    }
+}
+/* A fish going to and fro over d px (Silver: "not all the same direction"): each on its own
+ * clock (seed), slowing into the turn, resting a moment, and drifting up and down a little.
+ * A school shares a seed so it turns together. */
+static void swim(const Sprite *s, int x, int y, int d, int dur_s, uint32_t seed)
 {
     if (!s->frames) return;
-    int off, back = pingpong(dur_s * 1000u, d, &off);
-    spr_world(s, anim_frame(s, 0), x - s->fw / 2 + off, y - s->h / 2, back);
+    uint32_t h = hash32(seed), period = dur_s * 1000u, half = period / 2;
+    uint32_t ph = (R.now + h % period) % period;
+    int back = ph >= half;
+    uint32_t leg = back ? ph - half : ph, rest = half / 8;
+    int t = leg < rest ? 0 : (int)((leg - rest) * 1024u / (half - rest));          /* 0..1024 */
+    int e = t * t / 1024 * (3072 - 2 * t) / 1024;                                  /* smoothstep */
+    int off = (back ? 1024 - e : e) * d / 1024;
+    if (h & 1) { off = d - off; back = !back; }                                    /* half start the other way */
+    int dy = sway(9000 + h % 6000, 2 + (int)(h >> 8 & 1), h);
+    spr_water(s, anim_frame(s, 0), x - s->fw / 2 + off, y - s->h / 2 + dy, back);
 }
 
 /* New sky above the picture: its top rows are a B2/K dither, so carry that on and fade it
  * to plain black over view_sky_fade rows, with a few stars. d = rows above the picture (1..). */
+/* Stars twinkle (Silver): mostly steady, now and then a quick dip or flare, each on its own
+ * rhythm. h: the star's own hash, c: its usual colour. */
+static uint8_t twinkle(uint32_t h, uint8_t c)
+{
+    uint32_t k = hash32(h * 2654435761u + R.now / (90 + h % 170)) % 40;
+    if (k == 0) return C_B2;                                  /* nearly gone */
+    if (k < 4) return c == C_W ? C_S : c == C_S ? C_L : C_B1; /* dimmer */
+    if (k == 39) return C_W;                                  /* a flare */
+    return c;
+}
 static uint8_t sky_px(int wx, int d)
 {
     static const uint8_t BAYER[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
     uint32_t h = (uint32_t)wx * 73856093u ^ (uint32_t)d * 19349663u;
     h ^= h >> 13; h *= 0x5bd1e995u; h ^= h >> 15;
-    if (h % 173 == 0) return C_L;
-    if (h % 907 == 1) return C_S;
+    if (h % 173 == 0) return twinkle(h, C_L);
+    if (h % 907 == 1) return twinkle(h, C_S);
     int fade = imax(1, TUN.view_sky_fade);
     int lvl = d >= fade ? 0 : 11 * (fade - d) / fade;      /* picture top is ~11/16 B2 */
     return BAYER[d & 3][wx & 3] < lvl ? C_B2 : C_K;
@@ -1967,6 +2057,11 @@ static void draw_ground(void)
             if (r < 0) { *dst = sky_px(wx, -r); continue; }
             if (r >= cut_y) r += cut_h;
             if (r >= ph) { *dst = C_K; continue; }
+            if (r < TUN.star_rows) {                             /* the picture's own stars twinkle too */
+                uint8_t c = base[r * stride];
+                *dst = c == C_L || c == C_S || c == C_W ? twinkle((uint32_t)col * 7919u + (uint32_t)r * 104729u, c) : c;
+                continue;
+            }
             *dst = keep && r >= ROOM_Y && r < ROOM_Y + KEEP_H ? keep[(r - ROOM_Y) * KEEP_W] : base[r * stride];
         }
     }
@@ -2066,10 +2161,12 @@ static void draw_world(void)
 
     /* fish swimming under the ice (burbot and roach only when picked in the Graphics tab) */
     for (int i = 0; i < NSWIM; i++)
-        swim(SWIM[i].pike == 2 ? &SPR_a_trout_swim : SWIM[i].pike ? &SPR_a_pike_swim : &SPR_a_perch_swim, SWIM[i].x, SWIM[i].y, SWIM[i].d, SWIM[i].dur);
+        swim(SWIM[i].pike == 2 ? &SPR_a_trout_swim : SWIM[i].pike ? &SPR_a_pike_swim : &SPR_a_perch_swim, SWIM[i].x, SWIM[i].y, SWIM[i].d, SWIM[i].dur, (uint32_t)i * 7919u + 5u);
     for (int i = 0; i < (int)(sizeof EXTRA_SWIM / sizeof EXTRA_SWIM[0]); i++)
-        swim(i < NBURBOT ? &SPR_a_burbot_swim : &SPR_a_roach_swim, EXTRA_SWIM[i].x, EXTRA_SWIM[i].y, EXTRA_SWIM[i].d, EXTRA_SWIM[i].dur);
+        swim(i < NBURBOT ? &SPR_a_burbot_swim : &SPR_a_roach_swim, EXTRA_SWIM[i].x, EXTRA_SWIM[i].y, EXTRA_SWIM[i].d, EXTRA_SWIM[i].dur,
+             EXTRA_SWIM[i].dur * 104729u);   /* roach of a school share dur: one seed, they turn together */
     water_light();
+    water_life();
 
     /* fox in the deep woods, raven on the bunker roof (extras) */
     if (SPR_a_fox_trot.frames) {
@@ -2137,11 +2234,11 @@ static void draw_world(void)
                 if (left <= 30) {
                     const Sprite *s = swim_spr(f);
                     int nib = (R.now % 1400) * 3 / 700; nib = nib > 3 ? 6 - nib : nib;
-                    spr_world(s, anim_frame(s, 0), hx - s->fw - 2 + nib, end - 8, 0);
+                    spr_water(s, anim_frame(s, 0), hx - s->fw - 2 + nib, end - 8, 0);
                 }
             } else {
                 const Sprite *s = hooked_spr(f);
-                spr_world(s, anim_frame(s, 0), hx - s->fw + 6, end - 9, 0);
+                spr_water(s, anim_frame(s, 0), hx - s->fw + 6, end - 9, 0);
             }
             int lx = hx - bw / 2 - cam, ly = vy(end) + TUN.hole_box_dy;
             draw_box(lx, ly, bw, bh, h->flag ? C_R : C_K, h->flag ? C_Y : C_B1);
@@ -2160,7 +2257,7 @@ static void draw_world(void)
             if (left <= 20) {
                 int nib = (R.now % 1400) * 3 / 700; nib = nib > 3 ? 6 - nib : nib;
                 const Sprite *s = swim_spr(on_river(hx) ? F_TROUT : F_PERCH);
-                spr_world(s, anim_frame(s, 0), hx - s->fw - 2 + nib, end - 8, 0);
+                spr_water(s, anim_frame(s, 0), hx - s->fw - 2 + nib, end - 8, 0);
             }
             int lx = hx - bw / 2 - cam, ly = vy(end) + TUN.hole_box_dy;
             draw_box(lx, ly, bw, bh, C_K, C_Y);

@@ -41,6 +41,7 @@ void gfx_sprite_parts(const Sprite *s, const Sprite *parts, const uint8_t (*map)
 /* A soft light shaft going down into water: top centre cx,y0, h rows, width w0 -> w1, the
  * bottom shifted skew px, brightness lvl (64 = one step) fading with depth and to the
  * sides, with streaks that move down as t (ms) runs. Only water colours get lit. */
+void gfx_water_dot(int x, int y, int steps);   /* brighten one water pixel (bubbles, specks) */
 void gfx_shaft(int cx, int y0, int h, int w0, int w1, int skew, int lvl, unsigned t, int dx);   /* dx: camera x, keeps the dither still */
 void gfx_light(int cx, int cy, int r, int lvl, int x0, int y0, int x1, int y1);
 /* Unpack an LZSS picture into dst (w x h bytes, one per pixel). */

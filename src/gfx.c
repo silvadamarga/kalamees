@@ -138,10 +138,10 @@ void gfx_light(int cx, int cy, int r, int lvl, int x0, int y0, int x1, int y1)
     }
 }
 
-void gfx_shaft(int cx, int y0, int h, int w0, int w1, int skew, int lvl, unsigned t, int dx)
+static uint8_t water[256], lit[256];
+static void water_init(void)
 {
-    static const uint8_t B[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
-    static uint8_t water[256], lit[256], ready;
+    static uint8_t ready;
     if (!ready) {             /* bluish-green colours are water; lit[c] = the next brighter one */
         int lum[256];
         for (int c = 0; c < 256; c++) {
@@ -165,6 +165,21 @@ void gfx_shaft(int cx, int y0, int h, int w0, int w1, int skew, int lvl, unsigne
         }
         ready = 1;
     }
+}
+/* A dot `steps` shades brighter, only on water: bubbles and drifting specks. */
+void gfx_water_dot(int x, int y, int steps)
+{
+    water_init();
+    if (x < 0 || x >= SCREEN_W || y < 0 || y >= SCREEN_H) return;
+    uint8_t *p = g_fb + y * SCREEN_W + x;
+    if (!water[*p]) return;
+    while (steps-- > 0) *p = lit[*p];
+}
+
+void gfx_shaft(int cx, int y0, int h, int w0, int w1, int skew, int lvl, unsigned t, int dx)
+{
+    static const uint8_t B[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
+    water_init();
     if (h <= 0 || lvl <= 0) return;
     for (int j = 0; j < h; j++) {
         int y = y0 + j;

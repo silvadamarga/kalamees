@@ -70,7 +70,7 @@ EXTRA_ANIMS = [('sleep', 'sleep.png', 4, 700, 1, 0, 19),   # art/sleep.py
                ('potato', 'potato.png', 6, 1000, 0, 8, 15),
                ('roach_flop', 'roach_flop.png', 4, 110, 1, 11, 19), ('burbot_flop', 'burbot_flop.png', 4, 110, 1, 17, 18),
                ('cat_sit', 'cat_sit.png', 2, 700, 1, 12, 13), ('cat_sleep', 'cat_sleep.png', 2, 1100, 1, 8, 7)]   # art/scripts/cat.py  # art/scripts/potato.py: growth stages + bone meal
-OPAQUE = [('world', 'world_v7.png'), ('starved', 'starved.png')]
+OPAQUE = [('world', 'world_v8.png'), ('starved', 'starved.png')]
 
 
 def to_idx(path):

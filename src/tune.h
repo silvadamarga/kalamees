@@ -31,6 +31,11 @@
     X(hole_rest_min,      60, "Fishing", "Fished-out hole recovers after (game min)") \
     X(holes_extra,         1, "Fishing", "Open holes allowed = lines you can set + this (Silver: holes need a limit)") \
     X(water_light,        50, "Fishing", "Light shafts in the water: brightness (64 = one shade step, 0 = off); holes get 1.5x") \
+    X(water_life,          1, "View: world", "Drifting specks and rising bubbles in the water (0 = off)") \
+    X(fish_tint,          24, "View: world", "Fish in the water pulled toward the lake's teal by this % (blends them in)") \
+    X(fish_tint_deep,     38, "View: world", "The same for fish deeper than fish_deep_row") \
+    X(fish_deep_row,     110, "View: world", "Picture row below which fish count as deep") \
+    X(star_rows,          13, "View: world", "Picture rows from the top whose stars twinkle (below is the treeline)") \
     X(hole_life_min,    1440, "Fishing", "Hole freezes over after (game min)") \
     X(lvls_per_line,       3, "Fishing", "One more line every N fishing levels") \
     X(perch_xp,           10, "Fishing", "Fishing XP for a perch") \
