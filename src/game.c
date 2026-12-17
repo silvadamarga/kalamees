@@ -18,7 +18,7 @@
 #define SAVE_MAGIC 0x4B4C4D31u /* "KLM1" */
 /* Save format rule: never move or resize a field; add new ones at the END of Save and
  * bump SAVE_VERSION, then give them defaults in migrate(). Saves from SAVE_OLDEST on load. */
-#define SAVE_VERSION 13
+#define SAVE_VERSION 14
 #define SAVE_OLDEST 5
 #define SEC_PER_MIN 60
 #define DAY 1440
@@ -138,6 +138,14 @@ static const struct { int16_t x, y, d; uint8_t pike; uint8_t dur; } SWIM[] = {  
 #define GROUND_Y 51                /* picture row the angler's boots stand on */
 #define NEIGH_X (FAR_X + 294)              /* neighbour on the far ice; his line goes down at +20 */
 #define NEIGH_HOLE (NEIGH_X + 20)
+/* v14 (Silver): the neighbour keeps a lure shop. Paid in potatoes and bone meal (my call: he has no
+ * garden). Each lure is bought once a winter and makes one kind of bite come faster. */
+enum { LU_SPOON, LU_JIG, LU_MINNOW, LU_SPINNER, NLURES };
+typedef struct { const char *name, *effect; uint8_t potatoes, meal, pct; } ShopLure;
+static TUNE_CONST ShopLure SHOP[NLURES] = {
+    {"RED SPOON", "PERCH LINES -20%", 3, 0, 20}, {"BLOODWORM JIG", "JIGGING -25%", 4, 2, 25},
+    {"SILVER MINNOW", "TROUT -20%", 6, 3, 20}, {"GOLD SPINNER", "PIKE -20%", 8, 6, 20},
+};
 static const struct { int16_t x, y, d; uint8_t dur; } EXTRA_SWIM[] = {   /* burbot, then roach */
     {OFS + 980, 182, 150, 60}, {FAR_X + 384, 176, 120, 50},
     {OFS + 760, 100, 140, 26}, {OFS + 778, 107, 140, 26}, {OFS + 766, 113, 140, 26}, {FAR_X + 154, 104, 110, 22}, {FAR_X + 170, 110, 110, 22},
@@ -235,6 +243,8 @@ typedef struct {
     /* v13: potatoes in the bog: plots, seed/raw potatoes and baked ones (Silver) */
     Plot plots[NPLOTS];
     uint16_t potatoes, baked;
+    /* v14: lures bought from the neighbour this winter (bit per SHOP entry) */
+    uint8_t lures, pad14[3];
 } Save;
 
 static Save S;
@@ -284,7 +294,7 @@ static struct {
     int16_t jig_x;                /* hole being jigged (x), 0 = not jigging */
     char banner[32];
     uint32_t banner_until;
-    uint8_t show_pack, craft_open, craft_sel, pack_sel, grind_ok, pack_card;
+    uint8_t show_pack, craft_open, craft_sel, pack_sel, grind_ok, pack_card, shop_open, shop_sel;
     uint8_t away;
     int32_t away_min;
     int32_t a_food0, a_food1, a_hp0, a_hp1, a_flags, a_lost, a_spoiled, a_stove0, a_stove1;
@@ -442,11 +452,11 @@ static void new_winter(int64_t clock)
     S.pack[2].k = IT_PR; S.pack[2].made = 480; S.pack[3].k = IT_KR; S.pack[3].made = 480; S.npack = 4;
     S.pack[3].cm = 64; S.pack[3].g[0] = 0xB8; S.pack[3].g[1] = 0x0B;   /* a 64 cm, 3 kg pike */
     S.fish_xp = 200;                                       /* fishing 5: river trout */
-    S.bonemeal = 10;
+    S.bonemeal = 10; S.potatoes = 20;
 #endif
     for (int i = 0; i < NTREES_ALL; i++) { tree(i)->kind = TREE_POS[i].kind; tree(i)->left = (int8_t)tree_logs(tree(i)->kind); }
     R.act = ACT_NONE; R.chop = -1; R.falling = -1; R.flop_kind = 0;
-    R.show_pack = 0; R.away = 0; R.craft_open = 0; R.menu_open = 0; R.char_open = 0; R.banner_until = 0; R.pop_until = 0;
+    R.show_pack = 0; R.away = 0; R.craft_open = 0; R.shop_open = 0; R.menu_open = 0; R.char_open = 0; R.banner_until = 0; R.pop_until = 0;
     R.pxf = S.px << 8;
     say("DAY 1. STAY WARM, STAY FED.");
     R.dirty = 1;
@@ -462,6 +472,7 @@ static void new_winter(int64_t clock)
 #define V11_START __builtin_offsetof(Save, bonemeal)
 #define V12_START __builtin_offsetof(Save, caught_trout)
 #define V13_START __builtin_offsetof(Save, plots)
+#define V14_START __builtin_offsetof(Save, lures)
 #define V5_SIZE 592                     /* sizeof Save in version 5 (ended with rng + padding) */
 _Static_assert(V6_START == 588, "v5 fields must not move");
 _Static_assert(V7_START == 616, "v6 fields must not move");
@@ -506,6 +517,7 @@ static int load_save(void)
     if (from < 11) mset((uint8_t *)&S + V11_START, 0, sizeof S - V11_START);
     if (from < 12) mset((uint8_t *)&S + V12_START, 0, sizeof S - V12_START);
     if (from < 13) mset((uint8_t *)&S + V13_START, 0, sizeof S - V13_START);
+    if (from < 14) mset((uint8_t *)&S + V14_START, 0, sizeof S - V14_START);
     migrate(from);
     return 1;
 }
@@ -622,7 +634,7 @@ static int tip(int bit, const char *t)
 }
 static void tips_update(void)
 {
-    if (S.dead || R.away || R.show_pack || R.craft_open || S.asleep || busy() || R.walking || R.jig_x) return;
+    if (S.dead || R.away || R.show_pack || R.craft_open || R.shop_open || S.asleep || busy() || R.walking || R.jig_x) return;
     static uint32_t seen;                 /* any new message also holds tips back 6 s */
     uint32_t h = 5381;
     for (const char *c = R.msg; *c; c++) h = h * 33 + (uint8_t)*c;
@@ -961,6 +973,8 @@ static void set_line(int hi, int fish)
     if (h->x >= FAR_X) wait = wait * TUN.far_wait_pct / 100;
     wait = wait * (100 - TUN.rod_pct * S.tier[UP_ROD]) / 100;
     if (fish == F_PIKE) wait = wait * (100 - TUN.lure_pct * S.tier[UP_LURE]) / 100;
+    int lu = fish == F_PIKE ? LU_SPINNER : fish == F_TROUT ? LU_MINNOW : LU_SPOON;
+    if (S.lures & (1 << lu)) wait = wait * (100 - SHOP[lu].pct) / 100;
     wait = imax(5, wait);
     h->fish = (uint8_t)fish; h->flag = 0;
     h->ready_s = R.now_s + wait;
@@ -995,6 +1009,21 @@ static void plot_act(int i)
     }
     sfx(SFX_LOG, 2);
     start_act(ACT_FARM, &SPR_a_addlog, 660);
+}
+
+static int near_shop(int x) { return SPR_a_neighbour_jig.frames && iabs(x - NEIGH_X) < 16; }
+static void shop_buy(int u)
+{
+    const ShopLure *l = &SHOP[u];
+    SB b = sb(R.msg, sizeof R.msg);
+    if (S.lures & (1 << u)) { ss(&b, "YOU HAVE THAT ONE"); return; }
+    if (S.potatoes < l->potatoes || S.bonemeal < l->meal) { ss(&b, "NOT ENOUGH SPUDS OR MEAL"); sfx(SFX_BAD, 2); return; }
+    S.potatoes = (uint16_t)(S.potatoes - l->potatoes);
+    S.bonemeal = (uint16_t)(S.bonemeal - l->meal);
+    S.lures |= (uint8_t)(1 << u);
+    ss(&b, "BOUGHT THE "); ss(&b, l->name);
+    sfx(SFX_CATCH, 3);
+    R.dirty = 1;
 }
 
 static void land(int hi);
@@ -1068,6 +1097,7 @@ static void press_a(void)
     }
     /* ice */
     int hi = hole_at(x);
+    if (hi < 0 && near_shop(x)) { R.shop_open = 1; say("NEIGHBOUR: LURES, EH?"); return; }
     if (hi < 0) {
         for (int i = 0; i < S.nholes; i++) if (iabs(S.holes[i].x - x) < 24) { say("TOO CLOSE"); return; }
         if (SPR_a_neighbour_jig.frames && iabs(x - NEIGH_HOLE) < 24) { say("THAT IS HIS SPOT"); return; }
@@ -1121,6 +1151,7 @@ static void jig_start(int hi)
     if (on_river(h->x) && !trout_ok()) return;
     int wait = TUN.jig_wait_s * jitter_pct() / 100 * wait_pct() / 100;
     if (on_river(h->x)) wait = wait * TUN.trout_jig_pct / 100;
+    if (S.lures & (1 << LU_JIG)) wait = wait * (100 - SHOP[LU_JIG].pct) / 100;
     if (h->x >= FAR_X) wait = wait * TUN.far_wait_pct / 100;
     wait = imax(5, wait * (100 - TUN.rod_pct * S.tier[UP_ROD]) / 100);
     R.jig_x = h->x; R.jig_start = R.now; R.jig_end = R.now + (uint32_t)wait * 1000;
@@ -1508,6 +1539,13 @@ static void input(uint32_t dt)
         if (pr & BTN_DOWN) R.craft_sel = (uint8_t)((R.craft_sel + 1) % NUP);
         if (pr & BTN_A) craft(R.craft_sel);
         if (pr & (BTN_B | BTN_TIME | BTN_LEFT | BTN_RIGHT)) R.craft_open = 0;
+        return;
+    }
+    if (R.shop_open) {
+        if (pr & BTN_UP) R.shop_sel = (uint8_t)((R.shop_sel + NLURES - 1) % NLURES);
+        if (pr & BTN_DOWN) R.shop_sel = (uint8_t)((R.shop_sel + 1) % NLURES);
+        if (pr & BTN_A) shop_buy(R.shop_sel);
+        if (pr & (BTN_B | BTN_TIME | BTN_LEFT | BTN_RIGHT)) { R.shop_open = 0; R.msg[0] = 0; }
         return;
     }
     if (R.jig_x && (pr & (BTN_A | BTN_B | BTN_UP | BTN_DOWN | BTN_LEFT | BTN_RIGHT))) { jig_stop("STOPPED JIGGING"); return; }
@@ -2137,6 +2175,28 @@ static void draw_craft(void)
     }
 }
 
+static void draw_shop(void)
+{
+    char buf[40];
+    SB b;
+    draw_box(6, 22, 308, 198, C_K, C_B1);
+    gfx_text(14, 30, "NEIGHBOUR'S LURES", C_Y);
+    gfx_sprite(&SPR_i_potato, 0, 200, 30, 0);
+    b = sb(buf, sizeof buf); si(&b, S.potatoes); ss(&b, "  MEAL "); si(&b, S.bonemeal); gfx_text_right(306, 30, buf, C_L);
+    gfx_text(14, 42, "BOUGHT ONCE, KEPT ALL WINTER", C_L);
+    for (int u = 0; u < NLURES; u++) {
+        const ShopLure *l = &SHOP[u];
+        int y = 56 + u * 40, sel = u == R.shop_sel, own = S.lures >> u & 1;
+        draw_box(12, y, 296, 38, sel ? C_B2 : C_K, sel ? C_Y : C_B2);
+        gfx_text(20, y + 6, l->name, C_W);
+        gfx_text_right(300, y + 6, l->effect, C_Y);
+        b = sb(buf, sizeof buf);
+        if (own) ss(&b, "YOURS");
+        else { si(&b, l->potatoes); ss(&b, " SPUDS"); if (l->meal) { ss(&b, " "); si(&b, l->meal); ss(&b, " MEAL"); } }
+        gfx_text(20, y + 20, buf, own ? C_L : S.potatoes >= l->potatoes && S.bonemeal >= l->meal ? C_G1 : C_R);
+    }
+}
+
 static void draw_away(void)
 {
     char buf[32];
@@ -2279,6 +2339,7 @@ static const char *hint(void)
     if (R.menu_open) return "A:PICK B:BACK";
     if (R.char_open) return "<>:COLOUR B:BACK";
     if (R.craft_open) return "A:MAKE B:BACK";
+    if (R.shop_open) return "A:BUY B:BACK";
     if (R.show_pack) return !R.pack_card ? (S.npack ? "D-PAD:PICK B:BACK" : "B:BACK") : R.grind_ok ? "A:GRIND B:NO" : "A:GRIND B:BACK";
     if (R.away) return "A:OK";
     if (S.asleep) return "ANY KEY:WAKE";
@@ -2306,6 +2367,7 @@ static const char *hint(void)
         }
     }
     int hi = hole_at(x);
+    if (hi < 0 && near_shop(x)) return "A:LURE SHOP";
     if (hi < 0) return "A:DRILL";
     Hole *h = &S.holes[hi];
     if (h->flag) return "A:LAND";
@@ -2320,13 +2382,14 @@ static void draw(void)
         draw_dead();
     } else {
         draw_world();
-        if (!R.show_pack && !R.away && !R.craft_open) draw_land_panel();
+        if (!R.show_pack && !R.away && !R.craft_open && !R.shop_open) draw_land_panel();
         if ((int32_t)(R.banner_until - R.now) > 0) {
             draw_box(50, TUN.banner_y, 220, 20, C_Y, C_K);
             gfx_text_center(160, TUN.banner_y + 6, R.banner, C_K);
         }
         if (R.show_pack) draw_pack();
         if (R.craft_open) draw_craft();
+        if (R.shop_open) draw_shop();
         if (R.away) draw_away();
         draw_hud();
         if (R.menu_open) draw_menu();

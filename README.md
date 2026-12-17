@@ -45,7 +45,11 @@ themselves to ripe in 6 h of game time (also while the game is off) and start ag
 A on a growing plant feeds it bone meal (once, 2 meal): 5 potatoes instead of 2. A when ripe digs them up.
 The potatoes show in the soil under each plant (draw_tubers): more and bigger as it grows, the whole harvest when ripe.
 The stove bakes a potato when you have no raw fish (A, 4 cooking XP); B eats baked potatoes after cooked fish,
-before smoked (45 min of food). They never go bad. Pack: SPUDS row = raw potatoes and baked ones. All numbers
+before smoked (45 min of food). They never go bad. Pack: SPUDS row = raw potatoes and baked ones.
+Lure shop (v14, Silver): A next to the neighbour on the far ice (NEIGH_X) opens his shop. Paid in potatoes and
+bone meal (my call): RED SPOON perch lines -20% (3 spuds), BLOODWORM JIG jigging -25% (4 + 2 meal),
+SILVER MINNOW trout -20% (6 + 3 meal), GOLD SPINNER pike -20% (8 + 6 meal). Bought once, kept for the winter
+(S.lures bits); they stack with the rod and lure upgrades. Prices and effects: the SHOP table in game.c. All numbers
 are mine, in tune.h's Potatoes group.
 The river (v12, Silver): a frozen river between the mixed woods and the old forest. Its picture is the lake shore
 (strip 560-719 of the picture, then mirrored) with band_river on top; ice from RIVER_X+58 to +262. Fish there:
