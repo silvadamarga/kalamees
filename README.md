@@ -31,16 +31,28 @@ TREE and RECIPE tables in src/game.c. The dev dashboard (below) changes them liv
 A hole gives 8 fish, then is fished out for 1 h. Cooked perch = 1 h of food (pike 80 points, burnt 15 min).
 Trees give 3 logs: spruce (WC 1) 10-20 s, 30 min heat; pine (WC 10) 10-20 s, 45 min; birch (WC 15) ~30 s, 1 h.
 World is 2636 px: deep woods (0-640) | the picture (640-1996) | far ice (1996-2636, faster bites, bigger fish).
-The picture is world_v6.png: world_v5 with the bunker widened by 76 px (art/widen_bunker.py) for the workbench.
+The picture is world_v7.png (art/bunker.py): world_v6 (art/widen_bunker.py) with the old bunker turned back into soil and the
+new 8-bit core bunker painted in.
 The new areas reuse mirrored strips of the world picture, so they add no art bytes.
 View (tune.h, "View: ..." groups): the picture is drawn 30 px lower with generated night sky on top, and picture
 rows 102-125 are left out, so the bunker and the lake are 24 px shorter. All world y values in game.c are picture
 rows; vy() maps them to the screen, and sprites keep their bottom edge on the mapped row.
 The other View groups place the screen furniture: top bar (height, icon row, bar x/width/height), land panel
 (position, size, margins, title row, progress bar, bottom row), hole timer boxes, +XP text, level-up banner, bottom bar.
-Bunker, left to right: stove, ladder, bed, workbench. A at the bed = sleep: food drains at 75%
-(also while the game is off), any button wakes you. Sleep animation: art/sleep.py -> sleep.png.
-Crafting: workbench at the right end of the bunker, the angler hammers for 2.4 s. Bones come from cooking (perch 1, pike 2).
+Bunker (art/bunker.py, warm lamp-lit 8-bit art): a winter starts with the core only, left to right stove, ladder, bed.
+A at the bed = sleep: food drains at 75% (also while the game is off), any button wakes you. Sleep animation:
+art/sleep.py -> sleep.png. More rooms are dug to the left, one at a time, in a fixed order: stand at the dig face
+(the bare earth at the left end), A shows the cost, A again pays the logs and starts digging; the room is ready
+after a while (game time, also while the game is off). ROOM table in game.c: workshop 6 spruce / 1 h, woodshed
+8 spruce 2 pine / 2 h, fish cellar 4 spruce 6 pine / 3 h, smokehouse 4 pine 6 birch / 4 h. Each room is a 72 px
+picture (room_*.png) that bunker_build() stamps into the unpacked world, with the dig face left of the last one.
+- Workshop: the workbench (crafting needs it). Saves from before v8 get it, since they had the workbench.
+- Woodshed: the log box holds 60 logs instead of 15 (tune.h box_cap, shed_cap); logs fill its racks. Sled
+  logs that do not fit stay on the sled.
+- Fish cellar: A stores every fish in the pack, UP takes one out (cooked first). Up to 12; nothing goes bad there.
+- Smokehouse: A smokes a raw fish for 1 log. Smoked fish never goes bad and gives 25% more food (smoke_food_pct).
+Rooms, the dig and the cellar are part of the winter (save v8) and start over with a new one.
+Crafting: workbench in the workshop, the angler hammers for 2.4 s. Bones come from cooking and smoking (perch 1, pike 2).
 Rod (bites -10%/tier), sled (+5 logs/tier), stove (logs +25% heat/tier), lures (bigger fish, pike -10%/tier).
 Tier 1 needs spruce, tier 2 pine, tier 3 birch; Crafting level 1/3/6.
 
@@ -48,9 +60,9 @@ Colour: 8-bit. The frame and all art are palette indices, one byte per pixel. ar
 from the art: indices 0-15 are the original 16 colours (C_K, C_B2, ... in assets.h), and any other RGB colour a
 PNG uses is added after them, up to 255 colours (PAL_COLOURS). Index 255 is the transparent pixel in sprites.
 Sprite rows are RLE: 1 byte for a transparent run, 2 for a colour run, literal stretches for detailed rows.
-Size today: art 131 KB compressed, whole wasm 202 KB. World picture in RAM: 325 KB (1356x240 bytes); the
+Size today: art 156 KB compressed, whole wasm 239 KB. World picture in RAM: 325 KB (1356x240 bytes); the
 starved screen is unpacked straight into the frame when it is shown.
-Test build with resources: add -DKALAMEES_TEST to the clang line (20 of each log, 40 bones).
+Test build with resources: add -DKALAMEES_TEST to the clang line (20 of each log, 40 bones, a raw perch and a raw pike).
 
 Build the browser version: `./build_web.sh` (needs clang with wasm32 + wasm-ld, python3 with numpy and Pillow).
 Headless check: `node tools/sim.mjs build/kalamees.wasm script.json outdir && python3 tools/topng.py outdir`.
@@ -145,6 +157,6 @@ On the device:
 - The save is kept in RAM and written to its 4 KB flash slot when PAUSE/SET is pressed, on power off,
   from the menu's save entries, and every 5 minutes.
 - Game time follows the RTC, so set the clock in retro-go first.
-- Memory: the overlay holds the code and the art (about 131 KB compressed); g_fb and the unpacked
+- Memory: the overlay holds the code and the art (about 156 KB compressed); g_fb and the unpacked
   world (about 402 KB) are in the overlay's BSS. The overlay area is 724 KB. More colourful art
   compresses worse, so check the overlay size after art changes.

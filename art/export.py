@@ -9,7 +9,7 @@ uses is added after them in the order the export meets it, up to 255 colours. In
 build compile the same generated files.
 
 Graphics ideas picked in the dev dashboard (art/ideas/chosen.json) replace atlas animations.
-Inputs (art/png/): world_v6.png (art/widen_bunker.py), sleep.png (art/sleep.py), anim_atlas.png + anim_atlas.json, the small
+Inputs (art/png/): world_v7.png and room_*.png (art/bunker.py), sleep.png (art/sleep.py), anim_atlas.png + anim_atlas.json, the small
 sprites/icons, starved.png, and ps2p.ttf (Press Start 2P, OFL) for the font.
 
 Run: python3 art/export.py   (from the kalamees-src folder)
@@ -53,12 +53,16 @@ SPRITES = [
     ('heart', 'heart.png'), ('heart_empty', 'heart_empty.png'), ('food', 'food.png'),
     ('flame', 'flame.png'), ('flame_out', 'flame_out.png'),
     ('i_pr', 'i_pr.png'), ('i_pc', 'i_pc.png'), ('i_kr', 'i_kr.png'), ('i_kc', 'i_kc.png'), ('i_b', 'i_b.png'),
+    ('i_ps', 'i_ps.png'), ('i_ks', 'i_ks.png'),
+    # bunker rooms (art/bunker.py), stamped into the world picture in dig order, and the dig face
+    ('room_workshop', 'room_workshop.png'), ('room_shed', 'room_shed.png'), ('room_cellar', 'room_cellar.png'),
+    ('room_smoke', 'room_smoke.png'), ('room_face', 'room_face.png'),
 ]
 # Extras the game draws only when a graphics idea for them is picked (art/ideas.py). Each is always
 # emitted; without an idea it is an empty sprite (frames 0) and costs no flash.
 OPTIONAL_ANIMS = ['neighbour_jig', 'fox_trot', 'raven_hop', 'burbot_swim', 'roach_swim']
 EXTRA_ANIMS = [('sleep', 'sleep.png', 4, 700, 1, 0, 19)]  # art/sleep.py
-OPAQUE = [('world', 'world_v6.png'), ('starved', 'starved.png')]
+OPAQUE = [('world', 'world_v7.png'), ('starved', 'starved.png')]
 
 
 def to_idx(path):

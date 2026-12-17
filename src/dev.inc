@@ -108,6 +108,9 @@ static void dev_build(void)
     DEV_FIELD(1, "box_pine", "Stuff", "Pine logs in the box", S.box[TR_PINE], 0, 0, 999);
     DEV_FIELD(1, "box_birch", "Stuff", "Birch logs in the box", S.box[TR_BIRCH], 0, 0, 999);
     DEV_FIELD(1, "bones", "Stuff", "Bones", S.bones, 0, 0, 9999);
+    DEV_FIELD(1, "rooms", "Stuff", "Bunker rooms dug: 0 none, 1 workshop, 2 +woodshed, 3 +fish cellar, 4 +smokehouse", S.rooms, 0, 0, NROOMS);
+    DEV_FIELD(1, "dig_until", "Stuff", "Game minute the room being dug is ready (0 = not digging)", S.dig_until, 1, 0, 1000000000);
+    DEV_FIELD(1, "cellar", "Stuff", "Items in the fish cellar", S.ncellar, 0, 0, MAX_CELLAR)->ro = 1;
     DEV_FIELD(1, "sled", "Stuff", "Logs on the sled (use the sled action to fill)", S.nsled, 0, 0, MAX_SLED)->ro = 1;
     DEV_FIELD(1, "pack", "Stuff", "Items in the pack", S.npack, 0, 0, MAX_PACK)->ro = 1;
     DEV_FIELD(1, "tier_rod", "Gear", "Rod tier 0..3", S.tier[UP_ROD], 0, 0, 3);
@@ -181,7 +184,7 @@ DEV_EXPORT(dev_hole) int32_t dev_hole(int i, int what)
     default: return 0;
     }
 }
-/* Pack contents: item kind (IT_PR 1, IT_PC 2, IT_KR 3, IT_KC 4, IT_B 5) and age (game min). */
+/* Pack contents: item kind (IT_PR 1, IT_PC 2, IT_KR 3, IT_KC 4, IT_B 5, IT_PS 6, IT_KS 7) and age (game min). */
 DEV_EXPORT(dev_item) int32_t dev_item(int i, int what)
 {
     if (i < 0 || i >= S.npack) return 0;
@@ -193,7 +196,7 @@ static void dev_teleport(int x, int under)
     R.act = ACT_NONE; R.chop = -1; R.jig_x = 0; R.walking = 0; R.craft_open = 0; R.show_pack = 0;
     S.asleep = 0;
     S.under = (uint8_t)under;
-    set_px(under ? iclamp(x, OFS + 356, OFS + 570) : iclamp(x, 12, WORLD_W - 12));
+    set_px(under ? iclamp(x, bunker_left() + 8, OFS + 505) : iclamp(x, 12, WORLD_W - 12));
 }
 
 /* Actions. Return 1 if done. */
@@ -207,7 +210,7 @@ DEV_EXPORT(dev_action) int dev_action(int a, int arg, int arg2)
     R.dirty = 1;
     switch (a) {
     case DA_GIVE:
-        if (arg < IT_PR || arg > IT_B || S.npack >= MAX_PACK) return 0;
+        if (arg < IT_PR || arg > IT_KS || S.npack >= MAX_PACK) return 0;
         add_item((uint8_t)arg);
         return 1;
     case DA_BITE_NOW:

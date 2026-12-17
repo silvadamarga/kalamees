@@ -52,21 +52,23 @@ static const uint8_t *frame_data(const Sprite *s, int f)
     return s->data + s->offs[f];
 }
 
-void gfx_sprite(const Sprite *s, int f, int x, int y, int flip)
+void gfx_sprite_into(uint8_t *dst, int dw, int dh, const Sprite *s, int f, int x, int y, int flip)
 {
     Rle r = {frame_data(s, f), 0, 0, 0};
     int w = s->fw;
     for (int j = 0; j < s->h; j++) {
         int sy = y + j;
-        uint8_t *row = (sy >= 0 && sy < SCREEN_H) ? g_fb + sy * SCREEN_W : 0;
+        uint8_t *row = (sy >= 0 && sy < dh) ? dst + sy * dw : 0;
         for (int i = 0; i < w; i++) {
             uint8_t c = rle_px(&r);
             if (!row || c == GFX_KEY) continue;
             int sx = x + (flip ? w - 1 - i : i);
-            if (sx >= 0 && sx < SCREEN_W) row[sx] = c;
+            if (sx >= 0 && sx < dw) row[sx] = c;
         }
     }
 }
+
+void gfx_sprite(const Sprite *s, int f, int x, int y, int flip) { gfx_sprite_into(g_fb, SCREEN_W, SCREEN_H, s, f, x, y, flip); }
 
 void gfx_sprite_parts(const Sprite *s, const Sprite *parts, const uint8_t (*map)[256], int f, int x, int y, int flip, int scale)
 {

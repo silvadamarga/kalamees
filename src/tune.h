@@ -56,6 +56,11 @@
     X(chop_floor_pct,     40, "Stove & wood", "Chop time never below this % of base") \
     X(sled_base,          10, "Stove & wood", "Sled holds this many logs (max 25 with tiers)") \
     X(sled_tier,           5, "Stove & wood", "Sled upgrade: + logs per tier") \
+    /* bunker rooms */ \
+    X(box_cap,            15, "Bunker", "Log box holds this many logs (without the woodshed)") \
+    X(shed_cap,           60, "Bunker", "Log box holds this many with the woodshed") \
+    X(smoke_food_pct,    125, "Bunker", "Smoked fish: food as % of cooked (never goes bad)") \
+    X(dig_confirm_ms,   4000, "Bunker", "Dig face: second A within this many ms starts digging") \
     /* cooking */ \
     X(burn_start_pct10, 350, "Cooking", "Burn chance at cooking lv 1 (tenths of %)") \
     X(burn_lvl_pct10,    34, "Cooking", "Burn chance -tenths of % per cooking level") \
