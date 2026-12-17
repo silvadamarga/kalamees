@@ -162,11 +162,10 @@ typedef struct {
 
 static Save S;
 
-/* Unpacked pictures (RAM). The world stays unpacked; the starved screen shares a buffer
- * that is filled only when needed. */
-static uint8_t world_pix[678 * 240];
-static uint8_t starved_pix[160 * 240];
-static uint8_t starved_ready;
+/* The world picture, unpacked once into RAM (one byte per pixel). The starved screen is
+ * unpacked straight into the frame when it is drawn. */
+static uint8_t world_pix[PIC_WORLD_W * PIC_WORLD_H];
+_Static_assert(PIC_STARVED_W == SCREEN_W && PIC_STARVED_H == SCREEN_H, "starved is unpacked into g_fb");
 
 /* ------------------------------------------------------------------ runtime state */
 enum { ACT_NONE, ACT_DRILL, ACT_SETLINE, ACT_LAND, ACT_COOK, ACT_ADDLOG, ACT_EAT, ACT_CLIMB_DOWN, ACT_CLIMB_UP, ACT_CRAFT };
@@ -964,15 +963,15 @@ static void look_step(int p, int d)
     S.look[p] = (uint8_t)(i + 1);
     R.dirty = 1;
 }
-static uint8_t look_map[NPARTS][16];
+static uint8_t look_map[NPARTS][256];
 static void look_build(void)
 {
     for (int p = 0; p < NPARTS; p++) {
-        for (int c = 0; c < 16; c++) look_map[p][c] = (uint8_t)c;
+        for (int c = 0; c < 256; c++) look_map[p][c] = (uint8_t)c;
         int i = look_col(p);
         if (i < 0) continue;
         for (int k = 0; k < 2; k++)
-            if (PART_BASE[p][k] < 16) look_map[p][PART_BASE[p][k]] = PART_COL[p][i].c[k];
+            if (PART_BASE[p][k] != 255) look_map[p][PART_BASE[p][k]] = PART_COL[p][i].c[k];
     }
 }
 #define LOOK_BODY 3                     /* Save.look[3]: 0 man, LOOK_WOMAN woman */
@@ -994,7 +993,7 @@ static void draw_angler(const Sprite *a, int f, int x, int y, int flip, int scal
     const Sprite *p = parts_of(&a);
     if (!p && scale == 1) { gfx_sprite(a, f, x, y, flip); return; }
     look_build();
-    gfx_sprite_parts(a, p, (const uint8_t (*)[16])look_map, f, x, y, flip, scale);
+    gfx_sprite_parts(a, p, (const uint8_t (*)[256])look_map, f, x, y, flip, scale);
 }
 
 /* Character menu rows: BODY (when the build has the woman), a row per part, DONE. */
@@ -1191,7 +1190,7 @@ static void draw_sled_fish(int x, int base)
 /* Draw the visible slice of the world from the unpacked picture, strip by strip. */
 static void draw_ground(void)
 {
-    const int stride = SPR_world.w / 2, ph = SPR_world.h;
+    const int stride = SPR_world.w, ph = SPR_world.h;
     const int lift = TUN.view_lift, cut_y = TUN.view_cut_y, cut_h = view_cut_h();
     int si = 0;
     for (int i = 0; i < SCREEN_W; i++) {
@@ -1199,16 +1198,14 @@ static void draw_ground(void)
         while (si < (int)(sizeof SEGS / sizeof SEGS[0]) - 1 && wx >= SEGS[si].x + SEGS[si].w) si++;
         const Seg *g = &SEGS[si];
         int col = g->mirror ? g->src + g->w - 1 - (wx - g->x) : g->src + (wx - g->x);
-        const uint8_t *base = world_pix + (col >> 1);
+        const uint8_t *base = world_pix + col;
         uint8_t *dst = g_fb + i;
-        int odd = col & 1;
         for (int y = 0; y < SCREEN_H; y++, dst += SCREEN_W) {
             int r = y - lift;
             if (r < 0) { *dst = sky_px(wx, -r); continue; }
             if (r >= cut_y) r += cut_h;
             if (r >= ph) { *dst = C_K; continue; }
-            const uint8_t *src = base + r * stride;
-            *dst = odd ? (*src & 15) : (*src >> 4);
+            *dst = base[r * stride];
         }
     }
 }
@@ -1571,8 +1568,7 @@ static void draw_dead(void)
 {
     char buf[32];
     SB b;
-    if (!starved_ready) { gfx_unpack(&SPR_starved, starved_pix); starved_ready = 1; }
-    gfx_scroll(starved_pix, SPR_starved.w, SPR_starved.h, 0, 0);
+    gfx_unpack(&SPR_starved, g_fb);     /* a whole screen (see the _Static_assert at world_pix) */
     int life = S.t - S.born;
     draw_box(32, 30, 256, 182, C_K, C_R);
     text2x(160, 40, "YOU STARVED", C_R);

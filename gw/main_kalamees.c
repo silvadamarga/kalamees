@@ -50,7 +50,7 @@
 
 /* ---------- display ---------- */
 
-static uint16_t lut565[16];
+static uint16_t lut565[256];
 static const uint8_t *last_fb;
 
 void plat_present(const uint8_t *fb) { last_fb = fb; }
@@ -59,7 +59,7 @@ static void blit(void)
 {
     uint16_t *dst = lcd_get_active_buffer();
     if (last_fb) {
-        for (int i = 0; i < SCREEN_W * SCREEN_H; i++) dst[i] = lut565[last_fb[i] & 15];
+        for (int i = 0; i < SCREEN_W * SCREEN_H; i++) dst[i] = lut565[last_fb[i]];
     }
     common_ingame_overlay();
 }
@@ -199,7 +199,7 @@ _Noreturn void app_main_kalamees(uint8_t load_state, uint8_t start_paused, uint8
     odroid_system_init(APPID_KALAMEES, KAL_SAMPLE_RATE);
     odroid_system_emu_init(&LoadState, &SaveState, NULL);
 
-    for (int i = 0; i < 16; i++) {
+    for (int i = 0; i < 256; i++) {
         uint32_t c = PALETTE_RGB[i];
         lut565[i] = (uint16_t)(((c >> 19) & 0x1F) << 11 | ((c >> 10) & 0x3F) << 5 | ((c >> 3) & 0x1F));
     }

@@ -11,7 +11,7 @@ src/gfx.c/.h       320x240 frame of palette indices, sprite/text drawing
 src/assets.c/.h    GENERATED art + font (python3 art/export.py)
 art/png/           source pictures (from kalamees-art scripts and the design canvas)
 art/scripts/       Python (numpy/Pillow) scripts that drew the pictures
-art/export.py      PNG -> 4-bit, RLE sprites, LZSS for world/starved screens
+art/export.py      PNG -> 8-bit palette, RLE sprites, LZSS for world/starved screens
 art/ideas.py       graphics ideas -> art/ideas/ (Graphics tab in the dev dashboard)
 web/               browser layer (WebAssembly via plain clang) + page shell
 dev/               test/tuning dashboard page (see "Dev dashboard")
@@ -44,7 +44,12 @@ Crafting: workbench at the right end of the bunker, the angler hammers for 2.4 s
 Rod (bites -10%/tier), sled (+5 logs/tier), stove (logs +25% heat/tier), lures (bigger fish, pike -10%/tier).
 Tier 1 needs spruce, tier 2 pine, tier 3 birch; Crafting level 1/3/6.
 
-Size today: art 94.5 KB compressed, whole wasm 160 KB. World picture in RAM: 163 KB (678x240 bytes).
+Colour: 8-bit. The frame and all art are palette indices, one byte per pixel. art/export.py builds the palette
+from the art: indices 0-15 are the original 16 colours (C_K, C_B2, ... in assets.h), and any other RGB colour a
+PNG uses is added after them, up to 255 colours (PAL_COLOURS). Index 255 is the transparent pixel in sprites.
+Sprite rows are RLE: 1 byte for a transparent run, 2 for a colour run, literal stretches for detailed rows.
+Size today: art 131 KB compressed, whole wasm 202 KB. World picture in RAM: 325 KB (1356x240 bytes); the
+starved screen is unpacked straight into the frame when it is shown.
 Test build with resources: add -DKALAMEES_TEST to the clang line (20 of each log, 40 bones).
 
 Build the browser version: `./build_web.sh` (needs clang with wasm32 + wasm-ld, python3 with numpy and Pillow).
@@ -140,5 +145,6 @@ On the device:
 - The save is kept in RAM and written to its 4 KB flash slot when PAUSE/SET is pressed, on power off,
   from the menu's save entries, and every 5 minutes.
 - Game time follows the RTC, so set the clock in retro-go first.
-- Memory: the overlay holds the code and the art (about 95 KB compressed); g_fb, the unpacked
-  world and the starved screen (about 280 KB) are in the overlay's BSS. The overlay area is 724 KB.
+- Memory: the overlay holds the code and the art (about 131 KB compressed); g_fb and the unpacked
+  world (about 402 KB) are in the overlay's BSS. The overlay area is 724 KB. More colourful art
+  compresses worse, so check the overlay size after art changes.

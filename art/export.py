@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Export Kalamees art to C (src/assets.c + src/assets.h).
 
-Every image becomes 4-bit palette indices, run-length encoded row by row (see
-rle_row) to keep flash use small. Sprites keep transparency with a colour key:
-an index the image never uses. Both the browser build and the Game & Watch build
-compile the same generated files.
+Every image becomes 8-bit palette indices, run-length encoded row by row (see
+rle_row) to keep flash use small. The palette is built from the art: indices 0-15 are
+the original 16 colours (C_K, C_B2, ... in assets.h), and every other colour a picture
+uses is added after them in the order the export meets it, up to 255 colours. Index 255
+(GFX_KEY) is the transparent pixel in sprites. Both the browser build and the Game & Watch
+build compile the same generated files.
 
 Graphics ideas picked in the dev dashboard (art/ideas/chosen.json) replace atlas animations.
 Inputs (art/png/): world_v6.png (art/widen_bunker.py), sleep.png (art/sleep.py), anim_atlas.png + anim_atlas.json, the small
@@ -23,12 +25,25 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PNG = os.path.join(HERE, 'png')
 OUT = os.path.join(HERE, '..', 'src')
 
-# The one shared 16-colour palette (same order as anim.py's PAL).
+# The base palette (same order as anim.py's PAL): indices 0-15, named C_<name> in assets.h.
 PAL_NAMES = ['K', 'B2', 'B1', 'L', 'I', 'S', 'W', 'O', 'Q3', 'Q2', 'Q1', 'G2', 'G1', 'M', 'R', 'Y']
 PAL_HEX = ['#0b1020', '#1d2a4f', '#3b4f80', '#8a88b4', '#7d9ac4', '#c3d4ea', '#f4f8fd', '#eba06a',
            '#0a232e', '#174554', '#2b6e7e', '#2f421c', '#6f8a3a', '#4a2f22', '#d9573a', '#f2c46a']
 PAL = [tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) for h in PAL_HEX]
 LUT = {c: i for i, c in enumerate(PAL)}
+KEY = 255          # transparent sprite pixel (GFX_KEY); never a colour
+MAX_COLOURS = 255
+
+
+def cidx(c, where=''):
+    """Palette index of RGB colour c; a new colour is added to the palette."""
+    i = LUT.get(c)
+    if i is None:
+        if len(PAL) >= MAX_COLOURS:
+            sys.exit('%s: colour %s does not fit, the palette is full (%d colours)' % (where, c, MAX_COLOURS))
+        i = LUT[c] = len(PAL)
+        PAL.append(c)
+    return i
 
 # Small sprites: (C name, file)
 SPRITES = [
@@ -49,44 +64,49 @@ OPAQUE = [('world', 'world_v6.png'), ('starved', 'starved.png')]
 def to_idx(path):
     a = np.array(Image.open(path).convert('RGBA'))
     h, w = a.shape[:2]
-    idx = np.zeros((h, w), np.uint8)
-    mask = a[..., 3] > 0
-    used = set()
-    for y in range(h):
-        for x in range(w):
-            if mask[y, x]:
-                c = tuple(int(v) for v in a[y, x, :3])
-                if c not in LUT:
-                    sys.exit('%s: colour %s at %d,%d is not in the palette' % (path, c, x, y))
-                idx[y, x] = LUT[c]
-                used.add(LUT[c])
-    return idx, mask, used
+    idx, mask = rgba_idx(a, path)
+    return idx, mask, set(int(v) for v in idx[mask])
 
 
 def rle_row(row):
-    """One row -> runs. Byte: high nibble n, low nibble colour.
-    n < 15: run of n+1 pixels. n == 15: run of 16 + next byte (16..271)."""
-    out = bytearray()
+    """One row -> runs (gfx.c rle_px). Byte n:
+      0-63:    n+1 transparent pixels
+      64-127:  n-63 pixels of the colour in the next byte
+      128-255: n-127 literal pixels follow, one byte each
+    A repeat of 3 or more is a run; so is a repeat of 2 that does not interrupt literals."""
+    out, lit = bytearray(), bytearray()
+
+    def flush():
+        for k in range(0, len(lit), 128):
+            part = lit[k:k + 128]
+            out.append(127 + len(part))
+            out.extend(part)
+        lit.clear()
+
     i, w = 0, len(row)
     while i < w:
         c = int(row[i])
         j = i
-        while j < w and row[j] == c and j - i < 271:
+        while j < w and row[j] == c and j - i < 64:
             j += 1
         L = j - i
-        if L <= 15:
-            out.append(((L - 1) << 4) | c)
+        if c == KEY:
+            flush()
+            out.append(L - 1)
+        elif L >= 3 or (L == 2 and not lit):
+            flush()
+            out += bytes([63 + L, c])
         else:
-            out.append(0xF0 | c)
-            out.append(L - 16)
+            lit.extend([c] * L)
         i = j
+    flush()
     return out
 
 
 def lzss(data, minm=3, maxm=258, win=65535):
     """LZSS for the big opaque pictures (world, starved): a control byte holds 8 flags
     (bit set = match). Literal: 1 byte. Match: 2 bytes offset-1 (little endian) and
-    1 byte length-3. Decoded once into RAM as packed 4-bit pixels."""
+    1 byte length-3. Decoded into RAM, one byte per pixel."""
     out = bytearray()
     i, n, head = 0, len(data), {}
     ctrl, bit = 0, 8
@@ -171,11 +191,16 @@ def render_angler(look, names):
     return out, ns['HL']
 
 
-def rgba_idx(rgba):
+def rgba_idx(rgba, where=''):
+    """RGBA array -> (palette indices, mask of opaque pixels). New colours join the palette."""
+    rgba = np.asarray(rgba, np.uint8)
     mask = rgba[..., 3] > 0
     idx = np.zeros(mask.shape, np.uint8)
-    for y, x in zip(*np.nonzero(mask)):
-        idx[y, x] = LUT[tuple(int(v) for v in rgba[y, x, :3])]
+    rgb = rgba[..., :3].astype(np.uint32)
+    code = (rgb[..., 0] << 16) | (rgb[..., 1] << 8) | rgb[..., 2]
+    for u in np.unique(code[mask]):
+        u = int(u)
+        idx[mask & (code == u)] = cidx((u >> 16, (u >> 8) & 255, u & 255), where)
     return idx, mask
 
 
@@ -224,17 +249,11 @@ def female_look(look, female):
     return lk
 
 
-def pack4(idx):
-    h, w = idx.shape
-    v = idx if w % 2 == 0 else np.pad(idx, ((0, 0), (0, 1)))
-    return bytes((v[:, 0::2] << 4) | v[:, 1::2])
-
-
-def pack(idx, mask, key, frames, fw):
+def pack(idx, mask, frames, fw):
     """Run-length encode each frame (rows in order). Returns data and frame offsets."""
     h = idx.shape[0]
     v = idx.copy()
-    v[~mask] = key
+    v[~mask] = KEY
     data, offs = bytearray(), []
     for f in range(frames):
         offs.append(len(data))
@@ -280,29 +299,27 @@ def main():
     c = ['/* Generated by art/export.py. Do not edit. */', '#include "assets.h"', '']
     h = ['/* Generated by art/export.py. Do not edit. */', '#ifndef KALAMEES_ASSETS_H', '#define KALAMEES_ASSETS_H',
          '#include <stdint.h>', '#include "gfx.h"', '']
-    h.append('/* Palette as 0xRRGGBB. */')
-    h.append('extern const uint32_t PALETTE_RGB[16];')
-    c.append('const uint32_t PALETTE_RGB[16] = {%s};' % ','.join('0x%s' % x[1:] for x in PAL_HEX))
+    h.append('/* Palette as 0xRRGGBB: PAL_COLOURS colours, the rest 0. The first 16 have names. */')
+    h.append('extern const uint32_t PALETTE_RGB[256];')
     h.append('enum { %s };' % ', '.join('C_%s' % n for n in PAL_NAMES))
+    pal_at = len(h)
     h.append('')
     total = 0
 
     def emit(name, idx, mask, used, frames=1, fw=None, ms=0, loop=1, ax=0, ay=0, opaque=False):
         nonlocal total
-        free = [i for i in range(16) if i not in used]
-        key = 255 if opaque else free[0]
-        if not opaque and not free:
-            sys.exit(name + ': uses all 16 colours, no colour key left')
         hgt, wid = idx.shape
         if opaque:
-            data, offs = lzss(pack4(idx)), [0]
+            data, offs = lzss(bytes(idx.astype(np.uint8).ravel())), [0]
+            h.append('#define PIC_%s_W %d' % (name.upper(), wid))
+            h.append('#define PIC_%s_H %d' % (name.upper(), hgt))
         else:
-            data, offs = pack(idx, mask, key, frames, fw or wid)
+            data, offs = pack(idx, mask, frames, fw or wid)
         total += len(data) + 4 * len(offs)
         c.append(carr('d_' + name, data))
         c.append('static const uint32_t o_%s[%d] = {%s};' % (name, len(offs), ','.join(map(str, offs))))
-        c.append('const Sprite SPR_%s = {%d, %d, %d, %d, %d, %d, %d, %d, %d, d_%s, o_%s};' % (
-            name, wid, hgt, fw or wid, frames, key, ms, loop, ax, ay, name, name))
+        c.append('const Sprite SPR_%s = {%d, %d, %d, %d, %d, %d, %d, %d, d_%s, o_%s};' % (
+            name, wid, hgt, fw or wid, frames, ms, loop, ax, ay, name, name))
         h.append('extern const Sprite SPR_%s;' % name)
 
     for name, f in OPAQUE:
@@ -319,7 +336,7 @@ def main():
         src[name] = (m, i, k)
     for name in OPTIONAL_ANIMS:
         if name not in src:
-            c.append('const Sprite SPR_a_%s = {0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0};  /* off */' % name)
+            c.append('const Sprite SPR_a_%s = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0};  /* off */' % name)
             h.append('extern const Sprite SPR_a_%s;' % name)
     emitted = {}
     for name, (m, ai, am) in src.items():
@@ -404,10 +421,14 @@ def main():
     h.append('extern const uint8_t FONT8_DATA[%d]; /* 8 bytes per glyph, ASCII 32..127 (127 = middle dot) */' % len(fdat))
     total += len(fdat)
 
+    pal = PAL + [(0, 0, 0)] * (256 - len(PAL))
+    c.append('const uint32_t PALETTE_RGB[256] = {\n%s\n};' % '\n'.join(
+        '  ' + ','.join('0x%02x%02x%02x' % p for p in pal[i:i + 8]) + ',' for i in range(0, 256, 8)))
+    h.insert(pal_at, '#define PAL_COLOURS %d' % len(PAL))
     h += ['', '#endif', '']
     open(os.path.join(OUT, 'assets.c'), 'w').write('\n'.join(c) + '\n')
     open(os.path.join(OUT, 'assets.h'), 'w').write('\n'.join(h))
-    print('assets: %d bytes of image data' % total)
+    print('assets: %d bytes of image data, %d colours' % (total, len(PAL)))
 
 
 if __name__ == '__main__':

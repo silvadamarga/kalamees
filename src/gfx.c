@@ -26,63 +26,66 @@ void gfx_frame_rect(int x, int y, int w, int h, int t, uint8_t c)
     gfx_rect(x + w - t, y, t, h, c);
 }
 
-void gfx_sprite(const Sprite *s, int f, int x, int y, int flip)
+/* Sprite rows: a run of bytes per row, row after row, each frame on its own.
+ *   n 0-63:    n + 1 transparent pixels (GFX_KEY)
+ *   n 64-127:  n - 63 pixels of the colour in the next byte
+ *   n 128-255: n - 127 literal pixels follow, one byte each
+ * Runs never cross a row. */
+typedef struct { const uint8_t *p; int left, lit; uint8_t c; } Rle;
+static inline uint8_t rle_px(Rle *r)
+{
+    if (!r->left) {
+        uint8_t n = *r->p++;
+        r->lit = n >= 128;
+        if (r->lit) r->left = n - 127;
+        else if (n >= 64) { r->left = n - 63; r->c = *r->p++; }
+        else { r->left = n + 1; r->c = GFX_KEY; }
+    }
+    r->left--;
+    return r->lit ? *r->p++ : r->c;
+}
+
+static const uint8_t *frame_data(const Sprite *s, int f)
 {
     if (f < 0) f = 0;
     if (f >= s->frames) f = s->frames - 1;
-    const uint8_t *p = s->data + s->offs[f];
+    return s->data + s->offs[f];
+}
+
+void gfx_sprite(const Sprite *s, int f, int x, int y, int flip)
+{
+    Rle r = {frame_data(s, f), 0, 0, 0};
     int w = s->fw;
     for (int j = 0; j < s->h; j++) {
-        int sy = y + j, i = 0;
+        int sy = y + j;
         uint8_t *row = (sy >= 0 && sy < SCREEN_H) ? g_fb + sy * SCREEN_W : 0;
-        while (i < w) {
-            uint8_t b = *p++;
-            int n = b >> 4, c = b & 15;
-            int len = n < 15 ? n + 1 : 16 + *p++;
-            if (row && c != s->key) {
-                for (int k = i; k < i + len; k++) {
-                    int sx = x + (flip ? w - 1 - k : k);
-                    if (sx >= 0 && sx < SCREEN_W) row[sx] = (uint8_t)c;
-                }
-            }
-            i += len;
+        for (int i = 0; i < w; i++) {
+            uint8_t c = rle_px(&r);
+            if (!row || c == GFX_KEY) continue;
+            int sx = x + (flip ? w - 1 - i : i);
+            if (sx >= 0 && sx < SCREEN_W) row[sx] = c;
         }
     }
 }
 
-void gfx_sprite_parts(const Sprite *s, const Sprite *parts, const uint8_t (*map)[16], int f, int x, int y, int flip, int scale)
+void gfx_sprite_parts(const Sprite *s, const Sprite *parts, const uint8_t (*map)[256], int f, int x, int y, int flip, int scale)
 {
-    uint8_t part[256];
-    if (f < 0) f = 0;
-    if (f >= s->frames) f = s->frames - 1;
-    const uint8_t *p = s->data + s->offs[f];
-    const uint8_t *q = parts ? parts->data + parts->offs[f < parts->frames ? f : parts->frames - 1] : 0;
-    int w = s->fw < 256 ? s->fw : 256;
+    Rle r = {frame_data(s, f), 0, 0, 0};
+    Rle q = {parts ? frame_data(parts, f) : 0, 0, 0, 0};
+    int w = s->fw;
     for (int j = 0; j < s->h; j++) {
-        for (int i = 0; i < w && !q; i++) part[i] = 0;
-        for (int i = 0; q && i < w;) {       /* this row's part numbers */
-            uint8_t b = *q++;
-            int n = b >> 4, c = b & 15;
-            int len = n < 15 ? n + 1 : 16 + *q++;
-            while (len-- && i < w) part[i++] = (uint8_t)(c == parts->key ? 0 : c);
-        }
-        for (int i = 0; i < w;) {
-            uint8_t b = *p++;
-            int n = b >> 4, c = b & 15;
-            int len = n < 15 ? n + 1 : 16 + *p++;
-            if (c != s->key) {
-                for (int k = i; k < i + len && k < w; k++) {
-                    int pc = part[k] ? map[part[k] - 1][c] : c;
-                    int sx = x + (flip ? w - 1 - k : k) * scale;
-                    for (int dy = 0; dy < scale; dy++) {
-                        int sy = y + j * scale + dy;
-                        if (sy < 0 || sy >= SCREEN_H) continue;
-                        for (int dx = 0; dx < scale; dx++)
-                            if (sx + dx >= 0 && sx + dx < SCREEN_W) g_fb[sy * SCREEN_W + sx + dx] = (uint8_t)pc;
-                    }
-                }
+        for (int i = 0; i < w; i++) {
+            uint8_t c = rle_px(&r);
+            uint8_t part = parts ? rle_px(&q) : GFX_KEY;
+            if (c == GFX_KEY) continue;
+            int pc = part != GFX_KEY && part ? map[part - 1][c] : c;
+            int sx = x + (flip ? w - 1 - i : i) * scale;
+            for (int dy = 0; dy < scale; dy++) {
+                int sy = y + j * scale + dy;
+                if (sy < 0 || sy >= SCREEN_H) continue;
+                for (int dx = 0; dx < scale; dx++)
+                    if (sx + dx >= 0 && sx + dx < SCREEN_W) g_fb[sy * SCREEN_W + sx + dx] = (uint8_t)pc;
             }
-            i += len;
         }
     }
 }
@@ -90,7 +93,7 @@ void gfx_sprite_parts(const Sprite *s, const Sprite *parts, const uint8_t (*map)
 void gfx_unpack(const Sprite *s, uint8_t *dst)
 {
     const uint8_t *p = s->data;
-    uint32_t n = (uint32_t)((s->w + 1) >> 1) * s->h, o = 0;
+    uint32_t n = (uint32_t)s->w * s->h, o = 0;
     while (o < n) {
         uint8_t ctrl = *p++;
         for (int b = 0; b < 8 && o < n; b++) {
@@ -101,21 +104,6 @@ void gfx_unpack(const Sprite *s, uint8_t *dst)
             } else {
                 dst[o++] = *p++;
             }
-        }
-    }
-}
-
-void gfx_scroll(const uint8_t *pix, int w, int h, int sx, int dy)
-{
-    int stride = (w + 1) >> 1;
-    for (int j = 0; j < h; j++) {
-        int y = j + dy;
-        if (y < 0 || y >= SCREEN_H) continue;
-        uint8_t *row = g_fb + y * SCREEN_W;
-        const uint8_t *src = pix + j * stride;
-        for (int i = 0; i < SCREEN_W; i++) {
-            int x = sx + i;
-            if (x >= 0 && x < w) { uint8_t b = src[x >> 1]; row[i] = (x & 1) ? (b & 15) : (b >> 4); }
         }
     }
 }
