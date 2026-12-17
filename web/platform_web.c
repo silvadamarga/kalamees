@@ -1,0 +1,48 @@
+/* Browser platform for Kalamees: the core compiled to WebAssembly with plain clang
+ * (no libc, no Emscripten). JavaScript (web/shell.html) supplies the imports below
+ * and calls web_init() / web_frame() / web_suspend(). */
+#include "../src/platform.h"
+#include "../src/gfx.h"
+#include "../src/assets.h"
+
+#define IMPORT(name) __attribute__((import_module("env"), import_name(#name)))
+#define EXPORT(name) __attribute__((export_name(#name)))
+
+IMPORT(js_buttons) uint32_t js_buttons(void);
+IMPORT(js_millis) uint32_t js_millis(void);
+IMPORT(js_time) double js_time(void);          /* seconds, includes debug skip/speed */
+IMPORT(js_present) void js_present(const uint32_t *rgba);
+IMPORT(js_save) void js_save(const void *data, uint32_t len);
+IMPORT(js_load) uint32_t js_load(void *data, uint32_t max);
+IMPORT(js_tone) void js_tone(uint32_t freq, uint32_t ms);
+
+/* clang may emit calls to these for struct copies. */
+void *memset(void *d, int v, unsigned long n) { unsigned char *p = d; while (n--) *p++ = (unsigned char)v; return d; }
+void *memcpy(void *d, const void *s, unsigned long n) { unsigned char *a = d; const unsigned char *b = s; while (n--) *a++ = *b++; return d; }
+
+static uint32_t rgba[SCREEN_W * SCREEN_H];
+static uint32_t lut[16];
+
+uint32_t plat_buttons(void) { return js_buttons(); }
+uint32_t plat_millis(void) { return js_millis(); }
+int64_t plat_unix_time(void) { return (int64_t)js_time(); }
+void plat_save(const void *data, uint32_t len) { js_save(data, len); }
+uint32_t plat_load(void *data, uint32_t max) { return js_load(data, max); }
+void plat_tone(uint16_t f, uint16_t ms) { js_tone(f, ms); }
+
+void plat_present(const uint8_t *fb)
+{
+    for (int i = 0; i < SCREEN_W * SCREEN_H; i++) rgba[i] = lut[fb[i] & 15];
+    js_present(rgba);
+}
+
+EXPORT(web_init) void web_init(void)
+{
+    for (int i = 0; i < 16; i++) {
+        uint32_t c = PALETTE_RGB[i];   /* 0xRRGGBB -> little-endian RGBA bytes */
+        lut[i] = 0xFF000000u | ((c & 0xFF) << 16) | (c & 0xFF00) | ((c >> 16) & 0xFF);
+    }
+    game_init();
+}
+EXPORT(web_frame) void web_frame(void) { game_frame(); }
+EXPORT(web_suspend) void web_suspend(void) { game_suspend(); }

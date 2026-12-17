@@ -1,0 +1,12 @@
+#!/bin/sh
+# Build the browser version: build/kalamees.wasm and a single-file build/index.html.
+# Needs clang with the wasm32 target and wasm-ld (lld). No Emscripten required.
+set -e
+cd "$(dirname "$0")"
+mkdir -p build
+python3 art/export.py
+clang --target=wasm32 -O2 -nostdlib -ffreestanding -fno-builtin -Wall -Wextra -Wno-unused-parameter \
+  -Wl,--no-entry -Wl,--export-dynamic -Wl,--strip-all -Wl,-z,stack-size=65536 -Wl,--initial-memory=2097152 \
+  -o build/kalamees.wasm src/game.c src/gfx.c src/assets.c web/platform_web.c
+python3 tools/inline_html.py web/shell.html build/kalamees.wasm build/index.html
+ls -l build

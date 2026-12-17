@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalamees test build</title>
+<meta name="claude:search" content="A playable browser test build of Kalamees, a pixel-art winter survival game about ice fishing, chopping wood and keeping a bunker stove lit. Play with the keyboard or the on-screen D-pad and A, B, GAME and TIME buttons on a red handheld console. Hidden testing tools speed up time or skip hours to test the real-time timers.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9edf3,#0b0f1a);--ink:light-dark(#141a26,#e6ebf5);--mute:light-dark(#4f586b,#9aa6bd);--chip:light-dark(#fff,#161c2b);--line:light-dark(#b9c3d6,#2c3650)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+main{max-width:1000px;margin:0 auto;padding:18px 12px 32px;display:flex;flex-direction:column;align-items:center;gap:14px}
+h1{margin:0;font-size:22px;line-height:1.1;font-weight:650}
+.dev{width:100%;max-width:940px;background:#c3142d;border-radius:34px;padding:22px 18px;box-shadow:inset 0 -10px 0 rgba(0,0,0,.18),0 18px 40px rgba(0,0,0,.25);display:grid;grid-template-columns:120px minmax(0,1fr) 120px;align-items:center;gap:14px}
+.scr{background:#0d0d0f;border:2px solid #e2c063;border-radius:12px;padding:12px}
+canvas{display:block;width:100%;aspect-ratio:4/3;image-rendering:pixelated;image-rendering:crisp-edges;background:#0a232e}
+.pad{position:relative;width:114px;height:114px;margin:0 auto}
+.pad button{position:absolute;width:38px;height:38px;background:#1c1c1e;border:0;color:#77777d;font-size:14px}
+.pad .u{left:38px;top:0;border-radius:6px 6px 0 0}.pad .l{left:0;top:38px;border-radius:6px 0 0 6px}
+.pad .r{left:76px;top:38px;border-radius:0 6px 6px 0}.pad .d{left:38px;top:76px;border-radius:0 0 6px 6px}
+.pad i{position:absolute;left:38px;top:38px;width:38px;height:38px;background:#1c1c1e}
+.right{display:flex;flex-direction:column;align-items:center;gap:22px}
+.sm{display:flex;flex-direction:column;gap:6px;align-self:stretch;align-items:flex-end}
+.sm button{background:none;border:0;display:flex;align-items:center;gap:8px;color:#e2c063;font:600 11px system-ui;letter-spacing:.08em;padding:6px 0}
+.sm button span{width:34px;height:11px;border-radius:6px;background:#1c1c1e}
+.ab{position:relative;width:112px;height:104px}
+.ab button{position:absolute;width:50px;height:50px;border-radius:50%;background:#1c1c1e;border:0;color:#e2c063;font:600 15px system-ui}
+.ab .b{left:0;top:46px}.ab .a{left:62px;top:4px}
+.lbl{color:#e2c063;font:600 11px system-ui;letter-spacing:.1em;text-align:center;margin-top:8px}
+button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.dev button:active,.dev button.on{filter:brightness(1.8)}
+button:focus-visible{outline:3px solid #e2c063;outline-offset:2px}
+.dbg{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
+.dbg button{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font:600 14px system-ui}
+.dbg button[aria-pressed=true]{background:#1d2a4f;color:#f2c46a;border-color:#1d2a4f}
+.st{font:600 13px ui-monospace,monospace;color:var(--mute)}
+.keys{max-width:900px;color:var(--mute);font-size:14px;text-align:center;margin:0}
+kbd{font:600 12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--chip);color:var(--ink)}
+@media(max-width:640px){.dev{grid-template-columns:1fr 1fr;border-radius:24px;padding:14px}.scr{grid-column:1/-1;order:-1}}
+</style>
+</head>
+<body>
+<main>
+<h1>Kalamees test build</h1>
+<div class="dev">
+  <div>
+    <div class="pad">
+      <button class="u" data-b="4" aria-label="Up">▲</button>
+      <button class="l" data-b="1" aria-label="Left">◀</button>
+      <i></i>
+      <button class="r" data-b="2" aria-label="Right">▶</button>
+      <button class="d" data-b="8" aria-label="Down">▼</button>
+    </div>
+    <div class="lbl">D-PAD</div>
+  </div>
+  <div class="scr"><canvas id="cv" width="320" height="240" aria-label="Game screen"></canvas></div>
+  <div class="right">
+    <div class="sm">
+      <button data-b="64" aria-label="Game: press twice for a new winter">GAME <span></span></button>
+      <button data-b="128" aria-label="Time: pack and skills">TIME <span></span></button>
+    </div>
+    <div class="ab">
+      <button class="b" data-b="32" aria-label="B: eat">B</button>
+      <button class="a" data-b="16" aria-label="A: act">A</button>
+    </div>
+  </div>
+</div>
+<div class="dbg">
+  <button id="snd" aria-pressed="true">Sound on</button>
+  <span id="tools" hidden>
+  <button id="spd" aria-pressed="false">Real time 1×</button>
+  <button id="s1">Skip 1 hour</button>
+  <button id="s8">Skip 8 hours</button>
+  <button id="pz" aria-pressed="false">Pause time</button>
+  <button id="rst">Wipe save</button>
+  <button id="hide">Hide testing tools</button>
+  <span class="st" id="st"></span>
+  </span>
+</div>
+<p class="keys"><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> or <kbd>WASD</kbd> move · <kbd>X</kbd>/<kbd>K</kbd> A · <kbd>Z</kbd>/<kbd>J</kbd> B · <kbd>T</kbd> TIME · <kbd>G</kbd> GAME (twice = new winter) . Time runs on the real clock, as on the Game &amp; Watch, and your winter is saved in this browser. Testing tools (fast time, skips): hold B and TIME together for 2 seconds.</p>
+</main>
+<script>
+{
+const WASM_B64 = "__WASM_BASE64__";
+const SAVE_KEY = 'kalamees.save.v1', DBG_KEY = 'kalamees.debug.v1';
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return store.mem[k] ?? null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { store.mem[k] = v; } },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} delete store.mem[k]; },
+  mem: {}
+};
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const img = ctx.createImageData(320, 240);
+let mem, ex, held = 0, padHeld = 0;
+
+/* debug clock: real time plus an offset that grows in fast mode and with skips */
+let dbg = { off: 0, fast: false, paused: false, sound: true, tools: false };
+try { Object.assign(dbg, JSON.parse(store.get(DBG_KEY) || '{}')); } catch (e) {}
+if (!dbg.tools) { dbg.fast = false; dbg.paused = false; }   /* hidden tools never leave time running fast */
+const saveDbg = () => store.set(DBG_KEY, JSON.stringify(dbg));
+let lastReal = performance.now();
+function tickClock() {
+  const t = performance.now(), dt = (t - lastReal) / 1000;
+  lastReal = t;
+  if (dbg.paused) dbg.off -= dt; else if (dbg.fast) dbg.off += dt * 59;
+}
+const vtime = () => Date.now() / 1000 + dbg.off;
+
+/* sound: one square-wave voice */
+let ac = null;
+function tone(f, ms) {
+  if (!dbg.sound || !f) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+    o.type = 'square'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.05, t); g.gain.setValueAtTime(0.05, t + ms / 1000 * 0.8); g.gain.linearRampToValueAtTime(0, t + ms / 1000);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + ms / 1000 + 0.02);
+  } catch (e) {}
+}
+
+const b64 = {
+  enc(u8) { let s = ''; for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return btoa(s); },
+  dec(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+};
+const env = {
+  js_buttons: () => held | padHeld,
+  js_millis: () => Math.floor(performance.now()) >>> 0,
+  js_time: () => vtime(),
+  js_present: (p) => { img.data.set(new Uint8Array(mem.buffer, p, 320 * 240 * 4)); ctx.putImageData(img, 0, 0); },
+  js_save: (p, n) => store.set(SAVE_KEY, b64.enc(new Uint8Array(mem.buffer, p, n))),
+  js_load: (p, max) => {
+    const s = store.get(SAVE_KEY); if (!s) return 0;
+    try { const u = b64.dec(s); if (u.length > max) return 0; new Uint8Array(mem.buffer, p, u.length).set(u); return u.length; } catch (e) { return 0; }
+  },
+  js_tone: (f, ms) => tone(f, ms),
+};
+
+/* keyboard */
+const KEYS = { ArrowLeft: 1, KeyA: 1, ArrowRight: 2, KeyD: 2, ArrowUp: 4, KeyW: 4, ArrowDown: 8, KeyS: 8,
+  KeyX: 16, KeyK: 16, Space: 16, KeyZ: 32, KeyJ: 32, KeyG: 64, Enter: 64, KeyT: 128 };
+addEventListener('keydown', (e) => {
+  if (e.target.closest && e.target.closest('.dbg button') && (e.code === 'Space' || e.code === 'Enter')) return;
+  const b = KEYS[e.code];
+  if (b) { held |= b; e.preventDefault(); return; }
+  if (e.repeat || !dbg.tools) return;
+  if (e.code === 'KeyF') toggleFast(); else if (e.code === 'KeyH') skip(3600); else if (e.code === 'KeyN') skip(8 * 3600);
+  else if (e.code === 'KeyP') togglePause();
+});
+addEventListener('keyup', (e) => { const b = KEYS[e.code]; if (b) held &= ~b; });
+addEventListener('blur', () => { held = 0; padHeld = 0; });
+
+/* on-screen buttons: pointer down/up so holding the D-pad walks */
+document.querySelectorAll('.dev [data-b]').forEach((el) => {
+  const b = +el.dataset.b;
+  const on = (e) => { e.preventDefault(); padHeld |= b; el.classList.add('on'); el.setPointerCapture && el.setPointerCapture(e.pointerId); };
+  const off = () => { padHeld &= ~b; el.classList.remove('on'); };
+  el.addEventListener('pointerdown', on);
+  el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('lostpointercapture', off);
+  el.addEventListener('keydown', (e) => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); e.stopPropagation(); padHeld |= b; } });
+  el.addEventListener('keyup', (e) => { if (e.code === 'Space' || e.code === 'Enter') off(); });
+});
+
+const $ = (id) => document.getElementById(id);
+function ui() {
+  $('tools').hidden = !dbg.tools;
+  $('tools').style.display = dbg.tools ? 'contents' : 'none';
+  $('spd').setAttribute('aria-pressed', dbg.fast); $('spd').textContent = dbg.fast ? 'Fast time 60×' : 'Real time 1×';
+  $('pz').setAttribute('aria-pressed', dbg.paused); $('pz').textContent = dbg.paused ? 'Resume time' : 'Pause time';
+  $('snd').setAttribute('aria-pressed', dbg.sound); $('snd').textContent = dbg.sound ? 'Sound on' : 'Sound off';
+}
+function toggleFast() { dbg.fast = !dbg.fast; saveDbg(); ui(); }
+function togglePause() { dbg.paused = !dbg.paused; saveDbg(); ui(); }
+function skip(s) { dbg.off += s; saveDbg(); }
+$('spd').onclick = toggleFast; $('pz').onclick = togglePause;
+$('s1').onclick = () => skip(3600); $('s8').onclick = () => skip(8 * 3600);
+function setTools(on) { dbg.tools = on; if (!on) { dbg.fast = false; dbg.paused = false; } saveDbg(); ui(); }
+$('hide').onclick = () => setTools(false);
+/* B + TIME held together for 2 s shows the testing tools (works on the on-screen buttons too) */
+let comboSince = 0;
+setInterval(() => {
+  const b = held | padHeld;
+  if ((b & 32) && (b & 128)) { if (!comboSince) comboSince = Date.now(); else if (comboSince > 0 && Date.now() - comboSince > 2000) { comboSince = -1; setTools(!dbg.tools); } }
+  else comboSince = 0;
+}, 100);
+$('snd').onclick = () => { dbg.sound = !dbg.sound; saveDbg(); ui(); };
+let wipeArmed = 0;
+$('rst').onclick = () => {
+  if (Date.now() - wipeArmed > 3000) { wipeArmed = Date.now(); $('rst').textContent = 'Tap again to wipe'; setTimeout(() => $('rst').textContent = 'Wipe save', 3000); return; }
+  store.del(SAVE_KEY); dbg.off = 0; saveDbg(); location.reload();
+};
+ui();
+
+function status() {
+  const d = new Date(vtime() * 1000);
+  $('st').textContent = 'Clock ' + d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+}
+
+document.addEventListener('visibilitychange', () => { if (document.hidden && ex) { ex.web_suspend(); saveDbg(); } });
+addEventListener('pagehide', () => { if (ex) ex.web_suspend(); saveDbg(); });
+
+WebAssembly.instantiate(b64.dec(WASM_B64), { env }).then(({ instance }) => {
+  ex = instance.exports; mem = ex.memory;
+  ex.web_init();
+  let n = 0;
+  const loop = () => { tickClock(); ex.web_frame(); if (++n % 30 === 0) { status(); saveDbg(); } requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+}).catch((e) => { ctx.fillStyle = '#fff'; ctx.fillText('Could not start: ' + e.message, 8, 20); });
+}
+</script>
+</body>
+</html>

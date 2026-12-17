@@ -1,0 +1,11 @@
+# build outputs (./build_web.sh)
+build/
+*.wasm
+*.o
+# headless test output
+out/
+shots/
+# python / OS clutter
+__pycache__/
+*.pyc
+.DS_Store

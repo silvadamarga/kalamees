@@ -1,0 +1,1455 @@
+/* Kalamees: winter survival on the ice. The whole game, portable C.
+ *
+ * Rules (from the v3 design): woods on the left (chop trees for logs), the underground
+ * bunker in the middle (stove: logs for heat, cook fish), the frozen lake on the right
+ * (drill holes, set perch lines and pike tip-ups, land fish when the flag goes up).
+ * Food drains in real time and faster when the stove is cold; at zero food you lose a
+ * heart every 12 h; no hearts = start over.
+ *
+ * Time: one game minute = 60 seconds of the device clock (plat_unix_time). All timers
+ * keep running while the game is off; on start the core fast-forwards minute by minute.
+ * Animation uses plat_millis(). Integer maths only; all state is static (no malloc). */
+#include "platform.h"
+#include "gfx.h"
+#include "assets.h"
+
+/* ------------------------------------------------------------------ tuning */
+#define SAVE_MAGIC 0x4B4C4D31u /* "KLM1" */
+/* Save format rule: never move or resize a field; add new ones at the END of Save and
+ * bump SAVE_VERSION, then give them defaults in migrate(). Saves from SAVE_OLDEST on load. */
+#define SAVE_VERSION 6
+#define SAVE_OLDEST 5
+#define SEC_PER_MIN 60
+#define DAY 1440
+#define FOOD_ONE 14400            /* food units per food point */
+#define FOOD_MAX (100 * FOOD_ONE)
+#define MAX_HOLES 10
+#define MAX_PACK 12
+#define MAX_SLED 25                /* sled holds 10 + 5 per upgrade */
+#define NTREES 17
+#define STOVE_MAX DAY
+/* World: deep woods (0..640) | the picture: woods, bunker, shore lake (640..1996) |
+ * far ice (1996..2636). The bunker was widened by 76 px (art/widen_bunker.py). The new areas repeat and mirror parts of the picture, so they
+ * cost no extra art. OFS is where the original picture starts. */
+#define OFS 640
+#define FAR_X 1996                /* far ice: lines bite 25% faster, pike run bigger */
+#define HATCH_X (OFS + 456)
+#define STOVE_X (OFS + 410)
+#define BED_X (OFS + 462)         /* bed: OFS+462..505, workbench: OFS+506..570 */
+#define BENCH_X (OFS + 506)
+#define SLEEP_PCT 75              /* food drain while asleep in bed */
+#define WORLD_W 2636
+#define MAX_CATCHUP (30 * DAY)
+/* ---- pace: the numbers that decide how the game feels on the device ---- */
+/* Silver (Dec 17): "check-in pace" for set lines, and jigging at a hole for a quick perch. */
+#define PERCH_WAIT_S 1200         /* set line, level 1, real seconds: 20 min */
+#define PIKE_WAIT_S 2400          /* tip-up with a perch for bait: 40 min */
+#define JIG_WAIT_S 120            /* jigging: stand at the hole, a perch in about 2 min */
+#define ESCAPE_S (3 * 3600)       /* a hooked fish gets away after 3 h */
+#define HOLE_CATCHES 8            /* fish per hole before it is fished out for an hour */
+/* Food per item. Warm stove drain is 100 points a day, so one hour = 100/24 points.
+ * Silver: a cooked perch = 1 hour of food. Burnt fish = 15 min. */
+#define FOOD_HOUR (100 * FOOD_ONE / 24)
+#define FOOD_PERCH FOOD_HOUR
+#define FOOD_PIKE (80 * FOOD_ONE)
+#define FOOD_BURNT (FOOD_HOUR / 4)
+#define DRAIN_WARM 1000           /* food units a minute: 100 points last 24 h with the stove lit */
+#define DRAIN_COLD 1500           /* ...16 h with it cold */
+#define STARVE_HEART_MIN 720      /* at 0 food, lose a heart every 12 h (5 hearts = 2.5 days) */
+
+enum { IT_NONE, IT_PR, IT_PC, IT_KR, IT_KC, IT_B };   /* raw/cooked perch, raw/cooked pike, burnt */
+enum { TR_SPRUCE, TR_BIRCH, TR_PINE };
+enum { F_NONE, F_PERCH, F_PIKE };
+enum { Z_WOODS, Z_HOME, Z_BUNKER, Z_ICE };
+
+/* Silver (Dec 17): every tree gives 3 logs. Whole-tree chop time at the required level:
+ * spruce 10-20 s, pine 10-20 s, birch ~30 s; faster by 4% per level above (to 40%).
+ * Heat for the 3 logs: spruce 30 min, pine 45 min, birch 1 h. */
+#define TREE_LOGS 3
+typedef struct { uint8_t req, xp; uint16_t heat; uint16_t lo_ms, hi_ms; const char *name; } TreeInfo;
+static const TreeInfo TREE[3] = {
+    {1, 10, 10, 10000, 20000, "SPRUCE"}, {15, 40, 20, 25000, 35000, "BIRCH"}, {10, 25, 15, 10000, 20000, "PINE"},
+};
+static const struct { int16_t x; uint8_t kind; } TREE_POS[NTREES] = {
+    /* deep woods: pines and the only birches */
+    {60, TR_BIRCH}, {112, TR_PINE}, {164, TR_BIRCH}, {222, TR_SPRUCE}, {280, TR_PINE}, {344, TR_BIRCH},
+    {404, TR_PINE}, {466, TR_SPRUCE}, {528, TR_BIRCH}, {590, TR_PINE},
+    /* home woods */
+    {OFS + 40, TR_PINE}, {OFS + 82, TR_SPRUCE}, {OFS + 122, TR_SPRUCE}, {OFS + 166, TR_SPRUCE}, {OFS + 206, TR_PINE},
+    {OFS + 250, TR_SPRUCE}, {OFS + 290, TR_SPRUCE},
+};
+static const struct { int16_t x, y, d; uint8_t pike; uint8_t dur; } SWIM[] = {
+    {OFS + 716, 92, 110, 0, 24}, {OFS + 836, 126, 170, 0, 34}, {OFS + 956, 108, 230, 1, 48}, {OFS + 1136, 136, 130, 0, 28},
+    {OFS + 1186, 86, 100, 0, 21}, {2076, 120, 200, 1, 40}, {2226, 96, 150, 0, 30}, {2376, 140, 180, 1, 44}, {2496, 104, 90, 0, 22},
+};
+#define NSWIM ((int)(sizeof SWIM / sizeof SWIM[0]))
+
+/* Crafting (Silver, Dec 17): upgrade rod, sled, stove and lures at the bunker workbench.
+ * Materials: logs from the log box and bones (cooking a fish gives 1, a pike 2).
+ * Each item has 3 tiers. Tier 2 needs pine (Woodcutting 10), tier 3 birch (Woodcutting 15). */
+enum { UP_ROD, UP_SLED, UP_STOVE, UP_LURE, NUP };
+typedef struct { uint8_t lv, spruce, pine, birch, bones, xp; } Recipe;
+static const char *const UP_NAME[NUP] = {"ROD", "SLED", "STOVE", "LURES"};
+static const Recipe RECIPE[NUP][3] = {
+    /* rod: perch and pike bite 10% faster per tier */
+    {{1, 4, 0, 0, 2, 25}, {3, 0, 4, 0, 6, 60}, {6, 0, 0, 4, 12, 120}},
+    /* sled: +5 logs per tier */
+    {{1, 6, 0, 0, 0, 25}, {3, 0, 6, 0, 0, 60}, {6, 0, 0, 6, 0, 120}},
+    /* stove: logs burn 25% longer per tier */
+    {{1, 8, 0, 0, 0, 25}, {3, 0, 8, 0, 0, 60}, {6, 0, 0, 8, 0, 120}},
+    /* lures: bigger fish, pike bite 10% faster per tier */
+    {{1, 0, 0, 0, 4, 25}, {3, 0, 2, 0, 10, 60}, {6, 0, 0, 2, 20, 120}},
+};
+
+/* How the world picture is laid out: strips of the 1356-wide source, some mirrored so
+ * every seam matches. */
+typedef struct { int16_t x, w, src; uint8_t mirror; } Seg;
+static const Seg SEGS[] = {
+    {0, 320, 0, 0}, {320, 320, 0, 1}, {OFS, 1356, 0, 0},
+    {1996, 160, 1196, 1}, {2156, 160, 1196, 0}, {2316, 160, 1196, 1}, {2476, 160, 1196, 0},
+};
+
+/* ------------------------------------------------------------------ saved state */
+typedef struct { uint8_t k; uint8_t pad[3]; int32_t made; } Item;
+typedef struct { int8_t left; uint8_t kind; uint8_t pad[2]; int32_t back; } Tree;
+/* ready_s: device time (s) when the fish bites. Line waits are in real seconds. */
+typedef struct { int16_t x; uint8_t fish, flag; int32_t made, empty; uint8_t catches, pad[3]; int64_t ready_s; } Hole;
+
+typedef struct {
+    uint32_t magic;
+    uint16_t version, size;
+    int64_t clock;            /* device time of the last simulated minute */
+    int32_t t, born, record;  /* game minutes */
+    int32_t food, stove;
+    int32_t fish_xp, cook_xp, wc_xp;
+    int16_t starve_acc, regen_acc;
+    int16_t px;
+    int8_t face, hp;
+    uint8_t under, dead, npack, nsled, nholes, asleep;
+    uint16_t caught_perch, caught_pike;
+    uint16_t box[3];
+    uint16_t bones;
+    uint8_t tier[NUP];
+    int32_t craft_xp;
+    uint8_t sled[MAX_SLED];
+    Item pack[MAX_PACK];
+    Tree trees[NTREES];
+    Hole holes[MAX_HOLES];
+    uint32_t rng;
+    /* v6 */
+    uint16_t best_perch_cm, best_pike_cm;   /* this winter */
+    uint32_t best_perch_g, best_pike_g;
+    uint16_t tips;                          /* first-run hints already shown (kept across winters) */
+    uint16_t rec_perch_cm, rec_pike_cm;     /* biggest ever (kept across winters) */
+    uint32_t rec_perch_g, rec_pike_g;
+} Save;
+
+static Save S;
+
+/* Unpacked pictures (RAM). The world stays unpacked; the starved screen shares a buffer
+ * that is filled only when needed. */
+static uint8_t world_pix[678 * 240];
+static uint8_t starved_pix[160 * 240];
+static uint8_t starved_ready;
+
+/* ------------------------------------------------------------------ runtime state */
+enum { ACT_NONE, ACT_DRILL, ACT_SETLINE, ACT_LAND, ACT_COOK, ACT_ADDLOG, ACT_EAT, ACT_CLIMB_DOWN, ACT_CLIMB_UP, ACT_CRAFT };
+
+static struct {
+    uint32_t now, last_ms;
+    int64_t now_s;
+    uint32_t prev_btn;
+    int32_t pxf;              /* player x in 1/256 px */
+    uint8_t walking;
+    uint32_t walk_start;
+    /* action */
+    uint8_t act, phase, act_flag;
+    uint32_t act_start, phase_start;
+    const Sprite *act_anim;
+    uint32_t phase_ms;
+    int act_hole;
+    /* chopping */
+    int chop;
+    uint32_t chop_start;
+    int swings, need;
+    uint8_t area;
+    int falling;
+    uint32_t fall_start;
+    /* landing */
+    uint8_t flop_kind;
+    int flop_x;
+    int fish_cm, fish_g;
+    /* ui */
+    char msg[48];
+    char pop[16];
+    uint32_t pop_until, tip_at, jig_start, jig_end;
+    int16_t jig_x;                /* hole being jigged (x), 0 = not jigging */
+    char banner[32];
+    uint32_t banner_until;
+    uint8_t show_pack, craft_open, craft_sel;
+    uint8_t away;
+    int32_t away_min;
+    int32_t a_food0, a_food1, a_hp0, a_hp1, a_flags, a_lost, a_spoiled, a_stove0, a_stove1;
+    uint32_t game_confirm_until;
+    uint8_t dirty;
+    uint32_t last_save;
+    /* sound queue */
+    uint16_t sfx[16][2];
+    uint8_t sfx_n, sfx_i;
+    uint32_t sfx_next;
+} R;
+
+/* ------------------------------------------------------------------ small helpers */
+static void *mset(void *d, int v, uint32_t n) { uint8_t *p = d; while (n--) *p++ = (uint8_t)v; return d; }
+static void mcpy(void *d, const void *s, uint32_t n) { uint8_t *a = d; const uint8_t *b = s; while (n--) *a++ = *b++; }
+
+static uint32_t rnd(void)
+{
+    uint32_t x = S.rng ? S.rng : 0x9E3779B9u;
+    x ^= x << 13; x ^= x >> 17; x ^= x << 5;
+    S.rng = x;
+    return x;
+}
+static int rndn(int n) { return (int)(rnd() % (uint32_t)n); }
+static int iabs(int v) { return v < 0 ? -v : v; }
+static int imin(int a, int b) { return a < b ? a : b; }
+static int imax(int a, int b) { return a > b ? a : b; }
+static int iclamp(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
+static int isqrt(int v) { int r = 0; while ((r + 1) * (r + 1) <= v) r++; return r; }
+
+/* string builder */
+typedef struct { char *p; int n, cap; } SB;
+static SB sb(char *buf, int cap) { SB b = {buf, 0, cap}; buf[0] = 0; return b; }
+static void ss(SB *b, const char *s) { while (*s && b->n < b->cap - 1) b->p[b->n++] = *s++; b->p[b->n] = 0; }
+static void si(SB *b, int v)
+{
+    char t[12]; int n = 0;
+    if (v < 0) { ss(b, "-"); v = -v; }
+    do { t[n++] = (char)('0' + v % 10); v /= 10; } while (v);
+    while (n && b->n < b->cap - 1) b->p[b->n++] = t[--n];
+    b->p[b->n] = 0;
+}
+static void si2(SB *b, int v) { if (v < 10) ss(b, "0"); si(b, v); }
+static void dur(SB *b, int m)
+{
+    if (m < 0) m = 0;
+    int d = m / DAY, h = (m % DAY) / 60, mi = m % 60;
+    if (d > 0) { si(b, d); ss(b, "D "); si(b, h); ss(b, "H"); }
+    else { si(b, h); ss(b, "H "); si(b, mi); ss(b, "M"); }
+}
+static void weight(SB *b, int g)
+{
+    if (g < 1000) { si(b, g); ss(b, "G"); return; }
+    int tenths = (g + 50) / 100;
+    si(b, tenths / 10); ss(b, "."); si(b, tenths % 10); ss(b, "KG");
+}
+static void say(const char *s) { SB b = sb(R.msg, sizeof R.msg); ss(&b, s); }
+
+/* sound: queue of (freq, ms) */
+static void sfx(const uint16_t *notes, int n)
+{
+    R.sfx_n = 0; R.sfx_i = 0;
+    for (int i = 0; i < n && i < 16; i++) { R.sfx[i][0] = notes[2 * i]; R.sfx[i][1] = notes[2 * i + 1]; R.sfx_n++; }
+    R.sfx_next = R.now;
+}
+static const uint16_t SFX_CHOP[] = {140, 35};
+static const uint16_t SFX_LOG[] = {520, 40, 780, 50};
+static const uint16_t SFX_FELL[] = {300, 60, 220, 60, 160, 90, 0, 40, 90, 120};
+static const uint16_t SFX_FLAG[] = {880, 80, 0, 60, 880, 80, 0, 60, 1175, 140};
+static const uint16_t SFX_CATCH[] = {523, 70, 659, 70, 784, 70, 1047, 160};
+static const uint16_t SFX_LEVEL[] = {659, 90, 784, 90, 988, 90, 1319, 260};
+static const uint16_t SFX_DRILL[] = {200, 30, 0, 30, 220, 30, 0, 30, 200, 30, 0, 30, 240, 30};
+static const uint16_t SFX_BAD[] = {200, 120, 150, 200};
+static const uint16_t SFX_EAT[] = {400, 40, 0, 50, 420, 40, 0, 50, 380, 60};
+static void sfx_update(void)
+{
+    if (R.sfx_i >= R.sfx_n || (int32_t)(R.now - R.sfx_next) < 0) return;
+    plat_tone(R.sfx[R.sfx_i][0], R.sfx[R.sfx_i][1]);
+    R.sfx_next = R.now + R.sfx[R.sfx_i][1];
+    R.sfx_i++;
+}
+
+/* ------------------------------------------------------------------ skills */
+static int lv(int xp) { return imin(20, isqrt(xp / 12) + 1); }
+static int lv_pct(int xp)
+{
+    int l = lv(xp);
+    if (l >= 20) return 100;
+    int a = 12 * (l - 1) * (l - 1), b = 12 * l * l;
+    return 100 * (xp - a) / (b - a);
+}
+static int max_lines(void) { return 1 + (lv(S.fish_xp) - 1) / 3; }
+static int wait_pct(void) { return imax(20, 100 - 4 * (lv(S.fish_xp) - 1)); }
+static int burn_pct(void) { return imax(5, (350 - (lv(S.cook_xp) - 1) * 34 + 5) / 10); }
+static int chop_speed(int kind) { return imax(40, 100 - 4 * (lv(S.wc_xp) - TREE[kind].req)); }   /* % of base time */
+static int chop_secs(int kind) { return (TREE[kind].lo_ms + TREE[kind].hi_ms) / 2 * chop_speed(kind) / 100000; }
+/* swings (1.2 s each) until the next log */
+static int log_swings(int kind)
+{
+    const TreeInfo *t = &TREE[kind];
+    int ms = (t->lo_ms + rndn(t->hi_ms - t->lo_ms + 1)) / TREE_LOGS * chop_speed(kind) / 100;
+    return imax(1, (ms + 600) / 1200);
+}
+static int tree_logs(int kind) { (void)kind; return TREE_LOGS; }
+static int sled_cap(void) { return 10 + 5 * S.tier[UP_SLED]; }
+static int log_heat(int kind) { return TREE[kind].heat * (100 + 25 * S.tier[UP_STOVE]) / 100; }
+
+static void banner(const char *skill, int level)
+{
+    SB b = sb(R.banner, sizeof R.banner);
+    ss(&b, skill); ss(&b, " LEVEL "); si(&b, level); ss(&b, "!");
+    R.banner_until = R.now + 4000;
+    sfx(SFX_LEVEL, 4);
+}
+static void pop_xp(int xp)
+{
+    SB b = sb(R.pop, sizeof R.pop);
+    ss(&b, "+"); si(&b, xp); ss(&b, " XP");
+    R.pop_until = R.now + 2400;
+}
+
+/* ------------------------------------------------------------------ new game / save */
+static void new_winter(int64_t clock)
+{
+    int32_t rec = S.record;
+    uint16_t tips = S.tips, rpc = S.rec_perch_cm, rkc = S.rec_pike_cm;
+    uint32_t rpg = S.rec_perch_g, rkg = S.rec_pike_g;
+    uint32_t seed = S.rng ^ (uint32_t)clock ^ R.now;
+    mset(&S, 0, sizeof S);
+    S.tips = tips; S.rec_perch_cm = rpc; S.rec_pike_cm = rkc; S.rec_perch_g = rpg; S.rec_pike_g = rkg;
+    S.magic = SAVE_MAGIC; S.version = SAVE_VERSION; S.size = sizeof S;
+    S.rng = seed ? seed : 1;
+    S.clock = clock;
+    S.t = 480; S.born = 480; S.record = rec;
+    S.food = 80 * FOOD_ONE; S.hp = 5; S.stove = 480;
+    S.px = OFS + 430; S.face = -1;
+    S.npack = 2;
+    S.pack[0].k = IT_PC; S.pack[0].made = 480;
+    S.pack[1].k = IT_PC; S.pack[1].made = 480;
+    S.box[TR_SPRUCE] = 2;
+#ifdef KALAMEES_TEST
+    S.box[TR_SPRUCE] = S.box[TR_PINE] = S.box[TR_BIRCH] = 20; S.bones = 40;   /* headless tests only */
+#endif
+    for (int i = 0; i < NTREES; i++) { S.trees[i].kind = TREE_POS[i].kind; S.trees[i].left = (int8_t)tree_logs(S.trees[i].kind); }
+    R.act = ACT_NONE; R.chop = -1; R.falling = -1; R.flop_kind = 0;
+    R.show_pack = 0; R.away = 0; R.banner_until = 0; R.pop_until = 0;
+    R.pxf = S.px << 8;
+    say("DAY 1. STAY WARM, STAY FED.");
+    R.dirty = 1;
+}
+
+/* Load and upgrade an older save. Fields added after it was written start at zero
+ * and get their defaults here, one step per version. */
+#define V6_START __builtin_offsetof(Save, best_perch_cm)
+#define V5_SIZE 592                     /* sizeof Save in version 5 (ended with rng + padding) */
+_Static_assert(V6_START == 588, "v5 fields must not move");
+
+static void migrate(int from)
+{
+    if (from < 6) S.tips = 0xffff;          /* players from before the hints know the game */
+    S.version = SAVE_VERSION; S.size = sizeof S;
+}
+
+static int load_save(void)
+{
+    static Save tmp;
+    mset(&tmp, 0, sizeof tmp);
+    uint32_t n = plat_load(&tmp, sizeof tmp);
+    if (n < 8 || tmp.magic != SAVE_MAGIC) return 0;
+    if (tmp.version < SAVE_OLDEST || tmp.version > SAVE_VERSION || tmp.size != n || n > sizeof tmp) return 0;
+    if (tmp.version == 5 && n != V5_SIZE) return 0;
+    int from = tmp.version;
+    mcpy(&S, &tmp, sizeof S);
+    if (from < 6) mset((uint8_t *)&S + V6_START, 0, sizeof S - V6_START);
+    migrate(from);
+    return 1;
+}
+
+static void save_now(void)
+{
+    S.px = (int16_t)(R.pxf >> 8);
+    plat_save(&S, sizeof S);
+    R.dirty = 0;
+    R.last_save = R.now;
+}
+
+void game_suspend(void) { save_now(); }
+
+/* ------------------------------------------------------------------ simulation */
+typedef struct { int flags, lost, spoiled, went_out; } SimOut;
+
+/* Food units eaten per game minute: more when the stove is cold, less asleep in bed. */
+static int food_rate(void)
+{
+    int r = S.stove > 0 ? DRAIN_WARM : DRAIN_COLD;
+    return S.asleep ? r * SLEEP_PCT / 100 : r;
+}
+
+static void sim_minute(SimOut *o)
+{
+    S.t++;
+    if (S.stove > 0) { S.stove--; if (S.stove == 0) o->went_out = 1; }
+    S.food -= food_rate();
+    if (S.food <= 0) {
+        S.food = 0; S.regen_acc = 0;
+        if (++S.starve_acc >= STARVE_HEART_MIN) { S.hp--; S.starve_acc = 0; }
+    } else {
+        S.starve_acc = 0;
+        if (S.food >= 50 * FOOD_ONE && S.hp < 5) { if (++S.regen_acc >= 360) { S.hp++; S.regen_acc = 0; } }
+    }
+    int n = 0;
+    for (int i = 0; i < S.nholes; i++) {
+        Hole *h = &S.holes[i];
+        if (h->fish) {
+            if (!h->flag && S.clock >= h->ready_s) { h->flag = 1; o->flags++; }
+            if (h->flag && S.clock >= h->ready_s + ESCAPE_S) { h->fish = F_NONE; h->flag = 0; o->lost++; }
+        }
+        if (S.t < h->made + DAY) S.holes[n++] = *h;      /* holes freeze over after a day */
+        else if (R.act_hole == i) R.act_hole = -1;
+    }
+    S.nholes = (uint8_t)n;
+    for (int i = 0; i < NTREES; i++)
+        if (S.trees[i].left <= 0 && S.t >= S.trees[i].back) S.trees[i].left = (int8_t)tree_logs(S.trees[i].kind);
+    n = 0;
+    for (int i = 0; i < S.npack; i++) {
+        Item *it = &S.pack[i];
+        if ((it->k == IT_PC || it->k == IT_KC) && S.t >= it->made + 2 * DAY) { o->spoiled++; continue; }
+        S.pack[n++] = *it;
+    }
+    S.npack = (uint8_t)n;
+    if (S.hp <= 0) {
+        S.dead = 1;
+        S.record = imax(S.record, S.t - S.born);
+    }
+}
+
+static void catch_up(int64_t now_s)
+{
+    if (S.dead) { S.clock = now_s; return; }
+    int64_t gap = now_s - S.clock;
+    if (gap < SEC_PER_MIN) { if (gap < -SEC_PER_MIN) S.clock = now_s; return; }
+    int32_t mins = (int32_t)(gap / SEC_PER_MIN);
+    if (mins > MAX_CATCHUP) mins = MAX_CATCHUP;
+    int f0 = S.food, h0 = S.hp, st0 = S.stove;
+    SimOut o = {0, 0, 0, 0};
+    int32_t i;
+    for (i = 0; i < mins && !S.dead; i++) { S.clock += SEC_PER_MIN; sim_minute(&o); }
+    if (S.dead) S.clock = now_s;
+    R.dirty = 1;
+    if (mins >= 120 && !S.dead) {
+        R.away = 1; R.away_min = mins;
+        R.a_food0 = f0; R.a_food1 = S.food; R.a_hp0 = h0; R.a_hp1 = S.hp;
+        R.a_flags = o.flags; R.a_lost = o.lost; R.a_spoiled = o.spoiled; R.a_stove0 = st0; R.a_stove1 = S.stove;
+        R.show_pack = 0; R.chop = -1; R.act = ACT_NONE; R.flop_kind = 0; R.jig_x = 0;
+        R.msg[0] = 0;
+        return;
+    }
+    if (o.flags) { say("FLAG UP!"); sfx(SFX_FLAG, 5); }
+    if (o.lost) say("A FISH GOT AWAY");
+    if (o.spoiled) say("FOOD WENT BAD");
+    if (o.went_out) { say("THE STOVE WENT OUT"); sfx(SFX_BAD, 2); }
+    if (S.dead) { R.chop = -1; R.act = ACT_NONE; R.msg[0] = 0; sfx(SFX_BAD, 2); }
+}
+
+/* First-run hints: each one is shown once, at most one every 6 s, when the player
+ * first gets somewhere it helps. Kept short to fit beside the button hint. */
+enum { TIP_HATCH = 1, TIP_BUNKER = 2, TIP_STOVE = 4, TIP_BED = 8, TIP_BENCH = 16, TIP_TREE = 32, TIP_ICE = 64,
+       TIP_LINE = 128, TIP_FLAG = 256, TIP_TIME = 512, TIP_EAT = 1024, TIP_JIG = 2048 };
+static int zone(void);
+static int px(void);
+static int hole_at(int x);
+static int busy(void);
+static int find_item(uint8_t k);
+static int tip(int bit, const char *t)
+{
+    if (S.tips & bit) return 0;
+    S.tips |= (uint16_t)bit; say(t); R.dirty = 1;
+    return 1;
+}
+static void tips_update(void)
+{
+    if (S.dead || R.away || R.show_pack || R.craft_open || S.asleep || busy() || R.walking || R.jig_x) return;
+    static uint32_t seen;                 /* any new message also holds tips back 6 s */
+    uint32_t h = 5381;
+    for (const char *c = R.msg; *c; c++) h = h * 33 + (uint8_t)*c;
+    if (h != seen) { seen = h; R.tip_at = R.now; }
+    if (R.now - R.tip_at < 6000) return;
+    int z = zone(), x = px();
+    if (z == Z_HOME && tip(TIP_HATCH, "HATCH: PRESS DOWN")) return;
+    if (z == Z_BUNKER) {
+        if (tip(TIP_BUNKER, "STOVE < BED > BENCH")) return;
+        if (x <= STOVE_X && tip(TIP_STOVE, "KEEP THE STOVE BURNING")) return;
+        if (x >= BED_X && x < BENCH_X && tip(TIP_BED, "SLEEP: FOOD LASTS LONGER")) return;
+        if (x >= BENCH_X && tip(TIP_BENCH, "UPGRADE YOUR GEAR HERE")) return;
+    }
+    if (z == Z_WOODS && tip(TIP_TREE, "A AT A TREE: CHOP LOGS")) return;
+    if (z == Z_ICE) {
+        if (tip(TIP_ICE, "A: DRILL A HOLE")) return;
+        int hi = hole_at(x);
+        if (hi >= 0 && !S.holes[hi].fish && tip(TIP_LINE, "SET A LINE IN THE HOLE")) return;
+        if (hi >= 0 && !S.holes[hi].fish && tip(TIP_JIG, "DOWN: JIG A QUICK PERCH")) return;
+        if (hi >= 0 && S.holes[hi].fish && !S.holes[hi].flag && tip(TIP_FLAG, "WAIT FOR THE RED FLAG")) return;
+    }
+    if ((S.tips & TIP_ICE) && z != Z_ICE && tip(TIP_TIME, "TIME: PACK AND SKILLS")) return;
+    if ((find_item(IT_PC) >= 0 || find_item(IT_KC) >= 0) && S.food < 70 * FOOD_ONE) tip(TIP_EAT, "B: EAT COOKED FISH");
+}
+
+/* Lines bite on the second, between the minute steps. */
+static void lines_check(int64_t now_s)
+{
+    if (S.dead || R.away) return;
+    for (int i = 0; i < S.nholes; i++) {
+        Hole *h = &S.holes[i];
+        if (h->fish && !h->flag && now_s >= h->ready_s) {
+            h->flag = 1; R.dirty = 1;
+            say("FLAG UP!"); sfx(SFX_FLAG, 5);
+        }
+    }
+}
+
+/* ------------------------------------------------------------------ world queries */
+static int px(void) { return R.pxf >> 8; }
+static void set_px(int x) { R.pxf = x << 8; S.px = (int16_t)x; }
+static int zone(void)
+{
+    if (S.under) return Z_BUNKER;
+    int x = px();
+    if (x < OFS + 318) return Z_WOODS;
+    if (x >= OFS + 616) return Z_ICE;
+    return Z_HOME;
+}
+static int tree_at(int x) { for (int i = 0; i < NTREES; i++) if (iabs(TREE_POS[i].x - x) <= 14) return i; return -1; }
+static int hole_at(int x) { for (int i = 0; i < S.nholes; i++) if (iabs(S.holes[i].x - x) <= 8) return i; return -1; }
+static int busy(void) { return R.act != ACT_NONE; }
+static int lines_out(void) { int n = 0; for (int i = 0; i < S.nholes; i++) if (S.holes[i].fish) n++; return n; }
+static int find_item(uint8_t k) { for (int i = 0; i < S.npack; i++) if (S.pack[i].k == k) return i; return -1; }
+static void remove_item(int i) { for (int j = i; j < S.npack - 1; j++) S.pack[j] = S.pack[j + 1]; S.npack--; }
+static void add_item(uint8_t k) { if (S.npack < MAX_PACK) { S.pack[S.npack].k = k; S.pack[S.npack].made = S.t; S.npack++; } }
+static int box_total(void) { return S.box[0] + S.box[1] + S.box[2]; }
+
+/* ------------------------------------------------------------------ actions */
+static void start_phase(const Sprite *anim, uint32_t ms)
+{
+    R.act_anim = anim; R.phase_ms = ms; R.phase_start = R.now;
+}
+static void start_act(int act, const Sprite *anim, uint32_t ms)
+{
+    R.act = (uint8_t)act; R.phase = 0; R.act_start = R.now;
+    start_phase(anim, ms);
+    R.dirty = 1;
+}
+
+static void land_finish(void)
+{
+    int pike = R.flop_kind == F_PIKE;
+    int l0 = lv(S.fish_xp);
+    add_item(pike ? IT_KR : IT_PR);
+    S.fish_xp += pike ? 40 : 10;
+    if (pike) S.caught_pike++; else S.caught_perch++;
+    if (pike && R.fish_g > (int)S.best_pike_g) { S.best_pike_g = (uint32_t)R.fish_g; S.best_pike_cm = (uint16_t)R.fish_cm; }
+    if (!pike && R.fish_g > (int)S.best_perch_g) { S.best_perch_g = (uint32_t)R.fish_g; S.best_perch_cm = (uint16_t)R.fish_cm; }
+    if (pike && R.fish_g > (int)S.rec_pike_g) { S.rec_pike_g = (uint32_t)R.fish_g; S.rec_pike_cm = (uint16_t)R.fish_cm; }
+    if (!pike && R.fish_g > (int)S.rec_perch_g) { S.rec_perch_g = (uint32_t)R.fish_g; S.rec_perch_cm = (uint16_t)R.fish_cm; }
+    SB b = sb(R.msg, sizeof R.msg);
+    ss(&b, pike ? "PIKE " : "PERCH "); si(&b, R.fish_cm); ss(&b, "CM ");
+    weight(&b, R.fish_g);
+    pop_xp(pike ? 40 : 10);
+    sfx(SFX_CATCH, 4);
+    if (lv(S.fish_xp) > l0) banner("FISHING", lv(S.fish_xp));
+}
+
+static void craft_finish(int u);
+
+static void act_update(void)
+{
+    if (!R.act || R.now - R.phase_start < R.phase_ms) return;
+    switch (R.act) {
+    case ACT_LAND:
+        if (R.phase == 0) {          /* line comes up: hole empties, fish flops on the ice */
+            R.phase = 1;
+            if (R.act_hole >= 0 && R.act_hole < S.nholes) {
+                Hole *h = &S.holes[R.act_hole];
+                h->fish = F_NONE; h->flag = 0;
+                if (++h->catches >= HOLE_CATCHES) { h->empty = S.t + 60; h->catches = 0; }
+            }
+            start_phase(0, 880);
+            return;
+        }
+        if (R.phase == 1) {
+            R.phase = 2;
+            land_finish();
+            start_phase(R.flop_kind == F_PIKE ? &SPR_a_hold_pike : &SPR_a_hold_perch, 1280);
+            R.flop_kind = R.flop_kind | 0x80;   /* keep kind for the pose, hide the flop */
+            return;
+        }
+        R.flop_kind = 0;
+        break;
+    case ACT_DRILL: say("DRILLED"); break;
+    case ACT_COOK: {
+        int i = find_item(IT_PR), k = IT_PR;
+        int j = find_item(IT_KR);
+        if (R.act_flag & 2) { if (j >= 0) { i = j; k = IT_KR; } }
+        else if (i < 0 && j >= 0) { i = j; k = IT_KR; }
+        if (i < 0) { say("NO RAW FISH"); break; }
+        int burnt = R.act_flag & 1, l0 = lv(S.cook_xp);
+        S.pack[i].k = burnt ? IT_B : (k == IT_PR ? IT_PC : IT_KC);
+        S.pack[i].made = S.t;
+        int xp = burnt ? 2 : (k == IT_PR ? 12 : 30);
+        S.cook_xp += xp;
+        S.bones += k == IT_KR ? 2 : 1;
+        if (burnt) { say("BURNT IT!"); sfx(SFX_BAD, 2); }
+        else { say(k == IT_PR ? "COOKED PERCH" : "COOKED PIKE"); pop_xp(xp); sfx(SFX_LOG, 2); }
+        if (lv(S.cook_xp) > l0) banner("COOKING", lv(S.cook_xp));
+        break;
+    }
+    case ACT_CLIMB_DOWN: {
+        int n = S.nsled;
+        for (int i = 0; i < n; i++) S.box[S.sled[i]]++;
+        S.nsled = 0;
+        if (n) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "UNLOADED "); si(&b, n); ss(&b, " LOGS"); }
+        else say("HOME");
+        break;
+    }
+    case ACT_CLIMB_UP: say("OUT IN THE COLD"); break;
+    case ACT_CRAFT: craft_finish(R.act_flag); break;
+    default: break;
+    }
+    R.act = ACT_NONE;
+    R.dirty = 1;
+}
+
+static void set_line(int hi, int fish)
+{
+    Hole *h = &S.holes[hi];
+    if (h->empty && S.t < h->empty) {
+        SB b = sb(R.msg, sizeof R.msg); ss(&b, "FISHED OUT. BACK IN "); si(&b, h->empty - S.t); ss(&b, " MIN");
+        return;
+    }
+    if (lines_out() >= max_lines()) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "MAX "); si(&b, max_lines()); ss(&b, max_lines() > 1 ? " LINES" : " LINE"); return; }
+    if (fish == F_PIKE) {
+        int i = find_item(IT_PR);
+        if (i < 0) { say("NEED RAW PERCH"); return; }
+        remove_item(i);
+    }
+    int wait = (fish == F_PIKE ? PIKE_WAIT_S : PERCH_WAIT_S) * (90 + rndn(21)) / 100 * wait_pct() / 100;
+    if (h->x >= FAR_X) wait = wait * 3 / 4;
+    wait = wait * (100 - 10 * S.tier[UP_ROD]) / 100;
+    if (fish == F_PIKE) wait = wait * (100 - 10 * S.tier[UP_LURE]) / 100;
+    wait = imax(5, wait);
+    h->fish = (uint8_t)fish; h->flag = 0;
+    h->ready_s = R.now_s + wait;
+    say(fish == F_PIKE ? "TIP-UP SET" : "LINE SET");
+    S.tips |= TIP_LINE;
+    start_act(ACT_SETLINE, &SPR_a_setline, 600);
+}
+
+static void land(int hi);
+static void press_a(void)
+{
+    if (busy()) return;
+    int z = zone(), x = px();
+    if (z == Z_WOODS) {
+        int i = tree_at(x);
+        if (i < 0) { say("FIND A TREE"); return; }
+        Tree *tr = &S.trees[i];
+        const TreeInfo *info = &TREE[tr->kind];
+        if (tr->left <= 0) { say("ONLY A STUMP"); return; }
+        if (lv(S.wc_xp) < info->req) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "NEED WOODCUT "); si(&b, info->req); return; }
+        if (S.nsled >= sled_cap()) { say("THE SLED IS FULL"); return; }
+        if (R.chop == i) { R.chop = -1; say("STOPPED"); return; }
+        R.chop = i; R.chop_start = R.now; R.swings = 0; R.need = log_swings(tr->kind);
+        set_px(TREE_POS[i].x - 13); S.face = 1;
+        SB b = sb(R.msg, sizeof R.msg); ss(&b, "CHOPPING "); ss(&b, info->name); ss(&b, "...");
+        return;
+    }
+    if (z == Z_HOME) { say(iabs(x - HATCH_X) <= 8 ? "DOWN: CLIMB IN" : "THE HATCH >"); return; }
+    if (z == Z_BUNKER) {
+        if (x >= BENCH_X) { R.craft_open = 1; return; }
+        if (x >= BED_X) {
+            S.asleep = 1; R.walking = 0; set_px(OFS + 484); S.face = -1;
+            say("SLEEPING... ZZZ");
+            R.dirty = 1;
+            return;
+        }
+        if (x > STOVE_X) { say("STOVE < BED > WORKBENCH"); return; }
+        if (S.stove <= 0) { say("COLD STOVE. UP: ADD LOG"); return; }
+        int i = find_item(IT_PR), pike = 0;
+        if (i < 0) { i = find_item(IT_KR); pike = 1; }
+        if (i < 0) { say("NO RAW FISH"); return; }
+        int burnt = rndn(100) < burn_pct();
+        R.act_flag = (uint8_t)(burnt | (pike << 1));
+        set_px(OFS + 404); S.face = -1;
+        say(pike ? "FRYING PIKE..." : "FRYING PERCH...");
+        start_act(ACT_COOK, burnt ? &SPR_a_cook_burn : &SPR_a_cook, 2720);
+        return;
+    }
+    /* ice */
+    int hi = hole_at(x);
+    if (hi < 0) {
+        for (int i = 0; i < S.nholes; i++) if (iabs(S.holes[i].x - x) < 24) { say("TOO CLOSE"); return; }
+        if (S.nholes >= MAX_HOLES) { say("TOO MANY HOLES"); return; }
+        if (x < OFS + 628) { say("FURTHER OUT"); return; }
+        Hole *h = &S.holes[S.nholes++];
+        mset(h, 0, sizeof *h);
+        h->x = (int16_t)x; h->made = S.t;
+        say("DRILLING...");
+        S.tips |= TIP_ICE;                /* done it: skip the hint */
+        sfx(SFX_DRILL, 7);
+        start_act(ACT_DRILL, &SPR_a_drill, 1760);
+        return;
+    }
+    Hole *h = &S.holes[hi];
+    if (h->flag) { land(hi); return; }
+    if (h->fish) { say("WAITING..."); return; }
+    set_line(hi, F_PERCH);
+}
+
+static void land(int hi)
+{
+    Hole *h = &S.holes[hi];
+    {
+        if (S.npack >= MAX_PACK) { say("PACK FULL"); return; }
+        int pike = h->fish == F_PIKE, l = lv(S.fish_xp);
+        int far = h->x >= FAR_X;
+        int lu = S.tier[UP_LURE];
+        int lo = pike ? 45 + far * 10 + lu * 3 : 14 + far * 3 + lu, hi2 = pike ? 95 + far * 15 + lu * 5 : 34 + far * 4 + lu * 2;
+        int r = rndn(1000);
+        int skew = (r * r / 1000 * imax(0, 20 - l) + r * imin(20, l)) / 20;   /* bigger fish with level */
+        R.fish_cm = lo + skew * (hi2 - lo) / 1000;
+        R.fish_g = R.fish_cm * R.fish_cm * R.fish_cm * (pike ? 55 : 125) / 10000;
+        R.flop_kind = (uint8_t)h->fish;
+        R.flop_x = h->x + (S.face > 0 ? 14 : -14);
+        R.act_hole = hi;
+        say("REELING IN...");
+        S.tips |= TIP_FLAG;
+        start_act(ACT_LAND, &SPR_a_pull, 1040);
+    }
+}
+
+/* Jigging: stay at an empty hole working the lure; a perch takes it in about
+ * JIG_WAIT_S (faster with Fishing level, the rod and on far ice). Moving or any
+ * button stops it. Not saved: closing the game stops jigging. */
+static void jig_start(int hi)
+{
+    Hole *h = &S.holes[hi];
+    if (h->empty && S.t < h->empty) { say("FISHED OUT"); return; }
+    int wait = JIG_WAIT_S * (90 + rndn(21)) / 100 * wait_pct() / 100;
+    if (h->x >= FAR_X) wait = wait * 3 / 4;
+    wait = imax(5, wait * (100 - 10 * S.tier[UP_ROD]) / 100);
+    R.jig_x = h->x; R.jig_start = R.now; R.jig_end = R.now + (uint32_t)wait * 1000;
+    say("JIGGING...");
+    S.tips |= TIP_JIG | TIP_LINE | TIP_FLAG;
+}
+static void jig_stop(const char *why) { if (R.jig_x) { R.jig_x = 0; if (why) say(why); } }
+static void jig_update(void)
+{
+    if (!R.jig_x) return;
+    int hi = hole_at(R.jig_x);
+    if (hi < 0 || S.holes[hi].fish) { jig_stop(0); return; }
+    if ((int32_t)(R.now - R.jig_end) < 0) return;
+    R.jig_x = 0;
+    Hole *h = &S.holes[hi];
+    h->fish = F_PERCH; h->flag = 1; h->ready_s = R.now_s;
+    sfx(SFX_FLAG, 5);
+    land(hi);
+    if (R.act != ACT_LAND) { h->fish = F_NONE; h->flag = 0; }   /* pack full: it gets away */
+}
+
+static void press_up(void)
+{
+    if (busy()) return;
+    int z = zone(), x = px();
+    if (z == Z_BUNKER) {
+        if (iabs(x - HATCH_X) <= 8) {
+            S.under = 0; set_px(HATCH_X);
+            say("CLIMBING...");
+            start_act(ACT_CLIMB_UP, &SPR_a_climb, 900);
+            return;
+        }
+        if (x <= STOVE_X) {
+            if (box_total() <= 0) { say("NO LOGS IN THE BOX"); return; }
+            
+            int k = S.box[TR_SPRUCE] ? TR_SPRUCE : S.box[TR_PINE] ? TR_PINE : TR_BIRCH;
+            if (S.stove > STOVE_MAX - log_heat(k)) { say("THE STOVE IS FULL"); return; }
+            S.box[k]--;
+            S.stove = imin(STOVE_MAX, S.stove + log_heat(k));
+            set_px(OFS + 404); S.face = -1;
+            SB b = sb(R.msg, sizeof R.msg); ss(&b, "ADDED A LOG +"); si(&b, log_heat(k)); ss(&b, "M");
+            start_act(ACT_ADDLOG, &SPR_a_addlog, 660);
+        }
+        return;
+    }
+    if (z != Z_ICE) return;
+    int hi = hole_at(x);
+    if (hi < 0) { say("STAND AT A HOLE"); return; }
+    if (S.holes[hi].fish) { say("LINE ALREADY IN"); return; }
+    set_line(hi, F_PIKE);
+}
+
+static void press_down(void)
+{
+    if (busy()) return;
+    int z = zone(), x = px();
+    if (z == Z_HOME && iabs(x - HATCH_X) <= 8) {
+        S.under = 1; set_px(HATCH_X); R.chop = -1;
+        say("CLIMBING DOWN...");
+        start_act(ACT_CLIMB_DOWN, &SPR_a_climb, 900);
+        return;
+    }
+    if (z != Z_ICE) return;
+    int hi = hole_at(x);
+    if (hi >= 0 && !S.holes[hi].fish) { jig_start(hi); return; }
+    if (hi < 0 || !S.holes[hi].fish || S.holes[hi].flag) return;
+    S.holes[hi].fish = F_NONE;
+    say("LINE PULLED");
+    R.dirty = 1;
+}
+
+static void press_b(void)
+{
+    if (busy()) return;
+    int i = find_item(IT_KC);
+    if (i < 0) i = find_item(IT_PC);
+    if (i < 0) i = find_item(IT_B);
+    if (i < 0) { say("NOTHING COOKED"); return; }
+    if (S.food >= 99 * FOOD_ONE) { say("NOT HUNGRY"); return; }
+    int k = S.pack[i].k;
+    int base = k == IT_KC ? FOOD_PIKE : k == IT_PC ? FOOD_PERCH : FOOD_BURNT;
+    int val = base / 100 * (100 + 2 * (lv(S.cook_xp) - 1));
+    remove_item(i);
+    S.food = imin(FOOD_MAX, S.food + val);
+    say(k == IT_KC ? "ATE PIKE" : k == IT_PC ? "ATE PERCH" : "ATE BURNT FISH");
+    sfx(SFX_EAT, 5);
+    start_act(ACT_EAT, &SPR_a_eat, 960);
+}
+
+static int can_craft(int u, int report)
+{
+    if (S.tier[u] >= 3) { if (report) say("FULLY UPGRADED"); return 0; }
+    const Recipe *r = &RECIPE[u][S.tier[u]];
+    if (lv(S.craft_xp) < r->lv) { if (report) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "NEED CRAFTING "); si(&b, r->lv); } return 0; }
+    if (S.box[TR_SPRUCE] < r->spruce || S.box[TR_PINE] < r->pine || S.box[TR_BIRCH] < r->birch) { if (report) say("NOT ENOUGH LOGS"); return 0; }
+    if (S.bones < r->bones) { if (report) say("NOT ENOUGH BONES"); return 0; }
+    return 1;
+}
+
+static void craft(int u)
+{
+    if (!can_craft(u, 1)) { sfx(SFX_BAD, 2); return; }
+    R.craft_open = 0;
+    R.act_flag = (uint8_t)u;
+    set_px(BENCH_X + 18); S.face = 1;
+    SB b = sb(R.msg, sizeof R.msg); ss(&b, "WORKING ON THE "); ss(&b, UP_NAME[u]); ss(&b, "...");
+    sfx(SFX_CHOP, 1);
+    start_act(ACT_CRAFT, &SPR_a_chop, 2400);
+}
+
+static void craft_finish(int u)
+{
+    if (!can_craft(u, 0)) return;
+    const Recipe *r = &RECIPE[u][S.tier[u]];
+    S.box[TR_SPRUCE] -= r->spruce; S.box[TR_PINE] -= r->pine; S.box[TR_BIRCH] -= r->birch; S.bones -= r->bones;
+    int l0 = lv(S.craft_xp);
+    S.craft_xp += r->xp;
+    S.tier[u]++;
+    SB b = sb(R.msg, sizeof R.msg); ss(&b, UP_NAME[u]); ss(&b, " UPGRADED TO "); si(&b, S.tier[u]);
+    pop_xp(r->xp);
+    sfx(SFX_CATCH, 4);
+    if (lv(S.craft_xp) > l0) banner("CRAFTING", lv(S.craft_xp));
+    R.dirty = 1;
+}
+
+static void swing_update(void)
+{
+    if (R.chop < 0) return;
+    int sw = (int)((R.now - R.chop_start) / 1200);
+    if (sw <= R.swings) return;
+    R.swings = sw;
+    Tree *tr = &S.trees[R.chop];
+    sfx(SFX_CHOP, 1);
+    if (--R.need > 0) return;
+    R.need = log_swings(tr->kind);
+    const TreeInfo *info = &TREE[tr->kind];
+    int l0 = lv(S.wc_xp);
+    S.wc_xp += info->xp;
+    S.sled[S.nsled++] = tr->kind;
+    tr->left--;
+    int fell = tr->left <= 0, full = S.nsled >= sled_cap();
+    if (fell) { tr->back = S.t + 60; R.falling = R.chop; R.fall_start = R.now; sfx(SFX_FELL, 5); }
+    else sfx(SFX_LOG, 2);
+    pop_xp(info->xp);
+    if (fell) say("THE TREE FALLS");
+    else if (full) say("THE SLED IS FULL");
+    else { SB b = sb(R.msg, sizeof R.msg); ss(&b, info->name); ss(&b, " LOG"); }
+    if (fell || full) R.chop = -1;
+    if (lv(S.wc_xp) > l0) banner("WOODCUTTING", lv(S.wc_xp));
+    R.dirty = 1;
+}
+
+/* ------------------------------------------------------------------ input */
+static void input(uint32_t dt)
+{
+    uint32_t b = plat_buttons();
+    uint32_t pr = b & ~R.prev_btn;
+    R.prev_btn = b;
+
+    if (pr & BTN_GAME) {
+        if (S.dead || (int32_t)(R.game_confirm_until - R.now) > 0) {
+            if (!S.dead) S.record = imax(S.record, S.t - S.born);
+            new_winter(plat_unix_time());
+            R.game_confirm_until = 0;
+            return;
+        }
+        R.game_confirm_until = R.now + 2500;
+        say("GAME AGAIN: NEW WINTER");
+        return;
+    }
+    if (S.dead) {
+        if (pr & BTN_A) new_winter(plat_unix_time());
+        return;
+    }
+    if (R.away) {
+        if (pr & (BTN_A | BTN_B | BTN_TIME)) R.away = 0;
+        return;
+    }
+    if (S.asleep) {
+        if (pr) { S.asleep = 0; say("YOU WAKE UP"); R.dirty = 1; }
+        return;
+    }
+    if (R.craft_open) {
+        if (pr & BTN_UP) R.craft_sel = (uint8_t)((R.craft_sel + NUP - 1) % NUP);
+        if (pr & BTN_DOWN) R.craft_sel = (uint8_t)((R.craft_sel + 1) % NUP);
+        if (pr & BTN_A) craft(R.craft_sel);
+        if (pr & (BTN_B | BTN_TIME | BTN_LEFT | BTN_RIGHT)) R.craft_open = 0;
+        return;
+    }
+    if (R.jig_x && (pr & (BTN_A | BTN_B | BTN_UP | BTN_DOWN | BTN_LEFT | BTN_RIGHT))) { jig_stop("STOPPED JIGGING"); return; }
+    if (pr & BTN_TIME) { R.show_pack = !R.show_pack; return; }
+    if (R.show_pack) {
+        if (pr & (BTN_A | BTN_B)) R.show_pack = 0;
+        return;
+    }
+
+    int dir = (b & BTN_LEFT) ? -1 : (b & BTN_RIGHT) ? 1 : 0;
+    if (dir && !busy()) {
+        int lo = S.under ? OFS + 356 : 12, hi = S.under ? OFS + 570 : WORLD_W - 12;
+        if (!R.walking) { R.walking = 1; R.walk_start = R.now; }
+        R.chop = -1;
+        S.face = (int8_t)dir;
+        R.pxf += dir * (int32_t)dt * 23;          /* ~90 px per second */
+        R.pxf = iclamp(R.pxf, lo << 8, hi << 8);
+        S.px = (int16_t)(R.pxf >> 8);
+        if (pr & (BTN_LEFT | BTN_RIGHT)) R.msg[0] = 0;
+        int area = S.under ? 0 : S.px < OFS ? 1 : S.px >= FAR_X ? 2 : 0;
+        if (area != R.area) {
+            if (area == 1) say("DEEP WOODS: PINE AND BIRCH");
+            else if (area == 2) say("FAR ICE: BIGGER FISH");
+            R.area = (uint8_t)area;
+        }
+    } else {
+        R.walking = 0;
+    }
+
+    if (pr & BTN_A) press_a();
+    if (pr & BTN_UP) press_up();
+    if (pr & BTN_DOWN) press_down();
+    if (pr & BTN_B) press_b();
+}
+
+/* ------------------------------------------------------------------ drawing */
+static int cam;
+
+static int anim_frame(const Sprite *s, uint32_t start)
+{
+    uint32_t f = (R.now - start) / (s->ms ? s->ms : 100);
+    if (s->loop) return (int)(f % s->frames);
+    return (int)imin((int)f, s->frames - 1);
+}
+static void spr_world(const Sprite *s, int f, int wx, int wy, int flip) { gfx_sprite(s, f, wx - cam, wy, flip); }
+
+/* Draw the visible slice of the world from the unpacked picture, strip by strip. */
+static void draw_ground(void)
+{
+    const int stride = SPR_world.w / 2;
+    int si = 0;
+    for (int i = 0; i < SCREEN_W; i++) {
+        int wx = cam + i;
+        while (si < (int)(sizeof SEGS / sizeof SEGS[0]) - 1 && wx >= SEGS[si].x + SEGS[si].w) si++;
+        const Seg *g = &SEGS[si];
+        int col = g->mirror ? g->src + g->w - 1 - (wx - g->x) : g->src + (wx - g->x);
+        const uint8_t *src = world_pix + (col >> 1);
+        uint8_t *dst = g_fb + i;
+        int odd = col & 1;
+        for (int y = 0; y < SPR_world.h; y++, src += stride, dst += SCREEN_W)
+            *dst = odd ? (*src & 15) : (*src >> 4);
+    }
+}
+
+static void draw_box(int x, int y, int w, int h, uint8_t bg, uint8_t border)
+{
+    gfx_rect(x, y, w, h, bg);
+    gfx_frame_rect(x, y, w, h, 2, border);
+}
+static void draw_bar(int x, int y, int w, int h, int pct, uint8_t fill)
+{
+    gfx_rect(x, y, w, h, C_B2);
+    gfx_frame_rect(x, y, w, h, 1, C_B1);
+    gfx_rect(x + 1, y + 1, (w - 2) * iclamp(pct, 0, 100) / 100, h - 2, fill);
+}
+
+static void draw_world(void)
+{
+    int x = px();
+    cam = iclamp(x - 160, 0, WORLD_W - SCREEN_W);
+    draw_ground();
+
+    /* stove fire and chimney smoke */
+    spr_world(S.stove > 0 ? &SPR_a_fire : &SPR_a_fire_cold, anim_frame(S.stove > 0 ? &SPR_a_fire : &SPR_a_fire_cold, 0), OFS + 367, 134, 0);
+    if (S.stove > 0) spr_world(&SPR_a_smoke, anim_frame(&SPR_a_smoke, 0), OFS + 370, -5, 0);
+
+    /* fish swimming under the ice */
+    for (int i = 0; i < NSWIM; i++) {
+        const Sprite *s = SWIM[i].pike ? &SPR_a_pike_swim : &SPR_a_perch_swim;
+        uint32_t period = SWIM[i].dur * 1000u, ph = R.now % period, half = period / 2;
+        int back = ph >= half;
+        int off = back ? (int)((period - ph) * SWIM[i].d / half) : (int)(ph * SWIM[i].d / half);
+        spr_world(s, anim_frame(s, 0), SWIM[i].x - s->fw / 2 + off, SWIM[i].y - s->h / 2, back);
+    }
+
+    /* trees */
+    for (int i = 0; i < NTREES; i++) {
+        Tree *tr = &S.trees[i];
+        int tx = TREE_POS[i].x;
+        int falling = R.falling == i && R.now - R.fall_start < 1650 + 300;
+        if (tr->left <= 0) spr_world(&SPR_stump, 0, tx - 8, 46, 0);
+        if (tr->left > 0 && !falling) {
+            int shake = 0;
+            if (R.chop == i) {
+                uint32_t p = (R.now - R.chop_start) % 1200;
+                shake = (p >= 790 && p < 860) ? 1 : (p >= 860 && p < 930) ? -1 : 0;
+            }
+            const Sprite *s = tr->kind == TR_SPRUCE ? &SPR_tree_spruce : tr->kind == TR_BIRCH ? &SPR_tree_birch : &SPR_tree_pine;
+            spr_world(s, 0, tx - 16 + shake, -9, 0);
+        }
+        if (falling) {
+            const Sprite *s = tr->kind == TR_SPRUCE ? &SPR_a_fall_spruce : tr->kind == TR_BIRCH ? &SPR_a_fall_birch : &SPR_a_fall_pine;
+            spr_world(s, anim_frame(s, R.fall_start), tx - 24, -12, 0);
+        }
+    }
+
+    /* holes, lines, fish on the line */
+    for (int i = 0; i < S.nholes; i++) {
+        Hole *h = &S.holes[i];
+        int hx = h->x;
+        spr_world(&SPR_hole, 0, hx - 9, 47, 0);
+        int end = iclamp(60 + (hx - OFS - 610) * 6 / 10, 70, 100);
+        char buf[16];
+        if (h->fish) {
+            int pike = h->fish == F_PIKE;
+            int flap = h->flag && ((R.now / 250) & 1) ? -1 : 0;
+            spr_world(h->flag ? &SPR_tipup_up : &SPR_tipup_down, 0, hx - 11, 22 + flap, 0);
+            gfx_rect(hx - cam, 65, 1, end - 65, C_I);
+            int left = (int)(h->ready_s - R.now_s);    /* seconds */
+            if (!h->flag) {
+                spr_world(&SPR_a_bait, anim_frame(&SPR_a_bait, 0), hx - 2, end, 0);
+                if (left <= 30) {
+                    const Sprite *s = pike ? &SPR_a_pike_swim : &SPR_a_perch_swim;
+                    int nib = (R.now % 1400) * 3 / 700; nib = nib > 3 ? 6 - nib : nib;
+                    spr_world(s, anim_frame(s, 0), hx - (pike ? 40 : 28) + nib, end - 8, 0);
+                }
+            } else {
+                const Sprite *s = pike ? &SPR_a_pike_hooked : &SPR_a_perch_hooked;
+                spr_world(s, anim_frame(s, 0), hx - (pike ? 32 : 20), end - 9, 0);
+            }
+            int lx = hx - 22 - cam, ly = end + 6;
+            draw_box(lx, ly, 44, 22, h->flag ? C_R : C_K, h->flag ? C_Y : C_B1);
+            gfx_text_center(lx + 22, ly + 3, pike ? "PIKE" : "PERCH", C_W);
+            SB b = sb(buf, sizeof buf);
+            if (h->flag) ss(&b, "BITE!");
+            else if (left >= 3600) { si(&b, left / 3600); ss(&b, "H"); si2(&b, left / 60 % 60); }
+            else { left = imax(0, left); si(&b, left / 60); ss(&b, ":"); si2(&b, left % 60); }
+            gfx_text_center(lx + 22, ly + 12, buf, C_W);
+        } else if (R.jig_x == hx) {        /* jigging: lure hops, a perch comes in near the end */
+            int bob = (int)((R.now - R.jig_start) / 350 % 4); bob = bob == 3 ? 1 : bob;
+            int jend = end - 6 * bob;
+            gfx_rect(hx - cam, 52, 1, jend - 52, C_I);
+            spr_world(&SPR_a_bait, anim_frame(&SPR_a_bait, 0), hx - 2, jend, 0);
+            int left = (int)((int32_t)(R.jig_end - R.now) / 1000);
+            if (left <= 20) {
+                int nib = (R.now % 1400) * 3 / 700; nib = nib > 3 ? 6 - nib : nib;
+                spr_world(&SPR_a_perch_swim, anim_frame(&SPR_a_perch_swim, 0), hx - 28 + nib, end - 8, 0);
+            }
+            int lx = hx - 22 - cam, ly = end + 6;
+            draw_box(lx, ly, 44, 22, C_K, C_Y);
+            gfx_text_center(lx + 22, ly + 3, "JIG", C_Y);
+            SB b = sb(buf, sizeof buf); left = imax(0, left); si(&b, left / 60); ss(&b, ":"); si2(&b, left % 60);
+            gfx_text_center(lx + 22, ly + 12, buf, C_W);
+        } else if (h->empty && S.t < h->empty) {
+            int lx = hx - 22 - cam, ly = 75;
+            draw_box(lx, ly, 44, 22, C_K, C_B2);
+            gfx_text_center(lx + 22, ly + 3, "OUT", C_I);
+            int e = h->empty - S.t;
+            SB b = sb(buf, sizeof buf); si(&b, e / 60); ss(&b, ":"); si2(&b, e % 60);
+            gfx_text_center(lx + 22, ly + 12, buf, C_W);
+        } else if (h->catches) {          /* fish left in this hole */
+            int lx = hx - 22 - cam, ly = 75;
+            draw_box(lx, ly, 44, 22, C_K, C_B2);
+            gfx_text_center(lx + 22, ly + 3, "LEFT", C_I);
+            SB b = sb(buf, sizeof buf); si(&b, HOLE_CATCHES - h->catches); ss(&b, "/"); si(&b, HOLE_CATCHES);
+            gfx_text_center(lx + 22, ly + 12, buf, C_W);
+        }
+    }
+
+    /* sled and logs */
+    int sx = S.under ? OFS + 432 : (R.chop >= 0 ? x - 30 : (S.face > 0 ? x - 28 : x + 10));
+    spr_world(S.face > 0 || S.under ? &SPR_sled_r : &SPR_sled_l, 0, sx, 43, 0);
+    for (int i = 0; i < imin(3, S.nsled); i++) spr_world(&SPR_log, 0, sx + 2, 40 - i * 5, 0);
+
+    /* angler */
+    const Sprite *a = &SPR_a_idle;
+    uint32_t st = 0;
+    if (R.act && R.act_anim) { a = R.act_anim; st = R.phase_start; }
+    else if (R.act == ACT_LAND && R.phase == 1) { a = &SPR_a_idle; }
+    else if (R.chop >= 0) { a = &SPR_a_chop; st = R.chop_start; }
+    else if (R.walking) { a = &SPR_a_walk; st = R.walk_start; }
+    else if (R.jig_x) a = &SPR_a_pull;
+    int flip = R.chop < 0 && S.face < 0 && a != &SPR_a_climb;
+    int top = S.under ? 112 : 11;
+    if (R.act == ACT_CLIMB_DOWN || R.act == ACT_CLIMB_UP) {
+        int k = imin(12, (int)((R.now - R.act_start) * 12 / 900));
+        top = R.act == ACT_CLIMB_DOWN ? 11 + (112 - 11) * k / 12 : 112 - (112 - 11) * k / 12;
+    }
+    if (S.asleep) {
+        spr_world(&SPR_a_sleep, anim_frame(&SPR_a_sleep, 0), OFS + 465, 122, 0);
+        for (int i = 0; i < 3; i++) {             /* Zs drift up and to the right */
+            int t = (int)((R.now / 10 + i * 100) % 300);
+            gfx_text_shadow(OFS + 478 + t / 20 - cam, 118 - t / 12, t < 150 ? "z" : "Z", C_W, C_K);
+        }
+    } else {
+        int fr = R.jig_x && !R.act ? (int)((R.now - R.jig_start) / 350 % 4) : anim_frame(a, st);
+    spr_world(a, fr, x - (flip ? 28 : 20), top, flip);
+    }
+
+    if (R.act == ACT_LAND && R.phase == 1) {
+        int pike = (R.flop_kind & 0x7f) == F_PIKE;
+        const Sprite *s = pike ? &SPR_a_pike_flop : &SPR_a_perch_flop;
+        spr_world(s, anim_frame(s, R.phase_start), R.flop_x - (pike ? 19 : 13), 52 - (pike ? 22 : 24), S.face < 0);
+    }
+    if ((int32_t)(R.pop_until - R.now) > 0) {
+        int rise = (int)(2400 - (R.pop_until - R.now)) / 300;
+        gfx_text_shadow(x - 20 - cam, (S.under ? 102 : 6) - rise, R.pop, C_Y, C_K);
+    }
+}
+
+static void draw_hud(void)
+{
+    char buf[32];
+    gfx_rect(0, 0, SCREEN_W, 16, C_K);
+    gfx_rect(0, 16, SCREEN_W, 2, C_B2);
+    for (int i = 0; i < 5; i++) gfx_sprite(i < S.hp ? &SPR_heart : &SPR_heart_empty, 0, 6 + i * 9, 5, 0);
+    gfx_sprite(&SPR_food, 0, 55, 5, 0);
+    draw_bar(66, 5, 50, 7, S.food / FOOD_ONE, S.food < 20 * FOOD_ONE ? C_R : C_Y);
+    gfx_sprite(S.stove > 0 ? &SPR_flame : &SPR_flame_out, 0, 124, 4, 0);
+    draw_bar(134, 5, 34, 7, S.stove * 100 / STOVE_MAX, C_R);
+    SB b = sb(buf, sizeof buf);
+    ss(&b, "DAY "); si(&b, S.t / DAY + 1); ss(&b, " "); si2(&b, (S.t % DAY) / 60); ss(&b, ":"); si2(&b, S.t % 60);
+    gfx_text_right(314, 5, buf, C_W);
+}
+
+static void draw_land_panel(void)
+{
+    int z = zone();
+    if (z == Z_ICE) return;
+    char t[32], r[16], a[40], bb[24];
+    int pct;
+    SB b;
+    if (z == Z_WOODS) {
+        int ti = tree_at(px());
+        int l = lv(S.wc_xp);
+        b = sb(t, sizeof t); ss(&b, "WOODCUTTING LV "); si(&b, l);
+        b = sb(r, sizeof r); si(&b, lv_pct(S.wc_xp)); ss(&b, "%");
+        pct = lv_pct(S.wc_xp);
+        b = sb(a, sizeof a);
+        if (ti < 0) ss(&b, "WALK TO A TREE");
+        else if (S.trees[ti].left > 0) {
+            const TreeInfo *in = &TREE[S.trees[ti].kind];
+            ss(&b, in->name); ss(&b, " LV "); si(&b, in->req); ss(&b, " ~"); si(&b, chop_secs(S.trees[ti].kind)); ss(&b, "S");
+        } else { ss(&b, "STUMP "); dur(&b, S.trees[ti].back - S.t); }
+        b = sb(bb, sizeof bb); ss(&b, "SLED "); si(&b, S.nsled); ss(&b, "/10");
+    } else {
+        b = sb(t, sizeof t); ss(&b, "STOVE ");
+        if (S.stove > 0) dur(&b, S.stove); else ss(&b, "OUT");
+        b = sb(r, sizeof r); ss(&b, S.stove > 0 ? "WARM" : "COLD");
+        pct = S.stove * 100 / STOVE_MAX;
+        b = sb(a, sizeof a); ss(&b, "BOX "); si(&b, box_total()); ss(&b, " SLED "); si(&b, S.nsled);
+        int raw = 0;
+        for (int i = 0; i < S.npack; i++) if (S.pack[i].k == IT_PR || S.pack[i].k == IT_KR) raw++;
+        b = sb(bb, sizeof bb); ss(&b, "RAW "); si(&b, raw);
+    }
+    int y = S.under ? 168 : 172;
+    draw_box(10, y, 300, 44, C_K, C_B1);
+    gfx_text(18, y + 7, t, C_Y);
+    gfx_text_right(302, y + 7, r, C_I);
+    draw_bar(18, y + 18, 284, 6, pct, C_G1);
+    gfx_text(18, y + 29, a, C_W);
+    gfx_text_right(302, y + 29, bb, C_W);
+}
+
+static const Sprite *item_icon(int k)
+{
+    switch (k) {
+    case IT_PR: return &SPR_i_pr; case IT_PC: return &SPR_i_pc; case IT_KR: return &SPR_i_kr;
+    case IT_KC: return &SPR_i_kc; default: return &SPR_i_b;
+    }
+}
+
+static void row(int x, int xr, int y, const char *l, const char *v, uint8_t vc)
+{
+    gfx_text(x, y, l, C_I);
+    gfx_text_right(xr, y, v, vc);
+}
+
+static void draw_pack(void)
+{
+    char buf[32];
+    SB b;
+    draw_box(6, 22, 308, 198, C_K, C_B1);
+    gfx_text(14, 30, "PACK", C_Y);
+    b = sb(buf, sizeof buf); si(&b, S.npack); ss(&b, "/12");
+    gfx_text_right(134, 30, buf, C_I);
+    for (int i = 0; i < MAX_PACK; i++) {
+        int cx = 14 + (i % 4) * 30, cy = 44 + (i / 4) * 24;
+        draw_box(cx, cy, 28, 22, C_B2, C_B1);
+        if (i < S.npack) gfx_sprite(item_icon(S.pack[i].k), 0, cx + 3, cy + 4, 0);
+    }
+    b = sb(buf, sizeof buf); si(&b, S.nsled); ss(&b, "/"); si(&b, sled_cap()); row(14, 134, 124, "SLED", buf, C_W);
+    b = sb(buf, sizeof buf); si(&b, S.bones); row(14, 134, 180, "BONES", buf, C_W);
+    b = sb(buf, sizeof buf); si(&b, box_total()); row(14, 134, 138, "LOG BOX", buf, C_W);
+    b = sb(buf, sizeof buf); si(&b, S.caught_perch); row(14, 134, 152, "PERCH", buf, C_W);
+    b = sb(buf, sizeof buf); si(&b, S.caught_pike); row(14, 134, 166, "PIKE", buf, C_W);
+    gfx_rect(144, 30, 1, 180, C_B1);
+
+    int x = 152, xr = 306;
+    gfx_text(x, 30, "SKILLS", C_Y);
+    const char *names[4] = {"FISHING", "COOKING", "WOODCUT", "CRAFTING"};
+    int xps[4] = {S.fish_xp, S.cook_xp, S.wc_xp, S.craft_xp};
+    for (int k = 0; k < 4; k++) {
+        int y = 44 + k * 23;
+        b = sb(buf, sizeof buf); ss(&b, "LV "); si(&b, lv(xps[k]));
+        row(x, xr, y, names[k], buf, C_Y);
+        draw_bar(x, y + 10, xr - x, 5, lv_pct(xps[k]), C_G1);
+    }
+    gfx_rect(x, 140, xr - x, 1, C_B1);
+    b = sb(buf, sizeof buf); si(&b, S.food / FOOD_ONE); ss(&b, "/100"); row(x, xr, 148, "FOOD", buf, C_W);
+    int rate = food_rate();
+    b = sb(buf, sizeof buf); if (S.food <= 0) ss(&b, "STARVING"); else dur(&b, S.food / rate);
+    row(x, xr, 162, "EMPTY", buf, S.food <= 0 ? C_R : C_W);
+    b = sb(buf, sizeof buf); dur(&b, S.t - S.born); row(x, xr, 176, "ALIVE", buf, C_W);
+    b = sb(buf, sizeof buf); if (S.record) dur(&b, S.record); else ss(&b, "-"); row(x, xr, 190, "RECORD", buf, C_Y);
+}
+
+static void cost_text(SB *b, const Recipe *r)
+{
+    int any = 0;
+    if (r->spruce) { si(b, r->spruce); ss(b, " SPRUCE"); any = 1; }
+    if (r->pine) { if (any) ss(b, " "); si(b, r->pine); ss(b, " PINE"); any = 1; }
+    if (r->birch) { if (any) ss(b, " "); si(b, r->birch); ss(b, " BIRCH"); any = 1; }
+    if (r->bones) { if (any) ss(b, " "); si(b, r->bones); ss(b, " BONE"); }
+}
+
+static void draw_craft(void)
+{
+    char buf[40];
+    SB b;
+    static const char *const EFFECT[NUP] = {"BITES -10%", "+5 LOGS", "LOGS +25%", "BIG FISH"};
+    draw_box(6, 22, 308, 198, C_K, C_B1);
+    b = sb(buf, sizeof buf); ss(&b, "WORKBENCH  CRAFT LV "); si(&b, lv(S.craft_xp));
+    gfx_text(14, 30, buf, C_Y);
+    b = sb(buf, sizeof buf); ss(&b, "BOX "); si(&b, S.box[TR_SPRUCE]); ss(&b, "S "); si(&b, S.box[TR_PINE]); ss(&b, "P ");
+    si(&b, S.box[TR_BIRCH]); ss(&b, "B  BONES "); si(&b, S.bones);
+    gfx_text(14, 42, buf, C_L);
+    for (int u = 0; u < NUP; u++) {
+        int y = 56 + u * 40, sel = u == R.craft_sel;
+        draw_box(12, y, 296, 38, sel ? C_B2 : C_K, sel ? C_Y : C_B2);
+        b = sb(buf, sizeof buf); ss(&b, UP_NAME[u]); ss(&b, " ");
+        for (int t = 0; t < 3; t++) ss(&b, t < S.tier[u] ? "*" : "-");
+        gfx_text(20, y + 6, buf, C_W);
+        if (S.tier[u] >= 3) { gfx_text_right(300, y + 6, "MAX", C_Y); gfx_text(20, y + 20, "FULLY UPGRADED", C_L); continue; }
+        const Recipe *r = &RECIPE[u][S.tier[u]];
+        gfx_text_right(300, y + 6, EFFECT[u], C_Y);
+        b = sb(buf, sizeof buf); ss(&b, "LV"); si(&b, r->lv); ss(&b, " "); cost_text(&b, r);
+        gfx_text(20, y + 20, buf, can_craft(u, 0) ? C_G1 : C_R);
+    }
+}
+
+static void draw_away(void)
+{
+    char buf[32];
+    SB b;
+    draw_box(28, 34, 264, 150, C_K, C_B1);
+    gfx_text(40, 46, "WELCOME BACK", C_Y);
+    b = sb(buf, sizeof buf); dur(&b, R.away_min); gfx_text_right(280, 46, buf, C_W);
+    gfx_rect(40, 60, 240, 2, C_B1);
+    b = sb(buf, sizeof buf); si(&b, R.a_food0 / FOOD_ONE); ss(&b, " > "); si(&b, R.a_food1 / FOOD_ONE); row(40, 280, 70, "FOOD", buf, C_W);
+    b = sb(buf, sizeof buf); si(&b, R.a_hp0); ss(&b, " > "); si(&b, R.a_hp1); row(40, 280, 84, "HEARTS", buf, C_W);
+    b = sb(buf, sizeof buf); si(&b, R.a_flags); row(40, 280, 98, "FLAGS UP", buf, C_Y);
+    b = sb(buf, sizeof buf); si(&b, R.a_lost); row(40, 280, 112, "GOT AWAY", buf, C_R);
+    b = sb(buf, sizeof buf);
+    if (R.a_stove0 > 0) { si(&b, R.a_stove0 / 60); ss(&b, "H"); } else ss(&b, "OUT");
+    ss(&b, " > ");
+    if (R.a_stove1 > 0) { si(&b, R.a_stove1 / 60); ss(&b, "H"); } else ss(&b, "OUT");
+    row(40, 280, 126, "STOVE", buf, C_W);
+    b = sb(buf, sizeof buf); si(&b, R.a_spoiled); row(40, 280, 140, "WENT BAD", buf, C_W);
+    gfx_text_center(160, 164, "A: OK", C_Y);
+}
+
+static void text2x(int cx, int y, const char *s, uint8_t c)
+{
+    /* draw at 1x off-screen-free into a temp row then scale: simple per-glyph 2x */
+    int x = cx - gfx_text_w(s);
+    for (; *s; s++) {
+        int ch = (unsigned char)*s;
+        const uint8_t *g = FONT8_DATA + (ch - 32) * 8;
+        for (int r = 0; r < 8; r++)
+            for (int bit = 0; bit < 8; bit++)
+                if (g[r] & (0x80 >> bit)) gfx_rect(x + bit * 2, y + r * 2, 2, 2, c);
+        x += 16;
+    }
+}
+
+static void fish_size(SB *b, int cm, uint32_t g)
+{
+    if (!g) { ss(b, "-"); return; }
+    si(b, cm); ss(b, "CM "); weight(b, (int)g);
+}
+/* This winter's biggest fish; yellow with a star when it is the biggest ever. */
+static void fish_row(int y, const char *label, int cm, uint32_t g, uint32_t rec_g)
+{
+    char buf[24];
+    SB b = sb(buf, sizeof buf);
+    int best = g && g >= rec_g;
+    if (best) ss(&b, "*");
+    fish_size(&b, cm, g);
+    row(44, 276, y, label, buf, best ? C_Y : C_W);
+}
+
+static void draw_dead(void)
+{
+    char buf[32];
+    SB b;
+    if (!starved_ready) { gfx_unpack(&SPR_starved, starved_pix); starved_ready = 1; }
+    gfx_scroll(starved_pix, SPR_starved.w, SPR_starved.h, 0, 0);
+    int life = S.t - S.born;
+    draw_box(32, 30, 256, 182, C_K, C_R);
+    text2x(160, 40, "YOU STARVED", C_R);
+    gfx_rect(44, 62, 232, 2, C_B1);
+    b = sb(buf, sizeof buf); si(&b, life / DAY); ss(&b, life / DAY == 1 ? " DAY " : " DAYS "); si(&b, (life % DAY) / 60); ss(&b, "H");
+    row(44, 276, 72, "SURVIVED", buf, life >= S.record ? C_Y : C_W);
+    b = sb(buf, sizeof buf); dur(&b, S.record); row(44, 276, 86, "BEST WINTER", buf, C_Y);
+    b = sb(buf, sizeof buf); si(&b, S.caught_perch); ss(&b, " PERCH "); si(&b, S.caught_pike); ss(&b, " PIKE");
+    row(44, 276, 104, "CAUGHT", buf, C_W);
+    fish_row(122, "BIG PERCH", S.best_perch_cm, S.best_perch_g, S.rec_perch_g);
+    fish_row(136, "BIG PIKE", S.best_pike_cm, S.best_pike_g, S.rec_pike_g);
+    b = sb(buf, sizeof buf); fish_size(&b, S.rec_perch_cm, S.rec_perch_g); row(44, 276, 154, "EVER PERCH", buf, C_I);
+    b = sb(buf, sizeof buf); fish_size(&b, S.rec_pike_cm, S.rec_pike_g); row(44, 276, 168, "EVER PIKE", buf, C_I);
+    gfx_text_center(160, 192, "A: NEW WINTER", C_Y);
+}
+
+static const char *hint(void)
+{
+    if (S.dead) return "A:NEW WINTER";
+    if (R.craft_open) return "A:MAKE B:BACK";
+    if (R.away || R.show_pack) return "A:OK";
+    if (S.asleep) return "ANY KEY:WAKE";
+    if (busy()) return "...";
+    if (R.jig_x) return "ANY KEY:STOP";
+    int z = zone(), x = px();
+    if (z == Z_WOODS) { if (R.chop >= 0) return "A:STOP"; return tree_at(x) >= 0 ? "A:CHOP" : "B:EAT"; }
+    if (z == Z_HOME) return iabs(x - HATCH_X) <= 8 ? "DOWN:ENTER" : "B:EAT";
+    if (z == Z_BUNKER) return iabs(x - HATCH_X) <= 8 ? "UP:CLIMB" : x <= STOVE_X ? "A:COOK UP:LOG" : x >= BENCH_X ? "A:CRAFT" : x >= BED_X ? "A:SLEEP" : "B:EAT";
+    int hi = hole_at(x);
+    if (hi < 0) return "A:DRILL";
+    Hole *h = &S.holes[hi];
+    if (h->flag) return "A:LAND";
+    if (h->fish) return "DOWN:PULL";
+    if (h->empty && S.t < h->empty) return "FISHED OUT";
+    return "A:PERCH UP:PIKE";
+}
+
+static void draw(void)
+{
+    if (S.dead) {
+        draw_dead();
+    } else {
+        draw_world();
+        if (!R.show_pack && !R.away && !R.craft_open) draw_land_panel();
+        if ((int32_t)(R.banner_until - R.now) > 0) {
+            draw_box(50, 26, 220, 20, C_Y, C_K);
+            gfx_text_center(160, 32, R.banner, C_K);
+        }
+        if (R.show_pack) draw_pack();
+        if (R.craft_open) draw_craft();
+        if (R.away) draw_away();
+        draw_hud();
+    }
+    gfx_rect(0, 224, SCREEN_W, 16, C_K);
+    const char *h = hint();
+    const char *m = R.msg;
+    if (!m[0]) {
+        int z = zone();
+        int x = px();
+        m = z == Z_WOODS ? (x < OFS ? "DEEP WOODS" : "THE WOODS") : z == Z_ICE && x >= FAR_X ? "FAR ICE" : z == Z_HOME ? "HOME" : z == Z_BUNKER ? "BUNKER" : "THE LAKE";
+    }
+    int hw = gfx_text_w(h);
+    /* keep the message clear of the hint */
+    char mb[48];
+    int maxc = (SCREEN_W - 16 - hw - 8) / 8;
+    int n = 0;
+    while (m[n] && n < maxc && n < 47) { mb[n] = m[n]; n++; }
+    mb[n] = 0;
+    gfx_text(6, 228, mb, C_W);
+    gfx_text_right(314, 228, h, C_Y);
+}
+
+/* ------------------------------------------------------------------ entry points */
+void game_init(void)
+{
+    mset(&R, 0, sizeof R);
+    R.now = plat_millis();
+    R.last_ms = R.now;
+    R.chop = -1; R.falling = -1; R.act_hole = -1; R.tip_at = R.now;
+    gfx_unpack(&SPR_world, world_pix);
+    if (load_save()) {
+        R.pxf = S.px << 8;
+        say(S.under ? "BUNKER" : "BACK ON THE ICE");
+        R.now_s = plat_unix_time();
+        catch_up(R.now_s);
+    } else {
+        new_winter(plat_unix_time());
+    }
+    R.prev_btn = plat_buttons();
+}
+
+void game_frame(void)
+{
+    R.now = plat_millis();
+    uint32_t dt = R.now - R.last_ms;
+    if (dt > 100) dt = 100;
+    R.last_ms = R.now;
+
+    R.now_s = plat_unix_time();
+    catch_up(R.now_s);
+    lines_check(R.now_s);
+    input(dt);
+    if (!S.dead && !R.away) {
+        act_update();
+        swing_update();
+        jig_update();
+        tips_update();
+    }
+    if (R.falling >= 0 && R.now - R.fall_start > 2000) R.falling = -1;
+    sfx_update();
+    draw();
+    plat_present(g_fb);
+    if (R.dirty && R.now - R.last_save > 1000) save_now();
+}
