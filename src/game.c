@@ -18,7 +18,7 @@
 #define SAVE_MAGIC 0x4B4C4D31u /* "KLM1" */
 /* Save format rule: never move or resize a field; add new ones at the END of Save and
  * bump SAVE_VERSION, then give them defaults in migrate(). Saves from SAVE_OLDEST on load. */
-#define SAVE_VERSION 9
+#define SAVE_VERSION 10
 #define SAVE_OLDEST 5
 #define SEC_PER_MIN 60
 #define DAY 1440
@@ -28,15 +28,19 @@
 #define MAX_PACK 12
 #define MAX_SLED 25                /* sled holds 10 + 5 per upgrade */
 #define NTREES 17                 /* trees in Save.trees (v1..v8); the western ones are in Save.trees_w */
-#define NTREES_W 15
-#define NTREES_ALL (NTREES + NTREES_W)
-/* World, west to east: the bog (0..320) | old forest (320..960) | deep woods (960..1600) |
- * the picture: woods, bunker, shore lake (1600..2956) | far ice (2956..3596).
- * Bog and old forest (Silver, Dec 17: more forest, another biome) are the deep woods'
- * soil with their own sky-and-treeline band on top (art/scripts/west.py). The other new
- * areas repeat and mirror parts of the picture. OFS is where the picture starts. */
+#define NTREES_W 15               /* v9: bog and old forest trees, Save.trees_w */
+#define NTREES_W2 6               /* v10: mixed woods trees, Save.trees_w2 */
+#define NTREES_ALL (NTREES + NTREES_W + NTREES_W2)
+/* World, west to east: the bog (0..320) | mixed woods (320..640) | old forest (640..1280) |
+ * deep woods (1280..1920) | the picture: woods, bunker, shore lake (1920..3276) |
+ * far ice (3276..3916). Bog, mixed woods and old forest (Silver, Dec 17) are the deep
+ * woods' soil with their own sky-and-treeline band on top (art/scripts/west.py) and
+ * things buried under them (UNDER, art/scripts/under.py). The other new areas repeat and
+ * mirror parts of the picture. OFS is where the picture starts. */
 #define BOG_W 320
-#define WEST 960                  /* the western areas added in save v9 (positions moved east by this) */
+#define MIX_X 320
+#define OLD_X 640
+#define WEST 1280                 /* the western areas (v9 added 960 px, v10 another 320) */
 #define OFS (WEST + 640)
 #define FAR_X (OFS + 1356)        /* far ice: lines bite 25% faster, pike run bigger */
 #define HATCH_X (OFS + 456)
@@ -90,11 +94,14 @@ static const struct { int16_t x; uint8_t kind; } TREE_POS[NTREES_ALL] = {
     /* home woods */
     {OFS + 40, TR_PINE}, {OFS + 82, TR_SPRUCE}, {OFS + 122, TR_SPRUCE}, {OFS + 166, TR_SPRUCE}, {OFS + 206, TR_PINE},
     {OFS + 250, TR_SPRUCE}, {OFS + 290, TR_SPRUCE},
-    /* v9: the bog, sparse pine and birch (the watchtower is at 172) */
-    {40, TR_PINE}, {96, TR_BIRCH}, {140, TR_PINE}, {224, TR_BIRCH}, {282, TR_PINE},
+    /* v9: the bog, only birch (Silver; the watchtower is at 172) */
+    {40, TR_BIRCH}, {96, TR_BIRCH}, {140, TR_BIRCH}, {224, TR_BIRCH}, {282, TR_BIRCH},
     /* v9: old forest, mostly big spruce */
-    {352, TR_SPRUCE}, {410, TR_PINE}, {468, TR_SPRUCE}, {526, TR_SPRUCE}, {590, TR_PINE},
-    {650, TR_SPRUCE}, {712, TR_SPRUCE}, {774, TR_PINE}, {836, TR_SPRUCE}, {900, TR_SPRUCE},
+    {OLD_X + 32, TR_SPRUCE}, {OLD_X + 90, TR_PINE}, {OLD_X + 148, TR_SPRUCE}, {OLD_X + 206, TR_SPRUCE}, {OLD_X + 270, TR_PINE},
+    {OLD_X + 330, TR_SPRUCE}, {OLD_X + 392, TR_SPRUCE}, {OLD_X + 454, TR_PINE}, {OLD_X + 516, TR_SPRUCE}, {OLD_X + 580, TR_SPRUCE},
+    /* v10: mixed woods, spruce and birch */
+    {MIX_X + 30, TR_SPRUCE}, {MIX_X + 82, TR_BIRCH}, {MIX_X + 135, TR_SPRUCE}, {MIX_X + 185, TR_BIRCH},
+    {MIX_X + 240, TR_SPRUCE}, {MIX_X + 292, TR_BIRCH},
 };
 static const struct { int16_t x, y, d; uint8_t pike; uint8_t dur; } SWIM[] = {
     {OFS + 716, 92, 110, 0, 24}, {OFS + 836, 126, 170, 0, 34}, {OFS + 956, 108, 230, 1, 48}, {OFS + 1136, 136, 130, 0, 28},
@@ -144,9 +151,9 @@ static const Sprite *const ROOM_SPR[NROOMS] = {&SPR_room_workshop, &SPR_room_she
 /* How the world picture is laid out: strips of the 1356-wide source, some mirrored so
  * every seam matches. */
 typedef struct { int16_t x, w, src; uint8_t mirror, band; } Seg;
-enum { BAND_NONE, BAND_OLD, BAND_OLD_FLIP, BAND_BOG };   /* band drawn over the strip's rows 0..55 */
+enum { BAND_NONE, BAND_OLD, BAND_OLD_FLIP, BAND_BOG, BAND_MIX };   /* band drawn over the strip's rows 0..55 */
 static const Seg SEGS[] = {
-    {0, 320, 0, 1, BAND_BOG}, {320, 320, 0, 0, BAND_OLD}, {640, 320, 0, 1, BAND_OLD_FLIP},
+    {0, 320, 0, 0, BAND_BOG}, {MIX_X, 320, 0, 1, BAND_MIX}, {OLD_X, 320, 0, 0, BAND_OLD}, {OLD_X + 320, 320, 0, 1, BAND_OLD_FLIP},
     {WEST, 320, 0, 0, 0}, {WEST + 320, 320, 0, 1, 0}, {OFS, 1356, 0, 0, 0},
     {FAR_X, 160, 1196, 1, 0}, {FAR_X + 160, 160, 1196, 0, 0}, {FAR_X + 320, 160, 1196, 1, 0}, {FAR_X + 480, 160, 1196, 0, 0},
 };
@@ -193,11 +200,16 @@ typedef struct {
     Item cellar[MAX_CELLAR];                /* made = the item's age when stored: food keeps in the cellar */
     /* v9: the bog and the old forest (world x moved east by WEST) */
     Tree trees_w[NTREES_W];
+    /* v10: the mixed woods (world x moved east by another 320) */
+    Tree trees_w2[NTREES_W2];
 } Save;
 
 static Save S;
 /* Tree i of TREE_POS: the first NTREES live where they always did, the western ones after. */
-static Tree *tree(int i) { return i < NTREES ? &S.trees[i] : &S.trees_w[i - NTREES]; }
+static Tree *tree(int i)
+{
+    return i < NTREES ? &S.trees[i] : i < NTREES + NTREES_W ? &S.trees_w[i - NTREES] : &S.trees_w2[i - NTREES - NTREES_W];
+}
 
 /* The world picture, unpacked once into RAM (one byte per pixel). The starved screen is
  * unpacked straight into the frame when it is drawn. */
@@ -407,6 +419,7 @@ static void new_winter(int64_t clock)
 #define V7_START __builtin_offsetof(Save, look)
 #define V8_START __builtin_offsetof(Save, rooms)
 #define V9_START __builtin_offsetof(Save, trees_w)
+#define V10_START __builtin_offsetof(Save, trees_w2)
 #define V5_SIZE 592                     /* sizeof Save in version 5 (ended with rng + padding) */
 _Static_assert(V6_START == 588, "v5 fields must not move");
 _Static_assert(V7_START == 616, "v6 fields must not move");
@@ -417,10 +430,13 @@ static void migrate(int from)
 {
     if (from < 6) S.tips = 0xffff;          /* players from before the hints know the game */
     if (from < 8) S.rooms = 1;              /* they had a workbench: keep it as the workshop */
-    if (from < 9) {                         /* the bog and old forest were added west of everything */
-        S.px = (int16_t)(S.px + WEST);
-        for (int i = 0; i < S.nholes; i++) S.holes[i].x = (int16_t)(S.holes[i].x + WEST);
-        for (int i = NTREES; i < NTREES_ALL; i++) { tree(i)->kind = TREE_POS[i].kind; tree(i)->left = (int8_t)tree_logs(tree(i)->kind); }
+    if (from < 10) {                        /* western areas were added: everything moved east */
+        int shift = from < 9 ? WEST : 320, from_x = from < 9 ? 0 : BOG_W;   /* v9: the bog stayed put */
+        if (S.px >= from_x) S.px = (int16_t)(S.px + shift);
+        for (int i = 0; i < S.nholes; i++) if (S.holes[i].x >= from_x) S.holes[i].x = (int16_t)(S.holes[i].x + shift);
+        int first = from < 9 ? NTREES : NTREES + NTREES_W;
+        for (int i = first; i < NTREES_ALL; i++) { tree(i)->kind = TREE_POS[i].kind; tree(i)->left = (int8_t)tree_logs(tree(i)->kind); }
+        for (int i = NTREES; i < NTREES + 5; i++) tree(i)->kind = TR_BIRCH;   /* v9 bog pines are birches now */
     }
     S.version = SAVE_VERSION; S.size = sizeof S;
 }
@@ -439,6 +455,7 @@ static int load_save(void)
     if (from < 7) mset((uint8_t *)&S + V7_START, 0, sizeof S - V7_START);
     if (from < 8) mset((uint8_t *)&S + V8_START, 0, sizeof S - V8_START);
     if (from < 9) mset((uint8_t *)&S + V9_START, 0, sizeof S - V9_START);
+    if (from < 10) mset((uint8_t *)&S + V10_START, 0, sizeof S - V10_START);
     migrate(from);
     return 1;
 }
@@ -1291,12 +1308,13 @@ static void input(uint32_t dt)
         S.px = (int16_t)(R.pxf >> 8);
         if (pr & (BTN_LEFT | BTN_RIGHT)) R.msg[0] = 0;
         if (!S.under && S.nsled && iabs(S.px - PILE_X) <= 10) unload_sled();
-        int area = S.under ? 0 : S.px < BOG_W ? 4 : S.px < WEST ? 3 : S.px < OFS ? 1 : S.px >= FAR_X ? 2 : 0;
+        int area = S.under ? 0 : S.px < BOG_W ? 4 : S.px < OLD_X ? 5 : S.px < WEST ? 3 : S.px < OFS ? 1 : S.px >= FAR_X ? 2 : 0;
         if (area != R.area) {
             if (area == 1) say("DEEP WOODS: PINE AND BIRCH");
             else if (area == 2) say("FAR ICE: BIGGER FISH");
             else if (area == 3) say("OLD FOREST: BIG SPRUCES");
-            else if (area == 4) say("THE BOG: PINE AND BIRCH");
+            else if (area == 4) say("THE BOG: ONLY BIRCH");
+            else if (area == 5) say("MIXED WOODS: SPRUCE, BIRCH");
             R.area = (uint8_t)area;
         }
     } else {
@@ -1446,13 +1464,37 @@ static void draw_ground(void)
     }
 }
 
+/* Things buried under the western woods (art/scripts/under.py): x, picture row of the
+ * sprite's top. Scenery only. Rows 102..125 are cut from the view and the woodcutting panel
+ * covers the rows below, so everything sits in rows 56..101. */
+static const struct { int16_t x, y; const Sprite *s; } UNDER[] = {
+    {60, 70, &SPR_u_oak}, {176, 62, &SPR_u_frog}, {120, 92, &SPR_u_sword}, {236, 82, &SPR_u_hoard},
+    {MIX_X + 108, 56, &SPR_u_roots}, {MIX_X + 160, 74, &SPR_u_fox}, {MIX_X + 250, 84, &SPR_u_antler},
+    {OLD_X + 120, 56, &SPR_u_roots}, {OLD_X + 300, 70, &SPR_u_bear}, {OLD_X + 488, 56, &SPR_u_roots},
+};
+#define BEAR_I 8
+
+static void draw_under(void)
+{
+    for (int i = 0; i < (int)(sizeof UNDER / sizeof UNDER[0]); i++) {
+        const Sprite *s = UNDER[i].s;
+        int x = UNDER[i].x;
+        if (x >= cam + SCREEN_W || x + s->w <= cam) continue;
+        spr_world(s, 0, x, UNDER[i].y, 0);
+        if (i == BEAR_I) {                 /* the bear snores: z's drift up out of the den */
+            int t = (int)(R.now / 12 % 300);
+            gfx_text_shadow(x + 50 + t / 30 - cam, vy(UNDER[i].y + 6) - t / 15, t < 150 ? "z" : "Z", C_S, C_K);
+        }
+    }
+}
+
 /* The western areas' own sky and treeline, over the strip's top rows. */
 static void draw_bands(void)
 {
     for (int i = 0; i < (int)(sizeof SEGS / sizeof SEGS[0]); i++) {
         const Seg *g = &SEGS[i];
         if (!g->band || g->x >= cam + SCREEN_W || g->x + g->w <= cam) continue;
-        const Sprite *s = g->band == BAND_BOG ? &SPR_band_bog : &SPR_band_old;
+        const Sprite *s = g->band == BAND_BOG ? &SPR_band_bog : g->band == BAND_MIX ? &SPR_band_mix : &SPR_band_old;
         spr_world(s, 0, g->x, 0, g->band == BAND_OLD_FLIP);
     }
 }
@@ -1475,6 +1517,7 @@ static void draw_world(void)
     cam = iclamp(x - 160, 0, WORLD_W - SCREEN_W);
     draw_ground();
     draw_bands();
+    draw_under();
 
     /* bunker stores: logs in the woodshed racks, fish on the cellar's ice and shelf */
     if (S.rooms > RM_SHED) {
@@ -1970,7 +2013,7 @@ static void draw(void)
         int z = zone();
         int x = px();
         if (SPR_a_neighbour_jig.frames && !S.under && iabs(x - NEIGH_X) < 28) m = "NEIGHBOUR: SLOW DAY, EH?";
-        else m = z == Z_WOODS ? (x < BOG_W ? "THE BOG" : x < WEST ? "OLD FOREST" : x < OFS ? "DEEP WOODS" : "THE WOODS") : z == Z_ICE && x >= FAR_X ? "FAR ICE" : z == Z_HOME ? "HOME" : z == Z_BUNKER ? bunker_name(x) : "THE LAKE";
+        else m = z == Z_WOODS ? (x < BOG_W ? "THE BOG" : x < OLD_X ? "MIXED WOODS" : x < WEST ? "OLD FOREST" : x < OFS ? "DEEP WOODS" : "THE WOODS") : z == Z_ICE && x >= FAR_X ? "FAR ICE" : z == Z_HOME ? "HOME" : z == Z_BUNKER ? bunker_name(x) : "THE LAKE";
     }
     int hw = gfx_text_w(h);
     /* keep the message clear of the hint */

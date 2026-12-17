@@ -99,7 +99,7 @@ static void dev_build(void)
     DEV_FIELD(1, "stove", "Player", "Stove heat left (game min)", S.stove, 1, 0, 1000000);
     DEV_FIELD(1, "asleep", "Player", "1 = asleep in bed", S.asleep, 0, 0, 1);
     DEV_FIELD(1, "under", "Player", "1 = in the bunker (use the teleport actions)", S.under, 0, 0, 1)->ro = 1;
-    DEV_FIELD(1, "x", "Player", "World x (0..3596)", S.px, 1, 0, WORLD_W)->ro = 1;
+    DEV_FIELD(1, "x", "Player", "World x (0..3916)", S.px, 1, 0, WORLD_W)->ro = 1;
     DEV_FIELD(1, "fish_xp", "Skills", "Fishing XP", S.fish_xp, 1, 0, 1000000);
     DEV_FIELD(1, "cook_xp", "Skills", "Cooking XP", S.cook_xp, 1, 0, 1000000);
     DEV_FIELD(1, "wc_xp", "Skills", "Woodcutting XP", S.wc_xp, 1, 0, 1000000);

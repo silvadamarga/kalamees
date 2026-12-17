@@ -59,7 +59,10 @@ SPRITES = [
     ('room_workshop', 'room_workshop.png'), ('room_shed', 'room_shed.png'), ('room_cellar', 'room_cellar.png'),
     ('room_smoke', 'room_smoke.png'), ('room_face', 'room_face.png'),
     # western woods backdrops (art/scripts/west.py), drawn over the deep-woods strip's top rows
-    ('band_old', 'band_old.png'), ('band_bog', 'band_bog.png'),
+    ('band_old', 'band_old.png'), ('band_mix', 'band_mix.png'), ('band_bog', 'band_bog.png'),
+    # things under the western woods (art/scripts/under.py)
+    ('u_bear', 'u_bear.png'), ('u_fox', 'u_fox.png'), ('u_roots', 'u_roots.png'), ('u_antler', 'u_antler.png'),
+    ('u_oak', 'u_oak.png'), ('u_hoard', 'u_hoard.png'), ('u_sword', 'u_sword.png'), ('u_frog', 'u_frog.png'),
 ]
 # Extras the game draws only when a graphics idea for them is picked (art/ideas.py). Each is always
 # emitted; without an idea it is an empty sprite (frames 0) and costs no flash.

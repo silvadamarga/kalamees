@@ -2,6 +2,7 @@
 """Backdrops for the new western woods (Silver, Dec 17: more forest, a different snowy biome).
 
 band_old.png  OLD FOREST: giant old spruces close up, thick trunks, hanging lichen, deep snow.
+band_mix.png  MIXED WOODS: spruce and birch, white trunks among dark spruces.
 band_bog.png  THE BOG: open raised bog, low twilight sky, stunted bog pines, a watchtower,
               frozen pools and a boardwalk; its right end thickens into forest.
 
@@ -123,6 +124,41 @@ for x in range(W):                         # deep drifts: a soft, higher snow li
         old[y, x] = C['S'] if y > 47 - d else C['W']
 Image.fromarray(old).save(os.path.join(PNG, 'band_old.png'))
 
+# ---------------------------------------------------------------- MIXED WOODS (spruce and birch)
+def birch(a, cx, top, base, lean=0):
+    """White birch trunk with black marks and a thin, bare, snow-dusted crown."""
+    for y in range(top, base):
+        x = cx + (lean * (base - y)) // 30
+        for dx in (0, 1):
+            put(a, x + dx, y, 'W' if dx == 0 else 'S')
+        if (y * 7 + cx) % 5 == 0:
+            put(a, x + (y % 2), y, 'K')
+    for k in range(5):                     # bare twigs fanning out of the top
+        y0 = top + k * 3
+        d = (-1) ** k
+        for j in range(1, 6 - k // 2):
+            put(a, cx + (lean * (base - y0)) // 30 + d * j, y0 - j // 2, 'L')
+        put(a, cx + d * (6 - k // 2), y0 - 3, 'S')
+
+
+mix = new()
+sky(mix, glow=False)
+for x in range(W):                         # far wall, hazy
+    t = 22 + int(5 * np.sin(x * 0.17 + 2) + 3 * np.sin(x * 0.05))
+    mix[t:47, x] = C['B']
+for cx in range(-6, W + 20, 22):           # spruces in shadow
+    spruce(mix, cx + int(rng.integers(-4, 5)), int(rng.integers(8, 16)), 46, 10, snowy=False, fill='b', edge='B')
+for cx in range(6, W, 19):                 # birches between them, some far, some near
+    birch(mix, cx + int(rng.integers(-4, 5)), int(rng.integers(6, 18)), 47, int(rng.integers(-2, 3)))
+for cx in (40, 130, 210, 290):             # a few near, snowy spruces
+    spruce(mix, cx, int(rng.integers(6, 12)), 45, 15)
+snow(mix)
+for x in range(W):
+    d = int(1 + np.sin(x * 0.08) + np.sin(x * 0.31))
+    for y in range(47 - max(0, d), 48):
+        mix[y, x] = C['S'] if y > 47 - d else C['W']
+Image.fromarray(mix).save(os.path.join(PNG, 'band_mix.png'))
+
 # ---------------------------------------------------------------- THE BOG
 bog = new()
 sky(bog, glow=True)
@@ -134,8 +170,10 @@ for x in range(250, W):                    # the bog's east edge turns back into
     bog[max(8, t):47, x] = C['K']
 for cx in range(258, W + 10, 13):
     spruce(bog, cx, int(40 - (cx - 250) * 0.45), 46, 6)
-for cx, h in ((14, 12), (40, 8), (63, 15), (101, 10), (128, 7), (151, 13), (190, 9), (226, 11), (241, 7)):
+for cx, h in ((14, 12), (63, 15), (128, 7), (190, 9), (241, 7)):
     bog_pine(bog, cx, 47, h)
+for cx, t in ((40, 30), (101, 26), (151, 32), (226, 28)):   # dwarf birches: the bog is birch country now
+    birch(bog, cx, t, 47)
 tx = 172                                   # watchtower: four legs, braces, a roofed lookout
 for y in range(20, 47):
     for lx in (tx - 6 + (47 - y) // 8, tx + 6 - (47 - y) // 8):
@@ -165,4 +203,4 @@ for x in range(0, 250):                                  # boardwalk planks acro
         put(bog, x, y - 1, 'O' if (x // 6) % 2 else 'Y')
         put(bog, x, y, 'M')
 Image.fromarray(bog).save(os.path.join(PNG, 'band_bog.png'))
-print('band_old.png, band_bog.png', W, 'x', H)
+print('band_old.png, band_mix.png, band_bog.png', W, 'x', H)

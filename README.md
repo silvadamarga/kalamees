@@ -32,12 +32,17 @@ Fishing (Silver's check-in pace): set lines are timed in real seconds, perch 20 
 TREE and RECIPE tables in src/game.c. The dev dashboard (below) changes them live.
 A hole gives 8 fish, then is fished out for 1 h. Cooked perch = 1 h of food (pike 80 points, burnt 15 min).
 Trees give 3 logs: spruce (WC 1) 10-20 s, 30 min heat; pine (WC 10) 10-20 s, 45 min; birch (WC 15) ~30 s, 1 h.
-World is 3596 px: the bog (0-320) | old forest (320-960) | deep woods (960-1600) | the picture (1600-2956) |
-far ice (2956-3596, faster bites, bigger fish). The bog and old forest (save v9; older saves move east by 960)
-are the deep-woods soil with their own 320x56 sky-and-treeline band drawn on top (band_bog.png, band_old.png from
-art/scripts/west.py, 12.6 KB together): old forest = giant snowy spruces in front of a moonlit blue forest, mostly
-spruce to chop; the bog = open raised bog with stunted pines, a watchtower, frozen pools and a boardwalk, pine and
-birch to chop. Their 15 trees live in Save.trees_w (tree(i) finds any tree).
+World is 3916 px: the bog (0-320) | mixed woods (320-640) | old forest (640-1280) | deep woods (1280-1920) |
+the picture (1920-3276) | far ice (3276-3916, faster bites, bigger fish). The western three are the
+deep-woods soil with their own 320x56 sky-and-treeline band on top (band_bog/mix/old.png from art/scripts/west.py,
+about 22 KB together): old forest = giant snowy spruces in front of a moonlit blue forest, spruce and pine to chop;
+mixed woods = white birches among dark spruces, spruce and birch to chop; the bog = open raised bog with stunted
+pines and dwarf birches, a watchtower, frozen pools and a boardwalk, only birch to chop (Silver).
+Under the ground there (UNDER table, art/scripts/under.py, 2.4 KB): a bear asleep in its den (snoring), a fox in
+its earth, giant spruce roots, a shed elk antler, a bog oak trunk, a pot of old coins, an iron sword and a frog
+sleeping in the mud. Scenery only, kept in rows 56-101 (the view cut and the wood panel hide the rest).
+Trees: the first 17 in Save.trees, bog + old forest in Save.trees_w (v9), mixed woods in Save.trees_w2 (v10);
+tree(i) finds any of them. Old saves move east (v8: +1280, v9: +320 for everything east of the bog).
 The picture is world_v7.png (art/bunker.py): world_v6 (art/widen_bunker.py) with the old bunker turned back into soil and the
 new 8-bit core bunker painted in.
 The new areas reuse mirrored strips of the world picture, so they add no art bytes.
@@ -75,7 +80,7 @@ Colour: 8-bit. The frame and all art are palette indices, one byte per pixel. ar
 from the art: indices 0-15 are the original 16 colours (C_K, C_B2, ... in assets.h), and any other RGB colour a
 PNG uses is added after them, up to 255 colours (PAL_COLOURS). Index 255 is the transparent pixel in sprites.
 Sprite rows are RLE: 1 byte for a transparent run, 2 for a colour run, literal stretches for detailed rows.
-Size today: art 184 KB compressed, whole wasm 265 KB. World picture in RAM: 325 KB (1356x240 bytes); the
+Size today: art 196 KB compressed, whole wasm 278 KB. World picture in RAM: 325 KB (1356x240 bytes); the
 starved screen is unpacked straight into the frame when it is shown.
 Test build with resources: add -DKALAMEES_TEST to the clang line (20 of each log, 40 bones, a raw perch and a raw pike).
 

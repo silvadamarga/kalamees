@@ -7,7 +7,7 @@
 /* Palette as 0xRRGGBB: PAL_COLOURS colours, the rest 0. The first 16 have names. */
 extern const uint32_t PALETTE_RGB[256];
 enum { C_K, C_B2, C_B1, C_L, C_I, C_S, C_W, C_O, C_Q3, C_Q2, C_Q1, C_G2, C_G1, C_M, C_R, C_Y };
-#define PAL_COLOURS 160
+#define PAL_COLOURS 163
 
 #define PIC_WORLD_W 1356
 #define PIC_WORLD_H 240
@@ -43,7 +43,16 @@ extern const Sprite SPR_room_cellar;
 extern const Sprite SPR_room_smoke;
 extern const Sprite SPR_room_face;
 extern const Sprite SPR_band_old;
+extern const Sprite SPR_band_mix;
 extern const Sprite SPR_band_bog;
+extern const Sprite SPR_u_bear;
+extern const Sprite SPR_u_fox;
+extern const Sprite SPR_u_roots;
+extern const Sprite SPR_u_antler;
+extern const Sprite SPR_u_oak;
+extern const Sprite SPR_u_hoard;
+extern const Sprite SPR_u_sword;
+extern const Sprite SPR_u_frog;
 extern const Sprite SPR_a_idle;
 extern const Sprite SPR_a_walk;
 extern const Sprite SPR_a_chop;
