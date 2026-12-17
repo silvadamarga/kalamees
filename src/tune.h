@@ -74,11 +74,10 @@
     X(dig_confirm_ms,   4000, "Bunker", "Dig face: second A within this many ms starts digging") \
     X(flicker_pct,       100, "Bunker", "Lamp and fire flicker strength (%, 0 = steady)") \
     /* potatoes in the bog (v13, Silver): plant, feed bone meal for more, dig up */ \
-    X(potato_grow_min,   360, "Potatoes", "A potato plant is ripe after (game min)") \
+    X(potato_grow_min,   360, "Potatoes", "Wild potato plants are ripe after (game min), then grow again") \
     X(potato_yield,        2, "Potatoes", "Potatoes dug up from a plant") \
     X(potato_fed_yield,    5, "Potatoes", "Potatoes dug up when it got bone meal") \
     X(meal_per_feed,       2, "Potatoes", "Bone meal to feed one plant") \
-    X(potato_seeds,        3, "Potatoes", "Seed potatoes at the start of a winter") \
     X(potato_food_min,    45, "Potatoes", "Baked potato = this many minutes of warm drain") \
     X(cook_potato_xp,      4, "Potatoes", "Cooking XP for baking a potato") \
     /* cooking */ \

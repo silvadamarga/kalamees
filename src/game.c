@@ -187,7 +187,7 @@ typedef struct { uint8_t k, cm; uint8_t g[2]; int32_t made; } Item;   /* cm/g: s
 typedef struct { int8_t left; uint8_t kind; uint8_t pad[2]; int32_t back; } Tree;
 /* ready_s: device time (s) when the fish bites. Line waits are in real seconds. */
 typedef struct { int16_t x; uint8_t fish, flag; int32_t made, empty; uint8_t catches, pad[3]; int64_t ready_s; } Hole;
-typedef struct { int32_t planted; uint8_t on, fed, pad[2]; } Plot;   /* planted: game minute */
+typedef struct { int32_t planted; uint8_t on, fed, pad[2]; } Plot;   /* planted: game minute the plant started growing; on: unused since potatoes grow wild */
 
 typedef struct {
     uint32_t magic;
@@ -436,7 +436,7 @@ static void new_winter(int64_t clock)
     S.pack[0].k = IT_PC; S.pack[0].made = 480;
     S.pack[1].k = IT_PC; S.pack[1].made = 480;
     S.box[TR_SPRUCE] = (uint16_t)imax(0, TUN.start_logs);
-    S.potatoes = (uint16_t)imax(0, TUN.potato_seeds);
+    for (int i = 0; i < NPLOTS; i++) S.plots[i].planted = S.t - TUN.potato_grow_min / 2 - i * 40;   /* wild, half grown */
 #ifdef KALAMEES_TEST
     S.box[TR_SPRUCE] = S.box[TR_PINE] = S.box[TR_BIRCH] = 20; S.bones = 40;   /* headless tests only */
     S.pack[2].k = IT_PR; S.pack[2].made = 480; S.pack[3].k = IT_KR; S.pack[3].made = 480; S.npack = 4;
@@ -484,7 +484,7 @@ static void migrate(int from)
         if (S.px >= RIVER_X) S.px = (int16_t)(S.px + RIVER_W);
         for (int i = 0; i < S.nholes; i++) if (S.holes[i].x >= RIVER_X) S.holes[i].x = (int16_t)(S.holes[i].x + RIVER_W);
     }
-    if (from < 13) S.potatoes = (uint16_t)imax(0, TUN.potato_seeds);
+    if (from < 13) for (int i = 0; i < NPLOTS; i++) S.plots[i].planted = S.t - TUN.potato_grow_min / 2 - i * 40;
     S.version = SAVE_VERSION; S.size = sizeof S;
 }
 
@@ -679,11 +679,10 @@ static int tree_at(int x) { for (int i = 0; i < NTREES_ALL; i++) if (iabs(TREE_P
 static int hole_at(int x) { for (int i = 0; i < S.nholes; i++) if (iabs(S.holes[i].x - x) <= 12) return i; return -1; }   /* holes are 24+ apart */
 static int busy(void) { return R.act != ACT_NONE; }
 static int plot_at(int x) { for (int i = 0; i < NPLOTS; i++) if (iabs(PLOT_X[i] - x) <= 7) return i; return -1; }
-/* 0 empty, 1 sprout, 2 leafy, 3 flowering, 4 ripe */
+/* Potatoes grow wild in the bog (Silver): 1 sprout, 2 leafy, 3 flowering, 4 ripe; dug up, they start again. */
 static int plot_stage(int i)
 {
     const Plot *p = &S.plots[i];
-    if (!p->on) return 0;
     int grow = imax(1, TUN.potato_grow_min), el = S.t - p->planted;
     return el >= grow ? 4 : 1 + imax(0, el) * 3 / grow;
 }
@@ -970,19 +969,14 @@ static void set_line(int hi, int fish)
     start_act(ACT_SETLINE, &SPR_a_setline, 600);
 }
 
-/* A at a potato plot: plant a seed potato, feed it bone meal (once: more potatoes), dig it up. */
+/* A at a wild potato plant: feed it bone meal (once: more potatoes), dig it up when ripe. */
 static void plot_act(int i)
 {
     Plot *p = &S.plots[i];
     int st = plot_stage(i);
     SB b = sb(R.msg, sizeof R.msg);
     R.chop = -1;
-    if (!p->on) {
-        if (!S.potatoes) { ss(&b, "NO SEED POTATOES"); return; }
-        S.potatoes--;
-        p->on = 1; p->fed = 0; p->planted = S.t;
-        ss(&b, "PLANTED A POTATO. "); si(&b, S.potatoes); ss(&b, " LEFT");
-    } else if (st < 4) {
+    if (st < 4) {
         int left = p->planted + TUN.potato_grow_min - S.t;
         if (p->fed) { ss(&b, "GROWING. RIPE IN "); dur(&b, left); return; }
         if (S.bonemeal < TUN.meal_per_feed) { ss(&b, "RIPE IN "); dur(&b, left); ss(&b, ". "); si(&b, TUN.meal_per_feed); ss(&b, " MEAL FEEDS IT"); return; }
@@ -992,7 +986,7 @@ static void plot_act(int i)
     } else {
         int n = p->fed ? TUN.potato_fed_yield : TUN.potato_yield;
         S.potatoes = (uint16_t)imin(999, S.potatoes + n);
-        p->on = 0; p->fed = 0;
+        p->fed = 0; p->planted = S.t;               /* a new plant comes up from what is left */
         ss(&b, "DUG UP "); si(&b, n); ss(&b, " POTATOES");
         sfx(SFX_CATCH, 3);
         start_act(ACT_FARM, &SPR_a_pull, 1040);
@@ -1743,6 +1737,26 @@ static void draw_bar(int x, int y, int w, int h, int pct, uint8_t fill)
     gfx_rect(x + 1, y + 1, (w - 2) * iclamp(pct, 0, 100) / 100, h - 2, fill);
 }
 
+/* The potatoes under a plant, seen through the soil (Silver): more and bigger as it grows,
+ * all of the harvest (2, or 5 when fed) once it is ripe. Roots run down to them. */
+static void draw_tubers(int i, int st)
+{
+    static const int8_t OX[5] = {-5, 3, -1, 6, -8}, OY[5] = {61, 63, 67, 68, 66};
+    int full = S.plots[i].fed ? TUN.potato_fed_yield : TUN.potato_yield;
+    int n = imin(5, st >= 4 ? full : (full * st + 3) / 4 - (st == 1));
+    int big = st >= 3, x0 = PLOT_X[i] - cam;
+    if (x0 < -12 || x0 > SCREEN_W + 12) return;
+    for (int y = 56; y < 60 + 2 * st; y++) gfx_rect(x0 + ((y / 3) & 1) - 1, vy(y), 1, 1, C_M);   /* roots */
+    for (int k = 0; k < n; k++) {
+        int x = x0 + OX[k], y = vy(OY[k]), w = big ? 5 : 3, h = big ? 4 : 2;
+        gfx_rect(x - 1, y, w + 2, h, C_K);
+        gfx_rect(x, y - 1, w, h + 2, C_K);
+        gfx_rect(x, y, w, h, C_O);
+        gfx_rect(x + 1, y, 1, 1, C_Y);
+        if (big) gfx_rect(x + w - 2, y + h - 1, 1, 1, C_M);
+    }
+}
+
 static void draw_world(void)
 {
     int x = px();
@@ -1811,6 +1825,7 @@ static void draw_world(void)
         int st = plot_stage(i);
         spr_world(&SPR_a_potato, st, PLOT_X[i] - 8, 40, 0);
         if (S.plots[i].fed && st > 0 && st < 4) spr_world(&SPR_a_potato, 5, PLOT_X[i] - 8, 40, 0);
+        draw_tubers(i, st);
     }
 
     /* holes, lines, fish on the line */
@@ -1954,16 +1969,15 @@ static void draw_land_panel(void)
     if (pi >= 0) {
         const Plot *p = &S.plots[pi];
         int st = plot_stage(pi), el = S.t - p->planted;
-        b = sb(t, sizeof t); ss(&b, "POTATO PLOT");
-        b = sb(r, sizeof r); si(&b, S.potatoes); ss(&b, " SEED");
+        b = sb(t, sizeof t); ss(&b, "WILD POTATOES");
+        b = sb(r, sizeof r); si(&b, p->fed ? TUN.potato_fed_yield : TUN.potato_yield); ss(&b, " UNDER");
         b = sb(a, sizeof a);
-        if (!p->on) ss(&b, "EMPTY. A: PLANT");
-        else if (st == 4) ss(&b, "RIPE! A: DIG UP");
+        if (st == 4) ss(&b, "RIPE! A: DIG UP");
         else { ss(&b, "RIPE IN "); dur(&b, p->planted + TUN.potato_grow_min - S.t); }
         b = sb(bb, sizeof bb);
         if (p->fed) ss(&b, "FED");
         else { ss(&b, "MEAL "); si(&b, S.bonemeal); }
-        int pct = !p->on ? 0 : imin(100, el * 100 / imax(1, TUN.potato_grow_min));
+        int pct = imin(100, el * 100 / imax(1, TUN.potato_grow_min));
         int y = TUN.panel_y;
         int x0 = TUN.panel_x, w = imax(8, TUN.panel_w), l = x0 + TUN.panel_pad, rt = x0 + w - TUN.panel_pad;
         draw_box(x0, y, w, imax(6, TUN.panel_h), C_K, C_B1);
@@ -2274,7 +2288,7 @@ static const char *hint(void)
     if (z == Z_WOODS) {
         if (R.chop >= 0) return "A:STOP";
         int pi = plot_at(x);
-        if (pi >= 0) { int st = plot_stage(pi); return !st ? "A:PLANT" : st == 4 ? "A:DIG UP" : S.plots[pi].fed ? "GROWING" : "A:BONE MEAL"; }
+        if (pi >= 0) { int st = plot_stage(pi); return st == 4 ? "A:DIG UP" : S.plots[pi].fed ? "GROWING" : "A:BONE MEAL"; }
         return tree_at(x) >= 0 ? "A:CHOP" : "B:EAT";
     }
     if (z == Z_HOME) return iabs(x - HATCH_X) <= 8 ? "DOWN:ENTER" : "B:EAT";

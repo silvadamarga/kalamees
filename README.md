@@ -39,10 +39,11 @@ about 30 KB together): old forest = giant snowy spruces in front of a moonlit bl
 mixed woods = white birches among dark spruces, spruce and birch to chop; the bog = open raised bog with stunted
 pines and dwarf birches, a watchtower, open steaming pools, a boardwalk and a tilled patch, only birch to chop (Silver).
 Since v12 the bog has NO SNOW (Silver: for growing potatoes later): green moss, birches with leaves (tree_birch_bog.png).
-Potatoes (v13, Silver: grow them in the bog, bone meal for more): 4 plots on the bog field at x 158/174/190/206
-(art/scripts/potato.py: mound, sprout, leafy, flowering, ripe + a bone-meal overlay). A at a plot: plant a seed potato,
-then A again feeds it bone meal (once, 2 meal), then A when ripe digs it up: 2 potatoes, 5 if fed. Ripe after 6 h
-of game time (keeps growing while the game is off). A winter starts with 3 seed potatoes (old saves get 3 too).
+Potatoes (v13, Silver: they grow wild in the bog, no seeds; bone meal for more): 4 wild plants on the bog field at
+x 158/174/190/206 (art/scripts/potato.py: mound, sprout, leafy, flowering, ripe + a bone-meal overlay). They grow by
+themselves to ripe in 6 h of game time (also while the game is off) and start again after you dig them up.
+A on a growing plant feeds it bone meal (once, 2 meal): 5 potatoes instead of 2. A when ripe digs them up.
+The potatoes show in the soil under each plant (draw_tubers): more and bigger as it grows, the whole harvest when ripe.
 The stove bakes a potato when you have no raw fish (A, 4 cooking XP); B eats baked potatoes after cooked fish,
 before smoked (45 min of food). They never go bad. Pack: SPUDS row = raw potatoes and baked ones. All numbers
 are mine, in tune.h's Potatoes group.
