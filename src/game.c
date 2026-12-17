@@ -853,9 +853,11 @@ static void cellar_take(void)
 }
 
 /* ------------------------------------------------------------------ actions */
+/* Silver (Dec 17): animations felt slow. Every action's phases (and their animation, see
+ * anim_at) run TUN.act_speed_pct faster than the times written here. */
 static void start_phase(const Sprite *anim, uint32_t ms)
 {
-    R.act_anim = anim; R.phase_ms = ms; R.phase_start = R.now;
+    R.act_anim = anim; R.phase_ms = ms * 100 / (uint32_t)imax(10, TUN.act_speed_pct); R.phase_start = R.now;
 }
 static void start_act(int act, const Sprite *anim, uint32_t ms)
 {
@@ -1625,6 +1627,12 @@ static void input(uint32_t dt)
 /* ------------------------------------------------------------------ drawing */
 static int cam;
 
+static int anim_at(const Sprite *s, uint32_t start, int pct)
+{
+    uint32_t f = (R.now - start) * (uint32_t)imax(10, pct) / 100 / (s->ms ? s->ms : 100);
+    if (s->loop) return (int)(f % s->frames);
+    return (int)imin((int)f, s->frames - 1);
+}
 static int anim_frame(const Sprite *s, uint32_t start)
 {
     uint32_t f = (R.now - start) / (s->ms ? s->ms : 100);
@@ -1995,7 +2003,7 @@ static void draw_world(void)
     int flip = R.chop < 0 && S.face < 0 && a != &SPR_a_climb;
     int top = S.under ? 112 : 11;
     if (R.act == ACT_CLIMB_DOWN || R.act == ACT_CLIMB_UP) {
-        int k = imin(12, (int)((R.now - R.act_start) * 12 / 900));
+        int k = imin(12, (int)((R.now - R.act_start) * 12 / imax(1, (int)R.phase_ms)));
         top = R.act == ACT_CLIMB_DOWN ? 11 + (112 - 11) * k / 12 : 112 - (112 - 11) * k / 12;
     }
     if (S.asleep) {
@@ -2005,14 +2013,15 @@ static void draw_world(void)
             gfx_text_shadow(OFS + 478 + t / 20 - cam, vy(118 - t / 12), t < 150 ? "z" : "Z", C_W, C_K);
         }
     } else {
-        int fr = R.jig_x && !R.act ? (int)((R.now - R.jig_start) / 350 % 4) : anim_frame(a, st);
+        int pct = R.act && a == R.act_anim ? TUN.act_speed_pct : a == &SPR_a_walk ? TUN.walk_speed * 100 / 23 : 100;
+        int fr = R.jig_x && !R.act ? (int)((R.now - R.jig_start) / 350 % 4) : anim_at(a, st, pct);
     draw_angler(a, fr, x - (flip ? 28 : 20) - cam, vy(top + a->h) - a->h, flip, 1);
     }
 
     if (R.act == ACT_LAND && R.phase == 1) {
         int f = R.flop_kind & 0x7f, pike = f == F_PIKE;
         const Sprite *s = pike ? &SPR_a_pike_flop : f == F_TROUT ? &SPR_a_trout_flop : &SPR_a_perch_flop;
-        spr_world(s, anim_frame(s, R.phase_start), R.flop_x - s->fw / 2, 52 - s->h + 1, S.face < 0);
+        spr_world(s, anim_at(s, R.phase_start, TUN.act_speed_pct), R.flop_x - s->fw / 2, 52 - s->h + 1, S.face < 0);
     }
     bunker_lights();
     if ((int32_t)(R.pop_until - R.now) > 0) {

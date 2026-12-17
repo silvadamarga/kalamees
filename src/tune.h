@@ -91,7 +91,8 @@
     /* skills and player */ \
     X(lvl_xp,             12, "Skills", "Level curve: XP for level L is lvl_xp * (L-1)^2") \
     X(max_lvl,            20, "Skills", "Highest skill level") \
-    X(walk_speed,         23, "Skills", "Walk speed (1/256 px per ms; 23 = ~90 px/s)") \
+    X(walk_speed,         29, "Skills", "Walk speed (1/256 px per ms; 29 = ~113 px/s; the walk animation keeps step)") \
+    X(act_speed_pct,     140, "Skills", "Actions (drill, set line, land, cook, climb, eat...) play at this % speed") \
     /* view: how the 240-row world picture sits on the screen (no game rules) */ \
     X(view_lift,          30, "View: world", "World moved down by (px); the gap on top is new night sky") \
     X(view_cut_y,        102, "View: world", "Picture row where the cut starts (bunker interior is rows 70-153)") \

@@ -112,6 +112,10 @@ and kept across winters (S.lang). game.c writes every text in English; tr() swap
 (ss() pieces, say(), and everything gfx_text draws, via gfx_tr) for its Estonian one from lang/et.py, which
 tools/lang.py turns into src/lang_et.inc (and lists any game.c text still missing a translation). The font has
 Õ Ä Ö Ü Š Ž as glyphs 128-133; gfx.c reads them from UTF-8. New texts: add them to lang/et.py, keep them short.
+Pace of animations (Silver: they felt slow): every action (drill, set line, land, cook, climb, eat, add log, craft,
+smoke, bake, dig potatoes) plays at tune.h act_speed_pct (140%): start_phase() shortens its phases and anim_at()
+plays its frames faster. Walking is 29 (about 113 px/s, was 23) and the walk cycle speeds up with it. Chopping
+keeps its 1.2 s swing (it sets Silver's chop times); idle, fire, fish and the other ambient loops are unchanged.
 Size today: art 211 KB compressed, whole wasm 309 KB. World picture in RAM: 325 KB (1356x240 bytes); the
 starved screen is unpacked straight into the frame when it is shown.
 Test build with resources: add -DKALAMEES_TEST to the clang line (20 of each log, 40 bones, a raw perch, a raw pike and Fishing 5 for trout).
