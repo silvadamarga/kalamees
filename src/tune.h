@@ -61,6 +61,7 @@
     X(shed_cap,           60, "Bunker", "Log box holds this many with the woodshed") \
     X(smoke_food_pct,    125, "Bunker", "Smoked fish: food as % of cooked (never goes bad)") \
     X(dig_confirm_ms,   4000, "Bunker", "Dig face: second A within this many ms starts digging") \
+    X(flicker_pct,       100, "Bunker", "Lamp and fire flicker strength (%, 0 = steady)") \
     /* cooking */ \
     X(burn_start_pct10, 350, "Cooking", "Burn chance at cooking lv 1 (tenths of %)") \
     X(burn_lvl_pct10,    34, "Cooking", "Burn chance -tenths of % per cooking level") \

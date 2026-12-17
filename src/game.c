@@ -1386,11 +1386,12 @@ static void bunker_lights(void)
         if (LIGHTS[i].room >= S.rooms) continue;
         if (cx + r < 0 || cx - r >= SCREEN_W) continue;
         uint32_t t = R.now + (uint32_t)i * 7919u;
-        int n = (2 * vnoise(t, k == L_LAMP ? 160 : 90, (uint32_t)i) + vnoise(t, 37, (uint32_t)i + 99)) / 3;
+        int n = (3 * vnoise(t, k == L_LAMP ? 420 : 240, (uint32_t)i) + vnoise(t, 130, (uint32_t)i + 99)) / 4;
+        n = n * TUN.flicker_pct / 100;
         int lvl;
-        if (k == L_STOVE) lvl = S.stove > 0 ? 20 + n * 56 / 64 : -110;
-        else if (k == L_EMBER) lvl = R.act == ACT_SMOKE ? 48 + n * 48 / 64 : n * 20 / 64;
-        else lvl = n * (k == L_CANDLE ? 44 : 36) / 64;
+        if (k == L_STOVE) lvl = S.stove > 0 ? 12 + n * 28 / 64 : -110;
+        else if (k == L_EMBER) lvl = R.act == ACT_SMOKE ? 40 + n * 26 / 64 : n * 10 / 64;
+        else lvl = n * (k == L_CANDLE ? 22 : 16) / 64;
         gfx_light(cx, vy(LIGHTS[i].y), r, lvl, x0, y0, x1, y1);
     }
 }
