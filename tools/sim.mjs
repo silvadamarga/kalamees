@@ -21,6 +21,7 @@ for (const s of script.steps) {
   if (s.press) { btn = B[s.press]; frame(2); btn = 0; frame(s.f || 2); }
   if (s.wait) frame(s.wait);
   if (s.skip) { unix += s.skip; frame(2); }
+  if (s.wasm) { ex.web_suspend(); const r = await WebAssembly.instantiate(fs.readFileSync(s.wasm), { env }); ex = r.instance.exports; mem = ex.memory; ex.web_init(); frame(2); } // swapWasm: load another build (save migration tests)
   if (s.reload) { ex.web_suspend(); const r = await WebAssembly.instantiate(wasm, { env }); ex = r.instance.exports; mem = ex.memory; ex.web_init(); frame(2); }
   if (s.v5) { const v = save.slice(0, 592); new DataView(v.buffer).setUint16(4, 5, true); new DataView(v.buffer).setUint16(6, 592, true); save = v; }
   if (s.shot) fs.writeFileSync(`${outDir}/${s.shot}.rgba`, last);

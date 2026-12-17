@@ -42,6 +42,8 @@ extern const Sprite SPR_room_shed;
 extern const Sprite SPR_room_cellar;
 extern const Sprite SPR_room_smoke;
 extern const Sprite SPR_room_face;
+extern const Sprite SPR_band_old;
+extern const Sprite SPR_band_bog;
 extern const Sprite SPR_a_idle;
 extern const Sprite SPR_a_walk;
 extern const Sprite SPR_a_chop;

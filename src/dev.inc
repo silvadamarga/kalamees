@@ -99,7 +99,7 @@ static void dev_build(void)
     DEV_FIELD(1, "stove", "Player", "Stove heat left (game min)", S.stove, 1, 0, 1000000);
     DEV_FIELD(1, "asleep", "Player", "1 = asleep in bed", S.asleep, 0, 0, 1);
     DEV_FIELD(1, "under", "Player", "1 = in the bunker (use the teleport actions)", S.under, 0, 0, 1)->ro = 1;
-    DEV_FIELD(1, "x", "Player", "World x (0..2636)", S.px, 1, 0, WORLD_W)->ro = 1;
+    DEV_FIELD(1, "x", "Player", "World x (0..3596)", S.px, 1, 0, WORLD_W)->ro = 1;
     DEV_FIELD(1, "fish_xp", "Skills", "Fishing XP", S.fish_xp, 1, 0, 1000000);
     DEV_FIELD(1, "cook_xp", "Skills", "Cooking XP", S.cook_xp, 1, 0, 1000000);
     DEV_FIELD(1, "wc_xp", "Skills", "Woodcutting XP", S.wc_xp, 1, 0, 1000000);
@@ -217,7 +217,7 @@ DEV_EXPORT(dev_action) int dev_action(int a, int arg, int arg2)
         for (int i = 0; i < S.nholes; i++) if (S.holes[i].fish && !S.holes[i].flag) S.holes[i].ready_s = R.now_s;
         return 1;
     case DA_TREES_BACK:
-        for (int i = 0; i < NTREES; i++) S.trees[i].left = (int8_t)tree_logs(S.trees[i].kind);
+        for (int i = 0; i < NTREES_ALL; i++) tree(i)->left = (int8_t)tree_logs(tree(i)->kind);
         return 1;
     case DA_NEW_WINTER: new_winter(plat_unix_time()); return 1;
     case DA_KILL: S.hp = 0; S.dead = 1; S.record = imax(S.record, S.t - S.born); R.act = ACT_NONE; R.chop = -1; return 1;

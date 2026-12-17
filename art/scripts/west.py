@@ -1,0 +1,168 @@
+#!/usr/bin/env python3
+"""Backdrops for the new western woods (Silver, Dec 17: more forest, a different snowy biome).
+
+band_old.png  OLD FOREST: giant old spruces close up, thick trunks, hanging lichen, deep snow.
+band_bog.png  THE BOG: open raised bog, low twilight sky, stunted bog pines, a watchtower,
+              frozen pools and a boardwalk; its right end thickens into forest.
+
+Each is 320 x 56: picture rows 0..55 (sky, treeline, snow). The game draws it over the
+deep-woods strip, whose soil rows (56+) carry on below. Only the 16 base colours are used
+and dithering is kept to a few rows, so the sprites stay small.
+Run: python3 art/scripts/west.py   (writes art/png/band_old.png, band_bog.png)
+"""
+import os
+import numpy as np
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PNG = os.path.join(HERE, '..', 'png')
+W, H = 320, 56
+HEX = {'K': '0b1020', 'b': '1d2a4f', 'B': '3b4f80', 'L': '8a88b4', 'I': '7d9ac4', 'S': 'c3d4ea', 'W': 'f4f8fd',
+       'O': 'eba06a', 'g': '2f421c', 'G': '6f8a3a', 'M': '4a2f22', 'Y': 'f2c46a'}
+C = {k: np.array([int(v[i:i + 2], 16) for i in (0, 2, 4)], np.uint8) for k, v in HEX.items()}
+rng = np.random.default_rng(7)
+world = np.array(Image.open(os.path.join(PNG, 'world_v7.png')).convert('RGB'))
+
+
+def new():
+    return np.zeros((H, W, 3), np.uint8)
+
+
+def put(a, x, y, ch):
+    if 0 <= x < W and 0 <= y < H:
+        a[y, x] = C[ch]
+
+
+def sky(a, glow):
+    """Rows 0..7 copied from the picture (so the generated sky above joins), then bands
+    getting lighter toward the horizon, dithered only on the row where they meet."""
+    a[0:8] = world[0:8, 0:W]
+    stops = [(8, 'b'), (20, 'B')] + ([(34, 'L')] if glow else [])
+    for y in range(8, H):
+        col = 'b'
+        for sy, c in stops:
+            if y >= sy:
+                col = c
+        a[y] = C[col]
+        for sy, c in stops[1:]:
+            if y in (sy - 2, sy - 1):    # meeting rows: checker of the two colours
+                prev = stops[stops.index((sy, c)) - 1][1]
+                for x in range(W):
+                    if (x + y) % 2 == (0 if y == sy - 1 else 1) and (x * 7 + y) % 3:
+                        a[y, x] = C[c] if y == sy - 1 else C[prev]
+    for _ in range(40):                  # stars
+        x, y = rng.integers(0, W), rng.integers(1, 26)
+        if tuple(a[y, x]) != tuple(C['K']):
+            put(a, int(x), int(y), 'W' if rng.random() < .3 else 'S')
+
+
+def snow(a):
+    a[47:H] = world[47:H, 0:W]           # the deep woods' snow edge and surface
+
+
+def spruce(a, cx, top, base, half, snowy=True, lichen=False, trunk=0, fill='K', edge='g'):
+    """Tiered spruce silhouette from row top to base, widest half-width at the bottom."""
+    hgt = base - top
+    for y in range(top, base):
+        t = (y - top) / max(1, hgt)
+        tier = ((y - top) % 7) / 7.0          # each tier flares out, then steps in
+        hw = int(1 + half * t * (0.55 + 0.45 * tier))
+        for x in range(cx - hw, cx + hw + 1):
+            put(a, x, y, fill)
+        put(a, cx - hw, y, edge)
+        if snowy and (y - top) % 7 >= 5 and hw > 2:   # snow lying on each tier
+            for x in range(cx - hw, cx + hw // 2):
+                if (y - top) % 7 == 6 or (x + y) % 2:
+                    put(a, x, y, 'W' if x < cx - hw // 3 else 'S')
+        if lichen and (y - top) % 7 == 6 and hw > 4:
+            for k in (cx + hw // 2, cx - hw // 4):
+                for d in range(1, 4):
+                    put(a, k, y + d, 'L' if d < 3 else 'B')
+    put(a, cx, top - 1, 'W')
+    for y in range(base, base + trunk):        # thick old trunk with bark light on the left
+        for x in range(cx - 2, cx + 3):
+            put(a, x, y, 'K' if x > cx - 2 else 'M')
+
+
+def bog_pine(a, cx, base, h):
+    """Stunted bog pine: thin crooked stem, a flat round crown with snow on top."""
+    lean = int(rng.integers(-1, 2))
+    for y in range(base - h, base):
+        x = cx + (lean if y < base - h // 2 else 0)
+        put(a, x, y, 'K')
+    cy = base - h
+    r = max(2, h // 4)
+    for k in range(3):                     # two or three flat, uneven tufts up the stem
+        ty = cy + k * (h // 3)
+        tw = r + 1 - k + int(rng.integers(0, 2))
+        if k and tw < 2:
+            continue
+        side = (-1) ** k
+        for y in (ty - 1, ty):
+            for x in range(cx + lean - tw + side, cx + lean + tw + side + 1):
+                put(a, x, y, 'K')
+        for x in range(cx + lean - tw + side + 1, cx + lean + tw + side):
+            if x % 3:
+                put(a, x, ty - 1, 'W')
+
+
+# ---------------------------------------------------------------- OLD FOREST
+old = new()
+sky(old, glow=False)
+for x in range(W):                         # hazy far wall of trees
+    t = 18 + int(6 * np.sin(x * 0.21) + 4 * np.sin(x * 0.07 + 1))
+    old[t:47, x] = C['B']
+for cx in range(-10, W + 20, 26):          # middle row of big spruces, in shadow
+    spruce(old, cx + int(rng.integers(-5, 6)), int(rng.integers(4, 12)), 46, 13, snowy=False, fill='b', edge='B')
+for cx in (24, 92, 168, 236, 300):         # the giants, close up: lichen and thick trunks
+    spruce(old, cx, int(rng.integers(0, 3)), 40, 25, lichen=True, trunk=7)
+snow(old)
+for x in range(W):                         # deep drifts: a soft, higher snow line
+    d = int(2 + 2 * np.sin(x * 0.06) + np.sin(x * 0.23))
+    for y in range(47 - d, 48):
+        old[y, x] = C['S'] if y > 47 - d else C['W']
+Image.fromarray(old).save(os.path.join(PNG, 'band_old.png'))
+
+# ---------------------------------------------------------------- THE BOG
+bog = new()
+sky(bog, glow=True)
+for x in range(W):                         # far, low forest edge on the horizon
+    t = 42 + int(1.5 * np.sin(x * 0.3) + np.sin(x * 0.11))
+    bog[t:47, x] = C['b'] if x < 250 else C['K']
+for x in range(250, W):                    # the bog's east edge turns back into forest
+    t = int(42 - (x - 250) * 0.4 + 3 * np.sin(x * 0.5))
+    bog[max(8, t):47, x] = C['K']
+for cx in range(258, W + 10, 13):
+    spruce(bog, cx, int(40 - (cx - 250) * 0.45), 46, 6)
+for cx, h in ((14, 12), (40, 8), (63, 15), (101, 10), (128, 7), (151, 13), (190, 9), (226, 11), (241, 7)):
+    bog_pine(bog, cx, 47, h)
+tx = 172                                   # watchtower: four legs, braces, a roofed lookout
+for y in range(20, 47):
+    for lx in (tx - 6 + (47 - y) // 8, tx + 6 - (47 - y) // 8):
+        put(bog, lx, y, 'K')
+    if y % 8 == 0:
+        for x in range(tx - 6 + (47 - y) // 8, tx + 7 - (47 - y) // 8):
+            put(bog, x, y, 'K')
+for y in range(12, 20):
+    for x in range(tx - 6, tx + 7):
+        put(bog, x, y, 'K')
+for x in range(tx - 8, tx + 9):
+    put(bog, x, 11, 'W' if x % 2 else 'S')
+put(bog, tx - 2, 15, 'Y'); put(bog, tx - 1, 15, 'O')   # a lit lantern up there
+snow(bog)
+for px0, pw in ((30, 34), (112, 26), (205, 40)):         # frozen bog pools
+    for y in range(49, 55):
+        hw = pw // 2 - abs(y - 52) * 3
+        for x in range(px0 + pw // 2 - hw, px0 + pw // 2 + hw):
+            put(bog, x, y, 'I' if (y + x // 5) % 4 else 'S')
+    for x in range(px0 + 6, px0 + pw - 6, 5):
+        put(bog, x, 51, 'W')
+for x in range(0, 250):                                  # boardwalk planks across the bog
+    y = 54
+    if x % 6 == 0:
+        put(bog, x, y - 1, 'K'); put(bog, x, y, 'K')
+    else:
+        put(bog, x, y - 1, 'O' if (x // 6) % 2 else 'Y')
+        put(bog, x, y, 'M')
+Image.fromarray(bog).save(os.path.join(PNG, 'band_bog.png'))
+print('band_old.png, band_bog.png', W, 'x', H)

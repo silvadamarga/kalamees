@@ -18,7 +18,7 @@
 #define SAVE_MAGIC 0x4B4C4D31u /* "KLM1" */
 /* Save format rule: never move or resize a field; add new ones at the END of Save and
  * bump SAVE_VERSION, then give them defaults in migrate(). Saves from SAVE_OLDEST on load. */
-#define SAVE_VERSION 8
+#define SAVE_VERSION 9
 #define SAVE_OLDEST 5
 #define SEC_PER_MIN 60
 #define DAY 1440
@@ -27,12 +27,18 @@
 #define MAX_HOLES 10
 #define MAX_PACK 12
 #define MAX_SLED 25                /* sled holds 10 + 5 per upgrade */
-#define NTREES 17
-/* World: deep woods (0..640) | the picture: woods, bunker, shore lake (640..1996) |
- * far ice (1996..2636). The new areas repeat and mirror parts of the picture, so they
- * cost no extra art. OFS is where the original picture starts. */
-#define OFS 640
-#define FAR_X 1996                /* far ice: lines bite 25% faster, pike run bigger */
+#define NTREES 17                 /* trees in Save.trees (v1..v8); the western ones are in Save.trees_w */
+#define NTREES_W 15
+#define NTREES_ALL (NTREES + NTREES_W)
+/* World, west to east: the bog (0..320) | old forest (320..960) | deep woods (960..1600) |
+ * the picture: woods, bunker, shore lake (1600..2956) | far ice (2956..3596).
+ * Bog and old forest (Silver, Dec 17: more forest, another biome) are the deep woods'
+ * soil with their own sky-and-treeline band on top (art/scripts/west.py). The other new
+ * areas repeat and mirror parts of the picture. OFS is where the picture starts. */
+#define BOG_W 320
+#define WEST 960                  /* the western areas added in save v9 (positions moved east by this) */
+#define OFS (WEST + 640)
+#define FAR_X (OFS + 1356)        /* far ice: lines bite 25% faster, pike run bigger */
 #define HATCH_X (OFS + 456)
 #define STOVE_X (OFS + 410)
 #define BED_X (OFS + 462)         /* bed: OFS+462..505 */
@@ -44,7 +50,7 @@
 #define ROOM_Y 30                 /* picture row of the room pictures' top */
 #define MAX_CELLAR 12
 #define PILE_X (OFS + 483)        /* the wood pile by the hatch: walking past it unloads the sled */
-#define WORLD_W 2636
+#define WORLD_W (FAR_X + 640)
 #define MAX_CATCHUP (30 * DAY)
 /* ---- pace: the numbers that decide how the game feels on the device ----
  * They live in tune.h (perch/pike/jig waits, food values, drain, chop times...) as TUN.name.
@@ -77,17 +83,23 @@ typedef struct { uint8_t req, xp; uint16_t heat; uint16_t lo_ms, hi_ms; const ch
 static TUNE_CONST TreeInfo TREE[3] = {
     {1, 10, 10, 10000, 20000, "SPRUCE"}, {15, 40, 20, 25000, 35000, "BIRCH"}, {10, 25, 15, 10000, 20000, "PINE"},
 };
-static const struct { int16_t x; uint8_t kind; } TREE_POS[NTREES] = {
-    /* deep woods: pines and the only birches */
-    {60, TR_BIRCH}, {112, TR_PINE}, {164, TR_BIRCH}, {222, TR_SPRUCE}, {280, TR_PINE}, {344, TR_BIRCH},
-    {404, TR_PINE}, {466, TR_SPRUCE}, {528, TR_BIRCH}, {590, TR_PINE},
+static const struct { int16_t x; uint8_t kind; } TREE_POS[NTREES_ALL] = {
+    /* deep woods: pines and birches */
+    {WEST + 60, TR_BIRCH}, {WEST + 112, TR_PINE}, {WEST + 164, TR_BIRCH}, {WEST + 222, TR_SPRUCE}, {WEST + 280, TR_PINE},
+    {WEST + 344, TR_BIRCH}, {WEST + 404, TR_PINE}, {WEST + 466, TR_SPRUCE}, {WEST + 528, TR_BIRCH}, {WEST + 590, TR_PINE},
     /* home woods */
     {OFS + 40, TR_PINE}, {OFS + 82, TR_SPRUCE}, {OFS + 122, TR_SPRUCE}, {OFS + 166, TR_SPRUCE}, {OFS + 206, TR_PINE},
     {OFS + 250, TR_SPRUCE}, {OFS + 290, TR_SPRUCE},
+    /* v9: the bog, sparse pine and birch (the watchtower is at 172) */
+    {40, TR_PINE}, {96, TR_BIRCH}, {140, TR_PINE}, {224, TR_BIRCH}, {282, TR_PINE},
+    /* v9: old forest, mostly big spruce */
+    {352, TR_SPRUCE}, {410, TR_PINE}, {468, TR_SPRUCE}, {526, TR_SPRUCE}, {590, TR_PINE},
+    {650, TR_SPRUCE}, {712, TR_SPRUCE}, {774, TR_PINE}, {836, TR_SPRUCE}, {900, TR_SPRUCE},
 };
 static const struct { int16_t x, y, d; uint8_t pike; uint8_t dur; } SWIM[] = {
     {OFS + 716, 92, 110, 0, 24}, {OFS + 836, 126, 170, 0, 34}, {OFS + 956, 108, 230, 1, 48}, {OFS + 1136, 136, 130, 0, 28},
-    {OFS + 1186, 86, 100, 0, 21}, {2076, 120, 200, 1, 40}, {2226, 96, 150, 0, 30}, {2376, 140, 180, 1, 44}, {2496, 104, 90, 0, 22},
+    {OFS + 1186, 86, 100, 0, 21}, {FAR_X + 80, 120, 200, 1, 40}, {FAR_X + 230, 96, 150, 0, 30}, {FAR_X + 380, 140, 180, 1, 44},
+    {FAR_X + 500, 104, 90, 0, 22},
 };
 #define NSWIM ((int)(sizeof SWIM / sizeof SWIM[0]))
 
@@ -95,11 +107,11 @@ static const struct { int16_t x, y, d; uint8_t pike; uint8_t dur; } SWIM[] = {
  * (frames 0) unless an idea for it is picked, and then is drawn at its anchor. Scenery only:
  * no rules use them, except that you cannot drill a hole under the neighbour. */
 #define GROUND_Y 51                /* picture row the angler's boots stand on */
-#define NEIGH_X 2290               /* neighbour on the far ice; his line goes down at +20 */
+#define NEIGH_X (FAR_X + 294)              /* neighbour on the far ice; his line goes down at +20 */
 #define NEIGH_HOLE (NEIGH_X + 20)
 static const struct { int16_t x, y, d; uint8_t dur; } EXTRA_SWIM[] = {   /* burbot, then roach */
-    {OFS + 980, 182, 150, 60}, {2380, 176, 120, 50},
-    {OFS + 760, 100, 140, 26}, {OFS + 778, 107, 140, 26}, {OFS + 766, 113, 140, 26}, {2150, 104, 110, 22}, {2166, 110, 110, 22},
+    {OFS + 980, 182, 150, 60}, {FAR_X + 384, 176, 120, 50},
+    {OFS + 760, 100, 140, 26}, {OFS + 778, 107, 140, 26}, {OFS + 766, 113, 140, 26}, {FAR_X + 154, 104, 110, 22}, {FAR_X + 170, 110, 110, 22},
 };
 #define NBURBOT 2
 
@@ -131,10 +143,12 @@ static const Sprite *const ROOM_SPR[NROOMS] = {&SPR_room_workshop, &SPR_room_she
 
 /* How the world picture is laid out: strips of the 1356-wide source, some mirrored so
  * every seam matches. */
-typedef struct { int16_t x, w, src; uint8_t mirror; } Seg;
+typedef struct { int16_t x, w, src; uint8_t mirror, band; } Seg;
+enum { BAND_NONE, BAND_OLD, BAND_OLD_FLIP, BAND_BOG };   /* band drawn over the strip's rows 0..55 */
 static const Seg SEGS[] = {
-    {0, 320, 0, 0}, {320, 320, 0, 1}, {OFS, 1356, 0, 0},
-    {1996, 160, 1196, 1}, {2156, 160, 1196, 0}, {2316, 160, 1196, 1}, {2476, 160, 1196, 0},
+    {0, 320, 0, 1, BAND_BOG}, {320, 320, 0, 0, BAND_OLD}, {640, 320, 0, 1, BAND_OLD_FLIP},
+    {WEST, 320, 0, 0, 0}, {WEST + 320, 320, 0, 1, 0}, {OFS, 1356, 0, 0, 0},
+    {FAR_X, 160, 1196, 1, 0}, {FAR_X + 160, 160, 1196, 0, 0}, {FAR_X + 320, 160, 1196, 1, 0}, {FAR_X + 480, 160, 1196, 0, 0},
 };
 
 /* ------------------------------------------------------------------ saved state */
@@ -177,9 +191,13 @@ typedef struct {
     uint8_t rooms, ncellar, pad8[2];        /* bunker rooms dug (ROOM order), items in the fish cellar */
     int32_t dig_until;                      /* game minute the room being dug is ready, 0 = not digging */
     Item cellar[MAX_CELLAR];                /* made = the item's age when stored: food keeps in the cellar */
+    /* v9: the bog and the old forest (world x moved east by WEST) */
+    Tree trees_w[NTREES_W];
 } Save;
 
 static Save S;
+/* Tree i of TREE_POS: the first NTREES live where they always did, the western ones after. */
+static Tree *tree(int i) { return i < NTREES ? &S.trees[i] : &S.trees_w[i - NTREES]; }
 
 /* The world picture, unpacked once into RAM (one byte per pixel). The starved screen is
  * unpacked straight into the frame when it is drawn. */
@@ -375,7 +393,7 @@ static void new_winter(int64_t clock)
     S.box[TR_SPRUCE] = S.box[TR_PINE] = S.box[TR_BIRCH] = 20; S.bones = 40;   /* headless tests only */
     S.pack[2].k = IT_PR; S.pack[2].made = 480; S.pack[3].k = IT_KR; S.pack[3].made = 480; S.npack = 4;
 #endif
-    for (int i = 0; i < NTREES; i++) { S.trees[i].kind = TREE_POS[i].kind; S.trees[i].left = (int8_t)tree_logs(S.trees[i].kind); }
+    for (int i = 0; i < NTREES_ALL; i++) { tree(i)->kind = TREE_POS[i].kind; tree(i)->left = (int8_t)tree_logs(tree(i)->kind); }
     R.act = ACT_NONE; R.chop = -1; R.falling = -1; R.flop_kind = 0;
     R.show_pack = 0; R.away = 0; R.craft_open = 0; R.menu_open = 0; R.char_open = 0; R.banner_until = 0; R.pop_until = 0;
     R.pxf = S.px << 8;
@@ -388,6 +406,7 @@ static void new_winter(int64_t clock)
 #define V6_START __builtin_offsetof(Save, best_perch_cm)
 #define V7_START __builtin_offsetof(Save, look)
 #define V8_START __builtin_offsetof(Save, rooms)
+#define V9_START __builtin_offsetof(Save, trees_w)
 #define V5_SIZE 592                     /* sizeof Save in version 5 (ended with rng + padding) */
 _Static_assert(V6_START == 588, "v5 fields must not move");
 _Static_assert(V7_START == 616, "v6 fields must not move");
@@ -398,6 +417,11 @@ static void migrate(int from)
 {
     if (from < 6) S.tips = 0xffff;          /* players from before the hints know the game */
     if (from < 8) S.rooms = 1;              /* they had a workbench: keep it as the workshop */
+    if (from < 9) {                         /* the bog and old forest were added west of everything */
+        S.px = (int16_t)(S.px + WEST);
+        for (int i = 0; i < S.nholes; i++) S.holes[i].x = (int16_t)(S.holes[i].x + WEST);
+        for (int i = NTREES; i < NTREES_ALL; i++) { tree(i)->kind = TREE_POS[i].kind; tree(i)->left = (int8_t)tree_logs(tree(i)->kind); }
+    }
     S.version = SAVE_VERSION; S.size = sizeof S;
 }
 
@@ -414,6 +438,7 @@ static int load_save(void)
     if (from < 6) mset((uint8_t *)&S + V6_START, 0, sizeof S - V6_START);
     if (from < 7) mset((uint8_t *)&S + V7_START, 0, sizeof S - V7_START);
     if (from < 8) mset((uint8_t *)&S + V8_START, 0, sizeof S - V8_START);
+    if (from < 9) mset((uint8_t *)&S + V9_START, 0, sizeof S - V9_START);
     migrate(from);
     return 1;
 }
@@ -464,8 +489,8 @@ static void sim_minute(SimOut *o)
         else if (R.act_hole == i) R.act_hole = -1;
     }
     S.nholes = (uint8_t)n;
-    for (int i = 0; i < NTREES; i++)
-        if (S.trees[i].left <= 0 && S.t >= S.trees[i].back) S.trees[i].left = (int8_t)tree_logs(S.trees[i].kind);
+    for (int i = 0; i < NTREES_ALL; i++)
+        if (tree(i)->left <= 0 && S.t >= tree(i)->back) tree(i)->left = (int8_t)tree_logs(tree(i)->kind);
     n = 0;
     for (int i = 0; i < S.npack; i++) {
         Item *it = &S.pack[i];
@@ -581,7 +606,7 @@ static int zone(void)
     if (x >= OFS + 616) return Z_ICE;
     return Z_HOME;
 }
-static int tree_at(int x) { for (int i = 0; i < NTREES; i++) if (iabs(TREE_POS[i].x - x) <= 14) return i; return -1; }
+static int tree_at(int x) { for (int i = 0; i < NTREES_ALL; i++) if (iabs(TREE_POS[i].x - x) <= 14) return i; return -1; }
 static int hole_at(int x) { for (int i = 0; i < S.nholes; i++) if (iabs(S.holes[i].x - x) <= 12) return i; return -1; }   /* holes are 24+ apart */
 static int busy(void) { return R.act != ACT_NONE; }
 static int lines_out(void) { int n = 0; for (int i = 0; i < S.nholes; i++) if (S.holes[i].fish) n++; return n; }
@@ -833,7 +858,7 @@ static void press_a(void)
     if (z == Z_WOODS) {
         int i = tree_at(x);
         if (i < 0) { say("FIND A TREE"); return; }
-        Tree *tr = &S.trees[i];
+        Tree *tr = tree(i);
         const TreeInfo *info = &TREE[tr->kind];
         if (tr->left <= 0) { say("ONLY A STUMP"); return; }
         if (lv(S.wc_xp) < info->req) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "NEED WOODCUT "); si(&b, info->req); return; }
@@ -1075,7 +1100,7 @@ static void swing_update(void)
     int sw = (int)((R.now - R.chop_start) / 1200);
     if (sw <= R.swings) return;
     R.swings = sw;
-    Tree *tr = &S.trees[R.chop];
+    Tree *tr = tree(R.chop);
     sfx(SFX_CHOP, 1);
     if (--R.need > 0) return;
     R.need = log_swings(tr->kind);
@@ -1266,10 +1291,12 @@ static void input(uint32_t dt)
         S.px = (int16_t)(R.pxf >> 8);
         if (pr & (BTN_LEFT | BTN_RIGHT)) R.msg[0] = 0;
         if (!S.under && S.nsled && iabs(S.px - PILE_X) <= 10) unload_sled();
-        int area = S.under ? 0 : S.px < OFS ? 1 : S.px >= FAR_X ? 2 : 0;
+        int area = S.under ? 0 : S.px < BOG_W ? 4 : S.px < WEST ? 3 : S.px < OFS ? 1 : S.px >= FAR_X ? 2 : 0;
         if (area != R.area) {
             if (area == 1) say("DEEP WOODS: PINE AND BIRCH");
             else if (area == 2) say("FAR ICE: BIGGER FISH");
+            else if (area == 3) say("OLD FOREST: BIG SPRUCES");
+            else if (area == 4) say("THE BOG: PINE AND BIRCH");
             R.area = (uint8_t)area;
         }
     } else {
@@ -1419,6 +1446,17 @@ static void draw_ground(void)
     }
 }
 
+/* The western areas' own sky and treeline, over the strip's top rows. */
+static void draw_bands(void)
+{
+    for (int i = 0; i < (int)(sizeof SEGS / sizeof SEGS[0]); i++) {
+        const Seg *g = &SEGS[i];
+        if (!g->band || g->x >= cam + SCREEN_W || g->x + g->w <= cam) continue;
+        const Sprite *s = g->band == BAND_BOG ? &SPR_band_bog : &SPR_band_old;
+        spr_world(s, 0, g->x, 0, g->band == BAND_OLD_FLIP);
+    }
+}
+
 static void draw_box(int x, int y, int w, int h, uint8_t bg, uint8_t border)
 {
     gfx_rect(x, y, w, h, bg);
@@ -1436,6 +1474,7 @@ static void draw_world(void)
     int x = px();
     cam = iclamp(x - 160, 0, WORLD_W - SCREEN_W);
     draw_ground();
+    draw_bands();
 
     /* bunker stores: logs in the woodshed racks, fish on the cellar's ice and shelf */
     if (S.rooms > RM_SHED) {
@@ -1462,7 +1501,7 @@ static void draw_world(void)
     /* fox in the deep woods, raven on the bunker roof (extras) */
     if (SPR_a_fox_trot.frames) {
         int off, back = pingpong(41000, 470, &off);
-        spr_anchor(&SPR_a_fox_trot, anim_frame(&SPR_a_fox_trot, 0), 90 + off, GROUND_Y, back);
+        spr_anchor(&SPR_a_fox_trot, anim_frame(&SPR_a_fox_trot, 0), WEST + 90 + off, GROUND_Y, back);
     }
     if (SPR_a_raven_hop.frames) {
         int off, back = pingpong(23000, 34, &off);
@@ -1472,8 +1511,8 @@ static void draw_world(void)
     }
 
     /* trees */
-    for (int i = 0; i < NTREES; i++) {
-        Tree *tr = &S.trees[i];
+    for (int i = 0; i < NTREES_ALL; i++) {
+        Tree *tr = tree(i);
         int tx = TREE_POS[i].x;
         int falling = R.falling == i && R.now - R.fall_start < 1650 + 300;
         if (tr->left <= 0) spr_world(&SPR_stump, 0, tx - 8, 46, 0);
@@ -1633,10 +1672,10 @@ static void draw_land_panel(void)
     int pct = lv_pct(S.wc_xp);
     b = sb(a, sizeof a);
     if (ti < 0) ss(&b, "WALK TO A TREE");
-    else if (S.trees[ti].left > 0) {
-        const TreeInfo *in = &TREE[S.trees[ti].kind];
-        ss(&b, in->name); ss(&b, " LV "); si(&b, in->req); ss(&b, " ~"); si(&b, chop_secs(S.trees[ti].kind)); ss(&b, "S");
-    } else { ss(&b, "STUMP "); dur(&b, S.trees[ti].back - S.t); }
+    else if (tree(ti)->left > 0) {
+        const TreeInfo *in = &TREE[tree(ti)->kind];
+        ss(&b, in->name); ss(&b, " LV "); si(&b, in->req); ss(&b, " ~"); si(&b, chop_secs(tree(ti)->kind)); ss(&b, "S");
+    } else { ss(&b, "STUMP "); dur(&b, tree(ti)->back - S.t); }
     b = sb(bb, sizeof bb); ss(&b, "SLED "); si(&b, S.nsled); ss(&b, "/"); si(&b, sled_cap());
     int y = TUN.panel_y - (S.under ? TUN.panel_under_dy : 0);
     int x0 = TUN.panel_x, w = imax(8, TUN.panel_w), l = x0 + TUN.panel_pad, rt = x0 + w - TUN.panel_pad;
@@ -1931,7 +1970,7 @@ static void draw(void)
         int z = zone();
         int x = px();
         if (SPR_a_neighbour_jig.frames && !S.under && iabs(x - NEIGH_X) < 28) m = "NEIGHBOUR: SLOW DAY, EH?";
-        else m = z == Z_WOODS ? (x < OFS ? "DEEP WOODS" : "THE WOODS") : z == Z_ICE && x >= FAR_X ? "FAR ICE" : z == Z_HOME ? "HOME" : z == Z_BUNKER ? bunker_name(x) : "THE LAKE";
+        else m = z == Z_WOODS ? (x < BOG_W ? "THE BOG" : x < WEST ? "OLD FOREST" : x < OFS ? "DEEP WOODS" : "THE WOODS") : z == Z_ICE && x >= FAR_X ? "FAR ICE" : z == Z_HOME ? "HOME" : z == Z_BUNKER ? bunker_name(x) : "THE LAKE";
     }
     int hw = gfx_text_w(h);
     /* keep the message clear of the hint */
