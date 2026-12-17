@@ -1542,7 +1542,7 @@ static void input(uint32_t dt)
         return;
     }
     if (R.menu_open) {
-        uint8_t it[3];
+        uint8_t it[4];
         int n = menu_items(it);
         if (pr & BTN_UP) { R.menu_sel = (uint8_t)((R.menu_sel + n - 1) % n); R.menu_sure = 0; }
         if (pr & BTN_DOWN) { R.menu_sel = (uint8_t)((R.menu_sel + 1) % n); R.menu_sure = 0; }
@@ -2328,7 +2328,7 @@ static void draw_menu(void)
     char buf[32];
     SB b;
     static const char *const ITEM[4] = {"CONTINUE", "CHARACTER", "NEW WINTER", "LANGUAGE: ENGLISH"};
-    uint8_t it[3];
+    uint8_t it[4];
     int n = menu_items(it), top = 58 - (n - 2) * 12;
     draw_box(70, top, 180, 86 + n * 24, C_K, C_B1);
     b = sb(buf, sizeof buf); ss(&b, "DAY "); si(&b, S.t / DAY + 1);
