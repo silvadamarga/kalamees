@@ -95,6 +95,7 @@ static void dev_build(void)
     /* state */
     Knob *k;
     k = DEV_FIELD(1, "food", "Player", "Food, points of 100", S.food, 1, 0, 100); k->scale = FOOD_ONE;
+    k = DEV_FIELD(1, "energy", "Player", "Energy, points of 100", S.energy, 1, 0, 100); k->scale = ENERGY_ONE;
     DEV_FIELD(1, "hearts", "Player", "Hearts, 0 = dead at the next minute", S.hp, 1, 0, 5);
     DEV_FIELD(1, "stove", "Player", "Stove heat left (game min)", S.stove, 1, 0, 1000000);
     DEV_FIELD(1, "asleep", "Player", "1 = asleep in bed", S.asleep, 0, 0, 1);

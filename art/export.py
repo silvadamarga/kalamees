@@ -52,7 +52,7 @@ SPRITES = [
     ('stump', 'stump.png'), ('hole', 'hole.png'), ('tipup_down', 'tipup_down.png'), ('tipup_up', 'tipup_up.png'),
     ('sled_l', 'sled_l.png'), ('sled_r', 'sled_r.png'), ('log', 'log.png'),
     ('heart', 'heart.png'), ('heart_empty', 'heart_empty.png'), ('food', 'food.png'),
-    ('flame', 'flame.png'), ('flame_out', 'flame_out.png'),
+    ('flame', 'flame.png'), ('flame_out', 'flame_out.png'), ('energy', 'energy.png'),
     ('i_pr', 'i_pr.png'), ('i_pc', 'i_pc.png'), ('i_kr', 'i_kr.png'), ('i_kc', 'i_kc.png'), ('i_b', 'i_b.png'),
     ('i_ps', 'i_ps.png'), ('i_ks', 'i_ks.png'),
     # bunker rooms (art/bunker.py), stamped into the world picture in dig order, and the dig face

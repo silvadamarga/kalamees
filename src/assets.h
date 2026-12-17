@@ -30,6 +30,7 @@ extern const Sprite SPR_heart_empty;
 extern const Sprite SPR_food;
 extern const Sprite SPR_flame;
 extern const Sprite SPR_flame_out;
+extern const Sprite SPR_energy;
 extern const Sprite SPR_i_pr;
 extern const Sprite SPR_i_pc;
 extern const Sprite SPR_i_kr;

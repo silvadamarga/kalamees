@@ -49,8 +49,13 @@
     X(trout_cm_lo,        25, "Fishing", "Smallest trout (cm, no lure)") \
     X(trout_cm_hi,        55, "Fishing", "Biggest trout (cm, no lure)") \
     /* food: one game minute = 60 s of device clock */ \
-    X(drain_warm_min,   1440, "Food", "Full food bar lasts (game min) with the stove lit") \
-    X(drain_cold_min,    960, "Food", "Full food bar lasts (game min) with the stove cold") \
+    X(drain_warm_min,    720, "Food", "Full food bar lasts (game min) with the stove lit") \
+    X(drain_cold_min,    480, "Food", "Full food bar lasts (game min) with the stove cold") \
+    X(energy_out_min,   180, "Energy", "Outside: a full energy bar lasts (game min); Silver: drain fast") \
+    X(energy_rest_min,  120, "Energy", "By the lit stove: empty to full energy (game min)") \
+    X(energy_sleep_min,  60, "Energy", "Asleep in bed: empty to full energy (game min); Silver: sleeping restores") \
+    X(energy_eat,        15, "Energy", "Energy points from eating anything") \
+    X(energy_tired,      20, "Energy", "Below this you walk slower (half speed at 0)") \
     X(sleep_pct,          75, "Food", "Food drain asleep in bed (% of normal)") \
     X(outside_pct,       200, "Food", "Food drain outside the bunker (% of normal)") \
     X(perch_food_min,     60, "Food", "Cooked perch = this many minutes of warm drain") \
@@ -125,6 +130,8 @@
     X(hud_food_w,         50, "View: top bar", "Food bar width") \
     X(hud_stove_x,       124, "View: top bar", "Flame icon x (its bar starts 10 px right)") \
     X(hud_stove_w,        34, "View: top bar", "Stove bar width") \
+    X(hud_energy_x,     172, "View: top bar", "Energy bolt x (its bar starts 8 px right)") \
+    X(hud_energy_w,      34, "View: top bar", "Energy bar width") \
     X(hud_bar_h,           7, "View: top bar", "Food and stove bar height") \
     /* land panel: woods only (screen px) */ \
     X(panel_x,            10, "View: land panel", "Panel left edge") \

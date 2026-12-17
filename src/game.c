@@ -18,12 +18,14 @@
 #define SAVE_MAGIC 0x4B4C4D31u /* "KLM1" */
 /* Save format rule: never move or resize a field; add new ones at the END of Save and
  * bump SAVE_VERSION, then give them defaults in migrate(). Saves from SAVE_OLDEST on load. */
-#define SAVE_VERSION 16
+#define SAVE_VERSION 17
 #define SAVE_OLDEST 5
 #define SEC_PER_MIN 60
 #define DAY 1440
 #define FOOD_ONE 14400            /* food units per food point */
 #define FOOD_MAX (100 * FOOD_ONE)
+#define ENERGY_ONE FOOD_ONE         /* energy units per point (Silver: an energy meter, v17) */
+#define ENERGY_MAX (100 * ENERGY_ONE)
 #define MAX_HOLES 10
 #define MAX_PACK 12
 #define MAX_SLED 25                /* sled holds 10 + 5 per upgrade */
@@ -255,6 +257,8 @@ typedef struct {
     /* v16: roach and burbot (Silver: the lake gives mostly perch or roach, bait for bigger fish) */
     uint16_t caught_roach, caught_burbot, best_roach_cm, best_burbot_cm;
     uint32_t best_roach_g, best_burbot_g;
+    /* v17: energy (Silver): drains outside, comes back by the warm stove, in bed and by eating */
+    int32_t energy;
 } Save;
 
 static Save S;
@@ -488,7 +492,7 @@ static void new_winter(int64_t clock)
     S.rng = seed ? seed : 1;
     S.clock = clock;
     S.t = 480; S.born = 480; S.record = rec;
-    S.food = iclamp(TUN.start_food, 1, 100) * FOOD_ONE; S.hp = 5; S.stove = iclamp(TUN.start_stove_min, 0, STOVE_MAX);
+    S.food = iclamp(TUN.start_food, 1, 100) * FOOD_ONE; S.energy = ENERGY_MAX; S.hp = 5; S.stove = iclamp(TUN.start_stove_min, 0, STOVE_MAX);
     S.px = OFS + 430; S.face = -1;
     S.npack = 2;
     S.pack[0].k = IT_PC; S.pack[0].made = 480;
@@ -524,6 +528,7 @@ static void new_winter(int64_t clock)
 #define V14_START __builtin_offsetof(Save, lures)
 #define V15_START __builtin_offsetof(Save, lang)
 #define V16_START __builtin_offsetof(Save, caught_roach)
+#define V17_START __builtin_offsetof(Save, energy)
 #define V5_SIZE 592                     /* sizeof Save in version 5 (ended with rng + padding) */
 _Static_assert(V6_START == 588, "v5 fields must not move");
 _Static_assert(V7_START == 616, "v6 fields must not move");
@@ -546,6 +551,7 @@ static void migrate(int from)
         if (S.px >= RIVER_X) S.px = (int16_t)(S.px + RIVER_W);
         for (int i = 0; i < S.nholes; i++) if (S.holes[i].x >= RIVER_X) S.holes[i].x = (int16_t)(S.holes[i].x + RIVER_W);
     }
+    if (from < 17) S.energy = ENERGY_MAX;
     if (from < 13) for (int i = 0; i < NPLOTS; i++) S.plots[i].planted = S.t - TUN.potato_grow_min / 2 - i * 40;
     S.version = SAVE_VERSION; S.size = sizeof S;
 }
@@ -571,6 +577,7 @@ static int load_save(void)
     if (from < 14) mset((uint8_t *)&S + V14_START, 0, sizeof S - V14_START);
     if (from < 15) mset((uint8_t *)&S + V15_START, 0, sizeof S - V15_START);
     if (from < 16) mset((uint8_t *)&S + V16_START, 0, sizeof S - V16_START);
+    if (from < 17) mset((uint8_t *)&S + V17_START, 0, sizeof S - V17_START);
     migrate(from);
     return 1;
 }
@@ -596,6 +603,21 @@ static int food_rate(void)
     return S.asleep ? r * TUN.sleep_pct / 100 : r;
 }
 
+/* Energy per game minute: drains outside, comes back by the lit stove or in bed. */
+static int energy_rate(void)
+{
+    if (!S.under && !S.asleep) return -(ENERGY_MAX / imax(1, TUN.energy_out_min));
+    if (S.asleep) return ENERGY_MAX / imax(1, TUN.energy_sleep_min);
+    if (S.stove > 0) return ENERGY_MAX / imax(1, TUN.energy_rest_min);
+    return 0;
+}
+/* Tired: below energy_tired points you walk slower, down to half speed at 0. */
+static int tired_pct(void)
+{
+    int e = S.energy / ENERGY_ONE, t = imax(1, TUN.energy_tired);
+    return e >= t ? 100 : 50 + e * 50 / t;
+}
+
 #ifdef KALAMEES_DEV
 static void dev_sample(void);
 #endif
@@ -604,6 +626,9 @@ static void sim_minute(SimOut *o)
     S.t++;
     if (S.stove > 0) { S.stove--; if (S.stove == 0) o->went_out = 1; }
     S.food -= food_rate();
+    int e0 = S.energy;
+    S.energy = iclamp(S.energy + energy_rate(), 0, ENERGY_MAX);
+    if (e0 >= TUN.energy_tired * ENERGY_ONE && S.energy < TUN.energy_tired * ENERGY_ONE) say("TIRED: WARM UP BY THE STOVE");
     if (S.food <= 0) {
         S.food = 0; S.regen_acc = 0;
         if (++S.starve_acc >= TUN.starve_heart_min) { S.hp--; S.starve_acc = 0; }
@@ -1348,8 +1373,9 @@ static void press_b(void)
     if (busy()) return;
     int i = first_cooked();                         /* cooked first: it goes bad */
     if (i < 0 && S.baked) {                         /* then baked potatoes, they keep */
-        if (S.food >= 99 * FOOD_ONE) { say("NOT HUNGRY"); return; }
+        if (S.food >= 99 * FOOD_ONE && S.energy >= 99 * ENERGY_ONE) { say("NOT HUNGRY"); return; }
         S.baked--;
+        S.energy = imin(ENERGY_MAX, S.energy + TUN.energy_eat * ENERGY_ONE);
         S.food = imin(FOOD_MAX, S.food + FOOD_POTATO / 100 * (100 + 2 * (lv(S.cook_xp) - 1)));
         say("ATE A BAKED POTATO");
         sfx(SFX_EAT, 5);
@@ -1362,11 +1388,12 @@ static void press_b(void)
     if (i < 0) i = find_item(IT_PS);
     if (i < 0) i = find_item(IT_B);
     if (i < 0) { say("NOTHING COOKED"); return; }
-    if (S.food >= 99 * FOOD_ONE) { say("NOT HUNGRY"); return; }
+    if (S.food >= 99 * FOOD_ONE && S.energy >= 99 * ENERGY_ONE) { say("NOT HUNGRY"); return; }
     int k = S.pack[i].k;
     int val = food_value(k);
     remove_item(i);
     S.food = imin(FOOD_MAX, S.food + val);
+    S.energy = imin(ENERGY_MAX, S.energy + TUN.energy_eat * ENERGY_ONE);   /* Silver: eating gives energy */
     if (k == IT_B) say("ATE BURNT FISH");
     else { SB b = sb(R.msg, sizeof R.msg); ss(&b, is_smoked(k) ? "ATE SMOKED " : "ATE "); ss(&b, FISH_NAME[item_fish(k)]); }
     sfx(SFX_EAT, 5);
@@ -1676,7 +1703,7 @@ static void input(uint32_t dt)
         if (!R.walking) { R.walking = 1; R.walk_start = R.now; }
         R.chop = -1;
         S.face = (int8_t)dir;
-        R.pxf += dir * (int32_t)dt * TUN.walk_speed;   /* 23: ~90 px per second */
+        R.pxf += dir * (int32_t)dt * TUN.walk_speed * tired_pct() / 100;   /* 23: ~90 px per second; slower when tired */
         if (R.pxf <= lo << 8 || R.pxf >= hi << 8) R.auto_dir = 0;
         R.pxf = iclamp(R.pxf, lo << 8, hi << 8);
         S.px = (int16_t)(R.pxf >> 8);
@@ -2137,6 +2164,9 @@ static void draw_hud(void)
     draw_bar(TUN.hud_food_x + 11, y, imax(3, TUN.hud_food_w), bh, S.food / FOOD_ONE, S.food < 20 * FOOD_ONE ? C_R : C_Y);
     gfx_sprite(S.stove > 0 ? &SPR_flame : &SPR_flame_out, 0, TUN.hud_stove_x, y - 1, 0);
     draw_bar(TUN.hud_stove_x + 10, y, imax(3, TUN.hud_stove_w), bh, S.stove * 100 / STOVE_MAX, C_R);
+    gfx_sprite(&SPR_energy, 0, TUN.hud_energy_x, y - 1, 0);
+    int e = S.energy / ENERGY_ONE;
+    draw_bar(TUN.hud_energy_x + 8, y, imax(3, TUN.hud_energy_w), bh, e, e < TUN.energy_tired ? C_R : C_I);
     SB b = sb(buf, sizeof buf);
     ss(&b, "DAY "); si(&b, S.t / DAY + 1); ss(&b, " "); si2(&b, (S.t % DAY) / 60); ss(&b, ":"); si2(&b, S.t % 60);
     gfx_text_right(314, y, buf, C_W);
@@ -2354,12 +2384,14 @@ static void draw_pack(void)
         draw_bar(x, y + 10, xr - x, 5, lv_pct(xps[k]), C_G1);
     }
     gfx_rect(x, 140, xr - x, 1, C_B1);
-    b = sb(buf, sizeof buf); si(&b, S.food / FOOD_ONE); ss(&b, "/100"); row(x, xr, 148, "FOOD", buf, C_W);
+    b = sb(buf, sizeof buf); si(&b, S.food / FOOD_ONE); ss(&b, "/100"); row(x, xr, 145, "FOOD", buf, C_W);
     int rate = food_rate();
     b = sb(buf, sizeof buf); if (S.food <= 0) ss(&b, "STARVING"); else dur(&b, S.food / rate);
-    row(x, xr, 162, "EMPTY", buf, S.food <= 0 ? C_R : C_W);
-    b = sb(buf, sizeof buf); dur(&b, S.t - S.born); row(x, xr, 176, "ALIVE", buf, C_W);
-    b = sb(buf, sizeof buf); if (S.record) dur(&b, S.record); else ss(&b, "-"); row(x, xr, 190, "RECORD", buf, C_Y);
+    row(x, xr, 156, "EMPTY", buf, S.food <= 0 ? C_R : C_W);
+    b = sb(buf, sizeof buf); si(&b, S.energy / ENERGY_ONE); ss(&b, "/100");
+    row(x, xr, 167, "ENERGY", buf, S.energy / ENERGY_ONE < TUN.energy_tired ? C_R : C_W);
+    b = sb(buf, sizeof buf); dur(&b, S.t - S.born); row(x, xr, 178, "ALIVE", buf, C_W);
+    b = sb(buf, sizeof buf); if (S.record) dur(&b, S.record); else ss(&b, "-"); row(x, xr, 189, "RECORD", buf, C_Y);
 }
 
 static void cost_text(SB *b, const Recipe *r)
