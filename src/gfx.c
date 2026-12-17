@@ -50,6 +50,43 @@ void gfx_sprite(const Sprite *s, int f, int x, int y, int flip)
     }
 }
 
+void gfx_sprite_parts(const Sprite *s, const Sprite *parts, const uint8_t (*map)[16], int f, int x, int y, int flip, int scale)
+{
+    uint8_t part[256];
+    if (f < 0) f = 0;
+    if (f >= s->frames) f = s->frames - 1;
+    const uint8_t *p = s->data + s->offs[f];
+    const uint8_t *q = parts ? parts->data + parts->offs[f < parts->frames ? f : parts->frames - 1] : 0;
+    int w = s->fw < 256 ? s->fw : 256;
+    for (int j = 0; j < s->h; j++) {
+        for (int i = 0; i < w && !q; i++) part[i] = 0;
+        for (int i = 0; q && i < w;) {       /* this row's part numbers */
+            uint8_t b = *q++;
+            int n = b >> 4, c = b & 15;
+            int len = n < 15 ? n + 1 : 16 + *q++;
+            while (len-- && i < w) part[i++] = (uint8_t)(c == parts->key ? 0 : c);
+        }
+        for (int i = 0; i < w;) {
+            uint8_t b = *p++;
+            int n = b >> 4, c = b & 15;
+            int len = n < 15 ? n + 1 : 16 + *p++;
+            if (c != s->key) {
+                for (int k = i; k < i + len && k < w; k++) {
+                    int pc = part[k] ? map[part[k] - 1][c] : c;
+                    int sx = x + (flip ? w - 1 - k : k) * scale;
+                    for (int dy = 0; dy < scale; dy++) {
+                        int sy = y + j * scale + dy;
+                        if (sy < 0 || sy >= SCREEN_H) continue;
+                        for (int dx = 0; dx < scale; dx++)
+                            if (sx + dx >= 0 && sx + dx < SCREEN_W) g_fb[sy * SCREEN_W + sx + dx] = (uint8_t)pc;
+                    }
+                }
+            }
+            i += len;
+        }
+    }
+}
+
 void gfx_unpack(const Sprite *s, uint8_t *dst)
 {
     const uint8_t *p = s->data;

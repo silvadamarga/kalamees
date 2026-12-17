@@ -28,6 +28,9 @@ void gfx_rect(int x, int y, int w, int h, uint8_t c);
 void gfx_frame_rect(int x, int y, int w, int h, int t, uint8_t c);
 /* Draw frame `f` of sprite with its top-left at x,y. flip mirrors horizontally. */
 void gfx_sprite(const Sprite *s, int f, int x, int y, int flip);
+/* Same, with recoloured parts: `parts` is a sprite of the same size whose pixels name a part
+ * (0 = none, 1..; NULL = no parts); a pixel of part p and colour c is drawn as map[p - 1][c]. scale 1 or more. */
+void gfx_sprite_parts(const Sprite *s, const Sprite *parts, const uint8_t (*map)[16], int f, int x, int y, int flip, int scale);
 /* Unpack an LZSS picture into dst (packed 4-bit, (w+1)/2 bytes per row). */
 void gfx_unpack(const Sprite *s, uint8_t *dst);
 /* Copy an unpacked picture (w x h, packed 4-bit) to the screen starting at column sx. */

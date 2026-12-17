@@ -130,6 +130,100 @@ def lzss(data, minm=3, maxm=258, win=65535):
     return out
 
 
+# ------------------------------------------------------------------ player parts
+# The player can recolour the angler's hat, coat and scarf (game.c, character menu). For every
+# angler animation the export writes a part map (SPR_p_<name>: 0 = none, 1 hat, 2 coat, 3 scarf,
+# RLE like a sprite) and each part's own colours (PART_BASE). The game swaps only those colours
+# and only on part pixels, so fish, tools and fire keep theirs.
+# A part's pixels are found by drawing the angler again (anim.py, with the same LOOK) with that
+# part in another colour and comparing.
+PARTS = ['hat', 'coat', 'scarf']
+# Where each part's colours come from: 'lk:<key>' a LOOK key (anim.py lk()), 'hl:<c>' a head-row
+# letter. Main colour first. A look's own `parts` (art/ideas.py) override these.
+PART_SRC = dict(hat=['hl:R', 'hl:s'], coat=['lk:coat', 'lk:coat_d'], scarf=['lk:scarf', 'lk:scarf_end', 'hl:Y'])
+LK_DEFAULT = dict(coat='B1', coat_d='B2', scarf='Y', scarf_end='R')
+# The woman angler (character menu BODY row, a look's `female` in art/ideas.py) is shelved: every
+# angler animation again costs about 37 KB of flash. True builds her; game.c needs no change.
+WOMAN_ANGLER = False
+
+
+def player_look(chosen_player):
+    """The angler's LOOK, part sources and female head (or None) for the picked player idea."""
+    sys.path.insert(0, HERE)
+    import ideas
+    if not chosen_player:
+        return {}, dict(PART_SRC), None
+    found = [L for L in ideas.LOOKS if L['id'] == chosen_player]
+    if not found:
+        return None
+    L = found[0]
+    return L['look'], dict(PART_SRC, **L.get('parts', {})), L.get('female')
+
+
+def render_angler(look, names):
+    """anim.py with this LOOK: angler animation name -> RGBA strip."""
+    import ideas
+    ns = ideas.load_anim(look)
+    out = {}
+    for n in names:
+        cells = ns['anims'][n]['cells']
+        out[n] = np.concatenate([np.asarray(getattr(c, 'a', c), np.uint8) for c in cells], axis=1)
+    return out, ns['HL']
+
+
+def rgba_idx(rgba):
+    mask = rgba[..., 3] > 0
+    idx = np.zeros(mask.shape, np.uint8)
+    for y, x in zip(*np.nonzero(mask)):
+        idx[y, x] = LUT[tuple(int(v) for v in rgba[y, x, :3])]
+    return idx, mask
+
+
+def player_parts(look, src, emitted):
+    """emitted: angler animation name -> (idx, mask) as exported. Returns ({name: part map},
+    [[main, second] per part]) or None when the drawing is not anim.py's with this LOOK."""
+    names = list(emitted)
+    base, hl = render_angler(look, names)
+    for n in names:                               # the export must be this exact drawing
+        idx, mask = rgba_idx(base[n])
+        if idx.shape != emitted[n][0].shape or not np.array_equal(mask, emitted[n][1]) \
+                or not np.array_equal(idx[mask], emitted[n][0][mask]):
+            print('player parts: %s does not match anim.py, no recolouring' % n)
+            return None
+    parts = {n: np.zeros(emitted[n][0].shape, np.uint8) for n in names}
+    colours = []
+    for pi, part in enumerate(PARTS):
+        cols = []
+        for ref in src[part]:
+            kind, key = ref.split(':')
+            cols.append(hl[key] if kind == 'hl' else look.get(key, LK_DEFAULT[key]))
+        uniq = list(dict.fromkeys(cols))
+        colours.append([PAL_NAMES.index(c) for c in uniq[:2]] + [255] * (2 - len(uniq[:2])))
+        probe = next(c for c in ('Q3', 'W', 'K', 'G2') if c not in uniq)
+        lk = json.loads(json.dumps(look))
+        lk['hl'] = dict(lk.get('hl', {}))
+        for ref in src[part]:
+            kind, key = ref.split(':')
+            if kind == 'hl':
+                lk['hl'][key] = probe
+            else:
+                lk[key] = probe
+        other, _ = render_angler(lk, names)
+        for n in names:
+            diff = np.any(other[n] != base[n], axis=2) & emitted[n][1]
+            parts[n][diff & (parts[n] == 0)] = pi + 1
+    return parts, colours
+
+
+def female_look(look, female):
+    """The LOOK with the female head (art/ideas.py `female`: head rows and hair letters)."""
+    import ideas
+    lk = json.loads(json.dumps(look))
+    lk.update(head_r=female['head_r'], head_blink=ideas.blink(female['head_r']), head_back=female['head_back'])
+    lk['hl'] = dict(lk.get('hl', {}), **female.get('hl', {}))
+    return lk
+
+
 def pack4(idx):
     h, w = idx.shape
     v = idx if w % 2 == 0 else np.pad(idx, ((0, 0), (0, 1)))
@@ -227,12 +321,66 @@ def main():
         if name not in src:
             c.append('const Sprite SPR_a_%s = {0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 0};  /* off */' % name)
             h.append('extern const Sprite SPR_a_%s;' % name)
+    emitted = {}
     for name, (m, ai, am) in src.items():
         y, w, hh, n = m['y'], m['w'], m['h'], m['n']
         sub_i = ai[y:y + hh, 0:w * n]
         sub_m = am[y:y + hh, 0:w * n]
         used = set(int(v) for v in sub_i[sub_m])
         emit('a_' + name, sub_i, sub_m, used, n, w, m['ms'], 1 if m['loop'] else 0, m['anchor'][0], m['anchor'][1])
+        emitted[name] = (sub_i, sub_m)
+    # Player parts (see player_parts) and the female angler (same poses, another head). Only for
+    # the angler as anim.py draws it; an idle-pose idea or a hand-edited atlas turns both off.
+    try:
+        chosen_player = json.load(open(os.path.join(HERE, 'ideas', 'chosen.json'))).get('player')
+    except FileNotFoundError:
+        chosen_player = None
+    sys.path.insert(0, HERE)
+    import ideas
+    names = [n for n in ideas.ANGLER if n in emitted]
+    pl = player_look(chosen_player)
+    pp = player_parts(pl[0], pl[1], {n: emitted[n] for n in names}) if pl else None
+    fp = None
+    if pp and pl[2] and WOMAN_ANGLER:
+        flook = female_look(pl[0], pl[2])
+        frgba, _ = render_angler(flook, names)
+        fem = {n: rgba_idx(frgba[n]) for n in names}
+        fp = player_parts(flook, pl[1], fem)
+        if fp:
+            for n in names:
+                m = src[n][0]
+                fi, fm = fem[n]
+                emit('f_' + n, fi, fm, set(int(v) for v in fi[fm]), m['n'], m['w'], m['ms'],
+                     1 if m['loop'] else 0, m['anchor'][0], m['anchor'][1])
+    ideas.shutil.rmtree(ideas.workdir(), ignore_errors=True)
+    ideas._work = None
+    h.append('')
+    h.append('/* Recolourable angler parts (hat, coat, scarf): PART_SPR row = an angler animation, its')
+    h.append(' * part map (0 none, 1 hat, 2 coat, 3 scarf), the female angler\'s animation and her part map')
+    h.append(' * (0, 0 when there is none: PART_FEMALE 0). PART_BASE is each part\'s main and second colour')
+    h.append(' * (255 = none), the same for both. PART_N 0: no recolouring in this build. */')
+    h.append('#define NPARTS %d' % len(PARTS))
+    h.append('extern const uint8_t PART_BASE[NPARTS][2];')
+    h.append('extern const Sprite *const PART_SPR[][4];')
+    h.append('extern const int PART_N, PART_FEMALE;')
+    rows = []
+    if pp:
+        parts, colours = pp
+        for name, pm in parts.items():
+            m = src[name][0]
+            emit('p_' + name, pm, pm > 0, {1, 2, 3}, m['n'], m['w'])
+            f = ''
+            if fp:
+                emit('q_' + name, fp[0][name], fp[0][name] > 0, {1, 2, 3}, m['n'], m['w'])
+                f = '&SPR_f_%s, &SPR_q_%s' % (name, name)
+            rows.append('{&SPR_a_%s, &SPR_p_%s, %s}' % (name, name, f or '0, 0'))
+        print('player parts: %d animations%s' % (len(rows), ', female angler too' if fp else ''))
+    else:
+        colours = [[255, 255]] * len(PARTS)
+    c.append('const uint8_t PART_BASE[NPARTS][2] = {%s};' % ', '.join('{%d, %d}' % tuple(x) for x in colours))
+    c.append('const Sprite *const PART_SPR[][4] = {%s};' % (', '.join(rows) or '{0, 0, 0, 0}'))
+    c.append('const int PART_N = %d, PART_FEMALE = %d;' % (len(rows), 1 if fp else 0))
+    h.append('')
     # Strips made by their own scripts: (name, file, frames, ms, loop, anchor x, anchor y)
     for name, f, n, ms, loop, ax, ay in EXTRA_ANIMS:
         idx, mask, used = to_idx(os.path.join(PNG, f))

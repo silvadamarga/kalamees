@@ -18,7 +18,7 @@
 #define SAVE_MAGIC 0x4B4C4D31u /* "KLM1" */
 /* Save format rule: never move or resize a field; add new ones at the END of Save and
  * bump SAVE_VERSION, then give them defaults in migrate(). Saves from SAVE_OLDEST on load. */
-#define SAVE_VERSION 6
+#define SAVE_VERSION 7
 #define SAVE_OLDEST 5
 #define SEC_PER_MIN 60
 #define DAY 1440
@@ -155,6 +155,9 @@ typedef struct {
     uint16_t tips;                          /* first-run hints already shown (kept across winters) */
     uint16_t rec_perch_cm, rec_pike_cm;     /* biggest ever (kept across winters) */
     uint32_t rec_perch_g, rec_pike_g;
+    /* v7 */
+    uint8_t look[4];                        /* character menu, kept across winters: [0..2] colour per part + 1
+                                             * (0 = the art's own), [3] LOOK_WOMAN = the female angler */
 } Save;
 
 static Save S;
@@ -203,7 +206,8 @@ static struct {
     uint8_t away;
     int32_t away_min;
     int32_t a_food0, a_food1, a_hp0, a_hp1, a_flags, a_lost, a_spoiled, a_stove0, a_stove1;
-    uint32_t game_confirm_until;
+    uint8_t menu_open, menu_sel, menu_sure;   /* GAME menu (menu_items()); sure = NEW WINTER asked once */
+    uint8_t char_open, char_sel;              /* character menu: char_sel indexes char_rows() */
     uint8_t dirty;
     uint32_t last_save;
     /* sound queue */
@@ -331,7 +335,10 @@ static void new_winter(int64_t clock)
     uint16_t tips = S.tips, rpc = S.rec_perch_cm, rkc = S.rec_pike_cm;
     uint32_t rpg = S.rec_perch_g, rkg = S.rec_pike_g;
     uint32_t seed = S.rng ^ (uint32_t)clock ^ R.now;
+    uint8_t look[4];
+    mcpy(look, S.look, sizeof look);
     mset(&S, 0, sizeof S);
+    mcpy(S.look, look, sizeof look);
     S.tips = tips; S.rec_perch_cm = rpc; S.rec_pike_cm = rkc; S.rec_perch_g = rpg; S.rec_pike_g = rkg;
     S.magic = SAVE_MAGIC; S.version = SAVE_VERSION; S.size = sizeof S;
     S.rng = seed ? seed : 1;
@@ -348,7 +355,7 @@ static void new_winter(int64_t clock)
 #endif
     for (int i = 0; i < NTREES; i++) { S.trees[i].kind = TREE_POS[i].kind; S.trees[i].left = (int8_t)tree_logs(S.trees[i].kind); }
     R.act = ACT_NONE; R.chop = -1; R.falling = -1; R.flop_kind = 0;
-    R.show_pack = 0; R.away = 0; R.banner_until = 0; R.pop_until = 0;
+    R.show_pack = 0; R.away = 0; R.craft_open = 0; R.menu_open = 0; R.char_open = 0; R.banner_until = 0; R.pop_until = 0;
     R.pxf = S.px << 8;
     say("DAY 1. STAY WARM, STAY FED.");
     R.dirty = 1;
@@ -357,8 +364,11 @@ static void new_winter(int64_t clock)
 /* Load and upgrade an older save. Fields added after it was written start at zero
  * and get their defaults here, one step per version. */
 #define V6_START __builtin_offsetof(Save, best_perch_cm)
+#define V7_START __builtin_offsetof(Save, look)
 #define V5_SIZE 592                     /* sizeof Save in version 5 (ended with rng + padding) */
 _Static_assert(V6_START == 588, "v5 fields must not move");
+_Static_assert(V7_START == 616, "v6 fields must not move");
+_Static_assert(NPARTS <= 3, "Save.look holds 3 parts and the body");
 
 static void migrate(int from)
 {
@@ -377,6 +387,7 @@ static int load_save(void)
     int from = tmp.version;
     mcpy(&S, &tmp, sizeof S);
     if (from < 6) mset((uint8_t *)&S + V6_START, 0, sizeof S - V6_START);
+    if (from < 7) mset((uint8_t *)&S + V7_START, 0, sizeof S - V7_START);
     migrate(from);
     return 1;
 }
@@ -916,6 +927,98 @@ static void swing_update(void)
     R.dirty = 1;
 }
 
+/* ------------------------------------------------------------------ character look
+ * The player recolours the angler's parts (art/export.py player_parts). Each colour is a
+ * pair: main and second (shade, highlight or scarf end), swapped for the part's PART_BASE. */
+typedef struct { const char *name; uint8_t c[2]; } Colour;
+static const Colour HAT_COL[] = {
+    {"GREY", {C_L, C_S}}, {"BROWN", {C_M, C_O}}, {"BLACK", {C_B2, C_B1}}, {"RED", {C_R, C_O}},
+    {"WHITE", {C_S, C_W}}, {"BLUE", {C_B1, C_I}}, {"GREEN", {C_G2, C_G1}},
+};
+static const Colour COAT_COL[] = {
+    {"GREEN", {C_G1, C_G2}}, {"BLUE", {C_B1, C_B2}}, {"RED", {C_R, C_M}}, {"YELLOW", {C_Y, C_O}},
+    {"GREY", {C_L, C_B2}}, {"TEAL", {C_Q1, C_Q2}}, {"WHITE", {C_S, C_L}},
+};
+static const Colour SCARF_COL[] = {
+    {"RED", {C_R, C_Y}}, {"YELLOW", {C_Y, C_R}}, {"BLUE", {C_B1, C_I}}, {"GREEN", {C_G1, C_Y}},
+    {"WHITE", {C_W, C_R}}, {"TEAL", {C_Q1, C_S}},
+};
+static const char *const PART_NAME[3] = {"HAT", "COAT", "SCARF"};
+static const Colour *const PART_COL[3] = {HAT_COL, COAT_COL, SCARF_COL};
+static const int PART_NCOL[3] = {7, 7, 6};
+_Static_assert(NPARTS == 3, "one colour list per part");
+
+/* The colour a part has now: Save.look, or the art's own when unset. -1 = the art's own,
+ * not in the list. */
+static int look_col(int p)
+{
+    if (S.look[p]) return (S.look[p] - 1) % PART_NCOL[p];
+    for (int i = 0; i < PART_NCOL[p]; i++)
+        if (PART_COL[p][i].c[0] == PART_BASE[p][0] && (PART_BASE[p][1] == 255 || PART_COL[p][i].c[1] == PART_BASE[p][1])) return i;
+    return -1;
+}
+static void look_step(int p, int d)
+{
+    int n = PART_NCOL[p], i = look_col(p);
+    i = i < 0 ? (d > 0 ? 0 : n - 1) : (i + d + n) % n;
+    S.look[p] = (uint8_t)(i + 1);
+    R.dirty = 1;
+}
+static uint8_t look_map[NPARTS][16];
+static void look_build(void)
+{
+    for (int p = 0; p < NPARTS; p++) {
+        for (int c = 0; c < 16; c++) look_map[p][c] = (uint8_t)c;
+        int i = look_col(p);
+        if (i < 0) continue;
+        for (int k = 0; k < 2; k++)
+            if (PART_BASE[p][k] < 16) look_map[p][PART_BASE[p][k]] = PART_COL[p][i].c[k];
+    }
+}
+#define LOOK_BODY 3                     /* Save.look[3]: 0 man, LOOK_WOMAN woman */
+#define LOOK_WOMAN 1
+static int woman(void) { return PART_FEMALE && S.look[LOOK_BODY] == LOOK_WOMAN; }
+/* The animation to draw for the angler animation a (the woman's when picked) and its part map. */
+static const Sprite *parts_of(const Sprite **a)
+{
+    for (int i = 0; i < PART_N; i++) {
+        if (PART_SPR[i][0] != *a) continue;
+        if (woman() && PART_SPR[i][2]) { *a = PART_SPR[i][2]; return PART_SPR[i][3]; }
+        return PART_SPR[i][1];
+    }
+    return 0;
+}
+/* Draw an angler frame with the player's body and colours, at screen x,y. */
+static void draw_angler(const Sprite *a, int f, int x, int y, int flip, int scale)
+{
+    const Sprite *p = parts_of(&a);
+    if (!p && scale == 1) { gfx_sprite(a, f, x, y, flip); return; }
+    look_build();
+    gfx_sprite_parts(a, p, (const uint8_t (*)[16])look_map, f, x, y, flip, scale);
+}
+
+/* Character menu rows: BODY (when the build has the woman), a row per part, DONE. */
+enum { CR_BODY = NPARTS, CR_DONE };
+static int char_rows(uint8_t *r)
+{
+    int n = 0;
+    if (PART_FEMALE) r[n++] = CR_BODY;
+    for (int p = 0; p < NPARTS; p++) r[n++] = (uint8_t)p;
+    r[n++] = CR_DONE;
+    return n;
+}
+
+/* GAME menu items: CHARACTER only when this build can recolour the angler. */
+enum { MI_CONTINUE, MI_CHARACTER, MI_NEW };
+static int menu_items(uint8_t *it)
+{
+    int n = 0;
+    it[n++] = MI_CONTINUE;
+    if (PART_N) it[n++] = MI_CHARACTER;
+    it[n++] = MI_NEW;
+    return n;
+}
+
 /* ------------------------------------------------------------------ input */
 static void input(uint32_t dt)
 {
@@ -923,15 +1026,38 @@ static void input(uint32_t dt)
     uint32_t pr = b & ~R.prev_btn;
     R.prev_btn = b;
 
-    if (pr & BTN_GAME) {
-        if (S.dead || (int32_t)(R.game_confirm_until - R.now) > 0) {
-            if (!S.dead) S.record = imax(S.record, S.t - S.born);
-            new_winter(plat_unix_time());
-            R.game_confirm_until = 0;
-            return;
+    if (R.char_open) {
+        uint8_t rows[NPARTS + 2];
+        int n = char_rows(rows), row = rows[R.char_sel % n];
+        if (pr & BTN_UP) R.char_sel = (uint8_t)((R.char_sel + n - 1) % n);
+        if (pr & BTN_DOWN) R.char_sel = (uint8_t)((R.char_sel + 1) % n);
+        if (row == CR_BODY && (pr & (BTN_LEFT | BTN_RIGHT | BTN_A))) { S.look[LOOK_BODY] ^= LOOK_WOMAN; R.dirty = 1; }
+        if (row < NPARTS && (pr & (BTN_LEFT | BTN_RIGHT))) look_step(row, (pr & BTN_LEFT) ? -1 : 1);
+        if (row < NPARTS && (pr & BTN_A)) look_step(row, 1);
+        if ((pr & (BTN_B | BTN_GAME)) || (row == CR_DONE && (pr & BTN_A))) R.char_open = 0;
+        return;
+    }
+    if (R.menu_open) {
+        uint8_t it[3];
+        int n = menu_items(it);
+        if (pr & BTN_UP) { R.menu_sel = (uint8_t)((R.menu_sel + n - 1) % n); R.menu_sure = 0; }
+        if (pr & BTN_DOWN) { R.menu_sel = (uint8_t)((R.menu_sel + 1) % n); R.menu_sure = 0; }
+        if (pr & (BTN_B | BTN_GAME)) R.menu_open = 0;
+        if (pr & BTN_A) {
+            if (it[R.menu_sel] == MI_CONTINUE) R.menu_open = 0;
+            else if (it[R.menu_sel] == MI_CHARACTER) { R.menu_open = 0; R.char_open = 1; R.char_sel = 0; }
+            else if (!R.menu_sure) R.menu_sure = 1;
+            else {
+                S.record = imax(S.record, S.t - S.born);
+                new_winter(plat_unix_time());
+                R.menu_open = 0;
+            }
         }
-        R.game_confirm_until = R.now + 2500;
-        say("GAME AGAIN: NEW WINTER");
+        return;
+    }
+    if (pr & BTN_GAME) {
+        if (S.dead) { new_winter(plat_unix_time()); return; }
+        R.menu_open = 1; R.menu_sel = 0; R.menu_sure = 0; R.walking = 0;
         return;
     }
     if (S.dead) {
@@ -1247,7 +1373,7 @@ static void draw_world(void)
         }
     } else {
         int fr = R.jig_x && !R.act ? (int)((R.now - R.jig_start) / 350 % 4) : anim_frame(a, st);
-    spr_world(a, fr, x - (flip ? 28 : 20), top, flip);
+    draw_angler(a, fr, x - (flip ? 28 : 20) - cam, vy(top + a->h) - a->h, flip, 1);
     }
 
     if (R.act == ACT_LAND && R.phase == 1) {
@@ -1463,9 +1589,66 @@ static void draw_dead(void)
     gfx_text_center(160, 192, "A: NEW WINTER", C_Y);
 }
 
+/* The GAME button menu. Time keeps running behind it: the clock is the device's. */
+static void draw_menu(void)
+{
+    char buf[32];
+    SB b;
+    static const char *const ITEM[3] = {"CONTINUE", "CHARACTER", "NEW WINTER"};
+    uint8_t it[3];
+    int n = menu_items(it), top = 58 - (n - 2) * 12;
+    draw_box(70, top, 180, 86 + n * 24, C_K, C_B1);
+    b = sb(buf, sizeof buf); ss(&b, "DAY "); si(&b, S.t / DAY + 1);
+    gfx_text(80, top + 8, buf, C_Y);
+    b = sb(buf, sizeof buf); ss(&b, "BEST "); dur(&b, imax(S.record, S.t - S.born));
+    gfx_text_right(240, top + 8, buf, C_L);
+    for (int i = 0; i < n; i++) {
+        int y = top + 24 + i * 24, sel = i == R.menu_sel, sure = it[i] == MI_NEW && R.menu_sure;
+        draw_box(78, y, 164, 20, sel ? C_B2 : C_K, sel ? C_Y : C_B2);
+        gfx_text_center(160, y + 6, sure ? "SURE? A:YES" : ITEM[it[i]], sure ? C_R : C_W);
+    }
+    int y = top + 30 + n * 24;
+    gfx_text_center(160, y, R.menu_sure ? "THIS WINTER ENDS" : "TIME KEEPS RUNNING", C_L);
+    gfx_text_center(160, y + 12, "B:BACK", C_L);
+}
+
+/* Character menu: a big angler on the left, a row per choice on the right. */
+static void draw_char(void)
+{
+    uint8_t rows[NPARTS + 2];
+    int n = char_rows(rows);
+    draw_box(22, 30, 276, 176, C_K, C_B1);
+    gfx_text(34, 40, "CHARACTER", C_Y);
+    draw_box(32, 56, 104, 126, C_I, C_B2);
+    const Sprite *a = &SPR_a_idle;
+    draw_angler(a, anim_frame(a, 0), 84 - a->fw, 172 - (a->ay + 1) * 2, 0, 2);
+    for (int k = 0; k < n; k++) {
+        int p = rows[k], y = 56 + k * 26, sel = k == R.char_sel;
+        draw_box(146, y, 142, 22, sel ? C_B2 : C_K, sel ? C_Y : C_B2);
+        if (p == CR_DONE) { gfx_text_center(217, y + 7, "DONE", C_W); continue; }
+        if (sel) { gfx_text(196, y + 7, "<", C_Y); gfx_text(274, y + 7, ">", C_Y); }
+        if (p == CR_BODY) {
+            gfx_text(154, y + 7, "BODY", C_L);
+            gfx_text_right(sel ? 272 : 280, y + 7, woman() ? "WOMAN" : "MAN", C_W);
+            continue;
+        }
+        int i = look_col(p);
+        gfx_text(154, y + 7, PART_NAME[p], C_L);
+        const Colour *col = i >= 0 ? &PART_COL[p][i] : 0;
+        if (col) {
+            gfx_rect(206, y + 6, 9, 9, C_K);
+            gfx_rect(207, y + 7, 7, 7, col->c[0]);
+        }
+        gfx_text_right(sel ? 272 : 280, y + 7, col ? col->name : "OWN", C_W);
+    }
+    gfx_text_center(160, 192, "TIME KEEPS RUNNING", C_L);
+}
+
 static const char *hint(void)
 {
     if (S.dead) return "A:NEW WINTER";
+    if (R.menu_open) return "A:PICK B:BACK";
+    if (R.char_open) return "<>:COLOUR B:BACK";
     if (R.craft_open) return "A:MAKE B:BACK";
     if (R.away || R.show_pack) return "A:OK";
     if (S.asleep) return "ANY KEY:WAKE";
@@ -1499,6 +1682,8 @@ static void draw(void)
         if (R.craft_open) draw_craft();
         if (R.away) draw_away();
         draw_hud();
+        if (R.menu_open) draw_menu();
+        if (R.char_open) draw_char();
     }
     const int foot = SCREEN_H - TUN.foot_h;
     gfx_rect(0, foot, SCREEN_W, TUN.foot_h, C_K);

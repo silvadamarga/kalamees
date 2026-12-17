@@ -50,12 +50,22 @@ Test build with resources: add -DKALAMEES_TEST to the clang line (20 of each log
 Build the browser version: `./build_web.sh` (needs clang with wasm32 + wasm-ld, python3 with numpy and Pillow).
 Headless check: `node tools/sim.mjs build/kalamees.wasm script.json outdir && python3 tools/topng.py outdir`.
 
-Keys in the browser: arrows/WASD move, X/K = A, Z/J = B, T = TIME, G = GAME (twice = new winter),
+Keys in the browser: arrows/WASD move, X/K = A, Z/J = B, T = TIME, G = GAME (menu: continue, character, new winter),
 F = fast time (60x) on/off, H = skip 1 h, N = skip 8 h, P = pause time.
 
 Save format: Save in src/game.c is append-only. Add new fields at the end, bump SAVE_VERSION and give
 them defaults in migrate(); saves from SAVE_OLDEST (5) upward load and upgrade. A save newer than the
 build, or older than SAVE_OLDEST, starts a new winter.
+Character menu (GAME > CHARACTER): the player picks a body (man or woman) and a hat, coat and scarf colour
+(S.look, save v7, kept across winters). The woman is every angler animation drawn again by anim.py with
+the look's `female` head rows (art/ideas.py: fringe, braid, lips; SPR_f_* and part maps SPR_q_*, about
+37 KB of flash). Only the ushanka look has one; with another player idea the BODY row is hidden.
+Shelved for now (flash): WOMAN_ANGLER = False in art/export.py leaves her out and hides the BODY row. art/export.py finds those parts in every angler animation by drawing it again with
+art/scripts/anim.py in another part colour and comparing (player_parts); it writes a part map per animation
+(SPR_p_*) and the look's own part colours (PART_BASE). game.c swaps colours on part pixels only, so fish and
+tools keep theirs. The angler must be exactly anim.py's drawing (the game's or a picked player idea; a look's
+hat letters are its `parts` in art/ideas.py); otherwise the export prints a note and the menu item is hidden.
+The bed (sleep) sprite is not recoloured and always shows the man.
 First-run hints: one-time tips (S.tips bits), kept across winters; saves from before v6 skip them.
 Death screen: days survived, best winter, catches, this winter's biggest perch and pike (* = biggest ever)
 and the all-time biggest. Browser testing tools are hidden: hold B + TIME for 2 s to show or hide them.

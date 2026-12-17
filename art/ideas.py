@@ -103,6 +103,9 @@ def blink(head):
 
 
 # ------------------------------------------------------------------ angler looks
+# A look's `parts` say which head-row letters are its hat (main colour first); `female` gives
+# head rows for a woman angler (art/export.py draws all her animations with them). The game lets
+# the player recolour the hat, coat and scarf: art/export.py finds those pixels (player_parts).
 USHANKA_R = [
     "................",
     "....KKKKKK......",
@@ -132,6 +135,48 @@ USHANKA_BACK = [
     "...KLLLLLLK.....",
     ".KYYYYYYYYYK....",
     "KYYYYYYYYYYK....",
+]
+# The female angler for this look (the character menu's WOMAN): same hat, a fringe (h),
+# a braid with a tie (H), lashes and lips. Rows 13+ hang the braid over the coat.
+USHANKA_F_R = [
+    "................",
+    "....KKKKKK......",
+    "...KLLSLLLK.....",
+    "..KLLLLLLLLK....",
+    ".KSSSSSSSSSSK...",
+    ".KLSKhhhhhhSK...",
+    ".KLLKhhoooKoK...",
+    ".KLLKhooKooK....",
+    ".KLLKhoooooooK..",
+    ".KSLKhoooooK....",
+    ".KhhKKooRoK.....",
+    "KhhKYYYYYYYK....",
+    "KhhYYYYYYYYK....",
+    "KhhK............",
+    "KhhK............",
+    "KHHK............",
+    ".KhK............",
+    ".KhhK...........",
+    "..KK............",
+]
+USHANKA_F_BACK = [
+    "................",
+    "....KKKKKK......",
+    "...KLLSLLLK.....",
+    "..KLLLLLLLLK....",
+    ".KSSSSSSSSSSK...",
+    ".KLLLLLLLLLLK...",
+    ".KLLKhhhhKLLK...",
+    ".KLLKhhhhKLLK...",
+    ".KSLKhhhhKLSK...",
+    "..KKKhhhhKKK....",
+    "...KKhhhhK......",
+    ".KYYYKhhKYYK....",
+    "KYYYYKhhKYYK....",
+    ".....KhhK.......",
+    ".....KHHK.......",
+    ".....KhhK.......",
+    "......KK........",
 ]
 BEARD_R = [
     "......WW........",
@@ -199,16 +244,20 @@ LOOKS = [
     dict(id='player_ushanka', title='Ushanka, green parka',
          note='Grey fur hat with ear flaps, green parka, red scarf.',
          look=dict(head_r=USHANKA_R, head_blink=blink(USHANKA_R), head_back=USHANKA_BACK,
-                   hl={'L': 'L', 'S': 'S', 'Y': 'R'}, coat='G1', coat_d='G2', scarf='R', scarf_end='Y')),
+                   hl={'L': 'L', 'S': 'S', 'Y': 'R'}, coat='G1', coat_d='G2', scarf='R', scarf_end='Y'),
+         parts=dict(hat=['hl:L', 'hl:S']),
+         female=dict(head_r=USHANKA_F_R, head_back=USHANKA_F_BACK, hl={'h': 'M', 'H': 'O'})),
     dict(id='player_beard', title='Old fisherman',
          note='Grey beard, blue knit cap, red-brown work jacket.',
          look=dict(head_r=BEARD_R, head_blink=blink(BEARD_R), head_back=BEARD_BACK,
-                   hl={'B': 'B1', 'm': 'B2', 'S': 'S', 'Y': 'Y'}, coat='R', coat_d='M', mitt='B2')),
+                   hl={'B': 'B1', 'm': 'B2', 'S': 'S', 'Y': 'Y'}, coat='R', coat_d='M', mitt='B2'),
+         parts=dict(hat=['hl:B', 'hl:m'])),
     dict(id='player_floatsuit', title='Float suit',
          note='Yellow flotation suit, black beanie, brown hair. Easy to spot on the ice.',
          look=dict(head_r=BEANIE_R, head_blink=blink(BEANIE_R), head_back=BEANIE_BACK,
                    hl={'B': 'B2', 'L': 'L', 'M': 'M', 'Y': 'I'}, coat='Y', coat_d='O', legs='B2', mitt='B2',
-                   scarf='I', scarf_end='B1')),
+                   scarf='I', scarf_end='B1'),
+         parts=dict(hat=['hl:B', 'hl:L'])),
 ]
 
 FISH = [

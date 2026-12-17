@@ -64,6 +64,30 @@ extern const Sprite SPR_a_fox_trot;
 extern const Sprite SPR_a_raven_hop;
 extern const Sprite SPR_a_burbot_swim;
 extern const Sprite SPR_a_roach_swim;
+
+/* Recolourable angler parts (hat, coat, scarf): PART_SPR row = an angler animation, its
+ * part map (0 none, 1 hat, 2 coat, 3 scarf), the female angler's animation and her part map
+ * (0, 0 when there is none: PART_FEMALE 0). PART_BASE is each part's main and second colour
+ * (255 = none), the same for both. PART_N 0: no recolouring in this build. */
+#define NPARTS 3
+extern const uint8_t PART_BASE[NPARTS][2];
+extern const Sprite *const PART_SPR[][4];
+extern const int PART_N, PART_FEMALE;
+extern const Sprite SPR_p_idle;
+extern const Sprite SPR_p_walk;
+extern const Sprite SPR_p_chop;
+extern const Sprite SPR_p_climb;
+extern const Sprite SPR_p_drill;
+extern const Sprite SPR_p_setline;
+extern const Sprite SPR_p_pull;
+extern const Sprite SPR_p_jig;
+extern const Sprite SPR_p_hold_perch;
+extern const Sprite SPR_p_hold_pike;
+extern const Sprite SPR_p_cook;
+extern const Sprite SPR_p_cook_burn;
+extern const Sprite SPR_p_addlog;
+extern const Sprite SPR_p_eat;
+
 extern const Sprite SPR_a_sleep;
 extern const uint8_t FONT8_DATA[768]; /* 8 bytes per glyph, ASCII 32..127 (127 = middle dot) */
 
