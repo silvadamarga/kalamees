@@ -53,16 +53,12 @@ SPRITES = [
     ('sled_l', 'sled_l.png'), ('sled_r', 'sled_r.png'), ('log', 'log.png'),
     ('heart', 'heart.png'), ('heart_empty', 'heart_empty.png'), ('food', 'food.png'),
     ('flame', 'flame.png'), ('flame_out', 'flame_out.png'), ('energy', 'energy.png'),
-    ('i_pr', 'i_pr.png'), ('i_pc', 'i_pc.png'), ('i_kr', 'i_kr.png'), ('i_kc', 'i_kc.png'), ('i_b', 'i_b.png'),
-    ('i_ps', 'i_ps.png'), ('i_ks', 'i_ks.png'),
     # bunker rooms (art/bunker.py), stamped into the world picture in dig order, and the dig face
     ('room_workshop', 'room_workshop.png'), ('room_shed', 'room_shed.png'), ('room_cellar', 'room_cellar.png'),
     ('room_smoke', 'room_smoke.png'), ('room_face', 'room_face.png'),
     # western woods backdrops (art/scripts/west.py), drawn over the deep-woods strip's top rows
     ('band_old', 'band_old.png'), ('band_mix', 'band_mix.png'), ('band_bog', 'band_bog.png'), ('band_river', 'band_river.png'), ('tree_birch_bog', 'tree_birch_bog.png'),
-    ('i_potato', 'i_potato.png'), ('i_baked', 'i_baked.png'), ('i_tr', 'i_tr.png'), ('i_tc', 'i_tc.png'), ('i_ts', 'i_ts.png'),
-    # roach and burbot as catches (art/scripts/new_fish.py)
-    ('i_rr', 'i_rr.png'), ('i_rc', 'i_rc.png'), ('i_rs', 'i_rs.png'), ('i_lr', 'i_lr.png'), ('i_lc', 'i_lc.png'), ('i_ls', 'i_ls.png'),
+    ('i_potato', 'i_potato.png'), ('i_baked', 'i_baked.png'),   # fish items use the swim sprites (Silver, Dec 18)
     # things under the western woods (art/scripts/under.py)
     ('u_bear', 'u_bear.png'), ('u_fox', 'u_fox.png'), ('u_roots', 'u_roots.png'), ('u_antler', 'u_antler.png'),
     ('u_oak', 'u_oak.png'), ('u_hoard', 'u_hoard.png'), ('u_sword', 'u_sword.png'), ('u_frog', 'u_frog.png'),

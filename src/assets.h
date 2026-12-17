@@ -7,7 +7,7 @@
 /* Palette as 0xRRGGBB: PAL_COLOURS colours, the rest 0. The first 16 have names. */
 extern const uint32_t PALETTE_RGB[256];
 enum { C_K, C_B2, C_B1, C_L, C_I, C_S, C_W, C_O, C_Q3, C_Q2, C_Q1, C_G2, C_G1, C_M, C_R, C_Y };
-#define PAL_COLOURS 169
+#define PAL_COLOURS 164
 
 #define PIC_WORLD_W 1356
 #define PIC_WORLD_H 240
@@ -31,13 +31,6 @@ extern const Sprite SPR_food;
 extern const Sprite SPR_flame;
 extern const Sprite SPR_flame_out;
 extern const Sprite SPR_energy;
-extern const Sprite SPR_i_pr;
-extern const Sprite SPR_i_pc;
-extern const Sprite SPR_i_kr;
-extern const Sprite SPR_i_kc;
-extern const Sprite SPR_i_b;
-extern const Sprite SPR_i_ps;
-extern const Sprite SPR_i_ks;
 extern const Sprite SPR_room_workshop;
 extern const Sprite SPR_room_shed;
 extern const Sprite SPR_room_cellar;
@@ -50,15 +43,6 @@ extern const Sprite SPR_band_river;
 extern const Sprite SPR_tree_birch_bog;
 extern const Sprite SPR_i_potato;
 extern const Sprite SPR_i_baked;
-extern const Sprite SPR_i_tr;
-extern const Sprite SPR_i_tc;
-extern const Sprite SPR_i_ts;
-extern const Sprite SPR_i_rr;
-extern const Sprite SPR_i_rc;
-extern const Sprite SPR_i_rs;
-extern const Sprite SPR_i_lr;
-extern const Sprite SPR_i_lc;
-extern const Sprite SPR_i_ls;
 extern const Sprite SPR_u_bear;
 extern const Sprite SPR_u_fox;
 extern const Sprite SPR_u_roots;

@@ -45,6 +45,7 @@
 static const int16_t PLOT_X[NPLOTS] = {158, 174, 190, 206};
 #define RIVER_X 640               /* v12: frozen river for trout between the mixed woods and the old forest */
 #define RIVER_W 320
+#define PACK_COLS 3               /* pack grid columns (cells fit the 38 px pike) */
 #define CAT_X (MIX_X + 212)       /* v20: the wild cat sits between two trees in the mixed woods */
 #define CAT_HOME_X (OFS + 380)    /* and sleeps in front of the stove once it lives in the bunker */
 #define RIVER_ICE0 (RIVER_X + 58) /* the river's ice: drill and fish between these */
@@ -853,9 +854,18 @@ static int spot(int x)
     return SP_SHOP + (CORE_X - 1 - x) / ROOM_W;
 }
 /* The world picture with the rooms dug so far and the dig face. Run when S.rooms changes. */
+/* The western woods reuse the picture's woods columns 0..319 (SEGS), and dug rooms are
+ * stamped into those same columns: keep the untouched pixels there so the rooms show only
+ * under the bunker (Silver: "random visible underground room under the forest"). */
+#define KEEP_X0 (CORE_X - OFS - ROOM_W * NROOMS - 12)
+#define KEEP_X1 320
+#define KEEP_W (KEEP_X1 - KEEP_X0)
+#define KEEP_H 130                                   /* room pictures' height */
+static uint8_t woods_keep[KEEP_W * KEEP_H];
 static void bunker_build(void)
 {
     gfx_unpack(&SPR_world, world_pix);
+    for (int y = 0; y < KEEP_H; y++) mcpy(woods_keep + y * KEEP_W, world_pix + (ROOM_Y + y) * PIC_WORLD_W + KEEP_X0, KEEP_W);
     for (int k = 0; k < S.rooms && k < NROOMS; k++)
         gfx_sprite_into(world_pix, PIC_WORLD_W, PIC_WORLD_H, ROOM_SPR[k], 0, room_x(k) - OFS, ROOM_Y, 0);
     if (S.rooms < NROOMS)
@@ -1677,8 +1687,8 @@ static void pack_input(uint32_t pr)
     int i = R.pack_sel;
     if (pr & BTN_LEFT) pack_pick(i - 1);
     if (pr & BTN_RIGHT) pack_pick(i + 1);
-    if (pr & BTN_UP) pack_pick(i - 4 >= 0 ? i - 4 : i);
-    if (pr & BTN_DOWN) pack_pick(i + 4 < S.npack ? i + 4 : i);
+    if (pr & BTN_UP) pack_pick(i - PACK_COLS >= 0 ? i - PACK_COLS : i);
+    if (pr & BTN_DOWN) pack_pick(i + PACK_COLS < S.npack ? i + PACK_COLS : i);
 }
 
 /* ------------------------------------------------------------------ input */
@@ -1950,13 +1960,14 @@ static void draw_ground(void)
         const Seg *g = &SEGS[si];
         int col = g->mirror ? g->src + g->w - 1 - (wx - g->x) : g->src + (wx - g->x);
         const uint8_t *base = world_pix + col;
+        const uint8_t *keep = g->x != OFS && col >= KEEP_X0 && col < KEEP_X1 ? woods_keep + (col - KEEP_X0) : 0;
         uint8_t *dst = g_fb + i;
         for (int y = 0; y < SCREEN_H; y++, dst += SCREEN_W) {
             int r = y - lift;
             if (r < 0) { *dst = sky_px(wx, -r); continue; }
             if (r >= cut_y) r += cut_h;
             if (r >= ph) { *dst = C_K; continue; }
-            *dst = base[r * stride];
+            *dst = keep && r >= ROOM_Y && r < ROOM_Y + KEEP_H ? keep[(r - ROOM_Y) * KEEP_W] : base[r * stride];
         }
     }
 }
@@ -2314,18 +2325,6 @@ static void draw_land_panel(void)
     gfx_text_right(rt, y + TUN.panel_row_dy, bb, C_W);
 }
 
-static const Sprite *item_icon(int k)
-{
-    switch (k) {
-    case IT_PR: return &SPR_i_pr; case IT_PC: return &SPR_i_pc; case IT_KR: return &SPR_i_kr;
-    case IT_KC: return &SPR_i_kc; case IT_PS: return &SPR_i_ps; case IT_KS: return &SPR_i_ks;
-    case IT_TR: return &SPR_i_tr; case IT_TC: return &SPR_i_tc; case IT_TS: return &SPR_i_ts;
-    case IT_RR: return &SPR_i_rr; case IT_RC: return &SPR_i_rc; case IT_RS: return &SPR_i_rs;
-    case IT_LR: return &SPR_i_lr; case IT_LC: return &SPR_i_lc; case IT_LS: return &SPR_i_ls;
-    default: return &SPR_i_b;
-    }
-}
-
 static void row(int x, int xr, int y, const char *l, const char *v, uint8_t vc)
 {
     gfx_text(x, y, l, C_I);
@@ -2350,6 +2349,18 @@ static void draw_ruler(int x0, int w, int cm, int y)
 }
 /* Cooked, smoked and burnt colours of every palette colour, by brightness (built once in RAM). */
 static uint8_t fish_lut[3][256];
+static void fish_lut_init(void);
+/* An item drawn as its fish from the water, centred on (cx, cy), scale sc: raw ones swim,
+ * cooked / smoked / burnt ones are frame 0 recoloured. */
+static void draw_fish_item(int k, int cx, int cy, int sc)
+{
+    static int lut_ready;
+    int m = k == IT_B ? 2 : is_smoked(k) ? 1 : is_cooked(k) ? 0 : -1;
+    const Sprite *s = swim_spr(item_fish(k));
+    if (m >= 0 && !lut_ready) { fish_lut_init(); lut_ready = 1; }
+    gfx_sprite_parts(s, 0, m >= 0 ? (const uint8_t (*)[256])fish_lut[m] : 0, m >= 0 ? 0 : anim_frame(s, 0),
+                     cx - s->fw * sc / 2, cy - s->h * sc / 2, 0, sc);
+}
 static void fish_lut_init(void)
 {
     static const uint32_t RAMP[3][5] = {{0x3a2014, 0x7a4220, 0xc27a3a, 0xe8b060, 0xf6dc9a},
@@ -2380,14 +2391,11 @@ static void draw_item_card(int x, int xr)
     int k = it->k, g = it->g[0] | it->g[1] << 8;
     /* Silver: the same fish as in the water, big (raw ones keep swimming); cooked, smoked and
      * burnt ones are that fish recoloured. */
-    int f = item_fish(k), m = k == IT_B ? 2 : is_smoked(k) ? 1 : is_cooked(k) ? 0 : -1;
-    const Sprite *s = swim_spr(f);
-    static int lut_ready;
-    if (m >= 0 && !lut_ready) { fish_lut_init(); lut_ready = 1; }
+    const Sprite *s = swim_spr(item_fish(k));
     gfx_text(x, 30, item_name(k), C_Y);
     int sc = imax(1, imin(4, imin(140 / s->fw, 60 / s->h))), w = s->fw * sc, h = s->h * sc, cx = (x + xr) / 2;
     draw_box(cx - w / 2 - 6, 42, w + 12, h + 10, C_B2, C_B1);
-    gfx_sprite_parts(s, 0, m >= 0 ? (const uint8_t (*)[256])fish_lut[m] : 0, m >= 0 ? 0 : anim_frame(s, 0), cx - w / 2, 47, 0, sc);
+    draw_fish_item(k, cx, 47 + h / 2, sc);
     int bot = 42 + h + 10;
     if (it->cm) draw_ruler(cx - w / 2 + sc, w - 2 * sc, it->cm, bot + 3);
     int y = imin(136, it->cm ? bot + 24 : bot + 6);
@@ -2417,26 +2425,28 @@ static void draw_pack(void)
     gfx_text(14, 30, "PACK", C_Y);
     b = sb(buf, sizeof buf); si(&b, S.npack); ss(&b, "/12");
     gfx_text_right(134, 30, buf, C_I);
+    /* Silver: the same fish as in the water (raw ones swim, the rest recoloured), so the
+     * grid is 3 wide: the pike is 38 px */
     for (int i = 0; i < MAX_PACK; i++) {
-        int cx = 14 + (i % 4) * 30, cy = 44 + (i / 4) * 24;
+        int cx = 14 + (i % PACK_COLS) * 42, cy = 42 + (i / PACK_COLS) * 23;
         int sel = R.pack_card && i == R.pack_sel && i < S.npack;
-        draw_box(cx, cy, 28, 22, sel ? (C_B1) : C_B2, sel ? C_Y : C_B1);
-        if (i < S.npack) gfx_sprite(item_icon(S.pack[i].k), 0, cx + 3, cy + 4, 0);
+        draw_box(cx, cy, 40, 22, sel ? (C_B1) : C_B2, sel ? C_Y : C_B1);
+        if (i < S.npack) draw_fish_item(S.pack[i].k, cx + 20, cy + 11, 1);
     }
     /* rows 9 px apart; the log box is shown in the woodshed */
-    b = sb(buf, sizeof buf); si(&b, S.nsled); ss(&b, "/"); si(&b, sled_cap()); row(14, 134, 120, "SLED", buf, C_W);
-    b = sb(buf, sizeof buf); si(&b, S.caught_perch); row(14, 134, 129, "PERCH", buf, C_W);
-    b = sb(buf, sizeof buf); si(&b, S.caught_roach); row(14, 134, 138, "ROACH", buf, C_W);
-    b = sb(buf, sizeof buf); si(&b, S.caught_pike); row(14, 134, 147, "PIKE", buf, C_W);
-    b = sb(buf, sizeof buf); si(&b, S.caught_burbot); row(14, 134, 156, "BURBOT", buf, C_W);
-    b = sb(buf, sizeof buf); si(&b, S.caught_trout); row(14, 134, 165, "TROUT", buf, C_W);
-    b = sb(buf, sizeof buf); si(&b, S.bones); row(14, 134, 174, "BONES", buf, C_W);
-    gfx_text(14, 183, "SPUDS", C_I);                 /* raw (seed) potatoes, then baked ones */
-    gfx_sprite(&SPR_i_potato, 0, 66, 183, 0);
-    b = sb(buf, sizeof buf); si(&b, S.potatoes); gfx_text(78, 183, buf, C_W);
+    b = sb(buf, sizeof buf); si(&b, S.nsled); ss(&b, "/"); si(&b, sled_cap()); row(14, 134, 137, "SLED", buf, C_W);
+    b = sb(buf, sizeof buf); si(&b, S.caught_perch); row(14, 134, 146, "PERCH", buf, C_W);
+    b = sb(buf, sizeof buf); si(&b, S.caught_roach); row(14, 134, 155, "ROACH", buf, C_W);
+    b = sb(buf, sizeof buf); si(&b, S.caught_pike); row(14, 134, 164, "PIKE", buf, C_W);
+    b = sb(buf, sizeof buf); si(&b, S.caught_burbot); row(14, 134, 173, "BURBOT", buf, C_W);
+    b = sb(buf, sizeof buf); si(&b, S.caught_trout); row(14, 134, 182, "TROUT", buf, C_W);
+    b = sb(buf, sizeof buf); si(&b, S.bones); row(14, 134, 191, "BONES", buf, C_W);
+    gfx_text(14, 200, "SPUDS", C_I);                 /* raw (seed) potatoes, then baked ones */
+    gfx_sprite(&SPR_i_potato, 0, 66, 200, 0);
+    b = sb(buf, sizeof buf); si(&b, S.potatoes); gfx_text(78, 200, buf, C_W);
     if (S.baked) {                                   /* baked ones from before potatoes became money */
-        gfx_sprite(&SPR_i_baked, 0, 104, 183, 0);
-        b = sb(buf, sizeof buf); si(&b, S.baked); gfx_text_right(134, 183, buf, C_W);
+        gfx_sprite(&SPR_i_baked, 0, 104, 200, 0);
+        b = sb(buf, sizeof buf); si(&b, S.baked); gfx_text_right(134, 200, buf, C_W);
     }
     gfx_rect(144, 30, 1, 180, C_B1);
 
