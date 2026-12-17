@@ -170,11 +170,12 @@ static TUNE_CONST Recipe RECIPE[NUP][3] = {
 };
 
 /* Bunker rooms, dug in this order at the bunker's left end: logs for the beams, then
- * dig_min game minutes until the room is ready (the game can be off meanwhile). */
+ * dig_min game minutes until the room is ready (the game can be off meanwhile). Silver (Dec 17):
+ * rooms are ready at once, so dig_min 0 = ready when the dig animation ends. */
 enum { RM_SHOP, RM_SHED, RM_CELLAR, RM_SMOKE, NROOMS };
 typedef struct { const char *name; uint8_t spruce, pine, birch; uint16_t dig_min; } RoomInfo;
 static TUNE_CONST RoomInfo ROOM[NROOMS] = {
-    {"WORKSHOP", 6, 0, 0, 60}, {"WOODSHED", 8, 2, 0, 120}, {"FISH CELLAR", 4, 6, 0, 180}, {"SMOKEHOUSE", 0, 4, 6, 240},
+    {"WORKSHOP", 6, 0, 0, 0}, {"WOODSHED", 8, 2, 0, 0}, {"FISH CELLAR", 4, 6, 0, 0}, {"SMOKEHOUSE", 0, 4, 6, 0},
 };
 static const Sprite *const ROOM_SPR[NROOMS] = {&SPR_room_workshop, &SPR_room_shed, &SPR_room_cellar, &SPR_room_smoke};
 
@@ -780,7 +781,7 @@ static void bunker_build(void)
 static void hm(SB *b, int min) { si(b, min / 60); ss(b, "H "); si(b, min % 60); ss(b, "M"); }
 static void rooms_update(void)
 {
-    if (S.dig_until && S.t >= S.dig_until && S.rooms < NROOMS) {
+    if (S.dig_until && S.rooms < NROOMS && (S.t >= S.dig_until || (!ROOM[S.rooms].dig_min && R.act != ACT_DIG))) {
         SB b = sb(R.msg, sizeof R.msg); ss(&b, "THE "); ss(&b, ROOM[S.rooms].name); ss(&b, " IS READY");
         S.rooms++; S.dig_until = 0;
         sfx(SFX_CATCH, 4);
@@ -811,7 +812,7 @@ static void dig(void)
     }
     R.dig_ask = 0;
     S.box[TR_SPRUCE] -= r->spruce; S.box[TR_PINE] -= r->pine; S.box[TR_BIRCH] -= r->birch;
-    S.dig_until = S.t + imax(1, r->dig_min);
+    S.dig_until = S.t + imax(1, r->dig_min);   /* dig_min 0: rooms_update finishes it after the animation */
     set_px(bunker_left() + 10); S.face = -1;
     ss(&b, "DIGGING THE "); ss(&b, r->name); ss(&b, "...");
     sfx(SFX_CHOP, 1);
@@ -954,7 +955,7 @@ static void act_update(void)
     case ACT_CLIMB_DOWN: if (!unload_sled()) say("HOME"); break;
     case ACT_CLIMB_UP: say("OUT IN THE COLD"); break;
     case ACT_CRAFT: craft_finish(R.act_flag); break;
-    case ACT_DIG: { SB b = sb(R.msg, sizeof R.msg); ss(&b, ROOM[S.rooms].name); ss(&b, " READY IN "); hm(&b, S.dig_until - S.t); break; }
+    case ACT_DIG: if (!ROOM[S.rooms].dig_min) break; { SB b = sb(R.msg, sizeof R.msg); ss(&b, ROOM[S.rooms].name); ss(&b, " READY IN "); hm(&b, S.dig_until - S.t); break; }
     case ACT_FARM: break;
     case ACT_BAKE: {
         if (!S.potatoes) { say("NO POTATOES"); break; }

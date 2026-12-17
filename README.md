@@ -83,9 +83,9 @@ Bunker (warm lamp-lit 8-bit art): a winter starts with the core only, left to ri
 Outside the bunker food drains 2x as fast (tune.h outside_pct 200; also while the game is closed outside).
 A at the bed = sleep: food drains at 75% (also while the game is off), any button wakes you. Sleep animation:
 art/sleep.py -> sleep.png. More rooms are dug to the left, one at a time, in a fixed order: stand at the dig face
-(the bare earth at the left end), A shows the cost, A again pays the logs and starts digging; the room is ready
-after a while (game time, also while the game is off). ROOM table in game.c: workshop 6 spruce / 1 h, woodshed
-8 spruce 2 pine / 2 h, fish cellar 4 spruce 6 pine / 3 h, smokehouse 4 pine 6 birch / 4 h. Each room is a 72 px
+(the bare earth at the left end), A shows the cost, A again pays the logs and digs; the room is ready as soon as the
+2.4 s dig animation ends (Silver: no waiting; dig_min 0). ROOM table in game.c: workshop 6 spruce, woodshed
+8 spruce 2 pine, fish cellar 4 spruce 6 pine, smokehouse 4 pine 6 birch. A dig_min above 0 brings back a wait. Each room is a 72 px
 picture (room_*.png) that bunker_build() stamps into the unpacked world, with the dig face left of the last one.
 - Workshop: the workbench (crafting needs it). Saves from before v8 get it, since they had the workbench.
 - Woodshed: the log box holds 60 logs instead of 15 (tune.h box_cap, shed_cap); logs fill its racks. Sled
