@@ -14,7 +14,7 @@
     /* fishing: set lines are timed in real seconds */ \
     X(perch_wait_s,     1200, "Fishing", "Set line: perch bites after (real s, fishing lv 1)") \
     X(pike_wait_s,      2400, "Fishing", "Tip-up: pike bites after (real s, fishing lv 1)") \
-    X(roach_pct,          40, "Fishing", "Lake line or jig: % roach (the rest perch); Silver: mostly perch or roach") \
+    X(roach_pct,          40, "Fishing", "Lake jig: % roach (the rest perch); Silver: mostly perch or roach") \
     X(burbot_pct,         35, "Fishing", "Baited tip-up: % burbot (the rest pike)") \
     X(jig_wait_s,        120, "Fishing", "Jigging: perch bites after (real s, fishing lv 1)") \
     X(trout_wait_s,     1500, "Fishing", "River line: trout bites after (real s, fishing lv 1; Silver: 25 min)") \

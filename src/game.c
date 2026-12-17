@@ -707,8 +707,8 @@ static void tips_update(void)
     if (z == Z_ICE) {
         if (tip(TIP_ICE, "A: DRILL A HOLE")) return;
         int hi = hole_at(x);
-        if (hi >= 0 && !S.holes[hi].fish && tip(TIP_LINE, "SET A LINE IN THE HOLE")) return;
         if (hi >= 0 && !S.holes[hi].fish && tip(TIP_JIG, "DOWN: JIG A QUICK PERCH")) return;
+        if (hi >= 0 && !S.holes[hi].fish && tip(TIP_LINE, "A: LINE, A SMALL FISH AS BAIT")) return;
         if (hi >= 0 && S.holes[hi].fish && !S.holes[hi].flag && tip(TIP_FLAG, "WAIT FOR THE RED FLAG")) return;
     }
     if ((S.tips & TIP_ICE) && z != Z_ICE && tip(TIP_TIME, "TIME: PACK AND SKILLS")) return;
@@ -1078,7 +1078,7 @@ static void set_line(int hi, int fish)
     wait = imax(5, wait);
     h->fish = (uint8_t)fish; h->flag = 0;
     h->ready_s = R.now_s + wait;
-    say(bait ? "BAITED TIP-UP SET" : fish == F_TROUT ? "LINE SET FOR TROUT" : "LINE SET");
+    say(bait ? "BAITED LINE SET" : fish == F_TROUT ? "LINE SET FOR TROUT" : "LINE SET");
     S.tips |= TIP_LINE;
     start_act(ACT_SETLINE, &SPR_a_setline, 600);
 }
@@ -1218,7 +1218,7 @@ static void press_a(void)
     Hole *h = &S.holes[hi];
     if (h->flag) { land(hi); return; }
     if (h->fish) { say("WAITING..."); return; }
-    set_line(hi, on_river(h->x) ? F_TROUT : F_PERCH);
+    set_line(hi, on_river(h->x) ? F_TROUT : F_PIKE);   /* Silver: A and UP both set the baited line (und); jig for perch/roach */
 }
 
 static void land(int hi)
@@ -2031,7 +2031,7 @@ static void draw_world(void)
             }
             int lx = hx - bw / 2 - cam, ly = vy(end) + TUN.hole_box_dy;
             draw_box(lx, ly, bw, bh, h->flag ? C_R : C_K, h->flag ? C_Y : C_B1);
-            gfx_text_center(lx + bw / 2, ly + 3, f == F_TROUT ? "TROUT" : bait ? "TIP-UP" : "LINE", C_W);   /* a surprise until landed */
+            gfx_text_center(lx + bw / 2, ly + 3, f == F_TROUT ? "TROUT" : bait ? "BAIT" : "LINE", C_W);   /* a surprise until landed */
             SB b = sb(buf, sizeof buf);
             if (h->flag) ss(&b, "BITE!");
             else if (left >= 3600) { si(&b, left / 3600); ss(&b, "H"); si2(&b, left / 60 % 60); }
@@ -2584,7 +2584,7 @@ static const char *hint(void)
     if (h->flag) return "A:LAND";
     if (h->fish) return "DOWN:PULL";
     if (h->empty && S.t < h->empty) return "FISHED OUT";
-    return on_river(x) ? "A:TROUT DOWN:JIG" : "A:LINE UP:BAIT";
+    return on_river(x) ? "A:TROUT DOWN:JIG" : "A:BAIT DOWN:JIG";
 }
 
 static void draw(void)
