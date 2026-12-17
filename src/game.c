@@ -1365,15 +1365,37 @@ static void press_down(void)
     R.dirty = 1;
 }
 
-/* Food units an item gives when eaten (raw fish: 0, cook it first). */
-static int food_value(int k)
+/* Food units an item gives once cooked (raw fish counted as if cooked). */
+static int stored_food(int k)
 {
-    if (is_raw(k)) return 0;
     int f = item_fish(k);
     int base = k == IT_B ? FOOD_BURNT : f == F_PIKE ? FOOD_PIKE : f == F_TROUT ? FOOD_TROUT :
                f == F_ROACH ? TUN.roach_food_min * DRAIN_WARM : f == F_BURBOT ? TUN.burbot_food_min * DRAIN_WARM : FOOD_PERCH;
     if (is_smoked(k)) base = base / 100 * TUN.smoke_food_pct;
     return base / 100 * (100 + 2 * (lv(S.cook_xp) - 1));
+}
+/* Food units an item gives when eaten (raw fish: 0, cook it first). */
+static int food_value(int k) { return is_raw(k) ? 0 : stored_food(k); }
+
+/* Silver: idle time the stores give, staying home and doing nothing.
+ * Wood: stove heat + every log in the box. Food: the bar + every fish in pack and cellar
+ * (raw counted as cooked) + baked potatoes, eaten at the warm rate while the wood lasts,
+ * then at the cold rate. Both in game minutes. */
+static int wood_idle_min(void)
+{
+    int h = S.stove;
+    for (int k = 0; k < 3; k++) h += S.box[k] * log_heat(k);
+    return h;
+}
+static int food_idle_min(void)
+{
+    int f = S.food, w = imax(1, DRAIN_WARM * mode_pct() / 100), c = imax(1, DRAIN_COLD * mode_pct() / 100);
+    for (int i = 0; i < S.npack; i++) f += stored_food(S.pack[i].k);
+    for (int i = 0; i < S.ncellar; i++) f += stored_food(S.cellar[i].k);
+    f += S.baked * FOOD_POTATO;
+    int heat = wood_idle_min();
+    if (f / w <= heat) return f / w;
+    return heat + (f - heat * w) / c;
 }
 
 static void press_b(void)
@@ -2394,14 +2416,17 @@ static void draw_pack(void)
         draw_bar(x, y + 10, xr - x, 5, lv_pct(xps[k]), C_G1);
     }
     gfx_rect(x, 140, xr - x, 1, C_B1);
-    b = sb(buf, sizeof buf); si(&b, S.food / FOOD_ONE); ss(&b, "/100"); row(x, xr, 145, "FOOD", buf, C_W);
+    /* rows 10 px apart; FOOD STOCK / WOOD STOCK = idle time the stores give (Silver) */
+    b = sb(buf, sizeof buf); si(&b, S.food / FOOD_ONE); ss(&b, "/100"); row(x, xr, 144, "FOOD", buf, C_W);
     int rate = food_rate();
     b = sb(buf, sizeof buf); if (S.food <= 0) ss(&b, "STARVING"); else dur(&b, S.food / rate);
-    row(x, xr, 156, "EMPTY", buf, S.food <= 0 ? C_R : C_W);
+    row(x, xr, 154, "EMPTY", buf, S.food <= 0 ? C_R : C_W);
+    b = sb(buf, sizeof buf); dur(&b, food_idle_min()); row(x, xr, 164, "FOOD STOCK", buf, C_I);
+    b = sb(buf, sizeof buf); dur(&b, wood_idle_min()); row(x, xr, 174, "WOOD STOCK", buf, C_I);
     b = sb(buf, sizeof buf); si(&b, S.energy / ENERGY_ONE); ss(&b, "/100");
-    row(x, xr, 167, "ENERGY", buf, S.energy / ENERGY_ONE < TUN.energy_tired ? C_R : C_W);
-    b = sb(buf, sizeof buf); dur(&b, S.t - S.born); row(x, xr, 178, "ALIVE", buf, C_W);
-    b = sb(buf, sizeof buf); if (S.record) dur(&b, S.record); else ss(&b, "-"); row(x, xr, 189, "RECORD", buf, C_Y);
+    row(x, xr, 184, "ENERGY", buf, S.energy / ENERGY_ONE < TUN.energy_tired ? C_R : C_W);
+    b = sb(buf, sizeof buf); dur(&b, S.t - S.born); row(x, xr, 194, "ALIVE", buf, C_W);
+    b = sb(buf, sizeof buf); if (S.record) dur(&b, S.record); else ss(&b, "-"); row(x, xr, 204, "RECORD", buf, C_Y);
 }
 
 static void cost_text(SB *b, const Recipe *r)

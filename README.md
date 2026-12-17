@@ -83,6 +83,7 @@ Bunker (warm lamp-lit 8-bit art): a winter starts with the core only, left to ri
 Outside the bunker food drains 2x as fast (tune.h outside_pct 200; also while the game is closed outside).
 Energy (Silver, Dec 18, save v17): outside a full bar lasts 3 h, the lit stove refills it in 2 h, sleeping in 1 h, each meal +15; below 20 you walk slower. Food now lasts 12 h warm / 8 h cold (2x faster outside).
 Game modes (Silver, Dec 18, save v18): GAME menu MODE: MEDIUM / HARD / EASY, kept across winters. Easy drains food and energy at 60%, hard at 150% (tune easy_pct, hard_pct).
+Pack screen FOOD STOCK / WOOD STOCK (Silver, Dec 18): idle time if you stay home. Wood = stove heat + all logs in the box. Food = bar + every fish in pack and cellar (raw counted as cooked), eaten at the warm rate while wood lasts, then cold.
 A at the bed = sleep: food drains at 75% (also while the game is off), any button wakes you. Sleep animation:
 art/sleep.py -> sleep.png. More rooms are dug to the left, one at a time, in a fixed order: stand at the dig face
 (the bare earth at the left end), A shows the cost, A again pays the logs and digs; the room is ready as soon as the
