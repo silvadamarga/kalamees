@@ -17,7 +17,7 @@
     X(jig_wait_s,        120, "Fishing", "Jigging: perch bites after (real s, fishing lv 1)") \
     X(trout_wait_s,     1800, "Fishing", "River line: trout bites after (real s, fishing lv 1)") \
     X(trout_jig_pct,     150, "Fishing", "River jigging takes this % of the perch jig time") \
-    X(trout_lv,            5, "Fishing", "Fishing level needed for river trout") \
+    X(trout_lv,           10, "Fishing", "Fishing level needed for river trout") \
     X(wait_jitter_pct,    10, "Fishing", "Bite waits vary by +- this %") \
     X(wait_lvl_pct,        4, "Fishing", "Bite wait -% per fishing level") \
     X(wait_floor_pct,     20, "Fishing", "Bite wait never below this % of base") \

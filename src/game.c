@@ -660,6 +660,7 @@ enum { TIP_HATCH = 1, TIP_BUNKER = 2, TIP_STOVE = 4, TIP_BED = 8, TIP_BENCH = 16
        TIP_LINE = 128, TIP_FLAG = 256, TIP_TIME = 512, TIP_EAT = 1024, TIP_JIG = 2048, TIP_DIG = 4096 };
 enum { SP_NONE, SP_DIG, SP_STOVE, SP_LADDER, SP_BED, SP_SHOP, SP_SHED, SP_CELLAR, SP_SMOKE };
 static int spot(int x);
+static void log_counts(SB *b);
 static int zone(void);
 static int px(void);
 static int hole_at(int x);
@@ -1095,7 +1096,7 @@ static void press_a(void)
         switch (sp) {
         case SP_DIG: dig(); return;
         case SP_SHOP: R.craft_open = 1; return;
-        case SP_SHED: { SB b = sb(R.msg, sizeof R.msg); ss(&b, "LOG BOX "); si(&b, box_total()); ss(&b, "/"); si(&b, box_cap()); return; }
+        case SP_SHED: { SB b = sb(R.msg, sizeof R.msg); log_counts(&b); return; }
         case SP_CELLAR: cellar_store(); return;
         case SP_SMOKE: {
             int i = first_raw();
@@ -1869,7 +1870,7 @@ static void draw_world(void)
 
     /* fish swimming under the ice (burbot and roach only when picked in the Graphics tab) */
     for (int i = 0; i < NSWIM; i++)
-        swim(SWIM[i].pike == 2 ? &SPR_a_trout_swim : SWIM[i].pike ? &SPR_a_pike_swim : &SPR_a_perch_swim, SWIM[i].x, SWIM[i].y, SWIM[i].d, SWIM[i].dur);
+        swim(SWIM[i].pike == 2 ? &SPR_a_hd_trout_swim : SWIM[i].pike ? &SPR_a_hd_pike_swim : &SPR_a_hd_perch_swim, SWIM[i].x, SWIM[i].y, SWIM[i].d, SWIM[i].dur);
     for (int i = 0; i < (int)(sizeof EXTRA_SWIM / sizeof EXTRA_SWIM[0]); i++)
         swim(i < NBURBOT ? &SPR_a_burbot_swim : &SPR_a_roach_swim, EXTRA_SWIM[i].x, EXTRA_SWIM[i].y, EXTRA_SWIM[i].d, EXTRA_SWIM[i].dur);
 
@@ -1933,13 +1934,13 @@ static void draw_world(void)
             if (!h->flag) {
                 spr_world(&SPR_a_bait, anim_frame(&SPR_a_bait, 0), hx - 2, end, 0);
                 if (left <= 30) {
-                    const Sprite *s = pike ? &SPR_a_pike_swim : trout ? &SPR_a_trout_swim : &SPR_a_perch_swim;
+                    const Sprite *s = pike ? &SPR_a_hd_pike_swim : trout ? &SPR_a_hd_trout_swim : &SPR_a_hd_perch_swim;
                     int nib = (R.now % 1400) * 3 / 700; nib = nib > 3 ? 6 - nib : nib;
-                    spr_world(s, anim_frame(s, 0), hx - (pike ? 40 : trout ? 33 : 28) + nib, end - 8, 0);
+                    spr_world(s, anim_frame(s, 0), hx - s->fw - 1 + nib, end - s->h / 2 - 2, 0);
                 }
             } else {
-                const Sprite *s = pike ? &SPR_a_pike_hooked : trout ? &SPR_a_trout_hooked : &SPR_a_perch_hooked;
-                spr_world(s, anim_frame(s, 0), hx - (pike ? 32 : trout ? 25 : 20), end - 9, 0);
+                const Sprite *s = pike ? &SPR_a_hd_pike_hooked : trout ? &SPR_a_hd_trout_hooked : &SPR_a_hd_perch_hooked;
+                spr_world(s, anim_frame(s, 0), hx - s->fw + 3, end - s->h / 2 - 3, 0);
             }
             int lx = hx - bw / 2 - cam, ly = vy(end) + TUN.hole_box_dy;
             draw_box(lx, ly, bw, bh, h->flag ? C_R : C_K, h->flag ? C_Y : C_B1);
@@ -1957,8 +1958,8 @@ static void draw_world(void)
             int left = (int)((int32_t)(R.jig_end - R.now) / 1000);
             if (left <= 20) {
                 int nib = (R.now % 1400) * 3 / 700; nib = nib > 3 ? 6 - nib : nib;
-                const Sprite *s = on_river(hx) ? &SPR_a_trout_swim : &SPR_a_perch_swim;
-                spr_world(s, anim_frame(s, 0), hx - (on_river(hx) ? 33 : 28) + nib, end - 8, 0);
+                const Sprite *s = on_river(hx) ? &SPR_a_hd_trout_swim : &SPR_a_hd_perch_swim;
+                spr_world(s, anim_frame(s, 0), hx - s->fw - 1 + nib, end - s->h / 2 - 2, 0);
             }
             int lx = hx - bw / 2 - cam, ly = vy(end) + TUN.hole_box_dy;
             draw_box(lx, ly, bw, bh, C_K, C_Y);
@@ -2049,8 +2050,33 @@ static void draw_hud(void)
     gfx_text_right(314, y, buf, C_W);
 }
 
+/* "SPRUCE 12  PINE 4  BIRCH 0": the woodshed's logs by kind (Silver, Dec 17) */
+static void log_counts(SB *b)
+{
+    static const uint8_t ORDER[3] = {TR_SPRUCE, TR_PINE, TR_BIRCH};
+    for (int i = 0; i < 3; i++) {
+        if (i) ss(b, "  ");
+        ss(b, TREE[ORDER[i]].name); ss(b, " "); si(b, S.box[ORDER[i]]);
+    }
+}
+/* Standing in the woodshed: how full the log box is and how many of each log */
+static void draw_shed_panel(void)
+{
+    char t[24], r[16], a[48];
+    SB b = sb(t, sizeof t); ss(&b, "LOG BOX");
+    b = sb(r, sizeof r); si(&b, box_total()); ss(&b, "/"); si(&b, box_cap());
+    b = sb(a, sizeof a); log_counts(&b);
+    int y = TUN.panel_y - (S.under ? TUN.panel_under_dy : 0);
+    int x0 = TUN.panel_x, w = imax(8, TUN.panel_w), l = x0 + TUN.panel_pad, rt = x0 + w - TUN.panel_pad;
+    draw_box(x0, y, w, imax(6, TUN.panel_h), C_K, C_B1);
+    gfx_text(l, y + TUN.panel_title_dy, t, C_Y);
+    gfx_text_right(rt, y + TUN.panel_title_dy, r, C_I);
+    draw_bar(l, y + TUN.panel_bar_dy, imax(3, rt - l), imax(3, TUN.panel_bar_h), box_total() * 100 / box_cap(), C_O);
+    gfx_text(l, y + TUN.panel_row_dy, a, C_W);
+}
 static void draw_land_panel(void)
 {
+    if (zone() == Z_BUNKER && spot(px()) == SP_SHED && !busy()) { draw_shed_panel(); return; }
     if (zone() != Z_WOODS) return;     /* the progress panel: woodcutting, or a potato plot */
     char t[32], r[16], a[40], bb[24];
     SB b;
@@ -2113,18 +2139,38 @@ static void row(int x, int xr, int y, const char *l, const char *v, uint8_t vc)
     gfx_text_right(xr, y, v, vc);
 }
 
-/* Right half of the pack while an item is picked: the fish 4x big and what it is worth. */
+/* Right half of the pack while an item is picked: the detailed fish (cooked ones through
+ * FISH_LUT), a ruler under it in cm, and what it is worth. */
+static void draw_ruler(int x0, int w, int cm, int y)
+{
+    char buf[12];
+    gfx_rect(x0, y, w, 6, C_Y);
+    gfx_rect(x0, y + 6, w, 1, C_M);
+    int step = w >= cm * 3 ? 1 : 5;                   /* a tick every cm when they are 3 px apart */
+    for (int c = 0; c <= cm; c += step) {
+        int tx = x0 + (w - 1) * c / cm;
+        gfx_rect(tx, y, 1, c % 10 == 0 ? 5 : c % 5 == 0 ? 4 : 2, C_M);
+    }
+    gfx_text(x0, y + 9, "0", C_I);
+    SB b = sb(buf, sizeof buf); si(&b, cm); ss(&b, " CM");
+    gfx_text_right(x0 + w, y + 9, buf, C_W);
+}
 static void draw_item_card(int x, int xr)
 {
     char buf[32];
     SB b;
     const Item *it = &S.pack[R.pack_sel];
     int k = it->k, g = it->g[0] | it->g[1] << 8;
-    const Sprite *s = item_icon(k);
+    int f = k == IT_B ? F_PERCH : item_fish(k);
+    const Sprite *s = f == F_PIKE ? &SPR_card_pike : f == F_TROUT ? &SPR_card_trout : &SPR_card_perch;
     gfx_text(x, 30, item_name(k), C_Y);
-    int sc = 4, w = s->fw * sc, h = s->h * sc, cx = (x + xr) / 2;
-    draw_box(cx - w / 2 - 6, 42, w + 12, h + 10, C_B2, C_B1);
-    gfx_sprite_parts(s, 0, 0, 0, cx - w / 2, 47, 0, sc);
+    int w = s->fw, h = s->h, cx = (x + xr) / 2, sx = cx - w / 2;
+    draw_box(sx - 4, 42, w + 8, h + 8, C_B2, C_B1);
+    if (k == IT_B) gfx_sprite_lut(s, 0, sx, 46, 0, FISH_LUT[2]);
+    else if (is_cooked(k)) gfx_sprite_lut(s, 0, sx, 46, 0, FISH_LUT[0]);
+    else if (is_smoked(k)) gfx_sprite_lut(s, 0, sx, 46, 0, FISH_LUT[1]);
+    else gfx_sprite(s, 0, sx, 46, 0);
+    if (it->cm) draw_ruler(sx + 1, w - 2, it->cm, 46 + h + 6);
     int y = 112;
     b = sb(buf, sizeof buf);
     if (it->cm) { si(&b, it->cm); ss(&b, "CM "); weight(&b, g); } else ss(&b, "-");

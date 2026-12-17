@@ -64,12 +64,18 @@ SPRITES = [
     # things under the western woods (art/scripts/under.py)
     ('u_bear', 'u_bear.png'), ('u_fox', 'u_fox.png'), ('u_roots', 'u_roots.png'), ('u_antler', 'u_antler.png'),
     ('u_oak', 'u_oak.png'), ('u_hoard', 'u_hoard.png'), ('u_sword', 'u_sword.png'), ('u_frog', 'u_frog.png'),
+    # detailed fish for the pack item card (art/scripts/fish_hd.py); cooked ones via FISH_LUT
+    ('card_perch', 'card_perch.png'), ('card_pike', 'card_pike.png'), ('card_trout', 'card_trout.png'),
 ]
 # Extras the game draws only when a graphics idea for them is picked (art/ideas.py). Each is always
 # emitted; without an idea it is an empty sprite (frames 0) and costs no flash.
 OPTIONAL_ANIMS = ['neighbour_jig', 'fox_trot', 'raven_hop', 'burbot_swim', 'roach_swim']
 EXTRA_ANIMS = [('sleep', 'sleep.png', 4, 700, 1, 0, 19),   # art/sleep.py
-               ('potato', 'potato.png', 6, 1000, 0, 8, 15)]  # art/scripts/potato.py: growth stages + bone meal
+               ('potato', 'potato.png', 6, 1000, 0, 8, 15),
+               # detailed fish in the water (art/scripts/fish_hd.py)
+               ('hd_perch_swim', 'hd_perch_swim.png', 6, 120, 1, 0, 0), ('hd_pike_swim', 'hd_pike_swim.png', 6, 120, 1, 0, 0),
+               ('hd_trout_swim', 'hd_trout_swim.png', 6, 120, 1, 0, 0), ('hd_perch_hooked', 'hd_perch_hooked.png', 4, 90, 1, 0, 0),
+               ('hd_pike_hooked', 'hd_pike_hooked.png', 4, 90, 1, 0, 0), ('hd_trout_hooked', 'hd_trout_hooked.png', 4, 90, 1, 0, 0)]  # art/scripts/potato.py: growth stages + bone meal
 OPAQUE = [('world', 'world_v7.png'), ('starved', 'starved.png')]
 
 
@@ -432,6 +438,21 @@ def main():
     c.append(carr('FONT8_DATA', fdat).replace('static const', 'const'))
     h.append('extern const uint8_t FONT8_DATA[%d]; /* 8 bytes per glyph, ASCII 32..127 (127 = middle dot), 128..133 = Õ Ä Ö Ü Š Ž */' % len(fdat))
     total += len(fdat)
+
+    # FISH_LUT[0 cooked, 1 smoked, 2 burnt][c]: the pack card draws the raw detailed fish
+    # through it (art/scripts/fish_hd.py writes the colour pairs); other colours stay.
+    fl = json.load(open(os.path.join(PNG, 'fish_lut.json')))
+    lut = [list(range(256)) for _ in range(3)]
+    for raw, outs in fl.items():
+        ri = LUT.get(tuple(int(raw[i:i + 2], 16) for i in (1, 3, 5)))
+        if ri is None:
+            continue
+        for k, o in enumerate(outs):        # nearest colour already in the palette (no new ones)
+            want = np.array([int(o[i:i + 2], 16) for i in (1, 3, 5)], float)
+            lut[k][ri] = int(((np.array(PAL, float) - want) ** 2).sum(1).argmin())
+    h.append('extern const uint8_t FISH_LUT[3][256];  /* raw fish colour -> cooked, smoked, burnt */')
+    c.append('const uint8_t FISH_LUT[3][256] = {\n%s\n};' % ',\n'.join('  {' + ','.join(map(str, r)) + '}' for r in lut))
+    total += 768
 
     # Light remap tables for gfx_light(): SHADE[SHADE_LEVELS + l][c] is colour c made l steps
     # darker (l < 0, a little cooler) or brighter (l > 0, warmer, like lamp light).

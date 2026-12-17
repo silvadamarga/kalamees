@@ -53,7 +53,7 @@ SILVER MINNOW trout -20% (6 + 3 meal), GOLD SPINNER pike -20% (8 + 6 meal). Boug
 are mine, in tune.h's Potatoes group.
 The river (v12, Silver): a frozen river between the mixed woods and the old forest. Its picture is the lake shore
 (strip 560-719 of the picture, then mirrored) with band_river on top; ice from RIVER_X+58 to +262. Fish there:
-TROUT only (set line A, or jig DOWN at 150% of the perch jig time; no tip-ups), needs Fishing 5 (tune.h trout_lv).
+TROUT only (set line A, or jig DOWN at 150% of the perch jig time; no tip-ups), needs Fishing 10 (tune.h trout_lv; Silver).
 Trout numbers (mine, all in tune.h): bite 30 min at lv 1, 25-55 cm, 20 XP, cooked = 2 h of food, 18 cooking XP,
 1 bone, 2 bone meal. Items IT_TR/TC/TS cook, smoke, spoil, store and grind like the others; anim.py draws
 hold_trout, trout_swim/hooked/flop, pile_trout and the i_tr/i_tc icons (art/scripts/trout_icons.py makes i_ts).
@@ -117,7 +117,7 @@ number of swings per log follows, so chop times stay as Silver set them. act_spe
 are knobs too, left at the old pace (100%, 23) after Silver said only woodcutting felt slow.
 Size today: art 211 KB compressed, whole wasm 309 KB. World picture in RAM: 325 KB (1356x240 bytes); the
 starved screen is unpacked straight into the frame when it is shown.
-Test build with resources: add -DKALAMEES_TEST to the clang line (20 of each log, 40 bones, a raw perch, a raw pike and Fishing 5 for trout).
+Test build with resources: add -DKALAMEES_TEST to the clang line (20 of each log, 40 bones, a raw perch, a raw pike and Fishing 5; trout needs 10).
 
 Build the browser version: `./build_web.sh` (needs clang with wasm32 + wasm-ld, python3 with numpy and Pillow).
 Headless check: `node tools/sim.mjs build/kalamees.wasm script.json outdir && python3 tools/topng.py outdir`.
@@ -215,3 +215,10 @@ On the device:
 - Memory: the overlay holds the code and the art (about 172 KB compressed); g_fb and the unpacked
   world (about 402 KB) are in the overlay's BSS. The overlay area is 724 KB. More colourful art
   compresses worse, so check the overlay size after art changes.
+
+Detailed fish (Silver, Dec 17): art/scripts/fish_hd.py draws perch, pike and trout from shape curves at
+4x (lit like a cylinder, species markings, fins, gill cover, eye), shrinks them and snaps to a small palette
+per species. card_*.png is the big fish on the pack item card (cooked, smoked and burnt are the same picture
+drawn through FISH_LUT, so no extra pictures), with a cm ruler under it when the fish has a size;
+hd_*_swim/hooked.png are the fish in the water. Run it, then art/export.py. Costs ~14 KB of flash.
+The woodshed shows a LOG BOX panel with spruce, pine and birch counts while you stand in it.

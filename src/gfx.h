@@ -30,6 +30,8 @@ void gfx_frame_rect(int x, int y, int w, int h, int t, uint8_t c);
 /* Draw frame `f` of sprite with its top-left at x,y. flip mirrors horizontally. */
 void gfx_sprite(const Sprite *s, int f, int x, int y, int flip);
 /* Same into any dw x dh picture of indices (e.g. the unpacked world). */
+/* Like gfx_sprite, every colour c drawn as lut[c] (the pack card's cooked fish). */
+void gfx_sprite_lut(const Sprite *s, int f, int x, int y, int flip, const uint8_t *lut);
 void gfx_sprite_into(uint8_t *dst, int dw, int dh, const Sprite *s, int f, int x, int y, int flip);
 /* Same, with recoloured parts: `parts` is a sprite of the same size whose pixels name a part
  * (0 = none, 1..; NULL = no parts); a pixel of part p and colour c is drawn as map[p - 1][c]. scale 1 or more. */
