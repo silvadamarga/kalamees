@@ -1191,8 +1191,7 @@ static void jig_start(int hi)
     Hole *h = &S.holes[hi];
     if (h->empty && S.t < h->empty) { say("FISHED OUT"); return; }
     if (on_river(h->x) && !trout_ok()) return;
-    int wait = TUN.jig_wait_s * jitter_pct() / 100 * wait_pct() / 100;
-    if (on_river(h->x)) wait = wait * TUN.trout_jig_pct / 100;
+    int wait = (on_river(h->x) ? TUN.trout_jig_s : TUN.jig_wait_s) * jitter_pct() / 100 * wait_pct() / 100;
     if (S.lures & (1 << LU_JIG)) wait = wait * (100 - SHOP[LU_JIG].pct) / 100;
     if (h->x >= FAR_X) wait = wait * TUN.far_wait_pct / 100;
     wait = imax(5, wait * (100 - TUN.rod_pct * S.tier[UP_ROD]) / 100);
@@ -1870,7 +1869,7 @@ static void draw_world(void)
 
     /* fish swimming under the ice (burbot and roach only when picked in the Graphics tab) */
     for (int i = 0; i < NSWIM; i++)
-        swim(SWIM[i].pike == 2 ? &SPR_a_hd_trout_swim : SWIM[i].pike ? &SPR_a_hd_pike_swim : &SPR_a_hd_perch_swim, SWIM[i].x, SWIM[i].y, SWIM[i].d, SWIM[i].dur);
+        swim(SWIM[i].pike == 2 ? &SPR_a_trout_swim : SWIM[i].pike ? &SPR_a_pike_swim : &SPR_a_perch_swim, SWIM[i].x, SWIM[i].y, SWIM[i].d, SWIM[i].dur);
     for (int i = 0; i < (int)(sizeof EXTRA_SWIM / sizeof EXTRA_SWIM[0]); i++)
         swim(i < NBURBOT ? &SPR_a_burbot_swim : &SPR_a_roach_swim, EXTRA_SWIM[i].x, EXTRA_SWIM[i].y, EXTRA_SWIM[i].d, EXTRA_SWIM[i].dur);
 
@@ -1934,13 +1933,13 @@ static void draw_world(void)
             if (!h->flag) {
                 spr_world(&SPR_a_bait, anim_frame(&SPR_a_bait, 0), hx - 2, end, 0);
                 if (left <= 30) {
-                    const Sprite *s = pike ? &SPR_a_hd_pike_swim : trout ? &SPR_a_hd_trout_swim : &SPR_a_hd_perch_swim;
+                    const Sprite *s = pike ? &SPR_a_pike_swim : trout ? &SPR_a_trout_swim : &SPR_a_perch_swim;
                     int nib = (R.now % 1400) * 3 / 700; nib = nib > 3 ? 6 - nib : nib;
-                    spr_world(s, anim_frame(s, 0), hx - s->fw - 1 + nib, end - s->h / 2 - 2, 0);
+                    spr_world(s, anim_frame(s, 0), hx - s->fw - 2 + nib, end - 8, 0);
                 }
             } else {
-                const Sprite *s = pike ? &SPR_a_hd_pike_hooked : trout ? &SPR_a_hd_trout_hooked : &SPR_a_hd_perch_hooked;
-                spr_world(s, anim_frame(s, 0), hx - s->fw + 3, end - s->h / 2 - 3, 0);
+                const Sprite *s = pike ? &SPR_a_pike_hooked : trout ? &SPR_a_trout_hooked : &SPR_a_perch_hooked;
+                spr_world(s, anim_frame(s, 0), hx - s->fw + 6, end - 9, 0);
             }
             int lx = hx - bw / 2 - cam, ly = vy(end) + TUN.hole_box_dy;
             draw_box(lx, ly, bw, bh, h->flag ? C_R : C_K, h->flag ? C_Y : C_B1);
@@ -1958,8 +1957,8 @@ static void draw_world(void)
             int left = (int)((int32_t)(R.jig_end - R.now) / 1000);
             if (left <= 20) {
                 int nib = (R.now % 1400) * 3 / 700; nib = nib > 3 ? 6 - nib : nib;
-                const Sprite *s = on_river(hx) ? &SPR_a_hd_trout_swim : &SPR_a_hd_perch_swim;
-                spr_world(s, anim_frame(s, 0), hx - s->fw - 1 + nib, end - s->h / 2 - 2, 0);
+                const Sprite *s = on_river(hx) ? &SPR_a_trout_swim : &SPR_a_perch_swim;
+                spr_world(s, anim_frame(s, 0), hx - s->fw - 2 + nib, end - 8, 0);
             }
             int lx = hx - bw / 2 - cam, ly = vy(end) + TUN.hole_box_dy;
             draw_box(lx, ly, bw, bh, C_K, C_Y);

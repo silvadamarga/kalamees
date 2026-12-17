@@ -53,7 +53,7 @@ SILVER MINNOW trout -20% (6 + 3 meal), GOLD SPINNER pike -20% (8 + 6 meal). Boug
 are mine, in tune.h's Potatoes group.
 The river (v12, Silver): a frozen river between the mixed woods and the old forest. Its picture is the lake shore
 (strip 560-719 of the picture, then mirrored) with band_river on top; ice from RIVER_X+58 to +262. Fish there:
-TROUT only (set line A, or jig DOWN at 150% of the perch jig time; no tip-ups), needs Fishing 10 (tune.h trout_lv; Silver).
+TROUT only (set line A, or jig DOWN; Silver: line 25 min, jig 5 min, tune.h trout_wait_s / trout_jig_s; no tip-ups), needs Fishing 10 (tune.h trout_lv; Silver).
 Trout numbers (mine, all in tune.h): bite 30 min at lv 1, 25-55 cm, 20 XP, cooked = 2 h of food, 18 cooking XP,
 1 bone, 2 bone meal. Items IT_TR/TC/TS cook, smoke, spoil, store and grind like the others; anim.py draws
 hold_trout, trout_swim/hooked/flop, pile_trout and the i_tr/i_tc icons (art/scripts/trout_icons.py makes i_ts).
@@ -219,6 +219,6 @@ On the device:
 Detailed fish (Silver, Dec 17): art/scripts/fish_hd.py draws perch, pike and trout from shape curves at
 4x (lit like a cylinder, species markings, fins, gill cover, eye), shrinks them and snaps to a small palette
 per species. card_*.png is the big fish on the pack item card (cooked, smoked and burnt are the same picture
-drawn through FISH_LUT, so no extra pictures), with a cm ruler under it when the fish has a size;
-hd_*_swim/hooked.png are the fish in the water. Run it, then art/export.py. Costs ~14 KB of flash.
+drawn through FISH_LUT, so no extra pictures), with a cm ruler under it when the fish has a size.
+In the water Silver kept the old anim.py fish (WATER_TOO = False). Run it, then art/export.py.
 The woodshed shows a LOG BOX panel with spruce, pine and birch counts while you stand in it.

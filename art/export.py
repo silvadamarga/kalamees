@@ -71,11 +71,7 @@ SPRITES = [
 # emitted; without an idea it is an empty sprite (frames 0) and costs no flash.
 OPTIONAL_ANIMS = ['neighbour_jig', 'fox_trot', 'raven_hop', 'burbot_swim', 'roach_swim']
 EXTRA_ANIMS = [('sleep', 'sleep.png', 4, 700, 1, 0, 19),   # art/sleep.py
-               ('potato', 'potato.png', 6, 1000, 0, 8, 15),
-               # detailed fish in the water (art/scripts/fish_hd.py)
-               ('hd_perch_swim', 'hd_perch_swim.png', 6, 120, 1, 0, 0), ('hd_pike_swim', 'hd_pike_swim.png', 6, 120, 1, 0, 0),
-               ('hd_trout_swim', 'hd_trout_swim.png', 6, 120, 1, 0, 0), ('hd_perch_hooked', 'hd_perch_hooked.png', 4, 90, 1, 0, 0),
-               ('hd_pike_hooked', 'hd_pike_hooked.png', 4, 90, 1, 0, 0), ('hd_trout_hooked', 'hd_trout_hooked.png', 4, 90, 1, 0, 0)]  # art/scripts/potato.py: growth stages + bone meal
+               ('potato', 'potato.png', 6, 1000, 0, 8, 15)]  # art/scripts/potato.py: growth stages + bone meal
 OPAQUE = [('world', 'world_v7.png'), ('starved', 'starved.png')]
 
 

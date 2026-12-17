@@ -7,7 +7,7 @@ gives smooth swim and hooked frames.
 
 Writes into art/png:
   card_perch.png, card_pike.png, card_trout.png      big raw fish for the pack item card
-  hd_<kind>_swim.png (6 frames), hd_<kind>_hooked.png (4 frames)   fish in the water
+  hd_<kind>_swim/hooked.png only with WATER_TOO (Silver kept the old fish in the water)
   fish_lut.json      raw colour -> cooked / smoked / burnt colour (export.py makes FISH_LUT,
                      so the card shows cooked fish without storing more pictures)
 Run: python3 art/scripts/fish_hd.py
@@ -265,16 +265,18 @@ def save(a, name):
 
 CARD = {'perch': 74, 'pike': 118, 'trout': 92}      # body length in px on the pack card
 WATER = {'perch': 24, 'pike': 44, 'trout': 32}      # in the water (old sprites 14 / 25 / 19)
+WATER_TOO = False
 
 if __name__ == '__main__':
     lut = {}
     for kind in SPEC:
         save(trim([render(kind, CARD[kind])])[0], 'card_%s.png' % kind)
-        sw = [render(kind, WATER[kind], lambda u, ph=2 * math.pi * k / 6: 2.0 * (1 - u) ** 2 * math.sin(ph)) for k in range(6)]
-        save(strip(sw), 'hd_%s_swim.png' % kind)
-        hk = [render(kind, WATER[kind], lambda u, ph=2 * math.pi * k / 4: 3.6 * ((1 - u) ** 2 - .25) * math.sin(ph) + 1.6 * u * math.sin(ph + 1))
-              for k in range(4)]
-        save(strip(hk), 'hd_%s_hooked.png' % kind)
+        if WATER_TOO:   # Silver preferred the old fish in the water; off, kept for later
+            sw = [render(kind, WATER[kind], lambda u, ph=2 * math.pi * k / 6: 2.0 * (1 - u) ** 2 * math.sin(ph)) for k in range(6)]
+            save(strip(sw), 'hd_%s_swim.png' % kind)
+            hk = [render(kind, WATER[kind], lambda u, ph=2 * math.pi * k / 4: 3.6 * ((1 - u) ** 2 - .25) * math.sin(ph) + 1.6 * u * math.sin(ph + 1))
+                  for k in range(4)]
+            save(strip(hk), 'hd_%s_hooked.png' % kind)
         # cooked / smoked / burnt by brightness (fins and eyes too, so it reads as one fish)
         for c in SPEC[kind]['pal']:
             lum = (.3 * c[0] + .59 * c[1] + .11 * c[2]) / 255

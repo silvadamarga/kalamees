@@ -129,12 +129,6 @@ extern const Sprite SPR_p_hold_trout;
 
 extern const Sprite SPR_a_sleep;
 extern const Sprite SPR_a_potato;
-extern const Sprite SPR_a_hd_perch_swim;
-extern const Sprite SPR_a_hd_pike_swim;
-extern const Sprite SPR_a_hd_trout_swim;
-extern const Sprite SPR_a_hd_perch_hooked;
-extern const Sprite SPR_a_hd_pike_hooked;
-extern const Sprite SPR_a_hd_trout_hooked;
 extern const uint8_t FONT8_DATA[816]; /* 8 bytes per glyph, ASCII 32..127 (127 = middle dot), 128..133 = Õ Ä Ö Ü Š Ž */
 extern const uint8_t FISH_LUT[3][256];  /* raw fish colour -> cooked, smoked, burnt */
 #define SHADE_LEVELS 3
