@@ -233,6 +233,25 @@ On the device:
   About 250 KB is free. Check after a build on the Pi:
   `grep -E "_OVERLAY_KALAMEES_BSS_END =" build/gw_retro_go.map` must stay below 0x24100000.
 
+  Where the 724 KB comes from: the STM32H7B0 has 1 MB of AXI SRAM (0x24000000-0x24100000), plus
+  DTCM 128 KB, AHB SRAM 128 KB and ITCM 64 KB; none of it can be added to. retro-go gives the first
+  300 KB of the AXI SRAM to RAM_UC, which holds the LCD's two RGB565 framebuffers (framebuffer1 and 2,
+  150 KB each, shown and drawn in turn), and the other 724 KB to RAM_EMU, the overlay every app
+  shares. If it gets tight again, the options, cheapest first:
+  - AHB SRAM: about 124 KB free (retro-go uses 0xF00 for audio). Uncached and slow, so only for data
+    touched rarely; not g_fb. Use ahb_malloc() (gw_malloc.h; reset by emulator_start()).
+  - ITCM: about 23 KB left after woods_keep, through the same allocator as woods_keep.
+  - DTCM: not spare. retro-go's own .data/.bss (60 KB) and the 20 KB stack live there, with about
+    13 KB of heap headroom.
+  - world_pix (325 KB) is the biggest item and ours to change: picture rows 102..125 and 234..239
+    are never shown with today's view settings (about 40 KB), but LZSS back-references, the room
+    stamps and the web dashboard's live view_cut make dropping them a device-only export; keeping the
+    world packed and unpacking only what the camera sees saves more and is more work.
+  - Drop g_fb (75 KB) by drawing straight into the LCD framebuffer in RGB565: a large rewrite, since
+    gfx_light and the recolouring work on palette indices.
+  - One LCD framebuffer instead of two would give RAM_EMU 150 KB more, but means patching retro-go's
+    linker script and LCD code for every app, and the screen would tear. Not recommended.
+
 Pack card: the fish from the water (swim_spr, 3x, still swimming when raw; cooked, smoked, burnt recoloured by fish_lut built in RAM) with a cm ruler under it when it has a size (Silver). art/scripts/fish_hd.py
 (detailed fish, Dec 17) is not used: Silver preferred the old pictures in the water and in the pack.
 The woodshed shows a LOG BOX panel with spruce, pine and birch counts while you stand in it.
