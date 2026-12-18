@@ -89,7 +89,7 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
 | Room | Logs | What it is for |
 |---|---|---|
 | Workshop | 6 spruce | crafting |
-| Fish cellar | 8 spruce, 2 pine | 12 fish that never go bad |
+| Fish cellar | 8 spruce, 2 pine | 60 fish that never go bad; standing there shows what is in it |
 | Woodshed | 4 spruce, 6 pine | log box 15 → 60 |
 | Smokehouse | 4 pine, 6 birch | smoke a fish for 1 log: +25% food, never goes bad |
 | Puskar room | 4 pine, 8 birch | 3 potatoes + 1 log → a bottle in 1 h |
@@ -115,7 +115,8 @@ Potatoes are not food. They are money and the base for puskar.
 
 - The 4 wild plants in the bog ripen in 6 h, also while the game is off, then grow again. Dug up, a plant
   gives 2 potatoes, or 5 if you fed it 2 bones while it was growing.
-- **Puskar** is the only way to heal, so keep a bottle or two before going hunting.
+- **Puskar** is the only way to heal, so keep a bottle or two before going hunting. The bottles sit in the pack
+  (all of them in one place): pick it and press A to drink one. DOWN also drinks one where DOWN does nothing else.
 - The **neighbour** on the far ice sells lures. Each is bought once a winter and is paid in potatoes and
   bones: red spoon (perch lines −20%), bloodworm jig (jigging −25%), silver minnow (trout −20%), gold
   spinner (pike −20%).

@@ -59,6 +59,7 @@ extern const Sprite SPR_band_river;
 extern const Sprite SPR_tree_birch_bog;
 extern const Sprite SPR_i_potato;
 extern const Sprite SPR_i_baked;
+extern const Sprite SPR_i_puskar;
 extern const Sprite SPR_u_bear;
 extern const Sprite SPR_u_fox;
 extern const Sprite SPR_u_roots;
