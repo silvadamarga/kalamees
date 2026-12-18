@@ -343,7 +343,7 @@ static struct {
     uint32_t wolf_bite;              /* when its next bite lands (ms) */
     uint8_t away;
     int32_t away_min;
-    int32_t a_food0, a_food1, a_hp0, a_hp1, a_flags, a_lost, a_spoiled, a_stove0, a_stove1;
+    int32_t a_food0, a_food1, a_hp0, a_hp1, a_flags, a_lost, a_spoiled, a_stove0, a_stove1, a_ate, a_logs;
     uint8_t menu_open, menu_sel, menu_sure;   /* GAME menu (menu_items()); sure = NEW WINTER asked once */
     uint8_t char_open, char_sel;              /* character menu: char_sel indexes char_rows() */
     uint8_t dirty;
@@ -638,7 +638,7 @@ static void save_now(void)
 void game_suspend(void) { save_now(); }
 
 /* ------------------------------------------------------------------ simulation */
-typedef struct { int flags, lost, spoiled, went_out, cat; } SimOut;
+typedef struct { int flags, lost, spoiled, went_out, cat, ate, logs; } SimOut;
 
 /* Game mode (Silver): food and energy drain this % of medium. */
 static int mode_pct(void) { return S.mode == 1 ? TUN.easy_pct : S.mode == 2 ? TUN.hard_pct : 100; }
@@ -672,11 +672,54 @@ static void dev_sample(void);
 #endif
 static void remove_item(int i);
 static int cat_pick(const Item *arr, int n);
+static int stored_food(int k);
+static int fish_bones(int k);
+/* Staying home (Silver: idle must use up the stores, as FOOD STOCK / WOOD STOCK promise): when the
+ * stove is about to go out a log from the box goes in, and when the food bar is empty you eat the
+ * next fish from the pack, then the cellar: cooked first (it goes bad), then smoked, baked
+ * potatoes, raw ones last (cooked on the spot, worth the same). Also while the game is off. */
+static int home_eat_pick(const Item *arr, int n)
+{
+    int best = -1, bc = 9;
+    for (int i = 0; i < n; i++) {
+        int k = arr[i].k, c = is_cooked(k) || k == IT_B ? 0 : is_smoked(k) ? 1 : is_raw(k) ? 3 : 9;
+        if (c < bc) bc = c, best = i;
+    }
+    return best;
+}
+static void home_upkeep(SimOut *o)
+{
+    if (!S.under) return;
+    if (S.stove <= 1 && S.box[0] + S.box[1] + S.box[2] > 0) {
+        int k = S.box[TR_SPRUCE] ? TR_SPRUCE : S.box[TR_PINE] ? TR_PINE : TR_BIRCH;
+        S.box[k]--;
+        S.stove = imin(STOVE_MAX, S.stove + log_heat(k));
+        o->logs++;
+    }
+    if (S.food > 0) return;
+    int i = home_eat_pick(S.pack, S.npack), k = 0;
+    int c = home_eat_pick(S.cellar, S.ncellar);
+    int pc = i >= 0 ? (is_cooked(S.pack[i].k) || S.pack[i].k == IT_B ? 0 : is_smoked(S.pack[i].k) ? 1 : 3) : 9;
+    int cc = c >= 0 ? (is_cooked(S.cellar[c].k) || S.cellar[c].k == IT_B ? 0 : is_smoked(S.cellar[c].k) ? 1 : 3) : 9;
+    if (S.baked && imin(pc, cc) >= 2) {                      /* baked potatoes before raw fish */
+        S.baked--; S.food = imin(FOOD_MAX, S.food + FOOD_POTATO); o->ate++;
+        return;
+    }
+    if (pc <= cc && i >= 0) { k = S.pack[i].k; remove_item(i); }
+    else if (c >= 0) { k = S.cellar[c].k; for (int j = c; j < S.ncellar - 1; j++) S.cellar[j] = S.cellar[j + 1]; S.ncellar--; }
+    if (!k) return;
+    S.food = imin(FOOD_MAX, S.food + stored_food(k));
+    S.energy = imin(ENERGY_MAX, S.energy + TUN.energy_eat * ENERGY_ONE);
+    if (k != IT_B) S.bones = (uint16_t)imin(9999, S.bones + fish_bones(k));
+    o->ate++;
+}
 static void sim_minute(SimOut *o)
 {
     S.t++;
+    home_upkeep(o);
     if (S.stove > 0) { S.stove--; if (S.stove == 0) o->went_out = 1; }
     S.food -= food_rate();
+    if (S.food <= 0) home_upkeep(o);
     int e0 = S.energy;
     S.energy = iclamp(S.energy + energy_rate(), 0, ENERGY_MAX);
     if (e0 >= TUN.energy_tired * ENERGY_ONE && S.energy < TUN.energy_tired * ENERGY_ONE) say("TIRED: WARM UP BY THE STOVE");
@@ -733,7 +776,7 @@ static void catch_up(int64_t now_s)
     int32_t mins = (int32_t)(gap / SEC_PER_MIN);
     if (mins > MAX_CATCHUP) mins = MAX_CATCHUP;
     int f0 = S.food, h0 = S.hp, st0 = S.stove;
-    SimOut o = {0, 0, 0, 0, 0};
+    SimOut o = {0, 0, 0, 0, 0, 0, 0};
     int32_t i;
     for (i = 0; i < mins && !S.dead; i++) { S.clock += SEC_PER_MIN; sim_minute(&o); }
     if (S.dead) S.clock = now_s;
@@ -741,7 +784,7 @@ static void catch_up(int64_t now_s)
     if (mins >= 120 && !S.dead) {
         R.away = 1; R.away_min = mins;
         R.a_food0 = f0; R.a_food1 = S.food; R.a_hp0 = h0; R.a_hp1 = S.hp;
-        R.a_flags = o.flags; R.a_lost = o.lost; R.a_spoiled = o.spoiled; R.a_stove0 = st0; R.a_stove1 = S.stove;
+        R.a_flags = o.flags; R.a_lost = o.lost; R.a_spoiled = o.spoiled; R.a_ate = o.ate; R.a_logs = o.logs; R.a_stove0 = st0; R.a_stove1 = S.stove;
         R.show_pack = 0; R.chop = -1; R.act = ACT_NONE; R.flop_kind = 0; R.jig_x = 0;
         R.msg[0] = 0;
         return;
@@ -3117,7 +3160,8 @@ static void draw_away(void)
     if (R.a_stove1 > 0) { si(&b, R.a_stove1 / 60); ss(&b, "H"); } else ss(&b, "OUT");
     row(40, 280, 126, "STOVE", buf, C_W);
     b = sb(buf, sizeof buf); si(&b, R.a_spoiled); row(40, 280, 140, "WENT BAD", buf, C_W);
-    gfx_text_center(160, 164, "A: OK", C_Y);
+    b = sb(buf, sizeof buf); si(&b, R.a_ate); ss(&b, " MEALS "); si(&b, R.a_logs); ss(&b, " LOGS"); row(40, 280, 154, "USED", buf, C_W);
+    gfx_text_center(160, 170, "A: OK", C_Y);
 }
 
 static void text2x(int cx, int y, const char *s, uint8_t c)
