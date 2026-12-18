@@ -121,6 +121,15 @@
     X(wolf_charge,       120, "Hunting", "A hit wolf charges you at this speed (px/s; you walk ~86)") \
     X(wolf_bite_ms,      800, "Hunting", "A wolf at your side bites every ms (each bite -1 heart)") \
     X(wolf_give_px,      250, "Hunting", "The angry wolf gives up when you are this far, or underground (px)") \
+    X(dark_lvl,          150, "Hunting", "Dark forest: how much darker (64 = one shade, max 192)") \
+    X(bear_arrows,        10, "Hunting", "Arrows it takes to bring the cave bear down (Silver: 10)") \
+    X(bones_bear,         10, "Hunting", "Bones from the cave bear (Silver: 10)") \
+    X(bear_speed,         18, "Hunting", "The cave bear pads about at (px/s)") \
+    X(bear_charge,        40, "Hunting", "An angry bear comes at you at (px/s; you walk ~86)") \
+    X(bear_swipe_ms,    1400, "Hunting", "A bear at your side swipes every ms (each swipe -1 heart)") \
+    X(bear_notice_px,    120, "Hunting", "The bear smells you in the cave this close and comes (px)") \
+    X(bear_give_px,      300, "Hunting", "The angry bear gives up when you are this far or out of the cave (px)") \
+    X(bear_respawn_min, 4320, "Hunting", "A new bear moves into the cave after (game min)") \
     X(hare_respawn_min,  120, "Hunting", "A new hare turns up after (game min)") \
     X(wolf_respawn_min, 1440, "Hunting", "The wolf comes back after (game min)") \
     X(body_min,           10, "Hunting", "What you shot lies in the snow this long (game min)") \

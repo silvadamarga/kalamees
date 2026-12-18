@@ -34,6 +34,7 @@ void gfx_sprite_into(uint8_t *dst, int dw, int dh, const Sprite *s, int f, int x
 /* Same, with recoloured parts: `parts` is a sprite of the same size whose pixels name a part
  * (0 = none, 1..; NULL = no parts); a pixel of part p and colour c is drawn as map[p - 1][c]. scale 1 or more. */
 /* parts 0 and map given: every colour c drawn as map[0][c] */
+extern const uint8_t *gfx_part0_map;   /* when set, gfx_sprite_parts recolours pixels of no part through it */
 void gfx_sprite_parts(const Sprite *s, const Sprite *parts, const uint8_t (*map)[256], int f, int x, int y, int flip, int scale);
 /* Light on the screen: inside radius r around cx, cy, pixels get `lvl` steps brighter
  * (lvl > 0) or darker (< 0) at the centre, fading to none at r; lvl is in 1/64 steps and
@@ -44,6 +45,7 @@ void gfx_sprite_parts(const Sprite *s, const Sprite *parts, const uint8_t (*map)
 void gfx_water_dot(int x, int y, int steps);   /* brighten one water pixel (bubbles, specks) */
 void gfx_shaft(int cx, int y0, int h, int w0, int w1, int skew, int lvl, unsigned t, int dx);   /* dx: camera x, keeps the dither still */
 void gfx_light(int cx, int cy, int r, int lvl, int x0, int y0, int x1, int y1);
+int gfx_part_top(const Sprite *parts, int f, int part, int skip, int *x0, int *x1);   /* top row of a part in a part map, -1 none */
 /* Unpack an LZSS picture into dst (w x h bytes, one per pixel). */
 void gfx_unpack(const Sprite *s, uint8_t *dst);
 /* Bitmap text, 8 px cells. Returns the width drawn. */

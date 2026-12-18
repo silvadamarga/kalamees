@@ -7,7 +7,7 @@
 /* Palette as 0xRRGGBB: PAL_COLOURS colours, the rest 0. The first 16 have names. */
 extern const uint32_t PALETTE_RGB[256];
 enum { C_K, C_B2, C_B1, C_L, C_I, C_S, C_W, C_O, C_Q3, C_Q2, C_Q1, C_G2, C_G1, C_M, C_R, C_Y };
-#define PAL_COLOURS 195
+#define PAL_COLOURS 206
 
 #define PIC_WORLD_W 1356
 #define PIC_WORLD_H 240
@@ -37,6 +37,19 @@ extern const Sprite SPR_room_cellar;
 extern const Sprite SPR_room_smoke;
 extern const Sprite SPR_room_still;
 extern const Sprite SPR_room_face;
+extern const Sprite SPR_cave_end_top;
+extern const Sprite SPR_cave_end_bot;
+extern const Sprite SPR_cave_mid_top;
+extern const Sprite SPR_cave_mid_bot;
+extern const Sprite SPR_cave_shaft;
+extern const Sprite SPR_cave_mouth;
+extern const Sprite SPR_c_den;
+extern const Sprite SPR_c_bones;
+extern const Sprite SPR_c_mush;
+extern const Sprite SPR_c_mush_ledge;
+extern const Sprite SPR_c_crystal;
+extern const Sprite SPR_c_pool;
+extern const Sprite SPR_suit_head;
 extern const Sprite SPR_band_old;
 extern const Sprite SPR_band_mix;
 extern const Sprite SPR_band_bog;
@@ -134,6 +147,11 @@ extern const Sprite SPR_a_wolf_stand;
 extern const Sprite SPR_a_wolf_bite;
 extern const Sprite SPR_a_wolf_dead;
 extern const Sprite SPR_a_fox_dead;
+extern const Sprite SPR_a_bear_walk;
+extern const Sprite SPR_a_bear_run;
+extern const Sprite SPR_a_bear_stand;
+extern const Sprite SPR_a_bear_swipe;
+extern const Sprite SPR_a_bear_dead;
 extern const Sprite SPR_a_bench;
 extern const uint8_t FONT8_DATA[816]; /* 8 bytes per glyph, ASCII 32..127 (127 = middle dot), 128..133 = Õ Ä Ö Ü Š Ž */
 #define SHADE_LEVELS 3

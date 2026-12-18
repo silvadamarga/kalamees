@@ -57,6 +57,12 @@ SPRITES = [
     ('room_workshop', 'room_workshop.png'), ('room_shed', 'room_shed.png'), ('room_cellar', 'room_cellar.png'),
     ('room_smoke', 'room_smoke.png'), ('room_still', 'room_still.png'), ('room_face', 'room_face.png'),
     # western woods backdrops (art/scripts/west.py), drawn over the deep-woods strip's top rows
+    # art/scripts/cave.py: the cavern in pieces, its shaft and mouth, things placed in it
+    ('cave_end_top', 'cave_end_top.png'), ('cave_end_bot', 'cave_end_bot.png'), ('cave_mid_top', 'cave_mid_top.png'),
+    ('cave_mid_bot', 'cave_mid_bot.png'), ('cave_shaft', 'cave_shaft.png'), ('cave_mouth', 'cave_mouth.png'),
+    ('c_den', 'c_den.png'), ('c_bones', 'c_bones.png'), ('c_mush', 'c_mush.png'), ('c_mush_ledge', 'c_mush_ledge.png'),
+    ('c_crystal', 'c_crystal.png'), ('c_pool', 'c_pool.png'),
+    ('suit_head', 'suit_head.png'),   # art/scripts/bear_suit.py
     ('band_old', 'band_old.png'), ('band_mix', 'band_mix.png'), ('band_bog', 'band_bog.png'), ('band_river', 'band_river.png'), ('tree_birch_bog', 'tree_birch_bog.png'),
     ('i_potato', 'i_potato.png'), ('i_baked', 'i_baked.png'),   # fish items use the swim sprites (Silver, Dec 18)
     # things under the western woods (art/scripts/under.py)
@@ -75,6 +81,10 @@ EXTRA_ANIMS = [('sleep', 'sleep.png', 4, 700, 1, 0, 19),   # art/sleep.py
                ('hare_dead', 'hare_dead.png', 1, 1000, 0, 9, 13), ('wolf_trot', 'wolf_trot.png', 4, 140, 1, 22, 25),
                ('wolf_stand', 'wolf_stand.png', 2, 260, 1, 22, 25), ('wolf_bite', 'wolf_bite.png', 2, 300, 1, 22, 25),
                ('wolf_dead', 'wolf_dead.png', 1, 1000, 0, 22, 25), ('fox_dead', 'fox_dead.png', 1, 1000, 0, 20, 22),
+               # art/scripts/bear.py (Silver: the cave bear is a boss): walk, the bounding run, rear up + swipe
+               ('bear_walk', 'bear_walk.png', 6, 230, 1, 48, 71), ('bear_run', 'bear_run.png', 6, 110, 1, 48, 71),
+               ('bear_stand', 'bear_stand.png', 2, 700, 1, 48, 71), ('bear_swipe', 'bear_swipe.png', 3, 300, 0, 48, 71),
+               ('bear_dead', 'bear_dead.png', 1, 1000, 0, 48, 71),
                ('bench', 'bench.png', 1, 1000, 0, 9, 5)]   # art/scripts/bench.py   # art/scripts/cat.py  # art/scripts/potato.py: growth stages + bone meal
 OPAQUE = [('world', 'world_v8.png'), ('starved', 'starved.png')]
 

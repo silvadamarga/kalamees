@@ -70,6 +70,7 @@ void gfx_sprite_into(uint8_t *dst, int dw, int dh, const Sprite *s, int f, int x
 
 void gfx_sprite(const Sprite *s, int f, int x, int y, int flip) { gfx_sprite_into(g_fb, SCREEN_W, SCREEN_H, s, f, x, y, flip); }
 
+const uint8_t *gfx_part0_map;
 void gfx_sprite_parts(const Sprite *s, const Sprite *parts, const uint8_t (*map)[256], int f, int x, int y, int flip, int scale)
 {
     Rle r = {frame_data(s, f), 0, 0, 0};
@@ -80,7 +81,7 @@ void gfx_sprite_parts(const Sprite *s, const Sprite *parts, const uint8_t (*map)
             uint8_t c = rle_px(&r);
             uint8_t part = parts ? rle_px(&q) : GFX_KEY;
             if (c == GFX_KEY) continue;
-            int pc = part != GFX_KEY && part ? map[part - 1][c] : !parts && map ? map[0][c] : c;   /* no parts: map[0] recolours all */
+            int pc = part != GFX_KEY && part ? map[part - 1][c] : !parts && map ? map[0][c] : parts && gfx_part0_map ? gfx_part0_map[c] : c;   /* no parts: map[0] recolours all */
             int sx = x + (flip ? w - 1 - i : i) * scale;
             for (int dy = 0; dy < scale; dy++) {
                 int sy = y + j * scale + dy;
@@ -90,6 +91,26 @@ void gfx_sprite_parts(const Sprite *s, const Sprite *parts, const uint8_t (*map)
             }
         }
     }
+}
+
+/* The top row of part `part` in frame f of a part map, and its leftmost and rightmost columns
+ * over rows top + skip .. top + skip + 2 (unflipped). -1 when the frame has none. */
+int gfx_part_top(const Sprite *parts, int f, int part, int skip, int *x0, int *x1)
+{
+    Rle q = {frame_data(parts, f), 0, 0, 0};
+    int top = -1, w = parts->fw;
+    *x0 = w; *x1 = -1;
+    for (int j = 0; j < parts->h; j++) {
+        for (int i = 0; i < w; i++) {
+            if (rle_px(&q) != part) continue;
+            if (top < 0) top = j;
+            if (j < top + skip) continue;
+            if (i < *x0) *x0 = i;
+            if (i > *x1) *x1 = i;
+        }
+        if (top >= 0 && j >= top + skip + 2) break;
+    }
+    return top;
 }
 
 void gfx_unpack(const Sprite *s, uint8_t *dst)

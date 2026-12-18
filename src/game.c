@@ -18,7 +18,7 @@
 #define SAVE_MAGIC 0x4B4C4D31u /* "KLM1" */
 /* Save format rule: never move or resize a field; add new ones at the END of Save and
  * bump SAVE_VERSION, then give them defaults in migrate(). Saves from SAVE_OLDEST on load. */
-#define SAVE_VERSION 22
+#define SAVE_VERSION 23
 #define SAVE_OLDEST 5
 #define SEC_PER_MIN 60
 #define DAY 1440
@@ -66,7 +66,15 @@ static const int16_t PLOT_X[NPLOTS] = {158, 174, 190, 206};
 #define ROOM_Y 30                 /* picture row of the room pictures' top */
 #define MAX_CELLAR 12
 #define PILE_X (OFS + 483)        /* the wood pile by the hatch: walking past it unloads the sled */
-#define WORLD_W (FAR_X + 640)
+/* Past the lake (Silver, Dec 18): THE DARK FOREST, darker than any other, where the wolf lives,
+ * with a cave whose mouth leads down into a cavern. */
+#define DARK_X (FAR_X + 640)
+#define CAVE_L (DARK_X + 208)     /* the cavern under it (art/scripts/cave.py): 736 px wide, Silver: "much bigger", clear of the lake */
+#define CAVE_X (CAVE_L + 620)     /* the cave's mouth and the rope down (Silver: at the dark forest's end) */
+#define CAVE_FLOOR 194            /* picture row you stand on down there (Silver: deeper, taller); the bunker's is 152 */
+#define CLIMB_CAVE_MS 1700        /* the long rope */
+#define CAVE_R (CAVE_L + 736)
+#define WORLD_W (DARK_X + 960)
 #define MAX_CATCHUP (30 * DAY)
 /* ---- pace: the numbers that decide how the game feels on the device ----
  * They live in tune.h (perch/pike/jig waits, food values, drain, chop times...) as TUN.name.
@@ -109,7 +117,7 @@ static int is_cooked(int k) { return k > 0 && k < NITEMS && ITEM_STATE[k] == 1; 
 static int is_smoked(int k) { return k > 0 && k < NITEMS && ITEM_STATE[k] == 2; }
 static int big_fish(int f) { return f == F_PIKE || f == F_BURBOT; }   /* 2 bones, the bait catches */
 static int on_river(int x) { return x >= RIVER_X && x < RIVER_X + RIVER_W; }
-enum { Z_WOODS, Z_HOME, Z_BUNKER, Z_ICE };
+enum { Z_WOODS, Z_HOME, Z_BUNKER, Z_ICE, Z_CAVE };
 
 /* Silver (Dec 17): every tree gives 3 logs. Whole-tree chop time at the required level:
  * spruce 10-20 s, pine 10-20 s, birch ~30 s; faster by 4% per level above (to 40%).
@@ -204,6 +212,7 @@ static const Seg SEGS[] = {
     {OLD_X, 320, 0, 0, BAND_OLD}, {OLD_X + 320, 320, 0, 1, BAND_OLD_FLIP},
     {WEST, 320, 0, 0, 0}, {WEST + 320, 320, 0, 1, 0}, {OFS, 1356, 0, 0, 0},
     {FAR_X, 160, 1196, 1, 0}, {FAR_X + 160, 160, 1196, 0, 0}, {FAR_X + 320, 160, 1196, 1, 0}, {FAR_X + 480, 160, 1196, 0, 0},
+    {DARK_X, 160, 560, 1, 0}, {DARK_X + 160, 320, 0, 0, BAND_OLD}, {DARK_X + 480, 320, 0, 1, BAND_OLD_FLIP}, {DARK_X + 800, 160, 0, 0, BAND_OLD},   /* the dark forest */
 };
 
 /* ------------------------------------------------------------------ saved state */
@@ -280,6 +289,10 @@ typedef struct {
      * (game minute each died, 0 = alive; they come back after hare/wolf_respawn_min) */
     uint8_t arrows, wolf_hits, pad22, fox_hits;
     int32_t hare_dead[3], wolf_dead, fox_dead;
+    /* v23: the cave bear (Silver): arrows in it, game minute it died (0 = alive); the bear suit
+     * it gives (0 none, 1 got it, 2 wearing it) */
+    uint8_t bear_hits, bear_suit, pad23[2];
+    int32_t bear_dead;
 } Save;
 
 static Save S;
@@ -337,10 +350,12 @@ static struct {
     /* the arrow (not saved): 1 flying from arr_x0 since arr_t0 (leaves at the loose frame), 2 lying in the snow at arr_x */
     uint8_t arr_state; int8_t arr_dir; int16_t arr_x0, arr_x; uint32_t arr_t0; uint16_t arr_fly;   /* arr_fly: ms in the air */
     /* game in the woods: x in 1/256 px, facing, 1 = hopping/trotting, until = next change (ms) */
-    Beast hare[3], wolf, fox;
+    Beast hare[3], wolf, fox, bear;
     uint8_t beasts_ok, wolf_mad, sitting, catching;   /* sitting: on the bench by the fire; catching: catch_up runs */
     uint32_t still_ms, sit_start;    /* last time a button was down or you were busy; sat down at */     /* wolf_mad: hit by an arrow, it comes for you */
     uint32_t wolf_bite;              /* when its next bite lands (ms) */
+    uint8_t bear_mad, arr_ug, pad_b[2];   /* bear_mad: it comes for you; arr_ug: the arrow was shot in the cave */
+    uint32_t bear_swipe, bear_hit_at, bear_roar;  /* when its next swipe lands; when the last one did; roaring until (ms) */
     uint8_t away;
     int32_t away_min;
     int32_t a_food0, a_food1, a_hp0, a_hp1, a_flags, a_lost, a_spoiled, a_stove0, a_stove1, a_ate, a_logs;
@@ -565,6 +580,7 @@ static void new_winter(int64_t clock)
 #define V20_START __builtin_offsetof(Save, cat_fed)
 #define V21_START __builtin_offsetof(Save, still_until)
 #define V22_START __builtin_offsetof(Save, arrows)
+#define V23_START __builtin_offsetof(Save, bear_hits)
 #define V5_SIZE 592                     /* sizeof Save in version 5 (ended with rng + padding) */
 _Static_assert(V6_START == 588, "v5 fields must not move");
 _Static_assert(V7_START == 616, "v6 fields must not move");
@@ -623,6 +639,7 @@ static int load_save(void)
     if (from < 20) mset((uint8_t *)&S + V20_START, 0, sizeof S - V20_START);
     if (from < 21) mset((uint8_t *)&S + V21_START, 0, sizeof S - V21_START);
     if (from < 22) mset((uint8_t *)&S + V22_START, 0, sizeof S - V22_START);
+    if (from < 23) mset((uint8_t *)&S + V23_START, 0, sizeof S - V23_START);
     migrate(from);
     return 1;
 }
@@ -659,7 +676,7 @@ static int energy_rate(void)
      * game is off at home you count as sitting there); otherwise it drains, fastest outside */
     if (S.asleep) return ENERGY_MAX / imax(1, TUN.energy_sleep_min);
     if (!S.under) return -(ENERGY_MAX / imax(1, TUN.energy_out_min) * mode_pct() / 100);
-    if ((R.sitting || R.catching) && S.stove > 0) return ENERGY_MAX / imax(1, TUN.energy_rest_min);
+    if ((R.sitting || (R.catching && S.px < DARK_X)) && S.stove > 0) return ENERGY_MAX / imax(1, TUN.energy_rest_min);
     return -(ENERGY_MAX / imax(1, TUN.energy_in_min) * mode_pct() / 100);
 }
 /* Tired: below energy_tired points you walk slower, down to half speed at 0. */
@@ -691,7 +708,7 @@ static int home_eat_pick(const Item *arr, int n)
 }
 static void home_upkeep(SimOut *o)
 {
-    if (!S.under) return;
+    if (!S.under || S.px >= DARK_X) return;      /* at home, not down in the cave */
     if (S.stove <= 1 && S.box[0] + S.box[1] + S.box[2] > 0) {
         int k = S.box[TR_SPRUCE] ? TR_SPRUCE : S.box[TR_PINE] ? TR_PINE : TR_BIRCH;
         S.box[k]--;
@@ -867,8 +884,9 @@ static int px(void) { return R.pxf >> 8; }
 static void set_px(int x) { R.pxf = x << 8; S.px = (int16_t)x; }
 static int zone(void)
 {
-    if (S.under) return Z_BUNKER;
     int x = px();
+    if (S.under) return x >= DARK_X ? Z_CAVE : Z_BUNKER;
+    if (x >= DARK_X + 70) return Z_WOODS;
     if (x >= RIVER_ICE0 && x <= RIVER_ICE1) return Z_ICE;
     if (x < OFS + 318) return Z_WOODS;
     if (x >= OFS + 616) return Z_ICE;
@@ -1207,7 +1225,7 @@ static void act_update(void)
         if (lv(S.cook_xp) > l0) banner("COOKING", lv(S.cook_xp));
         break;
     }
-    case ACT_CLIMB_DOWN: if (!unload_sled()) say("HOME"); break;
+    case ACT_CLIMB_DOWN: if (S.px >= DARK_X) say("THE CAVE. SOMETHING DRIPS"); else if (!unload_sled()) say("HOME"); break;
     case ACT_CLIMB_UP: say("OUT IN THE COLD"); break;
     case ACT_CRAFT: craft_finish(R.act_flag); break;
     case ACT_DIG: if (!ROOM[S.rooms].dig_min) break; { SB b = sb(R.msg, sizeof R.msg); ss(&b, ROOM[S.rooms].name); ss(&b, " READY IN "); hm(&b, S.dig_until - S.t); break; }
@@ -1373,7 +1391,7 @@ static void bow_update(uint32_t b)
     if ((b & BTN_A) || held < full * (uint32_t)TUN.draw_min_pct / 100) return;
     uint32_t pct = (uint32_t)imin(100, (int)(held * 100 / full));
     S.arrows--;
-    R.arr_state = 1; R.arr_dir = S.face;
+    R.arr_state = 1; R.arr_dir = S.face; R.arr_ug = S.under;
     R.arr_x0 = (int16_t)(px() + R.arr_dir * 14);
     R.arr_t0 = R.now; R.arr_fly = (uint16_t)(TUN.arrow_ms * pct / 100);
     R.phase = 1; start_phase(&SPR_a_shoot, LOOSE_MS);
@@ -1385,7 +1403,7 @@ static void bow_update(uint32_t b)
  * one died is, and it comes back after a while. */
 #define NHARES 3
 static const int16_t HARE_HOME[NHARES] = {70, MIX_X + 96, WEST + 300};
-#define WOLF_HOME (OLD_X + 420)
+#define WOLF_HOME (DARK_X + 320)   /* Silver: the wolf lives in the dark forest */
 #define FOX_HOME (WEST + 320)       /* the fox trots the deep woods (Silver: it can be shot too) */
 #define FOX_RANGE 230
 #define BEAST_RANGE 150
@@ -1393,20 +1411,71 @@ static const int16_t HARE_HOME[NHARES] = {70, MIX_X + 96, WEST + 300};
 static int hare_alive(int i) { return !S.hare_dead[i] || S.t - S.hare_dead[i] >= TUN.hare_respawn_min; }
 static int wolf_alive(void) { return !S.wolf_dead || S.t - S.wolf_dead >= TUN.wolf_respawn_min; }
 static int fox_alive(void) { return !S.fox_dead || S.t - S.fox_dead >= TUN.fox_respawn_min; }
+/* The cave bear (Silver, Dec 18): it lives by its den at the cave's west end, walks slowly, comes
+ * for you as soon as it smells you down there and takes bear_arrows. It gives bear bones and,
+ * the first time, the bear suit. It never leaves the cave. */
+#define BEAR_HOME (CAVE_L + 150)
+#define BEAR_RANGE 110
+#define BEAR_REACH 34                /* it stops this far from you to strike: reared up, its paws reach you */
+#define BEAR_REAR_MS 500             /* it rears up this long before a swipe lands */
+static int bear_alive(void) { return !S.bear_dead || S.t - S.bear_dead >= TUN.bear_respawn_min; }
+static int in_cave(void) { return S.under && S.px >= DARK_X; }
 /* Silver: the wolf doesn't end the winter. You lose everything you carry (pack, sled, arrows,
  * potatoes, bones, bottles) and wake up in the bunker bed with one heart; the winter, skills,
  * upgrades, rooms and what is stored at home (cellar, log box) stay. */
-static void wolf_got_you(void)
+static void beast_got_you(const char *msg)
 {
     S.npack = 0; S.nsled = 0; S.arrows = 0; S.potatoes = 0; S.bones = 0; S.puskar = 0;
     S.hp = 1; S.wolf_hits = 0;
     S.under = 1; S.asleep = 1; set_px(OFS + 484); S.face = -1;
     R.wolf_mad = 0; R.wolf.xf = WOLF_HOME << 8; R.wolf.moving = 1; R.wolf.seen = 0;
+    R.bear_mad = 0; R.bear.xf = BEAR_HOME << 8; R.bear.moving = 1;
     R.arr_state = 0; R.chop = -1; R.act = ACT_NONE; R.jig_x = 0; R.walking = 0; R.auto_dir = 0; R.sitting = 0;
     R.show_pack = 0; R.craft_open = 0; R.shop_open = 0;
-    say("WOLF TOOK ALL YOU CARRIED");
+    say(msg);
     sfx(SFX_BAD, 2);
     R.dirty = 1;
+}
+static void bear_update(uint32_t dt, int x)
+{
+    if (!bear_alive()) return;
+    if (S.bear_dead) { S.bear_dead = 0; S.bear_hits = 0; R.bear.xf = BEAR_HOME << 8; R.bear_mad = 0; }
+    int bx = R.bear.xf >> 8, d = x - bx, near = in_cave();
+    if (R.bear_mad && (!near || iabs(d) > TUN.bear_give_px || S.dead)) { R.bear_mad = 0; R.bear.until = R.now + 3000; }
+    if (!R.bear_mad && near && iabs(d) < TUN.bear_notice_px) {      /* it smells you: Silver's bear is angry */
+        R.bear_mad = 1; R.bear.until = R.bear_roar = R.now + 1100; R.bear.moving = 0; R.bear.dir = (int8_t)(d < 0 ? -1 : 1);
+        say("A BEAR! IT COMES FOR YOU"); sfx(SFX_GROWL, 4);
+    }
+    if (R.bear_mad) {
+        R.bear.dir = (int8_t)(d < 0 ? -1 : 1);
+        if ((int32_t)(R.now - R.bear.until) < 0) { R.bear.moving = 0; return; }   /* roaring, or stung by an arrow */
+        if (iabs(d) > BEAR_REACH) {
+            R.bear.moving = 1;
+            R.bear.xf += R.bear.dir * (int32_t)dt * TUN.bear_charge * 256 / 1000;
+            R.bear_swipe = R.now + BEAR_REAR_MS;     /* reaching you: it rears up, then swipes */
+            return;
+        }
+        R.bear.moving = 0;
+        if ((int32_t)(R.now - R.bear_swipe) >= 0) {
+            R.bear_swipe = R.now + (uint32_t)TUN.bear_swipe_ms; R.bear_hit_at = R.now;
+            if (S.hp > 0) S.hp--;
+            sfx(SFX_GROWL, 4);
+            if (S.hp <= 0) beast_got_you("BEAR TOOK ALL YOU CARRIED");
+            else say("THE BEAR HITS! -1 HEART");
+            R.dirty = 1;
+        }
+        return;
+    }
+    /* it pads about near its den, stopping now and then */
+    if ((int32_t)(R.now - R.bear.until) >= 0) {
+        R.bear.moving = !R.bear.moving;
+        R.bear.until = R.now + (R.bear.moving ? 4000 + (uint32_t)rndn(5000) : 2500 + (uint32_t)rndn(3000));
+        if (R.bear.moving && rndn(2)) R.bear.dir = (int8_t)-R.bear.dir;
+    }
+    if (!R.bear.moving) return;
+    R.bear.xf += R.bear.dir * (int32_t)dt * TUN.bear_speed * 256 / 1000;
+    if (R.bear.xf < (BEAR_HOME - BEAR_RANGE) << 8) R.bear.dir = 1;
+    if (R.bear.xf > (BEAR_HOME + BEAR_RANGE) << 8) R.bear.dir = -1;
 }
 static void beasts_update(uint32_t dt)
 {
@@ -1414,6 +1483,7 @@ static void beasts_update(uint32_t dt)
         for (int i = 0; i < NHARES; i++) R.hare[i].xf = HARE_HOME[i] << 8, R.hare[i].dir = (int8_t)(i & 1 ? -1 : 1);
         R.wolf.xf = WOLF_HOME << 8; R.wolf.dir = 1;
         R.fox.xf = FOX_HOME << 8; R.fox.dir = -1; R.fox.moving = 1;
+        R.bear.xf = BEAR_HOME << 8; R.bear.dir = 1;
         R.beasts_ok = 1;
     }
     int x = px(), out = !S.under;
@@ -1451,6 +1521,7 @@ static void beasts_update(uint32_t dt)
         if (R.fox.xf < (FOX_HOME - FOX_RANGE) << 8) { R.fox.xf = (FOX_HOME - FOX_RANGE) << 8; R.fox.dir = 1; }
         if (R.fox.xf > (FOX_HOME + FOX_RANGE) << 8) { R.fox.xf = (FOX_HOME + FOX_RANGE) << 8; R.fox.dir = -1; }
     }
+    bear_update(dt, x);
     if (!wolf_alive()) return;
     if (S.wolf_dead) { S.wolf_dead = 0; S.wolf_hits = 0; R.wolf.xf = WOLF_HOME << 8; R.wolf_mad = 0; }
     int wx = R.wolf.xf >> 8, d = x - wx;
@@ -1469,7 +1540,7 @@ static void beasts_update(uint32_t dt)
             R.wolf_bite = R.now + (uint32_t)TUN.wolf_bite_ms;
             if (S.hp > 0) S.hp--;
             sfx(SFX_GROWL, 4);
-            if (S.hp <= 0) wolf_got_you();
+            if (S.hp <= 0) beast_got_you("WOLF TOOK ALL YOU CARRIED");
             else say("THE WOLF BITES! -1 HEART");
             R.dirty = 1;
         }
@@ -1503,6 +1574,23 @@ static int game_ahead(void)
 /* An arrow in flight at world x ax: does it hit something? 1 = it stops there. */
 static int arrow_hits(int ax)
 {
+    if (R.arr_ug) {                           /* shot in the cave: only the bear is down there */
+        if (!bear_alive() || S.bear_dead || iabs((R.bear.xf >> 8) - ax) > 16) return 0;
+        SB b = sb(R.msg, sizeof R.msg);
+        if (++S.bear_hits >= TUN.bear_arrows) {
+            S.bear_dead = S.t | 1; R.bear_mad = 0;
+            S.bones = (uint16_t)imin(9999, S.bones + TUN.bones_bear);
+            if (!S.bear_suit) { S.bear_suit = 2; ss(&b, "+"); si(&b, TUN.bones_bear); ss(&b, " BONES AND A BEAR SUIT!"); }
+            else { ss(&b, "THE BEAR IS DOWN! +"); si(&b, TUN.bones_bear); ss(&b, " BONES"); }
+            sfx(SFX_LEVEL, 4);
+        } else {
+            ss(&b, "HIT THE BEAR "); si(&b, S.bear_hits); ss(&b, "/"); si(&b, TUN.bear_arrows);
+            if (!R.bear_mad) R.bear_mad = 1;
+            R.bear.until = R.now + 250; R.bear.moving = 0;   /* it flinches, then keeps coming */
+            sfx(SFX_GROWL, 3);
+        }
+        return 1;
+    }
     for (int i = 0; i < NHARES; i++) {
         if (!hare_alive(i) || S.hare_dead[i] || iabs((R.hare[i].xf >> 8) - ax) > 6) continue;
         S.hare_dead[i] = S.t | 1;
@@ -1549,9 +1637,9 @@ static void arrow_update(void)
     }
     if (R.arr_state == 1 && (int32_t)(R.now - R.arr_t0) >= R.arr_fly) {
         R.arr_state = 2;
-        R.arr_x = (int16_t)iclamp(R.arr_x0 + R.arr_dir * R.arr_fly * TUN.arrow_speed / 1000, 4, WORLD_W - 4);
+        R.arr_x = (int16_t)iclamp(R.arr_x0 + R.arr_dir * R.arr_fly * TUN.arrow_speed / 1000, R.arr_ug ? CAVE_L + 14 : 4, R.arr_ug ? CAVE_R - 14 : WORLD_W - 4);
     }
-    if (R.arr_state == 2 && !S.under && iabs(px() - R.arr_x) <= 4) {
+    if (R.arr_state == 2 && !S.under == !R.arr_ug && iabs(px() - R.arr_x) <= 4) {
         R.arr_state = 0;
         S.arrows = (uint8_t)imin(99, S.arrows + 1);
         say("PICKED UP THE ARROW");
@@ -1566,6 +1654,7 @@ static void press_a(void)
         int pi = plot_at(x);
         if (pi >= 0) { plot_act(pi); return; }
         if (R.chop < 0 && game_ahead()) { shoot(); return; }
+        if (iabs(x - CAVE_X) <= 10) { say("A CAVE. DOWN: CLIMB IN"); return; }
         int i = tree_at(x);
         if (i < 0) { if (!shoot()) say("FIND A TREE"); return; }
         Tree *tr = tree(i);
@@ -1580,6 +1669,7 @@ static void press_a(void)
         return;
     }
     if (z == Z_HOME) { if (iabs(x - HATCH_X) <= 8) say("DOWN: CLIMB IN"); else if (!shoot()) say("THE HATCH >"); return; }
+    if (z == Z_CAVE) { if (iabs(x - CAVE_X) <= 8) say("UP: CLIMB OUT"); else if (!shoot()) say("COLD, DARK AND QUIET"); return; }
     if (z == Z_BUNKER) {
         int sp = spot(x);
         if (sp != SP_DIG) R.dig_ask = 0;
@@ -1715,6 +1805,11 @@ static void press_up(void)
 {
     if (busy()) return;
     int z = zone(), x = px();
+    if (z == Z_CAVE) {
+        if (iabs(x - CAVE_X) <= 8) { S.under = 0; set_px(CAVE_X); say("CLIMBING..."); start_act(ACT_CLIMB_UP, &SPR_a_climb, CLIMB_CAVE_MS); }
+        else say("THE ROPE IS UP THERE");
+        return;
+    }
     if (z == Z_BUNKER) {
         if (iabs(x - HATCH_X) <= 8) {
             S.under = 0; set_px(HATCH_X);
@@ -1748,6 +1843,12 @@ static void press_down(void)
 {
     if (busy()) return;
     int z = zone(), x = px();
+    if (z == Z_WOODS && iabs(x - CAVE_X) <= 10) {
+        S.under = 1; set_px(CAVE_X); R.chop = -1; S.face = 1;
+        say("DOWN THE ROPE...");
+        start_act(ACT_CLIMB_DOWN, &SPR_a_climb, CLIMB_CAVE_MS);
+        return;
+    }
     if (z == Z_HOME && iabs(x - HATCH_X) <= 8) {
         S.under = 1; set_px(HATCH_X); R.chop = -1;
         say("CLIMBING DOWN...");
@@ -1967,21 +2068,66 @@ static const Sprite *parts_of(const Sprite **a)
     return 0;
 }
 /* Draw an angler frame with the player's body and colours, at screen x,y. */
+/* A palette colour by its RGB (the bear's browns have no name). */
+static uint8_t pal_find(uint32_t rgb)
+{
+    for (int c = 0; c < PAL_COLOURS; c++) if (PALETTE_RGB[c] == rgb) return (uint8_t)c;
+    return C_M;
+}
+/* The bear suit (Silver: "a whole new look, like a real bear fur costume"): every piece of
+ * clothing turns to fur (coat, trousers, the hat under it), the scarf's red end stays as a
+ * tassel, the fur gets a shaggy speckle, and the bear's head is worn over the hat with its upper
+ * jaw on the brow (art/scripts/bear_suit.py). */
 static void draw_angler(const Sprite *a, int f, int x, int y, int flip, int scale)
 {
     const Sprite *p = parts_of(&a);
+    int suit = S.bear_suit == 2 && p;
     if (!p && scale == 1) { gfx_sprite(a, f, x, y, flip); return; }
     look_build();
+    uint8_t fur = pal_find(0x7a4a2a), light = pal_find(0xa8683a);
+    static uint8_t rest[256];
+    if (suit) {
+        for (int c = 0; c < 256; c++) {
+            if (c != C_K) look_map[0][c] = fur;                     /* the hat: under the bear's head */
+            rest[c] = (uint8_t)c;
+        }
+        look_map[1][PART_BASE[1][0]] = fur;                         /* coat */
+        if (PART_BASE[1][1] != 255) look_map[1][PART_BASE[1][1]] = C_M;
+        look_map[2][PART_BASE[2][0]] = light;                       /* scarf: a fur collar, its red end a tassel */
+        rest[C_B1] = fur; rest[C_B2] = C_M;                         /* trousers */
+        gfx_part0_map = rest;
+    }
     gfx_sprite_parts(a, p, (const uint8_t (*)[256])look_map, f, x, y, flip, scale);
+    gfx_part0_map = 0;
+    int x0, x1, top;
+    if (!suit || (top = gfx_part_top(p, f, 1, 2, &x0, &x1)) < 0) return;
+    for (int j = 0; j < a->h * scale; j++) {                        /* shaggy speckle, fixed to the angler */
+        int sy = y + j;
+        if (sy < 0 || sy >= SCREEN_H) continue;
+        for (int i = 0; i < a->fw * scale; i++) {
+            int sx = x + i;
+            if (sx < 0 || sx >= SCREEN_W) continue;
+            uint8_t *q = &g_fb[sy * SCREEN_W + sx];
+            if (*q != fur && *q != C_M) continue;
+            int u = i / scale, v = j / scale;
+            if (flip) u = a->fw - 1 - u;
+            uint32_t h = (uint32_t)(u * 73 + v * 151) * 2654435761u >> 27;
+            if (h < 3) *q = *q == fur ? light : fur;
+        }
+    }
+    const Sprite *hd = &SPR_suit_head;                              /* the bear's head, worn as a hood */
+    int left = flip ? a->fw - 1 - (x0 - 3) - (hd->fw - 1) : x0 - 3;
+    gfx_sprite_parts(hd, 0, 0, 0, x + left * scale, y + (top + 5 - (hd->h - 1)) * scale, flip, scale);
 }
 
 /* Character menu rows: BODY (when the build has the woman), a row per part, DONE. */
-enum { CR_BODY = NPARTS, CR_DONE };
+enum { CR_BODY = NPARTS, CR_SUIT, CR_DONE };   /* CR_SUIT: once the bear gave you its suit */
 static int char_rows(uint8_t *r)
 {
     int n = 0;
     if (PART_FEMALE) r[n++] = CR_BODY;
     for (int p = 0; p < NPARTS; p++) r[n++] = (uint8_t)p;
+    if (S.bear_suit) r[n++] = CR_SUIT;
     r[n++] = CR_DONE;
     return n;
 }
@@ -2053,11 +2199,12 @@ static void input(uint32_t dt)
     }
 
     if (R.char_open) {
-        uint8_t rows[NPARTS + 2];
+        uint8_t rows[NPARTS + 3];
         int n = char_rows(rows), row = rows[R.char_sel % n];
         if (pr & BTN_UP) R.char_sel = (uint8_t)((R.char_sel + n - 1) % n);
         if (pr & BTN_DOWN) R.char_sel = (uint8_t)((R.char_sel + 1) % n);
         if (row == CR_BODY && (pr & (BTN_LEFT | BTN_RIGHT | BTN_A))) { S.look[LOOK_BODY] ^= LOOK_WOMAN; R.dirty = 1; }
+        if (row == CR_SUIT && (pr & (BTN_LEFT | BTN_RIGHT | BTN_A))) { S.bear_suit = S.bear_suit == 2 ? 1 : 2; R.dirty = 1; }
         if (row < NPARTS && (pr & (BTN_LEFT | BTN_RIGHT))) look_step(row, (pr & BTN_LEFT) ? -1 : 1);
         if (row < NPARTS && (pr & BTN_A)) look_step(row, 1);
         if ((pr & (BTN_B | BTN_GAME)) || (row == CR_DONE && (pr & BTN_A))) R.char_open = 0;
@@ -2128,7 +2275,7 @@ static void input(uint32_t dt)
     if ((pr & ~(BTN_LEFT | BTN_RIGHT)) || busy()) R.auto_dir = 0;
     int dir = (b & BTN_LEFT) ? -1 : (b & BTN_RIGHT) ? 1 : R.auto_dir;
     if (dir && !busy()) {
-        int lo = S.under ? bunker_left() + 8 : 12, hi = S.under ? OFS + 505 : WORLD_W - 12;
+        int lo = S.under ? (S.px >= DARK_X ? CAVE_L + 24 : bunker_left() + 8) : 12, hi = S.under ? (S.px >= DARK_X ? CAVE_R - 24 : OFS + 505) : WORLD_W - 12;
         if (!R.walking) { R.walking = 1; R.walk_start = R.now; }
         R.chop = -1;
         S.face = (int8_t)dir;
@@ -2138,7 +2285,7 @@ static void input(uint32_t dt)
         S.px = (int16_t)(R.pxf >> 8);
         if (pr & (BTN_LEFT | BTN_RIGHT)) R.msg[0] = 0;
         if (!S.under && S.nsled && iabs(S.px - PILE_X) <= 10) unload_sled();
-        int area = S.under ? 0 : S.px < BOG_W ? 4 : S.px < RIVER_X ? 5 : S.px < OLD_X ? 6 : S.px < WEST ? 3 : S.px < OFS ? 1 : S.px >= FAR_X ? 2 : 0;
+        int area = S.under ? 0 : S.px < BOG_W ? 4 : S.px < RIVER_X ? 5 : S.px < OLD_X ? 6 : S.px < WEST ? 3 : S.px < OFS ? 1 : S.px >= DARK_X + 70 ? 7 : S.px >= FAR_X ? 2 : 0;
         if (area != R.area) {
             if (area == 1) say("DEEP WOODS: PINE AND BIRCH");
             else if (area == 2) say("FAR ICE: BIGGER FISH");
@@ -2146,6 +2293,7 @@ static void input(uint32_t dt)
             else if (area == 4) say("THE BOG: NO SNOW, ONLY BIRCH");
             else if (area == 6) say("THE RIVER: TROUT UNDER THE ICE");
             else if (area == 5) say("MIXED WOODS: SPRUCE, BIRCH");
+            else if (area == 7) say("THE DARK FOREST. KEEP CLOSE");
             R.area = (uint8_t)area;
         }
     } else {
@@ -2513,11 +2661,12 @@ static void draw_arrow(void)
         int t = (int)(R.now - R.arr_t0), d = R.arr_dir;
         int x = R.arr_x0 + d * t * TUN.arrow_speed / 1000 - cam;
         int fly = imax(1, R.arr_fly);
-        int y = vy(ARROW_ROW + (GROUND_Y - 1 - ARROW_ROW) * t / fly * t / fly);
+        int dy = R.arr_ug ? CAVE_FLOOR - GROUND_Y : 0;  /* in the cave: the angler stands that much lower */
+        int y = vy(dy + ARROW_ROW + (GROUND_Y - 1 - ARROW_ROW) * t / fly * t / fly);
         int tilt = t * 3 > fly * 2;                       /* nose down at the end */
         for (int k = 0; k < 8; k++) gfx_rect(x - d * k, y - (tilt ? k / 3 : 0), 1, 1, k == 0 ? C_S : k >= 6 ? C_R : C_O);
     } else if (R.arr_state == 2) {
-        int x = R.arr_x - cam, y = vy(GROUND_Y), d = R.arr_dir;  /* stuck in the snow, tail up and back */
+        int x = R.arr_x - cam, y = vy(R.arr_ug ? CAVE_FLOOR : GROUND_Y), d = R.arr_dir;  /* stuck in the snow, tail up and back */
         for (int k = 1; k < 7; k++) gfx_rect(x - d * k, y - k / 2 - 1, 1, 1, k >= 5 ? C_R : C_O);
     }
 }
@@ -2538,6 +2687,64 @@ static void draw_wolf(void)
     int wx = R.wolf.xf >> 8, dead = !wolf_alive(), flip = R.wolf.dir < 0;
     const Sprite *s = dead ? &SPR_a_wolf_dead : wolf_sprite();
     spr_anchor(s, anim_frame(s, R.wolf_mad && s == &SPR_a_wolf_trot ? 0u - R.now : 0), wx, GROUND_Y, flip);   /* charging: legs twice as fast */
+}
+/* The cave bear: on all fours, or reared up to swipe when it is at you; ember eyes like the
+ * wolf's. In front of you when it comes for you. */
+#define BEAR_FLOOR CAVE_FLOOR
+static const Sprite *bear_sprite(int *f)
+{
+    *f = 0;
+    if (!bear_alive()) return &SPR_a_bear_dead;
+    if (R.bear_mad && (int32_t)(R.now - R.bear_roar) < 0) return &SPR_a_bear_swipe;   /* up on its hind legs, roaring */
+    if (R.bear_mad && !R.bear.moving && iabs(px() - (R.bear.xf >> 8)) <= BEAR_REACH + 2) {
+        uint32_t since = R.now - R.bear_hit_at;
+        int32_t next = (int32_t)(R.bear_swipe - R.now);
+        if (since < 250) { *f = 1; return &SPR_a_bear_swipe; }        /* the swipe */
+        if (since < 550) { *f = 2; return &SPR_a_bear_swipe; }        /* coming down */
+        if (next < 650) return &SPR_a_bear_swipe;                     /* rearing for the next one */
+        return &SPR_a_bear_stand;
+    }
+    if (!R.bear.moving) { *f = anim_frame(&SPR_a_bear_stand, 0); return &SPR_a_bear_stand; }
+    const Sprite *s = R.bear_mad ? &SPR_a_bear_run : &SPR_a_bear_walk;   /* Silver: it bounds, hind paws then front paws */
+    *f = anim_frame(s, 0);
+    return s;
+}
+static int bear_front(void) { return R.beasts_ok && bear_alive() && !S.bear_dead && (R.bear_mad || iabs(px() - (R.bear.xf >> 8)) <= 60); }
+static void draw_bear(void)
+{
+    if (!R.beasts_ok || !(bear_alive() || S.t - S.bear_dead <= TUN.body_min)) return;
+    int bx = R.bear.xf >> 8, f;
+    if (bx < cam - 60 || bx > cam + SCREEN_W + 60) return;
+    const Sprite *s = bear_sprite(&f);
+    spr_anchor(s, f, bx, BEAR_FLOOR, R.bear.dir < 0);
+}
+/* its eye (column, row) in each 96x72 frame of art/scripts/bear.py (anchor 48, 71): walk 6, run 6, stand 2, swipe 3 */
+static const uint8_t BEAR_EYE[17][2] = {{86, 35}, {86, 36}, {86, 35}, {86, 35}, {86, 34}, {86, 33}, {86, 35}, {88, 33}, {89, 28},
+                                        {88, 34}, {86, 38}, {85, 32}, {86, 35}, {86, 36}, {51, 8}, {59, 12}, {65, 20}};
+static void draw_bear_eyes(void)
+{
+    if (!R.beasts_ok || !bear_alive() || S.bear_dead) return;
+    int bx = R.bear.xf >> 8, flip = R.bear.dir < 0, f;
+    if (bx < cam - 60 || bx > cam + SCREEN_W + 60) return;
+    const Sprite *s = bear_sprite(&f);
+    int i = (s == &SPR_a_bear_run ? 6 : s == &SPR_a_bear_stand ? 12 : s == &SPR_a_bear_swipe ? 14 : 0) + f;
+    int c = BEAR_EYE[i][0], y = BEAR_FLOOR - 71 + BEAR_EYE[i][1], ex = flip ? bx + 48 - c : bx - 48 + c;
+    gfx_light(ex - cam, vy(y), 8, 44 + sway(700, 30, 0), 0, 0, SCREEN_W, SCREEN_H);
+    for (int k = 0; k < 2; k++)
+        gfx_rect((flip ? ex - k : ex + k) - cam, vy(y), 1, 1, sway(520, 1, (uint32_t)k * 90u) >= 0 ? C_Y : C_O);
+}
+/* The boss bar (Silver: a real boss): while the bear is after you, or wounded and you are down there. */
+static void draw_boss_bar(void)
+{
+    if (!R.beasts_ok || !in_cave() || !bear_alive() || S.bear_dead || !(R.bear_mad || S.bear_hits)) return;
+    int n = imax(1, TUN.bear_arrows), left = imax(0, n - S.bear_hits), w = 150, x = (SCREEN_W - w) / 2, y = TUN.hud_h + 5;
+    draw_box(x, y, w, 16, C_K, C_R);
+    gfx_text(x + 6, y + 4, "BEAR", C_Y);
+    int bx = x + 48, bw = w - 54;
+    for (int i = 0; i < n; i++) {
+        int x0 = bx + i * bw / n, x1 = bx + (i + 1) * bw / n - 1;
+        gfx_rect(x0, y + 5, x1 - x0, 6, i < left ? C_R : C_B2);
+    }
 }
 static void draw_wolf_eyes(void)
 {
@@ -2564,6 +2771,8 @@ static const int16_t EYES[][3] = {
     {150, 8, 1}, {372, 9, 0}, {468, 30, 2}, {586, 11, 1}, {1012, 10, 0}, {1094, 36, 2}, {1184, 12, 1},
     {1302, 9, 0}, {1452, 28, 2}, {1534, 11, 1}, {1652, 10, 0}, {1762, 32, 2}, {1884, 12, 1}, {2024, 9, 0}, {2152, 13, 1},
     {250, 10, 0}, {420, 12, 1}, {1140, 9, 1}, {1240, 14, 0}, {1580, 34, 2}, {1712, 9, 1}, {1950, 11, 0}, {2090, 30, 2},
+    {DARK_X + 196, 11, 0}, {DARK_X + 240, 33, 2}, {DARK_X + 318, 9, 1}, {DARK_X + 372, 12, 0}, {DARK_X + 410, 10, 1},
+    {DARK_X + 540, 12, 0}, {DARK_X + 585, 31, 2}, {DARK_X + 626, 9, 1}, {DARK_X + 668, 11, 0}, {DARK_X + 712, 13, 1}, {DARK_X + 756, 10, 0}, {DARK_X + 856, 11, 1}, {DARK_X + 924, 9, 0},
 };
 static void draw_forest_eyes(void)
 {
@@ -2582,6 +2791,70 @@ static void draw_forest_eyes(void)
         }
     }
 }
+/* The dark forest (Silver): close-packed old trees (scenery, too old and black to chop), the
+ * cave's mouth, then everything east of the shore one to two shades darker, dithered, and the
+ * cave mushrooms glowing through it. */
+static const int16_t DARK_TREES[] = {180, 214, 258, 297, 346, 391, 428, 472, 522, 561, 603, 646, 688, 731, 772, 788, 872, 906, 940};
+/* The cavern (art/scripts/cave.py prints these tables): end, 4 middles (every other one
+ * mirrored), end mirrored; its shaft and rope up to the mouth; the things lying about, and the
+ * mushrooms' light (x from CAVE_L, picture row). */
+enum { DC_DEN, DC_BONES, DC_MUSH, DC_MUSH_LEDGE, DC_CRYSTAL, DC_POOL };
+static const Sprite *const DECO_SPR[] = {&SPR_c_den, &SPR_c_bones, &SPR_c_mush, &SPR_c_mush_ledge, &SPR_c_crystal, &SPR_c_pool};
+static const struct { uint8_t k; int16_t x, row; } CAVE_DECO[] = {   /* row = its bottom picture row */
+    {DC_DEN, 22, 194}, {DC_BONES, 96, 192}, {DC_BONES, 300, 192}, {DC_BONES, 470, 192}, {DC_MUSH, 136, 192}, {DC_MUSH, 214, 192},
+    {DC_MUSH, 336, 192}, {DC_MUSH, 398, 192}, {DC_MUSH, 452, 192}, {DC_MUSH, 588, 192}, {DC_MUSH, 650, 192}, {DC_MUSH, 704, 192},
+    {DC_MUSH_LEDGE, 252, 138}, {DC_MUSH_LEDGE, 430, 100}, {DC_MUSH_LEDGE, 540, 150}, {DC_CRYSTAL, 120, 154}, {DC_CRYSTAL, 356, 128},
+    {DC_CRYSTAL, 590, 138}, {DC_CRYSTAL, 690, 158}, {DC_POOL, 520, 198},
+};
+static const int16_t MUSH_LIGHT[][2] = {{140, 188}, {218, 188}, {340, 188}, {402, 188}, {456, 188}, {592, 188}, {654, 188},
+                                       {708, 188}, {259, 132}, {437, 94}, {547, 144}};
+static void draw_cave(void)
+{
+    if (CAVE_R <= cam || CAVE_L >= cam + SCREEN_W) return;
+    int x = CAVE_L;
+    for (int i = 0; i < 6; i++) {
+        int m = i > 0 && i < 5, flip = i == 5 || (m && !(i & 1));
+        const Sprite *t = m ? &SPR_cave_mid_top : &SPR_cave_end_top, *b = m ? &SPR_cave_mid_bot : &SPR_cave_end_bot;
+        if (x < cam + SCREEN_W && x + t->w > cam) { spr_world(t, 0, x, 30, flip); spr_world(b, 0, x, 126, flip); }
+        x += t->w;
+    }
+    spr_world(&SPR_cave_shaft, 0, CAVE_X - 10, 50, 0);
+    for (int y = 51; y < CAVE_FLOOR - 2; y++)                       /* the rope, knotted, coiled on the floor */
+        if (y < TUN.view_cut_y || y >= TUN.view_cut_y + view_cut_h())
+            gfx_rect(CAVE_X + 3 + ((y >> 3) % 3 == 1) - cam, vy(y), 1, 1, y % 4 ? C_O : C_M);
+    for (int k = 0; k < 9; k++) { gfx_rect(CAVE_X + 1 + k - cam, vy(CAVE_FLOOR - 1), 1, 1, k & 1 ? C_O : C_M); gfx_rect(CAVE_X + 2 + k - cam, vy(CAVE_FLOOR - 2), 1, 1, C_M); }
+    for (int i = 0; i < (int)(sizeof CAVE_DECO / sizeof CAVE_DECO[0]); i++) {
+        const Sprite *d = DECO_SPR[CAVE_DECO[i].k];
+        int dx = CAVE_L + CAVE_DECO[i].x;
+        if (dx + d->w > cam && dx < cam + SCREEN_W) spr_world(d, 0, dx, CAVE_DECO[i].row - d->h + 1, 0);
+    }
+}
+static void draw_dark_forest(void)
+{
+    static const uint8_t B[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
+    if (cam + SCREEN_W <= DARK_X) return;
+    for (int i = 0; i < (int)(sizeof DARK_TREES / sizeof DARK_TREES[0]); i++) {
+        int tx = DARK_X + DARK_TREES[i];
+        if (tx + 20 < cam || tx - 20 > cam + SCREEN_W) continue;
+        spr_world((i % 3) == 1 ? &SPR_tree_pine : &SPR_tree_spruce, 0, tx - 16, -9, i & 1);
+    }
+    spr_world(&SPR_cave_mouth, 0, CAVE_X - 22, 52 - SPR_cave_mouth.h + 1, 0);
+    for (int i = 0; i < SCREEN_W; i++) {
+        int d = cam + i - (DARK_X + 40);
+        if (d <= 0) continue;
+        int fp = imin(TUN.dark_lvl, d * TUN.dark_lvl / 140);
+        uint8_t *p = g_fb + i;
+        for (int y = 0; y < SCREEN_H; y++, p += SCREEN_W) {
+            int l = (fp >> 6) + (((fp & 63) >> 2) > B[y & 3][i & 3]);
+            if (l) *p = SHADE[SHADE_LEVELS - imin(l, SHADE_LEVELS)][*p];
+        }
+    }
+    for (int i = 0; i < (int)(sizeof MUSH_LIGHT / sizeof MUSH_LIGHT[0]); i++) {
+        int mx = CAVE_L + MUSH_LIGHT[i][0] - cam;
+        if (mx < -20 || mx > SCREEN_W + 20) continue;
+        gfx_light(mx, vy(MUSH_LIGHT[i][1]), 16, 110 + sway(2600, 24, (uint32_t)i * 700u), 0, 0, SCREEN_W, SCREEN_H);
+    }
+}
 static void draw_world(void)
 {
     int x = px();
@@ -2589,6 +2862,7 @@ static void draw_world(void)
     draw_ground();
     draw_bands();
     draw_under();
+    draw_cave();
 
     /* bunker stores: logs in the woodshed racks, fish on the cellar's ice and shelf */
     if (S.rooms > RM_SHED) {
@@ -2645,6 +2919,7 @@ static void draw_world(void)
         spr_anchor(s, anim_frame(s, (uint32_t)i * 300u), hx, GROUND_Y, R.hare[i].dir < 0);
     }
     if (S.under || !wolf_front()) draw_wolf();
+    if (!bear_front()) draw_bear();
     /* fox in the deep woods, raven on the bunker roof (extras) */
     if (R.beasts_ok && (fox_alive() || S.t - S.fox_dead <= TUN.body_min)) {
         const Sprite *f = fox_alive() ? &SPR_a_fox_trot : &SPR_a_fox_dead;
@@ -2678,7 +2953,9 @@ static void draw_world(void)
             spr_world(s, anim_frame(s, R.fall_start), tx - 24, -12, 0);
         }
     }
+    draw_dark_forest();
     draw_wolf_eyes();
+    if (!bear_front()) draw_bear_eyes();
     draw_forest_eyes();
 
     /* potato plots (bog field) */
@@ -2761,7 +3038,7 @@ static void draw_world(void)
 
     /* sled and logs */
     int sit = R.jig_x && !R.act;                 /* jigging: he sits on the sled */
-    int sx = S.under ? OFS + 432 : sit ? (S.face > 0 ? x - 13 : x - 4) : (R.chop >= 0 ? x - 30 : (S.face > 0 ? x - 28 : x + 10));
+    int sx = S.under ? (S.px >= DARK_X ? CAVE_X - 34 : OFS + 432) : sit ? (S.face > 0 ? x - 13 : x - 4) : (R.chop >= 0 ? x - 30 : (S.face > 0 ? x - 28 : x + 10));
     spr_world(S.face > 0 || S.under ? &SPR_sled_r : &SPR_sled_l, 0, sx, 43, 0);
     for (int i = 0; i < imin(3, S.nsled); i++) spr_world(&SPR_log, 0, sx + 2, 40 - i * 5, 0);
     draw_sled_fish(sx + 2, S.nsled ? 46 - 5 * imin(3, S.nsled) : 48);
@@ -2777,10 +3054,12 @@ static void draw_world(void)
     else if (R.walking) { a = &SPR_a_walk; st = R.walk_start; }
     else if (R.jig_x) a = &SPR_a_jig;
     int flip = R.chop < 0 && S.face < 0 && a != &SPR_a_climb;
-    int top = S.under ? 112 : 11;
+    int low = S.px >= DARK_X ? CAVE_FLOOR - 40 : 112;       /* top row when down: the cave is deeper than the bunker */
+    int top = S.under ? low : 11;
     if (R.act == ACT_CLIMB_DOWN || R.act == ACT_CLIMB_UP) {
-        int k = imin(12, (int)((R.now - R.act_start) * 12 / imax(1, (int)R.phase_ms)));
-        top = R.act == ACT_CLIMB_DOWN ? 11 + (112 - 11) * k / 12 : 112 - (112 - 11) * k / 12;
+        int n = low > 112 ? 24 : 12;
+        int k = imin(n, (int)((R.now - R.act_start) * n / imax(1, (int)R.phase_ms)));
+        top = R.act == ACT_CLIMB_DOWN ? 11 + (low - 11) * k / n : low - (low - 11) * k / n;
     }
     if (S.asleep) {
         spr_world(&SPR_a_sleep, anim_frame(&SPR_a_sleep, 0), OFS + 465, 122, 0);
@@ -2797,8 +3076,9 @@ static void draw_world(void)
                               : 3 + (int)imin(1, (int)((R.now - R.phase_start) * 2 / LOOSE_MS));
     draw_angler(a, fr, x - (flip ? 28 : 20) - cam, vy(top + a->h) - a->h, flip, 1);
     }
-    if (!S.under) draw_arrow();
+    if (!S.under == !R.arr_ug) draw_arrow();
     if (!S.under && wolf_front()) { draw_wolf(); draw_wolf_eyes(); }
+    if (bear_front()) { draw_bear(); draw_bear_eyes(); }
     /* the cat (Silver), in front of you: wild in the mixed woods, then on the hearth; asleep while the stove is warm */
     if (!S.cat_home) spr_anchor(&SPR_a_cat_sit, anim_frame(&SPR_a_cat_sit, 0), CAT_X, GROUND_Y, x < CAT_X);
     else if (S.stove > 0) spr_anchor(&SPR_a_cat_sleep, anim_frame(&SPR_a_cat_sleep, 0), CAT_HOME_X, 152, 0);
@@ -2903,6 +3183,7 @@ static void draw_land_panel(void)
     if (zone() == Z_BUNKER && spot(px()) == SP_DIG && !busy() && !S.dig_until) { draw_dig_panel(); return; }
     if (zone() == Z_BUNKER && spot(px()) == SP_SHED && !busy()) { draw_shed_panel(); return; }
     if (zone() != Z_WOODS) return;     /* the progress panel: woodcutting, or a potato plot */
+    if (px() >= DARK_X) return;        /* nothing to chop in the dark forest: keep the view clear */
     char t[32], r[16], a[40], bb[24];
     SB b;
     int ti = tree_at(px()), pi = plot_at(px());
@@ -3260,7 +3541,7 @@ static void draw_menu(void)
 /* Character menu: a big angler on the left, a row per choice on the right. */
 static void draw_char(void)
 {
-    uint8_t rows[NPARTS + 2];
+    uint8_t rows[NPARTS + 3];
     int n = char_rows(rows);
     draw_box(22, 30, 276, 176, C_K, C_B1);
     gfx_text(34, 40, "CHARACTER", C_Y);
@@ -3272,6 +3553,11 @@ static void draw_char(void)
         draw_box(146, y, 142, 22, sel ? C_B2 : C_K, sel ? C_Y : C_B2);
         if (p == CR_DONE) { gfx_text_center(217, y + 7, "DONE", C_W); continue; }
         if (sel) { gfx_text(196, y + 7, "<", C_Y); gfx_text(274, y + 7, ">", C_Y); }
+        if (p == CR_SUIT) {
+            gfx_text(154, y + 7, "BEAR", C_L);
+            gfx_text_right(sel ? 272 : 280, y + 7, S.bear_suit == 2 ? "ON" : "OFF", C_W);
+            continue;
+        }
         if (p == CR_BODY) {
             gfx_text(154, y + 7, "BODY", C_L);
             gfx_text_right(sel ? 272 : 280, y + 7, woman() ? "WOMAN" : "MAN", C_W);
@@ -3310,6 +3596,8 @@ static const char *hint(void)
     if (busy()) return "...";
     if (R.jig_x) return "ANY KEY:STOP";
     int z = zone(), x = px();
+    if (z == Z_CAVE) return iabs(x - CAVE_X) <= 8 ? "UP:CLIMB OUT" : S.tier[UP_BOW] && S.arrows ? "A:SHOOT" : "B:EAT";
+    if (z == Z_WOODS && iabs(x - CAVE_X) <= 10 && !game_ahead()) return "DOWN:CAVE";
     if (z == Z_WOODS) {
         if (R.chop >= 0) return "A:STOP";
         if (near_cat(x)) return "A:GIVE FISH";
@@ -3359,6 +3647,7 @@ static void draw(void)
         if (R.shop_open) draw_shop();
         if (R.away) draw_away();
         draw_hud();
+        draw_boss_bar();
         if (R.menu_open) draw_menu();
         if (R.char_open) draw_char();
     }
@@ -3370,7 +3659,7 @@ static void draw(void)
         int z = zone();
         int x = px();
         if (SPR_a_neighbour_jig.frames && !S.under && iabs(x - NEIGH_X) < 28) m = "NEIGHBOUR: SLOW DAY, EH?";
-        else m = z == Z_WOODS ? (x < BOG_W ? "THE BOG" : x < RIVER_X ? "MIXED WOODS" : x < OLD_X ? "THE RIVER" : x < WEST ? "OLD FOREST" : x < OFS ? "DEEP WOODS" : "THE WOODS") : z == Z_ICE && x >= FAR_X ? "FAR ICE" : z == Z_ICE && on_river(x) ? "THE RIVER" : z == Z_HOME ? "HOME" : z == Z_BUNKER ? bunker_name(x) : "THE LAKE";
+        else m = z == Z_WOODS ? (x < BOG_W ? "THE BOG" : x < RIVER_X ? "MIXED WOODS" : x < OLD_X ? "THE RIVER" : x < WEST ? "OLD FOREST" : x < OFS ? "DEEP WOODS" : x >= DARK_X ? "DARK FOREST" : "THE WOODS") : z == Z_ICE && x >= FAR_X ? "FAR ICE" : z == Z_ICE && on_river(x) ? "THE RIVER" : z == Z_HOME ? "HOME" : z == Z_BUNKER ? bunker_name(x) : z == Z_CAVE ? "THE CAVE" : "THE LAKE";
     }
     int hw = gfx_text_w(h);
     /* keep the message clear of the hint */
