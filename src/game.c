@@ -404,7 +404,7 @@ static struct {
     uint32_t banner_until;
     char catch_sub[16];           /* "52CM 2.2KG" on the catch card */
     uint32_t catch_until;
-    uint8_t catch_f;
+    uint8_t catch_f, catch_rec;   /* the card's fish, and whether it is a new record */
     uint8_t show_pack, craft_open, craft_sel, pack_sel, pad_r0, pack_card, shop_open, shop_sel;
     /* the arrow (not saved): 1 flying from arr_x0 since arr_t0 (leaves at the loose frame), 2 lying in the snow at arr_x */
     uint8_t arr_state; int8_t arr_dir; int16_t arr_x0, arr_x; uint32_t arr_t0; uint16_t arr_fly;   /* arr_fly: ms in the air */
@@ -1320,6 +1320,10 @@ static void land_finish(void)
                    f == F_BREAM ? &S.best_bream_cm : f == F_ZANDER ? &S.best_zander_cm : f == F_GRAYLING ? &S.best_grayling_cm : 0;
     uint32_t *bg = f == F_ROACH ? &S.best_roach_g : f == F_BURBOT ? &S.best_burbot_g : f == F_RUFF ? &S.best_ruff_g :
                    f == F_BREAM ? &S.best_bream_g : f == F_ZANDER ? &S.best_zander_g : f == F_GRAYLING ? &S.best_grayling_g : 0;
+    {   /* a new record: heavier than the best before (all-time for perch, pike, trout; this winter for the rest); the first of a kind is not */
+        uint32_t prev = bc ? *bg : trout ? S.rec_trout_g : pike == 1 ? S.rec_pike_g : S.rec_perch_g;
+        R.catch_rec = prev > 0 && R.fish_g > (int)prev;
+    }
     if (bc) { pike = 2; if (R.fish_g > (int)*bg) { *bg = (uint32_t)R.fish_g; *bc = (uint16_t)R.fish_cm; } }   /* below: neither perch nor pike */
     if (trout) {
         if (R.fish_g > (int)S.best_trout_g) { S.best_trout_g = (uint32_t)R.fish_g; S.best_trout_cm = (uint16_t)R.fish_cm; }
@@ -1333,6 +1337,7 @@ static void land_finish(void)
     SB b = sb(R.msg, sizeof R.msg);
     ss(&b, FISH_NAME[f]); ss(&b, " "); si(&b, R.fish_cm); ss(&b, "CM ");
     weight(&b, R.fish_g);
+    if (R.catch_rec) ss(&b, " NEW RECORD!");
     pop_xp(xp);
     R.catch_f = (uint8_t)f; R.catch_until = R.now + 3500;   /* the catch card names it, big */
     { SB c = sb(R.catch_sub, sizeof R.catch_sub); si(&c, R.fish_cm); ss(&c, "CM "); weight(&c, R.fish_g); }
@@ -4192,7 +4197,7 @@ static void draw_bite_flags(void)
 static void draw_catch_card(void)
 {
     if ((int32_t)(R.catch_until - R.now) <= 0) return;
-    const int w = 150, h = 28, x = (SCREEN_W - w) / 2;
+    const int w = 150, h = R.catch_rec ? 38 : 28, x = (SCREEN_W - w) / 2;
     const int y = 104;                    /* in the water, under the angler: the sky has the level-up banner */
     draw_box(x, y, w, h, C_K, C_Y);
     const Sprite *sp = swim_spr(R.catch_f);
@@ -4200,6 +4205,7 @@ static void draw_catch_card(void)
     int cx = x + 44 + (w - 44 - 6) / 2;
     gfx_text_center(cx, y + 6, FISH_NAME[fish_ok(R.catch_f)], C_Y);
     gfx_text_center(cx, y + 16, R.catch_sub, C_W);
+    if (R.catch_rec && (R.now / 300) % 2) gfx_text_center(x + w / 2, y + 27, "NEW RECORD!", C_R);   /* blinks */
 }
 static void draw(void)
 {
