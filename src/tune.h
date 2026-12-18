@@ -118,8 +118,8 @@
     X(wolf_arrows,         3, "Hunting", "Arrows it takes to bring the wolf down") \
     X(hare_flee_px,       56, "Hunting", "A hare bolts when you come this close (px)") \
     X(wolf_stare_px,     100, "Hunting", "The wolf stops and stares when you are this close (px)") \
-    X(wolf_charge,       150, "Hunting", "A hit wolf charges you at this speed (px/s; you walk ~86)") \
-    X(wolf_bite_ms,     1200, "Hunting", "A wolf at your side bites every ms (each bite -1 heart)") \
+    X(wolf_charge,       120, "Hunting", "A hit wolf charges you at this speed (px/s; you walk ~86)") \
+    X(wolf_bite_ms,      800, "Hunting", "A wolf at your side bites every ms (each bite -1 heart)") \
     X(wolf_give_px,      250, "Hunting", "The angry wolf gives up when you are this far, or underground (px)") \
     X(hare_respawn_min,  120, "Hunting", "A new hare turns up after (game min)") \
     X(wolf_respawn_min, 1440, "Hunting", "The wolf comes back after (game min)") \
