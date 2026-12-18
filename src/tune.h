@@ -55,8 +55,9 @@
     /* food: one game minute = 60 s of device clock */ \
     X(drain_warm_min,    720, "Food", "Full food bar lasts (game min) with the stove lit") \
     X(drain_cold_min,    480, "Food", "Full food bar lasts (game min) with the stove cold") \
-    X(energy_out_min,   180, "Energy", "Outside: a full energy bar lasts (game min); Silver: drain fast") \
-    X(energy_rest_min,  120, "Energy", "By the lit stove: empty to full energy (game min)") \
+    X(energy_out_min,   120, "Energy", "Outside: a full energy bar lasts (game min); Silver: drain fast") \
+    X(energy_in_min,    360, "Energy", "In the bunker, up and about: a full energy bar lasts (game min)") \
+    X(energy_rest_min,  120, "Energy", "Sitting on the bench by the lit stove: empty to full (game min); also while the game is off at home") \
     X(energy_sleep_min,  60, "Energy", "Asleep in bed: empty to full energy (game min); Silver: sleeping restores") \
     X(energy_eat,        15, "Energy", "Energy points from eating anything") \
     X(cat_offers,         3, "Cat", "Fish to give the wild cat before it moves into the bunker") \
@@ -118,7 +119,7 @@
     X(hare_flee_px,       56, "Hunting", "A hare bolts when you come this close (px)") \
     X(wolf_stare_px,     100, "Hunting", "The wolf stops and stares when you are this close (px)") \
     X(wolf_charge,       150, "Hunting", "A hit wolf charges you at this speed (px/s; you walk ~86)") \
-    X(wolf_bite_ms,      800, "Hunting", "A wolf at your side bites every ms (each bite -1 heart)") \
+    X(wolf_bite_ms,     1200, "Hunting", "A wolf at your side bites every ms (each bite -1 heart)") \
     X(wolf_give_px,      250, "Hunting", "The angry wolf gives up when you are this far, or underground (px)") \
     X(hare_respawn_min,  120, "Hunting", "A new hare turns up after (game min)") \
     X(wolf_respawn_min, 1440, "Hunting", "The wolf comes back after (game min)") \

@@ -278,7 +278,7 @@ typedef struct {
     uint8_t puskar, pad21[3];               /* bottles carried */
     /* v22: the bow (Silver): tier[UP_BOW] 1 = made; arrows carried; game shot in the woods
      * (game minute each died, 0 = alive; they come back after hare/wolf_respawn_min) */
-    uint8_t arrows, wolf_hits, death, fox_hits;   /* death: what ended the winter, 0 hunger, 1 the wolf */
+    uint8_t arrows, wolf_hits, pad22, fox_hits;
     int32_t hare_dead[3], wolf_dead, fox_dead;
 } Save;
 
@@ -338,7 +338,7 @@ static struct {
     uint8_t arr_state; int8_t arr_dir; int16_t arr_x0, arr_x; uint32_t arr_t0; uint16_t arr_fly;   /* arr_fly: ms in the air */
     /* game in the woods: x in 1/256 px, facing, 1 = hopping/trotting, until = next change (ms) */
     Beast hare[3], wolf, fox;
-    uint8_t beasts_ok, wolf_mad, sitting;   /* sitting: on the bench by the fire */
+    uint8_t beasts_ok, wolf_mad, sitting, catching;   /* sitting: on the bench by the fire; catching: catch_up runs */
     uint32_t still_ms, sit_start;    /* last time a button was down or you were busy; sat down at */     /* wolf_mad: hit by an arrow, it comes for you */
     uint32_t wolf_bite;              /* when its next bite lands (ms) */
     uint8_t away;
@@ -515,7 +515,7 @@ static void new_winter(int64_t clock)
     uint32_t seed = S.rng ^ (uint32_t)clock ^ R.now;
     uint8_t look[4], lang = S.lang, mode = S.mode;
     mcpy(look, S.look, sizeof look);
-    mset(&S, 0, sizeof S);
+    mset(&S, 0, sizeof S);             /* Silver: a new winter is a new game (the wolf only takes what you carry) */
     mcpy(S.look, look, sizeof look);
     S.lang = lang; S.mode = mode;
     S.tips = tips; S.rec_perch_cm = rpc; S.rec_pike_cm = rkc; S.rec_perch_g = rpg; S.rec_pike_g = rkg;
@@ -655,10 +655,12 @@ static int food_rate(void)
 /* Energy per game minute: drains outside, comes back by the lit stove or in bed. */
 static int energy_rate(void)
 {
-    if (!S.under && !S.asleep) return -(ENERGY_MAX / imax(1, TUN.energy_out_min) * mode_pct() / 100);
+    /* Silver: energy only comes back in bed or sitting on the bench by the lit stove (while the
+     * game is off at home you count as sitting there); otherwise it drains, fastest outside */
     if (S.asleep) return ENERGY_MAX / imax(1, TUN.energy_sleep_min);
-    if (S.stove > 0) return ENERGY_MAX / imax(1, TUN.energy_rest_min);
-    return 0;
+    if (!S.under) return -(ENERGY_MAX / imax(1, TUN.energy_out_min) * mode_pct() / 100);
+    if ((R.sitting || R.catching) && S.stove > 0) return ENERGY_MAX / imax(1, TUN.energy_rest_min);
+    return -(ENERGY_MAX / imax(1, TUN.energy_in_min) * mode_pct() / 100);
 }
 /* Tired: below energy_tired points you walk slower, down to half speed at 0. */
 static int tired_pct(void)
@@ -722,7 +724,7 @@ static void sim_minute(SimOut *o)
     if (S.food <= 0) home_upkeep(o);
     int e0 = S.energy;
     S.energy = iclamp(S.energy + energy_rate(), 0, ENERGY_MAX);
-    if (e0 >= TUN.energy_tired * ENERGY_ONE && S.energy < TUN.energy_tired * ENERGY_ONE) say("TIRED: WARM UP BY THE STOVE");
+    if (e0 >= TUN.energy_tired * ENERGY_ONE && S.energy < TUN.energy_tired * ENERGY_ONE) say("TIRED: SIT BY THE STOVE OR SLEEP");
     if (S.cat_home && S.t - S.cat_ate >= TUN.cat_meal_min) {   /* the cat eats a fish a day: cellar first */
         S.cat_ate = S.t;
         int i = cat_pick(S.cellar, S.ncellar), k = 0;
@@ -778,7 +780,9 @@ static void catch_up(int64_t now_s)
     int f0 = S.food, h0 = S.hp, st0 = S.stove;
     SimOut o = {0, 0, 0, 0, 0, 0, 0};
     int32_t i;
+    R.catching = mins > 1;            /* the game was off: at home you rested by the stove */
     for (i = 0; i < mins && !S.dead; i++) { S.clock += SEC_PER_MIN; sim_minute(&o); }
+    R.catching = 0;
     if (S.dead) S.clock = now_s;
     R.dirty = 1;
     if (mins >= 120 && !S.dead) {
@@ -1389,6 +1393,21 @@ static const int16_t HARE_HOME[NHARES] = {70, MIX_X + 96, WEST + 300};
 static int hare_alive(int i) { return !S.hare_dead[i] || S.t - S.hare_dead[i] >= TUN.hare_respawn_min; }
 static int wolf_alive(void) { return !S.wolf_dead || S.t - S.wolf_dead >= TUN.wolf_respawn_min; }
 static int fox_alive(void) { return !S.fox_dead || S.t - S.fox_dead >= TUN.fox_respawn_min; }
+/* Silver: the wolf doesn't end the winter. You lose everything you carry (pack, sled, arrows,
+ * potatoes, bones, bottles) and wake up in the bunker bed with one heart; the winter, skills,
+ * upgrades, rooms and what is stored at home (cellar, log box) stay. */
+static void wolf_got_you(void)
+{
+    S.npack = 0; S.nsled = 0; S.arrows = 0; S.potatoes = 0; S.bones = 0; S.puskar = 0;
+    S.hp = 1; S.wolf_hits = 0;
+    S.under = 1; S.asleep = 1; set_px(OFS + 484); S.face = -1;
+    R.wolf_mad = 0; R.wolf.xf = WOLF_HOME << 8; R.wolf.moving = 1; R.wolf.seen = 0;
+    R.arr_state = 0; R.chop = -1; R.act = ACT_NONE; R.jig_x = 0; R.walking = 0; R.auto_dir = 0; R.sitting = 0;
+    R.show_pack = 0; R.craft_open = 0; R.shop_open = 0;
+    say("WOLF TOOK ALL YOU CARRIED");
+    sfx(SFX_BAD, 2);
+    R.dirty = 1;
+}
 static void beasts_update(uint32_t dt)
 {
     if (!R.beasts_ok) {
@@ -1450,12 +1469,8 @@ static void beasts_update(uint32_t dt)
             R.wolf_bite = R.now + (uint32_t)TUN.wolf_bite_ms;
             if (S.hp > 0) S.hp--;
             sfx(SFX_GROWL, 4);
-            if (S.hp <= 0) {
-                S.dead = 1; S.death = 1;
-                S.record = imax(S.record, S.t - S.born);
-                R.chop = -1; R.act = ACT_NONE; R.msg[0] = 0; R.wolf_mad = 0;
-                sfx(SFX_BAD, 2);
-            } else say("THE WOLF BITES! -1 HEART");
+            if (S.hp <= 0) wolf_got_you();
+            else say("THE WOLF BITES! -1 HEART");
             R.dirty = 1;
         }
         return;
@@ -3201,7 +3216,7 @@ static void draw_dead(void)
     gfx_unpack(&SPR_starved, g_fb);     /* a whole screen (see the _Static_assert at world_pix) */
     int life = S.t - S.born;
     draw_box(32, 30, 256, 182, C_K, C_R);
-    text2x(160, 40, S.death == 1 ? "WOLF GOT YOU" : "YOU STARVED", C_R);
+    text2x(160, 40, "YOU STARVED", C_R);
     gfx_rect(44, 62, 232, 2, C_B1);
     b = sb(buf, sizeof buf); si(&b, life / DAY); ss(&b, life / DAY == 1 ? " DAY " : " DAYS "); si(&b, (life % DAY) / 60); ss(&b, "H");
     row(44, 276, 72, "SURVIVED", buf, life >= S.record ? C_Y : C_W);
