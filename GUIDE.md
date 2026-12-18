@@ -116,7 +116,8 @@ Potatoes are not food. They are money and the base for puskar.
 - The 4 wild plants in the bog ripen in 6 h, also while the game is off, then grow again. Dug up, a plant
   gives 2 potatoes, or 5 if you fed it 2 bones while it was growing.
 - **Puskar** is the only way to heal, so keep a bottle or two before going hunting. The bottles sit in the pack
-  (all of them in one place): pick it and press A to drink one. DOWN also drinks one where DOWN does nothing else.
+  (all of them in the first place): pick it and press A to drink one. DOWN also drinks one where DOWN does nothing else.
+  With fewer than 4 hearts, B drinks a bottle before it eats.
 - The **neighbour** on the far ice sells lures. Each is bought once a winter and is paid in potatoes and
   bones: red spoon (perch lines −20%), bloodworm jig (jigging −25%), silver minnow (trout −20%), gold
   spinner (pike −20%).

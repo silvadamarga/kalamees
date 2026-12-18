@@ -2265,6 +2265,7 @@ static void eat_item(int i);
 static void press_b(void)
 {
     if (busy()) return;
+    if (S.hp < TUN.puskar_auto_hp && S.puskar) { drink(); return; }   /* Silver: under 4 hearts B drinks puskar first */
     int i = first_cooked();                         /* cooked first: it goes bad */
     if (i < 0 && S.baked) {                         /* then baked potatoes, they keep */
         S.baked--;
