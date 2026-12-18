@@ -1,92 +1,153 @@
-# Kalamees: quick guide
+# Kalamees: how the winter works
 
-Survive the winter on the ice: catch fish, keep the stove burning, dig out the bunker, hunt, and in the end
-take on the cave bear. Time keeps running while the game is off (one game minute = one real minute), so
-check in now and then.
+The game shows its buttons and hints itself. This page is about what it doesn't say: how the pieces fit
+together, what to do first, and the numbers behind them. "Min" and "h" below are game time, and game time is
+real time: the clock keeps running while the game is off, and it catches up when you come back.
 
-## Buttons
+## The loop
 
-| Button | Game & Watch | Browser |
+Everything turns on two stores: **wood** and **fish**.
+
+- Wood keeps the stove lit. A lit stove makes food last longer, lets you cook, and is where you rest.
+- Fish is food. Eating a fish also gives **bones**, and bones pay for nearly everything else: gear,
+  arrows, potatoes, lures.
+- Logs also pay for gear and for every new room. So early on you are always short of wood.
+
+A good rhythm: chop a sled full of logs, set lines on the lake, go home, cook, rest by the fire, and come
+back when the flags are up.
+
+## The bars
+
+**Food.** A full bar lasts 12 h with the stove lit, 8 h with it cold. Outside it drains twice as fast,
+and asleep in bed at 75%. With food at 0 you lose a heart every 12 h. You start a winter at 80 of 100.
+
+What a cooked fish is worth, in minutes of food with the stove lit:
+
+| Fish | Food | Bones | Where |
+|---|---|---|---|
+| Roach | 20 min | 1 | lake, jigging |
+| Perch | 30 min | 1 | lake, jigging |
+| Trout | 1 h | 2 | river, from Fishing 10 |
+| Pike | 4 h | 3 | lake, baited line |
+| Burbot | 4 h | 2 | lake, baited line |
+| Burnt (any) | 8 min | 1 | the stove at a low Cooking level |
+
+So small fish are mostly bait and bones. Pike and burbot are what feed you. Smoked fish gives 25% more
+food and never goes bad. Cooked fish goes bad after 2 days. Raw fish keeps, but you can't eat it yourself:
+only the stay-at-home upkeep (below) eats it, as a last resort.
+
+**Energy.** A full bar lasts 2 h outside and 6 h in the bunker. Below 20 you walk slower. It only comes
+back sitting on the bench by a lit stove (empty to full in 2 h), sleeping (1 h), from food (+15 a meal)
+and from puskar (+40). While the game is off at home you count as sitting by the fire.
+
+**Hearts.** You have 5. Only starving, the wolf and the bear take them. **Only puskar gives them back** (+2 a bottle).
+A full belly doesn't heal. When the last heart goes the winter ends, unless the wolf or the bear took it
+(see Hunting).
+
+The mode (EASY / MEDIUM / HARD) scales food and energy drain to 60% / 100% / 150%.
+
+## Wood
+
+- Each tree gives 3 logs, and its stump grows back in an hour.
+- **Spruce**: from Woodcutting 1, 15 min of heat a log. **Pine**: from Woodcutting 10, 22 min.
+  **Birch**: from Woodcutting 15, 30 min and slower to chop. Every level above a tree's own makes chopping
+  it 4% faster, down to 40% of the time.
+- The stove holds at most 24 h of heat. The log box holds 15 logs, or 60 with the woodshed.
+- The sled holds 10 logs, and each sled upgrade adds 5. Logs that don't fit in the box stay on the sled.
+
+## Fishing
+
+- **Jig** (DOWN at a hole, stand still): a roach or perch in about 2 min. It is quick, but it stops if
+  you move or press anything.
+- **Baited line** on the lake: it takes a raw roach or perch from your pack as bait. A pike or burbot
+  bites in about 40 min of real time. Then go and land it: a hooked fish gets away after 3 h.
+- **River**: trout only, from Fishing 10. A line takes 25 min and jigging 5 min. No bait needed.
+- **Far ice** (east of the lake): every bite comes 25% sooner, and the fish run bigger.
+- Each hole gives 8 fish, then it is fished out for an hour. Holes freeze over after a day.
+- You get one line, plus one more every 3 Fishing levels. You can have one hole more than your lines
+  open (for jigging); drilling another freezes your oldest empty one.
+- Every Fishing level makes bites 4% faster (down to 20% of the wait). The rod upgrade takes another 10%
+  per tier, and the neighbour's lures another 20-25% each.
+
+## Skills
+
+Fishing, Cooking, Woodcutting and Crafting go up to level 20. Level L needs 12 × (L−1)² XP: level 10 is
+972 XP, level 15 is 2352. What each one gives:
+
+- **Fishing**: faster bites, more lines, trout at 10.
+- **Cooking**: less burning (35% at level 1, down to 5%), and 2% more food from every meal per level.
+- **Woodcutting**: pine at 10, birch at 15, faster chopping.
+- **Crafting**: gear tiers 2 and 3 need Crafting 3 and 6.
+
+## The bunker, room by room
+
+Rooms are dug in a fixed order at the bare earth at the left end, and each one is ready at once:
+
+| Room | Logs | What it is for |
 |---|---|---|
-| Move | D-pad left/right | arrows or A/D |
-| Action (the hint at the bottom says what) | A | X or K |
-| Eat | B | Z or J |
-| Pack, skills, item cards | TIME | T |
-| Game menu (continue, character, mode, language, new winter) | GAME | G |
-| retro-go menu (volume, brightness, quit; saves first) | PAUSE/SET | |
+| Workshop | 6 spruce | crafting |
+| Fish cellar | 8 spruce, 2 pine | 12 fish that never go bad |
+| Woodshed | 4 spruce, 6 pine | log box 15 → 60 |
+| Smokehouse | 4 pine, 6 birch | smoke a fish for 1 log: +25% food, never goes bad |
+| Puskar room | 4 pine, 8 birch | 3 potatoes + 1 log → a bottle in 1 h |
 
-UP and DOWN do the special moves: DOWN goes down the hatch or the cave rope, jigs at a hole and drinks
-puskar; UP climbs out, adds a log to the stove and takes a fish out of the cellar.
+**Gear** at the workshop bench:
 
-## The three bars
+- **Rod** (bites 10% faster a tier): 4 spruce + 2 bones, then 4 pine + 6 bones, then 4 birch + 12 bones.
+- **Sled** (+5 logs a tier): 6 spruce, then 6 pine, then 6 birch.
+- **Bow**: 4 spruce, made once.
+- **Arrows**: 5 for 1 spruce + 2 bones, up to 99.
 
-- **Food** runs down all the time, twice as fast outside. B eats: cooked fish first, then smoked, then raw.
-  Eating also gives some energy and the fish's bones.
-- **Energy** runs down outside (a full bar lasts 2 h) and slowly at home (6 h). It only comes back on the
-  bench by a lit stove (stand still next to it and you sit down), in bed, or from a bottle of puskar.
-  Below 20 you walk slower.
-- **Hearts** go when you starve (an empty food bar takes one every so often) and when the wolf or the
-  bear gets you. Only puskar heals (+2 a bottle).
+**Staying home** runs itself. A log goes into the stove from the box when the fire is about to go out, and
+when the food bar empties the next fish is eaten from the pack, then from the cellar. FOOD STOCK and
+WOOD STOCK in the pack say how long that will last, so check them before you put the game away for the
+night.
 
-When the last heart goes, the winter ends (unless the wolf or the bear took it, see Hunting). A cold
-stove makes food run out faster. GAME > MODE sets EASY, MEDIUM or
-HARD (how fast food and energy drain).
+## Potatoes, puskar and the neighbour
 
-## A first day
+Potatoes are not food. They are money and the base for puskar.
 
-1. Go up the ladder and out through the hatch. Walk left into the woods and press **A at a spruce** to
-   chop logs. They go on your sled.
-2. Back home, the logs go into the log box. At the stove, **UP adds a log**. Keep it burning.
-3. Walk right onto the lake. **A drills a hole.** At a hole, **DOWN jigs** a quick perch (stand still).
-   **A sets a line** with a small fish as bait. When the **red flag** goes up, come back and **A lands** it.
-4. At the stove **A cooks** a raw fish. **B eats** it.
-5. **A at the bed** sleeps: food lasts longer, any button wakes you.
+- The 4 wild plants in the bog ripen in 6 h, also while the game is off, then grow again. Dug up, a plant
+  gives 2 potatoes, or 5 if you fed it 2 bones while it was growing.
+- **Puskar** is the only way to heal, so keep a bottle or two before going hunting.
+- The **neighbour** on the far ice sells lures. Each is bought once a winter and is paid in potatoes and
+  bones: red spoon (perch lines −20%), bloodworm jig (jigging −25%), silver minnow (trout −20%), gold
+  spinner (pike −20%).
 
-## Growing the bunker
+## The cat
 
-- **Dig rooms** at the bare earth at the left end of the bunker: A shows the cost in logs, A again digs.
-  The order is fixed: workshop, fish cellar, woodshed, smokehouse, puskar room.
-- **Workshop:** craft at the bench. Rod (faster bites), sled (more logs), bow, arrows.
-- **Fish cellar:** A stores your fish, UP takes one out. Nothing goes bad there.
-- **Woodshed:** the log box holds 60 logs instead of 15.
-- **Smokehouse:** A smokes a raw fish for one log. Smoked fish never goes bad and feeds more.
-- **Puskar room:** 3 potatoes and a log make a bottle in an hour. DOWN drinks it: energy and 2 hearts.
-
-Stay home and the game looks after itself: a log goes into the stove when it gets low, and a fish is eaten
-when the food bar empties. The pack (TIME) shows FOOD STOCK and WOOD STOCK: how long that will last.
-
-## The world, west to east
-
-- **The bog:** no snow, birches, and 4 wild potato plants. A on a growing plant feeds it bones (5 potatoes
-  instead of 2), A when ripe digs them up.
-- **Mixed woods:** spruce and birch, and a wild cat. Give it fish (A) three times and it moves in.
-- **The river:** frozen, trout only, from Fishing level 10.
-- **Old forest, deep woods:** spruce and pine to chop, hares and the fox.
-- **Home:** the bunker under the lake shore, then the lake.
-- **Far ice:** faster bites, bigger fish, and the neighbour's lure shop (A next to him; pay in potatoes
-  and bones).
-- **Dark forest:** old black trees, eyes between them, the wolf, and at the far end the cave.
-
-Trees: spruce gives the least heat, pine more, birch the most (and needs a higher woodcutting level).
+A wild cat sits in the mixed woods. Give it a fish at most once an hour, and after 3 fish it moves into
+the bunker. There it eats a fish a day, from the cellar first. After 2 days without one it goes back to
+the woods.
 
 ## Hunting
 
-Craft the **bow** (4 spruce) and **arrows** (5 for 1 spruce and 2 bones) in the workshop. Outside, **hold A**
-to draw and **let go** to shoot; a full draw flies furthest. Walk over a fallen arrow to pick it up.
+Hunting turns arrows into bones. A full draw (hold for 1 s) flies furthest, and a short draw under 60%
+doesn't shoot. Arrows land in the snow; walk over them to pick them up.
 
-- **Hares:** 1 arrow, 2 bones.
-- **Fox:** runs from you, 2 arrows, 4 bones.
-- **Wolf:** 3 arrows, 8 bones. Shoot it once and it charges and bites. Get underground or far away to escape.
+| Game | Arrows | Bones | Comes back |
+|---|---|---|---|
+| Hare (3 around the woods) | 1 | 2 | 2 h |
+| Fox (deep woods, runs from you) | 2 | 4 | 6 h |
+| Wolf (dark forest) | 3 | 8 | 1 day |
+| Cave bear | 10 | 10 | 3 days |
 
-If the wolf or the bear takes your last heart you lose everything you carry (pack, sled, arrows, potatoes,
-bones, bottles) and wake up in bed. The bunker, cellar, log box and skills stay.
+The **wolf** stares at you until you shoot it. Then it charges (faster than you walk) and bites a heart
+every 0.8 s, so have 3 arrows ready and don't stop. Going underground or getting 250 px away makes it give
+up.
+
+If the wolf or the bear takes your last heart, the winter doesn't end. You wake in bed with 1 heart and
+**lose everything you carry**: pack, sled logs, arrows, potatoes, bones and bottles. The bunker, cellar,
+log box, gear and skills stay. So store fish and logs before you go hunting.
 
 ## The cave bear
 
-At the end of the dark forest, **DOWN at the cave mouth** climbs down the rope. The bear sleeps by its den at
-the far west end of the cavern. Get close and it rears up, roars and comes for you, swiping for a heart
-every 1.4 s. It takes **10 arrows**; the boss bar shows how many are left. Climbing out (UP at the rope) or
-getting 300 px away makes it give up, but its wounds stay. Bring arrows, full hearts and a bottle or two.
+The cave is at the far end of the dark forest. The bear pads about by its den at the cave's west end and
+notices you within 120 px. It rears up and roars, comes at you slower than you walk, and swipes a heart
+every 1.4 s once it reaches you. Ten arrows bring it down, and its wounds stay if you leave. So you can
+shoot, back off, climb out to rest, and come back. The first kill gives the bear suit (GAME > CHARACTER).
 
-The first kill gives 10 bones and the **bear suit** (GAME > CHARACTER > BEAR). The bear comes back after
-3 days.
+## A new winter
+
+A new winter starts everything again: rooms, gear, skills and stores. Your look, game mode, language and
+best records stay.
