@@ -32,8 +32,8 @@ SCRIPTS = os.path.join(HERE, 'scripts')
 PNG = os.path.join(HERE, 'png')
 OUT = os.path.join(HERE, 'ideas')
 
-ANGLER = ['idle', 'walk', 'chop', 'climb', 'drill', 'setline', 'pull', 'jig', 'hold_perch', 'hold_pike', 'cook',
-          'cook_burn', 'addlog', 'eat', 'hold_trout', 'shoot', 'sit', 'ski']
+ANGLER = ['idle', 'walk', 'chop', 'climb', 'drill', 'setline', 'pull', 'jig', 'jig_hook', 'hold', 'cook',
+          'cook_burn', 'addlog', 'eat', 'shoot', 'sit', 'ski']
 PERCH = ['perch_swim', 'perch_hooked', 'perch_flop']
 PIKE = ['pike_swim', 'pike_hooked', 'pike_flop']
 
@@ -77,7 +77,7 @@ def load_anim(look=None):
     """Run anim.py with a LOOK and return its namespace (Cell, angler, fish_img, anims, ...)."""
     w = workdir()
     src = open(os.path.join(SCRIPTS, 'anim.py')).read()
-    ns = {'LOOK': look or {}, '__name__': 'anim_for_ideas'}
+    ns = {'LOOK': look or {}, '__name__': 'anim_for_ideas', '__file__': os.path.join(SCRIPTS, 'anim.py')}
     old = os.getcwd()
     os.chdir(w)
     try:

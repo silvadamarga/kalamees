@@ -16,6 +16,13 @@
     X(pike_wait_s,      2400, "Fishing", "Tip-up: pike bites after (real s, fishing lv 1)") \
     X(roach_pct,          40, "Fishing", "Lake jig: % roach (the rest perch); Silver: mostly perch or roach") \
     X(burbot_pct,         35, "Fishing", "Baited tip-up: % burbot (the rest pike)") \
+    X(ruff_pct,           15, "Fishing", "Kirp (jig) on the lake: % ruff (kiisk); mine") \
+    X(bream_pct,           6, "Fishing", "Kirp on the lake: % bream (latikas); mine") \
+    X(bream_far_pct,      25, "Fishing", "Kirp on the far ice: % bream; mine") \
+    X(zander_pct,         15, "Fishing", "Und (baited line): % zander (koha), the rest pike/burbot; mine") \
+    X(zander_far_pct,     30, "Fishing", "Und on the far ice: % zander; mine") \
+    X(grayling_pct,       45, "Fishing", "River kirp (jig): % grayling (harjus), the rest trout; mine") \
+    X(grayling_line_pct,  20, "Fishing", "River und (line): % grayling, the rest trout; mine") \
     X(jig_wait_s,        120, "Fishing", "Jigging: perch bites after (real s, fishing lv 1)") \
     X(trout_wait_s,     1500, "Fishing", "River line: trout bites after (real s, fishing lv 1; Silver: 25 min)") \
     X(trout_jig_s,       300, "Fishing", "River jigging: trout bites after (real s, fishing lv 1; Silver: 5 min)") \
@@ -41,6 +48,10 @@
     X(pike_xp,            40, "Fishing", "Fishing XP for a pike") \
     X(roach_xp,            8, "Fishing", "Fishing XP for a roach") \
     X(burbot_xp,          30, "Fishing", "Fishing XP for a burbot") \
+    X(ruff_xp,             6, "Fishing", "Fishing XP for a ruff") \
+    X(bream_xp,           25, "Fishing", "Fishing XP for a bream") \
+    X(zander_xp,          35, "Fishing", "Fishing XP for a zander") \
+    X(grayling_xp,        16, "Fishing", "Fishing XP for a grayling") \
     X(perch_cm_lo,        14, "Fishing", "Smallest perch (cm, shore, no lure)") \
     X(perch_cm_hi,        34, "Fishing", "Biggest perch (cm, shore, no lure)") \
     X(pike_cm_lo,         45, "Fishing", "Smallest pike (cm, shore, no lure)") \
@@ -49,6 +60,14 @@
     X(roach_cm_hi,        32, "Fishing", "Biggest roach (cm)") \
     X(burbot_cm_lo,       35, "Fishing", "Smallest burbot (cm)") \
     X(burbot_cm_hi,       75, "Fishing", "Biggest burbot (cm)") \
+    X(ruff_cm_lo,          8, "Fishing", "Smallest ruff (cm)") \
+    X(ruff_cm_hi,         18, "Fishing", "Biggest ruff (cm)") \
+    X(bream_cm_lo,        30, "Fishing", "Smallest bream (cm)") \
+    X(bream_cm_hi,        55, "Fishing", "Biggest bream (cm)") \
+    X(zander_cm_lo,       35, "Fishing", "Smallest zander (cm)") \
+    X(zander_cm_hi,       80, "Fishing", "Biggest zander (cm)") \
+    X(grayling_cm_lo,     25, "Fishing", "Smallest grayling (cm)") \
+    X(grayling_cm_hi,     45, "Fishing", "Biggest grayling (cm)") \
     X(trout_xp,           20, "Fishing", "Fishing XP for a trout") \
     X(trout_cm_lo,        25, "Fishing", "Smallest trout (cm, no lure)") \
     X(trout_cm_hi,        55, "Fishing", "Biggest trout (cm, no lure)") \
@@ -73,6 +92,11 @@
     X(pike_food_min,     240, "Food", "Cooked pike = this many minutes of warm drain") \
     X(roach_food_min,     20, "Food", "Cooked roach = this many minutes of warm drain") \
     X(burbot_food_min,   240, "Food", "Cooked burbot = this many minutes of warm drain") \
+    X(ruff_food_min,      15, "Food", "Cooked ruff = this many minutes of warm drain") \
+    X(bream_food_min,    120, "Food", "Cooked bream = this many minutes of warm drain") \
+    X(zander_food_min,   240, "Food", "Cooked zander = this many minutes of warm drain") \
+    X(grayling_food_min,  50, "Food", "Cooked grayling = this many minutes of warm drain") \
+    X(food_by_cm,          1, "Food", "1: a fish's length sets its food (the kind's food at the middle of its size range; Silver)") \
     X(trout_food_min,     60, "Food", "Cooked trout = this many minutes of warm drain") \
     X(burnt_food_min,      8, "Food", "Burnt fish = this many minutes of warm drain") \
     X(eat_lvl_pct,         2, "Food", "Food from eating +% per cooking level") \
@@ -98,6 +122,10 @@
     X(bones_pike,          3, "Bunker", "Bones from eating a pike") \
     X(bones_roach,         1, "Bunker", "Bones from eating a roach") \
     X(bones_burbot,        2, "Bunker", "Bones from eating a burbot") \
+    X(bones_ruff,          1, "Bunker", "Bones from eating a ruff") \
+    X(bones_bream,         2, "Bunker", "Bones from eating a bream") \
+    X(bones_zander,        3, "Bunker", "Bones from eating a zander") \
+    X(bones_grayling,      1, "Bunker", "Bones from eating a grayling") \
     X(bones_trout,         2, "Bunker", "Bones from eating a trout") \
     X(still_spuds,         3, "Bunker", "Puskar: potatoes for one bottle (plus 1 log for the still's stove)") \
     X(still_min,          60, "Bunker", "Puskar: game minutes the still runs for one bottle (keeps going while closed)") \
@@ -152,6 +180,10 @@
     X(cook_pike_xp,      30, "Cooking", "Cooking XP for a pike") \
     X(cook_roach_xp,      10, "Cooking", "Cooking XP for a roach") \
     X(cook_burbot_xp,     24, "Cooking", "Cooking XP for a burbot") \
+    X(cook_ruff_xp,        8, "Cooking", "Cooking XP for a ruff") \
+    X(cook_bream_xp,      20, "Cooking", "Cooking XP for a bream") \
+    X(cook_zander_xp,     26, "Cooking", "Cooking XP for a zander") \
+    X(cook_grayling_xp,   14, "Cooking", "Cooking XP for a grayling") \
     X(cook_trout_xp,     18, "Cooking", "Cooking XP for a trout") \
     X(cook_burnt_xp,      2, "Cooking", "Cooking XP for burning one") \
     /* skills and player */ \
