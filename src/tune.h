@@ -138,6 +138,7 @@
     X(still_min,          60, "Bunker", "Puskar: game minutes the still runs for one bottle (keeps going while closed)") \
     X(puskar_energy,      40, "Bunker", "Puskar: energy points from drinking a bottle (DOWN)") \
     X(puskar_hearts,       2, "Bunker", "Puskar: hearts a bottle gives back (nothing else heals)") \
+    X(puskar_auto_hp,      4, "Bunker", "Puskar: with fewer hearts than this, B drinks a bottle before eating (Silver)") \
     X(sit_ms,           2000, "Bunker", "Stand still this long (ms) near the fire and you sit on the bench") \
     X(arrows_made,         5, "Bunker", "Bow: arrows made per craft (1 spruce + 2 bones)") \
     X(arrow_speed,       240, "Bunker", "Bow: arrow speed (px per second)") \

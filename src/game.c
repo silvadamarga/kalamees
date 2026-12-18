@@ -1010,7 +1010,10 @@ static int first_cooked(void)
     return -1;
 }
 static void remove_item(int i) { for (int j = i; j < S.npack - 1; j++) S.pack[j] = S.pack[j + 1]; S.npack--; }
-static void add_item(uint8_t k) { if (S.npack < MAX_PACK) { Item *it = &S.pack[S.npack++]; it->k = k; it->cm = 0; it->g[0] = it->g[1] = 0; it->made = S.t; } }
+/* Silver (Dec 18): the bottles sit in the pack like a fish, all of them in one place */
+static int pack_cap(void) { return MAX_PACK - (S.puskar ? 1 : 0); }
+static int pack_bottle(void) { return S.puskar && S.npack < MAX_PACK; }   /* the bottle's place shows after the fish */
+static void add_item(uint8_t k) { if (S.npack < pack_cap()) { Item *it = &S.pack[S.npack++]; it->k = k; it->cm = 0; it->g[0] = it->g[1] = 0; it->made = S.t; } }
 /* The cat likes small fish: raw roach and perch first, pike last. Index into arr or -1. */
 static int cat_pick(const Item *arr, int n)
 {
@@ -1146,16 +1149,18 @@ static void radio_dig(void)
 }
 /* The puskar room (Silver: vodka from potatoes, its own stove and chimney). A with potatoes
  * and a log lights the still; it runs still_min game minutes (also while the game is off),
- * then A takes the bottle. DOWN anywhere it does nothing else drinks one (energy). */
+ * then A takes the bottle into the pack. A on it in the pack drinks one, and so does DOWN
+ * anywhere DOWN does nothing else. */
 static int still_on(void) { return S.still_until && S.t < S.still_until; }
 static void still_a(void)
 {
     SB b = sb(R.msg, sizeof R.msg);
     if (still_on()) { ss(&b, "PUSKAR READY IN "); hm(&b, S.still_until - S.t); return; }
     if (S.still_until) {
+        if (!S.puskar && S.npack >= MAX_PACK) { ss(&b, "PACK FULL"); sfx(SFX_BAD, 2); return; }   /* the bottle needs a place */
         S.still_until = 0;
         S.puskar = (uint8_t)imin(99, S.puskar + 1);
-        ss(&b, "GOT A BOTTLE! DOWN: DRINK");
+        ss(&b, "GOT A BOTTLE! IT IS IN THE PACK");
         sfx(SFX_CATCH, 4);
         R.dirty = 1;
         return;
@@ -1209,7 +1214,7 @@ static void cellar_take(void)
     static const uint8_t ORDER[] = {IT_KC, IT_ZC, IT_LC, IT_EC, IT_TC, IT_GC, IT_PC, IT_RC, IT_UC, IT_KS, IT_ZS, IT_LS, IT_ES, IT_TS, IT_GS, IT_PS, IT_RS, IT_US,
                                     IT_B, IT_KR, IT_ZR, IT_LR, IT_ER, IT_TR, IT_GR, IT_PR, IT_RR, IT_UR};
     if (!S.ncellar) { say("THE CELLAR IS EMPTY"); return; }
-    if (S.npack >= MAX_PACK) { say("PACK FULL"); return; }
+    if (S.npack >= pack_cap()) { say("PACK FULL"); return; }
     for (int o = 0; o < (int)sizeof ORDER; o++)
         for (int i = 0; i < S.ncellar; i++) {
             if (S.cellar60[i].k != ORDER[o]) continue;
@@ -2085,7 +2090,7 @@ static void land(int hi)
 {
     Hole *h = &S.holes[hi];
     {
-        if (S.npack >= MAX_PACK) { say("PACK FULL"); return; }
+        if (S.npack >= pack_cap()) { say("PACK FULL"); return; }
         int f = h->fish, l = lv(S.fish_xp);
         int far = h->x >= FAR_X && !on_river(h->x), lo, hi2;
         fish_cm_range(f, &lo, &hi2);                /* far ice: bigger fish (the old per-kind bonuses, about a sixth more) */
@@ -2260,6 +2265,7 @@ static void eat_item(int i);
 static void press_b(void)
 {
     if (busy()) return;
+    if (S.hp < TUN.puskar_auto_hp && S.puskar) { drink(); return; }   /* Silver: under 4 hearts B drinks puskar first */
     int i = first_cooked();                         /* cooked first: it goes bad */
     if (i < 0 && S.baked) {                         /* then baked potatoes, they keep */
         S.baked--;
@@ -2523,13 +2529,16 @@ static const char *item_name(int k)
     default: return "BURNT FISH";
     }
 }
+static int pack_places(void) { return S.npack + pack_bottle(); }   /* the bottles first (Silver), then the fish */
+static int sel_bottle(void) { return pack_bottle() && R.pack_sel == 0; }
+static int sel_fish(void) { return R.pack_sel - pack_bottle(); }     /* pack index of the picked fish (< 0: the bottle) */
 static void pack_pick(int i)
 {
-   
-    if (!S.npack) { R.pack_card = 0; say("THE PACK IS EMPTY"); return; }
+    int n = pack_places();
+    if (!n) { R.pack_card = 0; say("THE PACK IS EMPTY"); return; }
     R.pack_card = 1;
-    R.pack_sel = (uint8_t)iclamp(i, 0, S.npack - 1);
-    say(item_name(S.pack[R.pack_sel].k));
+    R.pack_sel = (uint8_t)iclamp(i, 0, n - 1);
+    say(sel_bottle() ? "PUSKAR" : item_name(S.pack[sel_fish()].k));
 }
 static void pack_input(uint32_t pr)
 {
@@ -2545,14 +2554,21 @@ static void pack_input(uint32_t pr)
     if (pr & BTN_LEFT) pack_pick(i - 1);
     if (pr & BTN_RIGHT) pack_pick(i + 1);
     if (pr & BTN_UP) pack_pick(i - PACK_COLS >= 0 ? i - PACK_COLS : i);
-    if (pr & BTN_DOWN) pack_pick(i + PACK_COLS < S.npack ? i + PACK_COLS : i);
-    if ((pr & BTN_A) && i < S.npack) {             /* A on the card: eat this one */
-        int k = S.pack[i].k;
+    if (pr & BTN_DOWN) pack_pick(i + PACK_COLS < pack_places() ? i + PACK_COLS : i);
+    if ((pr & BTN_A) && sel_bottle()) {             /* A on the bottle: drink one */
+        if (busy()) return;
+        drink();
+        if (!pack_places()) R.pack_card = 0;
+        else R.pack_sel = (uint8_t)imin(i, pack_places() - 1);
+        return;
+    }
+    if ((pr & BTN_A) && sel_fish() >= 0 && sel_fish() < S.npack) {   /* A on the card: eat this one */
+        int k = S.pack[sel_fish()].k;
         if (is_raw(k)) { say("COOK IT FIRST"); return; }
         if (busy()) return;
-        eat_item(i);
-        if (!S.npack) R.pack_card = 0;
-        else R.pack_sel = (uint8_t)imin(i, S.npack - 1);
+        eat_item(sel_fish());
+        if (!pack_places()) R.pack_card = 0;
+        else R.pack_sel = (uint8_t)imin(i, pack_places() - 1);
     }
 }
 
@@ -3638,6 +3654,35 @@ static void draw_shed_panel(void)
     draw_bar(l, y + TUN.panel_bar_dy, imax(3, rt - l), imax(3, TUN.panel_bar_h), box_total() * 100 / box_cap(), C_O);
     gfx_text(l, y + TUN.panel_row_dy, a, C_W);
 }
+/* Standing in the fish cellar (Silver, Dec 18: like the woodshed's panel): how full it is, and
+ * each kind of fish in it as its little pile and a count. */
+static void draw_cellar_panel(void)
+{
+    static const uint8_t KIND[NFISH - 1] = {F_PERCH, F_ROACH, F_RUFF, F_BREAM, F_PIKE, F_ZANDER, F_BURBOT, F_TROUT, F_GRAYLING};
+    char t[16], r[16], a[8];
+    int n[NFISH] = {0};
+    for (int i = 0; i < S.ncellar; i++) n[item_fish(S.cellar60[i].k)]++;
+    SB b = sb(t, sizeof t); ss(&b, "FISH CELLAR");
+    b = sb(r, sizeof r); si(&b, S.ncellar); ss(&b, "/"); si(&b, MAX_CELLAR);
+    int y = TUN.panel_y - (S.under ? TUN.panel_under_dy : 0);
+    int x0 = TUN.panel_x, w = imax(8, TUN.panel_w), l = x0 + TUN.panel_pad, rt = x0 + w - TUN.panel_pad;
+    draw_box(x0, y, w, imax(6, TUN.panel_h), C_K, C_B1);
+    gfx_text(l, y + TUN.panel_title_dy, t, C_Y);
+    gfx_text_right(rt, y + TUN.panel_title_dy, r, C_I);
+    draw_bar(l, y + TUN.panel_bar_dy, imax(3, rt - l), imax(3, TUN.panel_bar_h), S.ncellar * 100 / MAX_CELLAR, C_I);
+    int x = l, ry = y + TUN.panel_row_dy;
+    if (!S.ncellar) { gfx_text(l, ry, "EMPTY", C_B1); return; }
+    for (int i = 0; i < NFISH - 1; i++) {    /* only the kinds you have */
+        if (!n[KIND[i]]) continue;
+        const Sprite *p = pile_spr(RAW_OF[KIND[i]]);
+        b = sb(a, sizeof a); si(&b, n[KIND[i]]);
+        if (x + p->fw + 2 + gfx_text_w(a) > rt) break;
+        gfx_sprite(p, 0, x, ry + 3 - p->h / 2, 0);
+        x += p->fw + 2;
+        gfx_text(x, ry, a, C_W);
+        x += gfx_text_w(a) + 6;
+    }
+}
 /* At the dig face (Silver: "building a room should be easier to understand"): the next room,
  * each wood it takes in green (you have enough) or red, and A:DIG when you can. */
 static void draw_dig_panel(void)
@@ -3664,6 +3709,7 @@ static void draw_land_panel(void)
 {
     if (zone() == Z_BUNKER && spot(px()) == SP_DIG && !busy() && !S.dig_until) { draw_dig_panel(); return; }
     if (zone() == Z_BUNKER && spot(px()) == SP_SHED && !busy()) { draw_shed_panel(); return; }
+    if (zone() == Z_BUNKER && spot(px()) == SP_CELLAR && !busy()) { draw_cellar_panel(); return; }
     if (zone() != Z_WOODS) return;     /* the progress panel: woodcutting, or a potato plot */
     if (px() >= DARK_X) return;        /* nothing to chop in the dark forest: keep the view clear */
     char t[32], r[16], a[40], bb[24];
@@ -3773,7 +3819,7 @@ static void draw_item_card(int x, int xr)
 {
     char buf[32];
     SB b;
-    const Item *it = &S.pack[R.pack_sel];
+    const Item *it = &S.pack[sel_fish()];
     int k = it->k, g = it->g[0] | it->g[1] << 8;
     /* Silver: the same fish as in the water, big (raw ones keep swimming); cooked, smoked and
      * burnt ones are that fish recoloured. */
@@ -3799,25 +3845,46 @@ static void draw_item_card(int x, int xr)
         if (left > 0) dur(&b, left); else ss(&b, "NOW");
     } else if (is_smoked(k)) ss(&b, "NEVER"); else ss(&b, "-");
     row(x, xr, y + 42, "GOES BAD IN", buf, C_W);
-    b = sb(buf, sizeof buf); si(&b, R.pack_sel + 1); ss(&b, " OF "); si(&b, S.npack);
+    b = sb(buf, sizeof buf); si(&b, R.pack_sel + 1); ss(&b, " OF "); si(&b, pack_places());
     gfx_text_right(xr, 196, buf, C_I);
 }
 
+/* The puskar card: the bottle big, how many, and what one does (A drinks it) */
+static void draw_bottle_card(int x, int xr)
+{
+    char buf[32];
+    SB b;
+    const Sprite *s = &SPR_i_puskar;
+    const int sc = 3, w = s->fw * sc, h = s->h * sc, cx = (x + xr) / 2;
+    gfx_text(x, 30, "PUSKAR", C_Y);
+    draw_box(cx - w / 2 - 10, 42, w + 20, h + 10, C_B2, C_B1);
+    gfx_sprite_parts(s, 0, 0, 0, cx - w / 2, 47, 0, sc);
+    int y = 42 + h + 18;
+    b = sb(buf, sizeof buf); si(&b, S.puskar); row(x, xr, y, "BOTTLES", buf, C_W);
+    b = sb(buf, sizeof buf); ss(&b, "+"); si(&b, TUN.puskar_hearts); row(x, xr, y + 14, "HEARTS", buf, S.hp < 5 ? C_W : C_I);
+    b = sb(buf, sizeof buf); ss(&b, "+"); si(&b, TUN.puskar_energy); row(x, xr, y + 28, "ENERGY", buf, C_W);
+    row(x, xr, y + 42, "GOES BAD IN", "NEVER", C_W);
+    b = sb(buf, sizeof buf); si(&b, R.pack_sel + 1); ss(&b, " OF "); si(&b, pack_places());
+    gfx_text_right(xr, 196, buf, C_I);
+}
 static void draw_pack(void)
 {
     char buf[32];
     SB b;
     draw_box(6, 22, 308, 198, C_K, C_B1);
     gfx_text(14, 30, "PACK", C_Y);
-    b = sb(buf, sizeof buf); si(&b, S.npack); ss(&b, "/12");
+    b = sb(buf, sizeof buf); si(&b, S.npack + (S.puskar ? 1 : 0)); ss(&b, "/12");
     gfx_text_right(134, 30, buf, C_I);
     /* Silver: the same fish as in the water (raw ones swim, the rest recoloured), so the
      * grid is 3 wide: the pike is 38 px */
     for (int i = 0; i < MAX_PACK; i++) {
         int cx = 14 + (i % PACK_COLS) * 42, cy = 42 + (i / PACK_COLS) * 23;
-        int sel = R.pack_card && i == R.pack_sel && i < S.npack;
+        int sel = R.pack_card && i == R.pack_sel && i < pack_places(), f = i - pack_bottle();
         draw_box(cx, cy, 40, 22, sel ? (C_B1) : C_B2, sel ? C_Y : C_B1);
-        if (i < S.npack) draw_fish_item(S.pack[i].k, cx + 20, cy + 11, 1);
+        if (f < 0) {                                /* Silver: all the bottles in the first place, with how many */
+            gfx_sprite(&SPR_i_puskar, 0, cx + 4, cy + 2, 0);
+            b = sb(buf, sizeof buf); ss(&b, "X"); si(&b, S.puskar); gfx_text_right(cx + 38, cy + 12, buf, C_W);
+        } else if (f < S.npack) draw_fish_item(S.pack[f].k, cx + 20, cy + 11, 1);
     }
     /* rows 9 px apart; the log box is shown in the woodshed */
     b = sb(buf, sizeof buf); si(&b, S.nsled); ss(&b, "/"); si(&b, sled_cap()); row(14, 134, 137, "SLED", buf, C_W);
@@ -3841,11 +3908,11 @@ static void draw_pack(void)
         gfx_sprite(&SPR_i_baked, 0, 104, 200, 0);
         b = sb(buf, sizeof buf); si(&b, S.baked); gfx_text_right(134, 200, buf, C_W);
     }
-    if (S.puskar || S.rooms > RM_STILL) { b = sb(buf, sizeof buf); si(&b, S.puskar); row(14, 134, 209, "PUSKAR", buf, C_W); }
     gfx_rect(144, 30, 1, 180, C_B1);
 
     int x = 152, xr = 306;
-    if (R.pack_card && R.pack_sel < S.npack) { draw_item_card(x, xr); return; }
+    if (R.pack_card && sel_bottle()) { draw_bottle_card(x, xr); return; }
+    if (R.pack_card && sel_fish() >= 0 && sel_fish() < S.npack) { draw_item_card(x, xr); return; }
     gfx_text(x, 30, "SKILLS", C_Y);
     const char *names[4] = {"FISHING", "COOKING", "WOODCUT", "CRAFTING"};
     int xps[4] = {S.fish_xp, S.cook_xp, S.wc_xp, S.craft_xp};
@@ -4142,7 +4209,7 @@ static const char *hint(void)
     if (R.craft_open) return "A:MAKE B:BACK";
     if (R.shop_open) return "A:BUY B:BACK";
     if (R.radio_open) return "A:NEXT B:CLOSE";
-    if (R.show_pack) return !R.pack_card ? (S.npack ? "D-PAD:PICK B:BACK" : "B:BACK") : R.pack_sel < S.npack && !is_raw(S.pack[R.pack_sel].k) ? "A:EAT B:BACK" : "B:BACK";
+    if (R.show_pack) return !R.pack_card ? (pack_places() ? "D-PAD:PICK B:BACK" : "B:BACK") : sel_bottle() ? "A:DRINK B:BACK" : sel_fish() < S.npack && !is_raw(S.pack[sel_fish()].k) ? "A:EAT B:BACK" : "B:BACK";
     if (R.away) return "A:OK";
     if (S.asleep) return "ANY KEY:WAKE";
     if (R.act == ACT_SHOOT && R.phase == 0) return "LET GO:SHOOT";

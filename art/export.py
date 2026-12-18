@@ -65,7 +65,7 @@ SPRITES = [
     ('c_crystal', 'c_crystal.png'), ('c_pool', 'c_pool.png'),
     ('suit_head', 'suit_head.png'),   # art/scripts/bear_suit.py
     ('band_old', 'band_old.png'), ('band_mix', 'band_mix.png'), ('band_bog', 'band_bog.png'), ('band_river', 'band_river.png'), ('tree_birch_bog', 'tree_birch_bog.png'),
-    ('i_potato', 'i_potato.png'), ('i_baked', 'i_baked.png'),   # fish items use the swim sprites (Silver, Dec 18)
+    ('i_potato', 'i_potato.png'), ('i_baked', 'i_baked.png'), ('i_puskar', 'i_puskar.png'),   # art/scripts/puskar.py   # fish items use the swim sprites (Silver, Dec 18)
     # things under the western woods (art/scripts/under.py)
     ('u_bear', 'u_bear.png'), ('u_fox', 'u_fox.png'), ('u_roots', 'u_roots.png'), ('u_antler', 'u_antler.png'),
     ('u_oak', 'u_oak.png'), ('u_hoard', 'u_hoard.png'), ('u_sword', 'u_sword.png'), ('u_frog', 'u_frog.png'),
