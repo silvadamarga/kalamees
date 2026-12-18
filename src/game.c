@@ -1905,6 +1905,7 @@ static int fish_bones(int k)
     return f == F_PIKE ? TUN.bones_pike : f == F_TROUT ? TUN.bones_trout : f == F_ROACH ? TUN.bones_roach : f == F_BURBOT ? TUN.bones_burbot : TUN.bones_perch;
 }
 
+static void eat_item(int i);
 static void press_b(void)
 {
     if (busy()) return;
@@ -1924,6 +1925,11 @@ static void press_b(void)
     if (i < 0) i = find_item(IT_PS);
     if (i < 0) i = find_item(IT_B);
     if (i < 0) { say("NOTHING COOKED"); return; }
+    eat_item(i);
+}
+/* Eat pack item i (cooked, smoked or burnt): its food, some energy, its bones. */
+static void eat_item(int i)
+{
     int k = S.pack[i].k;
     int val = food_value(k);
     remove_item(i);
@@ -2182,6 +2188,14 @@ static void pack_input(uint32_t pr)
     if (pr & BTN_RIGHT) pack_pick(i + 1);
     if (pr & BTN_UP) pack_pick(i - PACK_COLS >= 0 ? i - PACK_COLS : i);
     if (pr & BTN_DOWN) pack_pick(i + PACK_COLS < S.npack ? i + PACK_COLS : i);
+    if ((pr & BTN_A) && i < S.npack) {             /* A on the card: eat this one */
+        int k = S.pack[i].k;
+        if (is_raw(k)) { say("COOK IT FIRST"); return; }
+        if (busy()) return;
+        eat_item(i);
+        if (!S.npack) R.pack_card = 0;
+        else R.pack_sel = (uint8_t)imin(i, S.npack - 1);
+    }
 }
 
 /* ------------------------------------------------------------------ input */
@@ -3606,7 +3620,7 @@ static const char *hint(void)
     if (R.char_open) return "<>:COLOUR B:BACK";
     if (R.craft_open) return "A:MAKE B:BACK";
     if (R.shop_open) return "A:BUY B:BACK";
-    if (R.show_pack) return !R.pack_card ? (S.npack ? "D-PAD:PICK B:BACK" : "B:BACK") : "B:BACK";
+    if (R.show_pack) return !R.pack_card ? (S.npack ? "D-PAD:PICK B:BACK" : "B:BACK") : R.pack_sel < S.npack && !is_raw(S.pack[R.pack_sel].k) ? "A:EAT B:BACK" : "B:BACK";
     if (R.away) return "A:OK";
     if (S.asleep) return "ANY KEY:WAKE";
     if (R.act == ACT_SHOOT && R.phase == 0) return "LET GO:SHOOT";

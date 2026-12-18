@@ -32,7 +32,8 @@ What a cooked fish is worth, in minutes of food with the stove lit:
 | Burbot | 4 h | 2 | lake, baited line |
 | Burnt (any) | 8 min | 1 | the stove at a low Cooking level |
 
-So small fish are mostly bait and bones. Pike and burbot are what feed you. Smoked fish gives 25% more
+B eats whatever is best to eat first (cooked, then smoked, then burnt); to pick one yourself, open the
+pack, select the fish and press A. So small fish are mostly bait and bones. Pike and burbot are what feed you. Smoked fish gives 25% more
 food and never goes bad. Cooked fish goes bad after 2 days. Raw fish keeps, but you can't eat it yourself:
 only the stay-at-home upkeep (below) eats it, as a last resort.
 
