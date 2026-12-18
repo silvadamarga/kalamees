@@ -3262,12 +3262,6 @@ static void radio_fx(void)
     if (d >= 110) return;
     int lvl = (150 + sway(1600, 60, 0)) * (110 - d) / 110;
     gfx_light(fx - cam, vy(110), 44, lvl, RADIO_X - 18 - cam, vy(62), RADIO_X + 16 - cam, vy(160));
-    if (d < 70) {
-        int x0 = RADIO_X - cam, x1 = x0 + RADIO_W - 2, y0 = vy(68), y1 = vy(154), m = (int)(R.now / 120);
-        uint8_t c = sway(1600, 1, 0) >= 0 ? C_Y : C_O;
-        for (int x = x0; x <= x1; x++) if (((x + m) / 3) & 1) { gfx_rect(x, y0, 1, 1, c); gfx_rect(x, y1, 1, 1, c); }
-        for (int y = y0; y <= y1; y++) if (((y + m) / 3) & 1) { gfx_rect(x0, y, 1, 1, c); gfx_rect(x1, y, 1, 1, c); }
-    }
 }
 
 /* The radio room's aerial (Silver: tall, out into the sky, easy to see): a mast on the snow
@@ -3554,16 +3548,6 @@ static void draw_world(void)
         if (d < 110) {
             int lvl = (150 + sway(1600, 60, 0)) * (110 - d) / 110;
             gfx_light(fx - cam, vy(110), 44, lvl, bunker_left() - 14 - cam, vy(62), bunker_left() + 30 - cam, vy(160));
-            if (d < 70) {                                   /* and the next room's outline, in marching dashes */
-                int x0 = room_x(S.rooms) - cam + 2, x1 = x0 + ROOM_WS[S.rooms] - 4, y0 = vy(68), y1 = vy(154), m = (int)(R.now / 120);
-                uint8_t c = sway(1600, 1, 0) >= 0 ? C_Y : C_O;
-                for (int x = x0; x <= x1; x++) {
-                    if (((x + m) / 3) & 1) { gfx_rect(x, y0, 1, 1, c); gfx_rect(x, y1, 1, 1, c); }
-                }
-                for (int y = y0; y <= y1; y++) {
-                    if (((y + m) / 3) & 1) { gfx_rect(x0, y, 1, 1, c); gfx_rect(x1, y, 1, 1, c); }
-                }
-            }
         }
     }
     if ((int32_t)(R.pop_until - R.now) > 0) {

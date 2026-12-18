@@ -122,7 +122,8 @@ Between the stories come TIPS (true rules of this game, keep them in step with t
 The core's calendar shows today's day number in black in the middle of its page (Silver; it replaced the tallies).
 Real clock (Silver, Dec 18): the clock on screen is the device's local time. S.t still counts game minutes from 480;
 gt() = S.t + S.t_ofs, and clock_sync() moves t_ofs to the real local time (plat_utc_offset(): web = browser zone,
-G&W = 0, its RTC is local) on load, every frame and at a new winter, so no timer moves. Days change at midnight.
+G&W = 0, its RTC is local) on load, every frame and at a new winter, so no timer moves. The web shells take
+the testing tools' time skip back out of js_tz, so the clock shows the true local time after H/N/F too. Days change at midnight.
 A at the bed = sleep: food drains at 75% (also while the game is off), any button wakes you. Sleep animation:
 art/sleep.py -> sleep.png. More rooms are dug to the left, one at a time, in a fixed order: stand at the dig face
 (the bare earth at the left end), A shows the cost, A again pays the logs and digs; the room is ready as soon as the
