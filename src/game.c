@@ -18,7 +18,7 @@
 #define SAVE_MAGIC 0x4B4C4D31u /* "KLM1" */
 /* Save format rule: never move or resize a field; add new ones at the END of Save and
  * bump SAVE_VERSION, then give them defaults in migrate(). Saves from SAVE_OLDEST on load. */
-#define SAVE_VERSION 27
+#define SAVE_VERSION 28
 #define SAVE_OLDEST 5
 #define SEC_PER_MIN 60
 #define DAY 1440
@@ -66,7 +66,7 @@ static const int16_t PLOT_X[NPLOTS] = {158, 174, 190, 206};
 #define CORE_X (OFS + 344)
 #define ROOM_W 72
 #define ROOM_Y 30                 /* picture row of the room pictures' top */
-#define MAX_CELLAR 12
+#define MAX_CELLAR 60              /* v28: the fish cellar holds 60 like the woodshed (it held 12) */
 /* The radio room (Silver, Dec 18): dug from the core's right wall, right of the bed, 56 px
  * (art/bunker.py radio). Its aerial mast stands on the surface above it. */
 #define RADIO_X (OFS + 512)
@@ -287,7 +287,7 @@ typedef struct {
     /* v8 */
     uint8_t rooms, ncellar, pad8[2];        /* bunker rooms dug (ROOM order), items in the fish cellar */
     int32_t dig_until;                      /* game minute the room being dug is ready, 0 = not digging */
-    Item cellar[MAX_CELLAR];                /* made = the item's age when stored: food keeps in the cellar */
+    Item cellar[12];                        /* v28: the old 12 slots, only read to move them to cellar60. made = the item's age when stored: food keeps in the cellar */
     /* v9: the bog and the old forest (world x moved east by WEST) */
     Tree trees_w[NTREES_W];
     /* v10: the mixed woods (world x moved east by another 320) */
@@ -338,6 +338,8 @@ typedef struct {
     uint8_t radio, pad26[3];
     uint32_t wx_seed;
     int32_t t_ofs;                          /* S.t + t_ofs = the real local time in minutes (Silver: the game clock is the device's) */
+    /* v28: the fish cellar, 60 places (Silver); ncellar counts them */
+    Item cellar60[MAX_CELLAR];
 } Save;
 
 static Save S;
@@ -649,6 +651,7 @@ static void new_winter(int64_t clock)
 #define V24_START __builtin_offsetof(Save, box_maple)
 #define V25_START __builtin_offsetof(Save, caught_ruff)
 #define V26_START __builtin_offsetof(Save, radio)
+#define V28_START __builtin_offsetof(Save, cellar60)
 #define V5_SIZE 592                     /* sizeof Save in version 5 (ended with rng + padding) */
 _Static_assert(V6_START == 588, "v5 fields must not move");
 _Static_assert(V7_START == 616, "v6 fields must not move");
@@ -681,6 +684,7 @@ static void migrate(int from)
     if (from < 24)                          /* the maples went in */
         for (int i = NTREES_ALL - NTREES_M; i < NTREES_ALL; i++) { tree(i)->kind = TREE_POS[i].kind; tree(i)->left = (int8_t)tree_logs(tree(i)->kind); }
     if (from < 26) S.wx_seed = S.rng | 1;
+    if (from < 28) mcpy(S.cellar60, S.cellar, sizeof S.cellar);   /* the fish moved to the 60-place cellar */
     if (from < 27)                          /* the potato patch's two birches became pines in the mixed woods */
         for (int i = NTREES + 2; i <= NTREES + 3; i++) { tree(i)->kind = TREE_POS[i].kind; tree(i)->left = (int8_t)tree_logs(tree(i)->kind); }
     S.version = SAVE_VERSION; S.size = sizeof S;
@@ -716,6 +720,7 @@ static int load_save(void)
     if (from < 24) mset((uint8_t *)&S + V24_START, 0, sizeof S - V24_START);
     if (from < 25) mset((uint8_t *)&S + V25_START, 0, sizeof S - V25_START);
     if (from < 26) mset((uint8_t *)&S + V26_START, 0, sizeof S - V26_START);
+    if (from < 28) mset((uint8_t *)&S + V28_START, 0, sizeof S - V28_START);
     migrate(from);
     return 1;
 }
@@ -793,16 +798,16 @@ static void home_upkeep(SimOut *o)
     }
     if (S.food > 0) return;
     int i = home_eat_pick(S.pack, S.npack), k = 0;
-    int c = home_eat_pick(S.cellar, S.ncellar);
+    int c = home_eat_pick(S.cellar60, S.ncellar);
     int pc = i >= 0 ? (is_cooked(S.pack[i].k) || S.pack[i].k == IT_B ? 0 : is_smoked(S.pack[i].k) ? 1 : 3) : 9;
-    int cc = c >= 0 ? (is_cooked(S.cellar[c].k) || S.cellar[c].k == IT_B ? 0 : is_smoked(S.cellar[c].k) ? 1 : 3) : 9;
+    int cc = c >= 0 ? (is_cooked(S.cellar60[c].k) || S.cellar60[c].k == IT_B ? 0 : is_smoked(S.cellar60[c].k) ? 1 : 3) : 9;
     if (S.baked && imin(pc, cc) >= 2) {                      /* baked potatoes before raw fish */
         S.baked--; S.food = imin(FOOD_MAX, S.food + FOOD_POTATO); o->ate++;
         return;
     }
     int cm = 0;
     if (pc <= cc && i >= 0) { k = S.pack[i].k; cm = S.pack[i].cm; remove_item(i); }
-    else if (c >= 0) { k = S.cellar[c].k; cm = S.cellar[c].cm; for (int j = c; j < S.ncellar - 1; j++) S.cellar[j] = S.cellar[j + 1]; S.ncellar--; }
+    else if (c >= 0) { k = S.cellar60[c].k; cm = S.cellar60[c].cm; for (int j = c; j < S.ncellar - 1; j++) S.cellar60[j] = S.cellar60[j + 1]; S.ncellar--; }
     if (!k) return;
     S.food = imin(FOOD_MAX, S.food + stored_food(k, cm));
     S.energy = imin(ENERGY_MAX, S.energy + TUN.energy_eat * ENERGY_ONE);
@@ -821,8 +826,8 @@ static void sim_minute(SimOut *o)
     if (e0 >= TUN.energy_tired * ENERGY_ONE && S.energy < TUN.energy_tired * ENERGY_ONE) say("TIRED: SIT BY THE STOVE OR SLEEP");
     if (S.cat_home && S.t - S.cat_ate >= TUN.cat_meal_min) {   /* the cat eats a fish a day: cellar first */
         S.cat_ate = S.t;
-        int i = cat_pick(S.cellar, S.ncellar), k = 0;
-        if (i >= 0) { k = S.cellar[i].k; for (int j = i; j < S.ncellar - 1; j++) S.cellar[j] = S.cellar[j + 1]; S.ncellar--; }
+        int i = cat_pick(S.cellar60, S.ncellar), k = 0;
+        if (i >= 0) { k = S.cellar60[i].k; for (int j = i; j < S.ncellar - 1; j++) S.cellar60[j] = S.cellar60[j + 1]; S.ncellar--; }
         else if ((i = cat_pick(S.pack, S.npack)) >= 0) { k = S.pack[i].k; remove_item(i); }
         if (k) { S.cat_missed = 0; SB b = sb(R.msg, sizeof R.msg); ss(&b, "THE CAT ATE A "); ss(&b, FISH_NAME[item_fish(k)]); }
         else if (++S.cat_missed >= TUN.cat_leave_days) { S.cat_home = 0; S.cat_fed = 0; S.cat_missed = 0; say("NO FISH: THE CAT WENT BACK TO THE WOODS"); }
@@ -1190,7 +1195,7 @@ static void cellar_store(void)
     while (S.npack && S.ncellar < MAX_CELLAR) {
         Item it = S.pack[S.npack - 1];
         it.made = S.t - it.made;
-        S.cellar[S.ncellar++] = it;
+        S.cellar60[S.ncellar++] = it;
         S.npack--; n++;
     }
     SB b = sb(R.msg, sizeof R.msg);
@@ -1207,9 +1212,9 @@ static void cellar_take(void)
     if (S.npack >= MAX_PACK) { say("PACK FULL"); return; }
     for (int o = 0; o < (int)sizeof ORDER; o++)
         for (int i = 0; i < S.ncellar; i++) {
-            if (S.cellar[i].k != ORDER[o]) continue;
-            Item it = S.cellar[i];
-            for (int j = i; j < S.ncellar - 1; j++) S.cellar[j] = S.cellar[j + 1];
+            if (S.cellar60[i].k != ORDER[o]) continue;
+            Item it = S.cellar60[i];
+            for (int j = i; j < S.ncellar - 1; j++) S.cellar60[j] = S.cellar60[j + 1];
             S.ncellar--;
             it.made = S.t - it.made;
             S.pack[S.npack++] = it;
@@ -2233,7 +2238,7 @@ static int food_idle_min(void)
 {
     int f = S.food, w = imax(1, DRAIN_WARM * mode_pct() / 100), c = imax(1, DRAIN_COLD * mode_pct() / 100);
     for (int i = 0; i < S.npack; i++) f += stored_food(S.pack[i].k, S.pack[i].cm);
-    for (int i = 0; i < S.ncellar; i++) f += stored_food(S.cellar[i].k, S.cellar[i].cm);
+    for (int i = 0; i < S.ncellar; i++) f += stored_food(S.cellar60[i].k, S.cellar60[i].cm);
     f += S.baked * FOOD_POTATO;
     int heat = wood_idle_min();
     if (f / w <= heat) return f / w;
@@ -3336,10 +3341,14 @@ static void draw_world(void)
         for (int i = 0; i < show; i++) spr_world(&SPR_log, 0, room_x(RM_SHED) + 9 + (i % 4) * 14, 144 - (i / 4) * 6, 0);
     }
     if (S.rooms > RM_CELLAR)
-        for (int i = 0; i < S.ncellar; i++) {
-            const Sprite *f = pile_spr(S.cellar[i].k);
-            spr_world(f, 0, room_x(RM_CELLAR) + 9 + (i % 6) * 10, (i < 6 ? 142 : 131) - f->h, i & 1);
+    {   /* up to 12 fish as before, then a third row: 18 shown for a full cellar */
+        int n = S.ncellar, show = n <= 12 ? n : 12 + (n - 12) * 6 / (MAX_CELLAR - 12);
+        for (int i = 0; i < show; i++) {
+            int src = n <= 12 ? i : i * (n - 1) / imax(1, show - 1);   /* spread over the items */
+            const Sprite *f = pile_spr(S.cellar60[src].k);
+            spr_world(f, 0, room_x(RM_CELLAR) + 9 + (i % 6) * 10, 142 - (i / 6) * 11 - f->h, i & 1);
         }
+    }
 
     /* the calendar by the ladder (Silver liked the old cabin's): a mark for every day survived,
      * in fives (four strokes and one across), two groups a row, 20 to a page; then a new page */
