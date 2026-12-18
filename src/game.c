@@ -1357,9 +1357,11 @@ static void land_finish(void)
 
 static void craft_finish(int u);
 
+static void jig_start(int hi);
 static void act_update(void)
 {
     if (!R.act || R.now - R.phase_start < R.phase_ms) return;
+    int again = -1;                  /* a kirp catch: the hole to keep jigging at */
     switch (R.act) {
     case ACT_LAND:
         if (R.phase == 0) {          /* line comes up: hole empties, fish flops on the ice */
@@ -1379,6 +1381,7 @@ static void act_update(void)
             R.flop_kind = R.flop_kind | 0x80;   /* keep kind for the pose, hide the flop */
             return;
         }
+        if (R.land_jig) again = R.act_hole;
         R.flop_kind = 0; R.land_jig = 0;
         break;
     case ACT_DRILL: say("DRILLED"); break;
@@ -1430,6 +1433,12 @@ static void act_update(void)
     }
     R.act = ACT_NONE;
     R.dirty = 1;
+    /* Silver: after a kirp catch keep jigging by itself until the pack is full. Only while the
+     * game is open: jigging is not saved, so closing the game stops it. */
+    if (again >= 0 && again < S.nholes && !S.holes[again].fish) {
+        if (S.npack >= pack_cap()) say("PACK FULL. JIGGING DONE");
+        else jig_start(again);
+    }
 }
 
 /* River trout need some Fishing first (RuneScape style). */

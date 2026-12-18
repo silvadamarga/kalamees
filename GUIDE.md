@@ -61,7 +61,8 @@ The mode (EASY / MEDIUM / HARD) scales food and energy drain to 60% / 100% / 150
 ## Fishing
 
 - **Jig** (DOWN at a hole, stand still): a roach or perch in about 2 min. It is quick, but it stops if
-  you move or press anything.
+  you move or press anything. After a catch it keeps jigging by itself until the pack is full
+  (only while the game is open).
 - **Baited line** on the lake: it takes a raw roach or perch from your pack as bait. A pike or burbot
   bites in about 40 min of real time. Then go and land it: a hooked fish gets away after 3 h.
 - **River**: trout only, from Fishing 10. A line takes 25 min and jigging 5 min. No bait needed.
