@@ -284,11 +284,18 @@ def pack(idx, mask, frames, fw):
     h = idx.shape[0]
     v = idx.copy()
     v[~mask] = KEY
-    data, offs = bytearray(), []
+    data, offs, seen = bytearray(), [], {}
     for f in range(frames):
-        offs.append(len(data))
+        fr = bytearray()
         for y in range(h):
-            data += rle_row(v[y, f * fw:(f + 1) * fw])
+            fr += rle_row(v[y, f * fw:(f + 1) * fw])
+        fr = bytes(fr)
+        if fr in seen:              # a frame drawn before (e.g. the same pose twice) is stored once
+            offs.append(seen[fr])
+            continue
+        seen[fr] = len(data)
+        offs.append(len(data))
+        data += fr
     return data, offs
 
 

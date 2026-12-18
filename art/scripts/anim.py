@@ -321,6 +321,14 @@ def fish_img(kind, bend=None, flip=False, scale=1.0, cooked=None):
         L, T, H = int(25 * scale), max(3, int(5 * scale)), 2.4 * scale
     elif kind == 'trout':    # river trout (brown trout): slim, golden sides, dark and red spots
         L, T, H = int(19 * scale), max(3, int(4 * scale)), 2.9 * scale
+    elif kind == 'ruff':     # kiisk (Silver, Dec 18): a little perch cousin, speckled, spiny back, big eye
+        L, T, H = int(12 * scale), 3, 2.6 * scale
+    elif kind == 'bream':    # latikas: deep flat body, humped back, small head, long anal fin, dark fins
+        L, T, H = int(18 * scale), max(3, int(5 * scale)), 5.0 * scale
+    elif kind == 'zander':   # koha: long like a pike, perch fins, grey with dark bars, glassy eye
+        L, T, H = int(23 * scale), max(3, int(5 * scale)), 2.7 * scale
+    elif kind == 'grayling': # harjus (Silver, river): slim, silver-grey, a few dark spots, a big sail of a dorsal fin
+        L, T, H = int(18 * scale), max(3, int(4 * scale)), 2.5 * scale
     else:
         L, T, H = 7, 2, 1.6
     fc = lk(kind, {}) if kind in ('perch', 'pike') else {}
@@ -330,6 +338,14 @@ def fish_img(kind, bend=None, flip=False, scale=1.0, cooked=None):
     STRIPES = fc.get('stripes', (.3, .48, .66))
     if kind == 'trout':
         BACK, SIDE, BELLY, MARK, FIN = 'G2', 'O', 'Y', 'K', 'M'
+    elif kind == 'ruff':
+        BACK, SIDE, BELLY, MARK, FIN = 'G2', 'G1', 'S', 'M', 'L'
+    elif kind == 'bream':
+        BACK, SIDE, BELLY, MARK, FIN = 'M', 'Y', 'S', 'O', 'B2'
+    elif kind == 'zander':
+        BACK, SIDE, BELLY, MARK, FIN = 'G2', 'I', 'S', 'B1', 'L'
+    elif kind == 'grayling':
+        BACK, SIDE, BELLY, MARK, FIN = 'B1', 'S', 'W', 'K', 'L'
     W = L + T + 6
     Hh = int(H * 2 + 12)
     c = Cell(W, Hh)
@@ -354,6 +370,21 @@ def fish_img(kind, bend=None, flip=False, scale=1.0, cooked=None):
             if t > 0.86:
                 v *= 1 - (t - 0.86) * 2.2
             return max(0.8, v)
+        if kind == 'ruff':      # big blunt head, body tapers to the tail
+            return max(0.8, H * math.sin(math.pi * (0.06 + 0.8 * t)) ** 0.6)
+        if kind == 'bream':     # tallest just behind the head, a small pointed snout
+            v = H * math.sin(math.pi * (0.04 + 0.9 * t ** 1.15)) ** 0.9
+            return max(0.8, v)
+        if kind == 'grayling':  # small head, slim body
+            v = H * math.sin(math.pi * (0.1 + 0.8 * t)) ** 0.55
+            if t > 0.84:
+                v *= 1 - (t - 0.84) * 2.4
+            return max(0.8, v)
+        if kind == 'zander':
+            v = 0.9 + (H - 0.9) * min(1, t * 2.0) ** 0.6
+            if t > 0.8:
+                v *= 1 - (t - 0.8) * 2.2
+            return max(0.7, v)
         return max(0.6, H * math.sin(math.pi * (0.1 + 0.8 * t)) ** 0.7)
 
     for i in range(L):
@@ -384,16 +415,34 @@ def fish_img(kind, bend=None, flip=False, scale=1.0, cooked=None):
                     col = MARK
                 elif 0.36 <= f < 0.7 and 0.2 < t < 0.8 and (i * 3 + yy * 7) % 11 == 0:
                     col = 'R'
+            elif kind == 'ruff':      # sandy olive with dark speckles all over the back and sides
+                col = BACK if f < 0.26 else (SIDE if f < 0.7 else BELLY)
+                if f < 0.7 and (i * 2 + yy * 3) % 5 == 0:
+                    col = MARK if f >= 0.26 else 'K'
+            elif kind == 'bream':     # bronze sides, a dark back, a pale belly; a lateral line
+                col = BACK if f < 0.22 else ('O' if f < 0.42 else SIDE if f < 0.8 else BELLY)
+                if 0.22 <= f < 0.42 and (i + yy) % 2:
+                    col = MARK if f >= 0.3 else BACK
+            elif kind == 'zander':    # grey-green back, silver sides with dark saddle bars
+                col = BACK if f < 0.3 else (SIDE if f < 0.72 else BELLY)
+                if f < 0.7 and 0.12 < t < 0.8 and int(t * 9) % 2 == 1:
+                    col = MARK if f >= 0.3 else 'K'
+            elif kind == 'grayling':  # dark back, violet-grey sides with lines, a few black spots up front
+                col = BACK if f < 0.26 else ('L' if f < 0.4 else SIDE if f < 0.76 else BELLY)
+                if 0.4 <= f < 0.76 and yy % 2 == 0 and (i + yy) % 3:
+                    col = 'L'
+                if 0.3 <= f < 0.6 and t > 0.55 and (i * 3 + yy * 5) % 7 == 0:
+                    col = MARK
             else:
                 col = 'O'
             c.put(x, cy + yy + dy(x), col)
     # tail fork
-    tc = FIN if kind in ('perch', 'pike', 'trout') else 'O'
+    tc = FIN if kind in ('perch', 'pike', 'trout', 'ruff', 'bream', 'zander', 'grayling') else 'O'
     if cooked:
         tc = 'M' if cooked != 'burnt' else 'K'
     for k in range(T):
         x = x0 - 1 - k
-        spread = 0.6 + k * (1.1 if kind != 'pike' else 0.85)
+        spread = 0.6 + k * (0.85 if kind in ('pike', 'zander') else 1.5 if kind == 'bream' else 1.1)
         for yy in range(-int(spread), int(spread) + 1):
             if k >= T - 1 and T > 2 and abs(yy) < spread * 0.45:
                 continue
@@ -423,6 +472,56 @@ def fish_img(kind, bend=None, flip=False, scale=1.0, cooked=None):
             for u in (.24, .5, .76):                        # anal, pelvic and pectoral fins
                 x = x0 + int(L * u)
                 c.put(x, cy + math.ceil(prof(u)) + 1 + dy(x), FIN)
+        elif kind == 'ruff':       # one long spiny dorsal, spotted, and the pelvic fins
+            for i in range(int(L * .25), int(L * .82)):
+                x = x0 + i
+                hh = prof(i / (L - 1))
+                c.put(x, cy - math.ceil(hh) - 1 + dy(x), 'K' if i % 3 == 0 else FIN)
+                if i % 2 and i < L * .68:
+                    c.put(x, cy - math.ceil(hh) - 2 + dy(x), FIN)
+            for u in (.3, .62):
+                x = x0 + int(L * u)
+                c.put(x, cy + math.ceil(prof(u)) + 1 + dy(x), FIN)
+        elif kind == 'bream':      # a short tall dorsal, a long anal fin under the rear half
+            for i in range(int(L * .48), int(L * .62)):
+                x = x0 + i
+                hh = prof(i / (L - 1))
+                for k2 in (1, 2):
+                    c.put(x, cy - math.ceil(hh) - k2 + dy(x), FIN)
+            for i in range(int(L * .1), int(L * .48)):
+                x = x0 + i
+                hh = prof(i / (L - 1))
+                c.put(x, cy + math.ceil(hh) + 1 + dy(x), FIN)
+            x = x0 + int(L * .62)
+            c.put(x, cy + math.ceil(prof(.62)) + 1 + dy(x), FIN)
+        elif kind == 'grayling':   # the flag: a tall, long dorsal, violet with red edge and spots
+            a0, a1 = int(L * .3), int(L * .74)
+            for i in range(a0, a1):
+                x = x0 + i
+                hh = prof(i / (L - 1))
+                tall = 3 + int(3 * (i - a0) / max(1, a1 - a0 - 1))
+                for k2 in range(1, tall + 1):
+                    col = 'R' if k2 == tall else ('R' if (i * 2 + k2) % 5 == 0 else 'B2')
+                    c.put(x, cy - math.ceil(hh) - k2 + dy(x), col)
+            x = x0 + int(L * .16)
+            c.put(x, cy - math.ceil(prof(.16)) - 1 + dy(x), BACK)
+            for u in (.24, .5, .74):
+                x = x0 + int(L * u)
+                c.put(x, cy + math.ceil(prof(u)) + 1 + dy(x), 'B1' if u < .7 else FIN)
+        elif kind == 'zander':     # spiny first dorsal (spotted), a gap, the soft second one
+            for i in range(int(L * .5), int(L * .7)):
+                x = x0 + i
+                hh = prof(i / (L - 1))
+                c.put(x, cy - math.ceil(hh) - 1 + dy(x), 'B1' if i % 2 else FIN)
+                if i % 2 == 0:
+                    c.put(x, cy - math.ceil(hh) - 2 + dy(x), FIN)
+            for i in range(int(L * .22), int(L * .44)):
+                x = x0 + i
+                hh = prof(i / (L - 1))
+                c.put(x, cy - math.ceil(hh) - 1 + dy(x), FIN)
+            for u in (.2, .62):
+                x = x0 + int(L * u)
+                c.put(x, cy + math.ceil(prof(u)) + 1 + dy(x), FIN)
         else:
             for i in range(int(L * .12), int(L * .26)):
                 x = x0 + i
@@ -433,11 +532,19 @@ def fish_img(kind, bend=None, flip=False, scale=1.0, cooked=None):
             c.put(x, cy + math.ceil(prof(.55)) + 1 + dy(x), FIN)
     c.outline('K')
     # eye + mouth after outline
-    ex = x0 + int(L * (0.86 if kind == 'perch' else 0.84))
+    ex = x0 + int(L * (0.86 if kind == 'perch' else 0.8 if kind == 'ruff' else 0.87 if kind == 'zander' else 0.84))
     ey = cy - (1 if kind != 'mini' else 0)
     if kind != 'mini':
-        c.put(ex, ey + dy(ex), 'W' if cooked else fc.get('eye', 'Y'))
+        eye = {'ruff': 'L', 'bream': 'Y', 'zander': 'S'}.get(kind, fc.get('eye', 'Y'))
+        c.put(ex, ey + dy(ex), 'W' if cooked else eye)
         c.put(ex + 1, ey + dy(ex + 1), 'K')
+        if kind == 'ruff' and not cooked:     # its big eye
+            c.put(ex, ey - 1 + dy(ex), 'L')
+        if kind == 'zander':                  # the long mouth with a fang
+            for x in range(x0 + int(L * .9), x0 + L):
+                c.put(x, cy + 1 + dy(x), 'K')
+            if not cooked:
+                c.put(x0 + L - 2, cy + 2 + dy(x0 + L - 2), 'W')
         if kind == 'pike':
             for x in range(x0 + int(L * .86), x0 + L):
                 c.put(x, cy + 1 + dy(x), 'K')
@@ -587,28 +694,103 @@ for k in range(4):
 add('jig', jig, 350, anchor=ANG['anchor'])
 
 
-# hold up a fish (2 frames each species), fish hanging from the raised hand, wiggling
-def hold_frames(kind):
-    out = []
-    for k in range(4):
-        amp = [2, 0, -2, 0][k]
-        f = fish_img(kind, bend=lambda u, a=amp: a * (1 - u) ** 2)
-        f = np.rot90(f, 1)  # head up
-        f = trim(f)
+# Kirp (jigging) catch (Silver, Dec 18: jigging and the und each land a fish their own way). Still
+# sitting on the sled: strike, the short rod bends hard toward the hole, reel, then lift it out.
+# 6 frames, one-shot over the 1.04 s landing; the und keeps 'pull' (hand over hand).
+def bent_rod(ang, bend, length=11, lift=0, splash=0):
+    def f(c, hb, hf):
+        x0, y0 = hf[0] + 1, hf[1]
+        pts = []
+        for i in range(length + 1):
+            t = i / length
+            a = math.radians(ang + bend * t * t)
+            pts.append((x0 + i * math.cos(a), y0 + i * math.sin(a)))
+        c.thick(pts, 1, 'O')
+        tip = pts[-1]
+        hole = (CX + 12, FY + 7 - lift)
+        c.line(tip[0], tip[1] + 1, hole[0], hole[1], 'W')     # a taut line shows white
+        for k in range(splash):
+            c.put(CX + 9 + k * 3, FY + 4 - (k % 2), 'W' if k % 2 else 'S')
+    return f
 
+
+jig_hook = []
+JH = [   # (back hand, front hand, rod angle, bend, line lift, splash, bob)
+    ((CX + 6, FY - 10), (CX + 8, FY - 17), -70, 25, 0, 0, 0),      # strike: the tip snaps up
+    ((CX + 5, FY - 12), (CX + 8, FY - 15), -45, 80, 0, 1, 1),      # it bends double
+    ((CX + 3, FY - 9), (CX + 8, FY - 14), -40, 72, 0, 0, 0),       # reel
+    ((CX + 6, FY - 13), (CX + 8, FY - 15), -45, 85, 0, 1, 1),     # reel, it pulls back
+    ((CX + 5, FY - 18), (CX + 7, FY - 21), -75, 65, 3, 2, 0),      # lift
+    ((CX + 4, FY - 21), (CX + 6, FY - 24), -85, 50, 6, 3, 0),      # out of the hole
+]
+for hb, hf, ang, bend, lift, spl, bob in JH:
+    jig_hook.append(angler(dict(crouch=4, lean=1, bob=bob, foot_b=(CX + 5, FY - 1), foot_f=(CX + 7, FY - 1),
+                                hand_b=hb, hand_f=hf, tool=bent_rod(ang, bend, lift=lift, splash=spl))))
+add('jig_hook', jig_hook, 173, loop=False, anchor=ANG['anchor'])
+
+
+# Fish in hand (Silver: one shared animation for every species): 'hold' is the angler with the raised
+# hand, and hang_<kind> is only that kind's fish (head up, wiggling) in the same place, cut to its box.
+# game.c draws the fish over the angler. A hang's anchor is where its box sits in the 48x48 cell.
+HOLD_POSES = [dict(hand_f=(CX + 10, FY - 24), hand_b=(CX - 4, FY - 17), lean=0, bob=k % 2,
+                   foot_f=(CX + 3, FY - 1), foot_b=(CX - 3, FY - 1)) for k in range(4)]
+add('hold', [angler(q) for q in HOLD_POSES], 160, anchor=ANG['anchor'])
+
+
+def hold_with(fish4):
+    """fish4: 4 RGBA pictures (head up). The angler holding each, as in the old hold_<kind>."""
+    out = []
+    for q, f in zip(HOLD_POSES, fish4):
         def post(c, f=f):
             hx, hy = round(c.hf[0]), round(c.hf[1])
             c.paste(f, hx - f.shape[1] // 2, hy - 1)
             c.rect(hx - 1, hy - 1, hx + 1, hy + 1, 'K'); c.rect(hx - 1, hy - 1, hx, hy, 'M')
-        p = dict(hand_f=(CX + 10, FY - 24), hand_b=(CX - 4, FY - 17), lean=0, bob=k % 2, post=post,
-                 foot_f=(CX + 3, FY - 1), foot_b=(CX - 3, FY - 1))
-        out.append(angler(p))
+        out.append(angler(dict(q, post=post)))
     return out
 
 
-add('hold_perch', hold_frames('perch'), 160, anchor=ANG['anchor'])
-add('hold_pike', hold_frames('pike'), 160, anchor=ANG['anchor'])
-add('hold_trout', hold_frames('trout'), 160, anchor=ANG['anchor'])
+def hang_of(fish4):
+    bare = anims['hold']['cells']
+    full = [x.a for x in hold_with(fish4)]
+    diff = [np.where((np.any(f != b, axis=2))[..., None], f, 0).astype(np.uint8) for f, b in zip(full, bare)]
+    m = np.any([d[..., 3] > 0 for d in diff], axis=0)
+    ys, xs = np.nonzero(m)
+    y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    return [d[y0:y1, x0:x1] for d in diff], [int(x0), int(y0)]
+
+
+def hold_fish(kind):
+    out = []
+    for k in range(4):
+        amp = [2, 0, -2, 0][k]
+        out.append(trim(np.rot90(fish_img(kind, bend=lambda u, a=amp: a * (1 - u) ** 2), 1)))
+    return out
+
+
+def idea_fish(name):
+    """The picked graphics idea for roach / burbot (art/ideas/chosen.json), its first 4 swim frames,
+    head up. None when no idea is picked."""
+    import os
+    art = os.path.join(os.path.dirname(os.path.abspath(globals().get('__file__') or 'anim.py')), '..')
+    try:
+        iid = json.load(open(os.path.join(art, 'ideas', 'chosen.json'))).get(name)
+        m = json.load(open(os.path.join(art, 'ideas', iid + '.json')))['anims'][name + '_swim']
+        a = np.array(Image.open(os.path.join(art, 'ideas', iid + '.png')).convert('RGBA'))
+    except (OSError, TypeError, KeyError, ValueError):
+        return None
+    return [trim(np.rot90(a[m['y']:m['y'] + m['h'], k * m['w']:(k + 1) * m['w']], 1)) for k in range(4)]
+
+
+HANG_KINDS = ['perch', 'pike', 'trout', 'ruff', 'bream', 'zander', 'roach', 'burbot', 'grayling']
+
+
+def add_hangs():
+    for kind in HANG_KINDS:
+        fish4 = idea_fish(kind) if kind in ('roach', 'burbot') else hold_fish(kind)
+        if fish4 is None:
+            fish4 = hold_fish('perch' if kind == 'roach' else 'pike')
+        cells, at = hang_of(fish4)
+        add('hang_' + kind, cells, 160, anchor=at)
 
 
 # cook: hold a pan into the firebox, fish flips. 8 frames loop
@@ -809,7 +991,7 @@ def fish_cells(kind, mode, n):
     return out, w, h
 
 
-for kind in ('perch', 'pike', 'trout'):
+for kind in ('perch', 'pike', 'trout', 'ruff', 'bream', 'zander', 'grayling'):
     cs, w, h = fish_cells(kind, 'swim', 6)
     add(kind + '_swim', cs, 120, anchor=[w // 2, h // 2])
     cs, w, h = fish_cells(kind, 'hooked', 4)
@@ -946,16 +1128,56 @@ add('pile_trout', [rows_to_rgba([
     "m..kyyyyyyykk.",
 ], dict(PILE_LEG, o='O'))], 1000, loop=False, anchor=[0, 0])
 
+add('pile_ruff', [rows_to_rgba([
+    "..ksks...",
+    "lkdgdggwk",
+    "..kssssk.",
+], dict(PILE_LEG, l='L'))], 1000, loop=False, anchor=[0, 0])
+add('pile_bream', [rows_to_rgba([
+    "....kmmm....",
+    "b..kmooook..",
+    "bbkoyoyyywk.",
+    "b..kssssk...",
+], dict(PILE_LEG, o='O', b='B2'))], 1000, loop=False, anchor=[0, 0])
+add('pile_zander', [rows_to_rgba([
+    ".....s.s.d.....",
+    "l..kdddddddddk.",
+    "llkibibibiiiiwk",
+    "l..ksssssssskk.",
+], dict(PILE_LEG, l='L', i='I', b='B1'))], 1000, loop=False, anchor=[0, 0])
+add('pile_roach', [rows_to_rgba([
+    "...kk.....",
+    "rrkssssswk",
+    "r.kswssssk",
+    "rrkssssrk.",
+], PILE_LEG)], 1000, loop=False, anchor=[0, 0])
+add('pile_burbot', [rows_to_rgba([
+    "m..kddgdgdkk..",
+    "mmkdgdddgddgwk",
+    "m..kyyyyyyykk.",
+], PILE_LEG)], 1000, loop=False, anchor=[0, 0])
+add('pile_grayling', [rows_to_rgba([
+    "....bbbr....",
+    "m..kbbbbbk..",
+    "mmkdlllklwk.",
+    "m..ksssssk..",
+], dict(PILE_LEG, b='B1', l='L'))], 1000, loop=False, anchor=[0, 0])
+add_hangs()
+
 # --------------------------------------------------------------- pack it
-ORDER = ['idle', 'walk', 'chop', 'climb', 'drill', 'setline', 'pull', 'jig', 'hold_perch', 'hold_pike', 'cook', 'cook_burn',
+ORDER = ['idle', 'walk', 'chop', 'climb', 'drill', 'setline', 'pull', 'jig', 'cook', 'cook_burn',
          'addlog', 'eat', 'perch_swim', 'pike_swim', 'perch_hooked', 'pike_hooked', 'perch_flop', 'pike_flop',
          'fall_spruce', 'fall_birch', 'fall_pine', 'fire', 'fire_cold', 'smoke', 'bait', 'pile_perch', 'pile_pike',
          # v12: river trout, added at the end so the older frames keep their place
-         'hold_trout', 'trout_swim', 'trout_hooked', 'trout_flop', 'pile_trout',
+         'trout_swim', 'trout_hooked', 'trout_flop', 'pile_trout',
          # Dec 18: the bow, sitting by the fire
          'shoot', 'sit',
          # Dec 18: skiing (Silver)
-         'ski']
+         'ski',
+         # Dec 18 (Silver): kiisk, latikas, koha; the kirp catch; one fish-in-hand pose for every kind
+         'ruff_swim', 'ruff_hooked', 'ruff_flop', 'pile_ruff', 'bream_swim', 'bream_hooked', 'bream_flop', 'pile_bream',
+         'zander_swim', 'zander_hooked', 'zander_flop', 'pile_zander', 'pile_roach', 'pile_burbot', 'jig_hook', 'hold',
+         'grayling_swim', 'grayling_hooked', 'grayling_flop', 'pile_grayling'] + ['hang_' + k for k in HANG_KINDS]
 y = 0
 W = 0
 meta = {}
