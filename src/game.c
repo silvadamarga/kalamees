@@ -18,7 +18,7 @@
 #define SAVE_MAGIC 0x4B4C4D31u /* "KLM1" */
 /* Save format rule: never move or resize a field; add new ones at the END of Save and
  * bump SAVE_VERSION, then give them defaults in migrate(). Saves from SAVE_OLDEST on load. */
-#define SAVE_VERSION 26
+#define SAVE_VERSION 27
 #define SAVE_OLDEST 5
 #define SEC_PER_MIN 60
 #define DAY 1440
@@ -32,7 +32,8 @@
 #define NTREES 17                 /* trees in Save.trees (v1..v8); the western ones are in Save.trees_w */
 #define NTREES_W 15               /* v9: bog and old forest trees, Save.trees_w */
 #define NTREES_W2 6               /* v10: mixed woods trees, Save.trees_w2 */
-#define NTREES_M 3                /* v24: maples at the dark forest's edge, Save.trees_m */
+#define NTREES_M 2                /* v24: maples at the dark forest's edge, Save.trees_m (v27: two) */
+#define NTREES_M_SAVED 3          /* Save.trees_m keeps its 3 slots; slot 0 is the maple taken off the ice in v27 */
 #define NTREES_ALL (NTREES + NTREES_W + NTREES_W2 + NTREES_M)
 /* World, west to east: the bog (0..320) | mixed woods (320..640) | old forest (640..1280) |
  * deep woods (1280..1920) | the picture: woods, bunker, shore lake (1920..3276) |
@@ -145,8 +146,9 @@ static const struct { int16_t x; uint8_t kind; } TREE_POS[NTREES_ALL] = {
     /* home woods */
     {OFS + 40, TR_PINE}, {OFS + 82, TR_SPRUCE}, {OFS + 122, TR_SPRUCE}, {OFS + 166, TR_SPRUCE}, {OFS + 206, TR_PINE},
     {OFS + 250, TR_SPRUCE}, {OFS + 290, TR_SPRUCE},
-    /* v9: the bog, only birch (Silver; the watchtower is at 172) */
-    {40, TR_BIRCH}, {96, TR_BIRCH}, {140, TR_BIRCH}, {224, TR_BIRCH}, {282, TR_BIRCH},
+    /* v9: the bog, only birch (Silver; the watchtower is at 172). v27: the two birches by the potato
+     * patch (140, 224) are gone; their two slots hold pines in the mixed woods, between the spruces. */
+    {40, TR_BIRCH}, {96, TR_BIRCH}, {MIX_X + 108, TR_PINE}, {MIX_X + 266, TR_PINE}, {282, TR_BIRCH},
     /* v9: old forest, mostly big spruce */
     {OLD_X + 32, TR_SPRUCE}, {OLD_X + 90, TR_PINE}, {OLD_X + 148, TR_SPRUCE}, {OLD_X + 206, TR_SPRUCE}, {OLD_X + 270, TR_PINE},
     {OLD_X + 330, TR_SPRUCE}, {OLD_X + 392, TR_SPRUCE}, {OLD_X + 454, TR_PINE}, {OLD_X + 516, TR_SPRUCE}, {OLD_X + 580, TR_SPRUCE},
@@ -154,7 +156,8 @@ static const struct { int16_t x; uint8_t kind; } TREE_POS[NTREES_ALL] = {
     {MIX_X + 30, TR_SPRUCE}, {MIX_X + 82, TR_BIRCH}, {MIX_X + 135, TR_SPRUCE}, {MIX_X + 185, TR_BIRCH},
     {MIX_X + 240, TR_SPRUCE}, {MIX_X + 292, TR_BIRCH},
     /* v24: a few maples where the dark forest begins, by the wolf's woods (my spot) */
-    {DARK_X + 86, TR_MAPLE}, {DARK_X + 130, TR_MAPLE}, {DARK_X + 172, TR_MAPLE},
+    /* v27: the one at DARK_X + 86 stood on the ice and is gone (Silver) */
+    {DARK_X + 130, TR_MAPLE}, {DARK_X + 172, TR_MAPLE},
 };
 static const struct { int16_t x, y, d; uint8_t pike; uint8_t dur; } SWIM[] = {   /* pike: 1 pike, 2 trout */
     {RIVER_X + 110, 84, 90, 2, 26}, {RIVER_X + 150, 104, 60, 2, 20},
@@ -326,7 +329,7 @@ typedef struct {
      * made from it (0 none, 1 made) and the maples at the dark forest's edge */
     uint16_t box_maple;
     uint8_t skis, pad24;
-    Tree trees_m[NTREES_M];
+    Tree trees_m[NTREES_M_SAVED];
     /* v25: ruff, bream and zander (Silver): caught this winter and the biggest (cm, g) */
     uint16_t caught_ruff, caught_bream, caught_zander, best_ruff_cm, best_bream_cm, best_zander_cm;
     uint32_t best_ruff_g, best_bream_g, best_zander_g;
@@ -342,7 +345,7 @@ static Save S;
 static Tree *tree(int i)
 {
     return i < NTREES ? &S.trees[i] : i < NTREES + NTREES_W ? &S.trees_w[i - NTREES] :
-           i < NTREES + NTREES_W + NTREES_W2 ? &S.trees_w2[i - NTREES - NTREES_W] : &S.trees_m[i - NTREES - NTREES_W - NTREES_W2];
+           i < NTREES + NTREES_W + NTREES_W2 ? &S.trees_w2[i - NTREES - NTREES_W] : &S.trees_m[i - NTREES - NTREES_W - NTREES_W2 + 1];   /* +1: slot 0 is unused */
 }
 /* Logs of a kind in the log box (maple is kept in box_maple, v24), all of them, and the kind the
  * stove, smoker and still burn next: the plain woods first, maple last (it is for skis and bows). */
@@ -399,6 +402,9 @@ static struct {
     int16_t jig_x;                /* hole being jigged (x), 0 = not jigging */
     char banner[32];
     uint32_t banner_until;
+    char catch_sub[16];           /* "52CM 2.2KG" on the catch card */
+    uint32_t catch_until;
+    uint8_t catch_f;
     uint8_t show_pack, craft_open, craft_sel, pack_sel, pad_r0, pack_card, shop_open, shop_sel;
     /* the arrow (not saved): 1 flying from arr_x0 since arr_t0 (leaves at the loose frame), 2 lying in the snow at arr_x */
     uint8_t arr_state; int8_t arr_dir; int16_t arr_x0, arr_x; uint32_t arr_t0; uint16_t arr_fly;   /* arr_fly: ms in the air */
@@ -615,7 +621,7 @@ static void new_winter(int64_t clock)
 #endif
     for (int i = 0; i < NTREES_ALL; i++) { tree(i)->kind = TREE_POS[i].kind; tree(i)->left = (int8_t)tree_logs(tree(i)->kind); }
     R.act = ACT_NONE; R.chop = -1; R.falling = -1; R.flop_kind = 0;
-    R.show_pack = 0; R.away = 0; R.craft_open = 0; R.shop_open = 0; R.radio_open = 0; R.menu_open = 0; R.char_open = 0; R.banner_until = 0; R.pop_until = 0;
+    R.show_pack = 0; R.away = 0; R.craft_open = 0; R.shop_open = 0; R.radio_open = 0; R.menu_open = 0; R.char_open = 0; R.banner_until = 0; R.pop_until = 0; R.catch_until = 0;
     R.pxf = S.px << 8;
     say("DAY 1. STAY WARM, STAY FED.");
     R.dirty = 1;
@@ -675,6 +681,8 @@ static void migrate(int from)
     if (from < 24)                          /* the maples went in */
         for (int i = NTREES_ALL - NTREES_M; i < NTREES_ALL; i++) { tree(i)->kind = TREE_POS[i].kind; tree(i)->left = (int8_t)tree_logs(tree(i)->kind); }
     if (from < 26) S.wx_seed = S.rng | 1;
+    if (from < 27)                          /* the potato patch's two birches became pines in the mixed woods */
+        for (int i = NTREES + 2; i <= NTREES + 3; i++) { tree(i)->kind = TREE_POS[i].kind; tree(i)->left = (int8_t)tree_logs(tree(i)->kind); }
     S.version = SAVE_VERSION; S.size = sizeof S;
 }
 
@@ -1326,6 +1334,8 @@ static void land_finish(void)
     ss(&b, FISH_NAME[f]); ss(&b, " "); si(&b, R.fish_cm); ss(&b, "CM ");
     weight(&b, R.fish_g);
     pop_xp(xp);
+    R.catch_f = (uint8_t)f; R.catch_until = R.now + 3500;   /* the catch card names it, big */
+    { SB c = sb(R.catch_sub, sizeof R.catch_sub); si(&c, R.fish_cm); ss(&c, "CM "); weight(&c, R.fish_g); }
     sfx(SFX_CATCH, 4);
     if (lv(S.fish_xp) > l0) banner("FISHING", lv(S.fish_xp));
 }
@@ -2649,7 +2659,7 @@ static void input(uint32_t dt)
             else if (area == 3) say("OLD FOREST: BIG SPRUCES");
             else if (area == 4) say("THE BOG: NO SNOW, ONLY BIRCH");
             else if (area == 6) say("THE RIVER: TROUT UNDER THE ICE");
-            else if (area == 5) say("MIXED WOODS: SPRUCE, BIRCH");
+            else if (area == 5) say("MIXED WOODS: SPRUCE, BIRCH, PINE");
             else if (area == 7) say("THE DARK FOREST. KEEP CLOSE");
             R.area = (uint8_t)area;
         }
@@ -4178,6 +4188,19 @@ static void draw_bite_flags(void)
     if (river) { draw_box(0, y, w, h, on ? C_R : C_K, C_Y); gfx_text(3, y + 3, "<!", C_W); }
     if (lake) { draw_box(SCREEN_W - w, y, w, h, on ? C_R : C_K, C_Y); gfx_text(SCREEN_W - w + 4, y + 3, "!>", C_W); }
 }
+/* The catch card (Silver: "say which fish it is"): the fish, its name, its size. */
+static void draw_catch_card(void)
+{
+    if ((int32_t)(R.catch_until - R.now) <= 0) return;
+    const int w = 150, h = 28, x = (SCREEN_W - w) / 2;
+    const int y = 104;                    /* in the water, under the angler: the sky has the level-up banner */
+    draw_box(x, y, w, h, C_K, C_Y);
+    const Sprite *sp = swim_spr(R.catch_f);
+    gfx_sprite(sp, anim_frame(sp, 0), x + 6 + (36 - sp->fw) / 2, y + (h - sp->h) / 2, 0);
+    int cx = x + 44 + (w - 44 - 6) / 2;
+    gfx_text_center(cx, y + 6, FISH_NAME[fish_ok(R.catch_f)], C_Y);
+    gfx_text_center(cx, y + 16, R.catch_sub, C_W);
+}
 static void draw(void)
 {
     if (S.dead) {
@@ -4196,6 +4219,7 @@ static void draw(void)
         if (R.away) draw_away();
         draw_hud();
         draw_bite_flags();
+        draw_catch_card();
         draw_boss_bar();
         if (R.menu_open) draw_menu();
         if (R.char_open) draw_char();
