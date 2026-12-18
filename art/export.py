@@ -69,7 +69,13 @@ OPTIONAL_ANIMS = ['neighbour_jig', 'fox_trot', 'raven_hop', 'burbot_swim', 'roac
 EXTRA_ANIMS = [('sleep', 'sleep.png', 4, 700, 1, 0, 19),   # art/sleep.py
                ('potato', 'potato.png', 6, 1000, 0, 8, 15),
                ('roach_flop', 'roach_flop.png', 4, 110, 1, 11, 19), ('burbot_flop', 'burbot_flop.png', 4, 110, 1, 17, 18),
-               ('cat_sit', 'cat_sit.png', 2, 700, 1, 12, 13), ('cat_sleep', 'cat_sleep.png', 2, 1100, 1, 8, 7)]   # art/scripts/cat.py  # art/scripts/potato.py: growth stages + bone meal
+               ('cat_sit', 'cat_sit.png', 2, 700, 1, 12, 13), ('cat_sleep', 'cat_sleep.png', 2, 1100, 1, 8, 7),
+               # art/scripts/hunt.py (Silver, Dec 18): hares and the wolf
+               ('hare_sit', 'hare_sit.png', 2, 900, 1, 9, 13), ('hare_hop', 'hare_hop.png', 4, 90, 1, 9, 13),
+               ('hare_dead', 'hare_dead.png', 1, 1000, 0, 9, 13), ('wolf_trot', 'wolf_trot.png', 4, 140, 1, 22, 25),
+               ('wolf_stand', 'wolf_stand.png', 2, 260, 1, 22, 25), ('wolf_bite', 'wolf_bite.png', 2, 300, 1, 22, 25),
+               ('wolf_dead', 'wolf_dead.png', 1, 1000, 0, 22, 25), ('fox_dead', 'fox_dead.png', 1, 1000, 0, 20, 22),
+               ('bench', 'bench.png', 1, 1000, 0, 9, 5)]   # art/scripts/bench.py   # art/scripts/cat.py  # art/scripts/potato.py: growth stages + bone meal
 OPAQUE = [('world', 'world_v8.png'), ('starved', 'starved.png')]
 
 

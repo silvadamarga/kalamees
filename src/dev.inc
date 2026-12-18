@@ -118,8 +118,8 @@ static void dev_build(void)
     DEV_FIELD(1, "pack", "Stuff", "Items in the pack", S.npack, 0, 0, MAX_PACK)->ro = 1;
     DEV_FIELD(1, "tier_rod", "Gear", "Rod tier 0..3", S.tier[UP_ROD], 0, 0, 3);
     DEV_FIELD(1, "tier_sled", "Gear", "Sled tier 0..3", S.tier[UP_SLED], 0, 0, 3);
-    DEV_FIELD(1, "tier_stove", "Gear", "Stove tier 0..3", S.tier[UP_STOVE], 0, 0, 3);
-    DEV_FIELD(1, "tier_lures", "Gear", "Lures tier 0..3", S.tier[UP_LURE], 0, 0, 3);
+    DEV_FIELD(1, "bow", "Gear", "Bow made (0/1)", S.tier[UP_BOW], 0, 0, 1);
+    DEV_FIELD(1, "arrows", "Gear", "Arrows carried", S.arrows, 0, 0, 99);
     DEV_FIELD(1, "game_min", "Winter", "Game minutes since the epoch (DAY = t/1440 + 1)", S.t, 1, 0, 0x7fffffff)->ro = 1;
     DEV_FIELD(1, "born", "Winter", "Game minute this winter started", S.born, 1, 0, 0x7fffffff)->ro = 1;
     DEV_FIELD(1, "record", "Winter", "Best winter (game min)", S.record, 1, 0, 0x7fffffff);
@@ -252,7 +252,7 @@ DEV_EXPORT(dev_action) int dev_action(int a, int arg, int arg2)
         while (S.nsled < sled_cap()) S.sled[S.nsled++] = (uint8_t)iclamp(arg, 0, 2);
         return 1;
     case DA_JIG_NOW: if (!R.jig_x) return 0; R.jig_end = R.now; return 1;
-    case DA_ALL_GEAR: for (int u = 0; u < NUP; u++) S.tier[u] = 3; return 1;
+    case DA_ALL_GEAR: S.tier[UP_ROD] = S.tier[UP_SLED] = 3; S.tier[UP_BOW] = 1; S.arrows = 20; return 1;
     case DA_STARVE: S.food = 0; return 1;
     case DA_CLEAR_HOLES: S.nholes = 0; R.act_hole = -1; R.jig_x = 0; return 1;
     case DA_UNFISH_HOLES: for (int i = 0; i < S.nholes; i++) { S.holes[i].empty = 0; S.holes[i].catches = 0; } return 1;

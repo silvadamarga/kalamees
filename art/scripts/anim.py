@@ -692,6 +692,54 @@ for k in range(6):
 add('eat', eat, 160, loop=False, anchor=ANG['anchor'])
 
 
+# shoot (Silver, Dec 18): side-on, bow in the front hand, draw the string to the chest, loose, follow
+# through (5 frames, one-shot). The arrow leaves on frame 3; game.c flies it from there.
+def bow_tool(bulge, draw, arrow):
+    def f(c, hb, hf):
+        bx, by = hf[0] + 1, hf[1]
+        pts = [(bx + bulge * (1 - (t / 7) ** 2), by + t) for t in range(-7, 8)]
+        c.thick(pts, 3, 'K')
+        c.thick(pts, 1, 'O')
+        c.put(bx, by - 7, 'Y'); c.put(bx, by + 7, 'Y')
+        nx, ny = (hb[0] + 1, hb[1]) if draw else (bx - 1, by)
+        c.line(bx, by - 6, nx, ny, 'W')
+        c.line(bx, by + 6, nx, ny, 'W')
+        if arrow:
+            ax0, ax1 = round(nx), round(bx + 5)
+            c.line(ax0, round(ny), ax1, round(ny), 'Y')
+            c.put(ax1 + 1, round(ny), 'S'); c.put(ax1, round(ny) - 1, 'S'); c.put(ax1, round(ny) + 1, 'S')
+            c.put(ax0, round(ny) - 1, 'R'); c.put(ax0 + 1, round(ny) - 1, 'R'); c.put(ax0, round(ny) + 1, 'R')
+    return f
+
+
+shoot = []
+SH_POSES = [  # hand_f (bow), hand_b (string), bulge, drawn, arrow on the string, lean
+    ((CX + 8, FY - 15), (CX + 5, FY - 14), 2, False, True, 0),
+    ((CX + 10, FY - 16), (CX + 3, FY - 16), 2, True, True, -1),
+    ((CX + 11, FY - 16), (CX - 1, FY - 16), 3, True, True, -1),
+    ((CX + 11, FY - 16), (CX - 4, FY - 18), 1, False, False, -1),
+    ((CX + 9, FY - 15), (CX - 1, FY - 12), 2, False, False, 0),
+]
+for k, (hf, hb, bulge, drawn, arrow, lean) in enumerate(SH_POSES):
+    p = dict(hand_f=hf, hand_b=hb, lean=lean, foot_f=(CX + 4, FY - 1), foot_b=(CX - 4, FY - 1),
+             tool=bow_tool(bulge, drawn, arrow), bend_b=-1)
+    if k == 3:
+        p['post'] = lambda c: [c.put(x, FY - 16, 'S') for x in (CX + 18, CX + 20, CX + 23)]
+    shoot.append(angler(p))
+add('shoot', shoot, 110, loop=False, anchor=ANG['anchor'])
+
+# sit (Silver, Dec 18): on the little bench by the fire after standing still a moment; hips on the
+# seat (5 px up), boots forward, mittens held out to the fire, rubbed now and then; breathing, a blink
+sit = []
+for k in range(8):
+    rub = k in (2, 3)
+    p = dict(crouch=3, lean=2, bob=1 if k in (4, 5, 6) else 0, blink=k == 7,
+             foot_f=(CX + 6, FY - 1), foot_b=(CX + 4, FY - 1),
+             hand_f=(CX + 10, FY - 11 + (1 if k == 3 else 0)), hand_b=(CX + 9 - (1 if rub else 0), FY - 10 - (1 if k == 2 else 0)))
+    sit.append(angler(p))
+add('sit', sit, 260, anchor=ANG['anchor'])
+
+
 # ------------------------------------------------------------ fish rows
 def fish_cells(kind, mode, n):
     cells = []
@@ -860,7 +908,9 @@ ORDER = ['idle', 'walk', 'chop', 'climb', 'drill', 'setline', 'pull', 'jig', 'ho
          'addlog', 'eat', 'perch_swim', 'pike_swim', 'perch_hooked', 'pike_hooked', 'perch_flop', 'pike_flop',
          'fall_spruce', 'fall_birch', 'fall_pine', 'fire', 'fire_cold', 'smoke', 'bait', 'pile_perch', 'pile_pike',
          # v12: river trout, added at the end so the older frames keep their place
-         'hold_trout', 'trout_swim', 'trout_hooked', 'trout_flop', 'pile_trout']
+         'hold_trout', 'trout_swim', 'trout_hooked', 'trout_flop', 'pile_trout',
+         # Dec 18: the bow, sitting by the fire
+         'shoot', 'sit']
 y = 0
 W = 0
 meta = {}

@@ -7,7 +7,7 @@
 /* Palette as 0xRRGGBB: PAL_COLOURS colours, the rest 0. The first 16 have names. */
 extern const uint32_t PALETTE_RGB[256];
 enum { C_K, C_B2, C_B1, C_L, C_I, C_S, C_W, C_O, C_Q3, C_Q2, C_Q1, C_G2, C_G1, C_M, C_R, C_Y };
-#define PAL_COLOURS 189
+#define PAL_COLOURS 195
 
 #define PIC_WORLD_W 1356
 #define PIC_WORLD_H 240
@@ -86,6 +86,8 @@ extern const Sprite SPR_a_trout_swim;
 extern const Sprite SPR_a_trout_hooked;
 extern const Sprite SPR_a_trout_flop;
 extern const Sprite SPR_a_pile_trout;
+extern const Sprite SPR_a_shoot;
+extern const Sprite SPR_a_sit;
 extern const Sprite SPR_a_neighbour_jig;
 extern const Sprite SPR_a_fox_trot;
 extern const Sprite SPR_a_raven_hop;
@@ -115,6 +117,8 @@ extern const Sprite SPR_p_cook_burn;
 extern const Sprite SPR_p_addlog;
 extern const Sprite SPR_p_eat;
 extern const Sprite SPR_p_hold_trout;
+extern const Sprite SPR_p_shoot;
+extern const Sprite SPR_p_sit;
 
 extern const Sprite SPR_a_sleep;
 extern const Sprite SPR_a_potato;
@@ -122,6 +126,15 @@ extern const Sprite SPR_a_roach_flop;
 extern const Sprite SPR_a_burbot_flop;
 extern const Sprite SPR_a_cat_sit;
 extern const Sprite SPR_a_cat_sleep;
+extern const Sprite SPR_a_hare_sit;
+extern const Sprite SPR_a_hare_hop;
+extern const Sprite SPR_a_hare_dead;
+extern const Sprite SPR_a_wolf_trot;
+extern const Sprite SPR_a_wolf_stand;
+extern const Sprite SPR_a_wolf_bite;
+extern const Sprite SPR_a_wolf_dead;
+extern const Sprite SPR_a_fox_dead;
+extern const Sprite SPR_a_bench;
 extern const uint8_t FONT8_DATA[816]; /* 8 bytes per glyph, ASCII 32..127 (127 = middle dot), 128..133 = Õ Ä Ö Ü Š Ž */
 #define SHADE_LEVELS 3
 extern const uint8_t SHADE[2 * SHADE_LEVELS + 1][256];  /* gfx_light() remaps */

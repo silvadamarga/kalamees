@@ -18,7 +18,7 @@
 #define SAVE_MAGIC 0x4B4C4D31u /* "KLM1" */
 /* Save format rule: never move or resize a field; add new ones at the END of Save and
  * bump SAVE_VERSION, then give them defaults in migrate(). Saves from SAVE_OLDEST on load. */
-#define SAVE_VERSION 21
+#define SAVE_VERSION 22
 #define SAVE_OLDEST 5
 #define SEC_PER_MIN 60
 #define DAY 1440
@@ -56,6 +56,7 @@ static const int16_t PLOT_X[NPLOTS] = {158, 174, 190, 206};
 #define FAR_X (OFS + 1356)        /* far ice: lines bite 25% faster, pike run bigger */
 #define HATCH_X (OFS + 456)
 #define STOVE_X (OFS + 410)
+#define BENCH_X (OFS + 386)       /* the little bench in front of the fireplace (Silver) */
 #define BED_X (OFS + 462)         /* bed: OFS+462..505 */
 /* The bunker (art/bunker.py): the core you start with is OFS+344..511 (stove, ladder, bed).
  * Rooms are dug to the left, ROOM_W each, in ROOM order; game.c stamps their pictures into
@@ -112,10 +113,10 @@ enum { Z_WOODS, Z_HOME, Z_BUNKER, Z_ICE };
 
 /* Silver (Dec 17): every tree gives 3 logs. Whole-tree chop time at the required level:
  * spruce 10-20 s, pine 10-20 s, birch ~30 s; faster by 4% per level above (to 40%).
- * Heat for the 3 logs: spruce 30 min, pine 45 min, birch 1 h. */
+ * Heat per log (Silver, Dec 18: a bit more): spruce 15 min, pine 22, birch 30. */
 typedef struct { uint8_t req, xp; uint16_t heat; uint16_t lo_ms, hi_ms; const char *name; } TreeInfo;
 static TUNE_CONST TreeInfo TREE[3] = {
-    {1, 10, 10, 10000, 20000, "SPRUCE"}, {15, 40, 20, 25000, 35000, "BIRCH"}, {10, 25, 15, 10000, 20000, "PINE"},
+    {1, 10, 15, 10000, 20000, "SPRUCE"}, {15, 40, 30, 25000, 35000, "BIRCH"}, {10, 25, 22, 10000, 20000, "PINE"},
 };
 static const struct { int16_t x; uint8_t kind; } TREE_POS[NTREES_ALL] = {
     /* deep woods: pines and birches */
@@ -161,21 +162,21 @@ static const struct { int16_t x, y, d; uint8_t dur; } EXTRA_SWIM[] = {   /* burb
 };
 #define NBURBOT 2
 
-/* Crafting (Silver, Dec 17): upgrade rod, sled, stove and lures at the bunker workbench.
- * Materials: logs from the log box and bones (cooking a fish gives 1, a pike 2).
- * Each item has 3 tiers. Tier 2 needs pine (Woodcutting 10), tier 3 birch (Woodcutting 15). */
-enum { UP_ROD, UP_SLED, UP_STOVE, UP_LURE, NUP };
+/* Crafting (Silver, Dec 17) at the bunker workbench: rod and sled in 3 tiers (tier 2 needs pine,
+ * tier 3 birch), paid in logs from the log box and bones. Dec 18 (Silver): the stove and lure
+ * upgrades are gone; a bow (wood, made once) and arrows (wood + bones, 5 a time) instead. */
+enum { UP_ROD, UP_SLED, UP_BOW, UP_ARROWS, NUP };
 typedef struct { uint8_t lv, spruce, pine, birch, bones, xp; } Recipe;
-static const char *const UP_NAME[NUP] = {"ROD", "SLED", "STOVE", "LURES"};
+static const char *const UP_NAME[NUP] = {"ROD", "SLED", "BOW", "ARROWS"};
 static TUNE_CONST Recipe RECIPE[NUP][3] = {
     /* rod: perch and pike bite 10% faster per tier */
     {{1, 4, 0, 0, 2, 25}, {3, 0, 4, 0, 6, 60}, {6, 0, 0, 4, 12, 120}},
     /* sled: +5 logs per tier */
     {{1, 6, 0, 0, 0, 25}, {3, 0, 6, 0, 0, 60}, {6, 0, 0, 6, 0, 120}},
-    /* stove: logs burn 25% longer per tier */
-    {{1, 8, 0, 0, 0, 25}, {3, 0, 8, 0, 0, 60}, {6, 0, 0, 8, 0, 120}},
-    /* lures: bigger fish, pike bite 10% faster per tier */
-    {{1, 0, 0, 0, 4, 25}, {3, 0, 2, 0, 10, 60}, {6, 0, 0, 2, 20, 120}},
+    /* bow: made once (only [0] is used) */
+    {{1, 4, 0, 0, 0, 30}, {0}, {0}},
+    /* arrows: ARROWS_MADE a time, as often as you like (only [0] is used) */
+    {{1, 1, 0, 0, 2, 8}, {0}, {0}},
 };
 
 /* Bunker rooms, dug in this order at the bunker's left end: logs for the beams, then
@@ -275,6 +276,10 @@ typedef struct {
     /* v21: the puskar room (Silver): its still makes a bottle from potatoes and a log */
     int32_t still_until;                    /* game minute the bottle is ready, 0 = the still is cold */
     uint8_t puskar, pad21[3];               /* bottles carried */
+    /* v22: the bow (Silver): tier[UP_BOW] 1 = made; arrows carried; game shot in the woods
+     * (game minute each died, 0 = alive; they come back after hare/wolf_respawn_min) */
+    uint8_t arrows, wolf_hits, death, fox_hits;   /* death: what ended the winter, 0 hunger, 1 the wolf */
+    int32_t hare_dead[3], wolf_dead, fox_dead;
 } Save;
 
 static Save S;
@@ -290,8 +295,10 @@ static uint8_t world_pix[PIC_WORLD_W * PIC_WORLD_H];
 _Static_assert(PIC_STARVED_W == SCREEN_W && PIC_STARVED_H == SCREEN_H, "starved is unpacked into g_fb");
 
 /* ------------------------------------------------------------------ runtime state */
+/* An animal in the woods: x in 1/256 px, facing, 1 = hopping/trotting, until = next change (ms) */
+typedef struct { int32_t xf; int8_t dir; uint8_t moving, seen, pad; int16_t target; uint32_t until; } Beast;
 enum { ACT_NONE, ACT_DRILL, ACT_SETLINE, ACT_LAND, ACT_COOK, ACT_ADDLOG, ACT_EAT, ACT_CLIMB_DOWN, ACT_CLIMB_UP, ACT_CRAFT,
-       ACT_DIG, ACT_SMOKE, ACT_FARM, ACT_BAKE, ACT_STILL };
+       ACT_DIG, ACT_SMOKE, ACT_FARM, ACT_BAKE, ACT_STILL, ACT_SHOOT };
 
 static struct {
     uint32_t now, last_ms;
@@ -327,6 +334,13 @@ static struct {
     char banner[32];
     uint32_t banner_until;
     uint8_t show_pack, craft_open, craft_sel, pack_sel, pad_r0, pack_card, shop_open, shop_sel;
+    /* the arrow (not saved): 1 flying from arr_x0 since arr_t0 (leaves at the loose frame), 2 lying in the snow at arr_x */
+    uint8_t arr_state; int8_t arr_dir; int16_t arr_x0, arr_x; uint32_t arr_t0; uint16_t arr_fly;   /* arr_fly: ms in the air */
+    /* game in the woods: x in 1/256 px, facing, 1 = hopping/trotting, until = next change (ms) */
+    Beast hare[3], wolf, fox;
+    uint8_t beasts_ok, wolf_mad, sitting;   /* sitting: on the bench by the fire */
+    uint32_t still_ms, sit_start;    /* last time a button was down or you were busy; sat down at */     /* wolf_mad: hit by an arrow, it comes for you */
+    uint32_t wolf_bite;              /* when its next bite lands (ms) */
     uint8_t away;
     int32_t away_min;
     int32_t a_food0, a_food1, a_hp0, a_hp1, a_flags, a_lost, a_spoiled, a_stove0, a_stove1;
@@ -436,6 +450,8 @@ static const uint16_t SFX_LEVEL[] = {659, 90, 784, 90, 988, 90, 1319, 260};
 static const uint16_t SFX_DRILL[] = {200, 30, 0, 30, 220, 30, 0, 30, 200, 30, 0, 30, 240, 30};
 static const uint16_t SFX_BAD[] = {200, 120, 150, 200};
 static const uint16_t SFX_EAT[] = {400, 40, 0, 50, 420, 40, 0, 50, 380, 60};
+static const uint16_t SFX_BOW[] = {0, 330, 900, 25, 600, 60};   /* quiet while drawing, then the twang */
+static const uint16_t SFX_GROWL[] = {90, 120, 70, 160, 60, 220};
 static void sfx_update(void)
 {
     if (R.sfx_i >= R.sfx_n || (int32_t)(R.now - R.sfx_next) < 0) return;
@@ -473,7 +489,7 @@ static int log_swings(int kind)
 }
 static int tree_logs(int kind) { (void)kind; return iclamp(TUN.tree_logs, 1, 100); }
 static int sled_cap(void) { return iclamp(TUN.sled_base + TUN.sled_tier * S.tier[UP_SLED], 1, MAX_SLED); }
-static int log_heat(int kind) { return TREE[kind].heat * (100 + TUN.stove_tier_pct * S.tier[UP_STOVE]) / 100; }
+static int log_heat(int kind) { return TREE[kind].heat; }
 
 static void banner(const char *skill, int level)
 {
@@ -548,6 +564,7 @@ static void new_winter(int64_t clock)
 #define V18_START __builtin_offsetof(Save, mode)
 #define V20_START __builtin_offsetof(Save, cat_fed)
 #define V21_START __builtin_offsetof(Save, still_until)
+#define V22_START __builtin_offsetof(Save, arrows)
 #define V5_SIZE 592                     /* sizeof Save in version 5 (ended with rng + padding) */
 _Static_assert(V6_START == 588, "v5 fields must not move");
 _Static_assert(V7_START == 616, "v6 fields must not move");
@@ -576,6 +593,7 @@ static void migrate(int from)
     /* v21: the fish cellar comes before the woodshed now (Silver). Two rooms used to be the
      * workshop and the woodshed: give them the cellar too so the woodshed stays. */
     if (from < 21 && S.rooms == 2) S.rooms = 3;
+    if (from < 22) S.tier[UP_BOW] = S.tier[UP_ARROWS] = 0;   /* these were the stove and lure tiers */
     S.version = SAVE_VERSION; S.size = sizeof S;
 }
 
@@ -604,6 +622,7 @@ static int load_save(void)
     if (from < 18) mset((uint8_t *)&S + V18_START, 0, sizeof S - V18_START);
     if (from < 20) mset((uint8_t *)&S + V20_START, 0, sizeof S - V20_START);
     if (from < 21) mset((uint8_t *)&S + V21_START, 0, sizeof S - V21_START);
+    if (from < 22) mset((uint8_t *)&S + V22_START, 0, sizeof S - V22_START);
     migrate(from);
     return 1;
 }
@@ -675,8 +694,7 @@ static void sim_minute(SimOut *o)
         S.food = 0; S.regen_acc = 0;
         if (++S.starve_acc >= TUN.starve_heart_min) { S.hp--; S.starve_acc = 0; }
     } else {
-        S.starve_acc = 0;
-        if (S.food >= TUN.regen_food * FOOD_ONE && S.hp < 5) { if (++S.regen_acc >= TUN.regen_min) { S.hp++; S.regen_acc = 0; } }
+        S.starve_acc = 0;   /* hearts don't come back with food: only puskar heals (Silver) */
     }
     int n = 0;
     for (int i = 0; i < S.nholes; i++) {
@@ -970,7 +988,10 @@ static int drink(void)
     if (!S.puskar) return 0;
     S.puskar--;
     S.energy = imin(ENERGY_MAX, S.energy + TUN.puskar_energy * ENERGY_ONE);
-    say("DRANK PUSKAR. WARM INSIDE!");
+    int h0 = S.hp;
+    S.hp = (int8_t)imin(5, S.hp + TUN.puskar_hearts);           /* the only thing that heals (Silver) */
+    if (S.hp > h0) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "DRANK PUSKAR. +"); si(&b, S.hp - h0); ss(&b, S.hp - h0 == 1 ? " HEART" : " HEARTS"); }
+    else say("DRANK PUSKAR. WARM INSIDE!");
     sfx(SFX_EAT, 5);
     start_act(ACT_EAT, &SPR_a_eat, 960);
     R.dirty = 1;
@@ -1205,7 +1226,6 @@ static void set_line(int hi, int fish)
     int wait = (bait ? TUN.pike_wait_s : fish == F_TROUT ? TUN.trout_wait_s : TUN.perch_wait_s) * jitter_pct() / 100 * wait_pct() / 100;
     if (h->x >= FAR_X) wait = wait * TUN.far_wait_pct / 100;
     wait = wait * (100 - TUN.rod_pct * S.tier[UP_ROD]) / 100;
-    if (bait) wait = wait * (100 - TUN.lure_pct * S.tier[UP_LURE]) / 100;
     int lu = bait ? LU_SPINNER : fish == F_TROUT ? LU_MINNOW : LU_SPOON;
     if (bait) fish = rndn(100) < TUN.burbot_pct ? F_BURBOT : F_PIKE;
     else if (fish == F_PERCH) fish = lake_small();
@@ -1282,6 +1302,203 @@ static void cat_offer(void)
 static int near_cat(int x) { return !S.cat_home && !S.under && iabs(x - CAT_X) <= 10; }
 
 static void land(int hi);
+/* The bow (Silver, Dec 18): A outside where A has nothing else to do. Hold A to draw (frames
+ * 0-2 of the shoot strip over draw_ms), let go to loose (frames 3-4). A full draw flies arrow_ms,
+ * a short one less far; it can't leave before draw_min_pct of a full draw. The arrow drops into
+ * the snow; walk over it to pick it up (until you shoot the next one). */
+#define ARROW_ROW 35                 /* picture row of the drawn arrow (angler's hands) */
+#define LOOSE_MS 400
+static int shoot(void)
+{
+    if (!S.tier[UP_BOW]) return 0;
+    if (!S.arrows) { say("NO ARROWS. MAKE SOME AT THE BENCH"); return 1; }
+    S.face = (int8_t)(S.face < 0 ? -1 : 1);
+    start_act(ACT_SHOOT, &SPR_a_shoot, 3600000);   /* phase 0: drawing, until A is let go */
+    R.chop = -1;
+    return 1;
+}
+static uint32_t draw_held(void) { return R.now - R.phase_start; }
+/* Called every frame while drawing: once A is up and the draw is long enough, the arrow goes. */
+static void bow_update(uint32_t b)
+{
+    if (R.act != ACT_SHOOT || R.phase != 0) return;
+    uint32_t full = (uint32_t)imax(100, TUN.draw_ms), held = draw_held();
+    if ((b & BTN_A) || held < full * (uint32_t)TUN.draw_min_pct / 100) return;
+    uint32_t pct = (uint32_t)imin(100, (int)(held * 100 / full));
+    S.arrows--;
+    R.arr_state = 1; R.arr_dir = S.face;
+    R.arr_x0 = (int16_t)(px() + R.arr_dir * 14);
+    R.arr_t0 = R.now; R.arr_fly = (uint16_t)(TUN.arrow_ms * pct / 100);
+    R.phase = 1; start_phase(&SPR_a_shoot, LOOSE_MS);
+    sfx(SFX_BOW, 3);
+}
+/* Game in the woods (Silver, Dec 18): white hares that hop about and bolt when you come near,
+ * and one wolf with burning eyes that patrols the old forest and stops to stare at you. An arrow
+ * kills a hare, the wolf takes wolf_arrows; both give bones. Where they are is not saved; when
+ * one died is, and it comes back after a while. */
+#define NHARES 3
+static const int16_t HARE_HOME[NHARES] = {70, MIX_X + 96, WEST + 300};
+#define WOLF_HOME (OLD_X + 420)
+#define FOX_HOME (WEST + 320)       /* the fox trots the deep woods (Silver: it can be shot too) */
+#define FOX_RANGE 230
+#define BEAST_RANGE 150
+#define WOLF_REACH 23                /* it stops this far from you to bite: its snout (21 px ahead) reaches you */
+static int hare_alive(int i) { return !S.hare_dead[i] || S.t - S.hare_dead[i] >= TUN.hare_respawn_min; }
+static int wolf_alive(void) { return !S.wolf_dead || S.t - S.wolf_dead >= TUN.wolf_respawn_min; }
+static int fox_alive(void) { return !S.fox_dead || S.t - S.fox_dead >= TUN.fox_respawn_min; }
+static void beasts_update(uint32_t dt)
+{
+    if (!R.beasts_ok) {
+        for (int i = 0; i < NHARES; i++) R.hare[i].xf = HARE_HOME[i] << 8, R.hare[i].dir = (int8_t)(i & 1 ? -1 : 1);
+        R.wolf.xf = WOLF_HOME << 8; R.wolf.dir = 1;
+        R.fox.xf = FOX_HOME << 8; R.fox.dir = -1; R.fox.moving = 1;
+        R.beasts_ok = 1;
+    }
+    int x = px(), out = !S.under;
+    for (int i = 0; i < NHARES; i++) {
+        if (!hare_alive(i)) continue;
+        if (S.hare_dead[i]) { S.hare_dead[i] = 0; R.hare[i].xf = HARE_HOME[i] << 8; }
+        Beast *h = &R.hare[i];
+        int hx = h->xf >> 8, d = hx - x, speed;
+        if (out && iabs(d) < TUN.hare_flee_px) {                 /* bolt away from you */
+            h->moving = 1; h->dir = (int8_t)(d < 0 ? -1 : 1); speed = 80; h->target = (int16_t)(hx + h->dir * 60);
+            h->until = R.now + 1200;
+        } else if (h->moving) {
+            speed = 34;
+            if (iabs(h->target - hx) <= 2) { h->moving = 0; h->until = R.now + 1500 + (uint32_t)rndn(4000); }
+        } else {
+            speed = 0;
+            if ((int32_t)(R.now - h->until) >= 0) {
+                h->target = (int16_t)(HARE_HOME[i] - 100 + rndn(201));
+                h->dir = (int8_t)(h->target < hx ? -1 : 1); h->moving = 1;
+            }
+        }
+        if (h->moving) {
+            h->xf += h->dir * (int32_t)dt * speed * 256 / 1000;
+            int lo = HARE_HOME[i] - BEAST_RANGE, hi = HARE_HOME[i] + BEAST_RANGE;
+            if (h->xf < lo << 8 || h->xf > hi << 8) { h->xf = iclamp(h->xf, lo << 8, hi << 8); h->moving = 0; h->until = R.now + 2000; }
+        }
+    }
+    if (fox_alive()) {                        /* the fox trots to and fro, and runs from you */
+        if (S.fox_dead) { S.fox_dead = 0; S.fox_hits = 0; R.fox.xf = FOX_HOME << 8; }
+        int fx = R.fox.xf >> 8, d = fx - x, speed = 40;
+        if (out && iabs(d) < TUN.fox_flee_px) { R.fox.dir = (int8_t)(d < 0 ? -1 : 1); R.fox.until = R.now + 1500; }
+        if ((int32_t)(R.now - R.fox.until) < 0) speed = 100;
+        R.fox.moving = 1;
+        R.fox.xf += R.fox.dir * (int32_t)dt * speed * 256 / 1000;
+        if (R.fox.xf < (FOX_HOME - FOX_RANGE) << 8) { R.fox.xf = (FOX_HOME - FOX_RANGE) << 8; R.fox.dir = 1; }
+        if (R.fox.xf > (FOX_HOME + FOX_RANGE) << 8) { R.fox.xf = (FOX_HOME + FOX_RANGE) << 8; R.fox.dir = -1; }
+    }
+    if (!wolf_alive()) return;
+    if (S.wolf_dead) { S.wolf_dead = 0; S.wolf_hits = 0; R.wolf.xf = WOLF_HOME << 8; R.wolf_mad = 0; }
+    int wx = R.wolf.xf >> 8, d = x - wx;
+    if (R.wolf_mad && (!out || iabs(d) > TUN.wolf_give_px || S.dead)) R.wolf_mad = 0;   /* it gives up */
+    if (R.wolf_mad) {                         /* hit (Silver): it charges and bites until it dies or you get away */
+        R.wolf.dir = (int8_t)(d < 0 ? -1 : 1);
+        if ((int32_t)(R.now - R.wolf.until) < 0) { R.wolf.moving = 0; return; }   /* flinching from an arrow */
+        if (iabs(d) > WOLF_REACH) {
+            if (!R.wolf.moving) R.wolf.moving = 1;
+            R.wolf.xf += R.wolf.dir * (int32_t)dt * TUN.wolf_charge * 256 / 1000;
+            R.wolf_bite = R.now + 150;        /* first bite a moment after it reaches you */
+            return;
+        }
+        R.wolf.moving = 0;
+        if ((int32_t)(R.now - R.wolf_bite) >= 0) {
+            R.wolf_bite = R.now + (uint32_t)TUN.wolf_bite_ms;
+            if (S.hp > 0) S.hp--;
+            sfx(SFX_GROWL, 4);
+            if (S.hp <= 0) {
+                S.dead = 1; S.death = 1;
+                S.record = imax(S.record, S.t - S.born);
+                R.chop = -1; R.act = ACT_NONE; R.msg[0] = 0; R.wolf_mad = 0;
+                sfx(SFX_BAD, 2);
+            } else say("THE WOLF BITES! -1 HEART");
+            R.dirty = 1;
+        }
+        return;
+    }
+    if (out && iabs(d) < TUN.wolf_stare_px && (int32_t)(R.now - R.wolf.until) >= 0) {   /* stop and stare */
+        R.wolf.moving = 0; R.wolf.dir = (int8_t)(d < 0 ? -1 : 1);
+        if (!R.wolf.seen) { R.wolf.seen = 1; say("A WOLF! ITS EYES BURN"); sfx(SFX_GROWL, 3); }
+        return;
+    }
+    if (iabs(d) > TUN.wolf_stare_px + 60) R.wolf.seen = 0;
+    R.wolf.moving = 1;
+    R.wolf.xf += R.wolf.dir * (int32_t)dt * 30 * 256 / 1000;
+    if (R.wolf.xf < (WOLF_HOME - BEAST_RANGE) << 8) R.wolf.dir = 1;
+    if (R.wolf.xf > (WOLF_HOME + BEAST_RANGE) << 8) R.wolf.dir = -1;
+}
+/* Is there game within an arrow's flight in front of you? Then A shoots even by a tree. */
+static int game_ahead(void)
+{
+    if (!S.tier[UP_BOW] || !S.arrows || !R.beasts_ok || S.under) return 0;
+    int x = px(), f = S.face < 0 ? -1 : 1, reach = TUN.arrow_ms * TUN.arrow_speed / 1000 + 14;
+    for (int i = 0; i < NHARES; i++) {
+        int d = ((R.hare[i].xf >> 8) - x) * f;
+        if (hare_alive(i) && !S.hare_dead[i] && d > 8 && d < reach) return 1;
+    }
+    int d = ((R.fox.xf >> 8) - x) * f;
+    if (fox_alive() && !S.fox_dead && d > 8 && d < reach) return 1;
+    d = ((R.wolf.xf >> 8) - x) * f;
+    return wolf_alive() && !S.wolf_dead && d > 8 && d < reach;
+}
+/* An arrow in flight at world x ax: does it hit something? 1 = it stops there. */
+static int arrow_hits(int ax)
+{
+    for (int i = 0; i < NHARES; i++) {
+        if (!hare_alive(i) || S.hare_dead[i] || iabs((R.hare[i].xf >> 8) - ax) > 6) continue;
+        S.hare_dead[i] = S.t | 1;
+        S.bones = (uint16_t)imin(9999, S.bones + TUN.bones_hare);
+        SB b = sb(R.msg, sizeof R.msg); ss(&b, "GOT A HARE! +"); si(&b, TUN.bones_hare); ss(&b, " BONES");
+        sfx(SFX_CATCH, 4);
+        return 1;
+    }
+    if (fox_alive() && !S.fox_dead && iabs((R.fox.xf >> 8) - ax) <= 8) {
+        SB b = sb(R.msg, sizeof R.msg);
+        if (++S.fox_hits >= TUN.fox_arrows) {
+            S.fox_dead = S.t | 1;
+            S.bones = (uint16_t)imin(9999, S.bones + TUN.bones_fox);
+            ss(&b, "GOT THE FOX! +"); si(&b, TUN.bones_fox); ss(&b, " BONES");
+            sfx(SFX_CATCH, 4);
+        } else {                              /* hit: it bolts away from you */
+            ss(&b, "HIT THE FOX "); si(&b, S.fox_hits); ss(&b, "/"); si(&b, TUN.fox_arrows);
+            R.fox.dir = R.arr_dir; R.fox.until = R.now + 2500;
+            sfx(SFX_BAD, 2);
+        }
+        return 1;
+    }
+    if (wolf_alive() && !S.wolf_dead && iabs((R.wolf.xf >> 8) - ax) <= 14) {
+        SB b = sb(R.msg, sizeof R.msg);
+        if (++S.wolf_hits >= TUN.wolf_arrows) {
+            S.wolf_dead = S.t | 1; R.wolf_mad = 0;
+            S.bones = (uint16_t)imin(9999, S.bones + TUN.bones_wolf);
+            ss(&b, "THE WOLF IS DOWN! +"); si(&b, TUN.bones_wolf); ss(&b, " BONES");
+            sfx(SFX_LEVEL, 4);
+        } else {
+            ss(&b, R.wolf_mad ? "HIT THE WOLF " : "THE WOLF ATTACKS! "); si(&b, S.wolf_hits); ss(&b, "/"); si(&b, TUN.wolf_arrows);
+            R.wolf_mad = 1; R.wolf.until = R.now + 200; R.wolf.moving = 0;   /* a short flinch, then at you */
+            sfx(SFX_GROWL, 3);
+        }
+        return 1;
+    }
+    return 0;
+}
+static void arrow_update(void)
+{
+    if (R.arr_state == 1 && (int32_t)(R.now - R.arr_t0) >= 0) {
+        int ax = R.arr_x0 + R.arr_dir * (int)(R.now - R.arr_t0) * TUN.arrow_speed / 1000;
+        if (arrow_hits(ax)) { R.arr_state = 2; R.arr_x = (int16_t)ax; }
+    }
+    if (R.arr_state == 1 && (int32_t)(R.now - R.arr_t0) >= R.arr_fly) {
+        R.arr_state = 2;
+        R.arr_x = (int16_t)iclamp(R.arr_x0 + R.arr_dir * R.arr_fly * TUN.arrow_speed / 1000, 4, WORLD_W - 4);
+    }
+    if (R.arr_state == 2 && !S.under && iabs(px() - R.arr_x) <= 4) {
+        R.arr_state = 0;
+        S.arrows = (uint8_t)imin(99, S.arrows + 1);
+        say("PICKED UP THE ARROW");
+    }
+}
 static void press_a(void)
 {
     if (busy()) return;
@@ -1290,8 +1507,9 @@ static void press_a(void)
         if (near_cat(x)) { cat_offer(); return; }
         int pi = plot_at(x);
         if (pi >= 0) { plot_act(pi); return; }
+        if (R.chop < 0 && game_ahead()) { shoot(); return; }
         int i = tree_at(x);
-        if (i < 0) { say("FIND A TREE"); return; }
+        if (i < 0) { if (!shoot()) say("FIND A TREE"); return; }
         Tree *tr = tree(i);
         const TreeInfo *info = &TREE[tr->kind];
         if (tr->left <= 0) { say("ONLY A STUMP"); return; }
@@ -1303,7 +1521,7 @@ static void press_a(void)
         SB b = sb(R.msg, sizeof R.msg); ss(&b, "CHOPPING "); ss(&b, info->name); ss(&b, "...");
         return;
     }
-    if (z == Z_HOME) { say(iabs(x - HATCH_X) <= 8 ? "DOWN: CLIMB IN" : "THE HATCH >"); return; }
+    if (z == Z_HOME) { if (iabs(x - HATCH_X) <= 8) say("DOWN: CLIMB IN"); else if (!shoot()) say("THE HATCH >"); return; }
     if (z == Z_BUNKER) {
         int sp = spot(x);
         if (sp != SP_DIG) R.dig_ask = 0;
@@ -1385,7 +1603,7 @@ static void land(int hi)
         if (S.npack >= MAX_PACK) { say("PACK FULL"); return; }
         int f = h->fish, pike = f == F_PIKE, trout = f == F_TROUT, l = lv(S.fish_xp);
         int far = h->x >= FAR_X;
-        int lu = S.tier[UP_LURE];
+        const int lu = 0;                           /* the lures upgrade is gone (Dec 18); its size bonus with it */
         int lo = pike ? TUN.pike_cm_lo + far * 10 + lu * 3 : trout ? TUN.trout_cm_lo + lu * 2 :
                  f == F_ROACH ? TUN.roach_cm_lo + far * 2 + lu : f == F_BURBOT ? TUN.burbot_cm_lo + far * 8 + lu * 3 : TUN.perch_cm_lo + far * 3 + lu;
         int hi2 = pike ? TUN.pike_cm_hi + far * 15 + lu * 5 : trout ? TUN.trout_cm_hi + lu * 3 :
@@ -1561,10 +1779,13 @@ static void press_b(void)
     start_act(ACT_EAT, &SPR_a_eat, 960);
 }
 
+static const Recipe *recipe(int u) { return &RECIPE[u][u >= UP_BOW ? 0 : S.tier[u]]; }
 static int can_craft(int u, int report)
 {
+    if (u == UP_BOW && S.tier[u]) { if (report) say("YOU HAVE A BOW"); return 0; }
+    if (u == UP_ARROWS && S.arrows > 99 - TUN.arrows_made) { if (report) say("THE QUIVER IS FULL"); return 0; }
     if (S.tier[u] >= 3) { if (report) say("FULLY UPGRADED"); return 0; }
-    const Recipe *r = &RECIPE[u][S.tier[u]];
+    const Recipe *r = recipe(u);
     if (lv(S.craft_xp) < r->lv) { if (report) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "NEED CRAFTING "); si(&b, r->lv); } return 0; }
     if (S.box[TR_SPRUCE] < r->spruce || S.box[TR_PINE] < r->pine || S.box[TR_BIRCH] < r->birch) { if (report) say("NOT ENOUGH LOGS"); return 0; }
     if (S.bones < r->bones) { if (report) say("NOT ENOUGH BONES"); return 0; }
@@ -1585,12 +1806,14 @@ static void craft(int u)
 static void craft_finish(int u)
 {
     if (!can_craft(u, 0)) return;
-    const Recipe *r = &RECIPE[u][S.tier[u]];
+    const Recipe *r = recipe(u);
     S.box[TR_SPRUCE] -= r->spruce; S.box[TR_PINE] -= r->pine; S.box[TR_BIRCH] -= r->birch; S.bones -= r->bones;
     int l0 = lv(S.craft_xp);
     S.craft_xp += r->xp;
-    S.tier[u]++;
-    SB b = sb(R.msg, sizeof R.msg); ss(&b, UP_NAME[u]); ss(&b, " UPGRADED TO "); si(&b, S.tier[u]);
+    SB b = sb(R.msg, sizeof R.msg);
+    if (u == UP_ARROWS) { S.arrows = (uint8_t)(S.arrows + TUN.arrows_made); ss(&b, "ARROWS: "); si(&b, S.arrows); }
+    else if (u == UP_BOW) { S.tier[u] = 1; ss(&b, "A BOW! OUTSIDE HOLD A, LET GO"); }
+    else { S.tier[u]++; ss(&b, UP_NAME[u]); ss(&b, " UPGRADED TO "); si(&b, S.tier[u]); }
     pop_xp(r->xp);
     sfx(SFX_CATCH, 4);
     if (lv(S.craft_xp) > l0) banner("CRAFTING", lv(S.craft_xp));
@@ -1763,6 +1986,13 @@ static void input(uint32_t dt)
     uint32_t b = plat_buttons();
     uint32_t pr = b & ~R.prev_btn;
     R.prev_btn = b;
+    bow_update(b);
+    /* Silver: stand still by the stove a moment and you sit down on the bench; any button stands you up */
+    if (b || busy() || R.walking || R.jig_x || !S.under || S.asleep || S.dead) { R.still_ms = R.now; R.sitting = 0; }
+    else if (!R.sitting && R.now - R.still_ms >= (uint32_t)TUN.sit_ms && iabs(px() - BENCH_X) <= 26) {
+        R.sitting = 1; R.sit_start = R.now;
+        S.px = (int16_t)(BENCH_X + 2); R.pxf = S.px << 8; S.face = -1;   /* onto the bench, facing the fire */
+    }
 
     if (R.char_open) {
         uint8_t rows[NPARTS + 2];
@@ -2219,6 +2449,81 @@ static void draw_tubers(int i, int st)
         draw_potato(x0 + OX[k] - 1, vy(OY[k]) - 1, big ? 7 + (k & 1) : 5 + (k & 1), big ? 5 + (k == 2) : 4, k);
 }
 
+static void draw_arrow(void)
+{
+    if (R.arr_state == 1 && (int32_t)(R.now - R.arr_t0) >= 0) {
+        int t = (int)(R.now - R.arr_t0), d = R.arr_dir;
+        int x = R.arr_x0 + d * t * TUN.arrow_speed / 1000 - cam;
+        int fly = imax(1, R.arr_fly);
+        int y = vy(ARROW_ROW + (GROUND_Y - 1 - ARROW_ROW) * t / fly * t / fly);
+        int tilt = t * 3 > fly * 2;                       /* nose down at the end */
+        for (int k = 0; k < 8; k++) gfx_rect(x - d * k, y - (tilt ? k / 3 : 0), 1, 1, k == 0 ? C_S : k >= 6 ? C_R : C_O);
+    } else if (R.arr_state == 2) {
+        int x = R.arr_x - cam, y = vy(GROUND_Y), d = R.arr_dir;  /* stuck in the snow, tail up and back */
+        for (int k = 1; k < 7; k++) gfx_rect(x - d * k, y - k / 2 - 1, 1, 1, k >= 5 ? C_R : C_O);
+    }
+}
+/* The wolf's eyes burn (Silver): two ember pixels drawn over everything, so they glow even
+ * through the trees it slinks behind, with a faint warm halo that flickers. */
+static const Sprite *wolf_sprite(void)
+{
+    if (!wolf_alive()) return &SPR_a_wolf_dead;
+    if (R.wolf_mad && !R.wolf.moving && iabs(px() - (R.wolf.xf >> 8)) <= WOLF_REACH) return &SPR_a_wolf_bite;
+    return R.wolf.moving ? &SPR_a_wolf_trot : &SPR_a_wolf_stand;
+}
+/* The wolf slinks behind the trees, but once it comes for you (or lies near you) it is drawn in
+ * front of you and the trees (Silver). */
+static int wolf_front(void) { return R.wolf_mad || iabs(px() - (R.wolf.xf >> 8)) <= 40; }
+static void draw_wolf(void)
+{
+    if (!R.beasts_ok || !(wolf_alive() || S.t - S.wolf_dead <= TUN.body_min)) return;
+    int wx = R.wolf.xf >> 8, dead = !wolf_alive(), flip = R.wolf.dir < 0;
+    const Sprite *s = dead ? &SPR_a_wolf_dead : wolf_sprite();
+    spr_anchor(s, anim_frame(s, R.wolf_mad && s == &SPR_a_wolf_trot ? 0u - R.now : 0), wx, GROUND_Y, flip);   /* charging: legs twice as fast */
+}
+static void draw_wolf_eyes(void)
+{
+    if (!R.beasts_ok || !wolf_alive() || S.wolf_dead) return;
+    int wx = R.wolf.xf >> 8, flip = R.wolf.dir < 0;
+    if (wx < cam - 40 || wx > cam + SCREEN_W + 40) return;
+    /* eye pixels (column, row) in the 44x26 frames of art/scripts/hunt.py, anchor (22, 25) */
+    const Sprite *s = wolf_sprite();
+    int c = 35, row = 12;                                            /* standing, head low */
+    if (s == &SPR_a_wolf_trot) row = 10;
+    else if (s == &SPR_a_wolf_bite && anim_frame(s, 0) == 0) c = 36, row = 10;
+    int y = GROUND_Y - 25 + row;
+    #define WOLF_EX(col) (flip ? wx + 22 - (col) : wx - 22 + (col))
+    gfx_light(WOLF_EX(c) - cam, vy(y), 7, 40 + sway(600, 30, 0), 0, 0, SCREEN_W, SCREEN_H);
+    for (int k = 0; k < 2; k++)
+        gfx_rect(WOLF_EX(c + k) - cam, vy(y), 1, 1, sway(450, 1, (uint32_t)k * 90u) >= 0 ? C_Y : C_O);
+    gfx_rect(WOLF_EX(c) - cam, vy(y + 1), 1, 1, C_R);
+    #undef WOLF_EX
+}
+/* More eyes in the woods (Silver): pairs that glow between the trees, blink, come and go, and
+ * slip away when you come near. Only scenery. {world x, height above the snow, kind}:
+ * 0 ember (fox, lynx), 1 red (something small), 2 owl up in a tree (bigger, wider apart). */
+static const int16_t EYES[][3] = {
+    {150, 8, 1}, {372, 9, 0}, {468, 30, 2}, {586, 11, 1}, {1012, 10, 0}, {1094, 36, 2}, {1184, 12, 1},
+    {1302, 9, 0}, {1452, 28, 2}, {1534, 11, 1}, {1652, 10, 0}, {1762, 32, 2}, {1884, 12, 1}, {2024, 9, 0}, {2152, 13, 1},
+    {250, 10, 0}, {420, 12, 1}, {1140, 9, 1}, {1240, 14, 0}, {1580, 34, 2}, {1712, 9, 1}, {1950, 11, 0}, {2090, 30, 2},
+};
+static void draw_forest_eyes(void)
+{
+    for (int i = 0; i < (int)(sizeof EYES / sizeof EYES[0]); i++) {
+        int x = EYES[i][0], k = EYES[i][2];
+        if (x < cam - 8 || x > cam + SCREEN_W + 8 || iabs(px() - x) < 70) continue;
+        uint32_t t = (R.now + (uint32_t)i * 3777u) % (11000u + (uint32_t)i * 700u);
+        if (t >= 9000 || t % 2900u < 130) continue;              /* gone for a while; a blink now and then */
+        int y = vy(GROUND_Y - EYES[i][1]), sx = x - cam;
+        uint8_t c = k == 1 ? C_R : sway(500, 1, (uint32_t)i * 170u) >= 0 ? C_Y : C_O;
+        gfx_light(sx + 2, y, 6, 36 + sway(700, 10, (uint32_t)i * 90u), 0, 0, SCREEN_W, SCREEN_H);
+        int gap = k == 2 ? 4 : 3;                                    /* owls: wider apart, taller */
+        for (int e = 0; e < 2; e++) {
+            gfx_rect(sx + e * gap, y, 2, 1, c);
+            if (k == 2) gfx_rect(sx + e * gap, y + 1, 2, 1, C_O);
+        }
+    }
+}
 static void draw_world(void)
 {
     int x = px();
@@ -2274,10 +2579,18 @@ static void draw_world(void)
     water_light();
     water_life();
 
+    /* game in the woods: hares, the wolf (its eyes glow) and the ones shot lately */
+    for (int i = 0; i < NHARES && R.beasts_ok; i++) {
+        int hx = R.hare[i].xf >> 8, dead = S.hare_dead[i] && !hare_alive(i);
+        if (dead && S.t - S.hare_dead[i] > TUN.body_min) continue;
+        const Sprite *s = dead ? &SPR_a_hare_dead : R.hare[i].moving ? &SPR_a_hare_hop : &SPR_a_hare_sit;
+        spr_anchor(s, anim_frame(s, (uint32_t)i * 300u), hx, GROUND_Y, R.hare[i].dir < 0);
+    }
+    if (S.under || !wolf_front()) draw_wolf();
     /* fox in the deep woods, raven on the bunker roof (extras) */
-    if (SPR_a_fox_trot.frames) {
-        int off, back = pingpong(41000, 470, &off);
-        spr_anchor(&SPR_a_fox_trot, anim_frame(&SPR_a_fox_trot, 0), WEST + 90 + off, GROUND_Y, back);
+    if (R.beasts_ok && (fox_alive() || S.t - S.fox_dead <= TUN.body_min)) {
+        const Sprite *f = fox_alive() ? &SPR_a_fox_trot : &SPR_a_fox_dead;
+        if (f->frames) spr_anchor(f, anim_frame(f, (int32_t)(R.now - R.fox.until) < 0 ? 0u - R.now : 0), R.fox.xf >> 8, GROUND_Y, R.fox.dir < 0);
     }
     if (SPR_a_raven_hop.frames) {
         int off, back = pingpong(23000, 34, &off);
@@ -2307,6 +2620,8 @@ static void draw_world(void)
             spr_world(s, anim_frame(s, R.fall_start), tx - 24, -12, 0);
         }
     }
+    draw_wolf_eyes();
+    draw_forest_eyes();
 
     /* potato plots (bog field) */
     for (int i = 0; i < NPLOTS; i++) {
@@ -2393,10 +2708,12 @@ static void draw_world(void)
     for (int i = 0; i < imin(3, S.nsled); i++) spr_world(&SPR_log, 0, sx + 2, 40 - i * 5, 0);
     draw_sled_fish(sx + 2, S.nsled ? 46 - 5 * imin(3, S.nsled) : 48);
 
+    spr_anchor(&SPR_a_bench, 0, BENCH_X, 152, 0);               /* on the bunker floor, in front of the fire */
     /* angler */
     const Sprite *a = &SPR_a_idle;
     uint32_t st = 0;
-    if (R.act && R.act_anim) { a = R.act_anim; st = R.phase_start; }
+    if (R.sitting) { a = &SPR_a_sit; st = R.sit_start; }
+    else if (R.act && R.act_anim) { a = R.act_anim; st = R.phase_start; }
     else if (R.act == ACT_LAND && R.phase == 1) { a = &SPR_a_idle; }
     else if (R.chop >= 0) { a = &SPR_a_chop; st = R.chop_start; }
     else if (R.walking) { a = &SPR_a_walk; st = R.walk_start; }
@@ -2417,8 +2734,13 @@ static void draw_world(void)
         int pct = R.act && a == R.act_anim ? TUN.act_speed_pct : a == &SPR_a_walk ? TUN.walk_speed * 100 / 23 :
                   a == &SPR_a_chop ? 1200 * 100 / SWING_MS : 100;   /* the chop strip is drawn for a 1.2 s swing */
         int fr = R.jig_x && !R.act ? (int)((R.now - R.jig_start) / 350 % 4) : anim_at(a, st, pct);
+        if (R.act == ACT_SHOOT)            /* hold A: nock, half, full draw; let go: loose, follow through */
+            fr = R.phase == 0 ? (int)imin(2, (int)(draw_held() * 3 / (uint32_t)imax(100, TUN.draw_ms)))
+                              : 3 + (int)imin(1, (int)((R.now - R.phase_start) * 2 / LOOSE_MS));
     draw_angler(a, fr, x - (flip ? 28 : 20) - cam, vy(top + a->h) - a->h, flip, 1);
     }
+    if (!S.under) draw_arrow();
+    if (!S.under && wolf_front()) { draw_wolf(); draw_wolf_eyes(); }
     /* the cat (Silver), in front of you: wild in the mixed woods, then on the hearth; asleep while the stove is warm */
     if (!S.cat_home) spr_anchor(&SPR_a_cat_sit, anim_frame(&SPR_a_cat_sit, 0), CAT_X, GROUND_Y, x < CAT_X);
     else if (S.stove > 0) spr_anchor(&SPR_a_cat_sleep, anim_frame(&SPR_a_cat_sleep, 0), CAT_HOME_X, 152, 0);
@@ -2732,7 +3054,7 @@ static void draw_craft(void)
 {
     char buf[40];
     SB b;
-    static const char *const EFFECT[NUP] = {"BITES -10%", "+5 LOGS", "LOGS +25%", "BIG FISH"};
+    static const char *const EFFECT[NUP] = {"BITES -10%", "+5 LOGS", "HOLD A", "+5 ARROWS"};
     draw_box(6, 22, 308, 198, C_K, C_B1);
     b = sb(buf, sizeof buf); ss(&b, "WORKBENCH  CRAFT LV "); si(&b, lv(S.craft_xp));
     gfx_text(14, 30, buf, C_Y);
@@ -2743,10 +3065,12 @@ static void draw_craft(void)
         int y = 56 + u * 40, sel = u == R.craft_sel;
         draw_box(12, y, 296, 38, sel ? C_B2 : C_K, sel ? C_Y : C_B2);
         b = sb(buf, sizeof buf); ss(&b, UP_NAME[u]); ss(&b, " ");
-        for (int t = 0; t < 3; t++) ss(&b, t < S.tier[u] ? "*" : "-");
+        if (u == UP_ARROWS) si(&b, S.arrows);
+        else if (u < UP_BOW) for (int t = 0; t < 3; t++) ss(&b, t < S.tier[u] ? "*" : "-");
         gfx_text(20, y + 6, buf, C_W);
+        if (u == UP_BOW && S.tier[u]) { gfx_text_right(300, y + 6, "MADE", C_Y); gfx_text(20, y + 20, "OUTSIDE: HOLD A, LET GO", C_L); continue; }
         if (S.tier[u] >= 3) { gfx_text_right(300, y + 6, "MAX", C_Y); gfx_text(20, y + 20, "FULLY UPGRADED", C_L); continue; }
-        const Recipe *r = &RECIPE[u][S.tier[u]];
+        const Recipe *r = recipe(u);
         gfx_text_right(300, y + 6, EFFECT[u], C_Y);
         b = sb(buf, sizeof buf); ss(&b, "LV"); si(&b, r->lv); ss(&b, " "); cost_text(&b, r);
         gfx_text(20, y + 20, buf, can_craft(u, 0) ? C_G1 : C_R);
@@ -2833,7 +3157,7 @@ static void draw_dead(void)
     gfx_unpack(&SPR_starved, g_fb);     /* a whole screen (see the _Static_assert at world_pix) */
     int life = S.t - S.born;
     draw_box(32, 30, 256, 182, C_K, C_R);
-    text2x(160, 40, "YOU STARVED", C_R);
+    text2x(160, 40, S.death == 1 ? "WOLF GOT YOU" : "YOU STARVED", C_R);
     gfx_rect(44, 62, 232, 2, C_B1);
     b = sb(buf, sizeof buf); si(&b, life / DAY); ss(&b, life / DAY == 1 ? " DAY " : " DAYS "); si(&b, (life % DAY) / 60); ss(&b, "H");
     row(44, 276, 72, "SURVIVED", buf, life >= S.record ? C_Y : C_W);
@@ -2923,6 +3247,7 @@ static const char *hint(void)
     if (R.show_pack) return !R.pack_card ? (S.npack ? "D-PAD:PICK B:BACK" : "B:BACK") : "B:BACK";
     if (R.away) return "A:OK";
     if (S.asleep) return "ANY KEY:WAKE";
+    if (R.act == ACT_SHOOT && R.phase == 0) return "LET GO:SHOOT";
     if (busy()) return "...";
     if (R.jig_x) return "ANY KEY:STOP";
     int z = zone(), x = px();
@@ -2931,9 +3256,10 @@ static const char *hint(void)
         if (near_cat(x)) return "A:GIVE FISH";
         int pi = plot_at(x);
         if (pi >= 0) { int st = plot_stage(pi); return st == 4 ? "A:DIG UP" : S.plots[pi].fed ? "GROWING" : "A:FEED BONES"; }
-        return tree_at(x) >= 0 ? "A:CHOP" : "B:EAT";
+        if (R.chop < 0 && game_ahead()) return "A:SHOOT";
+        return tree_at(x) >= 0 ? "A:CHOP" : S.tier[UP_BOW] && S.arrows ? "A:SHOOT" : "B:EAT";
     }
-    if (z == Z_HOME) return iabs(x - HATCH_X) <= 8 ? "DOWN:ENTER" : "B:EAT";
+    if (z == Z_HOME) return iabs(x - HATCH_X) <= 8 ? "DOWN:ENTER" : S.tier[UP_BOW] && S.arrows ? "A:SHOOT" : "B:EAT";
     if (z == Z_BUNKER) {
         switch (spot(x)) {
         case SP_LADDER: return "UP:CLIMB";
@@ -3036,6 +3362,8 @@ void game_frame(void)
     if (!S.dead && !R.away) {
         act_update();
         rooms_update();
+        beasts_update(dt);
+        arrow_update();
         swing_update();
         jig_update();
         tips_update();

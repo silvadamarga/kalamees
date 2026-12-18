@@ -26,7 +26,7 @@ PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
 WATCH = [ROOT / "src", ROOT / "art" / "png", ROOT / "art" / "ideas", ROOT / "web" / "platform_web.c"]
 IDEAS = ROOT / "art" / "ideas"
 TREE_ORDER = ["spruce", "birch", "pine"]          # TR_SPRUCE, TR_BIRCH, TR_PINE
-RECIPE_ORDER = ["rod", "sled", "stove", "lures"]  # UP_ROD, UP_SLED, UP_STOVE, UP_LURE
+RECIPE_ORDER = ["rod", "sled", "bow", "arrows"]  # UP_ROD, UP_SLED, UP_BOW, UP_ARROWS (bow and arrows use tier 1 only)
 RECIPE_FIELDS = ["lv", "spruce", "pine", "birch", "bones", "xp"]
 TREE_FIELDS = ["req", "xp", "heat", "lo_ms", "hi_ms"]
 

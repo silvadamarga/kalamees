@@ -25,7 +25,6 @@
     X(wait_floor_pct,     20, "Fishing", "Bite wait never below this % of base") \
     X(far_wait_pct,       75, "Fishing", "Far ice: bite wait is this % of normal") \
     X(rod_pct,            10, "Fishing", "Rod upgrade: bite wait -% per tier") \
-    X(lure_pct,           10, "Fishing", "Lure upgrade: pike wait -% per tier") \
     X(escape_s,        10800, "Fishing", "Hooked fish gets away after (real s)") \
     X(hole_catches,        8, "Fishing", "Fish per hole before it is fished out") \
     X(hole_rest_min,      60, "Fishing", "Fished-out hole recovers after (game min)") \
@@ -69,23 +68,20 @@
     X(energy_tired,      20, "Energy", "Below this you walk slower (half speed at 0)") \
     X(sleep_pct,          75, "Food", "Food drain asleep in bed (% of normal)") \
     X(outside_pct,       200, "Food", "Food drain outside the bunker (% of normal)") \
-    X(perch_food_min,     60, "Food", "Cooked perch = this many minutes of warm drain") \
-    X(pike_food_min,    1152, "Food", "Cooked pike = this many minutes of warm drain") \
-    X(roach_food_min,     45, "Food", "Cooked roach = this many minutes of warm drain") \
-    X(burbot_food_min,   480, "Food", "Cooked burbot = this many minutes of warm drain") \
-    X(trout_food_min,    120, "Food", "Cooked trout = this many minutes of warm drain") \
-    X(burnt_food_min,     15, "Food", "Burnt fish = this many minutes of warm drain") \
+    X(perch_food_min,     30, "Food", "Cooked perch = this many minutes of warm drain") \
+    X(pike_food_min,     240, "Food", "Cooked pike = this many minutes of warm drain") \
+    X(roach_food_min,     20, "Food", "Cooked roach = this many minutes of warm drain") \
+    X(burbot_food_min,   240, "Food", "Cooked burbot = this many minutes of warm drain") \
+    X(trout_food_min,     60, "Food", "Cooked trout = this many minutes of warm drain") \
+    X(burnt_food_min,      8, "Food", "Burnt fish = this many minutes of warm drain") \
     X(eat_lvl_pct,         2, "Food", "Food from eating +% per cooking level") \
     X(spoil_min,        2880, "Food", "Cooked fish goes bad after (game min)") \
     X(start_food,         80, "Food", "Food at the start of a winter (of 100)") \
     X(starve_heart_min,  720, "Food", "At 0 food, lose a heart every (game min)") \
-    X(regen_min,         360, "Food", "Above the regen line, gain a heart every (game min)") \
-    X(regen_food,         50, "Food", "Regen line: food needed to heal (of 100)") \
     /* stove and wood */ \
     X(stove_max_min,    1440, "Stove & wood", "Stove holds at most (game min of heat)") \
     X(start_stove_min,   480, "Stove & wood", "Stove heat at the start of a winter (min)") \
     X(start_logs,          2, "Stove & wood", "Spruce logs in the box at the start") \
-    X(stove_tier_pct,     25, "Stove & wood", "Stove upgrade: logs give +% heat per tier") \
     X(tree_logs,           3, "Stove & wood", "Logs per tree") \
     X(tree_regrow_min,    60, "Stove & wood", "Stump grows back after (game min)") \
     X(chop_lvl_pct,        4, "Stove & wood", "Chop time -% per woodcut level above the tree's") \
@@ -105,6 +101,28 @@
     X(still_spuds,         3, "Bunker", "Puskar: potatoes for one bottle (plus 1 log for the still's stove)") \
     X(still_min,          60, "Bunker", "Puskar: game minutes the still runs for one bottle (keeps going while closed)") \
     X(puskar_energy,      40, "Bunker", "Puskar: energy points from drinking a bottle (DOWN)") \
+    X(puskar_hearts,       2, "Bunker", "Puskar: hearts a bottle gives back (nothing else heals)") \
+    X(sit_ms,           2000, "Bunker", "Stand still this long (ms) near the fire and you sit on the bench") \
+    X(arrows_made,         5, "Bunker", "Bow: arrows made per craft (1 spruce + 2 bones)") \
+    X(arrow_speed,       240, "Bunker", "Bow: arrow speed (px per second)") \
+    X(arrow_ms,          560, "Bunker", "Bow: ms an arrow flies before it drops into the snow") \
+    X(draw_ms,          1000, "Bunker", "Bow: hold A this long (ms) for a full draw = full range") \
+    X(draw_min_pct,       60, "Bunker", "Bow: the arrow can't leave before this % of a full draw") \
+    X(bones_hare,          2, "Hunting", "Bones from a hare shot with the bow") \
+    X(bones_wolf,          8, "Hunting", "Bones from the wolf") \
+    X(bones_fox,           4, "Hunting", "Bones from the fox") \
+    X(fox_arrows,          2, "Hunting", "Arrows it takes to bring the fox down") \
+    X(fox_flee_px,        70, "Hunting", "The fox runs off when you come this close (px)") \
+    X(fox_respawn_min,   360, "Hunting", "A new fox turns up after (game min)") \
+    X(wolf_arrows,         3, "Hunting", "Arrows it takes to bring the wolf down") \
+    X(hare_flee_px,       56, "Hunting", "A hare bolts when you come this close (px)") \
+    X(wolf_stare_px,     100, "Hunting", "The wolf stops and stares when you are this close (px)") \
+    X(wolf_charge,       150, "Hunting", "A hit wolf charges you at this speed (px/s; you walk ~86)") \
+    X(wolf_bite_ms,      800, "Hunting", "A wolf at your side bites every ms (each bite -1 heart)") \
+    X(wolf_give_px,      250, "Hunting", "The angry wolf gives up when you are this far, or underground (px)") \
+    X(hare_respawn_min,  120, "Hunting", "A new hare turns up after (game min)") \
+    X(wolf_respawn_min, 1440, "Hunting", "The wolf comes back after (game min)") \
+    X(body_min,           10, "Hunting", "What you shot lies in the snow this long (game min)") \
     X(dig_confirm_ms,   4000, "Bunker", "Dig face: second A within this many ms starts digging") \
     X(flicker_pct,       100, "Bunker", "Lamp and fire flicker strength (%, 0 = steady)") \
     /* potatoes in the bog (v13, Silver): plant, feed bone meal for more, dig up */ \
