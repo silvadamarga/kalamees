@@ -831,6 +831,110 @@ def draw_still(a, x0):
     rag_rug(a, x0 + 24, x0 + 29, ('blue', 'red'))
 
 
+RADIO_X0, RADIO_W = CORE_X1, 56      # the radio room (Silver, Dec 18): right of the bed, dug from the core's right wall
+
+
+def draw_radio(a, x0):
+    """Radio room (Silver): an old valve radio on a little table, its aerial wire up the wall
+    and through the soil to a mast on the surface (Silver: "put an aerial on it"), a barometer,
+    a lake map with the good spots pinned, a stool, newspapers and a mug of tea."""
+    w = RADIO_W
+    plank_wall(a, x0, x0 + w - 4)
+    ceiling(a, x0, x0 + w)
+    floor(a, x0, x0 + w)
+    post(a, x0 + w - 4)
+    # the mast itself stands on the surface and reaches up into the sky: game.c draws it
+    # (draw_mast; Silver: taller, out into the sky, bright), so only its wire is in the picture
+    mx = x0 + 44
+    # the aerial wire: from the mast foot down through the soil and the ceiling, along the wall to the radio
+    a.layer = PROP
+    for y in range(57, CEIL + 9):
+        a.put(mx, y, 'copper', 0.55 if y % 2 else 0.35)
+    for y in range(CEIL + 9, 129):
+        a.put(mx, y, 'copper', 0.6)
+        if y % 12 == 0:
+            a.put(mx - 1, y, 'iron', 0.7)                     # little staples
+    for x in range(x0 + 41, mx):
+        a.put(x, 128, 'copper', 0.6)
+    # table: top 138, legs to the floor
+    a.rect(x0 + 10, 138, x0 + 44, 141, 'beam', 0.55)
+    a.rect(x0 + 10, 138, x0 + 44, 139, 'straw', 0.55)
+    for lx in (x0 + 12, x0 + 40):
+        a.rect(lx, 141, lx + 2, FLOOR, 'beam', 0.42)
+    a.rect(x0 + 12, 146, x0 + 42, 147, 'beam', 0.35)
+    # the radio: walnut case, cloth over the speaker, a glowing dial window, two knobs
+    rx = x0 + 18
+    a.rows(rx, 125, ['..CCCCCCCCCCCCCCCCCCC..',
+                     '.CcccccccccccccccccccC.',
+                     'CcSsSsSsSsCCDDDDDDDDDcC',
+                     'CcsSsSsSsSCCDdddNdddDcC',
+                     'CcSsSsSsSsCCDdddNdddDcC',
+                     'CcsSsSsSsSCCDDDDDDDDDcC',
+                     'CcSsSsSsSsCcccccccccccC',
+                     'CcsSsSsSsSCcKkcccccKkcC',
+                     'CcSsSsSsSsCcKKcccccKKcC',
+                     'CcccccccccccccccccccccC',
+                     'CCCCCCCCCCCCCCCCCCCCCCC',
+                     '.bb.................bb.'],
+           {'C': ('plank', 0.3), 'c': ('plank', 0.55), 'S': ('straw', 0.42), 's': ('straw', 0.6),
+            'D': ('amber', 0.45, 1), 'd': ('amber', 0.85, 1), 'N': ('red', 0.6, 1),
+            'K': ('iron', 0.35), 'k': ('iron', 0.8), 'b': ('beam', 0.2)})
+    a.light(rx + 16, 129, 30, 0.45, 'candle')
+    # a mug of tea with steam, a pencil and a notebook of forecasts
+    a.rows(x0 + 11, 133, ['RRR.', 'RrRR', 'RrR.', 'RRR.', '.R..'][:4] + ['RRR.'],
+           {'R': ('blue', 0.45), 'r': ('blue', 0.75)})
+    a.rows(x0 + 11, 129, ['.w.', 'w..', '.w.'], {'w': ('wool', 0.7)})
+    a.rows(x0 + 34 + 8, 136, ['WWWw', 'wwww'], {'W': ('wool', 0.85), 'w': ('wool', 0.6)})
+    # stool
+    a.rect(x0 + 46, 140, x0 + 53, 142, 'beam', 0.6)
+    for lx in (x0 + 46, x0 + 51):
+        a.rect(lx, 142, lx + 2, FLOOR, 'beam', 0.4)
+    # a pile of old newspapers under the table
+    for k, y in enumerate(range(146, FLOOR, 2)):
+        a.rect(x0 + 18 + k, y, x0 + 34 - k % 2, y + 1, 'wool', 0.72 - 0.06 * (k % 2))
+        a.put(x0 + 20 + 3 * k, y, 'beam', 0.2)
+    # barometer: brass rim, white face, a needle pointing at "fish"
+    a.rows(x0 + 5, 87, ['...KKKKK...', '..KcwwwcK..', '.KcwwwwwcK.', 'KcwwwwwwwcK', 'KcwwwRwwwcK',
+                        'KcwwRwwwwcK', 'KcwRwwwwwcK', '.KcwwwwwcK.', '..KcwwwcK..', '...KKKKK...'],
+           {'K': ('copper', 0.3), 'c': ('copper', 0.75), 'w': ('wool', 0.85), 'R': ('red', 0.55)})
+    # lake map with pins where the good fish are
+    a.rect(x0 + 18, 76, x0 + 41, 96, 'wool', 0.62)
+    a.rect(x0 + 18, 76, x0 + 41, 77, 'wool', 0.8)
+    for y in range(80, 93):
+        for x in range(x0 + 21, x0 + 38):
+            dx, dy = (x - x0 - 29.5) / 8.5, (y - 86) / 6.5
+            if dx * dx + dy * dy < 1 - 0.12 * ((x * 3 + y) % 3 == 0):
+                a.put(x, y, 'ice', 0.55 + 0.15 * ((x + y) % 2))
+    for px_, py_, c in ((x0 + 25, 84, 'red'), (x0 + 32, 89, 'red'), (x0 + 35, 83, 'straw')):
+        a.put(px_, py_, c, 0.85)
+        a.put(px_, py_ + 1, 'iron', 0.3)
+    # rag rug, a lantern
+    rag_rug(a, x0 + 8, x0 + 44, ('green', 'wool', 'blue', 'wool'))
+    lantern(a, x0 + 10, 92, chain=1)
+
+
+def radio_only():
+    """Draw room_radio.png alone, its colours snapped to those the bunker already uses where
+    one is close (so the palette barely grows)."""
+    keep_src = [np.array(Image.open(os.path.join(PNG, 'world_v7.png')).convert('RGBA'))[46:ROOM_Y1, CORE_X0 - 2:CORE_X1 + 2]]
+    for name in ROOMS:
+        keep_src.append(np.array(Image.open(os.path.join(PNG, 'room_%s.png' % name)).convert('RGBA')))
+    old = np.unique(np.concatenate([k[k[..., 3] > 0][:, :3] for k in keep_src]), axis=0).astype(float) / 255
+    a = Art(RADIO_X0, ROOM_Y0, RADIO_W, ROOM_Y1 - ROOM_Y0, seed=21)
+    draw_radio(a, RADIO_X0)
+    im = a.render()
+    q = quantize([im], 48)[0]
+    cols = np.unique(q[q[..., 3] > 0][:, :3], axis=0).astype(float) / 255
+    keep = []
+    for c in cols:
+        d = ((old - c) ** 2).sum(1)
+        keep.append(old[d.argmin()] if d.min() < 0.004 else c)
+    keep = np.unique(np.array(keep), axis=0)
+    Image.fromarray(snap_map(im, keep)).save(os.path.join(PNG, 'room_radio.png'))
+    nnew = len({tuple(k) for k in (keep * 255).round().astype(int)} - {tuple(k) for k in (old * 255).round().astype(int)})
+    print('room_radio.png: %d colours, %d new' % (len(keep), nnew))
+
+
 def snap_map(im, keep):
     """Float RGBA -> uint8 RGBA using only the colours in keep (dithered)."""
     h, w = im.shape[:2]
@@ -984,5 +1088,7 @@ def main():
 if __name__ == '__main__':
     if sys.argv[1:] == ['rooms']:
         rooms_only()
+    elif sys.argv[1:] == ['radio']:
+        radio_only()
     else:
         main()

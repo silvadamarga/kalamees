@@ -56,7 +56,7 @@ SPRITES = [
     ('flame', 'flame.png'), ('flame_out', 'flame_out.png'), ('energy', 'energy.png'),
     # bunker rooms (art/bunker.py), stamped into the world picture in dig order, and the dig face
     ('room_workshop', 'room_workshop.png'), ('room_shed', 'room_shed.png'), ('room_cellar', 'room_cellar.png'),
-    ('room_smoke', 'room_smoke.png'), ('room_still', 'room_still.png'), ('room_face', 'room_face.png'),
+    ('room_smoke', 'room_smoke.png'), ('room_still', 'room_still.png'), ('room_face', 'room_face.png'), ('room_radio', 'room_radio.png'),
     # western woods backdrops (art/scripts/west.py), drawn over the deep-woods strip's top rows
     # art/scripts/cave.py: the cavern in pieces, its shaft and mouth, things placed in it
     ('cave_end_top', 'cave_end_top.png'), ('cave_end_bot', 'cave_end_bot.png'), ('cave_mid_top', 'cave_mid_top.png'),

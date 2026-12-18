@@ -32,6 +32,13 @@
     X(wait_floor_pct,     20, "Fishing", "Bite wait never below this % of base") \
     X(far_wait_pct,       75, "Fishing", "Far ice: bite wait is this % of normal") \
     X(rod_pct,            10, "Fishing", "Rod upgrade: bite wait -% per tier") \
+    /* the radio room (Silver, Dec 18): its forecast names the fish that bites well now; numbers mine */ \
+    X(radio_spruce,        6, "Radio", "Digging the radio room: spruce logs") \
+    X(radio_pine,          4, "Radio", "Digging the radio room: pine logs") \
+    X(wx_period_min,     360, "Radio", "Weather changes every (game min); each kind of weather has its own good fish") \
+    X(hot_pct,            35, "Radio", "The fish the forecast names: this % of catches where it lives are that fish") \
+    X(hot_wait_pct,       70, "Radio", "The fish the forecast names bites after this % of the usual wait") \
+    X(mast_h,             64, "Radio", "The radio aerial's mast: px above the snow (Silver: up into the sky)") \
     X(escape_s,        10800, "Fishing", "Hooked fish gets away after (real s)") \
     X(hole_catches,        8, "Fishing", "Fish per hole before it is fished out") \
     X(hole_rest_min,      60, "Fishing", "Fished-out hole recovers after (game min)") \

@@ -153,6 +153,36 @@ notices you within 120 px. It rears up and roars, comes at you slower than you w
 every 1.4 s once it reaches you. Ten arrows bring it down, and its wounds stay if you leave. So you can
 shoot, back off, climb out to rest, and come back. The first kill gives the bear suit (GAME > CHARACTER).
 
+## The clock
+
+The clock in the top bar is your device's real time, and a new day starts at midnight. The calendar by the
+ladder shows the day number.
+
+## The radio room
+
+Right of the bed is a second dig face. Digging it (6 spruce, 4 pine) opens the **radio room**: an old valve
+radio on a table, a barometer, a lake map, and an aerial mast up on the snow. A at the radio turns it on.
+
+The weather changes every 6 hours, and each kind of weather has a fish that bites well in it. That fish
+makes up about a third of the catches where it lives, and it bites after 70% of the usual wait. The radio
+tells you the weather now, the fish that bites well, and what comes next. Between the news come tips for
+the game and little-known fish facts. A turns to the next one,
+B closes the radio (it keeps playing until you climb out).
+
+| Weather | Bites well |
+|---|---|
+| Clear and frosty | Perch |
+| North wind | Roach |
+| Blizzard | Ruff |
+| Thaw | Bream |
+| Low pressure | Pike |
+| Full moon | Burbot |
+| Snowfall | Zander |
+| Bright sun | Trout |
+| Fog | Grayling |
+
+The weather works whether you have the radio or not; the radio is how you find out.
+
 ## A new winter
 
 A new winter starts everything again: rooms, gear, skills and stores. Your look, game mode, language and

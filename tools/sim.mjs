@@ -5,7 +5,7 @@ const script = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
 const outDir = process.argv[4];
 let ms = 1000, unix = 1797500000, btn = 0, mem, ex, last = null, save = null, tones = 0;
 const env = {
-  js_buttons: () => btn, js_millis: () => ms >>> 0, js_time: () => unix,
+  js_buttons: () => btn, js_millis: () => ms >>> 0, js_time: () => unix, js_tz: () => 7200,
   js_present: (p) => { last = new Uint8Array(mem.buffer, p, 320 * 240 * 4).slice(); },
   js_save: (p, n) => { save = new Uint8Array(mem.buffer, p, n).slice(); },
   js_load: (p, max) => { if (!save) return 0; new Uint8Array(mem.buffer, p, save.length).set(save); return save.length; },
