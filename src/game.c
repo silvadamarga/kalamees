@@ -183,6 +183,18 @@ static const struct { int16_t x, y, d; uint8_t dur; } EXTRA_SWIM[] = {   /* burb
     {OFS + 760, 100, 140, 26}, {OFS + 778, 107, 140, 26}, {OFS + 766, 113, 140, 26}, {FAR_X + 154, 104, 110, 22}, {FAR_X + 170, 110, 110, 22},
 };
 #define NBURBOT 2
+/* v26+: the fish added later swim too (Silver: "I didn't see them in the lake"), drawn after the
+ * ones above so their seeds and the old fish stay as they were. Ruff keep to the bottom, bream
+ * go about in schools mid-water, zander (a hunter) cruise deep and alone, grayling share the
+ * river with the trout. school != 0: those fish share one seed and turn together. */
+static const struct { int16_t x, y, d; uint8_t fish, dur, school; } NEW_SWIM[] = {
+    {RIVER_X + 188, 96, 60, F_GRAYLING, 25, 0}, {RIVER_X + 96, 122, 70, F_GRAYLING, 31, 0},
+    {OFS + 770, 170, 80, F_RUFF, 23, 0}, {OFS + 1040, 164, 70, F_RUFF, 27, 0}, {OFS + 1112, 172, 60, F_RUFF, 33, 0},
+    {OFS + 905, 112, 100, F_BREAM, 38, 1}, {OFS + 922, 121, 100, F_BREAM, 38, 1}, {OFS + 896, 128, 100, F_BREAM, 38, 1},
+    {OFS + 1010, 152, 130, F_ZANDER, 46, 0},
+    {FAR_X + 210, 118, 90, F_BREAM, 34, 2}, {FAR_X + 226, 128, 90, F_BREAM, 34, 2},
+    {FAR_X + 310, 150, 120, F_ZANDER, 42, 0}, {FAR_X + 440, 166, 60, F_RUFF, 29, 0},
+};
 
 /* Crafting (Silver, Dec 17) at the bunker workbench: rod and sled in 3 tiers (tier 2 needs pine,
  * tier 3 birch), paid in logs from the log box and bones. Dec 18 (Silver): the stove and lure
@@ -3351,6 +3363,9 @@ static void draw_world(void)
     for (int i = 0; i < (int)(sizeof EXTRA_SWIM / sizeof EXTRA_SWIM[0]); i++)
         swim(i < NBURBOT ? &SPR_a_burbot_swim : &SPR_a_roach_swim, EXTRA_SWIM[i].x, EXTRA_SWIM[i].y, EXTRA_SWIM[i].d, EXTRA_SWIM[i].dur,
              EXTRA_SWIM[i].dur * 104729u);   /* roach of a school share dur: one seed, they turn together */
+    for (int i = 0; i < (int)(sizeof NEW_SWIM / sizeof NEW_SWIM[0]); i++)
+        swim(swim_spr(NEW_SWIM[i].fish), NEW_SWIM[i].x, NEW_SWIM[i].y, NEW_SWIM[i].d, NEW_SWIM[i].dur,
+             NEW_SWIM[i].school ? NEW_SWIM[i].school * 15485863u : (uint32_t)(i + 40) * 7919u + 5u);
     water_light();
     water_life();
 
@@ -4147,6 +4162,22 @@ static const char *hint(void)
     return on_river(x) ? "A:TROUT DOWN:JIG" : "A:BAIT DOWN:JIG";
 }
 
+/* A bite you cannot see (Silver): a small flashing box at the screen's edge when a line is
+ * biting out of view. The left edge is for the river, the right edge for the lake and far ice. */
+static void draw_bite_flags(void)
+{
+    int river = 0, lake = 0;
+    for (int i = 0; i < S.nholes; i++) {
+        const Hole *h = &S.holes[i];
+        if (!h->fish || !h->flag) continue;
+        int seen = !S.under && h->x - cam >= -12 && h->x - cam < SCREEN_W + 12;   /* its own BITE! box shows */
+        if (seen) continue;
+        if (on_river(h->x)) river = 1; else lake = 1;
+    }
+    const int w = 19, h = 13, y = TUN.hud_h + 8, on = (R.now / 250) & 1;
+    if (river) { draw_box(0, y, w, h, on ? C_R : C_K, C_Y); gfx_text(3, y + 3, "<!", C_W); }
+    if (lake) { draw_box(SCREEN_W - w, y, w, h, on ? C_R : C_K, C_Y); gfx_text(SCREEN_W - w + 4, y + 3, "!>", C_W); }
+}
 static void draw(void)
 {
     if (S.dead) {
@@ -4164,6 +4195,7 @@ static void draw(void)
         if (R.radio_open) draw_radio();
         if (R.away) draw_away();
         draw_hud();
+        draw_bite_flags();
         draw_boss_bar();
         if (R.menu_open) draw_menu();
         if (R.char_open) draw_char();
