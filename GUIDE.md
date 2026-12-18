@@ -51,8 +51,10 @@ The mode (EASY / MEDIUM / HARD) scales food and energy drain to 60% / 100% / 150
 
 - Each tree gives 3 logs, and its stump grows back in an hour.
 - **Spruce**: from Woodcutting 1, 15 min of heat a log. **Pine**: from Woodcutting 10, 22 min.
-  **Birch**: from Woodcutting 15, 30 min and slower to chop. Every level above a tree's own makes chopping
-  it 4% faster, down to 40% of the time.
+  **Birch**: from Woodcutting 15, 30 min and slower to chop. **Maple**: from Woodcutting 20, 40 min, the
+  slowest; three maples stand where the dark forest begins, past the far ice. Every level above a tree's own
+  makes chopping it 4% faster, down to 40% of the time.
+- The stove, smoker and still burn spruce first, then pine, birch and maple last (keep maple for gear).
 - The stove holds at most 24 h of heat. The log box holds 15 logs, or 60 with the woodshed.
 - The sled holds 10 logs, and each sled upgrade adds 5. Logs that don't fit in the box stay on the sled.
 
@@ -77,8 +79,8 @@ Fishing, Cooking, Woodcutting and Crafting go up to level 20. Level L needs 12 Ã
 
 - **Fishing**: faster bites, more lines, trout at 10.
 - **Cooking**: less burning (35% at level 1, down to 5%), and 2% more food from every meal per level.
-- **Woodcutting**: pine at 10, birch at 15, faster chopping.
-- **Crafting**: gear tiers 2 and 3 need Crafting 3 and 6.
+- **Woodcutting**: pine at 10, birch at 15, maple at 20, faster chopping.
+- **Crafting**: gear tiers 2 and 3 need Crafting 3 and 6, skis 4, the maple bow 5.
 
 ## The bunker, room by room
 
@@ -96,8 +98,11 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
 
 - **Rod** (bites 10% faster a tier): 4 spruce + 2 bones, then 4 pine + 6 bones, then 4 birch + 12 bones.
 - **Sled** (+5 logs a tier): 6 spruce, then 6 pine, then 6 birch.
-- **Bow**: 4 spruce, made once.
+- **Bow**: 4 spruce. Then the **maple bow** (level 2): 3 maple + 6 bones. A full draw takes 0.6 s
+  instead of 1 s and the arrow flies about 185 px instead of 134.
 - **Arrows**: 5 for 1 spruce + 2 bones, up to 99.
+- **Skis**: 4 maple + 4 bones, made once. Outside on snow and ice you go 1.5 times as fast (not in the bog,
+  it has no snow, and not underground).
 
 **Staying home** runs itself. A log goes into the stove from the box when the fire is about to go out, and
 when the food bar empties the next fish is eaten from the pack, then from the cellar. FOOD STOCK and

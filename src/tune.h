@@ -108,6 +108,8 @@
     X(arrow_speed,       240, "Bunker", "Bow: arrow speed (px per second)") \
     X(arrow_ms,          560, "Bunker", "Bow: ms an arrow flies before it drops into the snow") \
     X(draw_ms,          1000, "Bunker", "Bow: hold A this long (ms) for a full draw = full range") \
+    X(bow2_draw_ms,      600, "Bunker", "Maple bow (level 2, Silver): ms for a full draw") \
+    X(bow2_speed,        330, "Bunker", "Maple bow: arrow speed (px/s); it flies as long, so further") \
     X(draw_min_pct,       60, "Bunker", "Bow: the arrow can't leave before this % of a full draw") \
     X(bones_hare,          2, "Hunting", "Bones from a hare shot with the bow") \
     X(bones_wolf,          8, "Hunting", "Bones from the wolf") \
@@ -156,6 +158,7 @@
     X(lvl_xp,             12, "Skills", "Level curve: XP for level L is lvl_xp * (L-1)^2") \
     X(max_lvl,            20, "Skills", "Highest skill level") \
     X(walk_speed,         23, "Skills", "Walk speed (1/256 px per ms; 23 = ~90 px/s; the walk animation keeps step)") \
+    X(skis_pct,          150, "Skills", "Skis (Silver: of maple): walking speed on snow and ice, % of walking") \
     X(double_tap_ms,     300, "Skills", "Two taps of left or right within this many ms: walk on by itself") \
     X(act_speed_pct,     100, "Skills", "Actions (drill, set line, land, cook, climb, eat...) play at this % speed") \
     /* view: how the 240-row world picture sits on the screen (no game rules) */ \

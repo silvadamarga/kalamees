@@ -739,6 +739,49 @@ for k in range(8):
     sit.append(angler(p))
 add('sit', sit, 260, anchor=ANG['anchor'])
 
+# ski (Silver, Dec 18: skis of maple get their own animation): kick and glide, side-on. Body low and
+# leaning in, the legs slide fore and aft on their skis (the back heel comes up on the kick), the
+# arms swing with the poles: the forward one plants its pole, the back one pushes off and trails.
+# Skis are two boards under the boots (row FY + 1 wood, FY + 2 its dark edge), the front tip
+# turned up; game.c draws the same boards under a standing angler (draw_skis).
+def ski_board(c, fx, near):
+    x0, x1 = round(fx) - 11, round(fx) + 12
+    top, edge = ('O', 'M') if near else ('M', 'K')
+    for x in range(x0, x1 + 1):
+        c.put(x, FY + 1, top); c.put(x, FY + 2, edge)
+    c.put(x1 + 1, FY, top); c.put(x1 + 2, FY - 1, top); c.put(x1 + 2, FY, edge)
+
+
+def ski_pole(c, hand, back):
+    hx, hy = hand
+    tx, ty = hx - 9 - back * 3, min(FY + 1, hy + 15 - back * 2)   # tip behind the hand; the trailing one lifts
+    c.line(round(hx), round(hy), round(tx), round(ty), 'L')
+    c.put(round(tx) - 1, round(ty) - 1, 'K'); c.put(round(tx) + 1, round(ty) - 1, 'K')   # basket
+
+
+ski = []
+for k in range(8):
+    ph = 2 * math.pi * k / 8
+    sw = math.cos(ph) * 6                       # front leg forward at k 0, back at k 4
+    lift_b = max(0, math.cos(ph)) * 1.5         # the leg furthest back kicks, heel up
+    lift_f = max(0, -math.cos(ph)) * 1.5
+    ff, fb = (CX + 2 + sw, FY - 1 - lift_f), (CX - 1 - sw, FY - 1 - lift_b)
+    bob = 1 if k % 4 in (1, 2) else 0
+    hf = (CX + 4 - sw * 1.2, FY - 12 + bob - max(0, -sw) * 0.4)   # arms opposite the legs, the
+    hb = (CX + 2 + sw * 1.2, FY - 12 + bob - max(0, sw) * 0.4)    # forward one a little higher
+
+    def skis(c, hb_, hf_, ff=ff, fb=fb, sw=sw):
+        ski_board(c, fb[0], False)
+        ski_pole(c, hb_, 1 if sw > 2 else 0)
+        ski_board(c, ff[0], True)
+
+    def front_pole(c, sw=sw):
+        ski_pole(c, c.hf, 1 if sw < -2 else 0)
+    p = dict(crouch=1, lean=2, bob=bob, foot_f=ff, foot_b=fb, hand_f=hf, hand_b=hb,
+             tool=skis, tool_back=True, post=front_pole, tail=1 + (k // 2) % 2)
+    ski.append(angler(p))
+add('ski', ski, 110, anchor=ANG['anchor'])
+
 
 # ------------------------------------------------------------ fish rows
 def fish_cells(kind, mode, n):
@@ -910,7 +953,9 @@ ORDER = ['idle', 'walk', 'chop', 'climb', 'drill', 'setline', 'pull', 'jig', 'ho
          # v12: river trout, added at the end so the older frames keep their place
          'hold_trout', 'trout_swim', 'trout_hooked', 'trout_flop', 'pile_trout',
          # Dec 18: the bow, sitting by the fire
-         'shoot', 'sit']
+         'shoot', 'sit',
+         # Dec 18: skiing (Silver)
+         'ski']
 y = 0
 W = 0
 meta = {}

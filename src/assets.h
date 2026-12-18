@@ -18,6 +18,7 @@ extern const Sprite SPR_starved;
 extern const Sprite SPR_tree_spruce;
 extern const Sprite SPR_tree_birch;
 extern const Sprite SPR_tree_pine;
+extern const Sprite SPR_tree_maple;
 extern const Sprite SPR_stump;
 extern const Sprite SPR_hole;
 extern const Sprite SPR_tipup_down;
@@ -101,6 +102,7 @@ extern const Sprite SPR_a_trout_flop;
 extern const Sprite SPR_a_pile_trout;
 extern const Sprite SPR_a_shoot;
 extern const Sprite SPR_a_sit;
+extern const Sprite SPR_a_ski;
 extern const Sprite SPR_a_neighbour_jig;
 extern const Sprite SPR_a_fox_trot;
 extern const Sprite SPR_a_raven_hop;
@@ -132,6 +134,7 @@ extern const Sprite SPR_p_eat;
 extern const Sprite SPR_p_hold_trout;
 extern const Sprite SPR_p_shoot;
 extern const Sprite SPR_p_sit;
+extern const Sprite SPR_p_ski;
 
 extern const Sprite SPR_a_sleep;
 extern const Sprite SPR_a_potato;
@@ -152,6 +155,7 @@ extern const Sprite SPR_a_bear_run;
 extern const Sprite SPR_a_bear_stand;
 extern const Sprite SPR_a_bear_swipe;
 extern const Sprite SPR_a_bear_dead;
+extern const Sprite SPR_a_fall_maple;
 extern const Sprite SPR_a_bench;
 extern const uint8_t FONT8_DATA[816]; /* 8 bytes per glyph, ASCII 32..127 (127 = middle dot), 128..133 = Õ Ä Ö Ü Š Ž */
 #define SHADE_LEVELS 3

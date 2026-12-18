@@ -49,6 +49,7 @@ def cidx(c, where=''):
 # Small sprites: (C name, file)
 SPRITES = [
     ('tree_spruce', 'tree_spruce.png'), ('tree_birch', 'tree_birch.png'), ('tree_pine', 'tree_pine.png'),
+    ('tree_maple', 'tree_maple.png'),   # art/scripts/maple.py (Silver: maple, Woodcutting 20)
     ('stump', 'stump.png'), ('hole', 'hole.png'), ('tipup_down', 'tipup_down.png'), ('tipup_up', 'tipup_up.png'),
     ('sled_l', 'sled_l.png'), ('sled_r', 'sled_r.png'), ('log', 'log.png'),
     ('heart', 'heart.png'), ('heart_empty', 'heart_empty.png'), ('food', 'food.png'),
@@ -85,6 +86,7 @@ EXTRA_ANIMS = [('sleep', 'sleep.png', 4, 700, 1, 0, 19),   # art/sleep.py
                ('bear_walk', 'bear_walk.png', 6, 230, 1, 48, 71), ('bear_run', 'bear_run.png', 6, 110, 1, 48, 71),
                ('bear_stand', 'bear_stand.png', 2, 700, 1, 48, 71), ('bear_swipe', 'bear_swipe.png', 3, 300, 0, 48, 71),
                ('bear_dead', 'bear_dead.png', 1, 1000, 0, 48, 71),
+               ('fall_maple', 'fall_maple.png', 8, 206, 0, 24, 66),   # art/scripts/maple.py
                ('bench', 'bench.png', 1, 1000, 0, 9, 5)]   # art/scripts/bench.py   # art/scripts/cat.py  # art/scripts/potato.py: growth stages + bone meal
 OPAQUE = [('world', 'world_v8.png'), ('starved', 'starved.png')]
 

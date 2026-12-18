@@ -18,7 +18,7 @@
 #define SAVE_MAGIC 0x4B4C4D31u /* "KLM1" */
 /* Save format rule: never move or resize a field; add new ones at the END of Save and
  * bump SAVE_VERSION, then give them defaults in migrate(). Saves from SAVE_OLDEST on load. */
-#define SAVE_VERSION 23
+#define SAVE_VERSION 24
 #define SAVE_OLDEST 5
 #define SEC_PER_MIN 60
 #define DAY 1440
@@ -32,7 +32,8 @@
 #define NTREES 17                 /* trees in Save.trees (v1..v8); the western ones are in Save.trees_w */
 #define NTREES_W 15               /* v9: bog and old forest trees, Save.trees_w */
 #define NTREES_W2 6               /* v10: mixed woods trees, Save.trees_w2 */
-#define NTREES_ALL (NTREES + NTREES_W + NTREES_W2)
+#define NTREES_M 3                /* v24: maples at the dark forest's edge, Save.trees_m */
+#define NTREES_ALL (NTREES + NTREES_W + NTREES_W2 + NTREES_M)
 /* World, west to east: the bog (0..320) | mixed woods (320..640) | old forest (640..1280) |
  * deep woods (1280..1920) | the picture: woods, bunker, shore lake (1920..3276) |
  * far ice (3276..3916). Bog, mixed woods and old forest (Silver, Dec 17) are the deep
@@ -100,7 +101,7 @@ static TUNE_CONST Tune TUN = {
 enum { IT_NONE, IT_PR, IT_PC, IT_KR, IT_KC, IT_B, IT_PS, IT_KS,    /* raw/cooked perch, raw/cooked pike, burnt, smoked perch/pike */
        IT_TR, IT_TC, IT_TS,                                         /* v12: raw, cooked, smoked trout */
        IT_RR, IT_RC, IT_RS, IT_LR, IT_LC, IT_LS, NITEMS };          /* v16: roach, burbot (luts) */
-enum { TR_SPRUCE, TR_BIRCH, TR_PINE };
+enum { TR_SPRUCE, TR_BIRCH, TR_PINE, TR_MAPLE, NTR };   /* v24: maple (Silver) */
 enum { F_NONE, F_PERCH, F_PIKE, F_TROUT, F_ROACH, F_BURBOT, NFISH };
 /* Fish kind of an item (burnt fish counts as perch), its state (0 raw, 1 cooked, 2 smoked,
  * 3 burnt) and the items of a kind. */
@@ -121,10 +122,13 @@ enum { Z_WOODS, Z_HOME, Z_BUNKER, Z_ICE, Z_CAVE };
 
 /* Silver (Dec 17): every tree gives 3 logs. Whole-tree chop time at the required level:
  * spruce 10-20 s, pine 10-20 s, birch ~30 s; faster by 4% per level above (to 40%).
- * Heat per log (Silver, Dec 18: a bit more): spruce 15 min, pine 22, birch 30. */
+ * Heat per log (Silver, Dec 18: a bit more): spruce 15 min, pine 22, birch 30.
+ * Maple (Silver, Dec 18): needs Woodcutting 20, for skis and the level 2 bow; ~35 s a tree,
+ * 40 min of heat a log (my numbers). */
 typedef struct { uint8_t req, xp; uint16_t heat; uint16_t lo_ms, hi_ms; const char *name; } TreeInfo;
-static TUNE_CONST TreeInfo TREE[3] = {
+static TUNE_CONST TreeInfo TREE[NTR] = {
     {1, 10, 15, 10000, 20000, "SPRUCE"}, {15, 40, 30, 25000, 35000, "BIRCH"}, {10, 25, 22, 10000, 20000, "PINE"},
+    {20, 60, 40, 30000, 40000, "MAPLE"},
 };
 static const struct { int16_t x; uint8_t kind; } TREE_POS[NTREES_ALL] = {
     /* deep woods: pines and birches */
@@ -141,6 +145,8 @@ static const struct { int16_t x; uint8_t kind; } TREE_POS[NTREES_ALL] = {
     /* v10: mixed woods, spruce and birch */
     {MIX_X + 30, TR_SPRUCE}, {MIX_X + 82, TR_BIRCH}, {MIX_X + 135, TR_SPRUCE}, {MIX_X + 185, TR_BIRCH},
     {MIX_X + 240, TR_SPRUCE}, {MIX_X + 292, TR_BIRCH},
+    /* v24: a few maples where the dark forest begins, by the wolf's woods (my spot) */
+    {DARK_X + 86, TR_MAPLE}, {DARK_X + 130, TR_MAPLE}, {DARK_X + 172, TR_MAPLE},
 };
 static const struct { int16_t x, y, d; uint8_t pike; uint8_t dur; } SWIM[] = {   /* pike: 1 pike, 2 trout */
     {RIVER_X + 110, 84, 90, 2, 26}, {RIVER_X + 150, 104, 60, 2, 20},
@@ -173,18 +179,21 @@ static const struct { int16_t x, y, d; uint8_t dur; } EXTRA_SWIM[] = {   /* burb
 /* Crafting (Silver, Dec 17) at the bunker workbench: rod and sled in 3 tiers (tier 2 needs pine,
  * tier 3 birch), paid in logs from the log box and bones. Dec 18 (Silver): the stove and lure
  * upgrades are gone; a bow (wood, made once) and arrows (wood + bones, 5 a time) instead. */
-enum { UP_ROD, UP_SLED, UP_BOW, UP_ARROWS, NUP };
-typedef struct { uint8_t lv, spruce, pine, birch, bones, xp; } Recipe;
-static const char *const UP_NAME[NUP] = {"ROD", "SLED", "BOW", "ARROWS"};
+enum { UP_ROD, UP_SLED, UP_BOW, UP_ARROWS, UP_SKIS, NUP };
+#define NUP_SAVED 4                       /* Save.tier holds the first four; skis are Save.skis (v24) */
+typedef struct { uint8_t lv, spruce, pine, birch, bones, xp, maple; } Recipe;
+static const char *const UP_NAME[NUP] = {"ROD", "SLED", "BOW", "ARROWS", "SKIS"};
 static TUNE_CONST Recipe RECIPE[NUP][3] = {
     /* rod: perch and pike bite 10% faster per tier */
-    {{1, 4, 0, 0, 2, 25}, {3, 0, 4, 0, 6, 60}, {6, 0, 0, 4, 12, 120}},
+    {{1, 4, 0, 0, 2, 25, 0}, {3, 0, 4, 0, 6, 60, 0}, {6, 0, 0, 4, 12, 120, 0}},
     /* sled: +5 logs per tier */
-    {{1, 6, 0, 0, 0, 25}, {3, 0, 6, 0, 0, 60}, {6, 0, 0, 6, 0, 120}},
-    /* bow: made once (only [0] is used) */
-    {{1, 4, 0, 0, 0, 30}, {0}, {0}},
+    {{1, 6, 0, 0, 0, 25, 0}, {3, 0, 6, 0, 0, 60, 0}, {6, 0, 0, 6, 0, 120, 0}},
+    /* bow: made once, then (Silver, Dec 18) a level 2 bow of maple: quicker draw, flies further */
+    {{1, 4, 0, 0, 0, 30, 0}, {5, 0, 0, 0, 6, 80, 3}, {0}},
     /* arrows: ARROWS_MADE a time, as often as you like (only [0] is used) */
-    {{1, 1, 0, 0, 2, 8}, {0}, {0}},
+    {{1, 1, 0, 0, 2, 8, 0}, {0}, {0}},
+    /* skis (Silver, Dec 18): maple, made once; faster on snow and ice (only [0] is used) */
+    {{4, 0, 0, 0, 4, 60, 4}, {0}, {0}},
 };
 
 /* Bunker rooms, dug in this order at the bunker's left end: logs for the beams, then
@@ -236,7 +245,7 @@ typedef struct {
     uint16_t caught_perch, caught_pike;
     uint16_t box[3];
     uint16_t bones;
-    uint8_t tier[NUP];
+    uint8_t tier[NUP_SAVED];
     int32_t craft_xp;
     uint8_t sled[MAX_SLED];
     Item pack[MAX_PACK];
@@ -293,13 +302,29 @@ typedef struct {
      * it gives (0 none, 1 got it, 2 wearing it) */
     uint8_t bear_hits, bear_suit, pad23[2];
     int32_t bear_dead;
+    /* v24: maple (Silver): its logs in the box (box[] holds the first three kinds), the skis
+     * made from it (0 none, 1 made) and the maples at the dark forest's edge */
+    uint16_t box_maple;
+    uint8_t skis, pad24;
+    Tree trees_m[NTREES_M];
 } Save;
 
 static Save S;
 /* Tree i of TREE_POS: the first NTREES live where they always did, the western ones after. */
 static Tree *tree(int i)
 {
-    return i < NTREES ? &S.trees[i] : i < NTREES + NTREES_W ? &S.trees_w[i - NTREES] : &S.trees_w2[i - NTREES - NTREES_W];
+    return i < NTREES ? &S.trees[i] : i < NTREES + NTREES_W ? &S.trees_w[i - NTREES] :
+           i < NTREES + NTREES_W + NTREES_W2 ? &S.trees_w2[i - NTREES - NTREES_W] : &S.trees_m[i - NTREES - NTREES_W - NTREES_W2];
+}
+/* Logs of a kind in the log box (maple is kept in box_maple, v24), all of them, and the kind the
+ * stove, smoker and still burn next: the plain woods first, maple last (it is for skis and bows). */
+static uint16_t *box_of(int k) { return k == TR_MAPLE ? &S.box_maple : &S.box[k]; }
+static int box_total(void) { return S.box[0] + S.box[1] + S.box[2] + S.box_maple; }
+static int burn_kind(void)
+{
+    static const uint8_t ORDER[NTR] = {TR_SPRUCE, TR_PINE, TR_BIRCH, TR_MAPLE};
+    for (int i = 0; i < NTR; i++) if (*box_of(ORDER[i])) return ORDER[i];
+    return TR_SPRUCE;
 }
 
 /* The world picture, unpacked once into RAM (one byte per pixel). The starved screen is
@@ -547,7 +572,7 @@ static void new_winter(int64_t clock)
     S.box[TR_SPRUCE] = (uint16_t)imax(0, TUN.start_logs);
     for (int i = 0; i < NPLOTS; i++) S.plots[i].planted = S.t - TUN.potato_grow_min / 2 - i * 40;   /* wild, half grown */
 #ifdef KALAMEES_TEST
-    S.box[TR_SPRUCE] = S.box[TR_PINE] = S.box[TR_BIRCH] = 20; S.bones = 40;   /* headless tests only */
+    S.box[TR_SPRUCE] = S.box[TR_PINE] = S.box[TR_BIRCH] = S.box_maple = 20; S.bones = 40;   /* headless tests only */
     S.pack[2].k = IT_PR; S.pack[2].made = 480; S.pack[3].k = IT_KR; S.pack[3].made = 480;
     S.pack[4].k = IT_RR; S.pack[4].made = 480; S.pack[4].cm = 22; S.npack = 5;   /* + a raw roach (bait) */
     S.pack[3].cm = 64; S.pack[3].g[0] = 0xB8; S.pack[3].g[1] = 0x0B;   /* a 64 cm, 3 kg pike */
@@ -581,6 +606,7 @@ static void new_winter(int64_t clock)
 #define V21_START __builtin_offsetof(Save, still_until)
 #define V22_START __builtin_offsetof(Save, arrows)
 #define V23_START __builtin_offsetof(Save, bear_hits)
+#define V24_START __builtin_offsetof(Save, box_maple)
 #define V5_SIZE 592                     /* sizeof Save in version 5 (ended with rng + padding) */
 _Static_assert(V6_START == 588, "v5 fields must not move");
 _Static_assert(V7_START == 616, "v6 fields must not move");
@@ -610,6 +636,8 @@ static void migrate(int from)
      * workshop and the woodshed: give them the cellar too so the woodshed stays. */
     if (from < 21 && S.rooms == 2) S.rooms = 3;
     if (from < 22) S.tier[UP_BOW] = S.tier[UP_ARROWS] = 0;   /* these were the stove and lure tiers */
+    if (from < 24)                          /* the maples went in */
+        for (int i = NTREES_ALL - NTREES_M; i < NTREES_ALL; i++) { tree(i)->kind = TREE_POS[i].kind; tree(i)->left = (int8_t)tree_logs(tree(i)->kind); }
     S.version = SAVE_VERSION; S.size = sizeof S;
 }
 
@@ -640,6 +668,7 @@ static int load_save(void)
     if (from < 21) mset((uint8_t *)&S + V21_START, 0, sizeof S - V21_START);
     if (from < 22) mset((uint8_t *)&S + V22_START, 0, sizeof S - V22_START);
     if (from < 23) mset((uint8_t *)&S + V23_START, 0, sizeof S - V23_START);
+    if (from < 24) mset((uint8_t *)&S + V24_START, 0, sizeof S - V24_START);
     migrate(from);
     return 1;
 }
@@ -709,9 +738,9 @@ static int home_eat_pick(const Item *arr, int n)
 static void home_upkeep(SimOut *o)
 {
     if (!S.under || S.px >= DARK_X) return;      /* at home, not down in the cave */
-    if (S.stove <= 1 && S.box[0] + S.box[1] + S.box[2] > 0) {
-        int k = S.box[TR_SPRUCE] ? TR_SPRUCE : S.box[TR_PINE] ? TR_PINE : TR_BIRCH;
-        S.box[k]--;
+    if (S.stove <= 1 && box_total() > 0) {
+        int k = burn_kind();
+        (*box_of(k))--;
         S.stove = imin(STOVE_MAX, S.stove + log_heat(k));
         o->logs++;
     }
@@ -914,7 +943,6 @@ static int first_cooked(void)
 }
 static void remove_item(int i) { for (int j = i; j < S.npack - 1; j++) S.pack[j] = S.pack[j + 1]; S.npack--; }
 static void add_item(uint8_t k) { if (S.npack < MAX_PACK) { Item *it = &S.pack[S.npack++]; it->k = k; it->cm = 0; it->g[0] = it->g[1] = 0; it->made = S.t; } }
-static int box_total(void) { return S.box[0] + S.box[1] + S.box[2]; }
 /* The cat likes small fish: raw roach and perch first, pike last. Index into arr or -1. */
 static int cat_pick(const Item *arr, int n)
 {
@@ -929,7 +957,7 @@ static int box_cap(void) { return imax(1, S.rooms > RM_SHED ? TUN.shed_cap : TUN
 static int unload_sled(void)
 {
     int n = 0;
-    while (S.nsled && box_total() < box_cap()) S.box[S.sled[--S.nsled]]++, n++;
+    while (S.nsled && box_total() < box_cap()) (*box_of(S.sled[--S.nsled]))++, n++;
     if (!n) { if (S.nsled) say("THE LOG BOX IS FULL"); return 0; }
     SB b = sb(R.msg, sizeof R.msg); ss(&b, "UNLOADED "); si(&b, n); ss(&b, S.nsled ? " LOGS. BOX FULL" : " LOGS");
     sfx(SFX_LOG, 2);
@@ -1039,8 +1067,8 @@ static void still_a(void)
         ss(&b, "NEED "); si(&b, TUN.still_spuds); ss(&b, " SPUDS AND A LOG"); sfx(SFX_BAD, 2); return;
     }
     S.potatoes = (uint16_t)(S.potatoes - TUN.still_spuds);
-    int k = S.box[TR_SPRUCE] ? TR_SPRUCE : S.box[TR_PINE] ? TR_PINE : TR_BIRCH;
-    S.box[k]--;
+    int k = burn_kind();
+    (*box_of(k))--;
     S.still_until = S.t + imax(1, TUN.still_min);
     set_px(room_x(RM_STILL) + 30); S.face = -1;
     say("DISTILLING PUSKAR...");
@@ -1373,6 +1401,13 @@ static void land(int hi);
  * the snow; walk over it to pick it up (until you shoot the next one). */
 #define ARROW_ROW 35                 /* picture row of the drawn arrow (angler's hands) */
 #define LOOSE_MS 400
+/* Skis (Silver, Dec 18): made of maple at the bench, worn outside on snow and ice (the bog has no
+ * snow, so not there): you walk skis_pct as fast. */
+static int on_skis(void) { return S.skis && !S.under && px() >= BOG_W; }
+static int ski_pct(void) { return on_skis() ? TUN.skis_pct : 100; }
+static int maple_bow(void) { return S.tier[UP_BOW] > 1; }
+static int draw_full_ms(void) { return imax(100, maple_bow() ? TUN.bow2_draw_ms : TUN.draw_ms); }
+static int arrow_speed(void) { return maple_bow() ? TUN.bow2_speed : TUN.arrow_speed; }
 static int shoot(void)
 {
     if (!S.tier[UP_BOW]) return 0;
@@ -1387,7 +1422,7 @@ static uint32_t draw_held(void) { return R.now - R.phase_start; }
 static void bow_update(uint32_t b)
 {
     if (R.act != ACT_SHOOT || R.phase != 0) return;
-    uint32_t full = (uint32_t)imax(100, TUN.draw_ms), held = draw_held();
+    uint32_t full = (uint32_t)draw_full_ms(), held = draw_held();
     if ((b & BTN_A) || held < full * (uint32_t)TUN.draw_min_pct / 100) return;
     uint32_t pct = (uint32_t)imin(100, (int)(held * 100 / full));
     S.arrows--;
@@ -1561,7 +1596,7 @@ static void beasts_update(uint32_t dt)
 static int game_ahead(void)
 {
     if (!S.tier[UP_BOW] || !S.arrows || !R.beasts_ok || S.under) return 0;
-    int x = px(), f = S.face < 0 ? -1 : 1, reach = TUN.arrow_ms * TUN.arrow_speed / 1000 + 14;
+    int x = px(), f = S.face < 0 ? -1 : 1, reach = TUN.arrow_ms * arrow_speed() / 1000 + 14;
     for (int i = 0; i < NHARES; i++) {
         int d = ((R.hare[i].xf >> 8) - x) * f;
         if (hare_alive(i) && !S.hare_dead[i] && d > 8 && d < reach) return 1;
@@ -1632,12 +1667,12 @@ static int arrow_hits(int ax)
 static void arrow_update(void)
 {
     if (R.arr_state == 1 && (int32_t)(R.now - R.arr_t0) >= 0) {
-        int ax = R.arr_x0 + R.arr_dir * (int)(R.now - R.arr_t0) * TUN.arrow_speed / 1000;
+        int ax = R.arr_x0 + R.arr_dir * (int)(R.now - R.arr_t0) * arrow_speed() / 1000;
         if (arrow_hits(ax)) { R.arr_state = 2; R.arr_x = (int16_t)ax; }
     }
     if (R.arr_state == 1 && (int32_t)(R.now - R.arr_t0) >= R.arr_fly) {
         R.arr_state = 2;
-        R.arr_x = (int16_t)iclamp(R.arr_x0 + R.arr_dir * R.arr_fly * TUN.arrow_speed / 1000, R.arr_ug ? CAVE_L + 14 : 4, R.arr_ug ? CAVE_R - 14 : WORLD_W - 4);
+        R.arr_x = (int16_t)iclamp(R.arr_x0 + R.arr_dir * R.arr_fly * arrow_speed() / 1000, R.arr_ug ? CAVE_L + 14 : 4, R.arr_ug ? CAVE_R - 14 : WORLD_W - 4);
     }
     if (R.arr_state == 2 && !S.under == !R.arr_ug && iabs(px() - R.arr_x) <= 4) {
         R.arr_state = 0;
@@ -1683,8 +1718,8 @@ static void press_a(void)
             if (i < 0) { say("NO RAW FISH"); return; }
             int f = item_fish(S.pack[i].k);
             if (box_total() <= 0) { say("SMOKING NEEDS A LOG"); return; }
-            int k = S.box[TR_SPRUCE] ? TR_SPRUCE : S.box[TR_PINE] ? TR_PINE : TR_BIRCH;
-            S.box[k]--;
+            int k = burn_kind();
+            (*box_of(k))--;
             R.act_flag = (uint8_t)f;
             set_px(room_x(RM_SMOKE) + 46); S.face = -1;
             { SB b = sb(R.msg, sizeof R.msg); ss(&b, "SMOKING "); ss(&b, FISH_NAME[f]); ss(&b, "..."); }
@@ -1821,9 +1856,9 @@ static void press_up(void)
         if (spot(x) == SP_STOVE) {
             if (box_total() <= 0) { say("NO LOGS IN THE BOX"); return; }
             
-            int k = S.box[TR_SPRUCE] ? TR_SPRUCE : S.box[TR_PINE] ? TR_PINE : TR_BIRCH;
+            int k = burn_kind();
             if (S.stove > STOVE_MAX - log_heat(k)) { say("THE STOVE IS FULL"); return; }
-            S.box[k]--;
+            (*box_of(k))--;
             S.stove = imin(STOVE_MAX, S.stove + log_heat(k));
             set_px(OFS + 404); S.face = -1;
             SB b = sb(R.msg, sizeof R.msg); ss(&b, "ADDED A LOG +"); si(&b, log_heat(k)); ss(&b, "M");
@@ -1884,7 +1919,7 @@ static int food_value(int k) { return is_raw(k) ? 0 : stored_food(k); }
 static int wood_idle_min(void)
 {
     int h = S.stove;
-    for (int k = 0; k < 3; k++) h += S.box[k] * log_heat(k);
+    for (int k = 0; k < NTR; k++) h += *box_of(k) * log_heat(k);
     return h;
 }
 static int food_idle_min(void)
@@ -1944,15 +1979,19 @@ static void eat_item(int i)
     start_act(ACT_EAT, &SPR_a_eat, 960);
 }
 
-static const Recipe *recipe(int u) { return &RECIPE[u][u >= UP_BOW ? 0 : S.tier[u]]; }
+/* Rod and sled have 3 tiers, the bow 2 (the second of maple), arrows are made again and again,
+ * skis once. */
+static int tier_max(int u) { return u < UP_BOW ? 3 : u == UP_BOW ? 2 : u == UP_SKIS ? 1 : 99; }
+static int tier_of(int u) { return u == UP_SKIS ? S.skis : u == UP_ARROWS ? 0 : S.tier[u]; }
+static const Recipe *recipe(int u) { return &RECIPE[u][imin(tier_of(u), 2)]; }
 static int can_craft(int u, int report)
 {
-    if (u == UP_BOW && S.tier[u]) { if (report) say("YOU HAVE A BOW"); return 0; }
     if (u == UP_ARROWS && S.arrows > 99 - TUN.arrows_made) { if (report) say("THE QUIVER IS FULL"); return 0; }
-    if (S.tier[u] >= 3) { if (report) say("FULLY UPGRADED"); return 0; }
+    if (tier_of(u) >= tier_max(u)) { if (report) say(u == UP_BOW ? "YOU HAVE THE MAPLE BOW" : u == UP_SKIS ? "YOU HAVE SKIS" : "FULLY UPGRADED"); return 0; }
     const Recipe *r = recipe(u);
     if (lv(S.craft_xp) < r->lv) { if (report) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "NEED CRAFTING "); si(&b, r->lv); } return 0; }
     if (S.box[TR_SPRUCE] < r->spruce || S.box[TR_PINE] < r->pine || S.box[TR_BIRCH] < r->birch) { if (report) say("NOT ENOUGH LOGS"); return 0; }
+    if (S.box_maple < r->maple) { if (report) say("NOT ENOUGH MAPLE"); return 0; }
     if (S.bones < r->bones) { if (report) say("NOT ENOUGH BONES"); return 0; }
     return 1;
 }
@@ -1972,12 +2011,13 @@ static void craft_finish(int u)
 {
     if (!can_craft(u, 0)) return;
     const Recipe *r = recipe(u);
-    S.box[TR_SPRUCE] -= r->spruce; S.box[TR_PINE] -= r->pine; S.box[TR_BIRCH] -= r->birch; S.bones -= r->bones;
+    S.box[TR_SPRUCE] -= r->spruce; S.box[TR_PINE] -= r->pine; S.box[TR_BIRCH] -= r->birch; S.box_maple -= r->maple; S.bones -= r->bones;
     int l0 = lv(S.craft_xp);
     S.craft_xp += r->xp;
     SB b = sb(R.msg, sizeof R.msg);
     if (u == UP_ARROWS) { S.arrows = (uint8_t)(S.arrows + TUN.arrows_made); ss(&b, "ARROWS: "); si(&b, S.arrows); }
-    else if (u == UP_BOW) { S.tier[u] = 1; ss(&b, "A BOW! OUTSIDE HOLD A, LET GO"); }
+    else if (u == UP_BOW) { if (++S.tier[u] > 1) ss(&b, "MAPLE BOW: FAST, FLIES FAR"); else ss(&b, "A BOW! OUTSIDE HOLD A, LET GO"); }
+    else if (u == UP_SKIS) { S.skis = 1; ss(&b, "SKIS! FASTER ON SNOW AND ICE"); }
     else { S.tier[u]++; ss(&b, UP_NAME[u]); ss(&b, " UPGRADED TO "); si(&b, S.tier[u]); }
     pop_xp(r->xp);
     sfx(SFX_CATCH, 4);
@@ -2293,7 +2333,7 @@ static void input(uint32_t dt)
         if (!R.walking) { R.walking = 1; R.walk_start = R.now; }
         R.chop = -1;
         S.face = (int8_t)dir;
-        R.pxf += dir * (int32_t)dt * TUN.walk_speed * tired_pct() / 100;   /* 23: ~90 px per second; slower when tired */
+        R.pxf += dir * (int32_t)dt * TUN.walk_speed * tired_pct() / 100 * ski_pct() / 100;   /* 23: ~90 px per second; slower when tired */
         if (R.pxf <= lo << 8 || R.pxf >= hi << 8) R.auto_dir = 0;
         R.pxf = iclamp(R.pxf, lo << 8, hi << 8);
         S.px = (int16_t)(R.pxf >> 8);
@@ -2685,7 +2725,7 @@ static void draw_arrow(void)
 {
     if (R.arr_state == 1 && (int32_t)(R.now - R.arr_t0) >= 0) {
         int t = (int)(R.now - R.arr_t0), d = R.arr_dir;
-        int x = R.arr_x0 + d * t * TUN.arrow_speed / 1000 - cam;
+        int x = R.arr_x0 + d * t * arrow_speed() / 1000 - cam;
         int fly = imax(1, R.arr_fly);
         int dy = R.arr_ug ? CAVE_FLOOR - GROUND_Y : 0;  /* in the cave: the angler stands that much lower */
         int y = vy(dy + ARROW_ROW + (GROUND_Y - 1 - ARROW_ROW) * t / fly * t / fly);
@@ -2817,10 +2857,10 @@ static void draw_forest_eyes(void)
         }
     }
 }
-/* The dark forest (Silver): close-packed old trees (scenery, too old and black to chop), the
- * cave's mouth, then everything east of the shore one to two shades darker, dithered, and the
- * cave mushrooms glowing through it. */
-static const int16_t DARK_TREES[] = {180, 214, 258, 297, 346, 391, 428, 472, 522, 561, 603, 646, 688, 731, 772, 788, 872, 906, 940};
+/* The dark forest (Silver): close-packed old trees (scenery, too old and black to chop; the
+ * choppable maples stand at its edge, in TREE_POS), the cave's mouth, then everything east of the
+ * shore one to two shades darker, dithered, and the cave mushrooms glowing through it. */
+static const int16_t DARK_TREES[] = {214, 258, 297, 346, 391, 428, 472, 522, 561, 603, 646, 688, 731, 772, 788, 872, 906, 940};
 /* The cavern (art/scripts/cave.py prints these tables): end, 4 middles (every other one
  * mirrored), end mirrored; its shaft and rope up to the mouth; the things lying about, and the
  * mushrooms' light (x from CAVE_L, picture row). */
@@ -2886,6 +2926,23 @@ static void draw_dark_forest(void)
         gfx_light(mx, vy(MUSH_LIGHT[i][1]), 16, 110 + sway(2600, 24, (uint32_t)i * 700u), 0, 0, SCREEN_W, SCREEN_H);
     }
 }
+/* Skis under a standing angler (Silver: of maple): the two boards of the 'ski' animation
+ * (anim.py ski_board) with the boots at their standing place: far board at -3, near at +3, the
+ * front tips turned up. o = column from the angler's centre in its facing. */
+static void ski_board(int sx, int dir, int fx, uint8_t top, uint8_t edge)
+{
+    int y = vy(GROUND_Y + 1);
+#define SKI_COL(o) (dir > 0 ? sx + (o) : sx - 1 - (o))
+    for (int o = fx - 11; o <= fx + 12; o++) { gfx_rect(SKI_COL(o), y, 1, 1, top); gfx_rect(SKI_COL(o), y + 1, 1, 1, edge); }
+    gfx_rect(SKI_COL(fx + 13), y - 1, 1, 1, top); gfx_rect(SKI_COL(fx + 14), y - 2, 1, 1, top); gfx_rect(SKI_COL(fx + 14), y - 1, 1, 1, edge);
+#undef SKI_COL
+}
+static void draw_skis(int sx, int dir)
+{
+    ski_board(sx, dir, -3, C_M, C_K);
+    ski_board(sx, dir, 3, C_O, C_M);
+}
+
 static void draw_world(void)
 {
     int x = px();
@@ -2976,11 +3033,12 @@ static void draw_world(void)
                 shake = (p >= 790 && p < 860) ? 1 : (p >= 860 && p < 930) ? -1 : 0;
             }
             const Sprite *s = tr->kind == TR_SPRUCE ? &SPR_tree_spruce : tr->kind == TR_PINE ? &SPR_tree_pine :
-                              tx < BOG_W ? &SPR_tree_birch_bog : &SPR_tree_birch;   /* the bog has no snow */
+                              tr->kind == TR_MAPLE ? &SPR_tree_maple : tx < BOG_W ? &SPR_tree_birch_bog : &SPR_tree_birch;   /* the bog has no snow */
             spr_world(s, 0, tx - 16 + shake, -9, 0);
         }
         if (falling) {
-            const Sprite *s = tr->kind == TR_SPRUCE ? &SPR_a_fall_spruce : tr->kind == TR_BIRCH ? &SPR_a_fall_birch : &SPR_a_fall_pine;
+            const Sprite *s = tr->kind == TR_SPRUCE ? &SPR_a_fall_spruce : tr->kind == TR_BIRCH ? &SPR_a_fall_birch :
+                              tr->kind == TR_MAPLE ? &SPR_a_fall_maple : &SPR_a_fall_pine;
             spr_world(s, anim_frame(s, R.fall_start), tx - 24, -12, 0);
         }
     }
@@ -3082,7 +3140,7 @@ static void draw_world(void)
     else if (R.act && R.act_anim) { a = R.act_anim; st = R.phase_start; }
     else if (R.act == ACT_LAND && R.phase == 1) { a = &SPR_a_idle; }
     else if (R.chop >= 0) { a = &SPR_a_chop; st = R.chop_start; }
-    else if (R.walking) { a = &SPR_a_walk; st = R.walk_start; }
+    else if (R.walking) { a = on_skis() ? &SPR_a_ski : &SPR_a_walk; st = R.walk_start; }   /* Silver: skiing has its own */
     else if (R.jig_x) a = &SPR_a_jig;
     int flip = R.chop < 0 && S.face < 0 && a != &SPR_a_climb;
     int low = S.px >= DARK_X ? CAVE_FLOOR - 40 : 112;       /* top row when down: the cave is deeper than the bunker */
@@ -3103,9 +3161,10 @@ static void draw_world(void)
                   a == &SPR_a_chop ? 1200 * 100 / SWING_MS : 100;   /* the chop strip is drawn for a 1.2 s swing */
         int fr = R.jig_x && !R.act ? (int)((R.now - R.jig_start) / 350 % 4) : anim_at(a, st, pct);
         if (R.act == ACT_SHOOT)            /* hold A: nock, half, full draw; let go: loose, follow through */
-            fr = R.phase == 0 ? (int)imin(2, (int)(draw_held() * 3 / (uint32_t)imax(100, TUN.draw_ms)))
+            fr = R.phase == 0 ? (int)imin(2, (int)(draw_held() * 3 / (uint32_t)draw_full_ms()))
                               : 3 + (int)imin(1, (int)((R.now - R.phase_start) * 2 / LOOSE_MS));
     draw_angler(a, fr, x - (flip ? 28 : 20) - cam, vy(top + a->h) - a->h, flip, 1);
+    if (on_skis() && a != &SPR_a_ski && R.act != ACT_CLIMB_DOWN && R.act != ACT_CLIMB_UP) draw_skis(x - cam, flip ? -1 : 1);
     }
     if (!S.under == !R.arr_ug) draw_arrow();
     if (!S.under && wolf_front()) { draw_wolf(); draw_wolf_eyes(); }
@@ -3166,10 +3225,10 @@ static void draw_hud(void)
 /* "SPRUCE 12  PINE 4  BIRCH 0": the woodshed's logs by kind (Silver, Dec 17) */
 static void log_counts(SB *b)
 {
-    static const uint8_t ORDER[3] = {TR_SPRUCE, TR_PINE, TR_BIRCH};
-    for (int i = 0; i < 3; i++) {
-        if (i) ss(b, "  ");
-        ss(b, TREE[ORDER[i]].name); ss(b, " "); si(b, S.box[ORDER[i]]);
+    static const uint8_t ORDER[NTR] = {TR_SPRUCE, TR_PINE, TR_BIRCH, TR_MAPLE};
+    for (int i = 0; i < NTR; i++) {
+        if (i) ss(b, " ");
+        ss(b, TREE[ORDER[i]].name); ss(b, " "); si(b, *box_of(ORDER[i]));
     }
 }
 /* Standing in the woodshed: how full the log box is and how many of each log */
@@ -3417,6 +3476,7 @@ static void cost_text(SB *b, const Recipe *r)
     if (r->spruce) { si(b, r->spruce); ss(b, " SPRUCE"); any = 1; }
     if (r->pine) { if (any) ss(b, " "); si(b, r->pine); ss(b, " PINE"); any = 1; }
     if (r->birch) { if (any) ss(b, " "); si(b, r->birch); ss(b, " BIRCH"); any = 1; }
+    if (r->maple) { if (any) ss(b, " "); si(b, r->maple); ss(b, " MAPLE"); any = 1; }
     if (r->bones) { if (any) ss(b, " "); si(b, r->bones); ss(b, " BONE"); }
 }
 
@@ -3424,26 +3484,29 @@ static void draw_craft(void)
 {
     char buf[40];
     SB b;
-    static const char *const EFFECT[NUP] = {"BITES -10%", "+5 LOGS", "HOLD A", "+5 ARROWS"};
+    static const char *const EFFECT[NUP] = {"BITES -10%", "+5 LOGS", "HOLD A", "+5 ARROWS", "FASTER WALK"};
     draw_box(6, 22, 308, 198, C_K, C_B1);
     b = sb(buf, sizeof buf); ss(&b, "WORKBENCH  CRAFT LV "); si(&b, lv(S.craft_xp));
     gfx_text(14, 30, buf, C_Y);
     b = sb(buf, sizeof buf); ss(&b, "BOX "); si(&b, S.box[TR_SPRUCE]); ss(&b, "S "); si(&b, S.box[TR_PINE]); ss(&b, "P ");
-    si(&b, S.box[TR_BIRCH]); ss(&b, "B  BONES "); si(&b, S.bones);
+    si(&b, S.box[TR_BIRCH]); ss(&b, "B "); si(&b, S.box_maple); ss(&b, "M  BONES "); si(&b, S.bones);
     gfx_text(14, 42, buf, C_L);
     for (int u = 0; u < NUP; u++) {
-        int y = 56 + u * 40, sel = u == R.craft_sel;
-        draw_box(12, y, 296, 38, sel ? C_B2 : C_K, sel ? C_Y : C_B2);
+        int y = 54 + u * 33, sel = u == R.craft_sel;
+        draw_box(12, y, 296, 31, sel ? C_B2 : C_K, sel ? C_Y : C_B2);
         b = sb(buf, sizeof buf); ss(&b, UP_NAME[u]); ss(&b, " ");
         if (u == UP_ARROWS) si(&b, S.arrows);
-        else if (u < UP_BOW) for (int t = 0; t < 3; t++) ss(&b, t < S.tier[u] ? "*" : "-");
-        gfx_text(20, y + 6, buf, C_W);
-        if (u == UP_BOW && S.tier[u]) { gfx_text_right(300, y + 6, "MADE", C_Y); gfx_text(20, y + 20, "OUTSIDE: HOLD A, LET GO", C_L); continue; }
-        if (S.tier[u] >= 3) { gfx_text_right(300, y + 6, "MAX", C_Y); gfx_text(20, y + 20, "FULLY UPGRADED", C_L); continue; }
+        else if (u <= UP_BOW) for (int t = 0; t < tier_max(u); t++) ss(&b, t < S.tier[u] ? "*" : "-");
+        gfx_text(20, y + 5, buf, C_W);
+        if (tier_of(u) >= tier_max(u)) {
+            gfx_text_right(300, y + 5, u == UP_SKIS ? "MADE" : "MAX", C_Y);
+            gfx_text(20, y + 18, u == UP_BOW ? "MAPLE BOW: HOLD A, LET GO" : u == UP_SKIS ? "WORN ON SNOW AND ICE" : "FULLY UPGRADED", C_L);
+            continue;
+        }
         const Recipe *r = recipe(u);
-        gfx_text_right(300, y + 6, EFFECT[u], C_Y);
+        gfx_text_right(300, y + 5, u == UP_BOW && S.tier[u] ? "QUICK, FAR" : EFFECT[u], C_Y);
         b = sb(buf, sizeof buf); ss(&b, "LV"); si(&b, r->lv); ss(&b, " "); cost_text(&b, r);
-        gfx_text(20, y + 20, buf, can_craft(u, 0) ? C_G1 : C_R);
+        gfx_text(20, y + 18, buf, can_craft(u, 0) ? C_G1 : C_R);
     }
 }
 
