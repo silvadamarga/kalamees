@@ -17,6 +17,7 @@ enum {
 uint32_t plat_buttons(void);          /* currently held buttons */
 uint32_t plat_millis(void);           /* monotonic ms, for animation only */
 int64_t plat_unix_time(void);         /* wall clock in seconds; G&W: GW_GetUnixTime() */
+int32_t plat_utc_offset(void);        /* seconds to add to it for the local time of day (G&W: its RTC is local, 0) */
 /* Show g_fb (320x240 palette indices) using PALETTE_RGB from assets.h. */
 void plat_present(const uint8_t *fb);
 /* Persist / restore the save blob. load returns bytes read, 0 if none. */

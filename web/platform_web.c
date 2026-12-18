@@ -11,6 +11,7 @@
 IMPORT(js_buttons) uint32_t js_buttons(void);
 IMPORT(js_millis) uint32_t js_millis(void);
 IMPORT(js_time) double js_time(void);          /* seconds, includes debug skip/speed */
+IMPORT(js_tz) int32_t js_tz(void);             /* the browser's offset from UTC, seconds */
 IMPORT(js_present) void js_present(const uint32_t *rgba);
 IMPORT(js_save) void js_save(const void *data, uint32_t len);
 IMPORT(js_load) uint32_t js_load(void *data, uint32_t max);
@@ -26,6 +27,7 @@ static uint32_t lut[256];
 uint32_t plat_buttons(void) { return js_buttons(); }
 uint32_t plat_millis(void) { return js_millis(); }
 int64_t plat_unix_time(void) { return (int64_t)js_time(); }
+int32_t plat_utc_offset(void) { return js_tz(); }
 void plat_save(const void *data, uint32_t len) { js_save(data, len); }
 uint32_t plat_load(void *data, uint32_t max) { return js_load(data, max); }
 void plat_tone(uint16_t f, uint16_t ms) { js_tone(f, ms); }

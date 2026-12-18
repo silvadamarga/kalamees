@@ -110,6 +110,19 @@ length (Silver): a fish's cm sets its food, the kind's food at the middle of its
 The pack shows this winter's catch as each kind's pile picture and count. art/export.py stores a frame that repeats an
 earlier one only once (this saved ~14 KB). Grayling (harjus, Silver): the river now gives trout and grayling (the big
 violet sail fin); jig grayling_pct, line grayling_line_pct, same Fishing 10 gate. Size after: art 288 KB, wasm 437 KB.
+Radio room (Silver, Dec 18, save v26): a second dig face at the core's right wall (RADIO_X = OFS+512, 56 px,
+art/bunker.py radio -> room_radio.png has the aerial wire; the mast is drawn at run time over the sky, draw_mast, tune mast_h 64,
+with a fluttering rag and a blinking red light, Silver: tall, out into the sky).
+6 spruce + 4 pine (tune radio_spruce/pine). A at the radio opens the panel: weather now, the fish that bites well,
+the next change and news (A: next story). Weather: WEATHER table in game.c, a new kind every wx_period_min (360)
+from S.wx_seed, never the same twice in a row (wx_kind: (p + 2r) mod 9, r 0..3, then a per-winter shuffle); each kind names a fish, which is hot_pct (35) of catches in its
+pool (kirp lake, und lake, river) and bites after hot_wait_pct (70%) of the wait. News: NEWS table plus a few about
+your own winter (news_text). The dial glows and notes rise while it plays; it goes off when you climb out.
+Between the stories come TIPS (true rules of this game, keep them in step with tune.h) and FACTS (real fish facts).
+The core's calendar shows today's day number in black in the middle of its page (Silver; it replaced the tallies).
+Real clock (Silver, Dec 18): the clock on screen is the device's local time. S.t still counts game minutes from 480;
+gt() = S.t + S.t_ofs, and clock_sync() moves t_ofs to the real local time (plat_utc_offset(): web = browser zone,
+G&W = 0, its RTC is local) on load, every frame and at a new winter, so no timer moves. Days change at midnight.
 A at the bed = sleep: food drains at 75% (also while the game is off), any button wakes you. Sleep animation:
 art/sleep.py -> sleep.png. More rooms are dug to the left, one at a time, in a fixed order: stand at the dig face
 (the bare earth at the left end), A shows the cost, A again pays the logs and digs; the room is ready as soon as the

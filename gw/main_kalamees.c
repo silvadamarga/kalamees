@@ -79,6 +79,7 @@ static uint32_t cur_buttons;
 uint32_t plat_buttons(void) { return cur_buttons; }
 uint32_t plat_millis(void) { return HAL_GetTick(); }
 int64_t plat_unix_time(void) { return (int64_t)GW_GetUnixTime(); }
+int32_t plat_utc_offset(void) { return 0; }   /* retro-go's clock is set to local time */
 
 static uint32_t map_buttons(const odroid_gamepad_state_t *j)
 {

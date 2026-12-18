@@ -18,7 +18,7 @@
 #define SAVE_MAGIC 0x4B4C4D31u /* "KLM1" */
 /* Save format rule: never move or resize a field; add new ones at the END of Save and
  * bump SAVE_VERSION, then give them defaults in migrate(). Saves from SAVE_OLDEST on load. */
-#define SAVE_VERSION 25
+#define SAVE_VERSION 26
 #define SAVE_OLDEST 5
 #define SEC_PER_MIN 60
 #define DAY 1440
@@ -66,6 +66,10 @@ static const int16_t PLOT_X[NPLOTS] = {158, 174, 190, 206};
 #define ROOM_W 72
 #define ROOM_Y 30                 /* picture row of the room pictures' top */
 #define MAX_CELLAR 12
+/* The radio room (Silver, Dec 18): dug from the core's right wall, right of the bed, 56 px
+ * (art/bunker.py radio). Its aerial mast stands on the surface above it. */
+#define RADIO_X (OFS + 512)
+#define RADIO_W 56
 #define PILE_X (OFS + 483)        /* the wood pile by the hatch: walking past it unloads the sled */
 /* Past the lake (Silver, Dec 18): THE DARK FOREST, darker than any other, where the wolf lives,
  * with a cave whose mouth leads down into a cavern. */
@@ -315,6 +319,10 @@ typedef struct {
     uint16_t caught_ruff, caught_bream, caught_zander, best_ruff_cm, best_bream_cm, best_zander_cm;
     uint32_t best_ruff_g, best_bream_g, best_zander_g;
     uint16_t caught_grayling, best_grayling_cm; uint32_t best_grayling_g;   /* grayling (harjus), the river */
+    /* v26: the radio room (Silver): 0 not dug, 1 dug, 2 being dug; the winter's weather seed */
+    uint8_t radio, pad26[3];
+    uint32_t wx_seed;
+    int32_t t_ofs;                          /* S.t + t_ofs = the real local time in minutes (Silver: the game clock is the device's) */
 } Save;
 
 static Save S;
@@ -398,6 +406,9 @@ static struct {
     uint32_t last_save;
     uint32_t dig_ask;             /* R.now when the dig face asked "A again", 0 = not asked */
     int built_rooms;              /* rooms stamped into world_pix, -1 = none yet */
+    int built_radio;              /* S.radio when world_pix was built */
+    uint8_t radio_open, news_k;   /* the radio's panel; news_k: how many times A turned to the next news */
+    uint32_t radio_on_ms;         /* R.now the radio was switched on (the dial warms up) */
     /* sound queue */
     uint16_t sfx[16][2];
     uint8_t sfx_n, sfx_i;
@@ -554,6 +565,7 @@ static void pop_xp(int xp)
 }
 
 /* ------------------------------------------------------------------ new game / save */
+static void clock_sync(int64_t now_s);
 static void new_winter(int64_t clock)
 {
     int32_t rec = S.record;
@@ -570,8 +582,10 @@ static void new_winter(int64_t clock)
     S.rec_trout_g = rtg; S.rec_trout_cm = rtc;
     S.magic = SAVE_MAGIC; S.version = SAVE_VERSION; S.size = sizeof S;
     S.rng = seed ? seed : 1;
+    S.wx_seed = seed * 2654435761u | 1;   /* this winter's weather (the radio forecasts it) */
     S.clock = clock;
     S.t = 480; S.born = 480; S.record = rec;
+    S.t_ofs = 0; clock_sync(clock);       /* the clock on screen shows the real time (Silver) */
     S.food = iclamp(TUN.start_food, 1, 100) * FOOD_ONE; S.energy = ENERGY_MAX; S.hp = 5; S.stove = iclamp(TUN.start_stove_min, 0, STOVE_MAX);
     S.px = OFS + 430; S.face = -1;
     S.npack = 2;
@@ -589,7 +603,7 @@ static void new_winter(int64_t clock)
 #endif
     for (int i = 0; i < NTREES_ALL; i++) { tree(i)->kind = TREE_POS[i].kind; tree(i)->left = (int8_t)tree_logs(tree(i)->kind); }
     R.act = ACT_NONE; R.chop = -1; R.falling = -1; R.flop_kind = 0;
-    R.show_pack = 0; R.away = 0; R.craft_open = 0; R.shop_open = 0; R.menu_open = 0; R.char_open = 0; R.banner_until = 0; R.pop_until = 0;
+    R.show_pack = 0; R.away = 0; R.craft_open = 0; R.shop_open = 0; R.radio_open = 0; R.menu_open = 0; R.char_open = 0; R.banner_until = 0; R.pop_until = 0;
     R.pxf = S.px << 8;
     say("DAY 1. STAY WARM, STAY FED.");
     R.dirty = 1;
@@ -616,6 +630,7 @@ static void new_winter(int64_t clock)
 #define V23_START __builtin_offsetof(Save, bear_hits)
 #define V24_START __builtin_offsetof(Save, box_maple)
 #define V25_START __builtin_offsetof(Save, caught_ruff)
+#define V26_START __builtin_offsetof(Save, radio)
 #define V5_SIZE 592                     /* sizeof Save in version 5 (ended with rng + padding) */
 _Static_assert(V6_START == 588, "v5 fields must not move");
 _Static_assert(V7_START == 616, "v6 fields must not move");
@@ -647,6 +662,7 @@ static void migrate(int from)
     if (from < 22) S.tier[UP_BOW] = S.tier[UP_ARROWS] = 0;   /* these were the stove and lure tiers */
     if (from < 24)                          /* the maples went in */
         for (int i = NTREES_ALL - NTREES_M; i < NTREES_ALL; i++) { tree(i)->kind = TREE_POS[i].kind; tree(i)->left = (int8_t)tree_logs(tree(i)->kind); }
+    if (from < 26) S.wx_seed = S.rng | 1;
     S.version = SAVE_VERSION; S.size = sizeof S;
 }
 
@@ -679,6 +695,7 @@ static int load_save(void)
     if (from < 23) mset((uint8_t *)&S + V23_START, 0, sizeof S - V23_START);
     if (from < 24) mset((uint8_t *)&S + V24_START, 0, sizeof S - V24_START);
     if (from < 25) mset((uint8_t *)&S + V25_START, 0, sizeof S - V25_START);
+    if (from < 26) mset((uint8_t *)&S + V26_START, 0, sizeof S - V26_START);
     migrate(from);
     return 1;
 }
@@ -827,6 +844,20 @@ static void sim_minute(SimOut *o)
 #endif
 }
 
+/* Silver (Dec 18): the clock on screen is the device's real local time. S.t keeps counting
+ * game minutes from 480 as before (one per real minute); gt() adds t_ofs, which follows the
+ * real clock (a new winter, an old save, a daylight-saving change) without moving any timer. */
+static int gt(void) { return S.t + S.t_ofs; }
+static void clock_sync(int64_t now_s)
+{
+    int64_t loc = now_s + plat_utc_offset();
+    int want = (int)(((loc / 60) % DAY + DAY) % DAY), have = ((gt() % DAY) + DAY) % DAY;
+    int d = want - have;
+    if (d > DAY / 2) d -= DAY;
+    if (d <= -DAY / 2) d += DAY;
+    if (gt() + d < 0) d += DAY;
+    S.t_ofs += d;
+}
 static void catch_up(int64_t now_s)
 {
     if (S.dead) { S.clock = now_s; return; }
@@ -861,7 +892,8 @@ static void catch_up(int64_t now_s)
  * first gets somewhere it helps. Kept short to fit beside the button hint. */
 enum { TIP_HATCH = 1, TIP_BUNKER = 2, TIP_STOVE = 4, TIP_BED = 8, TIP_BENCH = 16, TIP_TREE = 32, TIP_ICE = 64,
        TIP_LINE = 128, TIP_FLAG = 256, TIP_TIME = 512, TIP_EAT = 1024, TIP_JIG = 2048, TIP_DIG = 4096 };
-enum { SP_NONE, SP_DIG, SP_STOVE, SP_LADDER, SP_BED, SP_SHOP, SP_CELLAR, SP_SHED, SP_SMOKE, SP_STILL };   /* ROOM order */
+enum { SP_NONE, SP_DIG, SP_STOVE, SP_LADDER, SP_BED, SP_SHOP, SP_CELLAR, SP_SHED, SP_SMOKE, SP_STILL,   /* ROOM order */
+       SP_RDIG, SP_RADIO };                                     /* the radio room's dig face, the radio */
 static int spot(int x);
 static void log_counts(SB *b);
 static int zone(void);
@@ -878,7 +910,7 @@ static int tip(int bit, const char *t)
 }
 static void tips_update(void)
 {
-    if (S.dead || R.away || R.show_pack || R.craft_open || R.shop_open || S.asleep || busy() || R.walking || R.jig_x) return;
+    if (S.dead || R.away || R.show_pack || R.craft_open || R.shop_open || R.radio_open || S.asleep || busy() || R.walking || R.jig_x) return;
     static uint32_t seen;                 /* any new message also holds tips back 6 s */
     uint32_t h = 5381;
     for (const char *c = R.msg; *c; c++) h = h * 33 + (uint8_t)*c;
@@ -985,6 +1017,7 @@ static int bunker_left(void) { return CORE_X - rooms_w(S.rooms); }
 static int spot(int x)
 {
     if (iabs(x - HATCH_X) <= 8) return SP_LADDER;
+    if (x >= RADIO_X - 5) return S.radio == 1 ? (x >= RADIO_X + 8 ? SP_RADIO : SP_NONE) : SP_RDIG;
     if (x >= BED_X) return SP_BED;
     if (S.rooms < NROOMS && x < bunker_left() + 14) return SP_DIG;
     if (x >= CORE_X) return x <= STOVE_X ? SP_STOVE : SP_NONE;
@@ -1017,7 +1050,9 @@ static void bunker_build(void)
         gfx_sprite_into(world_pix, PIC_WORLD_W, PIC_WORLD_H, ROOM_SPR[k], 0, room_x(k) - OFS, ROOM_Y, 0);
     if (S.rooms < NROOMS)
         gfx_sprite_into(world_pix, PIC_WORLD_W, PIC_WORLD_H, &SPR_room_face, 0, bunker_left() - OFS - 12, ROOM_Y, 0);
-    R.built_rooms = S.rooms;
+    if (S.radio == 1) gfx_sprite_into(world_pix, PIC_WORLD_W, PIC_WORLD_H, &SPR_room_radio, 0, RADIO_X - OFS, ROOM_Y, 0);
+    else gfx_sprite_into(world_pix, PIC_WORLD_W, PIC_WORLD_H, &SPR_room_face, 0, RADIO_X - OFS - 4, ROOM_Y, 1);   /* its own dig face */
+    R.built_rooms = S.rooms; R.built_radio = S.radio;
 }
 static void hm(SB *b, int min) { si(b, min / 60); ss(b, "H "); si(b, min % 60); ss(b, "M"); }
 static void rooms_update(void)
@@ -1028,7 +1063,12 @@ static void rooms_update(void)
         sfx(SFX_CATCH, 4);
         R.dirty = 1;
     }
-    if (R.built_rooms != S.rooms) bunker_build();
+    if (S.radio == 2 && R.act != ACT_DIG) {
+        S.radio = 1; say("THE RADIO ROOM IS READY");
+        sfx(SFX_CATCH, 4);
+        R.dirty = 1;
+    }
+    if (R.built_rooms != S.rooms || R.built_radio != S.radio) bunker_build();
 }
 static int room_logs_ok(const RoomInfo *r)
 {
@@ -1056,6 +1096,26 @@ static void dig(void)
     S.dig_until = S.t + imax(1, r->dig_min);   /* dig_min 0: rooms_update finishes it after the animation */
     set_px(bunker_left() + 10); S.face = -1;
     ss(&b, "DIGGING THE "); ss(&b, r->name); ss(&b, "...");
+    sfx(SFX_CHOP, 1);
+    start_act(ACT_DIG, &SPR_a_chop, 2400);
+}
+/* The radio room: dug like the others (A shows the cost, A again digs), but at the core's right wall. */
+static void radio_dig(void)
+{
+    SB b = sb(R.msg, sizeof R.msg);
+    if (S.radio == 2) { ss(&b, "DIGGING"); return; }
+    RoomInfo r = {"RADIO ROOM", (uint8_t)TUN.radio_spruce, (uint8_t)TUN.radio_pine, 0, 0};
+    if (!room_logs_ok(&r)) { ss(&b, r.name); ss(&b, ": NEED "); room_cost(&b, &r); sfx(SFX_BAD, 2); R.dig_ask = 0; return; }
+    if (!R.dig_ask || R.now - R.dig_ask > (uint32_t)TUN.dig_confirm_ms) {
+        R.dig_ask = R.now | 1;
+        ss(&b, r.name); ss(&b, " "); room_cost(&b, &r); ss(&b, "A:DIG");
+        return;
+    }
+    R.dig_ask = 0;
+    S.box[TR_SPRUCE] -= r.spruce; S.box[TR_PINE] -= r.pine;
+    S.radio = 2;
+    set_px(RADIO_X - 6); S.face = 1;
+    ss(&b, "DIGGING THE "); ss(&b, r.name); ss(&b, "...");
     sfx(SFX_CHOP, 1);
     start_act(ACT_DIG, &SPR_a_chop, 2400);
 }
@@ -1303,7 +1363,7 @@ static void act_update(void)
     case ACT_CLIMB_DOWN: if (S.px >= DARK_X) say("THE CAVE. SOMETHING DRIPS"); else if (!unload_sled()) say("HOME"); break;
     case ACT_CLIMB_UP: say("OUT IN THE COLD"); break;
     case ACT_CRAFT: craft_finish(R.act_flag); break;
-    case ACT_DIG: if (!ROOM[S.rooms].dig_min) break; { SB b = sb(R.msg, sizeof R.msg); ss(&b, ROOM[S.rooms].name); ss(&b, " READY IN "); hm(&b, S.dig_until - S.t); break; }
+    case ACT_DIG: if (S.radio == 2 || S.rooms >= NROOMS || !ROOM[S.rooms].dig_min) break; { SB b = sb(R.msg, sizeof R.msg); ss(&b, ROOM[S.rooms].name); ss(&b, " READY IN "); hm(&b, S.dig_until - S.t); break; }
     case ACT_FARM: break;
     case ACT_BAKE: {
         if (!S.potatoes) { say("NO POTATOES"); break; }
@@ -1343,11 +1403,143 @@ static int trout_ok(void)
     return 0;
 }
 
+/* ------------------------------------------------------------------ weather and the radio
+ * Silver (Dec 18): a radio room whose forecast tells which fish bites well now, and funny news.
+ * The weather changes every TUN.wx_period_min game minutes, drawn from this winter's seed (no
+ * save needed), never the same twice in a row. Each kind of weather has its own good fish:
+ * that fish is TUN.hot_pct of the catches where it lives and bites after TUN.hot_wait_pct of
+ * the wait. It works with or without the radio; the radio is how you find out. Mine: the pairs. */
+typedef struct { const char *name; uint8_t fish; int8_t lo, hi; } Weather;
+static const Weather WEATHER[] = {
+    {"CLEAR AND FROSTY", F_PERCH, -24, -14}, {"NORTH WIND", F_ROACH, -15, -8}, {"BLIZZARD", F_RUFF, -12, -6},
+    {"THAW", F_BREAM, -1, 3}, {"LOW PRESSURE", F_PIKE, -8, -2}, {"FULL MOON", F_BURBOT, -20, -10},
+    {"SNOWFALL", F_ZANDER, -7, -2}, {"BRIGHT SUN", F_TROUT, -10, -4}, {"FOG", F_GRAYLING, -4, 0},
+};
+#define NWEATHER ((int)(sizeof WEATHER / sizeof WEATHER[0]))
+static uint32_t wx_hash(uint32_t h) { h ^= h >> 16; h *= 0x7feb352du; h ^= h >> 15; h *= 0x846ca68bu; h ^= h >> 16; return h; }
+static int wx_period(int t) { return t / imax(30, TUN.wx_period_min); }
+static int wx_kind(int p)            /* (p + 2r) with r in 0..3 never repeats mod 9; then a shuffle of this winter */
+{
+    static const uint8_t MUL[6] = {1, 2, 4, 5, 7, 8};               /* coprime to NWEATHER (9): a shuffle */
+    _Static_assert(NWEATHER == 9, "wx_kind's no-repeat trick is worked out for 9 kinds");
+    uint32_t pp = (uint32_t)p, j = (pp + 2u * (wx_hash(S.wx_seed + pp * 0x9E3779B9u) & 3u)) % NWEATHER;
+    return (int)((j * MUL[S.wx_seed % 6] + (S.wx_seed >> 8)) % NWEATHER);
+}
+static int wx_temp(int p)
+{
+    const Weather *w = &WEATHER[wx_kind(p)];
+    return w->lo + (int)(wx_hash(S.wx_seed ^ (uint32_t)p * 7919u) % (uint32_t)(w->hi - w->lo + 1));
+}
+static int hot_fish(void) { return WEATHER[wx_kind(wx_period(S.t + S.t_ofs))].fish; }
+/* The forecast's fish, when it lives in this pool (pool: its fish, ending with F_NONE). */
+static int hot_pick(const uint8_t *pool)
+{
+    int h = hot_fish();
+    for (; *pool; pool++) if (*pool == h) return rndn(100) < TUN.hot_pct ? h : 0;
+    return 0;
+}
+static int hot_wait(int fish, int wait) { return fish == hot_fish() ? wait * TUN.hot_wait_pct / 100 : wait; }
+
+/* News (Silver: interesting and funny). The plain ones, then a few about your own winter. */
+static const char *const NEWS[] = {
+    "PIKE ELECTED MAYOR OF THE LAKE. PROMISES FEWER HOOKS.",
+    "SCIENTISTS: ICE IS COLD. MORE STUDY NEEDED.",
+    "NEIGHBOUR SELLS THE SAME LURE FOR THE 40TH YEAR. 'IT WORKS, EH.'",
+    "BURBOT SEEN DANCING UNDER THE ICE AT MIDNIGHT.",
+    "MAN TALKS TO HIS STOVE FOR 3 HOURS. THE STOVE DOES NOT REPLY.",
+    "RUFF VOTED UGLIEST FISH AGAIN. RUFF: 'I DON'T CARE.'",
+    "HARE OUTRUNS AN ARROW, ASKS FOR A REMATCH.",
+    "WOLF COMPLAINS ABOUT NOISE FROM THE BUNKER.",
+    "BEAR WAKES UP IN WINTER, GOES BACK TO BED. 'NOT WORTH IT.'",
+    "BREAM: 'I AM NOT FLAT, I AM SLIM.'",
+    "GRAYLING WINS RIVER FASHION SHOW WITH ITS BIG FIN.",
+    "PUSKAR SHORTAGE IN THE VILLAGE. POTATO PRICES SOAR.",
+    "MAN DRILLS 40 HOLES, CATCHES ONE ROACH. 'A GOOD DAY.'",
+    "SPRING POSTPONED AGAIN. NEW DATE NOT KNOWN.",
+    "SNOWMAN ARRESTED FOR STANDING IN THE ROAD.",
+    "ZANDER TEETH: DENTISTS WORRIED.",
+    "FROG IN THE BOG SLEEPS THROUGH THE WHOLE WINTER. AGAIN.",
+    "RECORD: NEIGHBOUR SAYS 'EH' 400 TIMES IN ONE DAY.",
+    "TROUT REFUSES TO SWIM IN THE LAKE. 'TOO MUDDY.'",
+    "OLD SOCK FOUND IN A SMOKEHOUSE. SMELLS OF SMOKED PERCH.",
+    "SPRUCES PLAN TO GROW BACK FASTER. THE AXE IS NERVOUS.",
+    "WEATHERMAN LOOKS OUT OF THE WINDOW. 'STILL WINTER.'",
+};
+#define NNEWS ((int)(sizeof NEWS / sizeof NEWS[0]))
+/* Silver: tips that fit our game, and little-known facts, between the news. */
+static const char *const TIPS[] = {
+    "SMOKED FISH NEVER GOES BAD AND FILLS A QUARTER MORE.",
+    "FISH IN THE CELLAR DON'T GO BAD. STORE THEM BEFORE YOU GO HUNTING.",
+    "ONLY PUSKAR HEALS. A BOTTLE GIVES BACK 2 HEARTS.",
+    "A RAW RUFF MAKES GOOD BAIT TOO.",
+    "ON THE FAR ICE FISH BITE SOONER AND RUN BIGGER. BREAM LIKE IT THERE.",
+    "TIRED? SIT ON THE BENCH BY A LIT STOVE, OR SLEEP.",
+    "OUT IN THE COLD YOU GET HUNGRY TWICE AS FAST.",
+    "FEED A WILD POTATO 2 BONES AND IT GIVES 5 POTATOES, NOT 2.",
+    "TROUT AND GRAYLING TAKE A FISHING LEVEL OF 10.",
+    "A HOLE GIVES 8 FISH, THEN NEEDS AN HOUR OF REST.",
+    "THE WOLF TAKES 3 ARROWS. GO UNDERGROUND AND IT GIVES UP.",
+    "HOLD A FOR A FULL SECOND: THE ARROW FLIES FURTHEST.",
+    "GIVE THE WILD CAT 3 FISH AND IT MOVES IN WITH YOU.",
+    "THE LONGER THE FISH, THE MORE IT FILLS YOU.",
+    "SLEEPING, YOUR FOOD LASTS A QUARTER LONGER.",
+    "SKIS ARE HALF AGAIN AS FAST ON SNOW AND ICE.",
+};
+#define NTIPS ((int)(sizeof TIPS / sizeof TIPS[0]))
+static const char *const FACTS[] = {
+    "THE BURBOT IS THE ONLY COD OF FRESH WATER. IT SPAWNS UNDER THE ICE IN MIDWINTER.",
+    "A PIKE'S TEETH POINT BACKWARDS: WHAT GOES IN DOES NOT COME OUT.",
+    "ZANDER EYES SHINE IN THE DARK. THEY HUNT BEST IN MURKY WATER.",
+    "FRESH GRAYLING SMELL OF THYME. ITS LATIN NAME COMES FROM IT.",
+    "PERCH LAY THEIR EGGS IN LONG SLIMY RIBBONS.",
+    "A BREAM CAN LIVE FOR MORE THAN 20 YEARS.",
+    "RUFF ARE COVERED IN SLIME THAT KEEPS THEM SAFE.",
+    "A ROACH'S EYES TURN RED AS IT GROWS OLD.",
+    "A FISH'S AGE CAN BE READ FROM RINGS ON ITS SCALES, LIKE A TREE.",
+    "UNDER THE ICE THE WATER AT THE BOTTOM IS THE WARMEST: ABOUT 4 DEGREES.",
+};
+#define NFACTS ((int)(sizeof FACTS / sizeof FACTS[0]))
+enum { NK_NEWS, NK_TIP, NK_FACT };
+static int news_text(SB *b, int k, int *kind)
+{
+    int ids[NNEWS + NTIPS + NFACTS + 6], n = 0;
+    for (int i = 0; i < NNEWS || i < NTIPS || i < NFACTS; i++) {   /* a story, a tip, a fact, in turn */
+        if (i < NNEWS) ids[n++] = i;
+        if (i < NTIPS) ids[n++] = 200 + i;
+        if (i < NFACTS) ids[n++] = 300 + i;
+    }
+    if (S.best_pike_cm) ids[n++] = 100;
+    if (S.t - S.born >= DAY) ids[n++] = 101;
+    if (S.wolf_dead) ids[n++] = 102;
+    if (S.bear_suit == 2) ids[n++] = 103;
+    if (S.cat_home) ids[n++] = 104;
+    int caught = S.caught_perch + S.caught_pike + S.caught_trout + S.caught_roach + S.caught_burbot + S.caught_ruff +
+                 S.caught_bream + S.caught_zander + S.caught_grayling;
+    if (caught >= 10) ids[n++] = 105;
+    int id = ids[(int)((wx_hash(S.wx_seed ^ (uint32_t)wx_period(S.t + S.t_ofs) * 31u) + (uint32_t)k) % (uint32_t)n)];
+    *kind = id >= 300 ? NK_FACT : id >= 200 ? NK_TIP : NK_NEWS;
+    if (id >= 300) { ss(b, FACTS[id - 300]); return n; }
+    if (id >= 200) { ss(b, TIPS[id - 200]); return n; }
+    switch (id) {
+    case 100: ss(b, "LOCAL ANGLER'S BIGGEST PIKE: "); si(b, S.best_pike_cm); ss(b, " CM. 'IT WAS BIGGER,' SAYS THE ANGLER."); break;
+    case 101: ss(b, "DAY "); si(b, gt() / DAY + 1); ss(b, ": SOMEONE STILL LIVES UNDER THE SNOW BY THE LAKE. NEIGHBOURS CURIOUS."); break;
+    case 102: ss(b, "WOLF FOUND FULL OF ARROWS. WOLVES DEMAND ANSWERS."); break;
+    case 103: ss(b, "BEAR SEEN FISHING ON TWO LEGS. EXPERTS PUZZLED."); break;
+    case 104: ss(b, "CAT MOVES INTO A BUNKER. SAYS IT WAS HER IDEA."); break;
+    case 105: ss(b, "ANGLER HAS CAUGHT "); si(b, caught); ss(b, " FISH. THE FISH UNION CALLS A MEETING."); break;
+    default: ss(b, NEWS[id]); break;
+    }
+    return n;
+}
+
 /* A at a lake hole: a plain line (perch or roach, Silver); UP: a tip-up baited with a small
  * raw fish from the pack (pike or burbot). The kind is drawn now but stays a surprise until
  * it is landed. River: trout. */
 static int lake_small(int far)       /* the kirp (jig): perch, roach, ruff; bream mostly out on the far ice */
 {
+    static const uint8_t POOL[] = {F_PERCH, F_ROACH, F_RUFF, F_BREAM, F_NONE};
+    int h = hot_pick(POOL);
+    if (h) return h;
     int r = rndn(100), b = far ? TUN.bream_far_pct : TUN.bream_pct;
     if (r < b) return F_BREAM;
     if (r < b + TUN.ruff_pct) return F_RUFF;
@@ -1355,8 +1547,17 @@ static int lake_small(int far)       /* the kirp (jig): perch, roach, ruff; brea
 }
 static int lake_big(int far)         /* the und (baited line): pike, burbot, zander */
 {
+    static const uint8_t POOL[] = {F_PIKE, F_BURBOT, F_ZANDER, F_NONE};
+    int h = hot_pick(POOL);
+    if (h) return h;
     if (rndn(100) < (far ? TUN.zander_far_pct : TUN.zander_pct)) return F_ZANDER;
     return rndn(100) < TUN.burbot_pct ? F_BURBOT : F_PIKE;
+}
+static int river_fish(int grayling_pct)  /* trout or grayling */
+{
+    static const uint8_t POOL[] = {F_TROUT, F_GRAYLING, F_NONE};
+    int h = hot_pick(POOL);
+    return h ? h : rndn(100) < grayling_pct ? F_GRAYLING : F_TROUT;
 }
 static void set_line(int hi, int fish)
 {
@@ -1381,7 +1582,8 @@ static void set_line(int hi, int fish)
     int lu = bait ? LU_SPINNER : fish == F_TROUT ? LU_MINNOW : LU_SPOON;
     if (bait) fish = lake_big(h->x >= FAR_X);
     else if (fish == F_PERCH) fish = lake_small(h->x >= FAR_X);
-    else if (fish == F_TROUT && rndn(100) < TUN.grayling_line_pct) fish = F_GRAYLING;   /* Silver: grayling in the river too */
+    else if (fish == F_TROUT) fish = river_fish(TUN.grayling_line_pct);   /* Silver: grayling in the river too */
+    wait = hot_wait(fish, wait);                    /* the radio's fish bites sooner */
     if (S.lures & (1 << lu)) wait = wait * (100 - SHOP[lu].pct) / 100;
     wait = imax(5, wait);
     h->fish = (uint8_t)fish; h->flag = 0;
@@ -1526,7 +1728,7 @@ static void beast_got_you(const char *msg)
     R.wolf_mad = 0; R.wolf.xf = WOLF_HOME << 8; R.wolf.moving = 1; R.wolf.seen = 0;
     R.bear_mad = 0; R.bear.xf = BEAR_HOME << 8; R.bear.moving = 1;
     R.arr_state = 0; R.chop = -1; R.act = ACT_NONE; R.jig_x = 0; R.walking = 0; R.auto_dir = 0; R.sitting = 0;
-    R.show_pack = 0; R.craft_open = 0; R.shop_open = 0;
+    R.show_pack = 0; R.craft_open = 0; R.shop_open = 0; R.radio_open = 0;
     say(msg);
     sfx(SFX_BAD, 2);
     R.dirty = 1;
@@ -1767,7 +1969,7 @@ static void press_a(void)
     if (z == Z_CAVE) { if (iabs(x - CAVE_X) <= 8) say("UP: CLIMB OUT"); else if (!shoot()) say("COLD, DARK AND QUIET"); return; }
     if (z == Z_BUNKER) {
         int sp = spot(x);
-        if (sp != SP_DIG) R.dig_ask = 0;
+        if (sp != SP_DIG && sp != SP_RDIG) R.dig_ask = 0;
         switch (sp) {
         case SP_DIG: dig(); return;
         case SP_SHOP: R.craft_open = 1; return;
@@ -1787,6 +1989,14 @@ static void press_a(void)
             return;
         }
         case SP_STILL: still_a(); return;
+        case SP_RDIG: radio_dig(); return;
+        case SP_RADIO:
+            R.radio_open = 1; R.walking = 0; R.auto_dir = 0; R.news_k = 0;
+            if (!R.radio_on_ms) R.radio_on_ms = R.now | 1;
+            set_px(RADIO_X + 50); S.face = -1;              /* by the stool, facing the radio */
+            say("RADIO ON");
+            sfx(SFX_LOG, 1);
+            return;
         case SP_LADDER: say("UP: CLIMB OUT"); return;
         case SP_BED:
             S.asleep = 1; R.walking = 0; set_px(OFS + 484); S.face = -1;
@@ -1875,8 +2085,9 @@ static void jig_start(int hi)
     if (S.lures & (1 << LU_JIG)) wait = wait * (100 - SHOP[LU_JIG].pct) / 100;
     if (h->x >= FAR_X) wait = wait * TUN.far_wait_pct / 100;
     wait = imax(5, wait * (100 - TUN.rod_pct * S.tier[UP_ROD]) / 100);
+    R.jig_fish = (uint8_t)(on_river(h->x) ? river_fish(TUN.grayling_pct) : lake_small(h->x >= FAR_X));   /* the one nibbling at the end */
+    wait = imax(5, hot_wait(R.jig_fish, wait));
     R.jig_x = h->x; R.jig_start = R.now; R.jig_end = R.now + (uint32_t)wait * 1000;
-    R.jig_fish = (uint8_t)(on_river(h->x) ? (rndn(100) < TUN.grayling_pct ? F_GRAYLING : F_TROUT) : lake_small(h->x >= FAR_X));   /* the one nibbling at the end */
     R.walking = 0; set_px(h->x - 12 * S.face);  /* sit on the sled: the jig pose's line drops 12 px in front */
     say("JIGGING...");
     S.tips |= TIP_JIG | TIP_LINE | TIP_FLAG;
@@ -2383,6 +2594,11 @@ static void input(uint32_t dt)
         if (pr & (BTN_B | BTN_TIME | BTN_LEFT | BTN_RIGHT)) R.craft_open = 0;
         return;
     }
+    if (R.radio_open) {
+        if (pr & BTN_A) { R.news_k++; sfx(SFX_LOG, 1); }
+        if (pr & (BTN_B | BTN_TIME | BTN_LEFT | BTN_RIGHT | BTN_UP | BTN_DOWN)) { R.radio_open = 0; R.msg[0] = 0; }   /* it keeps playing */
+        return;
+    }
     if (R.shop_open) {
         if (pr & BTN_UP) R.shop_sel = (uint8_t)((R.shop_sel + NLURES - 1) % NLURES);
         if (pr & BTN_DOWN) R.shop_sel = (uint8_t)((R.shop_sel + 1) % NLURES);
@@ -2404,7 +2620,7 @@ static void input(uint32_t dt)
     if ((pr & ~(BTN_LEFT | BTN_RIGHT)) || busy()) R.auto_dir = 0;
     int dir = (b & BTN_LEFT) ? -1 : (b & BTN_RIGHT) ? 1 : R.auto_dir;
     if (dir && !busy()) {
-        int lo = S.under ? (S.px >= DARK_X ? CAVE_L + 24 : bunker_left() + 8) : 12, hi = S.under ? (S.px >= DARK_X ? CAVE_R - 24 : OFS + 505) : WORLD_W - 12;
+        int lo = S.under ? (S.px >= DARK_X ? CAVE_L + 24 : bunker_left() + 8) : 12, hi = S.under ? (S.px >= DARK_X ? CAVE_R - 24 : S.radio == 1 ? RADIO_X + RADIO_W - 6 : RADIO_X - 3) : WORLD_W - 12;
         if (!R.walking) { R.walking = 1; R.walk_start = R.now; }
         R.chop = -1;
         S.face = (int8_t)dir;
@@ -2641,11 +2857,13 @@ static void draw_sled_fish(int x, int base)
  * (art/bunker.py) has each light baked in; this moves it a little around that, in 1/64
  * steps of SHADE. A cold stove darkens its corner instead. Picture x, row, radius. */
 enum { L_LAMP, L_CANDLE, L_STOVE, L_EMBER };
+#define RM_RADIO_L 99                 /* a light of the radio room (S.radio, not S.rooms) */
 static const struct { int16_t x, y; uint8_t r, kind; int8_t room; } LIGHTS[] = {
     {377, 140, 84, L_STOVE, -1}, {424, 82, 60, L_LAMP, -1}, {502, 94, 46, L_CANDLE, -1},
     {310, 81, 60, L_LAMP, RM_SHOP}, {164, 80, 60, L_LAMP, RM_SHED},
     {110, 80, 60, L_LAMP, RM_SMOKE}, {77, 148, 50, L_EMBER, RM_SMOKE},
     {40, 81, 56, L_LAMP, RM_STILL}, {15, 146, 46, L_EMBER, RM_STILL},
+    {522, 79, 56, L_LAMP, RM_RADIO_L},
 };
 static int nhash(uint32_t x)
 {
@@ -2661,10 +2879,10 @@ static int vnoise(uint32_t t, uint32_t period, uint32_t seed)
 }
 static void bunker_lights(void)
 {
-    int x0 = bunker_left() - 12 - cam, x1 = CORE_X + 168 - cam, y0 = vy(66), y1 = vy(158);
+    int x0 = bunker_left() - 12 - cam, x1 = (S.radio == 1 ? RADIO_X + RADIO_W : CORE_X + 168) - cam, y0 = vy(66), y1 = vy(158);
     for (int i = 0; i < (int)(sizeof LIGHTS / sizeof LIGHTS[0]); i++) {
         int k = LIGHTS[i].kind, r = LIGHTS[i].r, cx = OFS + LIGHTS[i].x - cam;
-        if (LIGHTS[i].room >= S.rooms) continue;
+        if (LIGHTS[i].room == RM_RADIO_L ? S.radio != 1 : LIGHTS[i].room >= S.rooms) continue;
         if (cx + r < 0 || cx - r >= SCREEN_W) continue;
         uint32_t t = R.now + (uint32_t)i * 7919u;
         int n = (3 * vnoise(t, k == L_LAMP ? 420 : 240, (uint32_t)i) + vnoise(t, 130, (uint32_t)i + 99)) / 4;
@@ -3020,6 +3238,67 @@ static void draw_skis(int sx, int dir)
     ski_board(sx, dir, 3, C_O, C_M);
 }
 
+/* The radio room at run time: the dial glows and notes float out of the speaker while it plays;
+ * before it is dug, its dig face glows as you come near, like the other one. */
+static void radio_fx(void)
+{
+    if (S.radio == 1) {
+        if (!S.under) R.radio_on_ms = 0;                 /* off when you climb out */
+        if (!R.radio_on_ms) return;
+        int warm = imin(64, (int)((R.now - R.radio_on_ms) / 12));      /* valves warm up */
+        int x0 = RADIO_X - cam, lvl = warm + sway(900, 10, 0);
+        gfx_light(x0 + 34, vy(129), 22, lvl, x0, vy(66), x0 + RADIO_W, vy(158));
+        for (int i = 0; i < 3; i++) {
+            uint32_t t = (R.now - R.radio_on_ms + (uint32_t)i * 800u) % 2400u;
+            if (R.now - R.radio_on_ms < (uint32_t)i * 800u) continue;
+            int nx = x0 + 22 + i * 3 + (int)(t / 300) % 2, ny = vy(126) - (int)(t / 90);
+            uint8_t c = t > 1800 ? C_O : C_Y;
+            gfx_rect(nx, ny + 3, 2, 2, c); gfx_rect(nx + 1, ny, 1, 4, c); gfx_rect(nx + 2, ny, 1, 1, c);
+        }
+        return;
+    }
+    if (S.radio == 2) return;
+    int fx = RADIO_X + 2, d = iabs(px() - fx);
+    if (d >= 110) return;
+    int lvl = (150 + sway(1600, 60, 0)) * (110 - d) / 110;
+    gfx_light(fx - cam, vy(110), 44, lvl, RADIO_X - 18 - cam, vy(62), RADIO_X + 16 - cam, vy(160));
+    if (d < 70) {
+        int x0 = RADIO_X - cam, x1 = x0 + RADIO_W - 2, y0 = vy(68), y1 = vy(154), m = (int)(R.now / 120);
+        uint8_t c = sway(1600, 1, 0) >= 0 ? C_Y : C_O;
+        for (int x = x0; x <= x1; x++) if (((x + m) / 3) & 1) { gfx_rect(x, y0, 1, 1, c); gfx_rect(x, y1, 1, 1, c); }
+        for (int y = y0; y <= y1; y++) if (((y + m) / 3) & 1) { gfx_rect(x0, y, 1, 1, c); gfx_rect(x1, y, 1, 1, c); }
+    }
+}
+
+/* The radio room's aerial (Silver: tall, out into the sky, easy to see): a mast on the snow
+ * above the room, guyed, with two crossbars, insulators, a rag that flutters and a red light
+ * that blinks on top. Drawn over the sky at run time, so it can rise above the picture. */
+static void draw_mast(void)
+{
+    if (S.radio != 1) return;
+    int mx = RADIO_X + 44 - cam, base = vy(56), top = base - TUN.mast_h;
+    if (mx < -40 || mx > SCREEN_W + 40) return;
+    int hud = TUN.hud_h + TUN.hud_line;
+    #define MP(x, y, c) do { if ((y) >= hud) gfx_rect((x), (y), 1, 1, (c)); } while (0)
+    for (int t = 0; t <= 24; t++) {                                   /* guy wires from two thirds up */
+        int gy = top + TUN.mast_h / 3;
+        MP(mx - t, gy + (base - gy) * t / 24, C_L);
+        MP(mx + 1 + t * 2 / 3, gy + (base - gy) * t / 24, C_L);
+    }
+    for (int y = top; y < base; y++) { MP(mx, y, C_W); MP(mx + 1, y, C_L); }
+    for (int k = 0; k < 2; k++) {                                     /* crossbars with hanging ends */
+        int y = top + 4 + k * 9, half = 9 - k * 3;
+        for (int i = -half; i <= half + 1; i++) MP(mx + i, y, C_W);
+        for (int d = 1; d <= 3; d++) { MP(mx - half, y + d, C_L); MP(mx + half + 1, y + d, C_L); }
+        MP(mx - half, y + 1, C_I); MP(mx + half + 1, y + 1, C_I);
+    }
+    int f = (int)(R.now / 260) % 3;                                   /* the rag flutters */
+    for (int i = 0; i < 4; i++) for (int j = 0; j < 3 - i / 2; j++) MP(mx + 2 + i, top + 1 + j + (f == 1 && i > 1), j == 0 ? C_R : C_O);
+    if ((R.now / 700) % 2 == 0) { MP(mx, top - 1, C_R); MP(mx + 1, top - 1, C_R); MP(mx, top - 2, C_R); MP(mx + 1, top - 2, C_R); }
+    else { MP(mx, top - 1, C_M); MP(mx + 1, top - 1, C_M); }
+    #undef MP
+}
+
 static void draw_world(void)
 {
     int x = px();
@@ -3028,6 +3307,7 @@ static void draw_world(void)
     draw_bands();
     draw_under();
     draw_cave();
+    draw_mast();
 
     /* bunker stores: logs in the woodshed racks, fish on the cellar's ice and shelf */
     if (S.rooms > RM_SHED) {
@@ -3043,12 +3323,16 @@ static void draw_world(void)
     /* the calendar by the ladder (Silver liked the old cabin's): a mark for every day survived,
      * in fives (four strokes and one across), two groups a row, 20 to a page; then a new page */
     {
-        int days = (S.t - S.born) / DAY, n = days ? (days - 1) % 20 + 1 : 0;
-        for (int g = 0; g * 5 < n; g++) {
-            int m = imin(5, n - g * 5), gx = OFS + 433 + (g & 1) * 7 - cam, gy = 131 + (g >> 1) * 5;
-            for (int k = 0; k < imin(4, m); k++) gfx_rect(gx + k * 2, vy(gy), 1, 4, C_K);
-            if (m == 5) for (int k = 0; k < 7; k++) gfx_rect(gx + k, vy(gy + 3 - k * 4 / 7), 1, 1, C_R);
-        }
+        /* Silver: today's day number in black, in the middle of the white page (3x5 digits,
+         * twice as big while it is 1 or 2 digits). It replaced the tally marks. */
+        static const uint16_t DIG[10] = {0x7B6F, 0x2C97, 0x73E7, 0x73CF, 0x5BC9, 0x79CF, 0x79EF, 0x7249, 0x7BEF, 0x7BCF};
+        char d[6]; int nd = 0;
+        for (int v = gt() / DAY + 1; v && nd < 4; v /= 10) d[nd++] = (char)(v % 10);
+        int sc = nd <= 2 ? 2 : 1, w = nd * 3 * sc + (nd - 1), dx = OFS + 432 + (15 - w) / 2 - cam, y0 = 131 + (10 - 5 * sc) / 2;
+        for (int i = nd - 1; i >= 0; i--, dx += 3 * sc + 1)
+            for (int b = 0; b < 15; b++)
+                if (DIG[(int)d[i]] >> (14 - b) & 1)
+                    for (int r = 0; r < sc; r++) gfx_rect(dx + (b % 3) * sc, vy(y0 + (b / 3) * sc + r), sc, 1, C_K);
     }
     /* the puskar still while it runs: fire in its stove door, a drip at the spout, smoke from
      * its own chimney (Silver: "wood stove with another chimney") */
@@ -3264,6 +3548,7 @@ static void draw_world(void)
         spr_world(s, anim_at(s, R.phase_start, TUN.act_speed_pct), R.flop_x - s->fw / 2, 52 - s->h + 1, S.face < 0);
     }
     bunker_lights();
+    if (S.under && S.px < DARK_X) radio_fx();
     if (S.rooms < NROOMS && !S.dig_until) {             /* the dig face glows as you come near */
         int fx = bunker_left() - 4, d = iabs(px() - fx);
         if (d < 110) {
@@ -3302,7 +3587,7 @@ static void draw_hud(void)
     int e = S.energy / ENERGY_ONE;
     draw_bar(TUN.hud_energy_x + 8, y, imax(3, TUN.hud_energy_w), bh, e, e < TUN.energy_tired ? C_R : C_I);
     SB b = sb(buf, sizeof buf);
-    ss(&b, "DAY "); si(&b, S.t / DAY + 1); ss(&b, " "); si2(&b, (S.t % DAY) / 60); ss(&b, ":"); si2(&b, S.t % 60);
+    ss(&b, "DAY "); si(&b, gt() / DAY + 1); ss(&b, " "); si2(&b, (gt() % DAY) / 60); ss(&b, ":"); si2(&b, gt() % 60);
     gfx_text_right(314, y, buf, C_W);
 }
 
@@ -3623,6 +3908,61 @@ static void draw_shop(void)
     }
 }
 
+/* The radio (Silver): the weather now and which fish bites well, the next change, and news. */
+static void draw_wrapped(int x, int y, int cols, int rows, const char *t, uint8_t c)
+{
+    const char *(*keep)(const char *) = gfx_tr;
+    gfx_tr = 0;                                  /* already translated: don't look the pieces up again */
+    char line[64];
+    for (int r = 0; r < rows && *t; r++) {
+        int n = 0, chars = 0, cut = -1, cut_at = 0;
+        const char *p = t;
+        while (*p && chars < cols) {
+            if (*p == ' ') { cut = n; cut_at = (int)(p - t); }
+            int len = ((uint8_t)*p >= 0xC0) ? 2 : 1;
+            for (int k = 0; k < len && *p; k++) line[n++] = *p++;
+            chars++;
+        }
+        if (*p && *p != ' ' && cut > 0) { n = cut; p = t + cut_at; }
+        line[n] = 0;
+        gfx_text(x, y + r * 11, line, c);
+        while (*p == ' ') p++;
+        t = p;
+    }
+    gfx_tr = keep;
+}
+static void draw_radio(void)
+{
+    char buf[160];
+    SB b;
+    int p = wx_period(gt()), per = imax(30, TUN.wx_period_min);
+    const Weather *w = &WEATHER[wx_kind(p)], *nw = &WEATHER[wx_kind(p + 1)];
+    draw_box(6, 22, 308, 146, C_K, C_B1);
+    gfx_text(14, 30, "RADIO KALAMEES", C_Y);
+    b = sb(buf, sizeof buf); ss(&b, "DAY "); si(&b, gt() / DAY + 1); ss(&b, " "); si2(&b, (gt() % DAY) / 60); ss(&b, ":"); si2(&b, gt() % 60);
+    gfx_text_right(306, 30, buf, C_L);
+    gfx_rect(14, 41, 292, 1, C_B1);
+    gfx_text(14, 47, "WEATHER", C_L);
+    b = sb(buf, sizeof buf); ss(&b, w->name); ss(&b, " "); si(&b, wx_temp(p)); ss(&b, "C");
+    gfx_text(110, 47, buf, C_W);
+    gfx_text(14, 61, "BITES WELL", C_L);
+    gfx_text(110, 61, FISH_NAME[w->fish], C_G1);
+    const Sprite *f = swim_spr(w->fish);
+    gfx_sprite(f, anim_frame(f, 0), 300 - f->fw, 58 - f->h / 2 + 4, 0);
+    int next = (p + 1) * per;
+    b = sb(buf, sizeof buf); ss(&b, "FROM "); si2(&b, (next % DAY) / 60); ss(&b, ":"); si2(&b, next % 60);
+    gfx_text(14, 75, buf, C_L);
+    b = sb(buf, sizeof buf); ss(&b, nw->name); ss(&b, ", "); ss(&b, FISH_NAME[nw->fish]);
+    gfx_text(110, 75, buf, C_I);
+    gfx_rect(14, 88, 292, 1, C_B1);
+    b = sb(buf, sizeof buf);
+    int kind, n = news_text(&b, R.news_k, &kind);
+    gfx_text(14, 95, kind == NK_TIP ? "TIP" : kind == NK_FACT ? "DID YOU KNOW?" : "NEWS", C_Y);
+    char hd[16]; SB h = sb(hd, sizeof hd); si(&h, R.news_k % n + 1); ss(&h, "/"); si(&h, n);
+    gfx_text_right(306, 95, hd, C_L);
+    draw_wrapped(14, 110, 36, 5, buf, C_W);
+}
+
 static void draw_away(void)
 {
     char buf[32];
@@ -3711,7 +4051,7 @@ static void draw_menu(void)
     uint8_t it[5];
     int n = menu_items(it), top = 58 - (n - 2) * 12;
     draw_box(70, top, 180, 86 + n * 24, C_K, C_B1);
-    b = sb(buf, sizeof buf); ss(&b, "DAY "); si(&b, S.t / DAY + 1);
+    b = sb(buf, sizeof buf); ss(&b, "DAY "); si(&b, gt() / DAY + 1);
     gfx_text(80, top + 8, buf, C_Y);
     b = sb(buf, sizeof buf); ss(&b, "BEST "); dur(&b, imax(S.record, S.t - S.born));
     gfx_text_right(240, top + 8, buf, C_L);
@@ -3766,6 +4106,8 @@ static const char *bunker_name(int x)
 {
     int sp = spot(x);
     if (sp == SP_DIG) return S.dig_until ? "DIGGING..." : "THE DIG FACE";
+    if (sp == SP_RDIG) return S.radio == 2 ? "DIGGING..." : "THE DIG FACE";
+    if (sp == SP_RADIO || (S.radio == 1 && x >= RADIO_X - 5)) return "RADIO ROOM";
     return sp >= SP_SHOP ? ROOM[sp - SP_SHOP].name : "BUNKER";
 }
 
@@ -3776,6 +4118,7 @@ static const char *hint(void)
     if (R.char_open) return "<>:COLOUR B:BACK";
     if (R.craft_open) return "A:MAKE B:BACK";
     if (R.shop_open) return "A:BUY B:BACK";
+    if (R.radio_open) return "A:NEXT B:CLOSE";
     if (R.show_pack) return !R.pack_card ? (S.npack ? "D-PAD:PICK B:BACK" : "B:BACK") : R.pack_sel < S.npack && !is_raw(S.pack[R.pack_sel].k) ? "A:EAT B:BACK" : "B:BACK";
     if (R.away) return "A:OK";
     if (S.asleep) return "ANY KEY:WAKE";
@@ -3800,6 +4143,8 @@ static const char *hint(void)
         case SP_STOVE: return "A:COOK UP:LOG";
         case SP_BED: return "A:SLEEP";
         case SP_DIG: return S.dig_until ? "DIGGING" : "A:DIG";
+        case SP_RDIG: return S.radio == 2 ? "DIGGING" : "A:DIG";
+        case SP_RADIO: return "A:RADIO";
         case SP_SHOP: return "A:CRAFT";
         case SP_SHED: return "A:COUNT";
         case SP_CELLAR: return "A:STORE UP:TAKE";
@@ -3824,7 +4169,7 @@ static void draw(void)
         draw_dead();
     } else {
         draw_world();
-        if (!R.show_pack && !R.away && !R.craft_open && !R.shop_open) draw_land_panel();
+        if (!R.show_pack && !R.away && !R.craft_open && !R.shop_open && !R.radio_open) draw_land_panel();
         if ((int32_t)(R.banner_until - R.now) > 0) {
             draw_box(50, TUN.banner_y, 220, 20, C_Y, C_K);
             gfx_text_center(160, TUN.banner_y + 6, R.banner, C_K);
@@ -3832,6 +4177,7 @@ static void draw(void)
         if (R.show_pack) draw_pack();
         if (R.craft_open) draw_craft();
         if (R.shop_open) draw_shop();
+        if (R.radio_open) draw_radio();
         if (R.away) draw_away();
         draw_hud();
         draw_boss_bar();
@@ -3871,12 +4217,12 @@ void game_init(void)
     mset(&R, 0, sizeof R);
     R.now = plat_millis();
     R.last_ms = R.now;
-    R.chop = -1; R.falling = -1; R.act_hole = -1; R.tip_at = R.now; R.built_rooms = -1;
+    R.chop = -1; R.falling = -1; R.act_hole = -1; R.tip_at = R.now; R.built_rooms = -1; R.built_radio = -1;
     if (load_save()) {
         R.pxf = S.px << 8;
         say(S.under ? "BUNKER" : "BACK ON THE ICE");
         R.now_s = plat_unix_time();
-        catch_up(R.now_s);
+        catch_up(R.now_s); clock_sync(R.now_s);
     } else {
         new_winter(plat_unix_time());
     }
@@ -3891,7 +4237,7 @@ void game_frame(void)
     R.last_ms = R.now;
 
     R.now_s = plat_unix_time();
-    catch_up(R.now_s);
+    catch_up(R.now_s); clock_sync(R.now_s);
     lines_check(R.now_s);
     input(dt);
     if (!S.dead && !R.away) {
