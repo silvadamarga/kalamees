@@ -52,18 +52,53 @@ static const uint8_t *frame_data(const Sprite *s, int f)
     return s->data + s->offs[f];
 }
 
+/* Skip one sprite row of runs (each row is exactly w pixels, runs never cross a row). */
+static const uint8_t *rle_skip_row(const uint8_t *p, int w)
+{
+    for (int i = 0; i < w;) {
+        uint8_t n = *p++;
+        if (n >= 128) { i += n - 127; p += n - 127; }
+        else if (n >= 64) { i += n - 63; p++; }
+        else i += n + 1;
+    }
+    return p;
+}
+
+/* Run by run, not pixel by pixel: transparent runs cost nothing, rows above the target are
+ * skipped run by run, rows below it not read at all, and only the visible part of a run is
+ * written. The art is read from external flash on the Game & Watch, so every byte not
+ * decoded counts (the dark forest drew 2.8 screens of sprite pixels a frame before this). */
 void gfx_sprite_into(uint8_t *dst, int dw, int dh, const Sprite *s, int f, int x, int y, int flip)
 {
-    Rle r = {frame_data(s, f), 0, 0, 0};
-    int w = s->fw;
-    for (int j = 0; j < s->h; j++) {
-        int sy = y + j;
-        uint8_t *row = (sy >= 0 && sy < dh) ? dst + sy * dw : 0;
-        for (int i = 0; i < w; i++) {
-            uint8_t c = rle_px(&r);
-            if (!row || c == GFX_KEY) continue;
-            int sx = x + (flip ? w - 1 - i : i);
-            if (sx >= 0 && sx < dw) row[sx] = c;
+    int w = s->fw, h = s->h;
+    if (x >= dw || x + w <= 0 || y >= dh || y + h <= 0) return;
+    const uint8_t *p = frame_data(s, f);
+    int j = 0, j1 = dh - y < h ? dh - y : h;
+    for (; j < j1 && y + j < 0; j++) p = rle_skip_row(p, w);
+    /* the run index range [k0, k1) that lands on screen */
+    int k0 = flip ? x + w - dw : -x, k1 = flip ? x + w : dw - x;
+    if (k0 < 0) k0 = 0;
+    if (k1 > w) k1 = w;
+    for (; j < j1; j++) {
+        uint8_t *row = dst + (y + j) * dw;
+        for (int i = 0; i < w;) {
+            uint8_t n = *p++;
+            int len, lit = 0;
+            uint8_t c = GFX_KEY;
+            if (n >= 128) { len = n - 127; lit = 1; }
+            else if (n >= 64) { len = n - 63; c = *p++; }
+            else len = n + 1;
+            int a = i > k0 ? i : k0, b = i + len < k1 ? i + len : k1;
+            if (lit) {
+                for (int k = a; k < b; k++) {
+                    uint8_t v = p[k - i];
+                    if (v != GFX_KEY) row[flip ? x + w - 1 - k : x + k] = v;
+                }
+                p += len;
+            } else if (c != GFX_KEY) {
+                for (int k = a; k < b; k++) row[flip ? x + w - 1 - k : x + k] = c;
+            }
+            i += len;
         }
     }
 }

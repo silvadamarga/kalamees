@@ -59,7 +59,15 @@ static void blit(void)
 {
     uint16_t *dst = lcd_get_active_buffer();
     if (last_fb) {
-        for (int i = 0; i < SCREEN_W * SCREEN_H; i++) dst[i] = lut565[last_fb[i]];
+        /* The LCD buffers are uncached and unbuffered (retro-go's MPU setup), so every store
+         * stalls: write two pixels per 32-bit store, half as many. */
+        if (((uintptr_t)dst & 3) == 0) {
+            uint32_t *d32 = (uint32_t *)dst;
+            for (int i = 0; i < SCREEN_W * SCREEN_H / 2; i++)
+                d32[i] = lut565[last_fb[2 * i]] | (uint32_t)lut565[last_fb[2 * i + 1]] << 16;
+        } else {
+            for (int i = 0; i < SCREEN_W * SCREEN_H; i++) dst[i] = lut565[last_fb[i]];
+        }
     }
     common_ingame_overlay();
 }

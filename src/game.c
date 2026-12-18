@@ -1444,7 +1444,7 @@ static void bear_update(uint32_t dt, int x)
     if (R.bear_mad && (!near || iabs(d) > TUN.bear_give_px || S.dead)) { R.bear_mad = 0; R.bear.until = R.now + 3000; }
     if (!R.bear_mad && near && iabs(d) < TUN.bear_notice_px) {      /* it smells you: Silver's bear is angry */
         R.bear_mad = 1; R.bear.until = R.bear_roar = R.now + 1100; R.bear.moving = 0; R.bear.dir = (int8_t)(d < 0 ? -1 : 1);
-        say("A BEAR! IT COMES FOR YOU"); sfx(SFX_GROWL, 4);
+        say("A BEAR! IT COMES FOR YOU"); sfx(SFX_GROWL, 3);
     }
     if (R.bear_mad) {
         R.bear.dir = (int8_t)(d < 0 ? -1 : 1);
@@ -1459,7 +1459,7 @@ static void bear_update(uint32_t dt, int x)
         if ((int32_t)(R.now - R.bear_swipe) >= 0) {
             R.bear_swipe = R.now + (uint32_t)TUN.bear_swipe_ms; R.bear_hit_at = R.now;
             if (S.hp > 0) S.hp--;
-            sfx(SFX_GROWL, 4);
+            sfx(SFX_GROWL, 3);
             if (S.hp <= 0) beast_got_you("BEAR TOOK ALL YOU CARRIED");
             else say("THE BEAR HITS! -1 HEART");
             R.dirty = 1;
@@ -1507,7 +1507,7 @@ static void beasts_update(uint32_t dt)
         }
         if (h->moving) {
             h->xf += h->dir * (int32_t)dt * speed * 256 / 1000;
-            int lo = HARE_HOME[i] - BEAST_RANGE, hi = HARE_HOME[i] + BEAST_RANGE;
+            int lo = imax(12, HARE_HOME[i] - BEAST_RANGE), hi = HARE_HOME[i] + BEAST_RANGE;
             if (h->xf < lo << 8 || h->xf > hi << 8) { h->xf = iclamp(h->xf, lo << 8, hi << 8); h->moving = 0; h->until = R.now + 2000; }
         }
     }
@@ -1539,7 +1539,7 @@ static void beasts_update(uint32_t dt)
         if ((int32_t)(R.now - R.wolf_bite) >= 0) {
             R.wolf_bite = R.now + (uint32_t)TUN.wolf_bite_ms;
             if (S.hp > 0) S.hp--;
-            sfx(SFX_GROWL, 4);
+            sfx(SFX_GROWL, 3);
             if (S.hp <= 0) beast_got_you("WOLF TOOK ALL YOU CARRIED");
             else say("THE WOLF BITES! -1 HEART");
             R.dirty = 1;
@@ -2551,26 +2551,38 @@ static void draw_ground(void)
 {
     const int stride = SPR_world.w, ph = SPR_world.h;
     const int lift = TUN.view_lift, cut_y = TUN.view_cut_y, cut_h = view_cut_h();
-    int si = 0;
+    /* Per column: its picture column and, inside the bunker's kept strip, its woods_keep column
+     * (-1 outside). Then row by row in memory order: most rows are a plain gather. */
+    static int16_t cols[SCREEN_W], kcols[SCREEN_W];
+    int si = 0, k_lo = SCREEN_W, k_hi = -1;
     for (int i = 0; i < SCREEN_W; i++) {
         int wx = cam + i;
         while (si < (int)(sizeof SEGS / sizeof SEGS[0]) - 1 && wx >= SEGS[si].x + SEGS[si].w) si++;
         const Seg *g = &SEGS[si];
         int col = g->mirror ? g->src + g->w - 1 - (wx - g->x) : g->src + (wx - g->x);
-        const uint8_t *base = world_pix + col;
-        const uint8_t *keep = g->x != OFS && col >= KEEP_X0 && col < KEEP_X1 ? woods_keep + (col - KEEP_X0) : 0;
-        uint8_t *dst = g_fb + i;
-        for (int y = 0; y < SCREEN_H; y++, dst += SCREEN_W) {
-            int r = y - lift;
-            if (r < 0) { *dst = sky_px(wx, -r); continue; }
-            if (r >= cut_y) r += cut_h;
-            if (r >= ph) { *dst = C_K; continue; }
-            if (r < TUN.star_rows) {                             /* the picture's own stars twinkle too */
-                uint8_t c = base[r * stride];
-                *dst = c == C_L || c == C_S || c == C_W ? twinkle((uint32_t)col * 7919u + (uint32_t)r * 104729u, c) : c;
-                continue;
+        cols[i] = (int16_t)col;
+        kcols[i] = (int16_t)(g->x != OFS && col >= KEEP_X0 && col < KEEP_X1 ? col - KEEP_X0 : -1);
+        if (kcols[i] >= 0) { k_lo = imin(k_lo, i); k_hi = i; }
+    }
+    for (int y = 0; y < SCREEN_H; y++) {
+        uint8_t *dst = g_fb + y * SCREEN_W;
+        int r = y - lift;
+        if (r < 0) { for (int i = 0; i < SCREEN_W; i++) dst[i] = sky_px(cam + i, -r); continue; }
+        if (r >= cut_y) r += cut_h;
+        if (r >= ph) { mset(dst, C_K, SCREEN_W); continue; }
+        const uint8_t *src = world_pix + r * stride;
+        if (r < TUN.star_rows) {                                 /* the picture's own stars twinkle too */
+            for (int i = 0; i < SCREEN_W; i++) {
+                uint8_t c = src[cols[i]];
+                dst[i] = c == C_L || c == C_S || c == C_W ? twinkle((uint32_t)cols[i] * 7919u + (uint32_t)r * 104729u, c) : c;
             }
-            *dst = keep && r >= ROOM_Y && r < ROOM_Y + KEEP_H ? keep[(r - ROOM_Y) * KEEP_W] : base[r * stride];
+            continue;
+        }
+        for (int i = 0; i < SCREEN_W; i++) dst[i] = src[cols[i]];
+        if (k_hi >= 0 && r >= ROOM_Y && r < ROOM_Y + KEEP_H) {
+            const uint8_t *ks = woods_keep + (r - ROOM_Y) * KEEP_W;
+            for (int i = k_lo; i <= k_hi; i++)
+                if (kcols[i] >= 0) dst[i] = ks[kcols[i]];
         }
     }
 }
@@ -2839,15 +2851,20 @@ static void draw_dark_forest(void)
         spr_world((i % 3) == 1 ? &SPR_tree_pine : &SPR_tree_spruce, 0, tx - 16, -9, i & 1);
     }
     spr_world(&SPR_cave_mouth, 0, CAVE_X - 22, 52 - SPR_cave_mouth.h + 1, 0);
-    for (int i = 0; i < SCREEN_W; i++) {
-        int d = cam + i - (DARK_X + 40);
-        if (d <= 0) continue;
-        int fp = imin(TUN.dark_lvl, d * TUN.dark_lvl / 140);
-        uint8_t *p = g_fb + i;
-        for (int y = 0; y < SCREEN_H; y++, p += SCREEN_W) {
-            int l = (fp >> 6) + (((fp & 63) >> 2) > B[y & 3][i & 3]);
-            if (l) *p = SHADE[SHADE_LEVELS - imin(l, SHADE_LEVELS)][*p];
-        }
+    /* The shade step depends only on the column and y & 3: work it out for the 4 row phases,
+     * then darken row by row, in memory order. */
+    static uint8_t lv[4][SCREEN_W];
+    int i0 = imax(0, DARK_X + 41 - cam);
+    for (int i = i0; i < SCREEN_W; i++) {
+        int fp = imin(TUN.dark_lvl, (cam + i - (DARK_X + 40)) * TUN.dark_lvl / 140);
+        for (int ph = 0; ph < 4; ph++)
+            lv[ph][i] = (uint8_t)imin(SHADE_LEVELS, (fp >> 6) + (((fp & 63) >> 2) > B[ph][i & 3]));
+    }
+    for (int y = 0; y < SCREEN_H; y++) {
+        const uint8_t *l = lv[y & 3];
+        uint8_t *row = g_fb + y * SCREEN_W;
+        for (int i = i0; i < SCREEN_W; i++)
+            if (l[i]) row[i] = SHADE[SHADE_LEVELS - l[i]][row[i]];
     }
     for (int i = 0; i < (int)(sizeof MUSH_LIGHT / sizeof MUSH_LIGHT[0]); i++) {
         int mx = CAVE_L + MUSH_LIGHT[i][0] - cam;

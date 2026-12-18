@@ -1,5 +1,6 @@
 # Kalamees source
 
+How to play: [GUIDE.md](GUIDE.md).
 Play in the browser: https://silvadamarga.github.io/kalamees/ (built from main by .github/workflows/pages.yml).
 
 One game core in portable C, two thin platform layers.
