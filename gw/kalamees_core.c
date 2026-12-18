@@ -5,6 +5,22 @@
 #include "build/config.h"
 
 #ifdef ENABLE_HOMEBREW_KALAMEES
+#include "gw_malloc.h"
+
+/* The overlay (RAM_EMU, 724 KB) is the tight resource. Two things live outside it:
+ * - the packed art and font (ART_DATA in assets.c) stay in memory-mapped external flash,
+ *   in the section retro-go keeps for emulator data, and are read from there;
+ * - woods_keep (game.c, about 41 KB) goes in ITCM, which nothing else uses.
+ *   emulator_start() calls itc_init() before every launch. The first ITCM block is at
+ *   address 0, which C treats as NULL, so a small block is taken first. */
+#define ART_DATA __attribute__((section(".extflash_emu_data")))
+static void *kalamees_itc_alloc(size_t n)
+{
+    itc_malloc(16);
+    return itc_malloc(n);
+}
+#define KALAMEES_KEEP_ALLOC(n) ((uint8_t *)kalamees_itc_alloc(n))
+
 #include "kalamees/src/gfx.c"
 #include "kalamees/src/assets.c"
 #include "kalamees/src/game.c"

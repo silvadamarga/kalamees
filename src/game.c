@@ -876,9 +876,18 @@ static int spot(int x)
 #define KEEP_X1 320
 #define KEEP_W (KEEP_X1 - KEEP_X0)
 #define KEEP_H 130                                   /* room pictures' height */
+/* A platform can give woods_keep RAM of its own by defining KALAMEES_KEEP_ALLOC(bytes): the
+ * Game & Watch build puts it in ITCM, outside the overlay (gw/kalamees_core.c). */
+#ifdef KALAMEES_KEEP_ALLOC
+static uint8_t *woods_keep;
+#else
 static uint8_t woods_keep[KEEP_W * KEEP_H];
+#endif
 static void bunker_build(void)
 {
+#ifdef KALAMEES_KEEP_ALLOC
+    if (!woods_keep) woods_keep = KALAMEES_KEEP_ALLOC(KEEP_W * KEEP_H);
+#endif
     gfx_unpack(&SPR_world, world_pix);
     for (int y = 0; y < KEEP_H; y++) mcpy(woods_keep + y * KEEP_W, world_pix + (ROOM_Y + y) * PIC_WORLD_W + KEEP_X0, KEEP_W);
     for (int k = 0; k < S.rooms && k < NROOMS; k++)

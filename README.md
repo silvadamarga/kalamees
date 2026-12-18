@@ -124,7 +124,7 @@ tools/lang.py turns into src/lang_et.inc (and lists any game.c text still missin
 Pace: woodcutting swings every tune.h swing_ms (800 ms, was 1.2 s; Silver: make the wc animation faster). The
 number of swings per log follows, so chop times stay as Silver set them. act_speed_pct (actions) and walk_speed
 are knobs too, left at the old pace (100%, 23) after Silver said only woodcutting felt slow.
-Size today: art 211 KB compressed, whole wasm 309 KB. World picture in RAM: 325 KB (1356x240 bytes); the
+Size today (Dec 18): art 226 KB compressed, whole wasm 343 KB. World picture in RAM: 325 KB (1356x240 bytes); the
 starved screen is unpacked straight into the frame when it is shown.
 Test build with resources: add -DKALAMEES_TEST to the clang line (20 of each log, 40 bones, a raw perch, a raw pike and Fishing 5; trout needs 10).
 
@@ -221,9 +221,17 @@ On the device:
 - The save is kept in RAM and written to its 4 KB flash slot when PAUSE/SET is pressed, on power off,
   from the menu's save entries, and every 5 minutes.
 - Game time follows the RTC, so set the clock in retro-go first.
-- Memory: the overlay holds the code and the art (about 172 KB compressed); g_fb and the unpacked
-  world (about 402 KB) are in the overlay's BSS. The overlay area is 724 KB. More colourful art
-  compresses worse, so check the overlay size after art changes.
+- Memory: the overlay area (RAM_EMU) is 724 KB, and the link fails with `KALAMEES BSS overflow`
+  when the game outgrows it. Since Dec 18 (build of 6f80749 was 8 KB over) two things live outside it:
+  - The packed art and the font (`ART_DATA` arrays in assets.c, about 222 KB) stay in memory-mapped
+    external flash, in retro-go's `.extflash_emu_data` section, and are read from there while drawing.
+    SHADE, the palette and the frame offsets stay in RAM.
+  - woods_keep (about 41 KB) is allocated in ITCM (64 KB, otherwise unused) when the bunker is built.
+    gw/kalamees_core.c sets both up; the web build keeps them as plain arrays.
+
+  In the overlay now: code and small data 71 KB, BSS 402 KB (world_pix 325 KB, g_fb 75 KB).
+  About 250 KB is free. Check after a build on the Pi:
+  `grep -E "_OVERLAY_KALAMEES_BSS_END =" build/gw_retro_go.map` must stay below 0x24100000.
 
 Pack card: the fish from the water (swim_spr, 3x, still swimming when raw; cooked, smoked, burnt recoloured by fish_lut built in RAM) with a cm ruler under it when it has a size (Silver). art/scripts/fish_hd.py
 (detailed fish, Dec 17) is not used: Silver preferred the old pictures in the water and in the pack.
