@@ -1740,11 +1740,11 @@ static int fox_alive(void) { return !S.fox_dead || S.t - S.fox_dead >= TUN.fox_r
 static int bear_alive(void) { return !S.bear_dead || S.t - S.bear_dead >= TUN.bear_respawn_min; }
 static int in_cave(void) { return S.under && S.px >= DARK_X; }
 /* Silver: the wolf doesn't end the winter. You lose everything you carry (pack, sled, arrows,
- * potatoes, bones, bottles) and wake up in the bunker bed with one heart; the winter, skills,
- * upgrades, rooms and what is stored at home (cellar, log box) stay. */
+ * potatoes, bones, bottles, v27: the skis you wore) and wake up in the bunker bed with one heart;
+ * the winter, skills, the other upgrades, rooms and what is stored at home (cellar, log box) stay. */
 static void beast_got_you(const char *msg)
 {
-    S.npack = 0; S.nsled = 0; S.arrows = 0; S.potatoes = 0; S.bones = 0; S.puskar = 0;
+    S.npack = 0; S.nsled = 0; S.arrows = 0; S.potatoes = 0; S.bones = 0; S.puskar = 0; S.skis = 0;   /* the skis too: make them again */
     S.hp = 1; S.wolf_hits = 0;
     S.under = 1; S.asleep = 1; set_px(OFS + 484); S.face = -1;
     R.wolf_mad = 0; R.wolf.xf = WOLF_HOME << 8; R.wolf.moving = 1; R.wolf.seen = 0;

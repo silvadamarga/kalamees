@@ -143,8 +143,8 @@ every 0.8 s, so have 3 arrows ready and don't stop. Going underground or getting
 up.
 
 If the wolf or the bear takes your last heart, the winter doesn't end. You wake in bed with 1 heart and
-**lose everything you carry**: pack, sled logs, arrows, potatoes, bones and bottles. The bunker, cellar,
-log box, gear and skills stay. So store fish and logs before you go hunting.
+**lose everything you carry**: pack, sled logs, arrows, potatoes, bones, bottles and your skis (make them
+again: 4 maple, 4 bones). The bunker, cellar, log box, other gear and skills stay. So store fish and logs before you go hunting.
 
 ## The cave bear
 
