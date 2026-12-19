@@ -750,6 +750,12 @@ static int food_rate(void)
     return S.asleep ? r * TUN.sleep_pct / 100 : r;
 }
 
+/* Resting: in bed, or on the bench by the lit stove (while the game is off at home you count as
+ * sitting there). Energy and hearts come back only then. */
+static int resting(void)
+{
+    return S.asleep || (S.under && (R.sitting || (R.catching && S.px < DARK_X)) && S.stove > 0);
+}
 /* Energy per game minute: drains outside, comes back by the lit stove or in bed. */
 static int energy_rate(void)
 {
@@ -838,7 +844,10 @@ static void sim_minute(SimOut *o)
         S.food = 0; S.regen_acc = 0;
         if (++S.starve_acc >= TUN.starve_heart_min) { S.hp--; S.starve_acc = 0; }
     } else {
-        S.starve_acc = 0;   /* hearts don't come back with food: only puskar heals (Silver) */
+        S.starve_acc = 0;
+        /* Silver (Dec 19): a heart comes back every 2 h resting (bed or by the stove), not starving */
+        if (S.hp >= 5) S.regen_acc = 0;
+        else if (resting() && ++S.regen_acc >= TUN.heart_regen_min) { S.hp++; S.regen_acc = 0; }
     }
     int n = 0;
     for (int i = 0; i < S.nholes; i++) {
@@ -1184,7 +1193,7 @@ static int drink(void)
     S.puskar--;
     S.energy = imin(ENERGY_MAX, S.energy + TUN.puskar_energy * ENERGY_ONE);
     int h0 = S.hp;
-    S.hp = (int8_t)imin(5, S.hp + TUN.puskar_hearts);           /* the only thing that heals (Silver) */
+    S.hp = (int8_t)imin(5, S.hp + TUN.puskar_hearts);           /* 2 at once (resting also brings hearts back, slowly) */
     if (S.hp > h0) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "DRANK PUSKAR. +"); si(&b, S.hp - h0); ss(&b, S.hp - h0 == 1 ? " HEART" : " HEARTS"); }
     else say("DRANK PUSKAR. WARM INSIDE!");
     sfx(SFX_EAT, 5);
@@ -1516,7 +1525,7 @@ static const char *const NEWS[] = {
 static const char *const TIPS[] = {
     "SMOKED FISH NEVER GOES BAD AND FILLS A QUARTER MORE.",
     "FISH IN THE CELLAR DON'T GO BAD. STORE THEM BEFORE YOU GO HUNTING.",
-    "ONLY PUSKAR HEALS. A BOTTLE GIVES BACK 2 HEARTS.",
+    "FED AND RESTING IN BED OR BY THE STOVE, A HEART COMES BACK EVERY 2 HOURS.",
     "A RAW RUFF MAKES GOOD BAIT TOO.",
     "ON THE FAR ICE FISH BITE SOONER AND RUN BIGGER. BREAM LIKE IT THERE.",
     "TIRED? SIT ON THE BENCH BY A LIT STOVE, OR SLEEP.",

@@ -41,8 +41,8 @@ only the stay-at-home upkeep (below) eats it, as a last resort.
 back sitting on the bench by a lit stove (empty to full in 2 h), sleeping (1 h), from food (+15 a meal)
 and from puskar (+40). While the game is off at home you count as sitting by the fire.
 
-**Hearts.** You have 5. Only starving, the wolf and the bear take them. **Only puskar gives them back** (+2 a bottle).
-A full belly doesn't heal. When the last heart goes the winter ends, unless the wolf or the bear took it
+**Hearts.** You have 5. Only starving, the wolf and the bear take them. **One comes back every 2 hours** while you rest (in bed, or on the bench by the lit stove; the game off at home counts) and have food. Puskar gives +2 at once.
+When the last heart goes the winter ends, unless the wolf or the bear took it
 (see Hunting).
 
 The mode (EASY / MEDIUM / HARD) scales food and energy drain to 60% / 100% / 150%.
@@ -116,7 +116,7 @@ Potatoes are not food. They are money and the base for puskar.
 
 - The 4 wild plants in the bog ripen in 6 h, also while the game is off, then grow again. Dug up, a plant
   gives 2 potatoes, or 5 if you fed it 2 bones while it was growing.
-- **Puskar** is the only way to heal, so keep a bottle or two before going hunting. The bottles sit in the pack
+- **Puskar** heals 2 hearts at once, so keep a bottle or two before going hunting. The bottles sit in the pack
   (all of them in the first place): pick it and press A to drink one. DOWN also drinks one where DOWN does nothing else.
   With fewer than 4 hearts, B drinks a bottle before it eats.
 - The **neighbour** on the far ice sells lures. Each is bought once a winter and is paid in potatoes and
