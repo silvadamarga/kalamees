@@ -70,6 +70,8 @@ kbd{font:600 12px ui-monospace,monospace;border:1px solid var(--line);border-bot
 </div>
 <div class="dbg">
   <button id="snd" aria-pressed="true">Sound on</button>
+  <button id="exp">Export save</button>
+  <button id="imp">Import save</button>
   <span id="tools" hidden>
   <button id="spd" aria-pressed="false">Real time 1×</button>
   <button id="s1">Skip 1 hour</button>
@@ -79,8 +81,15 @@ kbd{font:600 12px ui-monospace,monospace;border:1px solid var(--line);border-bot
   <button id="hide">Hide testing tools</button>
   <span class="st" id="st"></span>
   </span>
+  <span id="impbox" hidden style="display:none">
+  <textarea id="imptxt" rows="3" cols="40" placeholder="Paste a save here, or choose the file" aria-label="Save to import"></textarea>
+  <button id="impfile">Choose file</button>
+  <button id="impgo">Load this save</button>
+  <button id="impno">Cancel</button>
+  <input type="file" id="impin" accept=".txt,.json,text/plain,application/json" hidden>
+  </span>
 </div>
-<p class="keys"><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> or <kbd>WASD</kbd> move · <kbd>X</kbd>/<kbd>K</kbd> A · <kbd>Z</kbd>/<kbd>J</kbd> B · <kbd>T</kbd> TIME · <kbd>G</kbd> GAME menu. Time runs on the real clock, as on the Game &amp; Watch, and your winter is saved in this browser. Testing tools (fast time, skips): hold B and TIME together for 2 seconds.</p>
+<p class="keys"><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> or <kbd>WASD</kbd> move · <kbd>X</kbd>/<kbd>K</kbd> A · <kbd>Z</kbd>/<kbd>J</kbd> B · <kbd>T</kbd> TIME · <kbd>G</kbd> GAME menu. Time runs on the real clock, as on the Game &amp; Watch, and your winter is saved in this browser (Export save / Import save moves it to another browser or device). Testing tools (fast time, skips): hold B and TIME together for 2 seconds.</p>
 </main>
 <script>
 {
@@ -94,7 +103,7 @@ const store = {
 };
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const img = ctx.createImageData(320, 240);
-let mem, ex, held = 0, padHeld = 0;
+let mem, ex, held = 0, padHeld = 0, importing = false;   /* importing: don't let the running game save over the new one */
 
 /* debug clock: real time plus an offset that grows in fast mode and with skips */
 let dbg = { off: 0, fast: false, paused: false, sound: true, tools: false };
@@ -133,7 +142,7 @@ const env = {
   js_time: () => vtime(),
   js_tz: () => -new Date().getTimezoneOffset() * 60 - Math.round(dbg.off),   /* the clock shows the real local time, even after test skips */
   js_present: (p) => { img.data.set(new Uint8Array(mem.buffer, p, 320 * 240 * 4)); ctx.putImageData(img, 0, 0); },
-  js_save: (p, n) => store.set(SAVE_KEY, b64.enc(new Uint8Array(mem.buffer, p, n))),
+  js_save: (p, n) => { if (!importing) store.set(SAVE_KEY, b64.enc(new Uint8Array(mem.buffer, p, n))); },
   js_load: (p, max) => {
     const s = store.get(SAVE_KEY); if (!s) return 0;
     try { const u = b64.dec(s); if (u.length > max) return 0; new Uint8Array(mem.buffer, p, u.length).set(u); return u.length; } catch (e) { return 0; }
@@ -200,6 +209,40 @@ $('rst').onclick = () => {
   if (Date.now() - wipeArmed > 3000) { wipeArmed = Date.now(); $('rst').textContent = 'Tap again to wipe'; setTimeout(() => $('rst').textContent = 'Wipe save', 3000); return; }
   store.del(SAVE_KEY); dbg.off = 0; saveDbg(); location.reload();
 };
+/* Save export / import (Silver, Dec 19): move a winter to another browser. The file is JSON with
+ * the save bytes and the testing-clock offset, so timers carry over exactly. */
+function exportSave() {
+  if (ex) ex.web_suspend();                       /* write the latest state first */
+  const s = store.get(SAVE_KEY);
+  if (!s) { $('exp').textContent = 'No save yet'; setTimeout(() => $('exp').textContent = 'Export save', 2000); return; }
+  const txt = JSON.stringify({ kalamees: 1, save: s, off: Math.round(dbg.off) });
+  try { navigator.clipboard && navigator.clipboard.writeText(txt).catch(() => {}); } catch (e) {}
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' }));
+  a.download = 'kalamees-save-' + new Date().toISOString().slice(0, 10) + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  $('exp').textContent = 'Saved file + copied'; setTimeout(() => $('exp').textContent = 'Export save', 2500);
+}
+function showImport(on) { $('impbox').hidden = !on; $('impbox').style.display = on ? 'contents' : 'none'; if (on) $('imptxt').focus(); }
+function importSave(txt) {
+  let o;
+  try { o = JSON.parse(txt.trim()); } catch (e) { o = null; }
+  let ok = o && o.kalamees === 1 && typeof o.save === 'string';
+  if (ok) { try { ok = b64.dec(o.save).length > 8; } catch (e) { ok = false; } }
+  if (!ok) { $('impgo').textContent = 'Not a Kalamees save'; setTimeout(() => $('impgo').textContent = 'Load this save', 2500); return; }
+  importing = true;
+  store.set(SAVE_KEY, o.save);
+  dbg.off = +o.off || 0; saveDbg();
+  location.reload();
+}
+$('exp').onclick = exportSave;
+$('imp').onclick = () => showImport($('impbox').hidden);
+$('impno').onclick = () => showImport(false);
+$('impgo').onclick = () => importSave($('imptxt').value);
+$('impfile').onclick = () => $('impin').click();
+$('impin').onchange = () => { const f = $('impin').files[0]; if (f) f.text().then((t) => { $('imptxt').value = t; importSave(t); }); };
+$('imptxt').addEventListener('keydown', (e) => e.stopPropagation());   /* typing in the box doesn't walk the angler */
 ui();
 
 function status() {
@@ -207,8 +250,8 @@ function status() {
   $('st').textContent = 'Clock ' + d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
 }
 
-document.addEventListener('visibilitychange', () => { if (document.hidden && ex) { ex.web_suspend(); saveDbg(); } });
-addEventListener('pagehide', () => { if (ex) ex.web_suspend(); saveDbg(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && ex && !importing) { ex.web_suspend(); saveDbg(); } });
+addEventListener('pagehide', () => { if (ex && !importing) ex.web_suspend(); if (!importing) saveDbg(); });
 
 WebAssembly.instantiate(b64.dec(WASM_B64), { env }).then(({ instance }) => {
   ex = instance.exports; mem = ex.memory;
