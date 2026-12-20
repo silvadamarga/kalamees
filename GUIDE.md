@@ -21,16 +21,16 @@ back when the flags are up.
 **Food.** A full bar lasts about 9 h with the stove lit, 6 h with it cold (normal winter). Outside it drains twice as fast,
 and asleep in bed at 75%. With food at 0 you lose a heart every 12 h. You start a winter at 80 of 100.
 
-What a cooked fish is worth, in minutes of food with the stove lit:
+What a cooked, middle-sized fish is worth, in time with the stove lit (normal winter):
 
 | Fish | Food | Bones | Where |
 |---|---|---|---|
-| Roach | 20 min | 1 | lake, jigging |
-| Perch | 30 min | 1 | lake, jigging |
-| Trout | 1 h | 2 | river, from Fishing 10 |
-| Pike | 3 h | 3 | lake, baited line |
-| Burbot | 3 h | 2 | lake, baited line |
-| Burnt (any) | 8 min | 1 | the stove at a low Cooking level |
+| Roach | 15 min | 1 | lake, jigging |
+| Perch | 23 min | 1 | lake, jigging |
+| Trout | 46 min | 2 | river, from Fishing 10 |
+| Pike | 2 h 20 min | 3 | lake, baited line |
+| Burbot | 2 h 20 min | 2 | lake, baited line |
+| Burnt (any) | 6 min | 1 | the stove at a low Cooking level |
 
 To eat, open the pack (TIME), select the fish and press A. B is the bow. So small fish are mostly bait and bones. Pike and burbot are what feed you. Smoked fish gives 25% more
 food and never goes bad. Cooked fish goes bad after 2 days. Raw fish keeps, but you can't eat it yourself:
