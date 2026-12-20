@@ -3135,6 +3135,8 @@ static void bunker_lights(void)
     }
 }
 
+#define SEAM_W 80                     /* px after DARK_X where the far ice fades into the shore */
+#define SEAM_ROW 46                   /* picture rows from here down (ice and water) fade; the treeline keeps its edge */
 /* Draw the visible slice of the world from the unpacked picture, strip by strip. */
 static void draw_ground(void)
 {
@@ -3142,8 +3144,9 @@ static void draw_ground(void)
     const int lift = TUN.view_lift, cut_y = TUN.view_cut_y, cut_h = view_cut_h();
     /* Per column: its picture column and, inside the bunker's kept strip, its woods_keep column
      * (-1 outside). Then row by row in memory order: most rows are a plain gather. */
-    static int16_t cols[SCREEN_W], kcols[SCREEN_W];
-    int si = 0, k_lo = SCREEN_W, k_hi = -1;
+    static int16_t cols[SCREEN_W], kcols[SCREEN_W], acols[SCREEN_W];
+    static uint8_t aw[SCREEN_W];
+    int si = 0, k_lo = SCREEN_W, k_hi = -1, s_lo = SCREEN_W, s_hi = -1;
     for (int i = 0; i < SCREEN_W; i++) {
         int wx = cam + i;
         while (si < (int)(sizeof SEGS / sizeof SEGS[0]) - 1 && wx >= SEGS[si].x + SEGS[si].w) si++;
@@ -3152,6 +3155,16 @@ static void draw_ground(void)
         cols[i] = (int16_t)col;
         kcols[i] = (int16_t)(g->x != OFS && col >= KEEP_X0 && col < KEEP_X1 ? col - KEEP_X0 : -1);
         if (kcols[i] >= 0) { k_lo = imin(k_lo, i); k_hi = i; }
+        /* Silver: the far ice's water met the shore strip at DARK_X in a hard line. Within SEAM_W of
+         * it the ice and water rows fade from the far ice into the shore (ordered dither): aw = how
+         * much far ice (16 = all), acols = its column carried on */
+        aw[i] = 0;
+        int d = wx - DARK_X;
+        if (d >= 0 && d < SEAM_W) {                              /* the shore strip starts as far ice and turns into shore */
+            acols[i] = (int16_t)iclamp(1356 - 1 - d, 0, stride - 1);   /* the far ice carried on, mirrored back */
+            aw[i] = (uint8_t)((SEAM_W - d) * 16 / SEAM_W);
+            s_lo = imin(s_lo, i); s_hi = i;
+        }
     }
     for (int y = 0; y < SCREEN_H; y++) {
         uint8_t *dst = g_fb + y * SCREEN_W;
@@ -3168,6 +3181,11 @@ static void draw_ground(void)
             continue;
         }
         for (int i = 0; i < SCREEN_W; i++) dst[i] = src[cols[i]];
+        if (s_hi >= 0 && r >= SEAM_ROW) {
+            static const uint8_t B[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
+            for (int i = s_lo; i <= s_hi; i++)
+                if (aw[i] && B[y & 3][(cam + i) & 3] < aw[i]) dst[i] = src[acols[i]];
+        }
         if (k_hi >= 0 && r >= ROOM_Y && r < ROOM_Y + KEEP_H) {
             const uint8_t *ks = woods_keep + (r - ROOM_Y) * KEEP_W;
             for (int i = k_lo; i <= k_hi; i++)
