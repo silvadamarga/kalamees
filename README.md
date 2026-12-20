@@ -290,8 +290,8 @@ Pack card: the fish from the water (swim_spr, 3x, still swimming when raw; cooke
 (detailed fish, Dec 17) is not used: Silver preferred the old pictures in the water and in the pack.
 The woodshed shows a LOG BOX panel with spruce, pine and birch counts while you stand in it.
 
-Lake catch (Silver, Dec 17, save v16): jigging (DOWN, "kirp") gives perch or roach (tune.h roach_pct 40); A and
-UP both set the line ("und") baited with a raw roach (else perch) from the pack, pike or burbot (burbot_pct 35). The kind is
+Lake catch (Silver, Dec 17, save v16): jigging (DOWN, "kirp") gives perch or roach (tune.h roach_pct 40); UP sets
+the line (Dec 20, Silver: UP und, DOWN kirp, A water; was A) ("und") baited with a raw roach (else perch) from the pack, pike or burbot (burbot_pct 35). The kind is
 drawn when the line goes in but the hole only says BAIT until it is landed (no plain line: Silver).
 Roach and burbot (F_ROACH, F_BURBOT; items IT_RR/RC/RS, IT_LR/LC/LS) cook, smoke, spoil, store
 and grind like the rest; art/scripts/new_fish.py makes their icons and flop frames from the picked roach / burbot

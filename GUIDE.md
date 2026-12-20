@@ -69,7 +69,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 - **Jig** (DOWN at a hole, stand still): a roach or perch in about 2 min. It is quick, but it stops if
   you move or press anything. After a catch it keeps jigging by itself until the pack is full
   (only while the game is open).
-- **Baited line** on the lake: it takes a raw roach or perch from your pack as bait. A pike or burbot
+- **Baited line** (UP at a hole) on the lake: it takes a raw roach or perch from your pack as bait. A pike or burbot
   bites in about 40 min of real time. Then go and land it: a hooked fish gets away after 3 h.
 - **River**: trout only, from Fishing 10. A line takes 25 min and jigging 5 min. No bait needed.
 - **Far ice** (east of the lake): every bite comes 25% sooner, and the fish run bigger.
@@ -83,9 +83,9 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 
 - A bucket stands at home by the food shelf, full or empty.
 - **The water bucket** is wooden, made once at the workbench from 1 spruce log (Crafting 1).
-- **UP at a hole** without a line dips it (1.4 s): it goes down the hole on a rope and
+- **A at a hole** without a line dips it (1.4 s): it goes down the hole on a rope and
   comes up full, then it rides on the sled. Any open hole works, fished out or not, lake or river.
-  The bottom bar says so at every hole (↑:WATER).
+  The bottom bar says so at every hole (A:WATER). Without a bucket A just says to make one.
 - Climbing down the hatch takes the bucket off the sled and pours it into the one at home (what
   doesn't fit is spilt).
 - **Fish soup**: with water at home, A at the stove makes soup instead of frying. It takes a quarter of

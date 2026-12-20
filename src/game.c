@@ -1038,7 +1038,7 @@ static void tips_update(void)
         if (tip(TIP_ICE, "A: DRILL A HOLE")) return;
         int hi = hole_at(x);
         if (hi >= 0 && !S.holes[hi].fish && tip(TIP_JIG, "↓:JIG A QUICK PERCH")) return;
-        if (hi >= 0 && !S.holes[hi].fish && tip(TIP_LINE, "A: LINE, A SMALL FISH AS BAIT")) return;
+        if (hi >= 0 && !S.holes[hi].fish && tip(TIP_LINE, "↑: LINE, A SMALL FISH AS BAIT")) return;
         if (hi >= 0 && S.holes[hi].fish && !S.holes[hi].flag && tip(TIP_FLAG, "WAIT FOR THE RED FLAG")) return;
     }
     if ((S.tips & TIP_ICE) && z != Z_ICE && tip(TIP_TIME, "TIME: PACK AND SKILLS")) return;
@@ -2163,6 +2163,7 @@ static void arrow_update(void)
         say("PICKED UP THE ARROW");
     }
 }
+static void dip_water(int hi, int x);
 static void press_a(void)
 {
     if (busy()) return;
@@ -2268,7 +2269,7 @@ static void press_a(void)
     Hole *h = &S.holes[hi];
     if (h->flag) { land(hi); return; }
     if (h->fish) { say("WAITING..."); return; }
-    set_line(hi, on_river(h->x) ? F_TROUT : F_PIKE);   /* Silver: A sets the baited line (und), DOWN jigs, UP draws water */
+    dip_water(hi, x);                     /* Silver (Dec 20): A draws water, UP sets the und */
 }
 
 static void land(int hi)
@@ -2364,7 +2365,15 @@ static void press_up(void)
     if (z != Z_ICE) return;
     int hi = hole_at(x);
     if (hi < 0) { say("STAND AT A HOLE"); return; }
-    /* Silver: UP at a hole dips a bucket and puts the water on the sled (A sets the line) */
+    /* Silver (Dec 20): UP sets the und, DOWN jigs (kirp), A draws water */
+    Hole *h = &S.holes[hi];
+    if (h->flag) { land(hi); return; }
+    if (h->fish) { say("WAITING..."); return; }
+    set_line(hi, on_river(h->x) ? F_TROUT : F_PIKE);
+}
+
+static void dip_water(int hi, int x)
+{
     if (S.holes[hi].fish) { say("A LINE IS IN THIS HOLE"); return; }
     if (!S.bucket) { say("MAKE A BUCKET FIRST"); return; }   /* Silver: craft it of spruce */
     if (S.sled_water >= WATER_FULL) { say("THE BUCKET IS FULL"); return; }
@@ -2517,7 +2526,7 @@ static void craft_finish(int u)
     if (u == UP_ARROWS) { S.arrows = (uint8_t)(S.arrows + TUN.arrows_made); ss(&b, "ARROWS: "); si(&b, S.arrows); }
     else if (u == UP_BOW) { if (++S.tier[u] > 1) ss(&b, "MAPLE BOW: FAST, FLIES FAR"); else ss(&b, "A BOW! OUTSIDE HOLD B, LET GO"); }
     else if (u == UP_SKIS) { S.skis = 1; ss(&b, "SKIS! FASTER ON SNOW AND ICE"); }
-    else if (u == UP_BUCKET) { S.bucket = 1; ss(&b, "A BUCKET! ↑ AT AN ICE HOLE"); }
+    else if (u == UP_BUCKET) { S.bucket = 1; ss(&b, "A BUCKET! A AT AN ICE HOLE"); }
     else { S.tier[u]++; ss(&b, UP_NAME[u]); ss(&b, " UPGRADED TO "); si(&b, S.tier[u]); }
     pop_xp(r->xp);
     sfx(SFX_CATCH, 4);
@@ -4301,7 +4310,7 @@ static void draw_craft(void)
         gfx_text(20, y + 4, buf, C_W);
         if (tier_of(u) >= tier_max(u)) {
             gfx_text_right(300, y + 4, u == UP_SKIS || u == UP_BUCKET ? "MADE" : "MAX", C_Y);
-            gfx_text(20, y + 15, u == UP_BOW ? "MAPLE BOW: HOLD B, LET GO" : u == UP_SKIS ? "WORN ON SNOW AND ICE" : u == UP_BUCKET ? "↑ AT AN ICE HOLE: WATER" : "FULLY UPGRADED", C_L);
+            gfx_text(20, y + 15, u == UP_BOW ? "MAPLE BOW: HOLD B, LET GO" : u == UP_SKIS ? "WORN ON SNOW AND ICE" : u == UP_BUCKET ? "A AT AN ICE HOLE: WATER" : "FULLY UPGRADED", C_L);
             continue;
         }
         const Recipe *r = recipe(u);
@@ -4662,10 +4671,10 @@ static const char *hint(void)
     Hole *h = &S.holes[hi];
     if (h->flag) return "A:LAND";
     if (h->fish) return "↓:PULL";
-    int w = S.bucket && S.sled_water < WATER_FULL;  /* Silver: say ↑ draws water, at every hole */
-    if (h->empty && S.t < h->empty) return w ? "FISHED OUT ↑:WATER" : "FISHED OUT";
-    if (on_river(x)) return w ? "A:TROUT ↓:JIG ↑:WATER" : "A:TROUT ↓:JIG";
-    return w ? "A:BAIT ↓:JIG ↑:WATER" : "A:BAIT ↓:JIG";
+    int w = S.bucket && S.sled_water < WATER_FULL;  /* Silver: A draws water, at every hole */
+    if (h->empty && S.t < h->empty) return w ? "FISHED OUT A:WATER" : "FISHED OUT";
+    if (on_river(x)) return w ? "↑:TROUT ↓:JIG A:WATER" : "↑:TROUT ↓:JIG";
+    return w ? "↑:BAIT ↓:JIG A:WATER" : "↑:BAIT ↓:JIG";
 }
 
 /* A bite you cannot see (Silver): a small flashing box at the screen's edge when a line is
