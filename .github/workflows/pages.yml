@@ -30,7 +30,7 @@ jobs:
       - name: Build
         run: ./build_web.sh
       - name: Page
-        run: mkdir _site && cp build/index.html _site/index.html
+        run: mkdir _site && cp build/index.html build/manifest.webmanifest build/sw.js build/icon-*.png _site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

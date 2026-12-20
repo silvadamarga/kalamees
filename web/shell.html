@@ -2,7 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#c3142d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>Kalamees test build</title>
 <meta name="claude:search" content="A playable browser test build of Kalamees, a pixel-art winter survival game about ice fishing, chopping wood and keeping a bunker stove lit. Play with the keyboard or the on-screen D-pad and A, B, GAME and TIME buttons on a red handheld console. Hidden testing tools speed up time or skip hours to test the real-time timers.">
 <style>
@@ -39,7 +43,21 @@ button:focus-visible{outline:3px solid #e2c063;outline-offset:2px}
 .st{font:600 13px ui-monospace,monospace;color:var(--mute)}
 .keys{max-width:900px;color:var(--mute);font-size:14px;text-align:center;margin:0}
 kbd{font:600 12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--chip);color:var(--ink)}
-@media(max-width:640px){.dev{grid-template-columns:1fr 1fr;border-radius:24px;padding:14px}.scr{grid-column:1/-1;order:-1}}
+html,body{overscroll-behavior:none}
+.dev{touch-action:none}
+/* Phone held sideways (or the installed app, which is locked to landscape): the console fills
+ * the whole screen and the page can't scroll. The bar under it shows only with the testing tools. */
+@media(orientation:landscape) and (max-height:540px){
+  html,body{height:100%;overflow:hidden}
+  main{padding:0;gap:0;max-width:none;height:100%}
+  h1,.keys{display:none}
+  .dev{max-width:none;height:100%;border-radius:0;padding:8px max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left));grid-template-columns:1fr auto 1fr;gap:10px;box-shadow:none}
+  .scr{padding:8px}
+  canvas{height:calc(100dvh - 36px);width:auto}
+  .dbg{display:none}
+  body.tools .dbg{display:flex;position:fixed;top:4px;left:4px;right:4px;z-index:2;background:rgba(0,0,0,.6);border-radius:10px;padding:4px}
+}
+@media(max-width:640px) and (orientation:portrait){.dev{grid-template-columns:1fr 1fr;border-radius:24px;padding:14px}.scr{grid-column:1/-1;order:-1}}
 </style>
 </head>
 <body>
@@ -183,6 +201,7 @@ document.querySelectorAll('.dev [data-b]').forEach((el) => {
 
 const $ = (id) => document.getElementById(id);
 function ui() {
+  document.body.classList.toggle('tools', dbg.tools);
   $('tools').hidden = !dbg.tools;
   $('tools').style.display = dbg.tools ? 'contents' : 'none';
   $('spd').setAttribute('aria-pressed', dbg.fast); $('spd').textContent = dbg.fast ? 'Fast time 60×' : 'Real time 1×';
@@ -252,6 +271,19 @@ function status() {
 
 document.addEventListener('visibilitychange', () => { if (document.hidden && ex && !importing) { ex.web_suspend(); saveDbg(); } });
 addEventListener('pagehide', () => { if (ex && !importing) ex.web_suspend(); if (!importing) saveDbg(); });
+
+/* Android (Silver, Dec 20): the first touch on the console goes fullscreen (no address bar) and
+ * locks landscape. The installed app (manifest.webmanifest) starts that way by itself. */
+const standalone = () => matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+function goFull() {
+  const lock = () => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} };
+  if (standalone()) return lock();
+  const d = document.documentElement, rq = d.requestFullscreen || d.webkitRequestFullscreen;
+  if (document.fullscreenElement || document.webkitFullscreenElement || !rq) return;
+  try { const p = rq.call(d, { navigationUI: 'hide' }); p && p.then(lock, () => {}); } catch (e) {}
+}
+if (matchMedia('(pointer: coarse)').matches) document.querySelector('.dev').addEventListener('pointerdown', goFull);
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
 WebAssembly.instantiate(b64.dec(WASM_B64), { env }).then(({ instance }) => {
   ex = instance.exports; mem = ex.memory;
