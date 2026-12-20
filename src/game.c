@@ -3571,20 +3571,23 @@ __attribute__((noinline)) static void wx_drift(int n, int speed)
         for (int k = 0; k < len; k += 1 + (k & 1)) wx_px(x - k, y, k < 1 ? C_S : C_L);
     }
 }
-/* haze (fog, blowing snow): pixels outside turn grey-blue (dark ones) or pale (the rest) in an
- * ordered pattern, d16_top of 16 at the top (far away) going to d16_bot at the snow; the pattern
- * slides with the wind. Pale colours stay, so the snow and the angler's face show through. */
-__attribute__((noinline)) static void wx_haze(int d16_top, int d16_bot, int slide)
+/* haze (fog, blowing snow): pixels outside turn grey-blue in an ordered pattern fixed to the
+ * world (it never shimmers; Silver), d16_top of 16 at the top (far away) going to d16_bot at the
+ * snow. Soft wide banks of it drift slowly with the wind (drift: px per 10 s, + = right). Pale
+ * colours stay, so the snow and the angler show through. */
+__attribute__((noinline)) static void wx_haze(int d16_top, int d16_bot, int drift)
 {
     static const uint8_t BAYER[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
-    int top = wx_top(), bot = vy(GROUND_Y) + 1, off = (int)(R.now / 90u) * slide;
+    int top = wx_top(), bot = vy(GROUND_Y) + 1, sh = (int)(R.now / 1000u % 4000u) * drift / 10;
     int ax = S.under ? -99 : px() - cam - 14, ay = vy(GROUND_Y - 36);   /* the angler stays clear */
     for (int y = top; y < bot; y++) {
-        int d = d16_top + (d16_bot - d16_top) * (y - top) / imax(1, bot - top);
+        int d0 = d16_top + (d16_bot - d16_top) * (y - top) / imax(1, bot - top);
         uint8_t *row = g_fb + y * SCREEN_W;
         for (int x = 0; x < SCREEN_W; x++) {
+            int wx = x + cam, p = ((wx - sh) % 240 + 240) % 240;                /* banks 240 px apart */
+            int d = d0 + (p < 120 ? p : 240 - p) / 40 - 1;                       /* -1 .. +2 */
             uint8_t c = row[x];
-            if (BAYER[y & 3][(x + cam + off) & 3] >= d || c == C_S || c == C_W || c == C_L) continue;
+            if (BAYER[y & 3][wx & 3] >= d || c == C_S || c == C_W || c == C_L) continue;
             if (y >= ay && x >= ax && x < ax + 28) continue;
             row[x] = C_B1;
         }
@@ -3633,11 +3636,11 @@ static void weather_fx(void)
     if (!TUN.wx_fx) return;
     int k = wx_kind(wx_now());
     switch (k) {                      /* Silver: subtle, not flashy */
-    case WX_BLIZZARD: wx_haze(3, 0, -3); wx_drift(14, 150); wx_snow(150, 60, -100, 0); break;
+    case WX_BLIZZARD: wx_haze(3, 0, -40); wx_drift(14, 150); wx_snow(150, 60, -100, 0); break;
     case WX_NWIND: wx_drift(10, 110); wx_snow(20, 26, -60, 0); break;
     case WX_SNOW: wx_snow(60, 18, -5, 0); break;
     case WX_LOWP: wx_snow(14, 15, -4, 0); break;
-    case WX_FOG: wx_haze(4, 1, -1); break;
+    case WX_FOG: wx_haze(4, 1, -8); break;
     case WX_MOON: wx_moon(); break;
     case WX_FROST: wx_glints(5); break;
     case WX_SUN: wx_glints(3); break;
@@ -3939,12 +3942,15 @@ static void draw_hud(void)
     draw_bar(TUN.hud_food_x + 11, y, imax(3, TUN.hud_food_w), bh, S.food / FOOD_ONE, S.food < 20 * FOOD_ONE ? C_R : C_Y);
     gfx_sprite(S.stove > 0 ? &SPR_flame : &SPR_flame_out, 0, TUN.hud_stove_x, y - 1, 0);
     draw_bar(TUN.hud_stove_x + 10, y, imax(3, TUN.hud_stove_w), bh, S.stove * 100 / STOVE_MAX, C_R);
-    gfx_sprite(&SPR_energy, 0, TUN.hud_energy_x, y - 1, 0);
+    gfx_sprite(&SPR_energy, 0, TUN.hud_energy_x + 1, y, 0);   /* Silver: a smaller bolt, as tall as the bars */
     int e = S.energy / ENERGY_ONE;
     draw_bar(TUN.hud_energy_x + 8, y, imax(3, TUN.hud_energy_w), bh, e, e < TUN.energy_tired ? C_R : C_I);
     SB b = sb(buf, sizeof buf);
     ss(&b, "DAY "); si(&b, gt() / DAY + 1); ss(&b, " "); si2(&b, (gt() % DAY) / 60); ss(&b, ":"); si2(&b, gt() % 60);
     gfx_text_right(314, y, buf, C_W);
+    int dw = gfx_text_w(buf);
+    b = sb(buf, sizeof buf); si(&b, wx_temp(wx_now())); ss(&b, "C");   /* Silver: the temperature, just the number */
+    gfx_text_right(314 - dw - 6, y, buf, C_I);
 }
 
 /* "SPRUCE 12  PINE 4  BIRCH 0": the woodshed's logs by kind (Silver, Dec 17) */
