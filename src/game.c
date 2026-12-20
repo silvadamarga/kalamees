@@ -1399,6 +1399,7 @@ static void still_a(void)
 static int drink(void)
 {
     if (!S.puskar) return 0;
+    if (S.hp >= hp_max()) { say("HEARTS FULL. KEEP THE PUSKAR"); return 1; }   /* Silver: only with a heart missing */
     S.puskar--;
     S.energy = imin(ENERGY_MAX, S.energy + TUN.puskar_energy * ENERGY_ONE);
     int h0 = S.hp;
@@ -2589,11 +2590,8 @@ static void press_down(void)
     if (z != Z_ICE) { drink(); return; }
     int hi = hole_at(x);
     if (hi < 0) { drink(); return; }
-    if (hi >= 0 && !S.holes[hi].fish) { jig_start(hi); return; }
-    if (hi < 0 || !S.holes[hi].fish || S.holes[hi].flag) return;
-    S.holes[hi].fish = F_NONE;
-    say("LINE PULLED");
-    R.dirty = 1;
+    if (!S.holes[hi].fish) { jig_start(hi); return; }
+    if (!S.holes[hi].flag) say("WAITING...");   /* Silver: DOWN no longer pulls a set line (the bait was lost) */
 }
 
 /* Food units an item gives once cooked (raw fish counted as if cooked). */
@@ -4983,7 +4981,7 @@ static const char *hint(void)
     if (hi < 0) return "A:DRILL";
     Hole *h = &S.holes[hi];
     if (h->flag) return "A:LAND";
-    if (h->fish) return "↓:PULL";
+    if (h->fish) return "WAITING...";
     int w = S.bucket && S.sled_water < WATER_FULL;  /* Silver: A draws water, at every hole */
     if (h->empty && S.t < h->empty) return w ? "FISHED OUT A:WATER" : "FISHED OUT";
     if (S.npack >= pack_cap()) return w ? "PACK FULL A:WATER" : "PACK FULL";
