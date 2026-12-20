@@ -446,6 +446,7 @@ static struct {
     uint8_t radio_rec;            /* the radio shows the record fish page (B, Silver) */
     uint32_t radio_on_ms;         /* R.now the radio was switched on (the dial warms up) */
     int wx_seen;                  /* the weather period last seen (its change says so in the bar) */
+    uint8_t cloudy;               /* this frame's weather hides the stars (snow, blizzard, low pressure, fog) */
     /* sound queue */
     uint16_t sfx[16][2];
     uint8_t sfx_n, sfx_i;
@@ -3046,14 +3047,18 @@ static void swim(const Sprite *s, int x, int y, int d, int dur_s, uint32_t seed)
  * rhythm. h: the star's own hash, c: its usual colour. */
 static uint8_t twinkle(uint32_t h, uint8_t c)
 {
-    uint32_t k = hash32(h * 2654435761u + R.now / (90 + h % 170)) % 40;
-    if (k == 0) return C_B2;                                  /* nearly gone */
-    if (k < 4) return c == C_W ? C_S : c == C_S ? C_L : C_B1; /* dimmer */
-    if (k == 39) return C_W;                                  /* a flare */
+    /* Silver (Dec 20): calmer. A star dims now and then for a second or two, no flares */
+    uint32_t k = hash32(h * 2654435761u + R.now / (1200 + h % 1600)) % 24;
+    if (k == 0) return c == C_W ? C_S : c == C_S ? C_L : C_B1;
     return c;
 }
 static uint8_t sky_px(int wx, int d)
 {
+    if (R.cloudy) {                                          /* no stars under cloud or fog */
+        int fade = imax(1, TUN.view_sky_fade), lvl = d >= fade ? 0 : 11 * (fade - d) / fade;
+        static const uint8_t B4[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
+        return B4[d & 3][wx & 3] < lvl ? C_B2 : C_K;
+    }
     static const uint8_t BAYER[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
     uint32_t h = (uint32_t)wx * 73856093u ^ (uint32_t)d * 19349663u;
     h ^= h >> 13; h *= 0x5bd1e995u; h ^= h >> 15;
@@ -3158,7 +3163,7 @@ static void draw_ground(void)
         if (r < TUN.star_rows) {                                 /* the picture's own stars twinkle too */
             for (int i = 0; i < SCREEN_W; i++) {
                 uint8_t c = src[cols[i]];
-                dst[i] = c == C_L || c == C_S || c == C_W ? twinkle((uint32_t)cols[i] * 7919u + (uint32_t)r * 104729u, c) : c;
+                dst[i] = c == C_L || c == C_S || c == C_W ? (R.cloudy ? (i ? dst[i - 1] : C_K) : twinkle((uint32_t)cols[i] * 7919u + (uint32_t)r * 104729u, c)) : c;
             }
             continue;
         }
@@ -3571,28 +3576,6 @@ __attribute__((noinline)) static void wx_drift(int n, int speed)
         for (int k = 0; k < len; k += 1 + (k & 1)) wx_px(x - k, y, k < 1 ? C_S : C_L);
     }
 }
-/* haze (fog, blowing snow): pixels outside turn grey-blue in an ordered pattern fixed to the
- * world (it never shimmers; Silver), d16_top of 16 at the top (far away) going to d16_bot at the
- * snow. Soft wide banks of it drift slowly with the wind (drift: px per 10 s, + = right). Pale
- * colours stay, so the snow and the angler show through. */
-__attribute__((noinline)) static void wx_haze(int d16_top, int d16_bot, int drift)
-{
-    static const uint8_t BAYER[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
-    int top = wx_top(), bot = vy(GROUND_Y) + 1, sh = (int)(R.now / 1000u % 4000u) * drift / 10;
-    int ax = S.under ? -99 : px() - cam - 14, ay = vy(GROUND_Y - 36);   /* the angler stays clear */
-    for (int y = top; y < bot; y++) {
-        int d0 = d16_top + (d16_bot - d16_top) * (y - top) / imax(1, bot - top);
-        uint8_t *row = g_fb + y * SCREEN_W;
-        for (int x = 0; x < SCREEN_W; x++) {
-            int wx = x + cam, p = ((wx - sh) % 240 + 240) % 240;                /* banks 240 px apart */
-            int d = d0 + (p < 120 ? p : 240 - p) / 40 - 1;                       /* -1 .. +2 */
-            uint8_t c = row[x];
-            if (BAYER[y & 3][wx & 3] >= d || c == C_S || c == C_W || c == C_L) continue;
-            if (y >= ay && x >= ax && x < ax + 28) continue;
-            row[x] = C_B1;
-        }
-    }
-}
 __attribute__((noinline)) static void wx_moon(void)
 {
     int cx = 262 - cam / 48 % 40, cy = wx_top() + 10, r = 4;
@@ -3636,11 +3619,11 @@ static void weather_fx(void)
     if (!TUN.wx_fx) return;
     int k = wx_kind(wx_now());
     switch (k) {                      /* Silver: subtle, not flashy */
-    case WX_BLIZZARD: wx_haze(3, 0, -40); wx_drift(14, 150); wx_snow(150, 60, -100, 0); break;
+    case WX_BLIZZARD: wx_drift(14, 150); wx_snow(150, 60, -100, 0); break;
     case WX_NWIND: wx_drift(10, 110); wx_snow(20, 26, -60, 0); break;
     case WX_SNOW: wx_snow(60, 18, -5, 0); break;
     case WX_LOWP: wx_snow(14, 15, -4, 0); break;
-    case WX_FOG: wx_haze(4, 1, -8); break;
+    case WX_FOG: break;               /* fog: the stars are gone (Silver: the haze pattern looked odd) */
     case WX_MOON: wx_moon(); break;
     case WX_FROST: wx_glints(5); break;
     case WX_SUN: wx_glints(3); break;
@@ -3653,6 +3636,10 @@ static void draw_world(void)
 {
     int x = px();
     cam = iclamp(x - 160, 0, WORLD_W - SCREEN_W);
+    {
+        int k = wx_kind(wx_now());
+        R.cloudy = TUN.wx_fx && (k == WX_BLIZZARD || k == WX_SNOW || k == WX_LOWP || k == WX_FOG);
+    }
     draw_ground();
     draw_bands();
     draw_under();

@@ -220,7 +220,8 @@ The weather comes in waves of about 12 hours: calm, colder, a peak, then easing 
 mild: on days 1 and 2 it is never worse than normal, from day 3 cold weather can come, from day 5 every
 other wave peaks in harsh weather, and from day 8 every wave does and the calm gaps stay normal. The bar
 at the bottom says when it turns. Outside you can see it, quietly: snow falling, a blizzard, snow blown
-along the ground, fog, the full moon, glints on the frost, your breath in the cold.
+along the ground, the full moon, glints on the frost, your breath in the cold. Under cloud, snow and fog
+the stars are gone.
 
 The weather works whether you have the radio or not; the radio is how you find out.
 
