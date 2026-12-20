@@ -35,7 +35,22 @@
     /* the radio room (Silver, Dec 18): its forecast names the fish that bites well now; numbers mine */ \
     X(radio_spruce,        6, "Radio", "Digging the radio room: spruce logs") \
     X(radio_pine,          4, "Radio", "Digging the radio room: pine logs") \
-    X(wx_period_min,     360, "Radio", "Weather changes every (game min); each kind of weather has its own good fish") \
+    X(wx_period_min,      60, "Radio", "Weather changes every (game min; Silver: 1 h); each kind of weather has its own good fish") \
+    /* weather v2 (Silver, Dec 20): mild at first, harsher later, in waves; cold weather burns wood faster and tires you outside */ \
+    X(wx_wave,            12, "Weather", "One wave calm -> storm -> calm lasts this many weather changes (12 = 12 h)") \
+    X(wx_cold_day,         3, "Weather", "From this day (as the calendar shows it) cold weather (2) can come; before it at worst normal (1)") \
+    X(wx_harsh_day,        5, "Weather", "From this day harsh weather (3) can come, at the peak of every other wave") \
+    X(wx_full_day,         8, "Weather", "From this day every wave peaks at 3 and the calm gaps are never milder than 1") \
+    X(wx_wood0,           80, "Weather", "Mild weather (thaw, fog): stove burns this % of normal") \
+    X(wx_wood1,          100, "Weather", "Normal weather (snowfall, low pressure, sun): stove burn %") \
+    X(wx_wood2,          130, "Weather", "Cold weather (north wind, full moon): stove burn %") \
+    X(wx_wood3,          170, "Weather", "Harsh weather (frost, blizzard): stove burn %") \
+    X(wx_out0,            80, "Weather", "Mild weather: energy outside drains this % of normal") \
+    X(wx_out1,           100, "Weather", "Normal weather: energy drain outside %") \
+    X(wx_out2,           130, "Weather", "Cold weather: energy drain outside %") \
+    X(wx_out3,           160, "Weather", "Harsh weather: energy drain outside %") \
+    X(storm_hot_pct,      55, "Weather", "In harsh weather the forecast's fish bites after this % of the wait (normally hot_wait_pct)") \
+    X(wx_fx,               1, "Weather", "Weather you can see outside: snow, blizzard, drifting snow, fog, moon, breath (0 = off)") \
     X(hot_pct,            35, "Radio", "The fish the forecast names: this % of catches where it lives are that fish") \
     X(hot_wait_pct,       70, "Radio", "The fish the forecast names bites after this % of the usual wait") \
     X(mast_h,             64, "Radio", "The radio aerial's mast: px above the snow (Silver: up into the sky)") \
@@ -212,12 +227,13 @@
     X(hud_line,            2, "View: top bar", "Line under the top bar (px thick)") \
     X(hud_y,               5, "View: top bar", "Hearts, icons and bars: top row") \
     X(hud_hearts_x,        6, "View: top bar", "First heart x (hearts are 9 px apart)") \
-    X(hud_food_x,         55, "View: top bar", "Food icon x (its bar starts 11 px right)") \
-    X(hud_food_w,         40, "View: top bar", "Food bar width") \
-    X(hud_stove_x,       112, "View: top bar", "Flame icon x (its bar starts 10 px right)") \
-    X(hud_stove_w,        40, "View: top bar", "Stove bar width") \
-    X(hud_energy_x,     168, "View: top bar", "Energy bolt x (its bar starts 8 px right)") \
-    X(hud_energy_w,      40, "View: top bar", "Energy bar width") \
+    X(hud_food_x,         53, "View: top bar", "Food icon x (its bar starts 11 px right)") \
+    X(hud_food_w,         28, "View: top bar", "Food bar width") \
+    X(hud_stove_x,        96, "View: top bar", "Flame icon x (its bar starts 10 px right)") \
+    X(hud_stove_w,        28, "View: top bar", "Stove bar width") \
+    X(hud_energy_x,     138, "View: top bar", "Energy bolt x (its bar starts 8 px right)") \
+    X(hud_energy_w,      28, "View: top bar", "Energy bar width") \
+    X(hud_wx_x,         179, "View: top bar", "Weather icon x (temperature 9 px right); 0 = hide") \
     X(hud_bar_h,           7, "View: top bar", "Food and stove bar height") \
     /* land panel: woods only (screen px) */ \
     X(panel_x,            10, "View: land panel", "Panel left edge") \

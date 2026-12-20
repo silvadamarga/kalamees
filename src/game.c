@@ -429,6 +429,7 @@ static struct {
     int built_radio;              /* S.radio when world_pix was built */
     uint8_t radio_open, news_k;   /* the radio's panel; news_k: how many times A turned to the next news */
     uint32_t radio_on_ms;         /* R.now the radio was switched on (the dial warms up) */
+    int wx_seen;                  /* the weather period last seen (its change says so in the bar) */
     /* sound queue */
     uint16_t sfx[16][2];
     uint8_t sfx_n, sfx_i;
@@ -738,6 +739,8 @@ void game_suspend(void) { save_now(); }
 /* ------------------------------------------------------------------ simulation */
 typedef struct { int flags, lost, spoiled, went_out, cat, ate, logs; } SimOut;
 
+static int wood_pct(void);   /* the weather (Silver, Dec 20): stove burn % and energy drain outside % now */
+static int out_pct(void);
 /* Game mode (Silver): food and energy drain this % of medium. */
 static int mode_pct(void) { return S.mode == 1 ? TUN.easy_pct : S.mode == 2 ? TUN.hard_pct : 100; }
 
@@ -762,7 +765,7 @@ static int energy_rate(void)
     /* Silver: energy only comes back in bed or sitting on the bench by the lit stove (while the
      * game is off at home you count as sitting there); otherwise it drains, fastest outside */
     if (S.asleep) return ENERGY_MAX / imax(1, TUN.energy_sleep_min);
-    if (!S.under) return -(ENERGY_MAX / imax(1, TUN.energy_out_min) * mode_pct() / 100);
+    if (!S.under) return -(ENERGY_MAX / imax(1, TUN.energy_out_min) * mode_pct() / 100 * out_pct() / 100);
     if ((R.sitting || (R.catching && S.px < DARK_X)) && S.stove > 0) return ENERGY_MAX / imax(1, TUN.energy_rest_min);
     return -(ENERGY_MAX / imax(1, TUN.energy_in_min) * mode_pct() / 100);
 }
@@ -824,7 +827,11 @@ static void sim_minute(SimOut *o)
 {
     S.t++;
     home_upkeep(o);
-    if (S.stove > 0) { S.stove--; if (S.stove == 0) o->went_out = 1; }
+    if (S.stove > 0) {               /* cold weather burns faster (Silver): wood_pct % of a minute, no fraction kept */
+        int w = wood_pct(), m = (int)(S.t % 100), burn = w / 100 + ((m + 1) * (w % 100) / 100 - m * (w % 100) / 100);
+        S.stove = imax(0, S.stove - burn);
+        if (S.stove == 0) o->went_out = 1;
+    }
     S.food -= food_rate();
     if (S.food <= 0) home_upkeep(o);
     int e0 = S.energy;
@@ -1464,28 +1471,68 @@ static int trout_ok(void)
  * save needed), never the same twice in a row. Each kind of weather has its own good fish:
  * that fish is TUN.hot_pct of the catches where it lives and bites after TUN.hot_wait_pct of
  * the wait. It works with or without the radio; the radio is how you find out. Mine: the pairs. */
-typedef struct { const char *name; uint8_t fish; int8_t lo, hi; } Weather;
+typedef struct { const char *name; uint8_t fish; int8_t lo, hi; uint8_t harsh; } Weather;
+/* harsh (Silver, Dec 20): 0 mild, 1 normal, 2 cold, 3 harsh; sets how fast the stove burns and
+ * how fast you tire outside (tune.h Weather group). Which weather is mine. */
 static const Weather WEATHER[] = {
-    {"CLEAR AND FROSTY", F_PERCH, -24, -14}, {"NORTH WIND", F_ROACH, -15, -8}, {"BLIZZARD", F_RUFF, -12, -6},
-    {"THAW", F_BREAM, -1, 3}, {"LOW PRESSURE", F_PIKE, -8, -2}, {"FULL MOON", F_BURBOT, -20, -10},
-    {"SNOWFALL", F_ZANDER, -7, -2}, {"BRIGHT SUN", F_TROUT, -10, -4}, {"FOG", F_GRAYLING, -4, 0},
+    {"CLEAR AND FROSTY", F_PERCH, -24, -14, 3}, {"NORTH WIND", F_ROACH, -15, -8, 2}, {"BLIZZARD", F_RUFF, -12, -6, 3},
+    {"THAW", F_BREAM, -1, 3, 0}, {"LOW PRESSURE", F_PIKE, -8, -2, 1}, {"FULL MOON", F_BURBOT, -20, -10, 2},
+    {"SNOWFALL", F_ZANDER, -7, -2, 1}, {"BRIGHT SUN", F_TROUT, -10, -4, 1}, {"FOG", F_GRAYLING, -4, 0, 0},
 };
+enum { WX_FROST, WX_NWIND, WX_BLIZZARD, WX_THAW, WX_LOWP, WX_MOON, WX_SNOW, WX_SUN, WX_FOG };
 #define NWEATHER ((int)(sizeof WEATHER / sizeof WEATHER[0]))
+static const uint8_t HARSH_C[4] = {C_G1, C_W, C_O, C_R};
+static const char *const HARSH_NAME[4] = {"MILD", "NORMAL", "COLD", "HARSH"};
+
 static uint32_t wx_hash(uint32_t h) { h ^= h >> 16; h *= 0x7feb352du; h ^= h >> 15; h *= 0x846ca68bu; h ^= h >> 16; return h; }
 static int wx_period(int t) { return t / imax(30, TUN.wx_period_min); }
-static int wx_kind(int p)            /* (p + 2r) with r in 0..3 never repeats mod 9; then a shuffle of this winter */
+/* Silver (Dec 20): mild at the start of a winter, harsher later, in waves. A wave of wx_wave
+ * changes goes calm, colder, a peak, easing off. Days before wx_cold_day top out at 1, before
+ * wx_harsh_day at 2; then a wave peaks at 3 every other time, and from wx_full_day every time,
+ * with no mild weather left in between. All from the clock and the winter's seed: no save. */
+__attribute__((noinline)) static int wx_harsh(int p)
 {
-    static const uint8_t MUL[6] = {1, 2, 4, 5, 7, 8};               /* coprime to NWEATHER (9): a shuffle */
-    _Static_assert(NWEATHER == 9, "wx_kind's no-repeat trick is worked out for 9 kinds");
-    uint32_t pp = (uint32_t)p, j = (pp + 2u * (wx_hash(S.wx_seed + pp * 0x9E3779B9u) & 3u)) % NWEATHER;
-    return (int)((j * MUL[S.wx_seed % 6] + (S.wx_seed >> 8)) % NWEATHER);
+    static const uint8_t SHAPE[12] = {0, 0, 1, 1, 2, 2, 3, 3, 2, 1, 1, 0};
+    int per = imax(30, TUN.wx_period_min), len = imax(2, TUN.wx_wave);
+    int wp = imax(0, p - wx_period(S.born + S.t_ofs)), day = p * per / DAY + 1;   /* the calendar's day */
+    int h = SHAPE[wp % len * 12 / len];
+    int cap = day < TUN.wx_cold_day ? 1 : day < TUN.wx_harsh_day ? 2 :
+              day >= TUN.wx_full_day || (wx_hash(S.wx_seed ^ (uint32_t)(wp / len) * 2654435761u) & 1) ? 3 : 2;
+    h = imin(h, cap);
+    if (day >= TUN.wx_full_day) h = imax(h, 1);
+    return h;
 }
-static int wx_temp(int p)
+/* A weather of that harshness; one after another of the same harshness are never the same. */
+__attribute__((noinline)) static int wx_kind(int p)
+{
+    int h = wx_harsh(p), n = 0, pick[NWEATHER];
+    for (int i = 0; i < NWEATHER; i++) if (WEATHER[i].harsh == h) pick[n++] = i;
+    return pick[(wx_hash(S.wx_seed + (uint32_t)h * 0x9E3779B9u) + (uint32_t)p) % (uint32_t)n];
+}
+static int wx_h(int p) { return WEATHER[wx_kind(p)].harsh; }
+__attribute__((noinline)) static int wx_temp(int p)
 {
     const Weather *w = &WEATHER[wx_kind(p)];
     return w->lo + (int)(wx_hash(S.wx_seed ^ (uint32_t)p * 7919u) % (uint32_t)(w->hi - w->lo + 1));
 }
-static int hot_fish(void) { return WEATHER[wx_kind(wx_period(S.t + S.t_ofs))].fish; }
+static int wx_now(void) { return wx_period(S.t + S.t_ofs); }
+/* Say when the weather turns (Silver: you see it on the radio; the bar tells you too). */
+static void wx_update(void)
+{
+    int p = wx_now(), first = !R.wx_seen;
+    if (R.wx_seen == p) return;
+    R.wx_seen = p;
+    if (first || S.dead) return;
+    int h = wx_h(p), h0 = wx_h(p - 1);
+    if (h == 3 && h0 < 3) say(wx_kind(p) == WX_BLIZZARD ? "BLIZZARD! THE STOVE EATS LOGS" : "HARD FROST! THE STOVE EATS LOGS");
+    else if (h < 3 && wx_h(p + 1) == 3) say("HARSH WEATHER IN 1 H: GET LOGS IN");
+    else if (h > h0) say("IT IS GETTING COLDER");
+    else if (h < h0) say("THE WEATHER EASES");
+}
+static int harsh_pct(int h, int a0, int a1, int a2, int a3) { return imax(10, h == 0 ? a0 : h == 1 ? a1 : h == 2 ? a2 : a3); }
+__attribute__((noinline)) static int wood_pct(void) { return harsh_pct(wx_h(wx_now()), TUN.wx_wood0, TUN.wx_wood1, TUN.wx_wood2, TUN.wx_wood3); }
+__attribute__((noinline)) static int out_pct(void) { return harsh_pct(wx_h(wx_now()), TUN.wx_out0, TUN.wx_out1, TUN.wx_out2, TUN.wx_out3); }
+static int hot_fish(void) { return WEATHER[wx_kind(wx_now())].fish; }
 /* The forecast's fish, when it lives in this pool (pool: its fish, ending with F_NONE). */
 static int hot_pick(const uint8_t *pool)
 {
@@ -1493,7 +1540,10 @@ static int hot_pick(const uint8_t *pool)
     for (; *pool; pool++) if (*pool == h) return rndn(100) < TUN.hot_pct ? h : 0;
     return 0;
 }
-static int hot_wait(int fish, int wait) { return fish == hot_fish() ? wait * TUN.hot_wait_pct / 100 : wait; }
+static int hot_wait(int fish, int wait)   /* plan Silver okayed: in harsh weather its fish bites even better */
+{
+    return fish == hot_fish() ? wait * (wx_h(wx_now()) == 3 ? TUN.storm_hot_pct : TUN.hot_wait_pct) / 100 : wait;
+}
 
 /* News (Silver: interesting and funny). The plain ones, then a few about your own winter. */
 static const char *const NEWS[] = {
@@ -1523,6 +1573,8 @@ static const char *const NEWS[] = {
 #define NNEWS ((int)(sizeof NEWS / sizeof NEWS[0]))
 /* Silver: tips that fit our game, and little-known facts, between the news. */
 static const char *const TIPS[] = {
+    "COLD WEATHER BURNS LOGS FASTER. FILL THE LOG BOX BEFORE A BLIZZARD.",
+    "THE FIRST DAYS OF A WINTER ARE MILD. THE COLD COMES IN WAVES LATER.",
     "SMOKED FISH NEVER GOES BAD AND FILLS A QUARTER MORE.",
     "FISH IN THE CELLAR DON'T GO BAD. STORE THEM BEFORE YOU GO HUNTING.",
     "FED AND RESTING IN BED OR BY THE STOVE, A HEART COMES BACK EVERY 2 HOURS.",
@@ -2251,11 +2303,11 @@ static int food_value(int k, int cm) { return is_raw(k) ? 0 : stored_food(k, cm)
  * Wood: stove heat + every log in the box. Food: the bar + every fish in pack and cellar
  * (raw counted as cooked) + baked potatoes, eaten at the warm rate while the wood lasts,
  * then at the cold rate. Both in game minutes. */
-static int wood_idle_min(void)
+static int wood_idle_min(void)        /* at the burn rate of the weather now */
 {
     int h = S.stove;
     for (int k = 0; k < NTR; k++) h += *box_of(k) * log_heat(k);
-    return h;
+    return h * 100 / wood_pct();
 }
 static int food_idle_min(void)
 {
@@ -3359,6 +3411,126 @@ static void draw_mast(void)
     #undef MP
 }
 
+
+/* ------------------------------------------------------------------ weather you can see (Silver, Dec 20)
+ * Drawn over the outside strip (top bar to the snow) after everything else, with no art: snow
+ * falling in three depths (near flakes move with the camera, far ones less), a blizzard's slanting
+ * snow and grey haze, snow blown along the ground by the north wind, fog, the full moon, glints on
+ * the snow in frost and sun, and your breath in the cold. All from R.now: nothing saved. */
+static int wx_top(void) { return TUN.hud_h + TUN.hud_line; }
+static int is_sky(uint8_t c) { return c == C_K || c == C_B2; }
+static void wx_px(int x, int y, uint8_t c) { if (x >= 0 && x < SCREEN_W && y >= wx_top() && y < SCREEN_H) g_fb[y * SCREEN_W + x] = c; }
+/* n flakes falling at fall px/s, blown sideways at wind px/s (+ = right) */
+__attribute__((noinline)) static void wx_snow(int n, int fall, int wind, int big)
+{
+    int top = wx_top(), bot = vy(GROUND_Y) + 1, H = bot - top;
+    for (int i = 0; i < n; i++) {
+        uint32_t h = hash32((uint32_t)i * 2654435761u + 977u);
+        int d = (int)(h & 3), sc = 45 + d * 25;                       /* depth 0 far .. 3 near */
+        int fy = imax(1, fall * sc / 100), fx = wind * sc / 100;
+        int y = top + (int)(((h >> 8) % (uint32_t)H + R.now / (uint32_t)(1000 / fy)) % (uint32_t)H);
+        int x = (int)((h >> 16) % 640u) - cam * (40 + d * 20) / 100 + sway(2600 + (h >> 4) % 1800, 2, h);
+        if (fx) x += (int)(R.now / (uint32_t)(1000 / iabs(fx)) % 640u) * (fx > 0 ? 1 : -1);
+        x = ((x % 640) + 640) % 640 - 160;
+        if (x < 0 || x >= SCREEN_W) continue;
+        uint8_t c = d >= 2 ? C_W : d ? C_S : C_L;
+        wx_px(x, y, c);
+        if (fx && iabs(fx) > fy && d >= 2) {                    /* a strong wind: slanting streaks */
+            int sx = fx > 0 ? -1 : 1;
+            wx_px(x + sx, y - 1, C_S);
+            if (d == 3) { wx_px(x + 2 * sx, y - 1, C_L); wx_px(x + 3 * sx, y - 2, C_L); }
+        } else if (big && d == 3) { wx_px(x + 1, y, c); wx_px(x, y + 1, c); wx_px(x + 1, y + 1, C_S); }
+    }
+}
+/* snow blown along the ground: streaks low over the snow */
+__attribute__((noinline)) static void wx_drift(int n, int speed)
+{
+    int y0 = vy(GROUND_Y - 9);
+    for (int i = 0; i < n; i++) {
+        uint32_t h = hash32((uint32_t)i * 40503u + 31u);
+        int sp = speed * (60 + (int)(h % 60)) / 100, len = 4 + (int)((h >> 6) % 10);
+        int x = (int)(((h >> 12) % 640u + R.now / (uint32_t)(1000 / imax(1, sp))) % 640u) - cam % 640;
+        x = ((x % 640) + 640) % 640 - 160;
+        int y = y0 + (int)((h >> 20) % 10u) + sway(900 + h % 700, 1, h);
+        for (int k = 0; k < len; k++) wx_px(x - k, y, k < 2 ? C_W : (k + i) & 1 ? C_S : C_L);
+    }
+}
+/* haze (fog, blowing snow): pixels outside turn grey-blue (dark ones) or pale (the rest) in an
+ * ordered pattern, d16_top of 16 at the top (far away) going to d16_bot at the snow; the pattern
+ * slides with the wind. Pale colours stay, so the snow and the angler's face show through. */
+__attribute__((noinline)) static void wx_haze(int d16_top, int d16_bot, int slide)
+{
+    static const uint8_t BAYER[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
+    int top = wx_top(), bot = vy(GROUND_Y) + 1, off = (int)(R.now / 90u) * slide;
+    int ax = S.under ? -99 : px() - cam - 14, ay = vy(GROUND_Y - 36);   /* the angler stays clear */
+    for (int y = top; y < bot; y++) {
+        int d = d16_top + (d16_bot - d16_top) * (y - top) / imax(1, bot - top);
+        uint8_t *row = g_fb + y * SCREEN_W;
+        for (int x = 0; x < SCREEN_W; x++) {
+            uint8_t c = row[x];
+            if (BAYER[y & 3][(x + cam + off) & 3] >= d || c == C_S || c == C_W || c == C_L) continue;
+            if (y >= ay && x >= ax && x < ax + 28) continue;
+            row[x] = is_sky(c) ? C_B1 : C_L;
+        }
+    }
+}
+__attribute__((noinline)) static void wx_moon(void)
+{
+    int cx = 262 - cam / 48 % 40, cy = wx_top() + 12, r = 7;
+    for (int y = -r; y <= r; y++)
+        for (int x = -r; x <= r; x++) {
+            int d = x * x + y * y, sx = cx + x, sy = cy + y;
+            if (d > r * r || sy < wx_top() || sx < 0 || sx >= SCREEN_W || !is_sky(g_fb[sy * SCREEN_W + sx])) continue;
+            uint8_t c = (x - 2) * (x - 2) + (y + 1) * (y + 1) < 5 || (x + 3) * (x + 3) + (y - 3) * (y - 3) < 3 ? C_L : x + y > 6 ? C_S : C_W;
+            g_fb[sy * SCREEN_W + sx] = c;
+        }
+}
+/* frost and sun: snow crystals glint for a moment here and there */
+__attribute__((noinline)) static void wx_glints(int n)
+{
+    int y0 = vy(GROUND_Y - 6), y1 = vy(GROUND_Y + 1);
+    for (int i = 0; i < n; i++) {
+        uint32_t h = hash32((uint32_t)i * 69069u + R.now / 700u * 2246822519u);
+        int x = (int)(h % (uint32_t)SCREEN_W), y = y0 + (int)((h >> 10) % (uint32_t)(y1 - y0));
+        uint8_t c = g_fb[y * SCREEN_W + x];
+        if (c == C_S || c == C_W || c == C_L || c == C_I) { wx_px(x, y, C_W); if (h & 0x100000) { wx_px(x - 1, y, C_S); wx_px(x + 1, y, C_S); } }
+    }
+}
+/* your breath in the cold, outside: a puff every 2 s from the mouth, drifting forward and up */
+__attribute__((noinline)) static void wx_breath(void)
+{
+    if (S.under || S.asleep || R.act == ACT_CLIMB_DOWN || R.act == ACT_CLIMB_UP) return;
+    uint32_t t = R.now % 2000u;
+    if (t > 900) return;
+    int dir = R.chop >= 0 ? 1 : S.face > 0 ? 1 : -1, sit = R.jig_x && !R.act;
+    int mx = px() + dir * 5 - cam, my = vy(GROUND_Y - (sit ? 23 : 31));
+    int k = (int)t / 150;                                       /* 0..6: grows, rises, thins out */
+    for (int i = 0; i < 2 + k / 2; i++) {
+        uint32_t h = hash32((uint32_t)i * 131u + R.now / 2000u);
+        if (k > 4 && (h & 1)) continue;
+        int bx = mx + dir * (k + (int)(h % 3)), by = my - k / 2 - (int)((h >> 4) % 2);
+        wx_px(bx, by, k < 3 ? C_W : C_S);
+        if (k >= 2 && k < 5) wx_px(bx + dir, by, C_S);
+    }
+}
+static void weather_fx(void)
+{
+    if (!TUN.wx_fx) return;
+    int k = wx_kind(wx_now());
+    switch (k) {
+    case WX_BLIZZARD: wx_haze(6, 2, -3); wx_drift(40, 170); wx_snow(380, 75, -120, 1); break;
+    case WX_NWIND: wx_drift(30, 120); wx_snow(50, 30, -80, 0); break;
+    case WX_SNOW: wx_snow(160, 22, -6, 1); break;
+    case WX_LOWP: wx_snow(40, 18, -4, 0); break;
+    case WX_FOG: wx_haze(8, 2, -1); break;
+    case WX_MOON: wx_moon(); break;
+    case WX_FROST: wx_glints(14); break;
+    case WX_SUN: wx_glints(9); break;
+    default: break;                   /* thaw: quiet */
+    }
+    if (WEATHER[k].lo <= -10) wx_breath();
+}
+
 static void draw_world(void)
 {
     int x = px();
@@ -3623,6 +3795,7 @@ static void draw_world(void)
             gfx_light(fx - cam, vy(110), 44, lvl, bunker_left() - 14 - cam, vy(62), bunker_left() + 30 - cam, vy(160));
         }
     }
+    weather_fx();
     if ((int32_t)(R.pop_until - R.now) > 0) {
         int rise = (int)(2400 - (R.pop_until - R.now)) / 300;
         gfx_text_shadow(x - 20 - cam, vy(S.under ? TUN.pop_y_under : TUN.pop_y) - rise, R.pop, C_Y, C_K);
@@ -3644,6 +3817,22 @@ static void draw_hud(void)
     int e = S.energy / ENERGY_ONE;
     draw_bar(TUN.hud_energy_x + 8, y, imax(3, TUN.hud_energy_w), bh, e, e < TUN.energy_tired ? C_R : C_I);
     SB b = sb(buf, sizeof buf);
+    if (TUN.hud_wx_x) {   /* the weather (Silver, Dec 20): its sign and the temperature, coloured by how harsh it is */
+        static const uint8_t ICON[NWEATHER][7] = {
+            {0x08, 0x2A, 0x1C, 0x7F, 0x1C, 0x2A, 0x08}, {0x7C, 0x02, 0x7C, 0x00, 0x3F, 0x40, 0x3F},
+            {0x49, 0x2A, 0x1C, 0x7F, 0x1C, 0x2A, 0x49}, {0x08, 0x08, 0x1C, 0x3E, 0x3E, 0x1C, 0x00},
+            {0x00, 0x18, 0x3E, 0x7F, 0x7F, 0x00, 0x00}, {0x1C, 0x30, 0x60, 0x60, 0x60, 0x30, 0x1C},
+            {0x08, 0x2A, 0x1C, 0x2A, 0x08, 0x00, 0x22}, {0x08, 0x22, 0x1C, 0x5D, 0x1C, 0x22, 0x08},
+            {0x00, 0x7E, 0x00, 0x3F, 0x00, 0x7E, 0x00}};
+        int p = wx_now(), k = wx_kind(p);
+        uint8_t c = HARSH_C[wx_h(p)];
+        for (int r = 0; r < 7; r++)
+            for (int i = 0; i < 7; i++)
+                if (ICON[k][r] >> (6 - i) & 1) gfx_rect(TUN.hud_wx_x + i, y + r, 1, 1, c);
+        si(&b, wx_temp(p));
+        gfx_text(TUN.hud_wx_x + 9, y, buf, c);
+        b = sb(buf, sizeof buf);
+    }
     ss(&b, "DAY "); si(&b, gt() / DAY + 1); ss(&b, " "); si2(&b, (gt() % DAY) / 60); ss(&b, ":"); si2(&b, gt() % 60);
     gfx_text_right(314, y, buf, C_W);
 }
@@ -4043,16 +4232,16 @@ static void draw_radio(void)
 {
     char buf[160];
     SB b;
-    int p = wx_period(gt()), per = imax(30, TUN.wx_period_min);
+    int p = wx_period(gt()), per = imax(30, TUN.wx_period_min), h = wx_h(p);
     const Weather *w = &WEATHER[wx_kind(p)], *nw = &WEATHER[wx_kind(p + 1)];
-    draw_box(6, 22, 308, 146, C_K, C_B1);
+    draw_box(6, 22, 308, 176, C_K, C_B1);
     gfx_text(14, 30, "RADIO KALAMEES", C_Y);
     b = sb(buf, sizeof buf); ss(&b, "DAY "); si(&b, gt() / DAY + 1); ss(&b, " "); si2(&b, (gt() % DAY) / 60); ss(&b, ":"); si2(&b, gt() % 60);
     gfx_text_right(306, 30, buf, C_L);
     gfx_rect(14, 41, 292, 1, C_B1);
     gfx_text(14, 47, "WEATHER", C_L);
     b = sb(buf, sizeof buf); ss(&b, w->name); ss(&b, " "); si(&b, wx_temp(p)); ss(&b, "C");
-    gfx_text(110, 47, buf, C_W);
+    gfx_text(110, 47, buf, HARSH_C[h]);
     gfx_text(14, 61, "BITES WELL", C_L);
     gfx_text(110, 61, FISH_NAME[w->fish], C_G1);
     const Sprite *f = swim_spr(w->fish);
@@ -4061,14 +4250,25 @@ static void draw_radio(void)
     b = sb(buf, sizeof buf); ss(&b, "FROM "); si2(&b, (next % DAY) / 60); ss(&b, ":"); si2(&b, next % 60);
     gfx_text(14, 75, buf, C_L);
     b = sb(buf, sizeof buf); ss(&b, nw->name); ss(&b, ", "); ss(&b, FISH_NAME[nw->fish]);
-    gfx_text(110, 75, buf, C_I);
-    gfx_rect(14, 88, 292, 1, C_B1);
+    gfx_text(110, 75, buf, HARSH_C[wx_h(p + 1)]);
+    /* Silver (Dec 20): what the weather does to you, and a warning before the harsh weather */
+    gfx_text(14, 89, HARSH_NAME[h], HARSH_C[h]);
+    b = sb(buf, sizeof buf); ss(&b, "WOOD "); si(&b, wood_pct()); ss(&b, "%  OUTSIDE "); si(&b, out_pct()); ss(&b, "%");
+    gfx_text(110, 89, buf, C_W);
+    int k = 1;
+    while (k <= 24 && wx_h(p + k) < 3) k++;
+    b = sb(buf, sizeof buf);
+    if (h == 3) { ss(&b, "HARSH WEATHER NOW: STAY BY THE STOVE"); }
+    else if (k <= 24) { ss(&b, "HARSH WEATHER IN "); si(&b, (k * per - gt() % per + 59) / 60); ss(&b, " H: GET LOGS IN"); }
+    else ss(&b, "NO HARSH WEATHER IN SIGHT");
+    gfx_text(14, 103, buf, h == 3 || k <= 3 ? C_R : C_I);
+    gfx_rect(14, 116, 292, 1, C_B1);
     b = sb(buf, sizeof buf);
     int kind, n = news_text(&b, R.news_k, &kind);
-    gfx_text(14, 95, kind == NK_TIP ? "TIP" : kind == NK_FACT ? "DID YOU KNOW?" : "NEWS", C_Y);
-    char hd[16]; SB h = sb(hd, sizeof hd); si(&h, R.news_k % n + 1); ss(&h, "/"); si(&h, n);
-    gfx_text_right(306, 95, hd, C_L);
-    draw_wrapped(14, 110, 36, 5, buf, C_W);
+    gfx_text(14, 123, kind == NK_TIP ? "TIP" : kind == NK_FACT ? "DID YOU KNOW?" : "NEWS", C_Y);
+    char hd[16]; SB hb = sb(hd, sizeof hd); si(&hb, R.news_k % n + 1); ss(&hb, "/"); si(&hb, n);
+    gfx_text_right(306, 123, hd, C_L);
+    draw_wrapped(14, 137, 36, 5, buf, C_W);
 }
 
 static void draw_away(void)
@@ -4388,6 +4588,7 @@ void game_frame(void)
         swing_update();
         jig_update();
         tips_update();
+        wx_update();
     }
     if (R.falling >= 0 && R.now - R.fall_start > 2000) R.falling = -1;
     sfx_update();

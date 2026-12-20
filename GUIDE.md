@@ -166,23 +166,33 @@ ladder shows the day number.
 Right of the bed is a second dig face. Digging it (6 spruce, 4 pine) opens the **radio room**: an old valve
 radio on a table, a barometer, a lake map, and an aerial mast up on the snow. A at the radio turns it on.
 
-The weather changes every 6 hours, and each kind of weather has a fish that bites well in it. That fish
-makes up about a third of the catches where it lives, and it bites after 70% of the usual wait. The radio
-tells you the weather now, the fish that bites well, and what comes next. Between the news come tips for
+The weather changes every hour, and each kind of weather has a fish that bites well in it. That fish
+makes up about a third of the catches where it lives, and it bites after 70% of the usual wait (55% in
+harsh weather). The radio tells you the weather now, the fish that bites well, what comes next, what the
+weather does to you and how long until the next harsh weather. Between the news come tips for
 the game and little-known fish facts. A turns to the next one,
 B closes the radio (it keeps playing until you climb out).
 
-| Weather | Bites well |
-|---|---|
-| Clear and frosty | Perch |
-| North wind | Roach |
-| Blizzard | Ruff |
-| Thaw | Bream |
-| Low pressure | Pike |
-| Full moon | Burbot |
-| Snowfall | Zander |
-| Bright sun | Trout |
-| Fog | Grayling |
+Cold weather burns the stove faster and tires you faster outside:
+
+| Weather | Bites well | Kind | Stove burns | Energy outside |
+|---|---|---|---|---|
+| Thaw | Bream | Mild | 80% | 80% |
+| Fog | Grayling | Mild | 80% | 80% |
+| Snowfall | Zander | Normal | 100% | 100% |
+| Low pressure | Pike | Normal | 100% | 100% |
+| Bright sun | Trout | Normal | 100% | 100% |
+| North wind | Roach | Cold | 130% | 130% |
+| Full moon | Burbot | Cold | 130% | 130% |
+| Clear and frosty | Perch | Harsh | 170% | 160% |
+| Blizzard | Ruff | Harsh | 170% | 160% |
+
+The weather comes in waves of about 12 hours: calm, colder, a peak, then easing off. A winter starts
+mild: on days 1 and 2 it is never worse than normal, from day 3 cold weather can come, from day 5 every
+other wave peaks in harsh weather, and from day 8 every wave does and the calm gaps stay normal. The top
+bar shows the weather's sign and the temperature (green mild, white normal, orange cold, red harsh), and
+the bar at the bottom says when it turns. Outside you can see it: snow falling, a blizzard, snow blown
+along the ground, fog, the full moon, glints on the frost, your breath in the cold.
 
 The weather works whether you have the radio or not; the radio is how you find out.
 
