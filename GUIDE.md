@@ -112,8 +112,8 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
 | Room | Logs | What it is for |
 |---|---|---|
 | Workshop | 6 spruce | crafting |
-| Fish cellar | 8 spruce, 2 pine | 60 fish that never go bad; standing there shows what is in it |
-| Woodshed | 4 spruce, 6 pine | log box 15 → 60 |
+| Fish cellar | 8 spruce, 2 pine | 60 fish that never go bad (up to 120 with upgrades); standing there shows what is in it |
+| Woodshed | 4 spruce, 6 pine | log box 15 → 60 (up to 120 with upgrades) |
 | Smokehouse | 4 pine, 6 birch | smoke a fish for 1 log: +25% food, never goes bad |
 | Puskar room | 4 pine, 8 birch | 3 potatoes + 1 log → a bottle in 1 h |
 
@@ -126,7 +126,16 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
 - **Arrows**: 5 for 1 spruce + 2 bones, up to 99.
 - **Skis**: 4 maple + 4 bones, made once. Outside on snow and ice you go 1.5 times as fast (not in the bog,
   it has no snow, and not underground).
-- **Bucket**: 1 spruce, made once. A wooden pail to fetch water from an ice hole (see Water).
+- **Bucket**: 1 spruce. A wooden pail to fetch water from an ice hole (see Water). Then the **big bucket**: 4 pine + 4 bones
+  (Crafting 3), both buckets hold twice as much (8 soups; a puskar still takes one old bucketful).
+
+The bench has two pages: LEFT/RIGHT turns them. Page 1 is the gear above (the bucket first), page 2 the pack and the rooms:
+
+- **Fish cellar** (+30 places a tier, 2 tiers, 60 → 90 → 120): 6 pine + 10 bones (Crafting 3), then 6 birch + 20 bones (Crafting 6). Dig the cellar first.
+- **Pack** (+3 places a tier, 12 → 15 → 18): 3 birch + 4 bones (Crafting 3), then 6 birch + 8 bones (Crafting 6).
+- **Woodshed** (+30 logs a tier, 2 tiers, 60 → 90 → 120): 8 spruce (Crafting 2), then 8 pine (Crafting 5). Dig the woodshed first.
+- **Smokehouse** (one log smokes 1 more raw fish a tier, up to 3): 6 pine (Crafting 4), then 6 birch + 10 bones (Crafting 7). Dig it first.
+- **Puskar still** (1 more bottle a run a tier, up to 3): 6 birch (Crafting 5), then 4 birch + 2 maple (Crafting 8). Dig the puskar room first.
 
 **Staying home** runs itself. A log goes into the stove from the box when the fire is about to go out, and
 when the food bar empties the next fish is eaten from the pack, then from the cellar. FOOD STOCK (counting what the cat and the mice take) and
@@ -141,6 +150,7 @@ Potatoes are not food. They are money and the base for puskar.
   gives 2 potatoes, or 5 if you fed it 2 bones while it was growing.
 - **Puskar** heals 2 hearts at once, so keep a bottle or two before going hunting. The bottles sit in the pack
   (all of them in the first place): pick it and press A to drink one. DOWN also drinks one where DOWN does nothing else.
+  You can drink only with a heart missing: with full hearts the bottle stays in the pack.
 - The **neighbour** on the far ice sells lures. Each is bought once a winter and is paid in potatoes and
   bones: red spoon (burbot and zander on the und −20%), bloodworm jig (jigging −25%), silver minnow (trout and
   grayling −20%), gold spinner (pike −20%).
@@ -200,8 +210,16 @@ the game and little-known fish facts. A turns to the next one,
 The radio also says what the neighbour buys today: every day he wants some raw fish of one kind
 (say 3 perch, or 1 pike) for potatoes. Go to him on the far ice, A opens his shop, and A on the top row
 sells, once a day. Trout and grayling orders come only once you can fish the river.
-B shows the record fish: every kind's biggest this winter and ever (yellow when this winter's is the
-record). B again closes the radio (it keeps playing until you climb out).
+B shows the record fish: every kind's biggest this winter, and in the EVER column the biggest anyone
+has caught online, with the angler's name (yellow when it is yours; offline, your own biggest).
+Your 5-letter name is asked on the first start; change it in GAME > CHARACTER > NAME.
+The radio has five pages, < and > turn them: the news (A: next), the record fish, LONGEST WINTER (the top ten
+of everyone, every winter, with E/N/H for easy, normal and harsh) and LONGEST HARSH (only winters played harsh
+all the way). Each player is there once, with their best winter. Winters still going are green, yours is
+yellow, and your own place shows under the ten when you are not in them. B closes the radio. Winters where the
+testing tools sped up, skipped or paused time are not sent. The starved screen shows your place in both.
+The fifth page, BEAR SPEEDRUN, is the top ten fastest from a winter's start to its first cave bear (each player
+once, their best, with E/N/H). The bear's message shows your time. B again closes the radio (it keeps playing until you climb out).
 
 Cold weather burns the stove faster and tires you faster outside:
 

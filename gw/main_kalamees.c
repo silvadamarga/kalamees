@@ -46,7 +46,7 @@
 #define KAL_FLUSH_MS (5u * 60u * 1000u)
 
 #define SAVE_MAGIC_GW 0x4B4C4D53u                   /* "KLMS": our header in the flash slot */
-#define SAVE_MAX 2048
+#define SAVE_MAX 3072                               /* game.c asserts sizeof(Save) fits; the flash slot is 4 KB */
 
 /* ---------- display ---------- */
 
@@ -163,17 +163,25 @@ static bool LoadState(char *pathName)
 /* ---------- sound: one square-wave tone at a time ---------- */
 
 static volatile uint32_t tone_left;             /* samples still to play */
-static volatile uint32_t tone_half;             /* half period in samples */
+static volatile uint32_t tone_step;             /* phase step per sample: freq * 2^32 / rate, so every pitch is exact */
 static uint32_t tone_phase;
 
 void plat_tone(uint16_t freq_hz, uint16_t ms)
 {
     if (!freq_hz || !ms) { tone_left = 0; return; }
-    uint32_t half = KAL_SAMPLE_RATE / (2u * freq_hz);
-    tone_half = half ? half : 1;
+    tone_step = (uint32_t)freq_hz * (uint32_t)(0x100000000ull / KAL_SAMPLE_RATE);   /* the radio's tunes stay in tune */
     tone_phase = 0;
     tone_left = (uint32_t)KAL_SAMPLE_RATE * ms / 1000u;
 }
+
+/* No network on the Game & Watch: the radio shows this player's own records. */
+void plat_send_record(int fish, const char *name, int cm, uint32_t g) { (void)fish; (void)name; (void)cm; (void)g; }
+int plat_world_record(int fish, char *name, int *cm, uint32_t *g) { (void)fish; (void)name; (void)cm; (void)g; return 0; }
+
+void plat_send_winter(uint32_t id, const char *name, int mode, int harsh, int32_t minutes, int alive) { (void)id; (void)name; (void)mode; (void)harsh; (void)minutes; (void)alive; }
+int plat_top_winter(int list, int i, char *name, int32_t *minutes, int *mode, int *flags) { (void)list; (void)i; (void)name; (void)minutes; (void)mode; (void)flags; return 0; }
+
+void plat_send_bear(uint32_t id, const char *name, int mode, int32_t minutes) { (void)id; (void)name; (void)mode; (void)minutes; }
 
 static void submit_audio(void)
 {
@@ -188,8 +196,8 @@ static void submit_audio(void)
     int16_t hi = (int16_t)((int32_t)common_emu_sound_get_volume() * SHRT_MAX >> 11);
     for (uint16_t i = 0; i < n; i++) {
         if (tone_left) {
-            buf[i] = tone_phase < tone_half ? hi : (int16_t)-hi;
-            if (++tone_phase >= 2 * tone_half) tone_phase = 0;
+            buf[i] = (tone_phase >> 31) ? (int16_t)-hi : hi;
+            tone_phase += tone_step;
             tone_left--;
         } else {
             buf[i] = 0;

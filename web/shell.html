@@ -149,8 +149,26 @@ function tickClock() {
 const vtime = () => Date.now() / 1000 + dbg.off;
 
 /* sound: one square-wave voice */
-let ac = null;
+let ac = null, osc = null;
+/* iOS (Silver: no sound there): Safari only lets Web Audio start inside a tap, and the game's
+ * tones come from the frame loop, so the context stayed suspended. Every tap or key (capture,
+ * before the buttons' preventDefault) makes/resumes it and plays one silent sample; after a
+ * phone call or the app going to the background it is resumed the same way. 'playback' lets it
+ * sound when the ring/silent switch is on silent (iOS 17+); the game's own Sound toggle still mutes. */
+function unlockAudio() {
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state !== 'running') {
+      ac.resume();
+      const s = ac.createBufferSource(); s.buffer = ac.createBuffer(1, 1, 22050); s.connect(ac.destination); s.start(0);
+    }
+  } catch (e) {}
+}
+for (const ev of ['touchstart', 'touchend', 'pointerdown', 'pointerup', 'mousedown', 'keydown'])
+  addEventListener(ev, unlockAudio, { capture: true, passive: true });
 function tone(f, ms) {
+  if (osc) { try { osc.stop(); } catch (e) {} osc = null; }   /* one voice: a new tone (or 0) ends the last */
   if (!dbg.sound || !f) return;
   try {
     ac = ac || new (window.AudioContext || window.webkitAudioContext)();
@@ -158,7 +176,7 @@ function tone(f, ms) {
     const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
     o.type = 'square'; o.frequency.value = f;
     g.gain.setValueAtTime(0.05, t); g.gain.setValueAtTime(0.05, t + ms / 1000 * 0.8); g.gain.linearRampToValueAtTime(0, t + ms / 1000);
-    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + ms / 1000 + 0.02);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + ms / 1000 + 0.02); osc = o;
   } catch (e) {}
 }
 
@@ -178,7 +196,86 @@ const env = {
     try { const u = b64.dec(s); if (u.length > max) return 0; new Uint8Array(mem.buffer, p, u.length).set(u); return u.length; } catch (e) { return 0; }
   },
   js_tone: (f, ms) => tone(f, ms),
+  js_send_record: (f, p, cm, g) => online.send(f, cstr(p), cm, g >>> 0),
+  js_world_record: (f, p, v) => {
+    const r = online.best[f]; if (!r) return 0;
+    const u = new Uint8Array(mem.buffer, p, 6); u.fill(0);
+    const nm = String(r.name).trim(); for (let i = 0; i < 5 && i < nm.length; i++) u[i] = nm.charCodeAt(i);
+    const w = new Int32Array(mem.buffer, v, 2); w[0] = r.cm; w[1] = r.g;
+    return r.mine ? 2 : 1;
+  },
+  js_send_winter: (id, p, mode, harsh, min, alive) => online.winter(id >>> 0, cstr(p), mode, !!harsh, min, !!alive),
+  js_send_bear: (id, p, mode, min) => online.bear(id >>> 0, cstr(p), mode, min),
+  js_top_winter: (list, i, p, v) => {
+    const r = (online.top[list] || [])[i]; if (!r) return 0;
+    const u = new Uint8Array(mem.buffer, p, 6); u.fill(0);
+    const nm = String(r.name).trim(); for (let k = 0; k < 5 && k < nm.length; k++) u[k] = nm.charCodeAt(k);
+    const w = new Int32Array(mem.buffer, v, 3); w[0] = r.minutes; w[1] = r.mode; w[2] = (r.alive ? 1 : 0) | (r.mine ? 2 : 0);
+    return r.rank;
+  },
 };
+const cstr = (p) => { const u = new Uint8Array(mem.buffer, p, 8); let s = ''; for (let i = 0; i < 8 && u[i]; i++) s += String.fromCharCode(u[i]); return s; };
+
+/* Online records (Silver, Dec 20): every player's biggest fish of each kind on a small Supabase
+ * table; the radio's record page shows who holds each one. Only two calls, both functions on the
+ * server: submit_record (keeps the heavier fish) and best_fish. A random id tells players apart. */
+const online = {
+  url: 'https://sojgudqwywecoctevxzs.supabase.co/rest/v1/rpc/',
+  key: 'sb_publishable_xwYDPKYv9xqsc8UQzX4P6g_3c3oR-lm',
+  best: {}, top: [[], [], []], timer: 0, lastWinter: null,
+  player() {
+    let id = store.get('kalamees.player.v1');
+    if (!id) {
+      const h = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+      id = `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
+      store.set('kalamees.player.v1', id);
+    }
+    return id;
+  },
+  call(fn, body) {
+    return fetch(this.url + fn, { method: 'POST', headers: { apikey: this.key, 'content-type': 'application/json' }, body: JSON.stringify(body) })
+      .then((r) => r.ok ? r.json().catch(() => null) : null).catch(() => null);
+  },
+  load() {
+    this.call('best_fish', { p_player: this.player() }).then((rows) => {
+      if (Array.isArray(rows)) { const b = {}; for (const r of rows) b[r.fish] = r; this.best = b; }
+    });
+    this.call('top_winters', { p_player: this.player() }).then((rows) => {
+      if (Array.isArray(rows)) { const t = [[], [], this.top[2]]; for (const r of rows) (t[r.list] || []).push(r); this.top = t; }
+    });
+    this.call('top_bears', { p_player: this.player() }).then((rows) => {
+      if (Array.isArray(rows)) this.top[2] = rows.map((r) => ({ ...r, alive: false }));
+    });
+  },
+  /* Winters touched by the testing tools (fast time, skips, pause) stay off the tables. */
+  tainted() { try { return JSON.parse(store.get('kalamees.tainted.v1') || '[]'); } catch (e) { return []; } },
+  taint() {
+    if (this.lastWinter === null) return;
+    const t = this.tainted(); if (!t.includes(this.lastWinter)) t.push(this.lastWinter);
+    store.set('kalamees.tainted.v1', JSON.stringify(t.slice(-30)));
+  },
+  bear(id, name, mode, min) {
+    this.lastWinter = id;
+    if (dbg.fast || dbg.paused) this.taint();
+    if (!/^[A-Z0-9 ]{1,5}$/.test(name) || this.tainted().includes(id) || min < 1) return;
+    this.call('submit_bear', { p_player: this.player(), p_winter: id, p_name: name, p_mode: mode, p_minutes: min });
+    clearTimeout(this.timer); this.timer = setTimeout(() => this.load(), 3000);
+  },
+  winter(id, name, mode, harsh, min, alive) {
+    this.lastWinter = id;
+    if (dbg.fast || dbg.paused) this.taint();
+    if (!/^[A-Z0-9 ]{1,5}$/.test(name) || this.tainted().includes(id)) return;
+    this.call('submit_winter', { p_player: this.player(), p_winter: id, p_name: name, p_mode: mode, p_harsh: harsh, p_minutes: min, p_alive: alive });
+    clearTimeout(this.timer); this.timer = setTimeout(() => this.load(), 3000);
+  },
+  send(f, name, cm, g) {
+    if (!/^[A-Z0-9 ]{1,5}$/.test(name) || !g) return;
+    this.call('submit_record', { p_player: this.player(), p_name: name, p_fish: f, p_cm: cm, p_g: g });
+    clearTimeout(this.timer); this.timer = setTimeout(() => this.load(), 3000);   /* one refresh after a burst of sends */
+  },
+};
+online.load();
+setInterval(() => { if (!document.hidden) online.load(); }, 5 * 60 * 1000);
 
 /* keyboard */
 const KEYS = { ArrowLeft: 1, KeyA: 1, ArrowRight: 2, KeyD: 2, ArrowUp: 4, KeyW: 4, ArrowDown: 8, KeyS: 8,
@@ -257,9 +354,9 @@ function ui() {
   $('pz').setAttribute('aria-pressed', dbg.paused); $('pz').textContent = dbg.paused ? 'Resume time' : 'Pause time';
   $('snd').setAttribute('aria-pressed', dbg.sound); $('snd').textContent = dbg.sound ? 'Sound on' : 'Sound off';
 }
-function toggleFast() { dbg.fast = !dbg.fast; saveDbg(); ui(); }
-function togglePause() { dbg.paused = !dbg.paused; saveDbg(); ui(); }
-function skip(s) { dbg.off += s; saveDbg(); }
+function toggleFast() { dbg.fast = !dbg.fast; online.taint(); saveDbg(); ui(); }
+function togglePause() { dbg.paused = !dbg.paused; online.taint(); saveDbg(); ui(); }
+function skip(s) { dbg.off += s; online.taint(); saveDbg(); }
 $('spd').onclick = toggleFast; $('pz').onclick = togglePause;
 $('s1').onclick = () => skip(3600); $('s8').onclick = () => skip(8 * 3600);
 function setTools(on) { dbg.tools = on; if (!on) { dbg.fast = false; dbg.paused = false; } saveDbg(); ui(); }

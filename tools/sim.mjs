@@ -3,13 +3,15 @@ import fs from 'fs';
 const wasm = fs.readFileSync(process.argv[2]);
 const script = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
 const outDir = process.argv[4];
-let ms = 1000, unix = 1797500000, btn = 0, mem, ex, last = null, save = null, tones = 0;
+let ms = 1000, unix = 1797500000, btn = 0, mem, ex, last = null, save = null, tones = 0, sent = [];
 const env = {
   js_buttons: () => btn, js_millis: () => ms >>> 0, js_time: () => unix, js_tz: () => 7200,
   js_present: (p) => { last = new Uint8Array(mem.buffer, p, 320 * 240 * 4).slice(); },
   js_save: (p, n) => { save = new Uint8Array(mem.buffer, p, n).slice(); },
   js_load: (p, max) => { if (!save) return 0; new Uint8Array(mem.buffer, p, save.length).set(save); return save.length; },
   js_tone: () => { tones++; },
+  js_send_record: (f, p, cm, g) => { sent.push([f, cm, g]); }, js_world_record: () => 0,
+  js_send_winter: (id, p, mode, harsh, min, alive) => { sent.push(['w', mode, harsh, min, alive]); }, js_top_winter: () => 0, js_send_bear: (id, p, mode, min) => { sent.push(['b', mode, min]); },
 };
 const { instance } = await WebAssembly.instantiate(wasm, { env });
 ex = instance.exports; mem = ex.memory;
@@ -26,4 +28,4 @@ for (const s of script.steps) {
   if (s.v5) { const v = save.slice(0, 592); new DataView(v.buffer).setUint16(4, 5, true); new DataView(v.buffer).setUint16(6, 592, true); save = v; }
   if (s.shot) fs.writeFileSync(`${outDir}/${s.shot}.rgba`, last);
 }
-console.log('ok tones', tones, 'save bytes', save ? save.length : 0);
+console.log('ok tones', tones, 'sent', JSON.stringify(sent), 'save bytes', save ? save.length : 0);
