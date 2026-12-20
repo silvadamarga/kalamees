@@ -149,15 +149,19 @@ function tickClock() {
 const vtime = () => Date.now() / 1000 + dbg.off;
 
 /* sound: one square-wave voice */
-let ac = null, osc = null;
-/* iOS (Silver: no sound there): Safari only lets Web Audio start inside a tap, and the game's
- * tones come from the frame loop, so the context stayed suspended. Every tap or key (capture,
- * before the buttons' preventDefault) makes/resumes it and plays one silent sample; after a
- * phone call or the app going to the background it is resumed the same way. 'playback' lets it
- * sound when the ring/silent switch is on silent (iOS 17+); the game's own Sound toggle still mutes. */
+let ac = null, osc = null, acStale = false;
+/* iOS (Silver: no sound there, then "again"): Safari only lets Web Audio start inside a tap,
+ * so the context is made, resumed and woken with one silent sample only from a tap or key
+ * (touchend/pointerup/click/keydown, capture, before the buttons' preventDefault); the frame
+ * loop never makes one. A WebKit bug (bugs.webkit.org 291892) leaves a home-screen app's
+ * context silent after it comes back from the background, even when it says "running", so
+ * after the page was hidden the next tap throws the old context away and makes a new one.
+ * 'playback' lets it sound with the silent switch on (iOS 17+); the game's Sound toggle still mutes. */
 function unlockAudio() {
   try {
-    if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    if (acStale && ac) { try { ac.close(); } catch (e) {} ac = null; osc = null; }
+    acStale = false;
+    if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback';
     ac = ac || new (window.AudioContext || window.webkitAudioContext)();
     if (ac.state !== 'running') {
       ac.resume();
@@ -165,14 +169,16 @@ function unlockAudio() {
     }
   } catch (e) {}
 }
-for (const ev of ['touchstart', 'touchend', 'pointerdown', 'pointerup', 'mousedown', 'keydown'])
+for (const ev of ['touchend', 'pointerup', 'click', 'keydown'])
   addEventListener(ev, unlockAudio, { capture: true, passive: true });
+document.addEventListener('visibilitychange', () => { if (document.hidden) acStale = true; });
+addEventListener('pagehide', () => { acStale = true; });
 function tone(f, ms) {
   if (osc) { try { osc.stop(); } catch (e) {} osc = null; }   /* one voice: a new tone (or 0) ends the last */
   if (!dbg.sound || !f) return;
   try {
-    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-    if (ac.state === 'suspended') ac.resume();
+    if (!ac) return;                       /* made by the first tap (unlockAudio) */
+    if (ac.state !== 'running') ac.resume();
     const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
     o.type = 'square'; o.frequency.value = f;
     g.gain.setValueAtTime(0.05, t); g.gain.setValueAtTime(0.05, t + ms / 1000 * 0.8); g.gain.linearRampToValueAtTime(0, t + ms / 1000);
