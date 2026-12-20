@@ -1845,6 +1845,7 @@ static const char *const TIPS[] = {
     "TROUT AND GRAYLING TAKE A FISHING LEVEL OF 10.",
     "A HOLE GIVES 8 FISH, THEN NEEDS AN HOUR OF REST.",
     "THE WOLF TAKES 3 ARROWS. GO UNDERGROUND AND IT GIVES UP.",
+    "THE CAVE BEAR'S HIDE STOPS A SPRUCE ARROW. BRING A MAPLE BOW.",
     "HOLD B FOR A FULL SECOND: THE ARROW FLIES FURTHEST.",
     "GIVE THE WILD CAT 3 FISH AND IT MOVES IN WITH YOU.",
     "NO CAT AT HOME? MICE TAKE A FISH FROM THE CELLAR EVERY 2 HOURS.",
@@ -2275,6 +2276,12 @@ static int arrow_hits(int ax)
     if (R.arr_ug) {                           /* shot in the cave: only the bear is down there */
         if (!bear_alive() || S.bear_dead || iabs((R.bear.xf >> 8) - ax) > 16) return 0;
         SB b = sb(R.msg, sizeof R.msg);
+        if (!maple_bow()) {                    /* Silver: the first bow can't take the bear, its arrows bounce off */
+            ss(&b, "BOUNCED OFF! THE BEAR NEEDS A MAPLE BOW");
+            if (!R.bear_mad) R.bear_mad = 1;
+            sfx(SFX_GROWL, 3);
+            return 1;
+        }
         if (++S.bear_hits >= TUN.bear_arrows) {
             S.bear_dead = S.t | 1; R.bear_mad = 0;
             S.bones = (uint16_t)imin(9999, S.bones + TUN.bones_bear);
@@ -4553,7 +4560,7 @@ static void draw_craft(void)
             continue;
         }
         const Recipe *r = recipe(u);
-        gfx_text_right(300, y + 4, u == UP_BOW && S.tier[u] ? "QUICK, FAR" : EFFECT[u], C_Y);
+        gfx_text_right(300, y + 4, u == UP_BOW && S.tier[u] ? "FAR, TAKES BEAR" : EFFECT[u], C_Y);
         b = sb(buf, sizeof buf); ss(&b, "LV"); si(&b, r->lv); ss(&b, " "); cost_text(&b, r);
         gfx_text(20, y + 15, buf, can_craft(u, 0) ? C_G1 : C_R);
     }
