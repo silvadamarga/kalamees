@@ -149,8 +149,9 @@ function tickClock() {
 const vtime = () => Date.now() / 1000 + dbg.off;
 
 /* sound: one square-wave voice */
-let ac = null;
+let ac = null, osc = null;
 function tone(f, ms) {
+  if (osc) { try { osc.stop(); } catch (e) {} osc = null; }   /* one voice: a new tone (or 0) ends the last */
   if (!dbg.sound || !f) return;
   try {
     ac = ac || new (window.AudioContext || window.webkitAudioContext)();
@@ -158,7 +159,7 @@ function tone(f, ms) {
     const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
     o.type = 'square'; o.frequency.value = f;
     g.gain.setValueAtTime(0.05, t); g.gain.setValueAtTime(0.05, t + ms / 1000 * 0.8); g.gain.linearRampToValueAtTime(0, t + ms / 1000);
-    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + ms / 1000 + 0.02);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + ms / 1000 + 0.02); osc = o;
   } catch (e) {}
 }
 

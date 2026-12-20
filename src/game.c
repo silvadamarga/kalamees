@@ -456,6 +456,8 @@ static struct {
     uint16_t sfx[16][2];
     uint8_t sfx_n, sfx_i;
     uint32_t sfx_next;
+    uint8_t mus_tune, mus_i, mus_on;  /* the radio's music (Silver): tune, its next note, playing */
+    uint32_t mus_next;                /* R.now its next note starts */
 } R;
 
 /* ------------------------------------------------------------------ small helpers */
@@ -565,6 +567,55 @@ static void sfx_update(void)
     plat_tone(R.sfx[R.sfx_i][0], R.sfx[R.sfx_i][1]);
     R.sfx_next = R.now + R.sfx[R.sfx_i][1];
     R.sfx_i++;
+}
+
+/* The radio's music (Silver, Dec 20): while you sit at the radio it plays little tunes of its own
+ * (mine, all original) on the one square voice; sound effects go first and the tune waits.
+ * A note is one byte: pitch in semitones above G3 (MR = rest) << 3 | length - 1, in the tune's unit. */
+#define MN(p, l) (uint8_t)((p) << 3 | ((l) - 1))
+#define MR 31
+static const uint8_t MUS_WALTZ[] = {    /* "Kalamehe valss", G major, 3/4 */
+    MN(7,2),MN(12,2),MN(16,2), MN(19,4),MN(16,2), MN(17,2),MN(14,2),MN(11,2), MN(14,6),
+    MN(7,2),MN(11,2),MN(14,2), MN(17,4),MN(14,2), MN(16,2),MN(12,2),MN(7,2), MN(12,6),
+    MN(16,2),MN(17,2),MN(19,2), MN(21,4),MN(19,2), MN(17,2),MN(16,2),MN(14,2), MN(16,4),MN(12,2),
+    MN(14,2),MN(16,2),MN(17,2), MN(19,3),MN(17,1),MN(14,2), MN(11,2),MN(14,2),MN(11,2), MN(12,4),MN(MR,2) };
+static const uint8_t MUS_POLKA[] = {    /* "Jääpolka", C major, 2/4 */
+    MN(17,1),MN(21,1),MN(24,1),MN(21,1), MN(17,2),MN(12,2), MN(14,1),MN(17,1),MN(22,1),MN(17,1), MN(14,2),MN(10,2),
+    MN(12,1),MN(16,1),MN(19,1),MN(16,1), MN(12,2),MN(19,2), MN(17,1),MN(21,1),MN(19,1),MN(16,1), MN(17,2),MN(MR,2),
+    MN(21,1),MN(21,1),MN(19,1),MN(17,1), MN(19,2),MN(12,2), MN(22,1),MN(22,1),MN(21,1),MN(19,1), MN(21,2),MN(17,2),
+    MN(14,1),MN(17,1),MN(22,1),MN(21,1), MN(19,1),MN(17,1),MN(16,1),MN(19,1), MN(17,2),MN(12,2), MN(17,2),MN(MR,2) };
+static const uint8_t MUS_LULLABY[] = {  /* "Pikk talveöö", E minor, slow */
+    MN(9,2),MN(12,2),MN(16,4), MN(14,2),MN(12,2),MN(11,4), MN(9,2),MN(11,2),MN(12,2),MN(14,2), MN(16,8),
+    MN(17,2),MN(16,2),MN(14,4), MN(12,2),MN(14,2),MN(16,4), MN(14,2),MN(12,2),MN(11,2),MN(7,2), MN(9,6),MN(MR,2) };
+static const struct { const uint8_t *n; uint8_t len, unit; } TUNES[] = {
+    {MUS_WALTZ, sizeof MUS_WALTZ, 180}, {MUS_POLKA, sizeof MUS_POLKA, 130}, {MUS_LULLABY, sizeof MUS_LULLABY, 230} };
+#define NTUNES (int)(sizeof TUNES / sizeof TUNES[0])
+static const uint16_t SFX_TUNING[] = {1400, 20, 0, 25, 700, 20, 1800, 15, 0, 30, 950, 25, 0, 60};   /* the dial finds a station */
+static void music_update(void)
+{
+    if (!R.radio_open) {
+        if (R.mus_on && R.sfx_i >= R.sfx_n) plat_tone(0, 0);       /* got up: the note stops too */
+        R.mus_on = 0; return;
+    }
+    if (!R.mus_on) {                    /* sat down: tune in, then a tune that changes every time */
+        R.mus_on = 1; R.mus_i = 0; R.mus_tune = (uint8_t)((R.mus_tune + 1) % NTUNES);
+        sfx(SFX_TUNING, 7); R.mus_next = R.now + 600;
+        return;
+    }
+    if (R.sfx_i < R.sfx_n || (int32_t)(R.now - R.sfx_next) < 0) {      /* a sound effect plays: wait for it */
+        if ((int32_t)(R.mus_next - R.sfx_next) < 0) R.mus_next = R.sfx_next + 40;
+        return;
+    }
+    if ((int32_t)(R.now - R.mus_next) < 0) return;
+    if (R.mus_i >= TUNES[R.mus_tune].len) {                         /* the tune ended: a pause, the next one */
+        R.mus_i = 0; R.mus_tune = (uint8_t)((R.mus_tune + 1) % NTUNES); R.mus_next = R.now + 1500;
+        return;
+    }
+    static const uint16_t SEMI[12] = {196, 208, 220, 233, 247, 262, 277, 294, 311, 330, 349, 370};   /* G3..F#4 */
+    uint8_t b = TUNES[R.mus_tune].n[R.mus_i++];
+    int p = b >> 3, ms = ((b & 7) + 1) * TUNES[R.mus_tune].unit;
+    if (p != MR) plat_tone((uint16_t)(SEMI[p % 12] << (p / 12)), (uint16_t)(ms - ms / 5));   /* a little gap between notes */
+    R.mus_next = (uint32_t)(R.now - R.mus_next) < 100u ? R.mus_next + (uint32_t)ms : R.now + (uint32_t)ms;   /* keeps the beat */
 }
 
 /* ------------------------------------------------------------------ skills */
@@ -4983,6 +5034,7 @@ void game_frame(void)
         wx_update();
     }
     if (R.falling >= 0 && R.now - R.fall_start > 2000) R.falling = -1;
+    music_update();
     sfx_update();
     if (R.built_rooms != S.rooms) bunker_build();   /* also after a new winter or a dev snapshot */
     draw();
