@@ -796,8 +796,9 @@ static int stored_food(int k, int cm);
 static int fish_bones(int k);
 /* Staying home (Silver: idle must use up the stores, as FOOD STOCK / WOOD STOCK promise): when the
  * stove is about to go out a log from the box goes in, and when the food bar is empty you eat the
- * next fish from the pack, then the cellar: cooked first (it goes bad), then smoked, baked
- * potatoes, raw ones last (cooked on the spot, worth the same). Also while the game is off. */
+ * next fish from the pack (Silver, Dec 20: ONLY the pack, never the cellar): cooked first (it goes
+ * bad), then smoked, baked potatoes, raw ones last (cooked on the spot, worth the same). Also while
+ * the game is off. */
 static int home_eat_pick(const Item *arr, int n)
 {
     int best = -1, bc = 9;
@@ -817,18 +818,15 @@ static void home_upkeep(SimOut *o)
         o->logs++;
     }
     if (S.food > 0) return;
-    int i = home_eat_pick(S.pack, S.npack), k = 0;
-    int c = home_eat_pick(S.cellar60, S.ncellar);
+    int i = home_eat_pick(S.pack, S.npack);
     int pc = i >= 0 ? (is_cooked(S.pack[i].k) || S.pack[i].k == IT_B ? 0 : is_smoked(S.pack[i].k) ? 1 : 3) : 9;
-    int cc = c >= 0 ? (is_cooked(S.cellar60[c].k) || S.cellar60[c].k == IT_B ? 0 : is_smoked(S.cellar60[c].k) ? 1 : 3) : 9;
-    if (S.baked && imin(pc, cc) >= 2) {                      /* baked potatoes before raw fish */
+    if (S.baked && pc >= 2) {                                /* baked potatoes before raw fish */
         S.baked--; S.food = imin(FOOD_MAX, S.food + FOOD_POTATO); o->ate++;
         return;
     }
-    int cm = 0;
-    if (pc <= cc && i >= 0) { k = S.pack[i].k; cm = S.pack[i].cm; remove_item(i); }
-    else if (c >= 0) { k = S.cellar60[c].k; cm = S.cellar60[c].cm; for (int j = c; j < S.ncellar - 1; j++) S.cellar60[j] = S.cellar60[j + 1]; S.ncellar--; }
-    if (!k) return;
+    if (i < 0) return;
+    int k = S.pack[i].k, cm = S.pack[i].cm;
+    remove_item(i);
     S.food = imin(FOOD_MAX, S.food + stored_food(k, cm));
     S.energy = imin(ENERGY_MAX, S.energy + TUN.energy_eat * ENERGY_ONE);
     if (k != IT_B) S.bones = (uint16_t)imin(9999, S.bones + fish_bones(k));
@@ -2343,8 +2341,8 @@ static int stored_food(int k, int cm)
 static int food_value(int k, int cm) { return is_raw(k) ? 0 : stored_food(k, cm); }
 
 /* Silver: idle time the stores give, staying home and doing nothing.
- * Wood: stove heat + every log in the box. Food: the bar + every fish in pack and cellar
- * (raw counted as cooked) + baked potatoes, eaten at the warm rate while the wood lasts,
+ * Wood: stove heat + every log in the box. Food: the bar + every fish in the pack (you only
+ * eat from the pack, Silver Dec 20; raw counted as cooked) + baked potatoes, eaten at the warm rate while the wood lasts,
  * then at the cold rate. Both in game minutes. */
 static int wood_idle_min(void)        /* at the burn rate of the weather now */
 {
@@ -2356,7 +2354,6 @@ static int food_idle_min(void)
 {
     int f = S.food, w = imax(1, DRAIN_WARM * mode_pct() / 100), c = imax(1, DRAIN_COLD * mode_pct() / 100);
     for (int i = 0; i < S.npack; i++) f += stored_food(S.pack[i].k, S.pack[i].cm);
-    for (int i = 0; i < S.ncellar; i++) f += stored_food(S.cellar60[i].k, S.cellar60[i].cm);
     f += S.baked * FOOD_POTATO;
     int heat = wood_idle_min();
     if (f / w <= heat) return f / w;
