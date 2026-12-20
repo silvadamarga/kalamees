@@ -200,8 +200,9 @@ the game and little-known fish facts. A turns to the next one,
 The radio also says what the neighbour buys today: every day he wants some raw fish of one kind
 (say 3 perch, or 1 pike) for potatoes. Go to him on the far ice, A opens his shop, and A on the top row
 sells, once a day. Trout and grayling orders come only once you can fish the river.
-B shows the record fish: every kind's biggest this winter and ever (yellow when this winter's is the
-record). B again closes the radio (it keeps playing until you climb out).
+B shows the record fish: every kind's biggest this winter, and in the EVER column the biggest anyone
+has caught online, with the angler's name (yellow when it is yours; offline, your own biggest).
+Your 5-letter name is asked on the first start; change it in GAME > CHARACTER > NAME. B again closes the radio (it keeps playing until you climb out).
 
 Cold weather burns the stove faster and tires you faster outside:
 

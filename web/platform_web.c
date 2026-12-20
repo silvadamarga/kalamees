@@ -16,6 +16,8 @@ IMPORT(js_present) void js_present(const uint32_t *rgba);
 IMPORT(js_save) void js_save(const void *data, uint32_t len);
 IMPORT(js_load) uint32_t js_load(void *data, uint32_t max);
 IMPORT(js_tone) void js_tone(uint32_t freq, uint32_t ms);
+IMPORT(js_send_record) void js_send_record(int32_t fish, const char *name, int32_t cm, uint32_t g);
+IMPORT(js_world_record) int32_t js_world_record(int32_t fish, char *name, int32_t *cm_g);   /* writes name, cm, g */
 
 /* clang may emit calls to these for struct copies. */
 void *memset(void *d, int v, unsigned long n) { unsigned char *p = d; while (n--) *p++ = (unsigned char)v; return d; }
@@ -31,6 +33,14 @@ int32_t plat_utc_offset(void) { return js_tz(); }
 void plat_save(const void *data, uint32_t len) { js_save(data, len); }
 uint32_t plat_load(void *data, uint32_t max) { return js_load(data, max); }
 void plat_tone(uint16_t f, uint16_t ms) { js_tone(f, ms); }
+void plat_send_record(int fish, const char *name, int cm, uint32_t g) { js_send_record(fish, name, cm, g); }
+int plat_world_record(int fish, char *name, int *cm, uint32_t *g)
+{
+    int32_t v[2] = {0, 0};
+    int r = js_world_record(fish, name, v);
+    *cm = v[0]; *g = (uint32_t)v[1];
+    return r;
+}
 
 void plat_present(const uint8_t *fb)
 {

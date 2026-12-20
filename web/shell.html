@@ -178,7 +178,50 @@ const env = {
     try { const u = b64.dec(s); if (u.length > max) return 0; new Uint8Array(mem.buffer, p, u.length).set(u); return u.length; } catch (e) { return 0; }
   },
   js_tone: (f, ms) => tone(f, ms),
+  js_send_record: (f, p, cm, g) => online.send(f, cstr(p), cm, g >>> 0),
+  js_world_record: (f, p, v) => {
+    const r = online.best[f]; if (!r) return 0;
+    const u = new Uint8Array(mem.buffer, p, 6); u.fill(0);
+    const nm = String(r.name).trim(); for (let i = 0; i < 5 && i < nm.length; i++) u[i] = nm.charCodeAt(i);
+    const w = new Int32Array(mem.buffer, v, 2); w[0] = r.cm; w[1] = r.g;
+    return r.mine ? 2 : 1;
+  },
 };
+const cstr = (p) => { const u = new Uint8Array(mem.buffer, p, 8); let s = ''; for (let i = 0; i < 8 && u[i]; i++) s += String.fromCharCode(u[i]); return s; };
+
+/* Online records (Silver, Dec 20): every player's biggest fish of each kind on a small Supabase
+ * table; the radio's record page shows who holds each one. Only two calls, both functions on the
+ * server: submit_record (keeps the heavier fish) and best_fish. A random id tells players apart. */
+const online = {
+  url: 'https://sojgudqwywecoctevxzs.supabase.co/rest/v1/rpc/',
+  key: 'sb_publishable_xwYDPKYv9xqsc8UQzX4P6g_3c3oR-lm',
+  best: {}, timer: 0,
+  player() {
+    let id = store.get('kalamees.player.v1');
+    if (!id) {
+      const h = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+      id = `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
+      store.set('kalamees.player.v1', id);
+    }
+    return id;
+  },
+  call(fn, body) {
+    return fetch(this.url + fn, { method: 'POST', headers: { apikey: this.key, 'content-type': 'application/json' }, body: JSON.stringify(body) })
+      .then((r) => r.ok ? r.json().catch(() => null) : null).catch(() => null);
+  },
+  load() {
+    this.call('best_fish', { p_player: this.player() }).then((rows) => {
+      if (Array.isArray(rows)) { const b = {}; for (const r of rows) b[r.fish] = r; this.best = b; }
+    });
+  },
+  send(f, name, cm, g) {
+    if (!/^[A-Z0-9 ]{1,5}$/.test(name) || !g) return;
+    this.call('submit_record', { p_player: this.player(), p_name: name, p_fish: f, p_cm: cm, p_g: g });
+    clearTimeout(this.timer); this.timer = setTimeout(() => this.load(), 3000);   /* one refresh after a burst of sends */
+  },
+};
+online.load();
+setInterval(() => { if (!document.hidden) online.load(); }, 5 * 60 * 1000);
 
 /* keyboard */
 const KEYS = { ArrowLeft: 1, KeyA: 1, ArrowRight: 2, KeyD: 2, ArrowUp: 4, KeyW: 4, ArrowDown: 8, KeyS: 8,

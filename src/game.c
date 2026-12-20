@@ -18,7 +18,7 @@
 #define SAVE_MAGIC 0x4B4C4D31u /* "KLM1" */
 /* Save format rule: never move or resize a field; add new ones at the END of Save and
  * bump SAVE_VERSION, then give them defaults in migrate(). Saves from SAVE_OLDEST on load. */
-#define SAVE_VERSION 31
+#define SAVE_VERSION 32
 #define SAVE_OLDEST 5
 #define SEC_PER_MIN 60
 #define DAY 1440
@@ -355,6 +355,8 @@ typedef struct {
     int32_t hard_record;
     uint8_t hard_all, pad30[3];
     int32_t order_day;                      /* the neighbour's order (Silver): calendar day + 1 it was sold, 0 = never */
+    /* v32: the player's name for the online records (Silver): 5 letters A-Z 0-9, space-padded, kept across winters */
+    char name[5]; uint8_t pad32[3];
 } Save;
 
 static Save S;
@@ -437,6 +439,7 @@ static struct {
     int32_t a_food0, a_food1, a_hp0, a_hp1, a_flags, a_lost, a_spoiled, a_stove0, a_stove1, a_ate, a_logs, a_mice;
     uint8_t menu_open, menu_sel, menu_sure;   /* GAME menu (menu_items()); sure = NEW WINTER asked once */
     uint8_t char_open, char_sel;              /* character menu: char_sel indexes char_rows() */
+    uint8_t name_open, name_pos; char name_ed[5];   /* the name picker (Silver): first start, or NAME in the character menu */
     uint8_t dirty;
     uint32_t last_save;
     uint32_t dig_ask;             /* R.now when the dig face asked "A again", 0 = not asked */
@@ -505,6 +508,11 @@ static void ss(SB *b, const char *s)
         if ((uint8_t)*s >= 0xC0 && b->n >= b->cap - 2) break;   /* never cut a letter in half */
         b->p[b->n++] = *s++;
     }
+    b->p[b->n] = 0;
+}
+static void ss_raw(SB *b, const char *s)   /* no translation: player names */
+{
+    while (*s && b->n < b->cap - 1) b->p[b->n++] = *s++;
     b->p[b->n] = 0;
 }
 static void si(SB *b, int v)
@@ -613,10 +621,11 @@ static void new_winter(int64_t clock)
     uint16_t rtc = S.rec_trout_cm;
     uint32_t seed = S.rng ^ (uint32_t)clock ^ R.now;
     uint8_t look[4], lang = S.lang, mode = S.mode;
+    char name[5]; mcpy(name, S.name, sizeof name);
     uint16_t ever_cm[NFISH]; uint32_t ever_g[NFISH]; int32_t hard_rec = S.hard_record;
     mcpy(look, S.look, sizeof look); mcpy(ever_cm, S.ever_cm, sizeof ever_cm); mcpy(ever_g, S.ever_g, sizeof ever_g);
     mset(&S, 0, sizeof S);             /* Silver: a new winter is a new game (the wolf only takes what you carry) */
-    mcpy(S.look, look, sizeof look);
+    mcpy(S.look, look, sizeof look); mcpy(S.name, name, sizeof name);
     S.lang = lang; S.mode = mode;
     mcpy(S.ever_cm, ever_cm, sizeof ever_cm); mcpy(S.ever_g, ever_g, sizeof ever_g); S.hard_record = hard_rec;
     S.hard_all = mode == 2;
@@ -1396,6 +1405,25 @@ static const Sprite *const HOOKED[NFISH] = {&SPR_a_perch_hooked, &SPR_a_perch_ho
 static const Sprite *const FLOP[NFISH] = {&SPR_a_perch_flop, &SPR_a_perch_flop, &SPR_a_pike_flop, &SPR_a_trout_flop,
     &SPR_a_roach_flop, &SPR_a_burbot_flop, &SPR_a_ruff_flop, &SPR_a_bream_flop, &SPR_a_zander_flop, &SPR_a_grayling_flop};
 static int fish_ok(int f) { return f > 0 && f < NFISH ? f : F_PERCH; }
+/* Online records (Silver): the name as a C string without the trailing spaces; "" = none picked yet. */
+static void name_str(char *out)
+{
+    int n = 5;
+    while (n && (S.name[n - 1] == ' ' || !S.name[n - 1])) n--;
+    mcpy(out, S.name, (uint32_t)n); out[n] = 0;
+}
+static void send_record(int f)
+{
+    char nm[6];
+    name_str(nm);
+    if (nm[0] && S.ever_g[f]) plat_send_record(f, nm, S.ever_cm[f], S.ever_g[f]);
+}
+static void name_open(void)
+{
+    R.name_open = 1; R.name_pos = 0; R.walking = 0;
+    mcpy(R.name_ed, S.name[0] ? S.name : "A    ", sizeof R.name_ed);
+}
+static void online_sync(void) { for (int f = F_PERCH; f < NFISH; f++) send_record(f); }   /* records from before the name, and a new name */
 static const Sprite *swim_spr(int f)
 {
     if (f == F_ROACH && SPR_a_roach_swim.frames) return &SPR_a_roach_swim;
@@ -1428,7 +1456,7 @@ static void land_finish(void)
     {   /* a new record: heavier than the biggest ever of its kind (v30); the first of a kind is not */
         int fk = fish_ok(f);
         R.catch_rec = S.ever_g[fk] > 0 && R.fish_g > (int)S.ever_g[fk];
-        if (R.fish_g > (int)S.ever_g[fk]) { S.ever_g[fk] = (uint32_t)R.fish_g; S.ever_cm[fk] = (uint16_t)R.fish_cm; }
+        if (R.fish_g > (int)S.ever_g[fk]) { S.ever_g[fk] = (uint32_t)R.fish_g; S.ever_cm[fk] = (uint16_t)R.fish_cm; send_record(fk); }
     }
     if (bc) { pike = 2; if (R.fish_g > (int)*bg) { *bg = (uint32_t)R.fish_g; *bc = (uint16_t)R.fish_cm; } }   /* below: neither perch nor pike */
     if (trout) {
@@ -2714,13 +2742,14 @@ static void draw_angler(const Sprite *a, int f, int x, int y, int flip, int scal
 }
 
 /* Character menu rows: BODY (when the build has the woman), a row per part, DONE. */
-enum { CR_BODY = NPARTS, CR_SUIT, CR_DONE };   /* CR_SUIT: once the bear gave you its suit */
+enum { CR_BODY = NPARTS, CR_SUIT, CR_NAME, CR_DONE };   /* CR_SUIT: once the bear gave you its suit */
 static int char_rows(uint8_t *r)
 {
     int n = 0;
     if (PART_FEMALE) r[n++] = CR_BODY;
     for (int p = 0; p < NPARTS; p++) r[n++] = (uint8_t)p;
     if (S.bear_suit) r[n++] = CR_SUIT;
+    r[n++] = CR_NAME;
     r[n++] = CR_DONE;
     return n;
 }
@@ -2813,13 +2842,32 @@ static void input(uint32_t dt)
         S.px = (int16_t)(BENCH_X + 2); R.pxf = S.px << 8; S.face = -1;   /* onto the bench, facing the fire */
     }
 
+    if (R.name_open) {   /* the name picker: up/down change the letter, left/right move, A next / done, B back */
+        static const char CH[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ";
+        char *c = &R.name_ed[R.name_pos % 5];
+        int i = 0;
+        while (CH[i] && CH[i] != *c) i++;
+        if (pr & (BTN_UP | BTN_DOWN)) { i = (i + ((pr & BTN_UP) ? 1 : 36)) % 37; *c = CH[i]; sfx(SFX_LOG, 1); }
+        if ((pr & BTN_LEFT) && R.name_pos) R.name_pos--;
+        if ((pr & BTN_RIGHT) && R.name_pos < 4) R.name_pos++;
+        if (pr & BTN_B) { if (R.name_pos) R.name_pos--; else if (S.name[0]) R.name_open = 0; }   /* the first name can't be skipped */
+        if (pr & (BTN_A | BTN_GAME)) {
+            if (R.name_pos < 4 && !(pr & BTN_GAME)) R.name_pos++;
+            else if (R.name_ed[0] != ' ' || R.name_ed[1] != ' ' || R.name_ed[2] != ' ' || R.name_ed[3] != ' ' || R.name_ed[4] != ' ') {
+                mcpy(S.name, R.name_ed, sizeof S.name); R.name_open = 0; R.dirty = 1;
+                sfx(SFX_LOG, 2); online_sync();
+            }
+        }
+        return;
+    }
     if (R.char_open) {
-        uint8_t rows[NPARTS + 3];
+        uint8_t rows[NPARTS + 4];
         int n = char_rows(rows), row = rows[R.char_sel % n];
         if (pr & BTN_UP) R.char_sel = (uint8_t)((R.char_sel + n - 1) % n);
         if (pr & BTN_DOWN) R.char_sel = (uint8_t)((R.char_sel + 1) % n);
         if (row == CR_BODY && (pr & (BTN_LEFT | BTN_RIGHT | BTN_A))) { S.look[LOOK_BODY] ^= LOOK_WOMAN; R.dirty = 1; }
         if (row == CR_SUIT && (pr & (BTN_LEFT | BTN_RIGHT | BTN_A))) { S.bear_suit = S.bear_suit == 2 ? 1 : 2; R.dirty = 1; }
+        if (row == CR_NAME && (pr & BTN_A)) { name_open(); return; }
         if (row < NPARTS && (pr & (BTN_LEFT | BTN_RIGHT))) look_step(row, (pr & BTN_LEFT) ? -1 : 1);
         if (row < NPARTS && (pr & BTN_A)) look_step(row, 1);
         if ((pr & (BTN_B | BTN_GAME)) || (row == CR_DONE && (pr & BTN_A))) R.char_open = 0;
@@ -4428,7 +4476,7 @@ static void draw_records(void)
     gfx_text_right(306, 30, "KALAMEES FM", C_L);
     gfx_rect(14, 41, 292, 1, C_B1);
     gfx_text(118, 47, "THIS WINTER", C_L);
-    gfx_text(226, 47, "EVER", C_L);
+    gfx_text_right(306, 47, "EVER", C_L);
     for (int i = 0; i < 9; i++) {
         int f = K[i], y = 61 + i * 14, cm = 0; uint32_t g = 0;
         fish_best(f, &cm, &g);
@@ -4436,9 +4484,15 @@ static void draw_records(void)
         SB b = sb(buf, sizeof buf);
         if (g) { si(&b, cm); ss(&b, "CM "); weight(&b, (int)g); } else ss(&b, "-");
         gfx_text(118, y, buf, g && g >= S.ever_g[f] ? C_Y : C_W);
+        /* EVER (Silver): who caught the biggest one anywhere, and its weight; offline, your own */
+        char nm[6] = {0}; int wcm = 0; uint32_t wg = 0;
+        int w = plat_world_record(f, nm, &wcm, &wg);
+        if (!w || wg < S.ever_g[f]) { name_str(nm); wg = S.ever_g[f]; w = 2; }   /* yours, until the server has it */
         b = sb(buf, sizeof buf);
-        if (S.ever_g[f]) { si(&b, S.ever_cm[f]); ss(&b, "CM "); weight(&b, (int)S.ever_g[f]); } else ss(&b, "-");
-        gfx_text(226, y, buf, C_I);
+        if (wg) { ss_raw(&b, nm); ss_raw(&b, " "); weight(&b, (int)wg); } else ss(&b, "-");
+        const char *(*keep)(const char *) = gfx_tr; gfx_tr = 0;
+        gfx_text_right(306, y, buf, w == 2 && wg ? C_Y : C_I);
+        gfx_tr = keep;
     }
 }
 static void draw_radio(void)
@@ -4620,17 +4674,26 @@ static void draw_menu(void)
 /* Character menu: a big angler on the left, a row per choice on the right. */
 static void draw_char(void)
 {
-    uint8_t rows[NPARTS + 3];
+    uint8_t rows[NPARTS + 4];
     int n = char_rows(rows);
     draw_box(22, 30, 276, 176, C_K, C_B1);
     gfx_text(34, 40, "CHARACTER", C_Y);
     draw_box(32, 56, 104, 126, C_I, C_B2);
     const Sprite *a = &SPR_a_idle;
     draw_angler(a, anim_frame(a, 0), 84 - a->fw, 172 - (a->ay + 1) * 2, 0, 2);
+    int step = n > 5 ? 20 : 26;          /* the name row (and the bear) make it 6-7 rows */
     for (int k = 0; k < n; k++) {
-        int p = rows[k], y = 56 + k * 26, sel = k == R.char_sel;
-        draw_box(146, y, 142, 22, sel ? C_B2 : C_K, sel ? C_Y : C_B2);
+        int p = rows[k], y0 = 56 + k * step, y = y0 - (26 - step) / 2, sel = k == R.char_sel;
+        draw_box(146, y0, 142, step - 4, sel ? C_B2 : C_K, sel ? C_Y : C_B2);
         if (p == CR_DONE) { gfx_text_center(217, y + 7, "DONE", C_W); continue; }
+        if (p == CR_NAME) {
+            char nm[6]; name_str(nm);
+            gfx_text(154, y + 7, "NAME", C_L);
+            const char *(*keep)(const char *) = gfx_tr; gfx_tr = 0;   /* a name is never translated */
+            gfx_text_right(280, y + 7, nm, C_W);
+            gfx_tr = keep;
+            continue;
+        }
         if (sel) { gfx_text(196, y + 7, "<", C_Y); gfx_text(274, y + 7, ">", C_Y); }
         if (p == CR_SUIT) {
             gfx_text(154, y + 7, "BEAR", C_L);
@@ -4654,6 +4717,24 @@ static void draw_char(void)
     gfx_text_center(160, 192, "TIME KEEPS RUNNING", C_L);
 }
 
+/* The name picker (Silver): five letter boxes, the one being changed in yellow with arrows. */
+static void draw_name(void)
+{
+    draw_box(50, 60, 220, 110, C_K, C_B1);
+    gfx_text_center(160, 72, "YOUR NAME", C_Y);
+    gfx_text_center(160, 86, "FOR THE RADIO RECORDS", C_L);
+    const char *(*keep)(const char *) = gfx_tr; gfx_tr = 0;
+    for (int i = 0; i < 5; i++) {
+        int x = 160 - 5 * 26 / 2 + i * 26 + 2, sel = i == R.name_pos;
+        char c[2] = {R.name_ed[i], 0};
+        draw_box(x, 106, 22, 24, sel ? C_B2 : C_K, sel ? C_Y : C_B2);
+        gfx_text(x + 7, 114, c[0] == ' ' ? "_" : c, sel ? C_Y : C_W);
+        if (sel && (R.now / 400) % 2) { gfx_text(x + 7, 97, "↑", C_Y); gfx_text(x + 7, 132, "↓", C_Y); }
+    }
+    gfx_tr = keep;
+    gfx_text_center(160, 152, R.name_pos < 4 ? "A:NEXT B:BACK" : "A:DONE B:BACK", C_L);
+}
+
 static const char *bunker_name(int x)
 {
     int sp = spot(x);
@@ -4667,6 +4748,7 @@ static const char *hint(void)
 {
     if (S.dead) return "A:NEW WINTER";
     if (R.menu_open) return "A:PICK B:BACK";
+    if (R.name_open) return "↑↓:LETTER <>:MOVE";
     if (R.char_open) return "<>:COLOUR B:BACK";
     if (R.craft_open) return "A:MAKE B:BACK";
     if (R.shop_open) return R.shop_sel ? "A:BUY B:BACK" : "A:SELL B:BACK";
@@ -4770,6 +4852,7 @@ static void draw(void)
         draw_boss_bar();
         if (R.menu_open) draw_menu();
         if (R.char_open) draw_char();
+        if (R.name_open) draw_name();
     }
     const int foot = SCREEN_H - TUN.foot_h;
     gfx_rect(0, foot, SCREEN_W, TUN.foot_h, C_K);
@@ -4814,6 +4897,7 @@ void game_init(void)
         S.mode = 2;                       /* Silver (Dec 20): a first game starts as a harsh winter */
         new_winter(plat_unix_time());
     }
+    if (S.name[0]) online_sync(); else name_open();   /* Silver: pick a 5-letter name for the online records */
     R.prev_btn = plat_buttons();
 }
 

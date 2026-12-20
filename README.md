@@ -16,7 +16,7 @@ art/png/           source pictures (from kalamees-art scripts and the design can
 art/scripts/       Python (numpy/Pillow) scripts that drew the pictures
 art/export.py      PNG -> 8-bit palette, RLE sprites, LZSS for world/starved screens
 art/ideas.py       graphics ideas -> art/ideas/ (Graphics tab in the dev dashboard)
-web/               browser layer (WebAssembly via plain clang) + page shell
+web/               browser layer (online records: a Supabase table, see "Online records") (WebAssembly via plain clang) + page shell
 dev/               test/tuning dashboard page (see "Dev dashboard")
 gw/                Game & Watch layer for retro-go (see "Game & Watch" below)
 tools/             inline_html.py (single-file page), sim.mjs + topng.py (headless test)
@@ -297,3 +297,14 @@ Roach and burbot (F_ROACH, F_BURBOT; items IT_RR/RC/RS, IT_LR/LC/LS) cook, smoke
 and grind like the rest; art/scripts/new_fish.py makes their icons and flop frames from the picked roach / burbot
 ideas, and they hold / pile like perch / pike. Numbers are mine (tune.h roach_* / burbot_*).
 Double tap left or right (within tune.h double_tap_ms, 300) walks on by itself until any button, the other direction or the end of the area (Silver).
+
+## Online records
+
+Silver (Dec 20): players pick a 5-letter name (Save.name, v32); the radio's RECORD FISH page shows, in
+the EVER column, who caught the heaviest fish of each kind and its weight. Platform calls
+plat_send_record / plat_world_record (G&W: stubs, shows your own). The browser (web/shell.html, `online`)
+talks to the Supabase project "kalamees" (ref sojgudqwywecoctevxzs, eu-north-1) with the publishable key,
+through two SQL functions only: submit_record(p_player, p_name, p_fish, p_cm, p_g) keeps each player's
+heaviest per kind, best_fish(p_player) returns the heaviest per kind with a mine flag. Table
+fish_records has RLS on and no policies, so the key can't read or change rows directly. A random
+player id lives in localStorage (kalamees.player.v1).
