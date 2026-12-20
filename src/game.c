@@ -180,8 +180,8 @@ static const struct { int16_t x, y, d; uint8_t pike; uint8_t dur; } SWIM[] = {  
 enum { LU_SPOON, LU_JIG, LU_MINNOW, LU_SPINNER, NLURES };
 typedef struct { const char *name, *effect; uint8_t potatoes, meal, pct; } ShopLure;
 static TUNE_CONST ShopLure SHOP[NLURES] = {
-    {"RED SPOON", "BURBOT, ZANDER -20%", 3, 0, 20}, {"BLOODWORM JIG", "JIGGING -25%", 4, 2, 25},
-    {"SILVER MINNOW", "TROUT, GRAYLING -20%", 6, 3, 20}, {"GOLD SPINNER", "PIKE -20%", 8, 6, 20},
+    {"RED SPOON", "UND: BURBOT, ZANDER BITE 20% SOONER", 3, 0, 20}, {"BLOODWORM JIG", "JIGGING: BITES COME 25% SOONER", 4, 2, 25},
+    {"SILVER MINNOW", "RIVER: TROUT, GRAYLING 20% SOONER", 6, 3, 20}, {"GOLD SPINNER", "UND: PIKE BITES 20% SOONER", 8, 6, 20},
 };
 static const struct { int16_t x, y, d; uint8_t dur; } EXTRA_SWIM[] = {   /* burbot, then roach */
     {OFS + 980, 182, 150, 60}, {FAR_X + 384, 176, 120, 50},
@@ -4378,7 +4378,7 @@ static void draw_shop(void)
         b = sb(buf, sizeof buf); si(&b, o.pay); ss(&b, " SPUDS"); gfx_text_right(300, 47, buf, C_Y);
         b = sb(buf, sizeof buf);
         if (done) ss(&b, "SOLD TODAY. BACK TOMORROW");
-        else { ss(&b, "RAW, YOU HAVE "); si(&b, have); }
+        else { ss(&b, "ONCE A DAY, RAW FROM THE PACK: "); si(&b, have); }
         gfx_text(20, 59, buf, done ? C_L : have >= o.n ? C_G1 : C_R);
     }
     gfx_text(14, 78, "LURES: BOUGHT ONCE, KEPT ALL WINTER", C_L);
@@ -4387,11 +4387,11 @@ static void draw_shop(void)
         int y = 90 + u * 32, sel = u + 1 == R.shop_sel, own = S.lures >> u & 1;
         draw_box(12, y, 296, 30, sel ? C_B2 : C_K, sel ? C_Y : C_B2);
         gfx_text(20, y + 5, l->name, C_W);
-        gfx_text_right(300, y + 5, l->effect, C_Y);
         b = sb(buf, sizeof buf);
         if (own) ss(&b, "YOURS");
         else { si(&b, l->potatoes); ss(&b, " SPUDS"); if (l->meal) { ss(&b, " "); si(&b, l->meal); ss(&b, " BONES"); } }
-        gfx_text(20, y + 17, buf, own ? C_L : S.potatoes >= l->potatoes && S.bones >= l->meal ? C_G1 : C_R);
+        gfx_text_right(300, y + 5, buf, own ? C_L : S.potatoes >= l->potatoes && S.bones >= l->meal ? C_G1 : C_R);
+        gfx_text(20, y + 17, l->effect, C_Y);       /* Silver: a line on what each one does */
     }
 }
 
