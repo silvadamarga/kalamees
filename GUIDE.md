@@ -32,8 +32,7 @@ What a cooked fish is worth, in minutes of food with the stove lit:
 | Burbot | 3 h | 2 | lake, baited line |
 | Burnt (any) | 8 min | 1 | the stove at a low Cooking level |
 
-B eats whatever is best to eat first (cooked, then smoked, then burnt); to pick one yourself, open the
-pack, select the fish and press A. So small fish are mostly bait and bones. Pike and burbot are what feed you. Smoked fish gives 25% more
+To eat, open the pack (TIME), select the fish and press A. B is the bow. So small fish are mostly bait and bones. Pike and burbot are what feed you. Smoked fish gives 25% more
 food and never goes bad. Cooked fish goes bad after 2 days. Raw fish keeps, but you can't eat it yourself:
 only the stay-at-home upkeep (below) eats it, as a last resort.
 
@@ -134,7 +133,6 @@ Potatoes are not food. They are money and the base for puskar.
   gives 2 potatoes, or 5 if you fed it 2 bones while it was growing.
 - **Puskar** heals 2 hearts at once, so keep a bottle or two before going hunting. The bottles sit in the pack
   (all of them in the first place): pick it and press A to drink one. DOWN also drinks one where DOWN does nothing else.
-  With fewer than 4 hearts, B drinks a bottle before it eats.
 - The **neighbour** on the far ice sells lures. Each is bought once a winter and is paid in potatoes and
   bones: red spoon (perch lines −20%), bloodworm jig (jigging −25%), silver minnow (trout −20%), gold
   spinner (pike −20%).
@@ -151,7 +149,7 @@ happening, and the welcome-back screen counts what they ate.
 
 ## Hunting
 
-Hunting turns arrows into bones. A full draw (hold for 1 s) flies furthest, and a short draw under 60%
+Hunting turns arrows into bones. B shoots: hold B to draw and let go to loose. A full draw (hold for 1 s) flies furthest, and a short draw under 60%
 doesn't shoot. Arrows land in the snow; walk over them to pick them up.
 
 | Game | Arrows | Bones | Comes back |
