@@ -44,7 +44,14 @@ and from puskar (+40). While the game is off at home you count as sitting by the
 When the last heart goes the winter ends, unless the wolf or the bear took it
 (see Hunting).
 
-The mode (EASY / MEDIUM / HARD) scales food and energy drain to 60% / 100% / 150%.
+The winter (GAME menu, change it any time; it counts at once) is EASY, NORMAL or HARSH. One number, the
+cold, wears on food, energy and the stove's logs: 60% / 100% / 150%. Cold and harsh weather come 2 days later
+in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
+- Easy winter: the neighbour helps out. Every morning at 6 he leaves 2 spruce logs in the log box, or on
+  odd days a smoked perch in your pack.
+- Normal winter: the winter as it is.
+- Harsh winter: only 3 hearts, and the radio gives no forecast, only the weather now. The calendar's
+  number is red. A winter played harsh all the way sets the HARSH WINTER BEST on the last screen.
 
 ## Wood
 
@@ -189,7 +196,8 @@ makes up about a third of the catches where it lives, and it bites after 70% of 
 harsh weather). The radio tells you the weather now, the fish that bites well, what comes next, what the
 weather does to you and how long until the next harsh weather. Between the news come tips for
 the game and little-known fish facts. A turns to the next one,
-B closes the radio (it keeps playing until you climb out).
+B shows the record fish: every kind's biggest this winter and ever (yellow when this winter's is the
+record). B again closes the radio (it keeps playing until you climb out).
 
 Cold weather burns the stove faster and tires you faster outside:
 

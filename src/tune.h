@@ -106,8 +106,12 @@
     X(cat_meal_min,    1440, "Cat", "The bunker cat eats one fish this often (game min), cellar first") \
     X(cat_leave_days,     2, "Cat", "Missed meals in a row before the cat goes back to the woods") \
     X(mice_min,         120, "Cat", "No cat at home: mice take a fish from the cellar this often (game min, 0 = no mice)") \
-    X(easy_pct,          60, "Energy", "EASY mode: food and energy drain this % of medium") \
-    X(hard_pct,         150, "Energy", "HARD mode: food and energy drain this % of medium") \
+    X(easy_pct,          60, "Energy", "EASY winter: food, energy and stove logs drain this % of normal") \
+    X(hard_pct,         150, "Energy", "HARSH winter: the cold, food, energy and stove logs drain this % of normal (easy_pct for the easy winter)") \
+    X(easy_wx_days,        2, "Mode", "Easy winter: cold and harsh weather come this many days later") \
+    X(hard_wx_days,        2, "Mode", "Harsh winter: cold and harsh weather come this many days sooner") \
+    X(hard_hearts,         3, "Mode", "Harsh winter: hearts you can have (Silver: 3)") \
+    X(gift_hour,           6, "Mode", "Easy winter: the neighbour leaves logs or a smoked perch at the hatch at this hour every morning") \
     X(energy_tired,      20, "Energy", "Below this you walk slower (half speed at 0)") \
     X(sleep_pct,          75, "Food", "Food drain asleep in bed (% of normal)") \
     X(outside_pct,       200, "Food", "Food drain outside the bunker (% of normal)") \

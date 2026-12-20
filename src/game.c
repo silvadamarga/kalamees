@@ -18,7 +18,7 @@
 #define SAVE_MAGIC 0x4B4C4D31u /* "KLM1" */
 /* Save format rule: never move or resize a field; add new ones at the END of Save and
  * bump SAVE_VERSION, then give them defaults in migrate(). Saves from SAVE_OLDEST on load. */
-#define SAVE_VERSION 29
+#define SAVE_VERSION 30
 #define SAVE_OLDEST 5
 #define SEC_PER_MIN 60
 #define DAY 1440
@@ -347,6 +347,13 @@ typedef struct {
     /* v29: water (Silver): one tin bucket on the sled, one at home, in quarters (WATER_FULL);
      * fish soup takes a quarter, a puskar a whole bucket */
     uint8_t sled_water, water, bucket, pad29;   /* bucket: 1 = made at the workbench (Silver) */
+    /* v30: the biggest of every kind ever (kept across winters; the radio's record page, Silver),
+     * and the harsh winter (Silver): the longest winter played on hard all the way, and whether
+     * this one still is (switching away from hard in the menu ends that) */
+    uint16_t ever_cm[NFISH];
+    uint32_t ever_g[NFISH];
+    int32_t hard_record;
+    uint8_t hard_all, pad30[3];
 } Save;
 
 static Save S;
@@ -435,6 +442,7 @@ static struct {
     int built_rooms;              /* rooms stamped into world_pix, -1 = none yet */
     int built_radio;              /* S.radio when world_pix was built */
     uint8_t radio_open, news_k;   /* the radio's panel; news_k: how many times A turned to the next news */
+    uint8_t radio_rec;            /* the radio shows the record fish page (B, Silver) */
     uint32_t radio_on_ms;         /* R.now the radio was switched on (the dial warms up) */
     int wx_seen;                  /* the weather period last seen (its change says so in the bar) */
     /* sound queue */
@@ -594,6 +602,7 @@ static void pop_xp(int xp)
 
 /* ------------------------------------------------------------------ new game / save */
 static void clock_sync(int64_t now_s);
+static int hp_max(void);
 static void new_winter(int64_t clock)
 {
     int32_t rec = S.record;
@@ -602,10 +611,13 @@ static void new_winter(int64_t clock)
     uint16_t rtc = S.rec_trout_cm;
     uint32_t seed = S.rng ^ (uint32_t)clock ^ R.now;
     uint8_t look[4], lang = S.lang, mode = S.mode;
-    mcpy(look, S.look, sizeof look);
+    uint16_t ever_cm[NFISH]; uint32_t ever_g[NFISH]; int32_t hard_rec = S.hard_record;
+    mcpy(look, S.look, sizeof look); mcpy(ever_cm, S.ever_cm, sizeof ever_cm); mcpy(ever_g, S.ever_g, sizeof ever_g);
     mset(&S, 0, sizeof S);             /* Silver: a new winter is a new game (the wolf only takes what you carry) */
     mcpy(S.look, look, sizeof look);
     S.lang = lang; S.mode = mode;
+    mcpy(S.ever_cm, ever_cm, sizeof ever_cm); mcpy(S.ever_g, ever_g, sizeof ever_g); S.hard_record = hard_rec;
+    S.hard_all = mode == 2;
     S.tips = tips; S.rec_perch_cm = rpc; S.rec_pike_cm = rkc; S.rec_perch_g = rpg; S.rec_pike_g = rkg;
     S.rec_trout_g = rtg; S.rec_trout_cm = rtc;
     S.magic = SAVE_MAGIC; S.version = SAVE_VERSION; S.size = sizeof S;
@@ -614,7 +626,7 @@ static void new_winter(int64_t clock)
     S.clock = clock;
     S.t = 480; S.born = 480; S.record = rec;
     S.t_ofs = 0; clock_sync(clock);       /* the clock on screen shows the real time (Silver) */
-    S.food = iclamp(TUN.start_food, 1, 100) * FOOD_ONE; S.energy = ENERGY_MAX; S.hp = 5; S.stove = iclamp(TUN.start_stove_min, 0, STOVE_MAX);
+    S.food = iclamp(TUN.start_food, 1, 100) * FOOD_ONE; S.energy = ENERGY_MAX; S.hp = (int8_t)hp_max(); S.stove = iclamp(TUN.start_stove_min, 0, STOVE_MAX);
     S.px = OFS + 430; S.face = -1;
     S.npack = 2;
     S.pack[0].k = IT_PC; S.pack[0].made = 480;
@@ -696,6 +708,15 @@ static void migrate(int from)
     if (from < 26) S.wx_seed = S.rng | 1;
     if (from < 28) mcpy(S.cellar60, S.cellar, sizeof S.cellar);   /* the fish moved to the 60-place cellar */
     if (from < 29) S.water = WATER_FULL;   /* the bucket at home, full */
+    if (from < 30) {                        /* records of every kind: the all-time ones there were, this winter's for the rest */
+        static const uint8_t K[6] = {F_ROACH, F_BURBOT, F_RUFF, F_BREAM, F_ZANDER, F_GRAYLING};
+        const uint16_t cm[6] = {S.best_roach_cm, S.best_burbot_cm, S.best_ruff_cm, S.best_bream_cm, S.best_zander_cm, S.best_grayling_cm};
+        const uint32_t g[6] = {S.best_roach_g, S.best_burbot_g, S.best_ruff_g, S.best_bream_g, S.best_zander_g, S.best_grayling_g};
+        for (int i = 0; i < 6; i++) { S.ever_cm[K[i]] = cm[i]; S.ever_g[K[i]] = g[i]; }
+        S.ever_cm[F_PERCH] = S.rec_perch_cm; S.ever_g[F_PERCH] = S.rec_perch_g;
+        S.ever_cm[F_PIKE] = S.rec_pike_cm; S.ever_g[F_PIKE] = S.rec_pike_g;
+        S.ever_cm[F_TROUT] = S.rec_trout_cm; S.ever_g[F_TROUT] = S.rec_trout_g;
+    }
     if (from < 27)                          /* the potato patch's two birches became pines in the mixed woods */
         for (int i = NTREES + 2; i <= NTREES + 3; i++) { tree(i)->kind = TREE_POS[i].kind; tree(i)->left = (int8_t)tree_logs(tree(i)->kind); }
     S.version = SAVE_VERSION; S.size = sizeof S;
@@ -750,8 +771,14 @@ void game_suspend(void) { save_now(); }
 /* ------------------------------------------------------------------ simulation */
 typedef struct { int flags, lost, spoiled, went_out, cat, ate, logs, mice; } SimOut;
 
+/* Hearts you can have: the harsh winter (Silver, Dec 20) gives only 3 */
+static int hp_max(void) { return S.mode == 2 ? iclamp(TUN.hard_hearts, 1, 5) : 5; }
 static int wood_pct(void);   /* the weather (Silver, Dec 20): stove burn % and energy drain outside % now */
 static int out_pct(void);
+/* Silver: one number, the COLD of the winter (easy_pct / 100 / hard_pct), wears on everything:
+ * food, energy and the stove's logs */
+static int mode_pct(void);
+static int stove_pct(void) { return imax(10, wood_pct() * mode_pct() / 100); }
 /* Game mode (Silver): food and energy drain this % of medium. */
 static int mode_pct(void) { return S.mode == 1 ? TUN.easy_pct : S.mode == 2 ? TUN.hard_pct : 100; }
 
@@ -834,12 +861,25 @@ static void home_upkeep(SimOut *o)
     if (k != IT_B) S.bones = (uint16_t)imin(9999, S.bones + fish_bones(k));
     o->ate++;
 }
+/* The easy winter (Silver, Dec 20): every morning at 6 the neighbour leaves something at the
+ * hatch: 2 spruce logs into the box, or on odd days a smoked perch into the pack (logs if it is full). */
+static int pack_cap(void);
+static int box_cap(void);
+static void add_item(uint8_t k);
+static void neighbour_gift(void)
+{
+    if (S.mode != 1 || (S.t + S.t_ofs) % DAY != TUN.gift_hour * 60) return;
+    int day = (S.t + S.t_ofs) / DAY;
+    if ((day & 1) && S.npack < pack_cap()) { add_item(IT_PS); say("THE NEIGHBOUR LEFT A SMOKED PERCH"); }
+    else if (box_total() < box_cap()) { S.box[TR_SPRUCE] = (uint16_t)(S.box[TR_SPRUCE] + imin(2, box_cap() - box_total())); say("THE NEIGHBOUR LEFT LOGS AT THE HATCH"); }
+}
 static void sim_minute(SimOut *o)
 {
     S.t++;
+    neighbour_gift();
     home_upkeep(o);
     if (S.stove > 0) {               /* cold weather burns faster (Silver): wood_pct % of a minute, no fraction kept */
-        int w = wood_pct(), m = (int)(S.t % 100), burn = w / 100 + ((m + 1) * (w % 100) / 100 - m * (w % 100) / 100);
+        int w = stove_pct(), m = (int)(S.t % 100), burn = w / 100 + ((m + 1) * (w % 100) / 100 - m * (w % 100) / 100);
         S.stove = imax(0, S.stove - burn);
         if (S.stove == 0) o->went_out = 1;
     }
@@ -875,7 +915,7 @@ static void sim_minute(SimOut *o)
     } else {
         S.starve_acc = 0;
         /* Silver (Dec 19): a heart comes back every 2 h resting (bed or by the stove), not starving */
-        if (S.hp >= 5) S.regen_acc = 0;
+        if (S.hp >= hp_max()) S.regen_acc = 0;
         else if (resting() && ++S.regen_acc >= TUN.heart_regen_min) { S.hp++; S.regen_acc = 0; }
     }
     int n = 0;
@@ -901,6 +941,7 @@ static void sim_minute(SimOut *o)
     if (S.hp <= 0) {
         S.dead = 1;
         S.record = imax(S.record, S.t - S.born);
+        if (S.hard_all) S.hard_record = imax(S.hard_record, S.t - S.born);
     }
 #ifdef KALAMEES_DEV
     dev_sample();
@@ -1228,7 +1269,7 @@ static int drink(void)
     S.puskar--;
     S.energy = imin(ENERGY_MAX, S.energy + TUN.puskar_energy * ENERGY_ONE);
     int h0 = S.hp;
-    S.hp = (int8_t)imin(5, S.hp + TUN.puskar_hearts);           /* 2 at once (resting also brings hearts back, slowly) */
+    S.hp = (int8_t)imin(hp_max(), S.hp + TUN.puskar_hearts);           /* 2 at once (resting also brings hearts back, slowly) */
     if (S.hp > h0) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "DRANK PUSKAR. +"); si(&b, S.hp - h0); ss(&b, S.hp - h0 == 1 ? " HEART" : " HEARTS"); }
     else say("DRANK PUSKAR. WARM INSIDE!");
     sfx(SFX_EAT, 5);
@@ -1374,9 +1415,10 @@ static void land_finish(void)
                    f == F_BREAM ? &S.best_bream_cm : f == F_ZANDER ? &S.best_zander_cm : f == F_GRAYLING ? &S.best_grayling_cm : 0;
     uint32_t *bg = f == F_ROACH ? &S.best_roach_g : f == F_BURBOT ? &S.best_burbot_g : f == F_RUFF ? &S.best_ruff_g :
                    f == F_BREAM ? &S.best_bream_g : f == F_ZANDER ? &S.best_zander_g : f == F_GRAYLING ? &S.best_grayling_g : 0;
-    {   /* a new record: heavier than the best before (all-time for perch, pike, trout; this winter for the rest); the first of a kind is not */
-        uint32_t prev = bc ? *bg : trout ? S.rec_trout_g : pike == 1 ? S.rec_pike_g : S.rec_perch_g;
-        R.catch_rec = prev > 0 && R.fish_g > (int)prev;
+    {   /* a new record: heavier than the biggest ever of its kind (v30); the first of a kind is not */
+        int fk = fish_ok(f);
+        R.catch_rec = S.ever_g[fk] > 0 && R.fish_g > (int)S.ever_g[fk];
+        if (R.fish_g > (int)S.ever_g[fk]) { S.ever_g[fk] = (uint32_t)R.fish_g; S.ever_cm[fk] = (uint16_t)R.fish_cm; }
     }
     if (bc) { pike = 2; if (R.fish_g > (int)*bg) { *bg = (uint32_t)R.fish_g; *bc = (uint16_t)R.fish_cm; } }   /* below: neither perch nor pike */
     if (trout) {
@@ -1529,6 +1571,7 @@ __attribute__((noinline)) static int wx_harsh(int p)
     static const uint8_t SHAPE[12] = {0, 0, 1, 1, 2, 2, 3, 3, 2, 1, 1, 0};
     int per = imax(30, TUN.wx_period_min), len = imax(2, TUN.wx_wave);
     int wp = imax(0, p - wx_period(S.born + S.t_ofs)), day = p * per / DAY + 1;   /* the calendar's day */
+    day += S.mode == 1 ? -TUN.easy_wx_days : S.mode == 2 ? TUN.hard_wx_days : 0;   /* easy: the cold comes later, harsh: sooner */
     int h = SHAPE[wp % len * 12 / len];
     int cap = day < TUN.wx_cold_day ? 1 : day < TUN.wx_harsh_day ? 2 :
               day >= TUN.wx_full_day || (wx_hash(S.wx_seed ^ (uint32_t)(wp / len) * 2654435761u) & 1) ? 3 : 2;
@@ -2349,7 +2392,7 @@ static int wood_idle_min(void)        /* at the burn rate of the weather now */
 {
     int h = S.stove;
     for (int k = 0; k < NTR; k++) h += *box_of(k) * log_heat(k);
-    return h * 100 / wood_pct();
+    return h * 100 / stove_pct();
 }
 static int food_idle_min(void)
 {
@@ -2709,10 +2752,16 @@ static void input(uint32_t dt)
             if (it[R.menu_sel] == MI_CONTINUE) R.menu_open = 0;
             else if (it[R.menu_sel] == MI_CHARACTER) { R.menu_open = 0; R.char_open = 1; R.char_sel = 0; }
             else if (it[R.menu_sel] == MI_LANG) { S.lang = !S.lang; R.msg[0] = 0; R.dirty = 1; }
-            else if (it[R.menu_sel] == MI_MODE) { static const uint8_t NEXT[3] = {2, 0, 1}; S.mode = NEXT[S.mode % 3]; R.dirty = 1; }
+            else if (it[R.menu_sel] == MI_MODE) {   /* easy -> normal -> harsh, any time (Silver); it counts at once */
+                static const uint8_t NEXT[3] = {2, 0, 1};
+                S.mode = NEXT[S.mode % 3]; R.dirty = 1;
+                if (S.mode != 2) S.hard_all = 0;     /* the harsh record is for a winter played harsh all the way */
+                S.hp = (int8_t)imin(S.hp, hp_max());
+            }
             else if (!R.menu_sure) R.menu_sure = 1;
             else {
                 S.record = imax(S.record, S.t - S.born);
+                if (S.hard_all) S.hard_record = imax(S.hard_record, S.t - S.born);
                 new_winter(plat_unix_time());
                 R.menu_open = 0;
             }
@@ -2744,8 +2793,10 @@ static void input(uint32_t dt)
         return;
     }
     if (R.radio_open) {
-        if (pr & BTN_A) { R.news_k++; sfx(SFX_LOG, 1); }
-        if (pr & (BTN_B | BTN_TIME | BTN_LEFT | BTN_RIGHT | BTN_UP | BTN_DOWN)) { R.radio_open = 0; R.msg[0] = 0; }   /* it keeps playing */
+        /* Silver: B shows the record fish; B again (or any way out) closes, A goes back to the news */
+        if (pr & BTN_A) { if (R.radio_rec) R.radio_rec = 0; else R.news_k++; sfx(SFX_LOG, 1); }
+        if ((pr & BTN_B) && !R.radio_rec) { R.radio_rec = 1; sfx(SFX_LOG, 1); }
+        else if (pr & (BTN_B | BTN_TIME | BTN_LEFT | BTN_RIGHT | BTN_UP | BTN_DOWN)) { R.radio_open = 0; R.radio_rec = 0; R.msg[0] = 0; }   /* it keeps playing */
         return;
     }
     if (R.shop_open) {
@@ -3597,7 +3648,7 @@ static void draw_world(void)
         for (int i = nd - 1; i >= 0; i--, dx += 3 * sc + 1)
             for (int b = 0; b < 15; b++)
                 if (DIG[(int)d[i]] >> (14 - b) & 1)
-                    for (int r = 0; r < sc; r++) gfx_rect(dx + (b % 3) * sc, vy(y0 + (b / 3) * sc + r), sc, 1, C_K);
+                    for (int r = 0; r < sc; r++) gfx_rect(dx + (b % 3) * sc, vy(y0 + (b / 3) * sc + r), sc, 1, S.mode == 2 ? C_R : C_K);   /* red in a harsh winter (Silver) */
     }
     /* the puskar still while it runs: fire in its stove door, a drip at the spout, smoke from
      * its own chimney (Silver: "wood stove with another chimney") */
@@ -3848,7 +3899,7 @@ static void draw_hud(void)
     const int y = TUN.hud_y, bh = imax(3, TUN.hud_bar_h);
     gfx_rect(0, 0, SCREEN_W, TUN.hud_h, C_K);
     gfx_rect(0, TUN.hud_h, SCREEN_W, TUN.hud_line, C_B2);
-    for (int i = 0; i < 5; i++) gfx_sprite(i < S.hp ? &SPR_heart : &SPR_heart_empty, 0, TUN.hud_hearts_x + i * 9, y, 0);
+    for (int i = 0; i < hp_max(); i++) gfx_sprite(i < S.hp ? &SPR_heart : &SPR_heart_empty, 0, TUN.hud_hearts_x + i * 9, y, 0);
     gfx_sprite(&SPR_food, 0, TUN.hud_food_x, y, 0);
     draw_bar(TUN.hud_food_x + 11, y, imax(3, TUN.hud_food_w), bh, S.food / FOOD_ONE, S.food < 20 * FOOD_ONE ? C_R : C_Y);
     gfx_sprite(S.stove > 0 ? &SPR_flame : &SPR_flame_out, 0, TUN.hud_stove_x, y - 1, 0);
@@ -4094,7 +4145,7 @@ static void draw_bottle_card(int x, int xr)
     gfx_sprite_parts(s, 0, 0, 0, cx - w / 2, 47, 0, sc);
     int y = 42 + h + 18;
     b = sb(buf, sizeof buf); si(&b, S.puskar); row(x, xr, y, "BOTTLES", buf, C_W);
-    b = sb(buf, sizeof buf); ss(&b, "+"); si(&b, TUN.puskar_hearts); row(x, xr, y + 14, "HEARTS", buf, S.hp < 5 ? C_W : C_I);
+    b = sb(buf, sizeof buf); ss(&b, "+"); si(&b, TUN.puskar_hearts); row(x, xr, y + 14, "HEARTS", buf, S.hp < hp_max() ? C_W : C_I);
     b = sb(buf, sizeof buf); ss(&b, "+"); si(&b, TUN.puskar_energy); row(x, xr, y + 28, "ENERGY", buf, C_W);
     row(x, xr, y + 42, "GOES BAD IN", "NEVER", C_W);
     b = sb(buf, sizeof buf); si(&b, R.pack_sel + 1); ss(&b, " OF "); si(&b, pack_places());
@@ -4256,6 +4307,30 @@ static void draw_wrapped(int x, int y, int cols, int rows, const char *t, uint8_
     }
     gfx_tr = keep;
 }
+/* The radio's record page (Silver, Dec 20): every kind, this winter's biggest and the biggest
+ * ever; yellow when this winter's is the record. */
+static void fish_best(int f, int *cm, uint32_t *g);
+static void draw_records(void)
+{
+    static const uint8_t K[9] = {F_PERCH, F_ROACH, F_RUFF, F_BREAM, F_PIKE, F_ZANDER, F_BURBOT, F_TROUT, F_GRAYLING};
+    char buf[24];
+    gfx_text(14, 30, "RECORD FISH", C_Y);
+    gfx_text_right(306, 30, "KALAMEES FM", C_L);
+    gfx_rect(14, 41, 292, 1, C_B1);
+    gfx_text(118, 47, "THIS WINTER", C_L);
+    gfx_text(226, 47, "EVER", C_L);
+    for (int i = 0; i < 9; i++) {
+        int f = K[i], y = 61 + i * 14, cm = 0; uint32_t g = 0;
+        fish_best(f, &cm, &g);
+        gfx_text(14, y, FISH_NAME[f], C_W);
+        SB b = sb(buf, sizeof buf);
+        if (g) { si(&b, cm); ss(&b, "CM "); weight(&b, (int)g); } else ss(&b, "-");
+        gfx_text(118, y, buf, g && g >= S.ever_g[f] ? C_Y : C_W);
+        b = sb(buf, sizeof buf);
+        if (S.ever_g[f]) { si(&b, S.ever_cm[f]); ss(&b, "CM "); weight(&b, (int)S.ever_g[f]); } else ss(&b, "-");
+        gfx_text(226, y, buf, C_I);
+    }
+}
 static void draw_radio(void)
 {
     char buf[160];
@@ -4263,6 +4338,7 @@ static void draw_radio(void)
     int p = wx_period(gt()), per = imax(30, TUN.wx_period_min), h = wx_h(p);
     const Weather *w = &WEATHER[wx_kind(p)], *nw = &WEATHER[wx_kind(p + 1)];
     draw_box(6, 22, 308, 176, C_K, C_B1);
+    if (R.radio_rec) { draw_records(); return; }
     gfx_text(14, 30, "RADIO KALAMEES", C_Y);
     b = sb(buf, sizeof buf); ss(&b, "DAY "); si(&b, gt() / DAY + 1); ss(&b, " "); si2(&b, (gt() % DAY) / 60); ss(&b, ":"); si2(&b, gt() % 60);
     gfx_text_right(306, 30, buf, C_L);
@@ -4274,22 +4350,24 @@ static void draw_radio(void)
     gfx_text(110, 61, FISH_NAME[w->fish], C_G1);
     const Sprite *f = swim_spr(w->fish);
     gfx_sprite(f, anim_frame(f, 0), 300 - f->fw, 58 - f->h / 2 + 4, 0);
-    int next = (p + 1) * per;
+    int next = (p + 1) * per, harsh = S.mode == 2;   /* the harsh winter: no forecast, only the weather now (Silver) */
     b = sb(buf, sizeof buf); ss(&b, "FROM "); si2(&b, (next % DAY) / 60); ss(&b, ":"); si2(&b, next % 60);
     gfx_text(14, 75, buf, C_L);
-    b = sb(buf, sizeof buf); ss(&b, nw->name); ss(&b, ", "); ss(&b, FISH_NAME[nw->fish]);
-    gfx_text(110, 75, buf, HARSH_C[wx_h(p + 1)]);
+    b = sb(buf, sizeof buf);
+    if (harsh) ss(&b, "NO FORECAST. STATIC."); else { ss(&b, nw->name); ss(&b, ", "); ss(&b, FISH_NAME[nw->fish]); }
+    gfx_text(110, 75, buf, harsh ? C_B1 : HARSH_C[wx_h(p + 1)]);
     /* Silver (Dec 20): what the weather does to you, and a warning before the harsh weather */
     gfx_text(14, 89, HARSH_NAME[h], HARSH_C[h]);
-    b = sb(buf, sizeof buf); ss(&b, "WOOD "); si(&b, wood_pct()); ss(&b, "%  OUTSIDE "); si(&b, out_pct()); ss(&b, "%");
+    b = sb(buf, sizeof buf); ss(&b, "WOOD "); si(&b, stove_pct()); ss(&b, "%  OUTSIDE "); si(&b, out_pct() * mode_pct() / 100); ss(&b, "%");
     gfx_text(110, 89, buf, C_W);
     int k = 1;
     while (k <= 24 && wx_h(p + k) < 3) k++;
     b = sb(buf, sizeof buf);
-    if (h == 3) { ss(&b, "HARSH WEATHER NOW: STAY BY THE STOVE"); }
+    if (harsh && h < 3) ss(&b, "WHAT COMES NEXT, NOBODY KNOWS");
+    else if (h == 3) { ss(&b, "HARSH WEATHER NOW: STAY BY THE STOVE"); }
     else if (k <= 24) { ss(&b, "HARSH WEATHER IN "); si(&b, (k * per - gt() % per + 59) / 60); ss(&b, " H: GET LOGS IN"); }
     else ss(&b, "NO HARSH WEATHER IN SIGHT");
-    gfx_text(14, 103, buf, h == 3 || k <= 3 ? C_R : C_I);
+    gfx_text(14, 103, buf, h == 3 || (k <= 3 && !harsh) ? C_R : C_I);
     gfx_rect(14, 116, 292, 1, C_B1);
     b = sb(buf, sizeof buf);
     int kind, n = news_text(&b, R.news_k, &kind);
@@ -4337,6 +4415,22 @@ static void text2x(int cx, int y, const char *s, uint8_t c)
     }
 }
 
+/* This winter's biggest of a kind (cm, g); 0 g = none yet. */
+static void fish_best(int f, int *cm, uint32_t *g)
+{
+    switch (f) {
+    case F_PERCH: *cm = S.best_perch_cm; *g = S.best_perch_g; break;
+    case F_PIKE: *cm = S.best_pike_cm; *g = S.best_pike_g; break;
+    case F_TROUT: *cm = S.best_trout_cm; *g = S.best_trout_g; break;
+    case F_ROACH: *cm = S.best_roach_cm; *g = S.best_roach_g; break;
+    case F_BURBOT: *cm = S.best_burbot_cm; *g = S.best_burbot_g; break;
+    case F_RUFF: *cm = S.best_ruff_cm; *g = S.best_ruff_g; break;
+    case F_BREAM: *cm = S.best_bream_cm; *g = S.best_bream_g; break;
+    case F_ZANDER: *cm = S.best_zander_cm; *g = S.best_zander_g; break;
+    case F_GRAYLING: *cm = S.best_grayling_cm; *g = S.best_grayling_g; break;
+    default: *cm = 0; *g = 0; break;
+    }
+}
 static void fish_size(SB *b, int cm, uint32_t g)
 {
     if (!g) { ss(b, "-"); return; }
@@ -4376,7 +4470,8 @@ static void draw_dead(void)
     fish_row(154, "BIG TROUT", S.best_trout_cm, S.best_trout_g, S.rec_trout_g);
     b = sb(buf, sizeof buf); fish_size(&b, S.rec_perch_cm, S.rec_perch_g); row(44, 276, 166, "EVER PERCH", buf, C_I);
     b = sb(buf, sizeof buf); fish_size(&b, S.rec_pike_cm, S.rec_pike_g); row(44, 276, 177, "EVER PIKE", buf, C_I);
-    gfx_text_center(160, 192, "A: NEW WINTER", C_Y);
+    if (S.hard_record) { b = sb(buf, sizeof buf); dur(&b, S.hard_record); row(44, 276, 188, "HARSH WINTER BEST", buf, C_R); }
+    gfx_text_center(160, S.hard_record ? 200 : 192, "A: NEW WINTER", C_Y);
 }
 
 /* The GAME button menu. Time keeps running behind it: the clock is the device's. */
@@ -4384,8 +4479,9 @@ static void draw_menu(void)
 {
     char buf[32];
     SB b;
-    static const char *const ITEM[5] = {"CONTINUE", "CHARACTER", "NEW WINTER", "LANGUAGE: ENGLISH", "MODE: MEDIUM"};
-    static const char *const MODE[3] = {"MODE: MEDIUM", "MODE: EASY", "MODE: HARD"};
+    static const char *const ITEM[5] = {"CONTINUE", "CHARACTER", "NEW WINTER", "LANGUAGE: ENGLISH", "NORMAL WINTER"};
+    static const char *const MODE[3] = {"NORMAL WINTER", "EASY WINTER", "HARSH WINTER"};
+    static const char *const MODE_SAY[3] = {"THE WINTER AS IT IS", "NEIGHBOUR HELPS OUT", "3 HEARTS, NO FORECAST"};
     uint8_t it[5];
     int n = menu_items(it), top = 58 - (n - 2) * 12;
     draw_box(70, top, 180, 86 + n * 24, C_K, C_B1);
@@ -4399,7 +4495,8 @@ static void draw_menu(void)
         gfx_text_center(160, y + 6, sure ? "SURE? A:YES" : it[i] == MI_MODE ? MODE[S.mode % 3] : ITEM[it[i]], sure ? C_R : C_W);
     }
     int y = top + 30 + n * 24;
-    gfx_text_center(160, y, R.menu_sure ? "THIS WINTER ENDS" : "TIME KEEPS RUNNING", C_L);
+    gfx_text_center(160, y, R.menu_sure ? "THIS WINTER ENDS" : it[R.menu_sel] == MI_MODE ? MODE_SAY[S.mode % 3] : "TIME KEEPS RUNNING",
+                    it[R.menu_sel] == MI_MODE && !R.menu_sure ? C_Y : C_L);
     gfx_text_center(160, y + 12, "B:BACK", C_L);
 }
 
@@ -4456,7 +4553,7 @@ static const char *hint(void)
     if (R.char_open) return "<>:COLOUR B:BACK";
     if (R.craft_open) return "A:MAKE B:BACK";
     if (R.shop_open) return "A:BUY B:BACK";
-    if (R.radio_open) return "A:NEXT B:CLOSE";
+    if (R.radio_open) return R.radio_rec ? "A:NEWS B:CLOSE" : "A:NEXT B:RECORDS";
     if (R.show_pack) return !R.pack_card ? (pack_places() ? "D-PAD:PICK B:BACK" : "B:BACK") : sel_bottle() ? "A:DRINK B:BACK" : sel_fish() < S.npack && !is_raw(S.pack[sel_fish()].k) ? "A:EAT B:BACK" : "B:BACK";
     if (R.away) return "A:OK";
     if (S.asleep) return "ANY KEY:WAKE";
