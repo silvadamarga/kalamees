@@ -137,8 +137,7 @@
     X(swing_ms,          800, "Stove & wood", "One axe swing (ms); chop times stay the same, it only swings faster") \
     X(sled_base,          10, "Stove & wood", "Sled holds this many logs (max 25 with tiers)") \
     X(sled_tier,           5, "Stove & wood", "Sled upgrade: + logs per tier") \
-    X(water_sled,          2, "Water", "Water buckets the sled carries (UP at an ice hole fills one)") \
-    X(water_home,          4, "Water", "Water buckets kept in the bunker (unloaded like the logs)") \
+    X(water_dry_pct,     125, "Water", "Food drains this % while the bucket at home is empty") \
     X(water_ms,         1400, "Water", "Dipping a bucket in the hole takes (ms)") \
     /* bunker rooms */ \
     X(box_cap,            15, "Bunker", "Log box holds this many logs (without the woodshed)") \
@@ -153,7 +152,7 @@
     X(bones_zander,        3, "Bunker", "Bones from eating a zander") \
     X(bones_grayling,      1, "Bunker", "Bones from eating a grayling") \
     X(bones_trout,         2, "Bunker", "Bones from eating a trout") \
-    X(still_spuds,         3, "Bunker", "Puskar: potatoes for one bottle (plus 1 log for the still's stove)") \
+    X(still_spuds,         3, "Bunker", "Puskar: potatoes for one bottle (plus 1 log for the still's stove and a full bucket of water)") \
     X(still_min,          60, "Bunker", "Puskar: game minutes the still runs for one bottle (keeps going while closed)") \
     X(puskar_energy,      40, "Bunker", "Puskar: energy points from drinking a bottle (DOWN)") \
     X(puskar_hearts,       2, "Bunker", "Puskar: hearts a bottle gives back (nothing else heals)") \

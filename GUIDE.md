@@ -75,11 +75,16 @@ The mode (EASY / MEDIUM / HARD) scales food and energy drain to 60% / 100% / 150
 
 ## Water
 
-- **UP at a hole** without a line dips a bucket and puts the water on the sled (1.4 s). The sled
-  carries 2 buckets, next to the logs. Any open hole works, fished out or not, lake or river.
-- Climbing down the hatch carries the buckets in, like the logs. Up to 4 stand on the bunker floor
-  by the food shelf; the rest stay on the sled. The pack screen shows WATER as home + sled.
-- Water is only stored for now: nothing uses it yet.
+- There are two tin buckets: one rides on the sled, one stands at home by the food shelf.
+- **UP at a hole** without a line fills the sled bucket (1.4 s): it goes down the hole on a rope and
+  comes up full. Any open hole works, fished out or not, lake or river.
+- Climbing down the hatch pours the sled bucket into the one at home, as much as fits.
+- **Fish soup**: with water at home, A at the stove makes soup instead of frying. It takes a quarter of
+  the bucket (4 soups per bucket) and the fish never burns. Without water it fries as before.
+- **Puskar** needs a full bucket of water, as well as 3 potatoes and a log.
+- When the bucket at home is empty it lies on its side, and food drains 25% faster until you fill it.
+- The bucket at home starts every winter full. The pack screen shows WATER: the home bucket in %, and
+  +SLED when the sled bucket has water.
 
 ## Skills
 

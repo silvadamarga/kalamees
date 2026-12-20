@@ -1,27 +1,36 @@
 #!/usr/bin/env python3
-"""Water bucket (Silver, Dec 20: haul water from the ice hole to the bunker): a little wooden
-pail with two iron hoops and a bail handle, 9x11. bucket.png is full (water showing under
-the rim), bucket_e.png the same pail empty. Writes art/png/bucket.png and bucket_e.png."""
+"""Tin water bucket (Silver, Dec 20: "tee plekist pang"): a galvanised pail with rolled rim,
+two pressed ribs and a wire bail, 9x11. bucket.png is full (water under the rim), bucket_e.png
+the same pail empty, bucket_lie.png the empty pail lying on its side at home (11x8).
+Writes art/png/bucket.png, bucket_e.png and bucket_lie.png."""
 import os
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PNG = os.path.join(HERE, '..', 'png')
-P = {'k': '#0b1020',                                          # iron hoops and handle
-     'd': '#4a2f22', 'm': '#7a4a2a', 'w': '#a8683a', 'y': '#c79a62',   # wood: dark .. light
-     'q': '#2b6e7e', 'i': '#7d9ac4', 's': '#c3d4ea', 'e': '#174554'}   # water; e = dark inside
+P = {'k': '#0b1020', 'd': '#3b4f80', 'm': '#8a88b4', 'l': '#c3d4ea', 'w': '#f4f8fd',   # tin: dark .. shine
+     'q': '#2b6e7e', 'i': '#7d9ac4', 'e': '#1d2a4f'}                                     # water; e = dark inside
 FULL = ["..kkkkk..",
         ".k.....k.",
         "k.......k",
-        "dyyyyyyyd",
-        "dqiisiiqd",
-        "dwwywwwmd",
-        "dkkkkkkkd",
-        "dwyywwwmd",
-        "dwwywwwmd",
-        "dkkkkkkkd",
+        "dlwwwwlld",
+        "dqiwiiqqd",
+        "dmlwlmmmd",
+        "dddddddd.",
+        ".mlwlmmd.",
+        ".mlwlmmd.",
+        ".ddddddd.",
         ".dmmmmmd."]
+FULL[6] = ".ddddddd."
 EMPTY = [r if y != 4 else "deeeeeeed" for y, r in enumerate(FULL)]
+LIE = ["...........",
+       "..dddddddd.",
+       ".dmlwlmmmed",
+       "dmlwwlmmmed",
+       "dmlwlmmmmed",
+       "dddddmmmmed",
+       ".kdddddddd.",
+       "..kkk......"]
 
 
 def save(rows, name):
@@ -36,3 +45,4 @@ def save(rows, name):
 
 save(FULL, 'bucket.png')
 save(EMPTY, 'bucket_e.png')
+save(LIE, 'bucket_lie.png')

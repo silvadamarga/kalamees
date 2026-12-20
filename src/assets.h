@@ -70,6 +70,7 @@ extern const Sprite SPR_u_sword;
 extern const Sprite SPR_u_frog;
 extern const Sprite SPR_bucket;
 extern const Sprite SPR_bucket_e;
+extern const Sprite SPR_bucket_lie;
 extern const Sprite SPR_a_idle;
 extern const Sprite SPR_a_walk;
 extern const Sprite SPR_a_chop;
