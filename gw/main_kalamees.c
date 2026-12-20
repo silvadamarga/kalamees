@@ -175,6 +175,10 @@ void plat_tone(uint16_t freq_hz, uint16_t ms)
     tone_left = (uint32_t)KAL_SAMPLE_RATE * ms / 1000u;
 }
 
+/* No network on the Game & Watch: the radio shows this player's own records. */
+void plat_send_record(int fish, const char *name, int cm, uint32_t g) { (void)fish; (void)name; (void)cm; (void)g; }
+int plat_world_record(int fish, char *name, int *cm, uint32_t *g) { (void)fish; (void)name; (void)cm; (void)g; return 0; }
+
 static void submit_audio(void)
 {
     int16_t *buf = audio_get_active_buffer();

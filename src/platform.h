@@ -25,6 +25,12 @@ void plat_save(const void *data, uint32_t len);
 uint32_t plat_load(void *data, uint32_t max);
 /* A short square-wave tone; freq 0 = silence. Fire-and-forget. */
 void plat_tone(uint16_t freq_hz, uint16_t ms);
+/* Online records (Silver, Dec 20): send this player's biggest fish of a kind (fire-and-forget,
+ * the server keeps the heavier one), and read the biggest anyone has caught: fills name (5 letters
+ * + 0), cm and g, returns 1 when known, 2 when it is this player's own. No network: send does
+ * nothing and world returns 0 (the G&W). */
+void plat_send_record(int fish, const char *name, int cm, uint32_t g);
+int plat_world_record(int fish, char *name, int *cm, uint32_t *g);
 
 /* Provided by the core. */
 void game_init(void);
