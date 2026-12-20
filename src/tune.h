@@ -227,13 +227,12 @@
     X(hud_line,            2, "View: top bar", "Line under the top bar (px thick)") \
     X(hud_y,               5, "View: top bar", "Hearts, icons and bars: top row") \
     X(hud_hearts_x,        6, "View: top bar", "First heart x (hearts are 9 px apart)") \
-    X(hud_food_x,         53, "View: top bar", "Food icon x (its bar starts 11 px right)") \
-    X(hud_food_w,         28, "View: top bar", "Food bar width") \
-    X(hud_stove_x,        96, "View: top bar", "Flame icon x (its bar starts 10 px right)") \
-    X(hud_stove_w,        28, "View: top bar", "Stove bar width") \
-    X(hud_energy_x,     138, "View: top bar", "Energy bolt x (its bar starts 8 px right)") \
-    X(hud_energy_w,      28, "View: top bar", "Energy bar width") \
-    X(hud_wx_x,         179, "View: top bar", "Weather icon x (temperature 9 px right); 0 = hide") \
+    X(hud_food_x,         55, "View: top bar", "Food icon x (its bar starts 11 px right)") \
+    X(hud_food_w,         40, "View: top bar", "Food bar width") \
+    X(hud_stove_x,       112, "View: top bar", "Flame icon x (its bar starts 10 px right)") \
+    X(hud_stove_w,        40, "View: top bar", "Stove bar width") \
+    X(hud_energy_x,     168, "View: top bar", "Energy bolt x (its bar starts 8 px right)") \
+    X(hud_energy_w,      40, "View: top bar", "Energy bar width") \
     X(hud_bar_h,           7, "View: top bar", "Food and stove bar height") \
     /* land panel: woods only (screen px) */ \
     X(panel_x,            10, "View: land panel", "Panel left edge") \

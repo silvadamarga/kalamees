@@ -3433,12 +3433,11 @@ __attribute__((noinline)) static void wx_snow(int n, int fall, int wind, int big
         if (fx) x += (int)(R.now / (uint32_t)(1000 / iabs(fx)) % 640u) * (fx > 0 ? 1 : -1);
         x = ((x % 640) + 640) % 640 - 160;
         if (x < 0 || x >= SCREEN_W) continue;
-        uint8_t c = d >= 2 ? C_W : d ? C_S : C_L;
+        uint8_t c = d == 3 ? C_S : d ? C_L : C_B1;
         wx_px(x, y, c);
         if (fx && iabs(fx) > fy && d >= 2) {                    /* a strong wind: slanting streaks */
             int sx = fx > 0 ? -1 : 1;
-            wx_px(x + sx, y - 1, C_S);
-            if (d == 3) { wx_px(x + 2 * sx, y - 1, C_L); wx_px(x + 3 * sx, y - 2, C_L); }
+            if (d == 3) wx_px(x + sx, y - 1, C_L);
         } else if (big && d == 3) { wx_px(x + 1, y, c); wx_px(x, y + 1, c); wx_px(x + 1, y + 1, C_S); }
     }
 }
@@ -3448,11 +3447,11 @@ __attribute__((noinline)) static void wx_drift(int n, int speed)
     int y0 = vy(GROUND_Y - 9);
     for (int i = 0; i < n; i++) {
         uint32_t h = hash32((uint32_t)i * 40503u + 31u);
-        int sp = speed * (60 + (int)(h % 60)) / 100, len = 4 + (int)((h >> 6) % 10);
+        int sp = speed * (60 + (int)(h % 60)) / 100, len = 3 + (int)((h >> 6) % 6);
         int x = (int)(((h >> 12) % 640u + R.now / (uint32_t)(1000 / imax(1, sp))) % 640u) - cam % 640;
         x = ((x % 640) + 640) % 640 - 160;
         int y = y0 + (int)((h >> 20) % 10u) + sway(900 + h % 700, 1, h);
-        for (int k = 0; k < len; k++) wx_px(x - k, y, k < 2 ? C_W : (k + i) & 1 ? C_S : C_L);
+        for (int k = 0; k < len; k += 1 + (k & 1)) wx_px(x - k, y, k < 1 ? C_S : C_L);
     }
 }
 /* haze (fog, blowing snow): pixels outside turn grey-blue (dark ones) or pale (the rest) in an
@@ -3470,18 +3469,18 @@ __attribute__((noinline)) static void wx_haze(int d16_top, int d16_bot, int slid
             uint8_t c = row[x];
             if (BAYER[y & 3][(x + cam + off) & 3] >= d || c == C_S || c == C_W || c == C_L) continue;
             if (y >= ay && x >= ax && x < ax + 28) continue;
-            row[x] = is_sky(c) ? C_B1 : C_L;
+            row[x] = C_B1;
         }
     }
 }
 __attribute__((noinline)) static void wx_moon(void)
 {
-    int cx = 262 - cam / 48 % 40, cy = wx_top() + 12, r = 7;
+    int cx = 262 - cam / 48 % 40, cy = wx_top() + 10, r = 4;
     for (int y = -r; y <= r; y++)
         for (int x = -r; x <= r; x++) {
             int d = x * x + y * y, sx = cx + x, sy = cy + y;
             if (d > r * r || sy < wx_top() || sx < 0 || sx >= SCREEN_W || !is_sky(g_fb[sy * SCREEN_W + sx])) continue;
-            uint8_t c = (x - 2) * (x - 2) + (y + 1) * (y + 1) < 5 || (x + 3) * (x + 3) + (y - 3) * (y - 3) < 3 ? C_L : x + y > 6 ? C_S : C_W;
+            uint8_t c = (x - 1) * (x - 1) + (y + 1) * (y + 1) < 2 || x + y > 3 ? C_L : C_S;
             g_fb[sy * SCREEN_W + sx] = c;
         }
 }
@@ -3493,7 +3492,7 @@ __attribute__((noinline)) static void wx_glints(int n)
         uint32_t h = hash32((uint32_t)i * 69069u + R.now / 700u * 2246822519u);
         int x = (int)(h % (uint32_t)SCREEN_W), y = y0 + (int)((h >> 10) % (uint32_t)(y1 - y0));
         uint8_t c = g_fb[y * SCREEN_W + x];
-        if (c == C_S || c == C_W || c == C_L || c == C_I) { wx_px(x, y, C_W); if (h & 0x100000) { wx_px(x - 1, y, C_S); wx_px(x + 1, y, C_S); } }
+        if (c == C_S || c == C_L || c == C_I) wx_px(x, y, C_W);
     }
 }
 /* your breath in the cold, outside: a puff every 2 s from the mouth, drifting forward and up */
@@ -3505,27 +3504,26 @@ __attribute__((noinline)) static void wx_breath(void)
     int dir = R.chop >= 0 ? 1 : S.face > 0 ? 1 : -1, sit = R.jig_x && !R.act;
     int mx = px() + dir * 5 - cam, my = vy(GROUND_Y - (sit ? 23 : 31));
     int k = (int)t / 150;                                       /* 0..6: grows, rises, thins out */
-    for (int i = 0; i < 2 + k / 2; i++) {
+    for (int i = 0; i < 1 + k / 3; i++) {
         uint32_t h = hash32((uint32_t)i * 131u + R.now / 2000u);
         if (k > 4 && (h & 1)) continue;
         int bx = mx + dir * (k + (int)(h % 3)), by = my - k / 2 - (int)((h >> 4) % 2);
-        wx_px(bx, by, k < 3 ? C_W : C_S);
-        if (k >= 2 && k < 5) wx_px(bx + dir, by, C_S);
+        wx_px(bx, by, k < 3 ? C_S : C_L);
     }
 }
 static void weather_fx(void)
 {
     if (!TUN.wx_fx) return;
     int k = wx_kind(wx_now());
-    switch (k) {
-    case WX_BLIZZARD: wx_haze(6, 2, -3); wx_drift(40, 170); wx_snow(380, 75, -120, 1); break;
-    case WX_NWIND: wx_drift(30, 120); wx_snow(50, 30, -80, 0); break;
-    case WX_SNOW: wx_snow(160, 22, -6, 1); break;
-    case WX_LOWP: wx_snow(40, 18, -4, 0); break;
-    case WX_FOG: wx_haze(8, 2, -1); break;
+    switch (k) {                      /* Silver: subtle, not flashy */
+    case WX_BLIZZARD: wx_haze(3, 0, -3); wx_drift(14, 150); wx_snow(150, 60, -100, 0); break;
+    case WX_NWIND: wx_drift(10, 110); wx_snow(20, 26, -60, 0); break;
+    case WX_SNOW: wx_snow(60, 18, -5, 0); break;
+    case WX_LOWP: wx_snow(14, 15, -4, 0); break;
+    case WX_FOG: wx_haze(4, 1, -1); break;
     case WX_MOON: wx_moon(); break;
-    case WX_FROST: wx_glints(14); break;
-    case WX_SUN: wx_glints(9); break;
+    case WX_FROST: wx_glints(5); break;
+    case WX_SUN: wx_glints(3); break;
     default: break;                   /* thaw: quiet */
     }
     if (WEATHER[k].lo <= -10) wx_breath();
@@ -3817,22 +3815,6 @@ static void draw_hud(void)
     int e = S.energy / ENERGY_ONE;
     draw_bar(TUN.hud_energy_x + 8, y, imax(3, TUN.hud_energy_w), bh, e, e < TUN.energy_tired ? C_R : C_I);
     SB b = sb(buf, sizeof buf);
-    if (TUN.hud_wx_x) {   /* the weather (Silver, Dec 20): its sign and the temperature, coloured by how harsh it is */
-        static const uint8_t ICON[NWEATHER][7] = {
-            {0x08, 0x2A, 0x1C, 0x7F, 0x1C, 0x2A, 0x08}, {0x7C, 0x02, 0x7C, 0x00, 0x3F, 0x40, 0x3F},
-            {0x49, 0x2A, 0x1C, 0x7F, 0x1C, 0x2A, 0x49}, {0x08, 0x08, 0x1C, 0x3E, 0x3E, 0x1C, 0x00},
-            {0x00, 0x18, 0x3E, 0x7F, 0x7F, 0x00, 0x00}, {0x1C, 0x30, 0x60, 0x60, 0x60, 0x30, 0x1C},
-            {0x08, 0x2A, 0x1C, 0x2A, 0x08, 0x00, 0x22}, {0x08, 0x22, 0x1C, 0x5D, 0x1C, 0x22, 0x08},
-            {0x00, 0x7E, 0x00, 0x3F, 0x00, 0x7E, 0x00}};
-        int p = wx_now(), k = wx_kind(p);
-        uint8_t c = HARSH_C[wx_h(p)];
-        for (int r = 0; r < 7; r++)
-            for (int i = 0; i < 7; i++)
-                if (ICON[k][r] >> (6 - i) & 1) gfx_rect(TUN.hud_wx_x + i, y + r, 1, 1, c);
-        si(&b, wx_temp(p));
-        gfx_text(TUN.hud_wx_x + 9, y, buf, c);
-        b = sb(buf, sizeof buf);
-    }
     ss(&b, "DAY "); si(&b, gt() / DAY + 1); ss(&b, " "); si2(&b, (gt() % DAY) / 60); ss(&b, ":"); si2(&b, gt() % 60);
     gfx_text_right(314, y, buf, C_W);
 }
