@@ -111,7 +111,7 @@ The pack shows this winter's catch as each kind's pile picture and count. art/ex
 earlier one only once (this saved ~14 KB). Grayling (harjus, Silver): the river now gives trout and grayling (the big
 violet sail fin); jig grayling_pct, line grayling_line_pct, same Fishing 10 gate. Size after: art 288 KB, wasm 437 KB.
 Lower floor (Silver, Dec 20, no save version bump: S.low and S.wall_fish took v34's two pad bytes): the ladder room
-(art/bunker.py ladder -> room_ladder.png, 124x78, picture x 400..523, rows 140..217, stamped by bunker_build) under the
+(art/bunker.py ladder -> room_ladder.png, 112x78, picture x 400..511, right wall under the bedroom's, rows 140..217, stamped by bunker_build) under the
 core round the ladder, which goes on down through a hatch in the core floor. S.under is 2 down there (zone Z_LOW, floor
 row LOW_FLOOR 210, the view shows it above the bottom bar). DOWN (or A) at the ladder shows the cost, again digs
 (tune low_spruce/pine/birch, 6/6/0; dashed outline from dig_hint); the room opens out both ways from the ladder.

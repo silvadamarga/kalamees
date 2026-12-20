@@ -934,10 +934,10 @@ def radio_only():
 
 
 # ------------------------------------------------------------------ the lower floor
-LOW_X0, LOW_W = 400, 124             # the ladder room (Silver, Dec 20): under the core, round the ladder
+LOW_X0, LOW_W = 400, 112             # the ladder room (Silver, Dec 20): under the core, round the ladder; right post at 508..511, under the bedroom's (Silver)
 LOW_Y0, LOW_Y1 = 140, 218            # picture rows of room_ladder.png: from the hatch in the core floor down
 LOW_CEIL, LOW_FLOOR = 158, 210       # its ceiling beam top row and floor row (feet)
-FRAME = (468, 171, 516, 200)         # the record fish picture: outer frame x0, y0, x1, y1 (game.c draws the fish)
+FRAME = (465, 171, 508, 200)         # the record fish picture: outer frame x0, y0, x1, y1 (game.c draws the fish)
 
 
 def draw_ladder_room(a, x0):
@@ -992,10 +992,10 @@ def draw_ladder_room(a, x0):
         a.rect(fx0, fy0, fx1, fy1, 'beam', 0.5)
         a.rect(fx0, fy0, fx1, fy0 + 1, 'beam', 0.72)
         a.rect(fx0, fy1 - 1, fx1, fy1, 'beam', 0.28)
-        a.rect(fx0 + 2, fy0 + 2, fx1 - 2, fy1 - 2, 'wool', 0.6)
-        a.rect(fx0 + 2, fy0 + 2, fx1 - 2, fy0 + 3, 'wool', 0.5)                             # shadow under the frame's top
-        for cx_, cy_ in ((fx0, fy0), (fx1 - 2, fy0), (fx0, fy1 - 2), (fx1 - 2, fy1 - 2)):
-            a.rect(cx_, cy_, cx_ + 2, cy_ + 2, 'straw', 0.85)
+        a.rect(fx0 + 1, fy0 + 2, fx1 - 1, fy1 - 2, 'wool', 0.6)               # 1 px sides: the mat fits a 10-letter label
+        a.rect(fx0 + 1, fy0 + 2, fx1 - 1, fy0 + 3, 'wool', 0.5)                             # shadow under the frame's top
+        for cx_, cy_ in ((fx0, fy0), (fx1 - 1, fy0), (fx0, fy1 - 2), (fx1 - 1, fy1 - 2)):
+            a.rect(cx_, cy_, cx_ + 1, cy_ + 2, 'straw', 0.85)
         # a little brass lamp over it
         mid = (fx0 + fx1) // 2
         a.rows(mid - 6, 166, ['....ii....', 'cccccccccccc', '.CCCCCCCCCC.', '..FFFFFFFF..'][:3],

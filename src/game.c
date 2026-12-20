@@ -77,15 +77,15 @@ static const int16_t PLOT_X[NPLOTS] = {158, 174, 190, 206};
 #define STOOL_UP 7                /* its seat is this many rows above the bench's */    /* the radio room's stool (art/scripts/bunker.py draw_radio) */
 /* The lower floor (Silver, Dec 20): DOWN at the core's ladder goes on down to a second floor.
  * Its first room is the ladder room (art/bunker.py ladder -> room_ladder.png,
- * rows 140..217, x 400..523), dug once like the radio room; on its wall hangs a picture of a record fish. */
+ * rows 140..217, x 400..511), dug once like the radio room; on its wall hangs a picture of a record fish. */
 #define LOW_X (OFS + 400)
-#define LOW_W 124
+#define LOW_W 112                 /* its right wall under the bedroom's (Silver) */
 #define LOW_Y 140                 /* picture row of room_ladder.png's top (the hatch in the core floor) */
 #define LOW_CEIL 158              /* its ceiling beam's top row */
 #define LOW_FLOOR 210             /* picture row you stand on down there; the bunker's is 152 */
 #define LOW_TOP (LOW_FLOOR - 40)  /* the angler's top row there */
-#define FRAME_X0 (OFS + 468)      /* the record fish picture's frame: picture x 468..515, rows 171..199 */
-#define FRAME_X1 (OFS + 516)
+#define FRAME_X0 (OFS + 465)      /* the record fish picture's frame: picture x 465..507, rows 171..199 */
+#define FRAME_X1 (OFS + 508)
 #define FRAME_Y0 171
 #define FRAME_Y1 200
 #define WATER_X (OFS + 416)       /* v29: the bucket stands on the bunker floor here, by the food shelf (Silver) */
@@ -3590,7 +3590,7 @@ static const struct { int16_t x, y; uint8_t r, kind; int8_t room; } LIGHTS[] = {
     {110, 80, 60, L_LAMP, RM_SMOKE}, {77, 148, 50, L_EMBER, RM_SMOKE},
     {40, 81, 56, L_LAMP, RM_STILL}, {15, 146, 46, L_EMBER, RM_STILL},
     {522, 79, 56, L_LAMP, RM_RADIO_L},
-    {427, 171, 56, L_LAMP, RM_LOW_L}, {492, 171, 40, L_CANDLE, RM_LOW_L},
+    {427, 171, 56, L_LAMP, RM_LOW_L}, {486, 171, 40, L_CANDLE, RM_LOW_L},
 };
 static int nhash(uint32_t x)
 {
