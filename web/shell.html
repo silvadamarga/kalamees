@@ -400,6 +400,7 @@ function importSave(txt) {
   importing = true;
   store.set(SAVE_KEY, o.save);
   if (typeof o.player === 'string' && /^[0-9a-f-]{36}$/.test(o.player)) store.set('kalamees.player.v1', o.player);
+  store.del('kalamees.signed.v1');   /* an export from before the signing (Silver: no false alarms) loads as a good save */
   dbg.off = +o.off || 0; saveDbg();
   location.reload();
 }

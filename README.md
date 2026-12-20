@@ -316,7 +316,8 @@ Bear speedrun (Silver, Dec 20): Save.bear_min (v33) = minutes from S.born to the
 submit_bear (first value kept), top_bears(p_player) (fastest first); the radio's 5th page (list 2 of plat_top_winter).
 Cheating (Silver, Dec 20: "as safe as possible with only this Supabase"): web/platform_web.c signs the save
 (8-byte keyed hash after it; an old unsigned save loads once per browser, kalamees.signed.v1). An edited save sets
-Save.tampered for good and sends nothing. Export/import carries the player id. The server keeps its own clock
-(winters.first_at/first_min, winter_start): winter length is capped by what it has seen, a bear time is at least
-that and 60 min; a winter id first heard from another player (a copied save) counts nowhere (winter_owner_ok);
-fish must match land()'s formula and top sizes (fish_ok mirrors GK and tune.h: change both together).
+Save.tampered for good and sends nothing. Export/import carries the player id, and an import may be unsigned
+(an old export). Silver: never punish legit players (fast bears, export/import, offline play), cheaters are
+removed by hand. So the server only caps a winter's growth to its own clock after the first sighting (first_min =
+the first report, trusted), caps a bear time to the winter it saw, and checks fish against land()'s formula and
+top sizes (fish_ok mirrors GK and tune.h: change both together).
