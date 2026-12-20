@@ -456,7 +456,7 @@ static struct {
     uint16_t sfx[16][2];
     uint8_t sfx_n, sfx_i;
     uint32_t sfx_next;
-    uint8_t mus_tune, mus_i, mus_on;  /* the radio's music (Silver): tune, its next note, playing */
+    uint8_t mus_tune, mus_i, mus_on;  /* the radio's music (Silver): tune (the first sit plays TUNES[1]), its next note, playing */
     uint32_t mus_next;                /* R.now its next note starts */
 } R;
 
@@ -570,25 +570,37 @@ static void sfx_update(void)
 }
 
 /* The radio's music (Silver, Dec 20): while you sit at the radio it plays little tunes of its own
- * (mine, all original) on the one square voice; sound effects go first and the tune waits.
- * A note is one byte: pitch in semitones above G3 (MR = rest) << 3 | length - 1, in the tune's unit. */
+ * on the one square voice; sound effects go first and the tune waits. Silver: Old School RuneScape
+ * music for inspiration, so they are in its manner (old modes, lute arpeggios, a jig, long flute
+ * notes with grace notes) but the melodies are all mine.
+ * A note is one byte: pitch in semitones above G3 (MR rest, MT tie: holds the note before) << 3 |
+ * length - 1, in the tune's unit (a sixteenth). */
 #define MN(p, l) (uint8_t)((p) << 3 | ((l) - 1))
 #define MR 31
-static const uint8_t MUS_WALTZ[] = {    /* "Kalamehe valss", G major, 3/4 */
-    MN(7,2),MN(12,2),MN(16,2), MN(19,4),MN(16,2), MN(17,2),MN(14,2),MN(11,2), MN(14,6),
-    MN(7,2),MN(11,2),MN(14,2), MN(17,4),MN(14,2), MN(16,2),MN(12,2),MN(7,2), MN(12,6),
-    MN(16,2),MN(17,2),MN(19,2), MN(21,4),MN(19,2), MN(17,2),MN(16,2),MN(14,2), MN(16,4),MN(12,2),
-    MN(14,2),MN(16,2),MN(17,2), MN(19,3),MN(17,1),MN(14,2), MN(11,2),MN(14,2),MN(11,2), MN(12,4),MN(MR,2) };
-static const uint8_t MUS_POLKA[] = {    /* "Jääpolka", C major, 2/4 */
-    MN(17,1),MN(21,1),MN(24,1),MN(21,1), MN(17,2),MN(12,2), MN(14,1),MN(17,1),MN(22,1),MN(17,1), MN(14,2),MN(10,2),
-    MN(12,1),MN(16,1),MN(19,1),MN(16,1), MN(12,2),MN(19,2), MN(17,1),MN(21,1),MN(19,1),MN(16,1), MN(17,2),MN(MR,2),
-    MN(21,1),MN(21,1),MN(19,1),MN(17,1), MN(19,2),MN(12,2), MN(22,1),MN(22,1),MN(21,1),MN(19,1), MN(21,2),MN(17,2),
-    MN(14,1),MN(17,1),MN(22,1),MN(21,1), MN(19,1),MN(17,1),MN(16,1),MN(19,1), MN(17,2),MN(12,2), MN(17,2),MN(MR,2) };
-static const uint8_t MUS_LULLABY[] = {  /* "Pikk talveöö", E minor, slow */
-    MN(9,2),MN(12,2),MN(16,4), MN(14,2),MN(12,2),MN(11,4), MN(9,2),MN(11,2),MN(12,2),MN(14,2), MN(16,8),
-    MN(17,2),MN(16,2),MN(14,4), MN(12,2),MN(14,2),MN(16,4), MN(14,2),MN(12,2),MN(11,2),MN(7,2), MN(9,6),MN(MR,2) };
+#define MT 30
+static const uint8_t MUS_HARMONY[] = {  /* "Jääjärve harmoonia", D dorian: lute arpeggios, then the flute */
+    MN(7,1),MN(14,1),MN(19,1),MN(14,1),MN(22,1),MN(14,1),MN(19,1),MN(14,1), MN(7,1),MN(14,1),MN(19,1),MN(14,1),MN(22,1),MN(14,1),MN(19,1),MN(14,1),
+    MN(5,1),MN(12,1),MN(17,1),MN(12,1),MN(21,1),MN(12,1),MN(17,1),MN(12,1), MN(5,1),MN(12,1),MN(17,1),MN(12,1),MN(21,1),MN(12,1),MN(17,1),MN(12,1),
+    MN(14,4),MN(19,4),MN(21,2),MN(22,2),MN(21,4), MN(19,6),MN(17,2),MN(14,8),
+    MN(12,4),MN(17,4),MN(19,2),MN(21,2),MN(19,4), MN(17,6),MN(14,2),MN(12,8),
+    MN(14,4),MN(19,4),MN(21,2),MN(22,2),MN(24,4), MN(26,6),MN(24,1),MN(22,1),MN(21,8),
+    MN(22,4),MN(21,2),MN(19,2),MN(17,4),MN(16,2),MN(17,2), MN(19,8),MN(MT,8),
+    MN(7,1),MN(14,1),MN(19,1),MN(14,1),MN(22,1),MN(14,1),MN(19,1),MN(14,1), MN(MR,8) };
+static const uint8_t MUS_JIG[] = {      /* "Kalurijig", A aeolian, 6/8 */
+    MN(21,2),MN(14,2),MN(14,2),MN(17,2),MN(14,2),MN(21,2), MN(19,2),MN(12,2),MN(12,2),MN(16,2),MN(12,2),MN(19,2),
+    MN(21,2),MN(14,2),MN(14,2),MN(17,2),MN(21,2),MN(26,2), MN(24,2),MN(21,2),MN(19,2),MN(21,6),
+    MN(26,2),MN(24,2),MN(21,2),MN(19,2),MN(21,2),MN(24,2), MN(21,2),MN(19,2),MN(16,2),MN(12,4),MN(16,2),
+    MN(17,2),MN(16,2),MN(14,2),MN(16,1),MN(17,1),MN(19,2),MN(16,2), MN(14,6),MN(14,4),MN(MR,2),
+    MN(17,2),MN(21,2),MN(26,2),MN(26,2),MN(24,2),MN(21,2), MN(19,2),MN(24,2),MN(24,2),MN(24,2),MN(21,2),MN(19,2),
+    MN(17,2),MN(21,2),MN(26,2),MN(28,2),MN(26,2),MN(24,2), MN(21,4),MN(19,2),MN(21,6),
+    MN(17,2),MN(21,2),MN(26,2),MN(26,2),MN(24,2),MN(21,2), MN(19,2),MN(16,2),MN(12,2),MN(16,2),MN(19,2),MN(24,2),
+    MN(21,2),MN(17,2),MN(14,2),MN(12,2),MN(16,2),MN(19,2), MN(14,6),MN(MR,6) };
+static const uint8_t MUS_NIGHT[] = {    /* "Talveöö", E aeolian, slow 3/4, long notes with grace notes */
+    MN(9,4),MN(12,4),MN(16,4), MN(14,1),MN(16,1),MN(14,6),MN(12,2),MN(11,2), MN(9,4),MN(7,4),MN(9,4), MN(4,8),MN(MT,4),
+    MN(9,4),MN(12,4),MN(16,4), MN(17,1),MN(19,1),MN(17,6),MN(16,2),MN(14,2), MN(16,4),MN(14,2),MN(12,2),MN(11,4), MN(12,8),MN(MT,4),
+    MN(21,4),MN(19,4),MN(16,4), MN(17,1),MN(19,1),MN(17,6),MN(16,2),MN(14,2), MN(12,4),MN(14,2),MN(16,2),MN(11,4), MN(9,8),MN(MT,4),MN(MR,8) };
 static const struct { const uint8_t *n; uint8_t len, unit; } TUNES[] = {
-    {MUS_WALTZ, sizeof MUS_WALTZ, 180}, {MUS_POLKA, sizeof MUS_POLKA, 130}, {MUS_LULLABY, sizeof MUS_LULLABY, 230} };
+    {MUS_JIG, sizeof MUS_JIG, 90}, {MUS_HARMONY, sizeof MUS_HARMONY, 115}, {MUS_NIGHT, sizeof MUS_NIGHT, 150} };
 #define NTUNES (int)(sizeof TUNES / sizeof TUNES[0])
 static const uint16_t SFX_TUNING[] = {1400, 20, 0, 25, 700, 20, 1800, 15, 0, 30, 950, 25, 0, 60};   /* the dial finds a station */
 static void music_update(void)
@@ -613,8 +625,10 @@ static void music_update(void)
     }
     static const uint16_t SEMI[12] = {196, 208, 220, 233, 247, 262, 277, 294, 311, 330, 349, 370};   /* G3..F#4 */
     uint8_t b = TUNES[R.mus_tune].n[R.mus_i++];
-    int p = b >> 3, ms = ((b & 7) + 1) * TUNES[R.mus_tune].unit;
-    if (p != MR) plat_tone((uint16_t)(SEMI[p % 12] << (p / 12)), (uint16_t)(ms - ms / 5));   /* a little gap between notes */
+    int p = b >> 3, u = (b & 7) + 1;
+    while (R.mus_i < TUNES[R.mus_tune].len && TUNES[R.mus_tune].n[R.mus_i] >> 3 == MT) u += (TUNES[R.mus_tune].n[R.mus_i++] & 7) + 1;
+    int ms = u * TUNES[R.mus_tune].unit;
+    if (p != MR) plat_tone((uint16_t)(SEMI[p % 12] << (p / 12)), (uint16_t)(ms - imin(ms / 5, 60)));   /* a little gap between notes */
     R.mus_next = (uint32_t)(R.now - R.mus_next) < 100u ? R.mus_next + (uint32_t)ms : R.now + (uint32_t)ms;   /* keeps the beat */
 }
 
