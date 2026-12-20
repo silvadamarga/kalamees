@@ -137,7 +137,6 @@
     X(swing_ms,          800, "Stove & wood", "One axe swing (ms); chop times stay the same, it only swings faster") \
     X(sled_base,          10, "Stove & wood", "Sled holds this many logs (max 25 with tiers)") \
     X(sled_tier,           5, "Stove & wood", "Sled upgrade: + logs per tier") \
-    X(water_dry_pct,     125, "Water", "Food drains this % while the bucket at home is empty") \
     X(water_ms,         1400, "Water", "Dipping a bucket in the hole takes (ms)") \
     /* bunker rooms */ \
     X(box_cap,            15, "Bunker", "Log box holds this many logs (without the woodshed)") \

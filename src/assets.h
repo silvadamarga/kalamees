@@ -70,7 +70,6 @@ extern const Sprite SPR_u_sword;
 extern const Sprite SPR_u_frog;
 extern const Sprite SPR_bucket;
 extern const Sprite SPR_bucket_e;
-extern const Sprite SPR_bucket_lie;
 extern const Sprite SPR_a_idle;
 extern const Sprite SPR_a_walk;
 extern const Sprite SPR_a_chop;
@@ -187,7 +186,7 @@ extern const Sprite SPR_a_bear_swipe;
 extern const Sprite SPR_a_bear_dead;
 extern const Sprite SPR_a_fall_maple;
 extern const Sprite SPR_a_bench;
-extern const uint8_t FONT8_DATA[816]; /* 8 bytes per glyph, ASCII 32..127 (127 = middle dot), 128..133 = Õ Ä Ö Ü Š Ž */
+extern const uint8_t FONT8_DATA[848]; /* 8 bytes per glyph, ASCII 32..127 (127 = middle dot), 128..133 = Õ Ä Ö Ü Š Ž, 134..137 = ↑ ↓ ← → */
 #define SHADE_LEVELS 3
 extern const uint8_t SHADE[2 * SHADE_LEVELS + 1][256];  /* gfx_light() remaps */
 

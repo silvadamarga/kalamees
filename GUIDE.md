@@ -75,14 +75,15 @@ The mode (EASY / MEDIUM / HARD) scales food and energy drain to 60% / 100% / 150
 
 ## Water
 
-- There are two tin buckets: one rides on the sled, one stands at home by the food shelf.
-- **UP at a hole** without a line fills the sled bucket (1.4 s): it goes down the hole on a rope and
-  comes up full. Any open hole works, fished out or not, lake or river.
-- Climbing down the hatch pours the sled bucket into the one at home, as much as fits.
+- A tin bucket stands at home by the food shelf, full or empty.
+- **UP at a hole** without a line dips a second bucket (1.4 s): it goes down the hole on a rope and
+  comes up full, then it rides on the sled. Any open hole works, fished out or not, lake or river.
+  The bottom bar says so at every hole (↑:WATER).
+- Climbing down the hatch takes the bucket off the sled and pours it into the one at home (what
+  doesn't fit is spilt).
 - **Fish soup**: with water at home, A at the stove makes soup instead of frying. It takes a quarter of
   the bucket (4 soups per bucket) and the fish never burns. Without water it fries as before.
 - **Puskar** needs a full bucket of water, as well as 3 potatoes and a log.
-- When the bucket at home is empty it lies on its side, and food drains 25% faster until you fill it.
 - The bucket at home starts every winter full. The pack screen shows WATER: the home bucket in %, and
   +SLED when the sled bucket has water.
 
