@@ -6,6 +6,7 @@ Writes into art/png/:
                     (stove, ladder, bed) painted in: the bunker you start with
   room_*.png        the rooms the player digs, in order (workshop, woodshed, fish cellar,
                     smokehouse); game.c stamps each into the unpacked world picture
+  room_ladder.png   the lower floor's ladder room (python3 art/bunker.py ladder)
   room_face.png     the dig face: bare earth at the bunker's left end
   i_ps.png, i_ks.png  smoked perch and pike for the pack
 
@@ -932,6 +933,102 @@ def radio_only():
     print('room_radio.png: %d colours, %d new' % (len(keep), nnew))
 
 
+# ------------------------------------------------------------------ the lower floor
+LOW_X0, LOW_W = 400, 124             # the ladder room (Silver, Dec 20): under the core, round the ladder
+LOW_Y0, LOW_Y1 = 140, 218            # picture rows of room_ladder.png: from the hatch in the core floor down
+LOW_CEIL, LOW_FLOOR = 158, 210       # its ceiling beam top row and floor row (feet)
+FRAME = (468, 171, 516, 200)         # the record fish picture: outer frame x0, y0, x1, y1 (game.c draws the fish)
+
+
+def draw_ladder_room(a, x0):
+    """The first room of the lower floor (Silver): the ladder comes down through a hatch in the
+    core's floor; on the wall an empty picture frame for the record fish (game.c draws the fish
+    and its size in it), a small brass lamp over it; coats and boots by the ladder."""
+    global CEIL, FLOOR
+    keep = CEIL, FLOOR
+    CEIL, FLOOR = LOW_CEIL, LOW_FLOOR
+    try:
+        x1 = x0 + LOW_W
+        plank_wall(a, x0 + 4, x1 - 4)
+        ceiling(a, x0, x1)
+        floor(a, x0, x1)
+        post(a, x0, CEIL, FLOOR + 6)
+        post(a, x1 - 4, CEIL, FLOOR + 6)
+        # the hatch in the core floor and the hole through the beam under it
+        a.layer = FRONT
+        for y in range(146, CEIL + 12):
+            for x in range(448, 466):
+                edge = x in (448, 465)
+                a.put(x, y, 'beam', 0.32 if edge else 0.05 + 0.03 * ((y - 146) / 20))
+        for x in range(448, 466):                        # the hatch's lit rim
+            a.put(x, 146, 'beam', 0.6)
+        # the ladder, the same as the one up to the surface: rails and a rung every 6 rows
+        for y in range(LOW_Y0, FLOOR):
+            for x, v in ((449, 0.65), (450, 0.45), (462, 0.6), (463, 0.4)):
+                a.put(x, y, 'beam', v)
+            if y % 6 == 0:
+                for x in range(451, 462):
+                    a.put(x, y, 'beam', 0.6)
+                    a.put(x, y + 1, 'beam', 0.3)
+        a.layer = PROP
+        # coat pegs: a fur hat, a scarf and a coat; felt boots under them
+        a.rect(406, 175, 444, 177, 'beam', 0.55)
+        a.rect(406, 177, 444, 178, 'beam', 0.25)
+        for px_ in (410, 422, 436):
+            a.put(px_, 178, 'beam', 0.6)
+            a.put(px_, 179, 'beam', 0.4)
+        a.rows(406, 179, ['.FFFFFFF.', 'FfFfFfFfF', 'FFfFfFfFF', '.RRRRRRR.'],
+               {'F': ('smoked', 0.3), 'f': ('smoked', 0.55), 'R': ('red', 0.5)})          # fur hat
+        a.rows(419, 179, ['.rr.', 'rRrR', 'RrRr', 'rRrR', 'RrRr', 'rRrR', 'RrRr', 'rR..', 'Rr..', 'w.w.'],
+               {'r': ('red', 0.45), 'R': ('red', 0.72), 'w': ('wool', 0.8)})              # scarf
+        a.rows(430, 179, ['..BBBB..', '.BbbbbB.', 'BBbbbbBB', 'BbbbbbbB', 'BbbIbbbB', 'BbbbbbbB',
+                          'BbbIbbbB', 'BbbbbbbB', 'BbbbbbbB', 'BbbbbbbB', 'BbbbbbbB', '.BBBBBB.'],
+               {'B': ('blue', 0.3), 'b': ('blue', 0.52), 'I': ('iron', 0.7)})               # coat
+        for bx in (410, 418):                                                              # felt boots
+            a.rows(bx, FLOOR - 9, ['WWWW.', 'WwwW.', 'WwwW.', 'WwwW.', 'WwwW.', 'WwwWW', 'WwwwW', 'WWWWW'],
+                   {'W': ('wool', 0.42), 'w': ('wool', 0.62)})
+        # the picture frame: dark wood, gilt corners, a pale mat; game.c draws the fish on the mat
+        fx0, fy0, fx1, fy1 = FRAME
+        a.rect(fx0, fy0, fx1, fy1, 'beam', 0.5)
+        a.rect(fx0, fy0, fx1, fy0 + 1, 'beam', 0.72)
+        a.rect(fx0, fy1 - 1, fx1, fy1, 'beam', 0.28)
+        a.rect(fx0 + 2, fy0 + 2, fx1 - 2, fy1 - 2, 'wool', 0.6)
+        a.rect(fx0 + 2, fy0 + 2, fx1 - 2, fy0 + 3, 'wool', 0.5)                             # shadow under the frame's top
+        for cx_, cy_ in ((fx0, fy0), (fx1 - 2, fy0), (fx0, fy1 - 2), (fx1 - 2, fy1 - 2)):
+            a.rect(cx_, cy_, cx_ + 2, cy_ + 2, 'straw', 0.85)
+        # a little brass lamp over it
+        mid = (fx0 + fx1) // 2
+        a.rows(mid - 6, 166, ['....ii....', 'cccccccccccc', '.CCCCCCCCCC.', '..FFFFFFFF..'][:3],
+               {'i': ('iron', 0.5), 'c': ('copper', 0.75), 'C': ('copper', 0.45), 'F': ('flame', 0.9, 1)})
+        a.rect(mid - 4, 169, mid + 4, 170, 'flame', 0.95, True)
+        a.light(mid, 171, 40, 0.6, 'candle')
+        rag_rug(a, x0 + 22, x0 + 96, ('red', 'wool', 'green', 'wool'))
+        lantern(a, 427, 0, chain=1)
+    finally:
+        CEIL, FLOOR = keep
+
+
+def ladder_only():
+    """Draw room_ladder.png alone, its colours snapped to the bunker's (see radio_only)."""
+    keep_src = [np.array(Image.open(os.path.join(PNG, 'world_v7.png')).convert('RGBA'))[46:ROOM_Y1, CORE_X0 - 2:CORE_X1 + 2]]
+    for name in ROOMS + ['radio']:
+        keep_src.append(np.array(Image.open(os.path.join(PNG, 'room_%s.png' % name)).convert('RGBA')))
+    old = np.unique(np.concatenate([k[k[..., 3] > 0][:, :3] for k in keep_src]), axis=0).astype(float) / 255
+    a = Art(LOW_X0, LOW_Y0, LOW_W, LOW_Y1 - LOW_Y0, seed=41)
+    draw_ladder_room(a, LOW_X0)
+    im = a.render()
+    q = quantize([im], 48)[0]
+    cols = np.unique(q[q[..., 3] > 0][:, :3], axis=0).astype(float) / 255
+    keep = []
+    for c in cols:
+        d = ((old - c) ** 2).sum(1)
+        keep.append(old[d.argmin()] if d.min() < 0.004 else c)
+    keep = np.unique(np.array(keep), axis=0)
+    Image.fromarray(snap_map(im, keep)).save(os.path.join(PNG, 'room_ladder.png'))
+    nnew = len({tuple(k) for k in (keep * 255).round().astype(int)} - {tuple(k) for k in (old * 255).round().astype(int)})
+    print('room_ladder.png: %d colours, %d new' % (len(keep), nnew))
+
+
 def snap_map(im, keep):
     """Float RGBA -> uint8 RGBA using only the colours in keep (dithered)."""
     h, w = im.shape[:2]
@@ -1087,5 +1184,7 @@ if __name__ == '__main__':
         rooms_only()
     elif sys.argv[1:] == ['radio']:
         radio_only()
+    elif sys.argv[1:] == ['ladder']:
+        ladder_only()
     else:
         main()

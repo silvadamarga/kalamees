@@ -201,6 +201,16 @@ shoot, back off, climb out to rest, and come back. The first kill gives the bear
 The clock in the top bar is your device's real time, and a new day starts at midnight. The calendar by the
 ladder shows the day number.
 
+## The lower floor
+
+The bunker can go one floor deeper. Stand at the ladder in the bunker: a dashed outline under the floor
+shows the **ladder room** and what it costs (6 spruce, 6 pine). DOWN shows the cost, DOWN again digs it.
+After that DOWN at the ladder climbs down to it and UP climbs back.
+
+On the ladder room's wall hangs a picture frame for your **record fish**. A at the frame hangs your
+biggest-ever fish of one kind, with its length and weight; A again shows the next kind you hold a record for.
+Like the other rooms, the lower floor starts over with a new winter.
+
 ## The radio room
 
 Right of the bed is a second dig face. Digging it (6 spruce, 4 pine) opens the **radio room**: an old valve

@@ -35,6 +35,9 @@
     /* the radio room (Silver, Dec 18): its forecast names the fish that bites well now; numbers mine */ \
     X(radio_spruce,        6, "Radio", "Digging the radio room: spruce logs") \
     X(radio_pine,          4, "Radio", "Digging the radio room: pine logs") \
+    X(low_spruce,          6, "Bunker", "Digging the lower floor's ladder room: spruce logs") \
+    X(low_pine,            6, "Bunker", "Digging the lower floor's ladder room: pine logs") \
+    X(low_birch,           0, "Bunker", "Digging the lower floor's ladder room: birch logs") \
     X(wx_period_min,      60, "Radio", "Weather changes every (game min; Silver: 1 h); each kind of weather has its own good fish") \
     /* weather v2 (Silver, Dec 20): mild at first, harsher later, in waves; cold weather burns wood faster and tires you outside */ \
     X(wx_wave,            12, "Weather", "One wave calm -> storm -> calm lasts this many weather changes (12 = 12 h)") \
