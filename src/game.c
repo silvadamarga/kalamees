@@ -781,7 +781,7 @@ static int out_pct(void);
 /* Silver: one number, the COLD of the winter (easy_pct / 100 / hard_pct), wears on everything:
  * food, energy and the stove's logs */
 static int mode_pct(void);
-static int stove_pct(void) { return imax(10, wood_pct() * mode_pct() / 100); }
+static int stove_pct(void) { return imax(10, wood_pct() * mode_pct() / 100 * TUN.wood_burn_pct / 100); }
 /* Game mode (Silver): food and energy drain this % of medium. */
 static int mode_pct(void) { return S.mode == 1 ? TUN.easy_pct : S.mode == 2 ? TUN.hard_pct : 100; }
 
@@ -837,6 +837,17 @@ static int home_eat_pick(const Item *arr, int n)
     }
     return best;
 }
+/* What staying home eats next: 0 nothing, 1 a baked potato, 2 pack[*i], 3 cellar[*i]. */
+static int eat_choose(const Item *p, int np, const Item *c, int nc, int baked, int *at)
+{
+    int i = home_eat_pick(p, np), j = home_eat_pick(c, nc);
+    int pc = i >= 0 ? (is_cooked(p[i].k) || p[i].k == IT_B ? 0 : is_smoked(p[i].k) ? 1 : 3) : 9;
+    int cc = j >= 0 ? (is_cooked(c[j].k) || c[j].k == IT_B ? 0 : is_smoked(c[j].k) ? 1 : 3) : 9;
+    if (baked && imin(pc, cc) >= 2) return 1;                /* baked potatoes before raw fish */
+    if (pc <= cc && i >= 0) { *at = i; return 2; }
+    if (j >= 0) { *at = j; return 3; }
+    return 0;
+}
 static void home_upkeep(SimOut *o)
 {
     if (!S.under || S.px >= DARK_X) return;      /* at home, not down in the cave */
@@ -847,17 +858,13 @@ static void home_upkeep(SimOut *o)
         o->logs++;
     }
     if (S.food > 0) return;
-    int i = home_eat_pick(S.pack, S.npack), k = 0;
-    int c = home_eat_pick(S.cellar60, S.ncellar);
-    int pc = i >= 0 ? (is_cooked(S.pack[i].k) || S.pack[i].k == IT_B ? 0 : is_smoked(S.pack[i].k) ? 1 : 3) : 9;
-    int cc = c >= 0 ? (is_cooked(S.cellar60[c].k) || S.cellar60[c].k == IT_B ? 0 : is_smoked(S.cellar60[c].k) ? 1 : 3) : 9;
-    if (S.baked && imin(pc, cc) >= 2) {                      /* baked potatoes before raw fish */
+    int at = 0, e = eat_choose(S.pack, S.npack, S.cellar60, S.ncellar, S.baked, &at), k = 0, cm = 0;
+    if (e == 1) {
         S.baked--; S.food = imin(FOOD_MAX, S.food + FOOD_POTATO); o->ate++;
         return;
     }
-    int cm = 0;
-    if (pc <= cc && i >= 0) { k = S.pack[i].k; cm = S.pack[i].cm; remove_item(i); }
-    else if (c >= 0) { k = S.cellar60[c].k; cm = S.cellar60[c].cm; for (int j = c; j < S.ncellar - 1; j++) S.cellar60[j] = S.cellar60[j + 1]; S.ncellar--; }
+    if (e == 2) { k = S.pack[at].k; cm = S.pack[at].cm; remove_item(at); }
+    else if (e == 3) { k = S.cellar60[at].k; cm = S.cellar60[at].cm; for (int j = at; j < S.ncellar - 1; j++) S.cellar60[j] = S.cellar60[j + 1]; S.ncellar--; }
     if (!k) return;
     S.food = imin(FOOD_MAX, S.food + stored_food(k, cm));
     S.energy = imin(ENERGY_MAX, S.energy + TUN.energy_eat * ENERGY_ONE);
@@ -2443,13 +2450,42 @@ static int wood_idle_min(void)        /* at the burn rate of the weather now */
 }
 static int food_idle_min(void)
 {
-    int f = S.food, w = imax(1, DRAIN_WARM * mode_pct() / 100 * TUN.hunger_pct / 100), c = imax(1, DRAIN_COLD * mode_pct() / 100 * TUN.hunger_pct / 100);
-    for (int i = 0; i < S.npack; i++) f += stored_food(S.pack[i].k, S.pack[i].cm);
-    for (int i = 0; i < S.ncellar; i++) f += stored_food(S.cellar60[i].k, S.cellar60[i].cm);
-    f += S.baked * FOOD_POTATO;
-    int heat = wood_idle_min();
-    if (f / w <= heat) return f / w;
-    return heat + (f - heat * w) / c;
+    /* Silver: the cat and the cellar mice count too. Played forward on copies, meal by meal:
+     * the stores are eaten in home_upkeep's order and the cat/mice take theirs on time. */
+    static Item p[MAX_PACK], c[MAX_CELLAR];
+    int np = S.npack, nc = S.ncellar, baked = S.baked;
+    mcpy(p, S.pack, sizeof p); mcpy(c, S.cellar60, sizeof c);
+    int f = imax(0, S.food), w = imax(1, DRAIN_WARM * mode_pct() / 100 * TUN.hunger_pct / 100), cr = imax(1, DRAIN_COLD * mode_pct() / 100 * TUN.hunger_pct / 100);
+    int heat = wood_idle_min(), t = 0, far = 1 << 30;
+    int cat = S.cat_home ? imax(1, TUN.cat_meal_min - (int)(S.t - S.cat_ate)) : far;
+    int mice = !S.cat_home && TUN.mice_min > 0 && S.rooms > RM_CELLAR ? TUN.mice_min - (int)(S.t % TUN.mice_min) : far;
+    for (int guard = 0; guard < 400; guard++) {
+        int rate = t < heat ? w : cr;
+        if (f < rate) {                           /* the bar is empty: eat the next thing */
+            int at = 0, e = eat_choose(p, np, c, nc, baked, &at);
+            if (e == 0) break;
+            if (e == 1) { baked--; f += FOOD_POTATO; continue; }
+            Item *a = e == 2 ? p : c; int *n = e == 2 ? &np : &nc;
+            f += stored_food(a[at].k, a[at].cm);
+            for (int j = at; j < *n - 1; j++) a[j] = a[j + 1];
+            (*n)--;
+            continue;
+        }
+        int end = t + f / rate, ev = imin(cat, mice);
+        if (t < heat && end > heat) end = heat;   /* the fire goes out: colder from then on */
+        if (end < ev) { f -= (end - t) * rate; t = end; continue; }
+        f -= (ev - t) * rate; t = ev;
+        if (ev == cat) {                          /* the cat: cellar first, the small ones */
+            int i = cat_pick(c, nc);
+            if (i >= 0) { for (int j = i; j < nc - 1; j++) c[j] = c[j + 1]; nc--; }
+            else if ((i = cat_pick(p, np)) >= 0) { for (int j = i; j < np - 1; j++) p[j] = p[j + 1]; np--; }
+            cat += TUN.cat_meal_min;
+        } else {
+            if (nc) { int i = cat_pick(c, nc); if (i < 0) i = nc - 1; for (int j = i; j < nc - 1; j++) c[j] = c[j + 1]; nc--; }
+            mice += TUN.mice_min;
+        }
+    }
+    return t + f / (t < heat ? w : cr);
 }
 
 /* Bones left over when a fish is eaten (Silver: bones and bone meal are one thing). */

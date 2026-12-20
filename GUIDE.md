@@ -56,8 +56,8 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 ## Wood
 
 - Each tree gives 3 logs, and its stump grows back in an hour.
-- **Spruce**: from Woodcutting 1, 15 min of heat a log. **Pine**: from Woodcutting 10, 22 min.
-  **Birch**: from Woodcutting 15, 30 min and slower to chop. **Maple**: from Woodcutting 20, 40 min, the
+- **Spruce**: from Woodcutting 1, about 18 min of heat a log in mild weather. **Pine**: from Woodcutting 10, 26 min.
+  **Birch**: from Woodcutting 15, 35 min and slower to chop. **Maple**: from Woodcutting 20, 47 min, the
   slowest; three maples stand where the dark forest begins, past the far ice. Every level above a tree's own
   makes chopping it 4% faster, down to 40% of the time.
 - The stove, smoker and still burn spruce first, then pine, birch and maple last (keep maple for gear).
@@ -129,7 +129,7 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
 - **Bucket**: 1 spruce, made once. A wooden pail to fetch water from an ice hole (see Water).
 
 **Staying home** runs itself. A log goes into the stove from the box when the fire is about to go out, and
-when the food bar empties the next fish is eaten from the pack, then from the cellar. FOOD STOCK and
+when the food bar empties the next fish is eaten from the pack, then from the cellar. FOOD STOCK (counting what the cat and the mice take) and
 WOOD STOCK in the pack say how long that will last, so check them before you put the game away for the
 night.
 
@@ -151,7 +151,7 @@ A wild cat sits in the mixed woods. Give it a fish at most once an hour, and aft
 the bunker. There it eats a fish a day, from the cellar first. After 2 days without one it goes back to
 the woods.
 
-With no cat at home the fish cellar has mice: every 2 hours (on the clock, also while the game is off)
+With no cat at home the fish cellar has mice: every 8 hours (on the clock, also while the game is off)
 they eat one fish from the cellar, the small ones first. The cellar panel shows MICE! while that is
 happening, and the welcome-back screen counts what they ate.
 
