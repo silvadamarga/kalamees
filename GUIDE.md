@@ -28,8 +28,8 @@ What a cooked fish is worth, in minutes of food with the stove lit:
 | Roach | 20 min | 1 | lake, jigging |
 | Perch | 30 min | 1 | lake, jigging |
 | Trout | 1 h | 2 | river, from Fishing 10 |
-| Pike | 4 h | 3 | lake, baited line |
-| Burbot | 4 h | 2 | lake, baited line |
+| Pike | 3 h | 3 | lake, baited line |
+| Burbot | 3 h | 2 | lake, baited line |
 | Burnt (any) | 8 min | 1 | the stove at a low Cooking level |
 
 B eats whatever is best to eat first (cooked, then smoked, then burnt); to pick one yourself, open the
