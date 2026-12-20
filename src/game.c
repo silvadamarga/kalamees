@@ -1159,9 +1159,9 @@ static void catch_up(int64_t now_s)
  * player after the name, and again from the GAME menu (HOW TO PLAY). Text only, no art. */
 static const char *const INTRO[][6] = {
     {"KALAMEES", "WINTER. YOU LIVE IN A DUGOUT", "BY A FROZEN LAKE.", "STAY WARM AND STAY FED.", "HOW LONG CAN YOU LAST?", 0},
-    {"KEEP WARM", "THE WOODS ARE WEST (<).", "A AT A TREE CHOPS LOGS.", "THE SLED TAKES THEM HOME.", "↓ AT THE HATCH, FEED THE STOVE.", 0},
-    {"KEEP FED", "THE LAKE IS EAST (>).", "A DRILLS A HOLE. ↓ JIGS A PERCH,", "↑ SETS A LINE: WAIT FOR THE FLAG.", "COOK AT THE STOVE, EAT FROM", "THE PACK (TIME)."},
-    {"BUTTONS", "< >  WALK, TAP TWICE: KEEP GOING", "A  DO IT, TAP TWICE: WORK FASTER", "↑ ↓  LINES, JIG, CLIMB", "B  STOP, SHOOT    TIME  PACK", "GAME  MENU"},
+    {"KEEP WARM", "THE WOODS ARE WEST {<}.", "{A} AT A TREE CHOPS LOGS.", "THE SLED TAKES THEM HOME.", "{↓} AT THE HATCH, FEED THE STOVE.", 0},
+    {"KEEP FED", "THE LAKE IS EAST {>}.", "{A} DRILLS A HOLE.", "{↓} JIGS A QUICK PERCH.", "{↑} SETS A LINE, WAIT FOR A FLAG.", "COOK AT THE STOVE. EAT: {TIME}."},
+    {"BUTTONS", "{< >} WALK, TAP TWICE: KEEP GOING", "{A} DO IT, TAP TWICE: WORK FASTER", "{↑ ↓} LINES, JIG, CLIMB", "{B} STOP, SHOOT   {TIME} PACK", "{GAME} MENU"},
     {"TIME RUNS", "THE WINTER GOES ON WHEN THE", "GAME IS OFF: FISH BITE, LOGS", "BURN, YOU GET HUNGRY.", "CHECK IN NOW AND THEN.", 0},
 };
 #define NINTRO ((int)(sizeof INTRO / sizeof INTRO[0]))
@@ -5060,7 +5060,23 @@ static void draw_intro(void)
     int p = imin(R.intro, NINTRO) - 1;
     draw_box(12, 40, 296, 150, C_K, C_B1);
     gfx_text_center(160, 52, INTRO[p][0], C_Y);
-    for (int i = 1; i < 6 && INTRO[p][i]; i++) gfx_text(24, 60 + i * 16, INTRO[p][i], C_W);
+    for (int i = 1; i < 6 && INTRO[p][i]; i++) {   /* {A}: a button, drawn [A] in yellow (Silver) */
+        const char *t = tr(INTRO[p][i]);
+        const char *(*keep)(const char *) = gfx_tr; gfx_tr = 0;
+        char seg[48]; int x = 24, n = 0, btn = 0;
+        for (const char *c = t;; c++) {
+            if (*c == '{' || *c == '}' || !*c || n >= 46) {
+                if (*c == '}') seg[n++] = ']';
+                seg[n] = 0; gfx_text(x, 60 + i * 16, seg, btn ? C_Y : C_W); x += gfx_text_w(seg);
+                if (!*c) break;
+                n = 0; btn = *c == '{';
+                if (btn) seg[n++] = '[';
+                continue;
+            }
+            seg[n++] = *c;
+        }
+        gfx_tr = keep;
+    }
     char buf[8]; SB b = sb(buf, sizeof buf); si(&b, p + 1); ss(&b, "/"); si(&b, NINTRO);
     gfx_text_right(298, 52, buf, C_L);
     gfx_text_center(160, 174, p + 1 < NINTRO ? "A:NEXT B:SKIP" : "A:PLAY", C_L);
