@@ -3959,10 +3959,54 @@ __attribute__((noinline)) static void wx_sparkle(void)
             x++;
         }
 }
+/* smooth 0..255 noise along a: hashes at every 'step', blended between them */
+static int wx_noise(int a, int step, uint32_t seed)
+{
+    int i = a >= 0 ? a / step : (a - step + 1) / step, f = a - i * step;
+    int v0 = (int)(hash32((uint32_t)i * 2654435761u + seed) & 255), v1 = (int)(hash32((uint32_t)(i + 1) * 2654435761u + seed) & 255);
+    return v0 + (v1 - v0) * f / step;
+}
+/* northern lights (Silver picked, Dec 20) on frosty and full moon nights: a teal curtain high in the
+ * sky, solid colours only (Silver: no dither), its rays brighten and fade slowly and it drifts */
+__attribute__((noinline)) static void wx_aurora(void)
+{
+    int top = wx_top(), t = (int)(R.now / 40u);           /* 25 steps a second */
+    for (int x = 0; x < SCREEN_W; x++) {
+        int wx = x + cam / 6;                                  /* far away: moves a little with you */
+        int edge = top + 14 + (wx_noise(wx + t / 8, 70, 11u) - 128) * 4 / 128;   /* the curtain's lower hem waves */
+        int ray = wx_noise(wx * 4 + t / 4, 11, 7u);                /* 0..255: thin vertical rays, slowly changing */
+        int band = wx_noise(wx - t / 3, 150, 13u);            /* curtain bright here, gone there */
+        int lvl = (ray * band) >> 8;
+        if (band < 120 || lvl < 50) continue;
+        int len = 2 + lvl / 20;                                /* ray height above the hem */
+        for (int k = 0; k < len; k++) {
+            int y = edge - k;
+            if (y < top + 1) break;
+            uint8_t *p = &g_fb[y * SCREEN_W + x];
+            if (!is_sky(*p)) continue;                        /* keep the stars and the lighter horizon */
+            *p = k < 1 + lvl / 70 ? C_Q1 : k < len * 2 / 3 ? C_Q2 : C_Q3;
+        }
+    }
+}
+/* clear nights (Silver picked, Dec 20): about once in 40 s a shooting star streaks across the sky */
+__attribute__((noinline)) static void wx_meteor(void)
+{
+    uint32_t win = R.now / 40000u, h = hash32(win * 40503u + 17u), at = h % 37000u, t = R.now % 40000u;
+    if (t < at || t >= at + 600u) return;
+    int age = (int)(t - at), dir = h & 1 ? 1 : -1;
+    int x0 = 40 + (int)((h >> 8) % 240u), y0 = wx_top() + 2 + (int)((h >> 16) % 10u);
+    int hx = x0 + dir * age / 8, hy = y0 + age / 24;     /* the head: fast across, a little down */
+    for (int k = 0; k < 10; k++) {
+        if (age < 450 ? 0 : k < (age - 450) / 15) continue;   /* the last 150 ms it burns out from the head */
+        int x = hx - dir * k, y = hy - k / 3;
+        if (x < 0 || x >= SCREEN_W || y < wx_top() || y >= SCREEN_H || !is_sky(g_fb[y * SCREEN_W + x])) continue;
+        g_fb[y * SCREEN_W + x] = k == 0 ? C_W : k < 4 ? C_S : k < 7 ? C_L : C_B1;
+    }
+}
 static void weather_fx(void)
 {
     if (!TUN.wx_fx) return;
-    if (!R.cloudy) wx_sparkle();
+    if (!R.cloudy) { int k0 = wx_kind(wx_now()); if (k0 == WX_FROST || k0 == WX_MOON) wx_aurora(); wx_sparkle(); wx_meteor(); }
     int k = wx_kind(wx_now());
     switch (k) {                      /* Silver: subtle, not flashy */
     case WX_BLIZZARD: {               /* Silver (Dec 20): more intense. Thick, fast snow in waves of wind */
