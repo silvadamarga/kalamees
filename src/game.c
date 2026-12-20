@@ -180,8 +180,8 @@ static const struct { int16_t x, y, d; uint8_t pike; uint8_t dur; } SWIM[] = {  
 enum { LU_SPOON, LU_JIG, LU_MINNOW, LU_SPINNER, NLURES };
 typedef struct { const char *name, *effect; uint8_t potatoes, meal, pct; } ShopLure;
 static TUNE_CONST ShopLure SHOP[NLURES] = {
-    {"RED SPOON", "PERCH LINES -20%", 3, 0, 20}, {"BLOODWORM JIG", "JIGGING -25%", 4, 2, 25},
-    {"SILVER MINNOW", "TROUT -20%", 6, 3, 20}, {"GOLD SPINNER", "PIKE -20%", 8, 6, 20},
+    {"RED SPOON", "BURBOT, ZANDER -20%", 3, 0, 20}, {"BLOODWORM JIG", "JIGGING -25%", 4, 2, 25},
+    {"SILVER MINNOW", "TROUT, GRAYLING -20%", 6, 3, 20}, {"GOLD SPINNER", "PIKE -20%", 8, 6, 20},
 };
 static const struct { int16_t x, y, d; uint8_t dur; } EXTRA_SWIM[] = {   /* burbot, then roach */
     {OFS + 980, 182, 150, 60}, {FAR_X + 384, 176, 120, 50},
@@ -1775,8 +1775,9 @@ static void set_line(int hi, int fish)
     int wait = (bait ? TUN.pike_wait_s : fish == F_TROUT ? TUN.trout_wait_s : TUN.perch_wait_s) * jitter_pct() / 100 * wait_pct() / 100;
     if (h->x >= FAR_X) wait = wait * TUN.far_wait_pct / 100;
     wait = wait * (100 - TUN.rod_pct * S.tier[UP_ROD]) / 100;
-    int lu = bait ? LU_SPINNER : fish == F_TROUT ? LU_MINNOW : LU_SPOON;
+    int lu = fish == F_TROUT ? LU_MINNOW : LU_SPINNER;
     if (bait) fish = lake_big(h->x >= FAR_X);
+    if (bait && fish != F_PIKE) lu = LU_SPOON;      /* the und's other fish (there are no plain perch lines any more) */
     else if (fish == F_PERCH) fish = lake_small(h->x >= FAR_X);
     else if (fish == F_TROUT) fish = river_fish(TUN.grayling_line_pct);   /* Silver: grayling in the river too */
     wait = hot_wait(fish, wait);                    /* the radio's fish bites sooner */
@@ -1825,7 +1826,7 @@ static int near_shop(int x) { return SPR_a_neighbour_jig.frames && iabs(x - NEIG
 typedef struct { uint8_t fish, n, pay; } Order;
 static Order order_today(void)
 {
-    static const Order O[9] = {{F_PERCH, 3, 6}, {F_ROACH, 3, 6}, {F_RUFF, 4, 6}, {F_BREAM, 2, 6}, {F_PIKE, 1, 6},   /* Silver: 6 spuds each */
+    static const Order O[9] = {{F_PERCH, 3, 6}, {F_ROACH, 3, 6}, {F_RUFF, 4, 6}, {F_BREAM, 1, 6}, {F_PIKE, 1, 6},   /* Silver: 6 spuds each */
                                {F_ZANDER, 1, 6}, {F_BURBOT, 1, 6}, {F_TROUT, 2, 6}, {F_GRAYLING, 2, 6}};
     uint32_t day = (uint32_t)(gt() / DAY);
     return O[wx_hash(S.wx_seed ^ (day + 1u) * 0x85EBCA77u) % (lv(S.fish_xp) >= TUN.trout_lv ? 9u : 7u)];
@@ -4365,7 +4366,7 @@ static void draw_shop(void)
     char buf[40];
     SB b;
     draw_box(6, 22, 308, 198, C_K, C_B1);
-    gfx_text(14, 30, "NEIGHBOUR'S LURES", C_Y);
+    gfx_text(14, 30, "NEIGHBOUR'S SHOP", C_Y);
     gfx_sprite(&SPR_i_potato, 0, 200, 30, 0);
     b = sb(buf, sizeof buf); si(&b, S.potatoes); ss(&b, "  BONES "); si(&b, S.bones); gfx_text_right(306, 30, buf, C_L);
     {   /* the order of the day (Silver): he buys raw fish for potatoes once a day */

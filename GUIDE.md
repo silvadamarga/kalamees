@@ -142,8 +142,8 @@ Potatoes are not food. They are money and the base for puskar.
 - **Puskar** heals 2 hearts at once, so keep a bottle or two before going hunting. The bottles sit in the pack
   (all of them in the first place): pick it and press A to drink one. DOWN also drinks one where DOWN does nothing else.
 - The **neighbour** on the far ice sells lures. Each is bought once a winter and is paid in potatoes and
-  bones: red spoon (perch lines −20%), bloodworm jig (jigging −25%), silver minnow (trout −20%), gold
-  spinner (pike −20%).
+  bones: red spoon (burbot and zander on the und −20%), bloodworm jig (jigging −25%), silver minnow (trout and
+  grayling −20%), gold spinner (pike −20%).
 
 ## The cat
 
