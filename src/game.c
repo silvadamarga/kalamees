@@ -4746,6 +4746,7 @@ void game_init(void)
         R.now_s = plat_unix_time();
         catch_up(R.now_s); clock_sync(R.now_s);
     } else {
+        S.mode = 2;                       /* Silver (Dec 20): a first game starts as a harsh winter */
         new_winter(plat_unix_time());
     }
     R.prev_btn = plat_buttons();
