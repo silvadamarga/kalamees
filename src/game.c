@@ -484,10 +484,10 @@ static struct {
     uint16_t sfx[16][2];
     uint8_t sfx_n, sfx_i;
     uint32_t sfx_next;
-    uint8_t mus_tune, mus_i, mus_on;  /* the radio's music (Silver): tune (the first sit plays TUNES[1]), its next note, playing */
+    uint8_t mus_tune, mus_i, mus_on;  /* the radio's music (Silver): part (TUNES[1] first), its next note, playing */
     uint32_t mus_next;                /* R.now its next note starts */
     uint8_t bas_i;                    /* the bass voice's next note */
-    uint32_t bas_next, mus_start, mus_end;   /* its next note; when the tune began and ends (the fades) */
+    uint32_t bas_next, mus_start;     /* its next note; when you sat down (the fade in) */
     uint8_t w_init, w_open, w_dead, w_sleep;   /* sfx_watch: what it saw last frame */
     int8_t w_hp;
     uint32_t w_sel;
@@ -639,7 +639,7 @@ static const uint8_t MUS_HARMONY[] = {  /* "Jääjärve harmoonia", D dorian: lu
     MN(12,4),MN(17,4),MN(19,2),MN(21,2),MN(19,4), MN(17,6),MN(14,2),MN(12,8),
     MN(14,4),MN(19,4),MN(21,2),MN(22,2),MN(24,4), MN(26,6),MN(24,1),MN(22,1),MN(21,8),
     MN(22,4),MN(21,2),MN(19,2),MN(17,4),MN(16,2),MN(17,2), MN(19,8),MN(MT,8),
-    MN(7,1),MN(14,1),MN(19,1),MN(14,1),MN(22,1),MN(14,1),MN(19,1),MN(14,1), MN(MR,8) };
+    MN(7,1),MN(14,1),MN(19,1),MN(14,1),MN(22,1),MN(14,1),MN(19,1),MN(14,1), MN(7,8) };
 static const uint8_t MUS_JIG[] = {      /* "Kalurijig", A aeolian, 6/8 */
     MN(21,2),MN(14,2),MN(14,2),MN(17,2),MN(14,2),MN(21,2), MN(19,2),MN(12,2),MN(12,2),MN(16,2),MN(12,2),MN(19,2),
     MN(21,2),MN(14,2),MN(14,2),MN(17,2),MN(21,2),MN(26,2), MN(24,2),MN(21,2),MN(19,2),MN(21,6),
@@ -648,27 +648,27 @@ static const uint8_t MUS_JIG[] = {      /* "Kalurijig", A aeolian, 6/8 */
     MN(17,2),MN(21,2),MN(26,2),MN(26,2),MN(24,2),MN(21,2), MN(19,2),MN(24,2),MN(24,2),MN(24,2),MN(21,2),MN(19,2),
     MN(17,2),MN(21,2),MN(26,2),MN(28,2),MN(26,2),MN(24,2), MN(21,4),MN(19,2),MN(21,6),
     MN(17,2),MN(21,2),MN(26,2),MN(26,2),MN(24,2),MN(21,2), MN(19,2),MN(16,2),MN(12,2),MN(16,2),MN(19,2),MN(24,2),
-    MN(21,2),MN(17,2),MN(14,2),MN(12,2),MN(16,2),MN(19,2), MN(14,6),MN(MR,6) };
-static const uint8_t MUS_NIGHT[] = {    /* "Talveöö", E aeolian, slow 3/4, long notes with grace notes */
-    MN(9,4),MN(12,4),MN(16,4), MN(14,1),MN(16,1),MN(14,6),MN(12,2),MN(11,2), MN(9,4),MN(7,4),MN(9,4), MN(4,8),MN(MT,4),
-    MN(9,4),MN(12,4),MN(16,4), MN(17,1),MN(19,1),MN(17,6),MN(16,2),MN(14,2), MN(16,4),MN(14,2),MN(12,2),MN(11,4), MN(12,8),MN(MT,4),
-    MN(21,4),MN(19,4),MN(16,4), MN(17,1),MN(19,1),MN(17,6),MN(16,2),MN(14,2), MN(12,4),MN(14,2),MN(16,2),MN(11,4), MN(9,8),MN(MT,4),MN(MR,8) };
+    MN(21,2),MN(17,2),MN(14,2),MN(12,2),MN(16,2),MN(19,2), MN(14,6),MN(16,2),MN(17,2),MN(19,2) };
+static const uint8_t MUS_NIGHT[] = {    /* "Talveöö", A aeolian (Silver: all three must fit together), slow 3/4, long notes with grace notes */
+    MN(14,4),MN(17,4),MN(21,4), MN(19,1),MN(21,1),MN(19,6),MN(17,2),MN(16,2), MN(14,4),MN(12,4),MN(14,4), MN(9,8),MN(MT,4),
+    MN(14,4),MN(17,4),MN(21,4), MN(22,1),MN(24,1),MN(22,6),MN(21,2),MN(19,2), MN(21,4),MN(19,2),MN(17,2),MN(16,4), MN(17,8),MN(MT,4),
+    MN(26,4),MN(24,4),MN(21,4), MN(22,1),MN(24,1),MN(22,6),MN(21,2),MN(19,2), MN(17,4),MN(19,2),MN(21,2),MN(16,4), MN(14,8),MN(MT,4),MN(16,4),MN(17,4) };
 /* The bass under each tune (Silver: "fuller, smoother"): a second voice, an octave lower (pitch 0 = G2),
  * root and fifth on the beats; same length as its tune. */
 static const uint8_t BAS_JIG[] = {
     MN(2,6),MN(9,6), MN(0,6),MN(7,6), MN(2,6),MN(9,6), MN(9,6),MN(2,6), MN(2,6),MN(9,6), MN(0,6),MN(7,6), MN(10,6),MN(0,6), MN(2,6),MN(MT,6),
-    MN(2,6),MN(9,6), MN(0,6),MN(7,6), MN(2,6),MN(9,6), MN(9,6),MN(2,6), MN(2,6),MN(9,6), MN(0,6),MN(7,6), MN(10,6),MN(0,6), MN(2,6),MN(MR,6) };
+    MN(2,6),MN(9,6), MN(0,6),MN(7,6), MN(2,6),MN(9,6), MN(9,6),MN(2,6), MN(2,6),MN(9,6), MN(0,6),MN(7,6), MN(10,6),MN(0,6), MN(2,6),MN(9,6) };
 static const uint8_t BAS_HARMONY[] = {
     MN(7,8),MN(14,8), MN(5,8),MN(12,8), MN(7,8),MN(14,8), MN(10,8),MN(2,8), MN(5,8),MN(12,8), MN(5,8),MN(0,8),
-    MN(7,8),MN(14,8), MN(2,8),MN(5,8), MN(10,8),MN(0,8), MN(7,8),MN(MT,8), MN(7,8),MN(MR,8) };
+    MN(7,8),MN(14,8), MN(2,8),MN(5,8), MN(10,8),MN(0,8), MN(7,8),MN(MT,8), MN(7,8),MN(9,8) };
 static const uint8_t BAS_NIGHT[] = {    /* a slow waltz: root, fifth, octave */
-    MN(9,4),MN(16,4),MN(21,4), MN(2,4),MN(9,4),MN(14,4), MN(9,4),MN(16,4),MN(21,4), MN(4,4),MN(11,4),MN(16,4),
-    MN(9,4),MN(16,4),MN(21,4), MN(5,4),MN(12,4),MN(17,4), MN(0,4),MN(7,4),MN(11,4), MN(0,4),MN(7,4),MN(12,4),
-    MN(9,4),MN(16,4),MN(21,4), MN(5,4),MN(12,4),MN(17,4), MN(0,4),MN(7,4),MN(4,4), MN(9,8),MN(MT,4),MN(MR,8) };
+    MN(14,4),MN(21,4),MN(26,4), MN(7,4),MN(14,4),MN(19,4), MN(14,4),MN(21,4),MN(26,4), MN(9,4),MN(16,4),MN(21,4),
+    MN(14,4),MN(21,4),MN(26,4), MN(10,4),MN(17,4),MN(22,4), MN(5,4),MN(12,4),MN(16,4), MN(5,4),MN(12,4),MN(17,4),
+    MN(14,4),MN(21,4),MN(26,4), MN(10,4),MN(17,4),MN(22,4), MN(5,4),MN(12,4),MN(9,4), MN(14,8),MN(MT,4),MN(9,8) };
 static const struct { const uint8_t *n, *bass; uint8_t len, blen, unit; } TUNES[] = {
-    {MUS_JIG, BAS_JIG, sizeof MUS_JIG, sizeof BAS_JIG, 90},
-    {MUS_HARMONY, BAS_HARMONY, sizeof MUS_HARMONY, sizeof BAS_HARMONY, 115},
-    {MUS_NIGHT, BAS_NIGHT, sizeof MUS_NIGHT, sizeof BAS_NIGHT, 150} };
+    {MUS_JIG, BAS_JIG, sizeof MUS_JIG, sizeof BAS_JIG, 105},     /* one beat for all (Silver: fit together): a dotted quarter here = a quarter there, ~630 ms */
+    {MUS_HARMONY, BAS_HARMONY, sizeof MUS_HARMONY, sizeof BAS_HARMONY, 158},
+    {MUS_NIGHT, BAS_NIGHT, sizeof MUS_NIGHT, sizeof BAS_NIGHT, 158} };   /* all white keys: D dorian, A aeolian */
 #define NTUNES (int)(sizeof TUNES / sizeof TUNES[0])
 static const uint16_t SFX_TUNING[] = {1400, 20, 0, 25, 700, 20, 1800, 15, 0, 30, 950, 25, 0, 60};   /* the dial finds a station */
 /* Sounds from what changed this frame (Silver: add/fix the game's sounds): a panel opens or
@@ -705,32 +705,28 @@ static void music_voice(int ch, const uint8_t *n, int len, int unit, uint8_t *i,
                             (uint16_t)(ms - imin(ms / 8, ch ? 15 : 35)), (uint8_t)vol);   /* nearly legato */
     *next = (uint32_t)(R.now - *next) < 100u ? *next + (uint32_t)ms : R.now + (uint32_t)ms;   /* keeps the beat */
 }
-static int tune_ms(int t)
-{
-    int u = 0;
-    for (int i = 0; i < TUNES[t].len; i++) u += (TUNES[t].n[i] & 7) + 1;
-    return u * TUNES[t].unit;
-}
 /* Lead and bass on their own voices (plat_voice), so the button sounds no longer stop the tune.
- * Smooth (Silver): each tune fades in over its first 1.5 s and out over its last 2.5 s, the next
- * one comes in 0.8 s later; getting up fades the voices out. */
+ * Silver: one piece with no pauses: the three tunes run straight into each other (each ends on a
+ * lead-in to the next), from the harmony on whenever you sit down; it fades in over 1.5 s then
+ * and fades out when you get up. */
 static void music_update(void)
 {
     if (!R.radio_open) {
         if (R.mus_on) { plat_voice(0, 0, 0, 0); plat_voice(1, 0, 0, 0); }
         R.mus_on = 0; return;
     }
-    if (!R.mus_on || (R.mus_i >= TUNES[R.mus_tune].len && R.bas_i >= TUNES[R.mus_tune].blen && (int32_t)(R.now - R.mus_next) >= 0)) {
-        int first = !R.mus_on;          /* sat down: tune in; later: the next tune, after a breath */
-        R.mus_on = 1; R.mus_i = 0; R.bas_i = 0; R.mus_tune = (uint8_t)((R.mus_tune + 1) % NTUNES);
-        if (first) sfx(SFX_TUNING, 7);
-        R.mus_next = R.bas_next = R.mus_start = R.now + (first ? 600 : 800);
-        R.mus_end = R.mus_start + (uint32_t)tune_ms(R.mus_tune);
+    if (!R.mus_on) {                    /* sat down: tune in, then the piece from its start */
+        R.mus_on = 1; R.mus_i = 0; R.bas_i = 0; R.mus_tune = 1;
+        sfx(SFX_TUNING, 7);
+        R.mus_next = R.bas_next = R.mus_start = R.now + 600;
         return;
     }
-    int in = (int)(R.now - R.mus_start), out = (int)(R.mus_end - R.now);
-    int fade = imin(256, imin(imax(0, in) * 256 / 1500 + 40, imax(0, out) * 256 / 2500));
     int t = R.mus_tune;
+    if (R.mus_i >= TUNES[t].len && R.bas_i >= TUNES[t].blen) {      /* straight on with the next part, on the beat */
+        R.mus_tune = (uint8_t)(t = (t + 1) % NTUNES); R.mus_i = 0; R.bas_i = 0;
+        R.bas_next = R.mus_next;
+    }
+    int fade = imin(256, imax(0, (int)(R.now - R.mus_start)) * 256 / 1500 + 40);
     music_voice(0, TUNES[t].n, TUNES[t].len, TUNES[t].unit, &R.mus_i, &R.mus_next, 200 * fade >> 8);
     music_voice(1, TUNES[t].bass, TUNES[t].blen, TUNES[t].unit, &R.bas_i, &R.bas_next, 255 * fade >> 8);
 }
