@@ -186,6 +186,14 @@ const env = {
     const w = new Int32Array(mem.buffer, v, 2); w[0] = r.cm; w[1] = r.g;
     return r.mine ? 2 : 1;
   },
+  js_send_winter: (id, p, mode, harsh, min, alive) => online.winter(id >>> 0, cstr(p), mode, !!harsh, min, !!alive),
+  js_top_winter: (list, i, p, v) => {
+    const r = (online.top[list] || [])[i]; if (!r) return 0;
+    const u = new Uint8Array(mem.buffer, p, 6); u.fill(0);
+    const nm = String(r.name).trim(); for (let k = 0; k < 5 && k < nm.length; k++) u[k] = nm.charCodeAt(k);
+    const w = new Int32Array(mem.buffer, v, 3); w[0] = r.minutes; w[1] = r.mode; w[2] = (r.alive ? 1 : 0) | (r.mine ? 2 : 0);
+    return r.rank;
+  },
 };
 const cstr = (p) => { const u = new Uint8Array(mem.buffer, p, 8); let s = ''; for (let i = 0; i < 8 && u[i]; i++) s += String.fromCharCode(u[i]); return s; };
 
@@ -195,7 +203,7 @@ const cstr = (p) => { const u = new Uint8Array(mem.buffer, p, 8); let s = ''; fo
 const online = {
   url: 'https://sojgudqwywecoctevxzs.supabase.co/rest/v1/rpc/',
   key: 'sb_publishable_xwYDPKYv9xqsc8UQzX4P6g_3c3oR-lm',
-  best: {}, timer: 0,
+  best: {}, top: [[], []], timer: 0, lastWinter: null,
   player() {
     let id = store.get('kalamees.player.v1');
     if (!id) {
@@ -213,6 +221,23 @@ const online = {
     this.call('best_fish', { p_player: this.player() }).then((rows) => {
       if (Array.isArray(rows)) { const b = {}; for (const r of rows) b[r.fish] = r; this.best = b; }
     });
+    this.call('top_winters', { p_player: this.player() }).then((rows) => {
+      if (Array.isArray(rows)) { const t = [[], []]; for (const r of rows) (t[r.list] || []).push(r); this.top = t; }
+    });
+  },
+  /* Winters touched by the testing tools (fast time, skips, pause) stay off the tables. */
+  tainted() { try { return JSON.parse(store.get('kalamees.tainted.v1') || '[]'); } catch (e) { return []; } },
+  taint() {
+    if (this.lastWinter === null) return;
+    const t = this.tainted(); if (!t.includes(this.lastWinter)) t.push(this.lastWinter);
+    store.set('kalamees.tainted.v1', JSON.stringify(t.slice(-30)));
+  },
+  winter(id, name, mode, harsh, min, alive) {
+    this.lastWinter = id;
+    if (dbg.fast || dbg.paused) this.taint();
+    if (!/^[A-Z0-9 ]{1,5}$/.test(name) || this.tainted().includes(id)) return;
+    this.call('submit_winter', { p_player: this.player(), p_winter: id, p_name: name, p_mode: mode, p_harsh: harsh, p_minutes: min, p_alive: alive });
+    clearTimeout(this.timer); this.timer = setTimeout(() => this.load(), 3000);
   },
   send(f, name, cm, g) {
     if (!/^[A-Z0-9 ]{1,5}$/.test(name) || !g) return;
@@ -300,9 +325,9 @@ function ui() {
   $('pz').setAttribute('aria-pressed', dbg.paused); $('pz').textContent = dbg.paused ? 'Resume time' : 'Pause time';
   $('snd').setAttribute('aria-pressed', dbg.sound); $('snd').textContent = dbg.sound ? 'Sound on' : 'Sound off';
 }
-function toggleFast() { dbg.fast = !dbg.fast; saveDbg(); ui(); }
-function togglePause() { dbg.paused = !dbg.paused; saveDbg(); ui(); }
-function skip(s) { dbg.off += s; saveDbg(); }
+function toggleFast() { dbg.fast = !dbg.fast; online.taint(); saveDbg(); ui(); }
+function togglePause() { dbg.paused = !dbg.paused; online.taint(); saveDbg(); ui(); }
+function skip(s) { dbg.off += s; online.taint(); saveDbg(); }
 $('spd').onclick = toggleFast; $('pz').onclick = togglePause;
 $('s1').onclick = () => skip(3600); $('s8').onclick = () => skip(8 * 3600);
 function setTools(on) { dbg.tools = on; if (!on) { dbg.fast = false; dbg.paused = false; } saveDbg(); ui(); }

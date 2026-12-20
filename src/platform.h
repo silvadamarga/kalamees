@@ -31,6 +31,12 @@ void plat_tone(uint16_t freq_hz, uint16_t ms);
  * nothing and world returns 0 (the G&W). */
 void plat_send_record(int fish, const char *name, int cm, uint32_t g);
 int plat_world_record(int fish, char *name, int *cm, uint32_t *g);
+/* Longest winters (Silver): send this winter (id = its weather seed) now and then while it lasts and
+ * when it ends; harsh = played harsh all the way. Read row i (0..10) of list 0 (every winter) or
+ * 1 (harsh): returns its place (1..), 0 = no row; flags 1 = still going, 2 = this player's.
+ * Rows 0..9 are the top ten, a row past them is this player's own place. No network: 0. */
+void plat_send_winter(uint32_t id, const char *name, int mode, int harsh, int32_t minutes, int alive);
+int plat_top_winter(int list, int i, char *name, int32_t *minutes, int *mode, int *flags);
 
 /* Provided by the core. */
 void game_init(void);

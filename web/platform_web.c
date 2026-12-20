@@ -17,6 +17,8 @@ IMPORT(js_save) void js_save(const void *data, uint32_t len);
 IMPORT(js_load) uint32_t js_load(void *data, uint32_t max);
 IMPORT(js_tone) void js_tone(uint32_t freq, uint32_t ms);
 IMPORT(js_send_record) void js_send_record(int32_t fish, const char *name, int32_t cm, uint32_t g);
+IMPORT(js_send_winter) void js_send_winter(uint32_t id, const char *name, int32_t mode, int32_t harsh, int32_t minutes, int32_t alive);
+IMPORT(js_top_winter) int32_t js_top_winter(int32_t list, int32_t i, char *name, int32_t *out);   /* out: minutes, mode, flags */
 IMPORT(js_world_record) int32_t js_world_record(int32_t fish, char *name, int32_t *cm_g);   /* writes name, cm, g */
 
 /* clang may emit calls to these for struct copies. */
@@ -34,6 +36,14 @@ void plat_save(const void *data, uint32_t len) { js_save(data, len); }
 uint32_t plat_load(void *data, uint32_t max) { return js_load(data, max); }
 void plat_tone(uint16_t f, uint16_t ms) { js_tone(f, ms); }
 void plat_send_record(int fish, const char *name, int cm, uint32_t g) { js_send_record(fish, name, cm, g); }
+void plat_send_winter(uint32_t id, const char *name, int mode, int harsh, int32_t minutes, int alive) { js_send_winter(id, name, mode, harsh, minutes, alive); }
+int plat_top_winter(int list, int i, char *name, int32_t *minutes, int *mode, int *flags)
+{
+    int32_t v[3] = {0, 0, 0};
+    int r = js_top_winter(list, i, name, v);
+    *minutes = v[0]; *mode = v[1]; *flags = v[2];
+    return r;
+}
 int plat_world_record(int fish, char *name, int *cm, uint32_t *g)
 {
     int32_t v[2] = {0, 0};

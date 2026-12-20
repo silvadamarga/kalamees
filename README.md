@@ -308,3 +308,7 @@ through two SQL functions only: submit_record(p_player, p_name, p_fish, p_cm, p_
 heaviest per kind, best_fish(p_player) returns the heaviest per kind with a mine flag. Table
 fish_records has RLS on and no policies, so the key can't read or change rows directly. A random
 player id lives in localStorage (kalamees.player.v1).
+Longest winters (Silver, Dec 20): table winters (player, winter = S.wx_seed, name, mode, harsh = hard_all,
+minutes, alive), submit_winter(...) once a game hour and when a winter ends (winter_online in game_frame),
+top_winters(p_player) gives list 0 (all) and 1 (harsh) top 10, each player's best once, plus the caller's
+row. The browser skips winters touched by the testing tools (localStorage kalamees.tainted.v1).

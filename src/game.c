@@ -446,7 +446,9 @@ static struct {
     int built_rooms;              /* rooms stamped into world_pix, -1 = none yet */
     int built_radio;              /* S.radio when world_pix was built */
     uint8_t radio_open, news_k;   /* the radio's panel; news_k: how many times A turned to the next news */
-    uint8_t radio_rec;            /* the radio shows the record fish page (B, Silver) */
+    uint8_t radio_rec;            /* the radio's page (Silver): 0 news, 1 record fish, 2 longest winters, 3 longest harsh winters; <> turns */
+    uint8_t winter_dead_sent;     /* this ended winter went to the online table */
+    int32_t winter_sent;          /* S.t when this winter was last sent (once a game hour) */
     uint32_t radio_on_ms;         /* R.now the radio was switched on (the dial warms up) */
     int wx_seen;                  /* the weather period last seen (its change says so in the bar) */
     uint8_t cloudy;               /* this frame's weather hides the stars (snow, blizzard, low pressure, fog) */
@@ -637,6 +639,7 @@ static void new_winter(int64_t clock)
     S.clock = clock;
     S.t = 480; S.born = 480; S.record = rec;
     S.t_ofs = 0; clock_sync(clock);       /* the clock on screen shows the real time (Silver) */
+    R.winter_dead_sent = 0; R.winter_sent = -100000;   /* the new winter goes online at once */
     S.food = iclamp(TUN.start_food, 1, 100) * FOOD_ONE; S.energy = ENERGY_MAX; S.hp = (int8_t)hp_max(); S.stove = iclamp(TUN.start_stove_min, 0, STOVE_MAX);
     S.px = OFS + 430; S.face = -1;
     S.npack = 2;
@@ -1423,7 +1426,21 @@ static void name_open(void)
     R.name_open = 1; R.name_pos = 0; R.walking = 0;
     mcpy(R.name_ed, S.name[0] ? S.name : "A    ", sizeof R.name_ed);
 }
-static void online_sync(void) { for (int f = F_PERCH; f < NFISH; f++) send_record(f); }   /* records from before the name, and a new name */
+static void online_sync(void) { for (int f = F_PERCH; f < NFISH; f++) send_record(f); R.winter_sent = -100000; }
+/* This winter to the longest-winter tables (Silver): once a game hour while it lasts, once when it ends. */
+static void send_winter(void)
+{
+    char nm[6];
+    name_str(nm);
+    if (!nm[0]) return;
+    plat_send_winter(S.wx_seed, nm, S.mode % 3, S.hard_all, S.t - S.born, !S.dead);
+    R.winter_sent = S.t;
+}
+static void winter_online(void)
+{
+    if (S.dead) { if (!R.winter_dead_sent) { send_winter(); R.winter_dead_sent = 1; } }
+    else if (S.t - R.winter_sent >= 60) send_winter();
+}   /* records from before the name, and a new name */
 static const Sprite *swim_spr(int f)
 {
     if (f == F_ROACH && SPR_a_roach_swim.frames) return &SPR_a_roach_swim;
@@ -2248,7 +2265,7 @@ static void press_a(void)
         case SP_STILL: still_a(); return;
         case SP_RDIG: radio_dig(); return;
         case SP_RADIO:
-            R.radio_open = 1; R.walking = 0; R.auto_dir = 0; R.news_k = 0;
+            R.radio_open = 1; R.radio_rec = 0; R.walking = 0; R.auto_dir = 0; R.news_k = 0;
             if (!R.radio_on_ms) R.radio_on_ms = R.now | 1;
             set_px(RADIO_X + 50); S.face = -1;              /* by the stool, facing the radio */
             say("RADIO ON");
@@ -2893,6 +2910,7 @@ static void input(uint32_t dt)
             else {
                 S.record = imax(S.record, S.t - S.born);
                 if (S.hard_all) S.hard_record = imax(S.hard_record, S.t - S.born);
+                S.dead = 1; send_winter();       /* the winter you end goes to the tables as ended */
                 new_winter(plat_unix_time());
                 R.menu_open = 0;
             }
@@ -2925,9 +2943,10 @@ static void input(uint32_t dt)
     }
     if (R.radio_open) {
         /* Silver: B shows the record fish; B again (or any way out) closes, A goes back to the news */
-        if (pr & BTN_A) { if (R.radio_rec) R.radio_rec = 0; else R.news_k++; sfx(SFX_LOG, 1); }
-        if ((pr & BTN_B) && !R.radio_rec) { R.radio_rec = 1; sfx(SFX_LOG, 1); }
-        else if (pr & (BTN_B | BTN_TIME | BTN_LEFT | BTN_RIGHT | BTN_UP | BTN_DOWN)) { R.radio_open = 0; R.radio_rec = 0; R.msg[0] = 0; }   /* it keeps playing */
+        /* Silver: four pages, <> turns them round, A the next news, B closes (it keeps playing) */
+        if (pr & (BTN_LEFT | BTN_RIGHT)) { R.radio_rec = (uint8_t)((R.radio_rec + ((pr & BTN_LEFT) ? 3 : 1)) % 4); sfx(SFX_LOG, 1); }
+        if ((pr & BTN_A) && !R.radio_rec) { R.news_k++; sfx(SFX_LOG, 1); }
+        if (pr & (BTN_B | BTN_TIME)) { R.radio_open = 0; R.radio_rec = 0; R.msg[0] = 0; }
         return;
     }
     if (R.shop_open) {
@@ -4495,6 +4514,40 @@ static void draw_records(void)
         gfx_tr = keep;
     }
 }
+/* Which of the radio's four pages is on: four dots at the top (Silver). */
+static void radio_dots(void)
+{
+    for (int i = 0; i < 4; i++) gfx_rect(160 + i * 8, 32, 4, 4, i == R.radio_rec ? C_Y : C_B1);
+}
+/* The longest winters (Silver, Dec 20): the top ten of everyone, and your own place under it when
+ * you are not in it. Still going = green, yours = yellow. list 0 every winter (with E/N/H), 1 harsh. */
+static void draw_winters(int list)
+{
+    static const char MODE_C[3] = {'N', 'E', 'H'};
+    char buf[24], nm[6];
+    gfx_text(14, 30, list ? "LONGEST HARSH" : "LONGEST WINTER", C_Y);
+    gfx_text_right(306, 30, "KALAMEES FM", C_L);
+    gfx_rect(14, 41, 292, 1, C_B1);
+    int n = 0;
+    for (int i = 0; i < 11; i++) {
+        int32_t min = 0; int mode = 0, fl = 0;
+        mset(nm, 0, sizeof nm);
+        int rank = plat_top_winter(list, i, nm, &min, &mode, &fl);
+        if (!rank) break;
+        int y = 49 + i * 13 + (i == 10 ? 4 : 0);
+        uint8_t c = (fl & 2) ? C_Y : (fl & 1) ? C_G1 : C_W;
+        const char *(*keep)(const char *) = gfx_tr; gfx_tr = 0;   /* names and E/N/H are never translated */
+        SB b = sb(buf, sizeof buf); si(&b, rank); ss_raw(&b, ".");
+        gfx_text_right(46, y, buf, c);
+        gfx_text(56, y, nm, c);
+        if (!list) { char m[2] = {MODE_C[mode % 3], 0}; gfx_text(290, y, m, c); }
+        gfx_tr = keep;
+        b = sb(buf, sizeof buf); dur(&b, min);
+        gfx_text_right(list ? 298 : 274, y, buf, c);
+        n++;
+    }
+    if (!n) gfx_text_center(160, 100, "NO SIGNAL. TRY LATER.", C_L);
+}
 static void draw_radio(void)
 {
     char buf[160];
@@ -4502,7 +4555,9 @@ static void draw_radio(void)
     int p = wx_period(gt()), per = imax(30, TUN.wx_period_min), h = wx_h(p);
     const Weather *w = &WEATHER[wx_kind(p)], *nw = &WEATHER[wx_kind(p + 1)];
     draw_box(6, 22, 308, 176, C_K, C_B1);
-    if (R.radio_rec) { draw_records(); return; }
+    radio_dots();
+    if (R.radio_rec == 1) { draw_records(); return; }
+    if (R.radio_rec) { draw_winters(R.radio_rec - 2); return; }
     gfx_text(14, 30, "RADIO KALAMEES", C_Y);
     b = sb(buf, sizeof buf); ss(&b, "DAY "); si(&b, gt() / DAY + 1); ss(&b, " "); si2(&b, (gt() % DAY) / 60); ss(&b, ":"); si2(&b, gt() % 60);
     gfx_text_right(306, 30, buf, C_L);
@@ -4639,8 +4694,12 @@ static void draw_dead(void)
     fish_row(132, "BIG PERCH", S.best_perch_cm, S.best_perch_g, S.rec_perch_g);
     fish_row(143, "BIG PIKE", S.best_pike_cm, S.best_pike_g, S.rec_pike_g);
     fish_row(154, "BIG TROUT", S.best_trout_cm, S.best_trout_g, S.rec_trout_g);
-    b = sb(buf, sizeof buf); fish_size(&b, S.rec_perch_cm, S.rec_perch_g); row(44, 276, 166, "EVER PERCH", buf, C_I);
-    b = sb(buf, sizeof buf); fish_size(&b, S.rec_pike_cm, S.rec_pike_g); row(44, 276, 177, "EVER PIKE", buf, C_I);
+    for (int l = 0; l < 2; l++) {   /* your place in the longest-winter tables (Silver); the radio shows them */
+        char nm[6]; int32_t min; int mode, fl, rank = 0;
+        for (int i = 0; i < 11 && !rank; i++) { int r = plat_top_winter(l, i, nm, &min, &mode, &fl); if (!r) break; if (fl & 2) rank = r; }
+        b = sb(buf, sizeof buf); if (rank) { si(&b, rank); ss_raw(&b, "."); } else ss(&b, "-");
+        row(44, 276, 166 + l * 11, l ? "PLACE, HARSH WINTERS" : "PLACE, ALL WINTERS", buf, C_I);
+    }
     if (S.hard_record) { b = sb(buf, sizeof buf); dur(&b, S.hard_record); row(44, 276, 188, "HARSH WINTER BEST", buf, C_R); }
     gfx_text_center(160, S.hard_record ? 200 : 192, "A: NEW WINTER", C_Y);
 }
@@ -4752,7 +4811,7 @@ static const char *hint(void)
     if (R.char_open) return "<>:COLOUR B:BACK";
     if (R.craft_open) return "A:MAKE B:BACK";
     if (R.shop_open) return R.shop_sel ? "A:BUY B:BACK" : "A:SELL B:BACK";
-    if (R.radio_open) return R.radio_rec ? "A:NEWS B:CLOSE" : "A:NEXT B:RECORDS";
+    if (R.radio_open) return R.radio_rec ? "<>:PAGE B:CLOSE" : "<>:PAGE A:NEXT B:CLOSE";
     if (R.show_pack) return !R.pack_card ? (pack_places() ? "D-PAD:PICK B:BACK" : "B:BACK") : sel_bottle() ? "A:DRINK B:BACK" : sel_fish() < S.npack && !is_raw(S.pack[sel_fish()].k) ? "A:EAT B:BACK" : "B:BACK";
     if (R.away) return "A:OK";
     if (S.asleep) return "ANY KEY:WAKE";
@@ -4911,6 +4970,7 @@ void game_frame(void)
     R.now_s = plat_unix_time();
     catch_up(R.now_s); clock_sync(R.now_s);
     lines_check(R.now_s);
+    winter_online();
     input(dt);
     if (!S.dead && !R.away) {
         act_update();

@@ -351,7 +351,7 @@ const env = {
     try { const u = b64.dec(s); if (u.length > max) return 0; new Uint8Array(mem.buffer, p, u.length).set(u); return u.length; } catch (e) { return 0; }
   },
   js_tone: (f, ms) => tone(f, ms),
-  js_send_record: () => {}, js_world_record: () => 0,   /* the dashboard stays offline */
+  js_send_record: () => {}, js_world_record: () => 0, js_send_winter: () => {}, js_top_winter: () => 0,   /* the dashboard stays offline */
 };
 const cstr = (p) => { const u = new Uint8Array(mem.buffer); let n = p; while (u[n]) n++; return new TextDecoder().decode(u.subarray(p, n)); };
 

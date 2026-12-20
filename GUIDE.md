@@ -202,7 +202,12 @@ The radio also says what the neighbour buys today: every day he wants some raw f
 sells, once a day. Trout and grayling orders come only once you can fish the river.
 B shows the record fish: every kind's biggest this winter, and in the EVER column the biggest anyone
 has caught online, with the angler's name (yellow when it is yours; offline, your own biggest).
-Your 5-letter name is asked on the first start; change it in GAME > CHARACTER > NAME. B again closes the radio (it keeps playing until you climb out).
+Your 5-letter name is asked on the first start; change it in GAME > CHARACTER > NAME.
+The radio has four pages, < and > turn them: the news (A: next), the record fish, LONGEST WINTER (the top ten
+of everyone, every winter, with E/N/H for easy, normal and harsh) and LONGEST HARSH (only winters played harsh
+all the way). Each player is there once, with their best winter. Winters still going are green, yours is
+yellow, and your own place shows under the ten when you are not in them. B closes the radio. Winters where the
+testing tools sped up, skipped or paused time are not sent. The starved screen shows your place in both. B again closes the radio (it keeps playing until you climb out).
 
 Cold weather burns the stove faster and tires you faster outside:
 
