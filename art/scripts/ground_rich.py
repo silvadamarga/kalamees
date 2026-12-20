@@ -89,10 +89,16 @@ for y0 in range(57, H):
         ring[1:-1, 1:-1] = False
         box = (slice(ya - 1, yb + 1), slice(xa - 1, xb + 1))
         if not (isnb0[box] | isst[box])[ring].all(): continue        # touches something: keep it
-        # erase to soil checker, then draw a new stone around the same middle
+        # erase with the soil texture from beside it (a plain checker drew boxes, Silver), then
+        # draw a new stone around the same middle
+        bw = xb - xa + 2
         for y in range(ya, yb):
             for x in range(xa, xb):
-                src[y, x] = N if (x + y) & 1 else B
+                for sx in (x - bw, x + bw, x - 2 * bw, x + 2 * bw):
+                    if 0 <= sx < W and isnb0[y, sx]:
+                        src[y, x] = src[y, sx]; break
+                else:
+                    src[y, x] = N if (x + y) & 1 else B
         cy, cx = (ya + yb) / 2, (xa + xb) / 2
         w = int(srng.integers(8, 17)); h = max(6, int(w * srng.uniform(0.55, 0.85)))
         dark, mid, light = ROCKS[int(srng.integers(len(ROCKS)))]

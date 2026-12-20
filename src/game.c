@@ -3135,8 +3135,8 @@ static void bunker_lights(void)
     }
 }
 
-#define SEAM_W 80                     /* px after DARK_X where the far ice fades into the shore */
-#define SEAM_ROW 46                   /* picture rows from here down (ice and water) fade; the treeline keeps its edge */
+#define SEAM_W 120                    /* px after DARK_X where the far ice fades into the shore */
+#define SEAM_ROW 46                   /* picture rows from here down; only water pixels fade */
 /* Draw the visible slice of the world from the unpacked picture, strip by strip. */
 static void draw_ground(void)
 {
@@ -3184,7 +3184,10 @@ static void draw_ground(void)
         if (s_hi >= 0 && r >= SEAM_ROW) {
             static const uint8_t B[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
             for (int i = s_lo; i <= s_hi; i++)
-                if (aw[i] && B[y & 3][(cam + i) & 3] < aw[i]) dst[i] = src[acols[i]];
+                if (aw[i] && B[y & 3][(cam + i) & 3] < aw[i]) {   /* water only: the shore's soil and weed stay crisp */
+                    uint8_t a = src[acols[i]], c = dst[i];
+                    if ((c == C_Q1 || c == C_Q2 || c == C_Q3) && (a == C_Q1 || a == C_Q2 || a == C_Q3)) dst[i] = a;
+                }
         }
         if (k_hi >= 0 && r >= ROOM_Y && r < ROOM_Y + KEEP_H) {
             const uint8_t *ks = woods_keep + (r - ROOM_Y) * KEEP_W;
