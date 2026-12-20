@@ -354,6 +354,7 @@ typedef struct {
     uint32_t ever_g[NFISH];
     int32_t hard_record;
     uint8_t hard_all, pad30[3];
+    int32_t order_day;                      /* the neighbour's order (Silver): calendar day + 1 it was sold, 0 = never */
 } Save;
 
 static Save S;
@@ -1807,6 +1808,39 @@ static void plot_act(int i)
 }
 
 static int near_shop(int x) { return SPR_a_neighbour_jig.frames && iabs(x - NEIGH_X) < 16; }
+/* The neighbour's order of the day (Silver, Dec 20): every day he wants some raw fish of one kind
+ * for potatoes, once. The radio says what; A on the order's row in his shop sells. From the day
+ * and the winter's seed: only the day it was sold is saved. River fish only once you can catch
+ * them. Counts and pay are mine. */
+typedef struct { uint8_t fish, n, pay; } Order;
+static Order order_today(void)
+{
+    static const Order O[9] = {{F_PERCH, 3, 3}, {F_ROACH, 3, 2}, {F_RUFF, 4, 2}, {F_BREAM, 2, 4}, {F_PIKE, 1, 4},
+                               {F_ZANDER, 1, 5}, {F_BURBOT, 1, 4}, {F_TROUT, 2, 6}, {F_GRAYLING, 2, 5}};
+    uint32_t day = (uint32_t)(gt() / DAY);
+    return O[wx_hash(S.wx_seed ^ (day + 1u) * 0x85EBCA77u) % (lv(S.fish_xp) >= TUN.trout_lv ? 9u : 7u)];
+}
+static int order_done(void) { return S.order_day == gt() / DAY + 1; }
+static int order_have(int f)
+{
+    int n = 0;
+    for (int i = 0; i < S.npack; i++) if (is_raw(S.pack[i].k) && item_fish(S.pack[i].k) == f) n++;
+    return n;
+}
+static void order_sell(void)
+{
+    Order o = order_today();
+    SB b = sb(R.msg, sizeof R.msg);
+    if (order_done()) { ss(&b, "NEIGHBOUR: ENOUGH FISH FOR TODAY"); return; }
+    if (order_have(o.fish) < o.n) { ss(&b, "NEED RAW "); ss(&b, FISH_NAME[o.fish]); ss(&b, " X"); si(&b, o.n); sfx(SFX_BAD, 2); return; }
+    for (int left = o.n, i = S.npack - 1; i >= 0 && left; i--)
+        if (is_raw(S.pack[i].k) && item_fish(S.pack[i].k) == o.fish) { remove_item(i); left--; }
+    S.potatoes = (uint16_t)imin(9999, S.potatoes + o.pay);
+    S.order_day = gt() / DAY + 1;
+    ss(&b, "NEIGHBOUR: THANKS, EH! +"); si(&b, o.pay); ss(&b, " SPUDS");
+    sfx(SFX_CATCH, 3);
+    R.dirty = 1;
+}
 static void shop_buy(int u)
 {
     const ShopLure *l = &SHOP[u];
@@ -2800,9 +2834,9 @@ static void input(uint32_t dt)
         return;
     }
     if (R.shop_open) {
-        if (pr & BTN_UP) R.shop_sel = (uint8_t)((R.shop_sel + NLURES - 1) % NLURES);
-        if (pr & BTN_DOWN) R.shop_sel = (uint8_t)((R.shop_sel + 1) % NLURES);
-        if (pr & BTN_A) shop_buy(R.shop_sel);
+        if (pr & BTN_UP) R.shop_sel = (uint8_t)((R.shop_sel + NLURES) % (NLURES + 1));   /* row 0: the order of the day */
+        if (pr & BTN_DOWN) R.shop_sel = (uint8_t)((R.shop_sel + 1) % (NLURES + 1));
+        if (pr & BTN_A) { if (R.shop_sel) shop_buy(R.shop_sel - 1); else order_sell(); }
         if (pr & (BTN_B | BTN_TIME | BTN_LEFT | BTN_RIGHT)) { R.shop_open = 0; R.msg[0] = 0; }
         return;
     }
@@ -4270,17 +4304,29 @@ static void draw_shop(void)
     gfx_text(14, 30, "NEIGHBOUR'S LURES", C_Y);
     gfx_sprite(&SPR_i_potato, 0, 200, 30, 0);
     b = sb(buf, sizeof buf); si(&b, S.potatoes); ss(&b, "  BONES "); si(&b, S.bones); gfx_text_right(306, 30, buf, C_L);
-    gfx_text(14, 42, "BOUGHT ONCE, KEPT ALL WINTER", C_L);
+    {   /* the order of the day (Silver): he buys raw fish for potatoes once a day */
+        Order o = order_today();
+        int sel = R.shop_sel == 0, done = order_done(), have = order_have(o.fish);
+        draw_box(12, 42, 296, 30, sel ? C_B2 : C_K, sel ? C_Y : C_B2);
+        b = sb(buf, sizeof buf); ss(&b, "TODAY HE BUYS: "); ss(&b, FISH_NAME[o.fish]); ss(&b, " X"); si(&b, o.n);
+        gfx_text(20, 47, buf, C_W);
+        b = sb(buf, sizeof buf); si(&b, o.pay); ss(&b, " SPUDS"); gfx_text_right(300, 47, buf, C_Y);
+        b = sb(buf, sizeof buf);
+        if (done) ss(&b, "SOLD TODAY. BACK TOMORROW");
+        else { ss(&b, "RAW, YOU HAVE "); si(&b, have); }
+        gfx_text(20, 59, buf, done ? C_L : have >= o.n ? C_G1 : C_R);
+    }
+    gfx_text(14, 78, "LURES: BOUGHT ONCE, KEPT ALL WINTER", C_L);
     for (int u = 0; u < NLURES; u++) {
         const ShopLure *l = &SHOP[u];
-        int y = 56 + u * 40, sel = u == R.shop_sel, own = S.lures >> u & 1;
-        draw_box(12, y, 296, 38, sel ? C_B2 : C_K, sel ? C_Y : C_B2);
-        gfx_text(20, y + 6, l->name, C_W);
-        gfx_text_right(300, y + 6, l->effect, C_Y);
+        int y = 90 + u * 32, sel = u + 1 == R.shop_sel, own = S.lures >> u & 1;
+        draw_box(12, y, 296, 30, sel ? C_B2 : C_K, sel ? C_Y : C_B2);
+        gfx_text(20, y + 5, l->name, C_W);
+        gfx_text_right(300, y + 5, l->effect, C_Y);
         b = sb(buf, sizeof buf);
         if (own) ss(&b, "YOURS");
         else { si(&b, l->potatoes); ss(&b, " SPUDS"); if (l->meal) { ss(&b, " "); si(&b, l->meal); ss(&b, " BONES"); } }
-        gfx_text(20, y + 20, buf, own ? C_L : S.potatoes >= l->potatoes && S.bones >= l->meal ? C_G1 : C_R);
+        gfx_text(20, y + 17, buf, own ? C_L : S.potatoes >= l->potatoes && S.bones >= l->meal ? C_G1 : C_R);
     }
 }
 
@@ -4368,13 +4414,20 @@ static void draw_radio(void)
     else if (k <= 24) { ss(&b, "HARSH WEATHER IN "); si(&b, (k * per - gt() % per + 59) / 60); ss(&b, " H: GET LOGS IN"); }
     else ss(&b, "NO HARSH WEATHER IN SIGHT");
     gfx_text(14, 103, buf, h == 3 || (k <= 3 && !harsh) ? C_R : C_I);
-    gfx_rect(14, 116, 292, 1, C_B1);
+    {   /* the neighbour's order of the day (Silver) */
+        Order o = order_today();
+        b = sb(buf, sizeof buf);
+        if (order_done()) ss(&b, "NEIGHBOUR HAS HIS FISH FOR TODAY");
+        else { ss(&b, "NEIGHBOUR BUYS: "); ss(&b, FISH_NAME[o.fish]); ss(&b, " X"); si(&b, o.n); ss(&b, ", "); si(&b, o.pay); ss(&b, " SPUDS"); }
+        gfx_text(14, 117, buf, order_done() ? C_L : C_G1);
+    }
+    gfx_rect(14, 130, 292, 1, C_B1);
     b = sb(buf, sizeof buf);
     int kind, n = news_text(&b, R.news_k, &kind);
-    gfx_text(14, 123, kind == NK_TIP ? "TIP" : kind == NK_FACT ? "DID YOU KNOW?" : "NEWS", C_Y);
+    gfx_text(14, 137, kind == NK_TIP ? "TIP" : kind == NK_FACT ? "DID YOU KNOW?" : "NEWS", C_Y);
     char hd[16]; SB hb = sb(hd, sizeof hd); si(&hb, R.news_k % n + 1); ss(&hb, "/"); si(&hb, n);
-    gfx_text_right(306, 123, hd, C_L);
-    draw_wrapped(14, 137, 36, 5, buf, C_W);
+    gfx_text_right(306, 137, hd, C_L);
+    draw_wrapped(14, 151, 36, 4, buf, C_W);
 }
 
 static void draw_away(void)
@@ -4552,7 +4605,7 @@ static const char *hint(void)
     if (R.menu_open) return "A:PICK B:BACK";
     if (R.char_open) return "<>:COLOUR B:BACK";
     if (R.craft_open) return "A:MAKE B:BACK";
-    if (R.shop_open) return "A:BUY B:BACK";
+    if (R.shop_open) return R.shop_sel ? "A:BUY B:BACK" : "A:SELL B:BACK";
     if (R.radio_open) return R.radio_rec ? "A:NEWS B:CLOSE" : "A:NEXT B:RECORDS";
     if (R.show_pack) return !R.pack_card ? (pack_places() ? "D-PAD:PICK B:BACK" : "B:BACK") : sel_bottle() ? "A:DRINK B:BACK" : sel_fish() < S.npack && !is_raw(S.pack[sel_fish()].k) ? "A:EAT B:BACK" : "B:BACK";
     if (R.away) return "A:OK";
