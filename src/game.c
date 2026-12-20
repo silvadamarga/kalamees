@@ -1756,6 +1756,7 @@ static void set_line(int hi, int fish)
     }
     if (lines_out() >= max_lines()) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "MAX "); si(&b, max_lines()); ss(&b, max_lines() > 1 ? " LINES" : " LINE"); return; }
     if (fish == F_TROUT && !trout_ok()) return;
+    if (S.npack >= pack_cap()) { say("PACK FULL"); return; }   /* Silver: no und with a full pack */
     if (fish == F_PIKE) {
         int i = find_item(IT_RR);                   /* live bait: a roach, a ruff, else a perch */
         if (i < 0) i = find_item(IT_UR);
@@ -2304,6 +2305,7 @@ static void jig_start(int hi)
     Hole *h = &S.holes[hi];
     if (h->empty && S.t < h->empty) { say("FISHED OUT"); return; }
     if (on_river(h->x) && !trout_ok()) return;
+    if (S.npack >= pack_cap()) { say("PACK FULL"); return; }   /* Silver: no jigging with a full pack */
     int wait = (on_river(h->x) ? TUN.trout_jig_s : TUN.jig_wait_s) * jitter_pct() / 100 * wait_pct() / 100;
     if (S.lures & (1 << LU_JIG)) wait = wait * (100 - SHOP[LU_JIG].pct) / 100;
     if (h->x >= FAR_X) wait = wait * TUN.far_wait_pct / 100;
@@ -4243,8 +4245,10 @@ static void draw_pack(void)
         }
     }
     b = sb(buf, sizeof buf); si(&b, S.bones); row(14, 134, 191, "BONES", buf, C_W);
-    b = sb(buf, sizeof buf); si(&b, S.water * 100 / WATER_FULL); ss(&b, "%"); if (S.sled_water) ss(&b, "+SLED");   /* the bucket at home, and the sled's */
-    row(14, 134, 209, "WATER", buf, S.water ? C_W : C_R);
+    if (S.water || S.sled_water) {               /* Silver: no water at all, no WATER row */
+        b = sb(buf, sizeof buf); si(&b, S.water * 100 / WATER_FULL); ss(&b, "%"); if (S.sled_water) ss(&b, "+SLED");   /* the bucket at home, and the sled's */
+        row(14, 134, 209, "WATER", buf, C_W);
+    }
     gfx_text(14, 200, "SPUDS", C_I);                 /* raw (seed) potatoes, then baked ones */
     gfx_sprite(&SPR_i_potato, 0, 66, 200, 0);
     b = sb(buf, sizeof buf); si(&b, S.potatoes); gfx_text(78, 200, buf, C_W);
@@ -4673,6 +4677,7 @@ static const char *hint(void)
     if (h->fish) return "↓:PULL";
     int w = S.bucket && S.sled_water < WATER_FULL;  /* Silver: A draws water, at every hole */
     if (h->empty && S.t < h->empty) return w ? "FISHED OUT A:WATER" : "FISHED OUT";
+    if (S.npack >= pack_cap()) return w ? "PACK FULL A:WATER" : "PACK FULL";
     if (on_river(x)) return w ? "↑:TROUT ↓:JIG A:WATER" : "↑:TROUT ↓:JIG";
     return w ? "↑:BAIT ↓:JIG A:WATER" : "↑:BAIT ↓:JIG";
 }

@@ -17,8 +17,8 @@
     X(roach_pct,          40, "Fishing", "Lake jig: % roach (the rest perch); Silver: mostly perch or roach") \
     X(burbot_pct,         35, "Fishing", "Baited tip-up: % burbot (the rest pike)") \
     X(ruff_pct,           15, "Fishing", "Kirp (jig) on the lake: % ruff (kiisk); mine") \
-    X(bream_pct,           6, "Fishing", "Kirp on the lake: % bream (latikas); mine") \
-    X(bream_far_pct,      25, "Fishing", "Kirp on the far ice: % bream; mine") \
+    X(bream_pct,           3, "Fishing", "Kirp on the lake: % bream (latikas); Silver: too many, was 6") \
+    X(bream_far_pct,      10, "Fishing", "Kirp on the far ice: % bream; Silver: too many, was 25") \
     X(zander_pct,         15, "Fishing", "Und (baited line): % zander (koha), the rest pike/burbot; mine") \
     X(zander_far_pct,     30, "Fishing", "Und on the far ice: % zander; mine") \
     X(grayling_pct,       45, "Fishing", "River kirp (jig): % grayling (harjus), the rest trout; mine") \
