@@ -1815,8 +1815,8 @@ static int near_shop(int x) { return SPR_a_neighbour_jig.frames && iabs(x - NEIG
 typedef struct { uint8_t fish, n, pay; } Order;
 static Order order_today(void)
 {
-    static const Order O[9] = {{F_PERCH, 3, 3}, {F_ROACH, 3, 2}, {F_RUFF, 4, 2}, {F_BREAM, 2, 4}, {F_PIKE, 1, 4},
-                               {F_ZANDER, 1, 5}, {F_BURBOT, 1, 4}, {F_TROUT, 2, 6}, {F_GRAYLING, 2, 5}};
+    static const Order O[9] = {{F_PERCH, 3, 6}, {F_ROACH, 3, 6}, {F_RUFF, 4, 6}, {F_BREAM, 2, 6}, {F_PIKE, 1, 6},   /* Silver: 6 spuds each */
+                               {F_ZANDER, 1, 6}, {F_BURBOT, 1, 6}, {F_TROUT, 2, 6}, {F_GRAYLING, 2, 6}};
     uint32_t day = (uint32_t)(gt() / DAY);
     return O[wx_hash(S.wx_seed ^ (day + 1u) * 0x85EBCA77u) % (lv(S.fish_xp) >= TUN.trout_lv ? 9u : 7u)];
 }
