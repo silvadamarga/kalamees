@@ -710,7 +710,8 @@ static int lv_pct(int xp)
     int a = LVL_XP * (l - 1) * (l - 1), b = LVL_XP * l * l;
     return 100 * (xp - a) / (b - a);
 }
-static int max_lines(void) { return imin(MAX_HOLES, 1 + (lv(S.fish_xp) - 1) / imax(1, TUN.lvls_per_line)); }
+static int lines_at(int l) { return iclamp(1 + (l - 1) * (TUN.top_lines - 1) / imax(1, TUN.max_lvl - 1), 1, MAX_HOLES); }   /* 1 at lv 1 .. top_lines at the top */
+static int max_lines(void) { return lines_at(lv(S.fish_xp)); }
 /* Holes you may have open at once: your lines plus holes_extra (one for jigging); they freeze over after hole_life_min */
 static int max_holes(void) { return imax(1, imin(MAX_HOLES, max_lines() + TUN.holes_extra)); }
 static int wait_pct(void) { return imax(TUN.wait_floor_pct, 100 - TUN.wait_lvl_pct * (lv(S.fish_xp) - 1)); }
@@ -2511,7 +2512,7 @@ static void land(int hi)
         lo += far * (f == F_PIKE ? 10 : f == F_BURBOT ? 8 : (hi2 - lo) / 6);
         hi2 += far * (f == F_PIKE ? 15 : f == F_BURBOT ? 10 : (hi2 - lo) / 5);
         int r = rndn(1000);
-        int skew = (r * r / 1000 * imax(0, 20 - l) + r * imin(20, l)) / 20;   /* bigger fish with level */
+        int top = imax(1, TUN.max_lvl), skew = (r * r / 1000 * imax(0, top - l) + r * imin(top, l)) / top;   /* bigger fish with level */
         R.fish_cm = lo + skew * (hi2 - lo) / 1000;
         static const uint8_t GK[NFISH] = {125, 125, 55, 95, 140, 60, 120, 156, 93, 105};   /* g = cm^3 * GK / 10000 */
         R.fish_g = R.fish_cm * R.fish_cm * R.fish_cm * GK[fish_ok(f)] / 10000;
@@ -4571,12 +4572,13 @@ static void draw_pack(void)
         }
     }
     b = sb(buf, sizeof buf); si(&b, S.bones); row(x, xr, 89, "BONES", buf, C_W);
-    gfx_text(x, 100, "SPUDS", C_I);                  /* raw (seed) potatoes, then baked ones */
-    gfx_sprite(&SPR_i_potato, 0, x + 52, 100, 0);
-    b = sb(buf, sizeof buf); si(&b, S.potatoes); gfx_text(x + 64, 100, buf, C_W);
+    gfx_text(x, 100, "SPUDS", C_I);                  /* the count on the right like BONES (Silver); baked ones before it */
+    b = sb(buf, sizeof buf); si(&b, S.potatoes); gfx_text_right(xr, 100, buf, C_W);
+    int sx = xr - gfx_text_w(buf) - 12;
+    gfx_sprite(&SPR_i_potato, 0, sx, 100, 0);
     if (S.baked) {                                   /* baked ones from before potatoes became money */
-        gfx_sprite(&SPR_i_baked, 0, x + 102, 100, 0);
-        b = sb(buf, sizeof buf); si(&b, S.baked); gfx_text_right(xr, 100, buf, C_W);
+        b = sb(buf, sizeof buf); si(&b, S.baked); gfx_text_right(sx - 6, 100, buf, C_W);
+        gfx_sprite(&SPR_i_baked, 0, sx - 6 - gfx_text_w(buf) - 12, 100, 0);
     }
     if (S.water || S.sled_water) {               /* Silver: no water at all, no WATER row */
         b = sb(buf, sizeof buf); si(&b, S.water * 100 / WATER_FULL); ss(&b, "%"); if (S.sled_water) ss(&b, "+SLED");   /* the bucket at home, and the sled's */
