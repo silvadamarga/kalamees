@@ -163,14 +163,13 @@ static bool LoadState(char *pathName)
 /* ---------- sound: one square-wave tone at a time ---------- */
 
 static volatile uint32_t tone_left;             /* samples still to play */
-static volatile uint32_t tone_half;             /* half period in samples */
+static volatile uint32_t tone_step;             /* phase step per sample: freq * 2^32 / rate, so every pitch is exact */
 static uint32_t tone_phase;
 
 void plat_tone(uint16_t freq_hz, uint16_t ms)
 {
     if (!freq_hz || !ms) { tone_left = 0; return; }
-    uint32_t half = KAL_SAMPLE_RATE / (2u * freq_hz);
-    tone_half = half ? half : 1;
+    tone_step = (uint32_t)freq_hz * (uint32_t)(0x100000000ull / KAL_SAMPLE_RATE);   /* the radio's tunes stay in tune */
     tone_phase = 0;
     tone_left = (uint32_t)KAL_SAMPLE_RATE * ms / 1000u;
 }
@@ -195,8 +194,8 @@ static void submit_audio(void)
     int16_t hi = (int16_t)((int32_t)common_emu_sound_get_volume() * SHRT_MAX >> 11);
     for (uint16_t i = 0; i < n; i++) {
         if (tone_left) {
-            buf[i] = tone_phase < tone_half ? hi : (int16_t)-hi;
-            if (++tone_phase >= 2 * tone_half) tone_phase = 0;
+            buf[i] = (tone_phase >> 31) ? (int16_t)-hi : hi;
+            tone_phase += tone_step;
             tone_left--;
         } else {
             buf[i] = 0;
