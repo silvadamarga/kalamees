@@ -126,12 +126,16 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
 - **Arrows**: 5 for 1 spruce + 2 bones, up to 99.
 - **Skis**: 4 maple + 4 bones, made once. Outside on snow and ice you go 1.5 times as fast (not in the bog,
   it has no snow, and not underground).
-- **Bucket**: 1 spruce, made once. A wooden pail to fetch water from an ice hole (see Water).
+- **Bucket**: 1 spruce. A wooden pail to fetch water from an ice hole (see Water). Then the **big bucket**: 4 pine + 4 bones
+  (Crafting 3), both buckets hold twice as much (8 soups; a puskar still takes one old bucketful).
 
-The bench has two pages: LEFT/RIGHT turns them. Page 1 is the gear above (the bucket first), page 2 the stores:
+The bench has two pages: LEFT/RIGHT turns them. Page 1 is the gear above (the bucket first), page 2 the pack and the rooms:
 
 - **Fish cellar** (+30 places a tier, 2 tiers, 60 → 90 → 120): 6 pine + 10 bones (Crafting 3), then 6 birch + 20 bones (Crafting 6). Dig the cellar first.
+- **Pack** (+3 places a tier, 12 → 15 → 18): 3 birch + 4 bones (Crafting 3), then 6 birch + 8 bones (Crafting 6).
 - **Woodshed** (+30 logs a tier, 2 tiers, 60 → 90 → 120): 8 spruce (Crafting 2), then 8 pine (Crafting 5). Dig the woodshed first.
+- **Smokehouse** (one log smokes 1 more raw fish a tier, up to 3): 6 pine (Crafting 4), then 6 birch + 10 bones (Crafting 7). Dig it first.
+- **Puskar still** (1 more bottle a run a tier, up to 3): 6 birch (Crafting 5), then 4 birch + 2 maple (Crafting 8). Dig the puskar room first.
 
 **Staying home** runs itself. A log goes into the stove from the box when the fire is about to go out, and
 when the food bar empties the next fish is eaten from the pack, then from the cellar. FOOD STOCK (counting what the cat and the mice take) and
