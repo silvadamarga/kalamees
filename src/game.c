@@ -426,7 +426,7 @@ static struct {
     uint32_t bear_swipe, bear_hit_at, bear_roar;  /* when its next swipe lands; when the last one did; roaring until (ms) */
     uint8_t away;
     int32_t away_min;
-    int32_t a_food0, a_food1, a_hp0, a_hp1, a_flags, a_lost, a_spoiled, a_stove0, a_stove1, a_ate, a_logs;
+    int32_t a_food0, a_food1, a_hp0, a_hp1, a_flags, a_lost, a_spoiled, a_stove0, a_stove1, a_ate, a_logs, a_mice;
     uint8_t menu_open, menu_sel, menu_sure;   /* GAME menu (menu_items()); sure = NEW WINTER asked once */
     uint8_t char_open, char_sel;              /* character menu: char_sel indexes char_rows() */
     uint8_t dirty;
@@ -748,7 +748,7 @@ static void save_now(void)
 void game_suspend(void) { save_now(); }
 
 /* ------------------------------------------------------------------ simulation */
-typedef struct { int flags, lost, spoiled, went_out, cat, ate, logs; } SimOut;
+typedef struct { int flags, lost, spoiled, went_out, cat, ate, logs, mice; } SimOut;
 
 static int wood_pct(void);   /* the weather (Silver, Dec 20): stove burn % and energy drain outside % now */
 static int out_pct(void);
@@ -858,6 +858,17 @@ static void sim_minute(SimOut *o)
         else say("THE CAT IS HUNGRY");
         o->cat++;
     }
+    /* Silver (Dec 20): no cat at home, the cellar has mice: a fish goes every couple of hours
+     * (the small ones first, like the cat). Counted on the clock, so the save needs nothing new. */
+    if (!S.cat_home && TUN.mice_min > 0 && S.rooms > RM_CELLAR && S.ncellar && S.t % TUN.mice_min == 0) {
+        int i = cat_pick(S.cellar60, S.ncellar);
+        if (i < 0) i = S.ncellar - 1;
+        int k = S.cellar60[i].k;
+        for (int j = i; j < S.ncellar - 1; j++) S.cellar60[j] = S.cellar60[j + 1];
+        S.ncellar--;
+        SB b = sb(R.msg, sizeof R.msg); ss(&b, "CELLAR MICE ATE A "); ss(&b, FISH_NAME[item_fish(k)]);
+        o->mice++;
+    }
     if (S.food <= 0) {
         S.food = 0; S.regen_acc = 0;
         if (++S.starve_acc >= TUN.starve_heart_min) { S.hp--; S.starve_acc = 0; }
@@ -918,7 +929,7 @@ static void catch_up(int64_t now_s)
     int32_t mins = (int32_t)(gap / SEC_PER_MIN);
     if (mins > MAX_CATCHUP) mins = MAX_CATCHUP;
     int f0 = S.food, h0 = S.hp, st0 = S.stove;
-    SimOut o = {0, 0, 0, 0, 0, 0, 0};
+    SimOut o = {0, 0, 0, 0, 0, 0, 0, 0};
     int32_t i;
     R.catching = mins > 1;            /* the game was off: at home you rested by the stove */
     for (i = 0; i < mins && !S.dead; i++) { S.clock += SEC_PER_MIN; sim_minute(&o); }
@@ -928,7 +939,7 @@ static void catch_up(int64_t now_s)
     if (mins >= 120 && !S.dead) {
         R.away = 1; R.away_min = mins;
         R.a_food0 = f0; R.a_food1 = S.food; R.a_hp0 = h0; R.a_hp1 = S.hp;
-        R.a_flags = o.flags; R.a_lost = o.lost; R.a_spoiled = o.spoiled; R.a_ate = o.ate; R.a_logs = o.logs; R.a_stove0 = st0; R.a_stove1 = S.stove;
+        R.a_flags = o.flags; R.a_lost = o.lost; R.a_spoiled = o.spoiled; R.a_ate = o.ate; R.a_logs = o.logs; R.a_mice = o.mice; R.a_stove0 = st0; R.a_stove1 = S.stove;
         R.show_pack = 0; R.chop = -1; R.act = ACT_NONE; R.flop_kind = 0; R.jig_x = 0;
         R.msg[0] = 0;
         return;
@@ -1611,6 +1622,7 @@ static const char *const TIPS[] = {
     "THE WOLF TAKES 3 ARROWS. GO UNDERGROUND AND IT GIVES UP.",
     "HOLD A FOR A FULL SECOND: THE ARROW FLIES FURTHEST.",
     "GIVE THE WILD CAT 3 FISH AND IT MOVES IN WITH YOU.",
+    "NO CAT AT HOME? MICE TAKE A FISH FROM THE CELLAR EVERY 2 HOURS.",
     "THE LONGER THE FISH, THE MORE IT FILLS YOU.",
     "SLEEPING, YOUR FOOD LASTS A QUARTER LONGER.",
     "SKIS ARE HALF AGAIN AS FAST ON SNOW AND ICE.",
@@ -3901,6 +3913,8 @@ static void draw_cellar_panel(void)
     draw_box(x0, y, w, imax(6, TUN.panel_h), C_K, C_B1);
     gfx_text(l, y + TUN.panel_title_dy, t, C_Y);
     gfx_text_right(rt, y + TUN.panel_title_dy, r, C_I);
+    if (!S.cat_home && TUN.mice_min > 0 && S.ncellar)   /* no cat: the mice get a fish every couple of hours */
+        gfx_text_center((l + gfx_text_w(t) + rt - gfx_text_w(r)) / 2, y + TUN.panel_title_dy, "MICE!", C_R);
     draw_bar(l, y + TUN.panel_bar_dy, imax(3, rt - l), imax(3, TUN.panel_bar_h), S.ncellar * 100 / MAX_CELLAR, C_I);
     int x = l, ry = y + TUN.panel_row_dy;
     if (!S.ncellar) { gfx_text(l, ry, "EMPTY", C_B1); return; }
@@ -4315,7 +4329,9 @@ static void draw_away(void)
     ss(&b, " > ");
     if (R.a_stove1 > 0) { si(&b, R.a_stove1 / 60); ss(&b, "H"); } else ss(&b, "OUT");
     row(40, 280, 126, "STOVE", buf, C_W);
-    b = sb(buf, sizeof buf); si(&b, R.a_spoiled); row(40, 280, 140, "WENT BAD", buf, C_W);
+    b = sb(buf, sizeof buf); si(&b, R.a_spoiled);
+    if (R.a_mice) { ss(&b, "  MICE ATE "); si(&b, R.a_mice); }       /* Silver: mice in the cellar while there's no cat */
+    row(40, 280, 140, "WENT BAD", buf, C_W);
     b = sb(buf, sizeof buf); si(&b, R.a_ate); ss(&b, " MEALS "); si(&b, R.a_logs); ss(&b, " LOGS"); row(40, 280, 154, "USED", buf, C_W);
     gfx_text_center(160, 170, "A: OK", C_Y);
 }

@@ -145,6 +145,10 @@ A wild cat sits in the mixed woods. Give it a fish at most once an hour, and aft
 the bunker. There it eats a fish a day, from the cellar first. After 2 days without one it goes back to
 the woods.
 
+With no cat at home the fish cellar has mice: every 2 hours (on the clock, also while the game is off)
+they eat one fish from the cellar, the small ones first. The cellar panel shows MICE! while that is
+happening, and the welcome-back screen counts what they ate.
+
 ## Hunting
 
 Hunting turns arrows into bones. A full draw (hold for 1 s) flies furthest, and a short draw under 60%
