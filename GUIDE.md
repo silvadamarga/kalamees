@@ -44,7 +44,7 @@ and from puskar (+40). While the game is off at home you count as sitting by the
 When the last heart goes the winter ends, unless the wolf or the bear took it
 (see Hunting).
 
-The winter (GAME menu, change it any time; it counts at once) is EASY, NORMAL or HARSH. A first game starts harsh. One number, the
+The winter (GAME menu, change it any time; it counts at once) is EASY, NORMAL or HARSH. A first game starts harsh (older saves on normal moved to harsh once). One number, the
 cold, wears on food, energy and the stove's logs: 60% / 100% / 150%. Cold and harsh weather come 2 days later
 in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 - Easy winter: the neighbour helps out. Every morning at 6 he leaves 2 spruce logs in the log box, or on

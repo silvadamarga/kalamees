@@ -18,7 +18,7 @@
 #define SAVE_MAGIC 0x4B4C4D31u /* "KLM1" */
 /* Save format rule: never move or resize a field; add new ones at the END of Save and
  * bump SAVE_VERSION, then give them defaults in migrate(). Saves from SAVE_OLDEST on load. */
-#define SAVE_VERSION 30
+#define SAVE_VERSION 31
 #define SAVE_OLDEST 5
 #define SEC_PER_MIN 60
 #define DAY 1440
@@ -709,6 +709,7 @@ static void migrate(int from)
     if (from < 26) S.wx_seed = S.rng | 1;
     if (from < 28) mcpy(S.cellar60, S.cellar, sizeof S.cellar);   /* the fish moved to the 60-place cellar */
     if (from < 29) S.water = WATER_FULL;   /* the bucket at home, full */
+    if (from < 31 && S.mode == 0) S.mode = 2;   /* v31, Silver: harsh is the default winter now; the old default (normal) moves to it once */
     if (from < 30) {                        /* records of every kind: the all-time ones there were, this winter's for the rest */
         static const uint8_t K[6] = {F_ROACH, F_BURBOT, F_RUFF, F_BREAM, F_ZANDER, F_GRAYLING};
         const uint16_t cm[6] = {S.best_roach_cm, S.best_burbot_cm, S.best_ruff_cm, S.best_bream_cm, S.best_zander_cm, S.best_grayling_cm};
