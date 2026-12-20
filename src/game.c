@@ -768,7 +768,7 @@ static void new_winter(int64_t clock)
     S.potatoes = 20;
 #endif
     for (int i = 0; i < NTREES_ALL; i++) { tree(i)->kind = TREE_POS[i].kind; tree(i)->left = (int8_t)tree_logs(tree(i)->kind); }
-    R.act = ACT_NONE; R.chop = -1; R.falling = -1; R.flop_kind = 0;
+    R.act = ACT_NONE; R.chop = -1; R.falling = -1; R.flop_kind = 0; R.land_jig = 0; R.jig_x = 0; R.arr_state = 0; R.act_hole = -1; R.sitting = 0;
     R.show_pack = 0; R.away = 0; R.craft_open = 0; R.shop_open = 0; R.radio_open = 0; R.menu_open = 0; R.char_open = 0; R.banner_until = 0; R.pop_until = 0; R.catch_until = 0;
     R.pxf = S.px << 8;
     say("DAY 1. STAY WARM, STAY FED.");
@@ -1058,7 +1058,7 @@ static void sim_minute(SimOut *o)
             if (!h->flag && S.clock >= h->ready_s) { h->flag = 1; o->flags++; }
             if (h->flag && S.clock >= h->ready_s + TUN.escape_s) { h->fish = F_NONE; h->flag = 0; o->lost++; }
         }
-        if (S.t < h->made + TUN.hole_life_min) S.holes[n++] = *h;      /* holes freeze over after a day */
+        if (S.t < h->made + TUN.hole_life_min) { if (R.act_hole == i) R.act_hole = n; S.holes[n++] = *h; }   /* holes freeze over after a day */
         else if (R.act_hole == i) R.act_hole = -1;
     }
     S.nholes = (uint8_t)n;
@@ -1847,9 +1847,9 @@ static const char *const TIPS[] = {
     "THE WOLF TAKES 3 ARROWS. GO UNDERGROUND AND IT GIVES UP.",
     "HOLD B FOR A FULL SECOND: THE ARROW FLIES FURTHEST.",
     "GIVE THE WILD CAT 3 FISH AND IT MOVES IN WITH YOU.",
-    "NO CAT AT HOME? MICE TAKE A FISH FROM THE CELLAR EVERY 2 HOURS.",
+    "NO CAT AT HOME? MICE TAKE A FISH FROM THE CELLAR EVERY 8 HOURS.",
     "THE LONGER THE FISH, THE MORE IT FILLS YOU.",
-    "SLEEPING, YOUR FOOD LASTS A QUARTER LONGER.",
+    "SLEEPING, YOU GET HUNGRY A QUARTER SLOWER.",
     "SKIS ARE HALF AGAIN AS FAST ON SNOW AND ICE.",
 };
 #define NTIPS ((int)(sizeof TIPS / sizeof TIPS[0]))
@@ -2128,7 +2128,7 @@ static void beast_got_you(const char *msg)
     S.under = 1; S.asleep = 1; set_px(OFS + 484); S.face = -1;
     R.wolf_mad = 0; R.wolf.xf = WOLF_HOME << 8; R.wolf.moving = 1; R.wolf.seen = 0;
     R.bear_mad = 0; R.bear.xf = BEAR_HOME << 8; R.bear.moving = 1;
-    R.arr_state = 0; R.chop = -1; R.act = ACT_NONE; R.jig_x = 0; R.walking = 0; R.auto_dir = 0; R.sitting = 0;
+    R.arr_state = 0; R.chop = -1; R.act = ACT_NONE; R.jig_x = 0; R.land_jig = 0; R.flop_kind = 0; R.walking = 0; R.auto_dir = 0; R.sitting = 0;
     R.show_pack = 0; R.craft_open = 0; R.shop_open = 0; R.radio_open = 0;
     say(msg);
     sfx(SFX_BAD, 2);
@@ -2432,6 +2432,7 @@ static void press_a(void)
     if (hi < 0) {
         for (int i = 0; i < S.nholes; i++) if (iabs(S.holes[i].x - x) < 24) { say("TOO CLOSE"); return; }
         if (SPR_a_neighbour_jig.frames && iabs(x - NEIGH_HOLE) < 24) { say("THAT IS HIS SPOT"); return; }
+        if (!on_river(x) && x < OFS + 628) { say("FURTHER OUT"); return; }   /* before the limit: no hole freezes for nothing */
         if (S.nholes >= max_holes()) {   /* Silver: at the limit the oldest hole without a line freezes over */
             int old = -1;
             for (int i = 0; i < S.nholes; i++)
@@ -2441,7 +2442,6 @@ static void press_a(void)
             S.nholes--;
             if (R.act_hole == old) R.act_hole = -1; else if (R.act_hole > old) R.act_hole--;
         }
-        if (!on_river(x) && x < OFS + 628) { say("FURTHER OUT"); return; }
         Hole *h = &S.holes[S.nholes++];
         mset(h, 0, sizeof *h);
         h->x = (int16_t)x; h->made = S.t;
@@ -2452,7 +2452,7 @@ static void press_a(void)
         return;
     }
     Hole *h = &S.holes[hi];
-    if (h->flag) { land(hi); return; }
+    if (h->flag) { R.land_jig = 0; land(hi); return; }
     if (h->fish) { say("WAITING..."); return; }
     dip_water(hi, x);                     /* Silver (Dec 20): A draws water, UP sets the und */
 }
@@ -2553,7 +2553,7 @@ static void press_up(void)
     if (hi < 0) { say("STAND AT A HOLE"); return; }
     /* Silver (Dec 20): UP sets the und, DOWN jigs (kirp), A draws water */
     Hole *h = &S.holes[hi];
-    if (h->flag) { land(hi); return; }
+    if (h->flag) { R.land_jig = 0; land(hi); return; }
     if (h->fish) { say("WAITING..."); return; }
     set_line(hi, on_river(h->x) ? F_TROUT : F_PIKE);
 }
