@@ -174,6 +174,19 @@ void plat_tone(uint16_t freq_hz, uint16_t ms)
     tone_left = (uint32_t)KAL_SAMPLE_RATE * ms / 1000u;
 }
 
+/* The radio's music (Silver): two more voices beside the tone, 0 a square lead, 1 a triangle bass. */
+static volatile uint32_t v_left[2], v_step[2], v_len[2];
+static volatile uint8_t v_vol[2];
+static uint32_t v_phase[2];
+void plat_voice(int ch, uint16_t freq_hz, uint16_t ms, uint8_t vol)
+{
+    if (ch < 0 || ch > 1) return;
+    if (!freq_hz || !ms) { v_left[ch] = 0; return; }
+    v_step[ch] = (uint32_t)freq_hz * (uint32_t)(0x100000000ull / KAL_SAMPLE_RATE);
+    v_vol[ch] = vol;
+    v_len[ch] = v_left[ch] = (uint32_t)KAL_SAMPLE_RATE * ms / 1000u;
+}
+
 /* No network on the Game & Watch: the radio shows this player's own records. */
 void plat_send_record(int fish, const char *name, int cm, uint32_t g) { (void)fish; (void)name; (void)cm; (void)g; }
 int plat_world_record(int fish, char *name, int *cm, uint32_t *g) { (void)fish; (void)name; (void)cm; (void)g; return 0; }
@@ -189,21 +202,34 @@ static void submit_audio(void)
 {
     int16_t *buf = audio_get_active_buffer();
     uint16_t n = audio_get_buffer_length();
-    if (common_emu_sound_loop_is_muted() || !tone_left) {
+    if (common_emu_sound_loop_is_muted() || (!tone_left && !v_left[0] && !v_left[1])) {
         if (!tone_left) tone_phase = 0;
         memset(buf, 0, n * sizeof(int16_t));
         return;
     }
     /* volume at most 1/8 of full scale: a raw square wave is loud on this speaker */
-    int16_t hi = (int16_t)((int32_t)common_emu_sound_get_volume() * SHRT_MAX >> 11);
+    int32_t hi = (int32_t)common_emu_sound_get_volume() * SHRT_MAX >> 11;
     for (uint16_t i = 0; i < n; i++) {
+        int32_t s = 0;
         if (tone_left) {
-            buf[i] = (tone_phase >> 31) ? (int16_t)-hi : hi;
+            s += (tone_phase >> 31) ? -hi : hi;
             tone_phase += tone_step;
             tone_left--;
-        } else {
-            buf[i] = 0;
         }
+        for (int c = 0; c < 2; c++) {
+            if (!v_left[c]) continue;
+            /* each note: a short attack, then down to 70%, and a release over its last 1/8 */
+            uint32_t pos = v_len[c] - v_left[c], rel = v_len[c] / 8 + 1;
+            int32_t env = pos < 256 ? (int32_t)pos : 256 - (int32_t)(pos * 77 / v_len[c]);
+            if (v_left[c] < rel) env = env * (int32_t)v_left[c] / (int32_t)rel;
+            int32_t a = hi * v_vol[c] / 255 * env / 256, w;
+            if (c == 0) w = (v_phase[c] >> 30) == 0 ? a : -a / 3;                  /* a 25% pulse, centred */
+            else { uint32_t t = v_phase[c] >> 16; w = (int32_t)(t < 32768 ? t : 65535 - t) * 2 - 32768; w = w * a * 3 / 2 / 32768; }   /* triangle, louder */
+            s += c == 0 ? w * 3 / 5 : w;
+            v_phase[c] += v_step[c];
+            v_left[c]--;
+        }
+        buf[i] = (int16_t)(s > SHRT_MAX ? SHRT_MAX : s < -SHRT_MAX ? -SHRT_MAX : s);
     }
 }
 

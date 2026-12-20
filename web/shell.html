@@ -186,6 +186,42 @@ function tone(f, ms) {
   } catch (e) {}
 }
 
+/* The radio's music (Silver: fuller, smoother): two voices, a soft pulse lead with a little vibrato
+ * on long notes and a triangle bass, each note with its own attack and release, through a short
+ * echo like a small room. freq 0 fades a voice out. */
+let mus = null;
+function musBus() {
+  if (mus && mus.ac === ac) return mus;
+  const out = ac.createGain(), dl = ac.createDelay(1), fb = ac.createGain(), wet = ac.createGain(), lp = ac.createBiquadFilter();
+  out.gain.value = 1; dl.delayTime.value = 0.19; fb.gain.value = 0.28; wet.gain.value = 0.35; lp.type = 'lowpass'; lp.frequency.value = 1800;
+  out.connect(ac.destination); out.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(wet); wet.connect(ac.destination);
+  const n = 32, re = new Float32Array(n), im = new Float32Array(n);
+  for (let k = 1; k < n; k++) re[k] = Math.sin(k * Math.PI * 0.25) / k;   /* a 25% pulse: softer than the square */
+  mus = { ac, out, pulse: ac.createPeriodicWave(re, im), v: [null, null] };
+  return mus;
+}
+function voice(ch, f, ms, vol) {
+  if (!ac || ac.state !== 'running') return;
+  try {
+    const m = musBus(), t = ac.currentTime, last = m.v[ch];
+    if (last) { last.g.gain.cancelScheduledValues(t); last.g.gain.setTargetAtTime(0, t, 0.015); last.o.stop(t + 0.1); m.v[ch] = null; }
+    if (!f || !dbg.sound) return;
+    const o = ac.createOscillator(), g = ac.createGain(), d = ms / 1000, peak = (ch ? 0.11 : 0.045) * vol / 255;
+    if (ch) o.type = 'triangle'; else o.setPeriodicWave(m.pulse);
+    o.frequency.value = f;
+    if (!ch && d > 0.35) {                 /* vibrato after the note has settled */
+      const lfo = ac.createOscillator(), lg = ac.createGain();
+      lfo.frequency.value = 5.2; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * 0.006, t + 0.3);
+      lfo.connect(lg); lg.connect(o.frequency); lfo.start(t); lfo.stop(t + d + 0.3);
+    }
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + 0.012);
+    g.gain.setTargetAtTime(peak * 0.7, t + 0.012, 0.12);                 /* a little decay, like a plucked or blown note */
+    g.gain.setTargetAtTime(0, t + d * 0.85, 0.04);                        /* release */
+    o.connect(g); g.connect(m.out); o.start(t); o.stop(t + d + 0.3);
+    m.v[ch] = { o, g };
+  } catch (e) {}
+}
+
 const b64 = {
   enc(u8) { let s = ''; for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return btoa(s); },
   dec(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
@@ -202,6 +238,7 @@ const env = {
     try { const u = b64.dec(s); if (u.length > max) return 0; new Uint8Array(mem.buffer, p, u.length).set(u); return u.length; } catch (e) { return 0; }
   },
   js_tone: (f, ms) => tone(f, ms),
+  js_voice: (ch, f, ms, vol) => voice(ch, f, ms, vol),
   js_unsigned_ok: () => store.get('kalamees.signed.v1') ? 0 : 1,
   js_send_record: (f, p, cm, g) => online.send(f, cstr(p), cm, g >>> 0),
   js_world_record: (f, p, v) => {
