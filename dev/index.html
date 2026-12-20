@@ -646,6 +646,7 @@ function refreshState() {
       el('td', {}, `${ex.dev_hole(i, 4)}/${T('hole_catches')}`), el('td', {}, out ? fmtMin(out) : '-')));
   }
 }
+const linesAt = (l) => 1 + ['line2_lv', 'line3_lv', 'line4_lv', 'line5_lv'].filter((k) => l >= T(k)).length;
 const lvOf = (xp) => Math.min(T('max_lvl'), Math.floor(Math.sqrt(Math.floor(xp / Math.max(1, T('lvl_xp'))))) + 1);
 
 /* ---------------------------------------------------------------- HUD */
@@ -807,7 +808,7 @@ function buildBalance() {
   const perchW = Math.max(5, T('perch_wait_s') * waitPct / 100 * farF * rodF);
   const pikeW = Math.max(5, T('pike_wait_s') * waitPct / 100 * farF * rodF * lureF);
   const jigW = Math.max(5, T('jig_wait_s') * waitPct / 100 * farF * rodF);
-  const lines = Math.min(10, 1 + Math.floor((lf - 1) / Math.max(1, T('lvls_per_line'))));
+  const lines = linesAt(lf);
   const burn = Math.max(T('burn_floor_pct'), Math.floor((T('burn_start_pct10') - (lc - 1) * T('burn_lvl_pct10') + 5) / 10));
   const eat = 1 + T('eat_lvl_pct') * (lc - 1) / 100;
   const warm = T('drain_warm_min'), cold = T('drain_cold_min');
@@ -840,7 +841,7 @@ function buildBalance() {
   ]));
   box.append(sec('Fishing', [
     ['Perch line wait', fmtSec(perchW), `pike ${fmtSec(pikeW)} · jig ${fmtSec(jigW)}`],
-    ['Lines at once', lines, `next at lv ${1 + lines * Math.max(1, T('lvls_per_line'))}`],
+    ['Lines at once', lines, (() => { for (let l = lf + 1; l <= T('max_lvl'); l++) if (linesAt(l) > lines) return `next at lv ${l}`; return 'max'; })()],
     ['Perch/hour, all set lines', r1(linePerHour), `= ${r1(linePerHour * avgPerch / 60)} h of food per hour`],
     ['Perch/hour, jigging', r1(jigPerHour), `= ${r1(jigPerHour * avgPerch / 60)} h of food per hour, if you stand there`],
     ['Check-ins a day for food', r1(perchDay / lines), 'set-line rounds, landing every line each time'],
@@ -871,7 +872,7 @@ function buildBalance() {
   const lt = el('table', { class: 'grid' }, el('tr', {}, ...['lv', 'xp', 'lines', 'perch wait', 'pike wait', 'jig', 'burn'].map((h) => el('th', {}, h))));
   for (let l = 1; l <= T('max_lvl'); l++) {
     const wp = Math.max(T('wait_floor_pct'), 100 - T('wait_lvl_pct') * (l - 1));
-    lt.append(el('tr', {}, el('td', {}, l), el('td', {}, lvXp(l)), el('td', {}, Math.min(10, 1 + Math.floor((l - 1) / Math.max(1, T('lvls_per_line'))))),
+    lt.append(el('tr', {}, el('td', {}, l), el('td', {}, lvXp(l)), el('td', {}, linesAt(l)),
       el('td', {}, fmtSec(Math.max(5, T('perch_wait_s') * wp / 100 * farF * rodF))), el('td', {}, fmtSec(Math.max(5, T('pike_wait_s') * wp / 100 * farF * rodF * lureF))),
       el('td', {}, fmtSec(Math.max(5, T('jig_wait_s') * wp / 100 * farF * rodF))),
       el('td', {}, Math.max(T('burn_floor_pct'), Math.floor((T('burn_start_pct10') - (l - 1) * T('burn_lvl_pct10') + 5) / 10)) + '%')));

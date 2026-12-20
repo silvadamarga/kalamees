@@ -65,7 +65,10 @@
     X(fish_deep_row,     110, "View: world", "Picture row below which fish count as deep") \
     X(star_rows,          13, "View: world", "Picture rows from the top whose stars twinkle (below is the treeline)") \
     X(hole_life_min,    1440, "Fishing", "Hole freezes over after (game min)") \
-    X(lvls_per_line,       3, "Fishing", "One more line every N fishing levels") \
+    X(line2_lv,            5, "Fishing", "Fishing level for the 2nd und (Silver)") \
+    X(line3_lv,           10, "Fishing", "Fishing level for the 3rd und (Silver)") \
+    X(line4_lv,           20, "Fishing", "Fishing level for the 4th und (Silver)") \
+    X(line5_lv,           30, "Fishing", "Fishing level for the 5th und (Silver)") \
     X(perch_xp,           10, "Fishing", "Fishing XP for a perch") \
     X(pike_xp,            40, "Fishing", "Fishing XP for a pike") \
     X(roach_xp,            8, "Fishing", "Fishing XP for a roach") \
@@ -224,7 +227,7 @@
     X(cook_burnt_xp,      2, "Cooking", "Cooking XP for burning one") \
     /* skills and player */ \
     X(lvl_xp,             12, "Skills", "Level curve: XP for level L is lvl_xp * (L-1)^2") \
-    X(max_lvl,            20, "Skills", "Highest skill level") \
+    X(max_lvl,            30, "Skills", "Highest skill level (Silver, Dec 20: 30)") \
     X(walk_speed,         23, "Skills", "Walk speed (1/256 px per ms; 23 = ~90 px/s; the walk animation keeps step)") \
     X(skis_pct,          150, "Skills", "Skis (Silver: of maple): walking speed on snow and ice, % of walking") \
     X(double_tap_ms,     300, "Skills", "Two taps of left or right within this many ms: walk on by itself") \

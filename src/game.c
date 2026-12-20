@@ -710,7 +710,8 @@ static int lv_pct(int xp)
     int a = LVL_XP * (l - 1) * (l - 1), b = LVL_XP * l * l;
     return 100 * (xp - a) / (b - a);
 }
-static int max_lines(void) { return imin(MAX_HOLES, 1 + (lv(S.fish_xp) - 1) / imax(1, TUN.lvls_per_line)); }
+static int lines_at(int l) { return 1 + (l >= TUN.line2_lv) + (l >= TUN.line3_lv) + (l >= TUN.line4_lv) + (l >= TUN.line5_lv); }   /* Silver: 2nd und at 5, 3rd 10, 4th 20, 5th 30 */
+static int max_lines(void) { return lines_at(lv(S.fish_xp)); }
 /* Holes you may have open at once: your lines plus holes_extra (one for jigging); they freeze over after hole_life_min */
 static int max_holes(void) { return imax(1, imin(MAX_HOLES, max_lines() + TUN.holes_extra)); }
 static int wait_pct(void) { return imax(TUN.wait_floor_pct, 100 - TUN.wait_lvl_pct * (lv(S.fish_xp) - 1)); }
@@ -2511,7 +2512,7 @@ static void land(int hi)
         lo += far * (f == F_PIKE ? 10 : f == F_BURBOT ? 8 : (hi2 - lo) / 6);
         hi2 += far * (f == F_PIKE ? 15 : f == F_BURBOT ? 10 : (hi2 - lo) / 5);
         int r = rndn(1000);
-        int skew = (r * r / 1000 * imax(0, 20 - l) + r * imin(20, l)) / 20;   /* bigger fish with level */
+        int top = imax(1, TUN.max_lvl), skew = (r * r / 1000 * imax(0, top - l) + r * imin(top, l)) / top;   /* bigger fish with level */
         R.fish_cm = lo + skew * (hi2 - lo) / 1000;
         static const uint8_t GK[NFISH] = {125, 125, 55, 95, 140, 60, 120, 156, 93, 105};   /* g = cm^3 * GK / 10000 */
         R.fish_g = R.fish_cm * R.fish_cm * R.fish_cm * GK[fish_ok(f)] / 10000;
@@ -4498,6 +4499,18 @@ static void draw_bottle_card(int x, int xr)
     b = sb(buf, sizeof buf); si(&b, R.pack_sel + 1); ss(&b, " OF "); si(&b, pack_places());
     gfx_text_right(xr, 196, buf, C_I);
 }
+/* A log in its tree's bark colour (spruce as drawn, pine red, birch white with black marks,
+ * maple grey): SPR_log with its bark and marks recoloured, so no new art. */
+static void draw_log_icon(int kind, int x, int y)
+{
+    static const uint8_t BARK[NTR][2] = {{C_M, C_O}, {C_W, C_K}, {C_R, C_M}, {C_L, C_B1}};   /* by TR_ */
+    uint8_t map[1][256];
+    for (int c = 0; c < 256; c++) map[0][c] = (uint8_t)c;
+    map[0][C_M] = BARK[kind][0]; map[0][C_O] = BARK[kind][1];
+    gfx_sprite_parts(&SPR_log, 0, (const uint8_t (*)[256])map, 0, x, y, 0, 1);
+    gfx_rect(x + 11, y + 1, 1, 4, C_O); gfx_rect(x + 12, y + 2, 1, 2, C_O);   /* the cut end stays wood coloured */
+    gfx_rect(x + 11, y + 1, 1, 1, C_Y); gfx_rect(x + 12, y + 2, 1, 1, C_Y); gfx_rect(x + 11, y + 3, 1, 1, C_Y);
+}
 static void draw_pack(void)
 {
     char buf[32];
@@ -4518,45 +4531,58 @@ static void draw_pack(void)
             b = sb(buf, sizeof buf); ss(&b, "X"); si(&b, S.puskar); gfx_text_right(cx + 38, cy + pitch - 11, buf, C_W);
         } else if (f < S.npack) draw_fish_item(S.pack[f].k, cx + 20, cy + (pitch - 1) / 2, 1);
     }
-    /* rows 9 px apart; the log box is shown in the woodshed */
-    b = sb(buf, sizeof buf); si(&b, S.nsled); ss(&b, "/"); si(&b, sled_cap()); row(14, 134, 137, "SLED", buf, C_W);
-    /* catches this winter: each kind's little pile picture and its count, 4 to a row (8 kinds) */
+    /* Silver (Dec 20): skills under the pack, the stuff list on the right where there is more room */
     {
-        static const uint8_t KIND[10] = {F_PERCH, F_ROACH, F_RUFF, F_BREAM, F_PIKE, F_ZANDER, F_BURBOT, F_TROUT, F_GRAYLING, 0};
-        const uint16_t n[10] = {S.caught_perch, S.caught_roach, S.caught_ruff, S.caught_bream,
-                                S.caught_pike, S.caught_zander, S.caught_burbot, S.caught_trout, S.caught_grayling, 0};
-        for (int i = 0; i < 9; i++) {           /* two columns: the picture says which fish */
-            const Sprite *p = pile_spr(RAW_OF[KIND[i]]);
-            int cx = 14 + (i % 2) * 64, cy = 146 + (i / 2) * 9;
-            gfx_sprite(p, 0, cx, cy + 3 - p->h / 2, 0);
-            b = sb(buf, sizeof buf); si(&b, n[i]); gfx_text_right(cx + 56, cy, buf, n[i] ? C_W : C_B1);
+        const char *names[4] = {"FISHING", "COOKING", "WOODCUT", "CRAFTING"};
+        int xps[4] = {S.fish_xp, S.cook_xp, S.wc_xp, S.craft_xp};
+        for (int k = 0; k < 4; k++) {
+            int y = 138 + k * 19;
+            b = sb(buf, sizeof buf); si(&b, lv(xps[k]));       /* just the level: MEISTERDAMINE is 104 px */
+            row(14, 138, y, names[k], buf, C_Y);
+            draw_bar(14, y + 10, 124, 4, lv_pct(xps[k]), C_G1);
         }
-    }
-    b = sb(buf, sizeof buf); si(&b, S.bones); row(14, 134, 191, "BONES", buf, C_W);
-    if (S.water || S.sled_water) {               /* Silver: no water at all, no WATER row */
-        b = sb(buf, sizeof buf); si(&b, S.water * 100 / WATER_FULL); ss(&b, "%"); if (S.sled_water) ss(&b, "+SLED");   /* the bucket at home, and the sled's */
-        row(14, 134, 209, "WATER", buf, C_W);
-    }
-    gfx_text(14, 200, "SPUDS", C_I);                 /* raw (seed) potatoes, then baked ones */
-    gfx_sprite(&SPR_i_potato, 0, 66, 200, 0);
-    b = sb(buf, sizeof buf); si(&b, S.potatoes); gfx_text(78, 200, buf, C_W);
-    if (S.baked) {                                   /* baked ones from before potatoes became money */
-        gfx_sprite(&SPR_i_baked, 0, 104, 200, 0);
-        b = sb(buf, sizeof buf); si(&b, S.baked); gfx_text_right(134, 200, buf, C_W);
     }
     gfx_rect(144, 30, 1, 180, C_B1);
 
     int x = 152, xr = 306;
     if (R.pack_card && sel_bottle()) { draw_bottle_card(x, xr); return; }
     if (R.pack_card && sel_fish() >= 0 && sel_fish() < S.npack) { draw_item_card(x, xr); return; }
-    gfx_text(x, 30, "SKILLS", C_Y);
-    const char *names[4] = {"FISHING", "COOKING", "WOODCUT", "CRAFTING"};
-    int xps[4] = {S.fish_xp, S.cook_xp, S.wc_xp, S.craft_xp};
-    for (int k = 0; k < 4; k++) {
-        int y = 44 + k * 23;
-        b = sb(buf, sizeof buf); ss(&b, "LV "); si(&b, lv(xps[k]));
-        row(x, xr, y, names[k], buf, C_Y);
-        draw_bar(x, y + 10, xr - x, 5, lv_pct(xps[k]), C_G1);
+    /* rows 11 px apart; the log box is shown in the woodshed */
+    b = sb(buf, sizeof buf); si(&b, S.nsled); ss(&b, "/"); si(&b, sled_cap()); row(x, xr, 30, "SLED", buf, C_W);
+    {   /* the logs on the sled by kind (Silver): a log each in its bark colour and how many */
+        static const uint8_t ORDER[NTR] = {TR_SPRUCE, TR_PINE, TR_BIRCH, TR_MAPLE};
+        int n[NTR] = {0};
+        for (int i = 0; i < S.nsled; i++) n[S.sled[i]]++;
+        for (int i = 0; i < NTR; i++) {
+            int cx = x + i * 39;
+            draw_log_icon(ORDER[i], cx, 42);
+            b = sb(buf, sizeof buf); si(&b, n[ORDER[i]]); gfx_text(cx + 17, 41, buf, n[ORDER[i]] ? C_W : C_B1);
+        }
+    }
+    /* catches this winter: each kind's little pile picture and its count, 3 to a row (9 kinds) */
+    {
+        static const uint8_t KIND[10] = {F_PERCH, F_ROACH, F_RUFF, F_BREAM, F_PIKE, F_ZANDER, F_BURBOT, F_TROUT, F_GRAYLING, 0};
+        const uint16_t n[10] = {S.caught_perch, S.caught_roach, S.caught_ruff, S.caught_bream,
+                                S.caught_pike, S.caught_zander, S.caught_burbot, S.caught_trout, S.caught_grayling, 0};
+        for (int i = 0; i < 9; i++) {           /* the picture says which fish */
+            const Sprite *p = pile_spr(RAW_OF[KIND[i]]);
+            int cx = x + (i % 3) * 52, cy = 54 + (i / 3) * 11;
+            gfx_sprite(p, 0, cx, cy + 3 - p->h / 2, 0);
+            b = sb(buf, sizeof buf); si(&b, n[i]); gfx_text(cx + 18, cy, buf, n[i] ? C_W : C_B1);
+        }
+    }
+    b = sb(buf, sizeof buf); si(&b, S.bones); row(x, xr, 89, "BONES", buf, C_W);
+    gfx_text(x, 100, "SPUDS", C_I);                  /* the count on the right like BONES (Silver); baked ones before it */
+    b = sb(buf, sizeof buf); si(&b, S.potatoes); gfx_text_right(xr, 100, buf, C_W);
+    int sx = xr - gfx_text_w(buf) - 12;
+    gfx_sprite(&SPR_i_potato, 0, sx, 100, 0);
+    if (S.baked) {                                   /* baked ones from before potatoes became money */
+        b = sb(buf, sizeof buf); si(&b, S.baked); gfx_text_right(sx - 6, 100, buf, C_W);
+        gfx_sprite(&SPR_i_baked, 0, sx - 6 - gfx_text_w(buf) - 12, 100, 0);
+    }
+    if (S.water || S.sled_water) {               /* Silver: no water at all, no WATER row */
+        b = sb(buf, sizeof buf); si(&b, S.water * 100 / WATER_FULL); ss(&b, "%"); if (S.sled_water) ss(&b, "+SLED");   /* the bucket at home, and the sled's */
+        row(x, xr, 111, "WATER", buf, C_W);
     }
     gfx_rect(x, 140, xr - x, 1, C_B1);
     /* rows 10 px apart; FOOD STOCK / WOOD STOCK = idle time the stores give (Silver) */
