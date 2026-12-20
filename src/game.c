@@ -2326,7 +2326,9 @@ static int arrow_hits(int ax)
             else { ss(&b, "THE BEAR IS DOWN! +"); si(&b, TUN.bones_bear); ss(&b, " BONES"); }
             if (!S.bear_min) {                 /* the winter's first bear: the speedrun time (Silver) */
                 S.bear_min = imax(1, S.t - S.born);
-                ss(&b, " "); dur(&b, S.bear_min);
+                SB bb = sb(R.banner, sizeof R.banner);   /* Silver: show it big, the footer cut it off */
+                ss(&bb, "BEAR SPEEDRUN "); dur(&bb, S.bear_min);
+                R.banner_until = R.now + 6000;
                 send_bear();
             }
             sfx(SFX_LEVEL, 4);
