@@ -4498,6 +4498,18 @@ static void draw_bottle_card(int x, int xr)
     b = sb(buf, sizeof buf); si(&b, R.pack_sel + 1); ss(&b, " OF "); si(&b, pack_places());
     gfx_text_right(xr, 196, buf, C_I);
 }
+/* A log in its tree's bark colour (spruce as drawn, pine red, birch white with black marks,
+ * maple grey): SPR_log with its bark and marks recoloured, so no new art. */
+static void draw_log_icon(int kind, int x, int y)
+{
+    static const uint8_t BARK[NTR][2] = {{C_M, C_O}, {C_W, C_K}, {C_R, C_M}, {C_L, C_B1}};   /* by TR_ */
+    uint8_t map[1][256];
+    for (int c = 0; c < 256; c++) map[0][c] = (uint8_t)c;
+    map[0][C_M] = BARK[kind][0]; map[0][C_O] = BARK[kind][1];
+    gfx_sprite_parts(&SPR_log, 0, (const uint8_t (*)[256])map, 0, x, y, 0, 1);
+    gfx_rect(x + 11, y + 1, 1, 4, C_O); gfx_rect(x + 12, y + 2, 1, 2, C_O);   /* the cut end stays wood coloured */
+    gfx_rect(x + 11, y + 1, 1, 1, C_Y); gfx_rect(x + 12, y + 2, 1, 1, C_Y); gfx_rect(x + 11, y + 3, 1, 1, C_Y);
+}
 static void draw_pack(void)
 {
     char buf[32];
@@ -4520,29 +4532,39 @@ static void draw_pack(void)
     }
     /* rows 9 px apart; the log box is shown in the woodshed */
     b = sb(buf, sizeof buf); si(&b, S.nsled); ss(&b, "/"); si(&b, sled_cap()); row(14, 134, 137, "SLED", buf, C_W);
-    /* catches this winter: each kind's little pile picture and its count, 4 to a row (8 kinds) */
+    {   /* the logs on the sled by kind (Silver): a log each in its bark colour and how many */
+        static const uint8_t ORDER[NTR] = {TR_SPRUCE, TR_PINE, TR_BIRCH, TR_MAPLE};
+        int n[NTR] = {0};
+        for (int i = 0; i < S.nsled; i++) n[S.sled[i]]++;
+        for (int i = 0; i < NTR; i++) {
+            int cx = 14 + i * 30;
+            draw_log_icon(ORDER[i], cx, 147);
+            b = sb(buf, sizeof buf); si(&b, n[ORDER[i]]); gfx_text_right(cx + 29, 146, buf, n[ORDER[i]] ? C_W : C_B1);
+        }
+    }
+    /* catches this winter: each kind's little pile picture and its count, 3 to a row (9 kinds) */
     {
         static const uint8_t KIND[10] = {F_PERCH, F_ROACH, F_RUFF, F_BREAM, F_PIKE, F_ZANDER, F_BURBOT, F_TROUT, F_GRAYLING, 0};
         const uint16_t n[10] = {S.caught_perch, S.caught_roach, S.caught_ruff, S.caught_bream,
                                 S.caught_pike, S.caught_zander, S.caught_burbot, S.caught_trout, S.caught_grayling, 0};
         for (int i = 0; i < 9; i++) {           /* two columns: the picture says which fish */
             const Sprite *p = pile_spr(RAW_OF[KIND[i]]);
-            int cx = 14 + (i % 2) * 64, cy = 146 + (i / 2) * 9;
+            int cx = 14 + (i % 3) * 41, cy = 157 + (i / 3) * 9;
             gfx_sprite(p, 0, cx, cy + 3 - p->h / 2, 0);
-            b = sb(buf, sizeof buf); si(&b, n[i]); gfx_text_right(cx + 56, cy, buf, n[i] ? C_W : C_B1);
+            b = sb(buf, sizeof buf); si(&b, n[i]); gfx_text_right(cx + 38, cy, buf, n[i] ? C_W : C_B1);
         }
     }
-    b = sb(buf, sizeof buf); si(&b, S.bones); row(14, 134, 191, "BONES", buf, C_W);
+    b = sb(buf, sizeof buf); si(&b, S.bones); row(14, 134, 185, "BONES", buf, C_W);
     if (S.water || S.sled_water) {               /* Silver: no water at all, no WATER row */
         b = sb(buf, sizeof buf); si(&b, S.water * 100 / WATER_FULL); ss(&b, "%"); if (S.sled_water) ss(&b, "+SLED");   /* the bucket at home, and the sled's */
-        row(14, 134, 209, "WATER", buf, C_W);
+        row(14, 134, 203, "WATER", buf, C_W);
     }
-    gfx_text(14, 200, "SPUDS", C_I);                 /* raw (seed) potatoes, then baked ones */
-    gfx_sprite(&SPR_i_potato, 0, 66, 200, 0);
-    b = sb(buf, sizeof buf); si(&b, S.potatoes); gfx_text(78, 200, buf, C_W);
+    gfx_text(14, 194, "SPUDS", C_I);                 /* raw (seed) potatoes, then baked ones */
+    gfx_sprite(&SPR_i_potato, 0, 66, 194, 0);
+    b = sb(buf, sizeof buf); si(&b, S.potatoes); gfx_text(78, 194, buf, C_W);
     if (S.baked) {                                   /* baked ones from before potatoes became money */
-        gfx_sprite(&SPR_i_baked, 0, 104, 200, 0);
-        b = sb(buf, sizeof buf); si(&b, S.baked); gfx_text_right(134, 200, buf, C_W);
+        gfx_sprite(&SPR_i_baked, 0, 104, 194, 0);
+        b = sb(buf, sizeof buf); si(&b, S.baked); gfx_text_right(134, 194, buf, C_W);
     }
     gfx_rect(144, 30, 1, 180, C_B1);
 
