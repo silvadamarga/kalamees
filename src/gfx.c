@@ -260,12 +260,15 @@ void gfx_shaft(int cx, int y0, int h, int w0, int w1, int skew, int lvl, unsigne
 /* Translation hook (game.c sets it): every text drawn goes through it. */
 const char *(*gfx_tr)(const char *s);
 
-/* Next glyph of a UTF-8 string: ASCII as is, Õ Ä Ö Ü Š Ž (either case) as 128..133, else '?'. */
+/* Next glyph of a UTF-8 string: ASCII as is, Õ Ä Ö Ü Š Ž (either case) as 128..133, ↑ ↓ ← → as 134..137, else '?'. */
 static int next_glyph(const char **ps)
 {
     const unsigned char *s = (const unsigned char *)*ps;
     int ch = *s++;
-    if (ch >= 0xC0 && *s >= 0x80 && *s < 0xC0) {
+    if (ch == 0xE2 && s[0] == 0x86 && s[1] >= 0x90 && s[1] <= 0x93) {   /* ← ↑ → ↓ */
+        static const uint8_t ARROW[4] = {136, 134, 137, 135};             /* U+2190..2193 -> glyphs */
+        ch = ARROW[s[1] - 0x90]; s += 2;
+    } else if (ch >= 0xC0 && *s >= 0x80 && *s < 0xC0) {
         int u = (ch & 0x1F) << 6 | (*s++ & 0x3F);
         switch (u) {
         case 0xD5: case 0xF5: ch = 128; break;    /* Õ */

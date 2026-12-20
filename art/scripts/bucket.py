@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Tin water bucket (Silver, Dec 20: "tee plekist pang"): a galvanised pail with rolled rim,
 two pressed ribs and a wire bail, 9x11. bucket.png is full (water under the rim), bucket_e.png
-the same pail empty, bucket_lie.png the empty pail lying on its side at home (11x8).
-Writes art/png/bucket.png, bucket_e.png and bucket_lie.png."""
+the same pail empty. Writes art/png/bucket.png and bucket_e.png."""
 import os
 from PIL import Image
 
@@ -23,14 +22,6 @@ FULL = ["..kkkkk..",
         ".dmmmmmd."]
 FULL[6] = ".ddddddd."
 EMPTY = [r if y != 4 else "deeeeeeed" for y, r in enumerate(FULL)]
-LIE = ["...........",
-       "..dddddddd.",
-       ".dmlwlmmmed",
-       "dmlwwlmmmed",
-       "dmlwlmmmmed",
-       "dddddmmmmed",
-       ".kdddddddd.",
-       "..kkk......"]
 
 
 def save(rows, name):
@@ -45,4 +36,3 @@ def save(rows, name):
 
 save(FULL, 'bucket.png')
 save(EMPTY, 'bucket_e.png')
-save(LIE, 'bucket_lie.png')

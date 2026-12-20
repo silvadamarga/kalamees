@@ -8,7 +8,7 @@ ROOT = os.path.join(HERE, '..')
 sys.path.insert(0, os.path.join(ROOT, 'lang'))
 from et import ET  # noqa: E402
 
-OK = set('ÕÄÖÜŠŽ')
+OK = set('ÕÄÖÜŠŽ↑↓←→')
 
 
 def c_str(s):

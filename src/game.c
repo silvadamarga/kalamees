@@ -759,7 +759,6 @@ static int food_rate(void)
     int r = S.stove > 0 ? DRAIN_WARM : DRAIN_COLD;
     if (!S.under) r = r * TUN.outside_pct / 100;    /* Silver: out in the cold you get hungry 2x faster */
     r = r * mode_pct() / 100;
-    if (!S.water) r = r * TUN.water_dry_pct / 100;   /* Silver: no water at home, food goes faster */
     return S.asleep ? r * TUN.sleep_pct / 100 : r;
 }
 
@@ -981,7 +980,7 @@ static void tips_update(void)
     if (z == Z_ICE) {
         if (tip(TIP_ICE, "A: DRILL A HOLE")) return;
         int hi = hole_at(x);
-        if (hi >= 0 && !S.holes[hi].fish && tip(TIP_JIG, "DOWN: JIG A QUICK PERCH")) return;
+        if (hi >= 0 && !S.holes[hi].fish && tip(TIP_JIG, "↓:JIG A QUICK PERCH")) return;
         if (hi >= 0 && !S.holes[hi].fish && tip(TIP_LINE, "A: LINE, A SMALL FISH AS BAIT")) return;
         if (hi >= 0 && S.holes[hi].fish && !S.holes[hi].flag && tip(TIP_FLAG, "WAIT FOR THE RED FLAG")) return;
     }
@@ -1055,9 +1054,9 @@ static int box_cap(void) { return imax(1, S.rooms > RM_SHED ? TUN.shed_cap : TUN
 /* The sled bucket's water is poured into the bucket at home (Silver), as much as fits. */
 static int unload_sled(void)
 {
-    int n = 0, w = imin(S.sled_water, WATER_FULL - S.water);
+    int n = 0, w = S.sled_water;                     /* Silver: the bucket comes off the sled; what doesn't fit is spilt */
     while (S.nsled && box_total() < box_cap()) (*box_of(S.sled[--S.nsled]))++, n++;
-    S.sled_water = (uint8_t)(S.sled_water - w); S.water = (uint8_t)(S.water + w);
+    S.water = (uint8_t)imin(WATER_FULL, S.water + w); S.sled_water = 0;
     if (!n && !w) { if (S.nsled) say("THE LOG BOX IS FULL"); return 0; }
     SB b = sb(R.msg, sizeof R.msg);
     if (n) { ss(&b, "UNLOADED "); si(&b, n); ss(&b, S.nsled ? " LOGS. BOX FULL" : " LOGS"); }
@@ -2080,7 +2079,7 @@ static void press_a(void)
         int pi = plot_at(x);
         if (pi >= 0) { plot_act(pi); return; }
         if (R.chop < 0 && game_ahead()) { shoot(); return; }
-        if (iabs(x - CAVE_X) <= 10) { say("A CAVE. DOWN: CLIMB IN"); return; }
+        if (iabs(x - CAVE_X) <= 10) { say("A CAVE. ↓:CLIMB IN"); return; }
         int i = tree_at(x);
         if (i < 0) { if (!shoot()) say("FIND A TREE"); return; }
         Tree *tr = tree(i);
@@ -2094,8 +2093,8 @@ static void press_a(void)
         SB b = sb(R.msg, sizeof R.msg); ss(&b, "CHOPPING "); ss(&b, info->name); ss(&b, "...");
         return;
     }
-    if (z == Z_HOME) { if (iabs(x - HATCH_X) <= 8) say("DOWN: CLIMB IN"); else if (!shoot()) say("THE HATCH >"); return; }
-    if (z == Z_CAVE) { if (iabs(x - CAVE_X) <= 8) say("UP: CLIMB OUT"); else if (!shoot()) say("COLD, DARK AND QUIET"); return; }
+    if (z == Z_HOME) { if (iabs(x - HATCH_X) <= 8) say("↓:CLIMB IN"); else if (!shoot()) say("THE HATCH >"); return; }
+    if (z == Z_CAVE) { if (iabs(x - CAVE_X) <= 8) say("↑:CLIMB OUT"); else if (!shoot()) say("COLD, DARK AND QUIET"); return; }
     if (z == Z_BUNKER) {
         int sp = spot(x);
         if (sp != SP_DIG && sp != SP_RDIG) R.dig_ask = 0;
@@ -2126,7 +2125,7 @@ static void press_a(void)
             say("RADIO ON");
             sfx(SFX_LOG, 1);
             return;
-        case SP_LADDER: say("UP: CLIMB OUT"); return;
+        case SP_LADDER: say("↑:CLIMB OUT"); return;
         case SP_BED:
             S.asleep = 1; R.walking = 0; set_px(OFS + 484); S.face = -1;
             say("SLEEPING... ZZZ");
@@ -2135,7 +2134,7 @@ static void press_a(void)
         case SP_STOVE: break;
         default: say("STOVE < LADDER > BED"); return;
         }
-        if (S.stove <= 0) { say("COLD STOVE. UP: ADD LOG"); return; }
+        if (S.stove <= 0) { say("COLD STOVE. ↑:ADD LOG"); return; }
         int i = first_raw();
         /* Silver: potatoes are money (and later moonshine), not food: no baking */
         if (i < 0) { say("NO RAW FISH"); return; }
@@ -3768,12 +3767,11 @@ static void draw_world(void)
     for (int i = 0; i < imin(3, S.nsled); i++) spr_world(&SPR_log, 0, sx + 2, 40 - i * 5, 0);
     int load = S.nsled ? 46 - 5 * imin(3, S.nsled) : 48;
     draw_sled_fish(sx + 2, load);
-    if (R.act != ACT_WATER)                                   /* the tin bucket rides on the load (it is at the hole while dipping) */
-        spr_world(S.sled_water ? &SPR_bucket : &SPR_bucket_e, 0, sx + (S.face > 0 || S.under ? 8 : 1), load - SPR_bucket.h + 1, 0);
+    if (S.sled_water)                                         /* Silver: the bucket is on the sled only once it is filled */
+        spr_world(&SPR_bucket, 0, sx + (S.face > 0 || S.under ? 8 : 1), load - SPR_bucket.h + 1, 0);
 
     spr_anchor(&SPR_a_bench, 0, BENCH_X, 152, 0);               /* on the bunker floor, in front of the fire */
-    if (S.water) spr_world(&SPR_bucket, 0, WATER_X, 152 - SPR_bucket.h, 0);   /* the bucket at home; empty, it lies on its side (Silver) */
-    else spr_world(&SPR_bucket_lie, 0, WATER_X - 1, 152 - SPR_bucket_lie.h, 0);
+    spr_world(S.water ? &SPR_bucket : &SPR_bucket_e, 0, WATER_X, 152 - SPR_bucket.h, 0);   /* the bucket at home, full or empty */
     /* angler */
     const Sprite *a = &SPR_a_idle;
     uint32_t st = 0;
@@ -4459,8 +4457,8 @@ static const char *hint(void)
     if (busy()) return "...";
     if (R.jig_x) return "ANY KEY:STOP";
     int z = zone(), x = px();
-    if (z == Z_CAVE) return iabs(x - CAVE_X) <= 8 ? "UP:CLIMB OUT" : S.tier[UP_BOW] && S.arrows ? "A:SHOOT" : "B:EAT";
-    if (z == Z_WOODS && iabs(x - CAVE_X) <= 10 && !game_ahead()) return "DOWN:CAVE";
+    if (z == Z_CAVE) return iabs(x - CAVE_X) <= 8 ? "↑:CLIMB OUT" : S.tier[UP_BOW] && S.arrows ? "A:SHOOT" : "B:EAT";
+    if (z == Z_WOODS && iabs(x - CAVE_X) <= 10 && !game_ahead()) return "↓:CAVE";
     if (z == Z_WOODS) {
         if (R.chop >= 0) return "A:STOP";
         if (near_cat(x)) return "A:GIVE FISH";
@@ -4469,18 +4467,18 @@ static const char *hint(void)
         if (R.chop < 0 && game_ahead()) return "A:SHOOT";
         return tree_at(x) >= 0 ? "A:CHOP" : S.tier[UP_BOW] && S.arrows ? "A:SHOOT" : "B:EAT";
     }
-    if (z == Z_HOME) return iabs(x - HATCH_X) <= 8 ? "DOWN:ENTER" : S.tier[UP_BOW] && S.arrows ? "A:SHOOT" : "B:EAT";
+    if (z == Z_HOME) return iabs(x - HATCH_X) <= 8 ? "↓:ENTER" : S.tier[UP_BOW] && S.arrows ? "A:SHOOT" : "B:EAT";
     if (z == Z_BUNKER) {
         switch (spot(x)) {
-        case SP_LADDER: return "UP:CLIMB";
-        case SP_STOVE: return S.water ? "A:SOUP UP:LOG" : "A:COOK UP:LOG";
+        case SP_LADDER: return "↑:CLIMB";
+        case SP_STOVE: return S.water ? "A:SOUP ↑:LOG" : "A:COOK ↑:LOG";
         case SP_BED: return "A:SLEEP";
         case SP_DIG: return S.dig_until ? "DIGGING" : "A:DIG";
         case SP_RDIG: return S.radio == 2 ? "DIGGING" : "A:DIG";
         case SP_RADIO: return "A:RADIO";
         case SP_SHOP: return "A:CRAFT";
         case SP_SHED: return "A:COUNT";
-        case SP_CELLAR: return "A:STORE UP:TAKE";
+        case SP_CELLAR: return "A:STORE ↑:TAKE";
         case SP_SMOKE: return "A:SMOKE";
         case SP_STILL: return still_on() ? "DISTILLING" : S.still_until ? "A:TAKE BOTTLE" : "A:DISTILL";
         default: return "B:EAT";
@@ -4491,10 +4489,11 @@ static const char *hint(void)
     if (hi < 0) return "A:DRILL";
     Hole *h = &S.holes[hi];
     if (h->flag) return "A:LAND";
-    if (h->fish) return "DOWN:PULL";
-    if ((R.now / 2000) & 1 && S.sled_water < WATER_FULL) return "UP:WATER";   /* Silver: water from the hole */
-    if (h->empty && S.t < h->empty) return "FISHED OUT";
-    return on_river(x) ? "A:TROUT DOWN:JIG" : "A:BAIT DOWN:JIG";
+    if (h->fish) return "↓:PULL";
+    int w = S.sled_water < WATER_FULL;              /* Silver: say ↑ draws water, at every hole */
+    if (h->empty && S.t < h->empty) return w ? "FISHED OUT ↑:WATER" : "FISHED OUT";
+    if (on_river(x)) return w ? "A:TROUT ↓:JIG ↑:WATER" : "A:TROUT ↓:JIG";
+    return w ? "A:BAIT ↓:JIG ↑:WATER" : "A:BAIT ↓:JIG";
 }
 
 /* A bite you cannot see (Silver): a small flashing box at the screen's edge when a line is

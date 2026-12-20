@@ -46,6 +46,14 @@ def cidx(c, where=''):
         PAL.append(c)
     return i
 
+# Arrow glyphs (7 px wide like the font's letters, bottom row empty): ↑ ↓ ← →
+ARROWS = {
+    '\u2191': ['...#...', '..###..', '.#####.', '#######', '..###..', '..###..', '..###..', ''],
+    '\u2193': ['..###..', '..###..', '..###..', '#######', '.#####.', '..###..', '...#...', ''],
+    '\u2190': ['...#...', '..##...', '.######', '#######', '.######', '..##...', '...#...', ''],
+    '\u2192': ['...#...', '...##..', '######.', '#######', '######.', '...##..', '...#...', ''],
+}
+
 # Small sprites: (C name, file)
 SPRITES = [
     ('tree_spruce', 'tree_spruce.png'), ('tree_birch', 'tree_birch.png'), ('tree_pine', 'tree_pine.png'),
@@ -69,7 +77,7 @@ SPRITES = [
     # things under the western woods (art/scripts/under.py)
     ('u_bear', 'u_bear.png'), ('u_fox', 'u_fox.png'), ('u_roots', 'u_roots.png'), ('u_antler', 'u_antler.png'),
     ('u_oak', 'u_oak.png'), ('u_hoard', 'u_hoard.png'), ('u_sword', 'u_sword.png'), ('u_frog', 'u_frog.png'),
-    ('bucket', 'bucket.png'), ('bucket_e', 'bucket_e.png'), ('bucket_lie', 'bucket_lie.png'),   # art/scripts/bucket.py (Silver: a tin bucket)
+    ('bucket', 'bucket.png'), ('bucket_e', 'bucket_e.png'),   # art/scripts/bucket.py (Silver: a tin bucket)
 ]
 # Extras the game draws only when a graphics idea for them is picked (art/ideas.py). Each is always
 # emitted; without an idea it is an empty sprite (frames 0) and costs no flash.
@@ -447,12 +455,14 @@ def main():
 
     # Font: Press Start 2P rasterised at 8 px (crisp 8x8 cells), ASCII 32..126 + 127 = middle dot.
     font = ImageFont.truetype(os.path.join(HERE, 'ps2p.ttf'), 8)
-    chars = [chr(i) for i in range(32, 127)] + ['\u00b7'] + list('ÕÄÖÜŠŽ')   # 128..133: Estonian (gfx.c decodes UTF-8)
+    chars = [chr(i) for i in range(32, 127)] + ['\u00b7'] + list('ÕÄÖÜŠŽ') + list(ARROWS)   # 128..133: Estonian, 134..137 arrows (gfx.c decodes UTF-8)
     fdat = bytearray()
     for ch in chars:
         im = Image.new('L', (8, 8))
         ImageDraw.Draw(im).text((0, 0), ch, font=font, fill=255)
         a = np.array(im) > 127
+        if ch in ARROWS:            # the font has no arrows: drawn here (Silver: arrow icons for UP/DOWN)
+            a = np.array([[c == '#' for c in r.ljust(8, '.')] for r in ARROWS[ch]])
         for r in range(8):
             b = 0
             for x in range(8):
@@ -460,7 +470,7 @@ def main():
                     b |= 0x80 >> x
             fdat.append(b)
     c.append(carr('FONT8_DATA', fdat).replace('static const', 'const'))
-    h.append('extern const uint8_t FONT8_DATA[%d]; /* 8 bytes per glyph, ASCII 32..127 (127 = middle dot), 128..133 = Õ Ä Ö Ü Š Ž */' % len(fdat))
+    h.append('extern const uint8_t FONT8_DATA[%d]; /* 8 bytes per glyph, ASCII 32..127 (127 = middle dot), 128..133 = Õ Ä Ö Ü Š Ž, 134..137 = ↑ ↓ ← → */' % len(fdat))
     total += len(fdat)
 
     # Light remap tables for gfx_light(): SHADE[SHADE_LEVELS + l][c] is colour c made l steps
