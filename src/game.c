@@ -204,10 +204,10 @@ static const struct { int16_t x, y, d; uint8_t fish, dur, school; } NEW_SWIM[] =
 /* Crafting (Silver, Dec 17) at the bunker workbench: rod and sled in 3 tiers (tier 2 needs pine,
  * tier 3 birch), paid in logs from the log box and bones. Dec 18 (Silver): the stove and lure
  * upgrades are gone; a bow (wood, made once) and arrows (wood + bones, 5 a time) instead. */
-enum { UP_ROD, UP_SLED, UP_BOW, UP_ARROWS, UP_SKIS, NUP };
+enum { UP_ROD, UP_SLED, UP_BOW, UP_ARROWS, UP_SKIS, UP_BUCKET, NUP };
 #define NUP_SAVED 4                       /* Save.tier holds the first four; skis are Save.skis (v24) */
 typedef struct { uint8_t lv, spruce, pine, birch, bones, xp, maple; } Recipe;
-static const char *const UP_NAME[NUP] = {"ROD", "SLED", "BOW", "ARROWS", "SKIS"};
+static const char *const UP_NAME[NUP] = {"ROD", "SLED", "BOW", "ARROWS", "SKIS", "BUCKET"};
 static TUNE_CONST Recipe RECIPE[NUP][3] = {
     /* rod: perch and pike bite 10% faster per tier */
     {{1, 4, 0, 0, 2, 25, 0}, {3, 0, 4, 0, 6, 60, 0}, {6, 0, 0, 4, 12, 120, 0}},
@@ -219,6 +219,8 @@ static TUNE_CONST Recipe RECIPE[NUP][3] = {
     {{1, 1, 0, 0, 2, 8, 0}, {0}, {0}},
     /* skis (Silver, Dec 18): maple, made once; faster on snow and ice (only [0] is used) */
     {{4, 0, 0, 0, 4, 60, 4}, {0}, {0}},
+    /* bucket (Silver, Dec 20): wooden, of spruce, made once; UP at an ice hole fills it (only [0] is used) */
+    {{1, 1, 0, 0, 0, 10, 0}, {0}, {0}},
 };
 
 /* Bunker rooms, dug in this order at the bunker's left end: logs for the beams, then
@@ -344,7 +346,7 @@ typedef struct {
     Item cellar60[MAX_CELLAR];
     /* v29: water (Silver): one tin bucket on the sled, one at home, in quarters (WATER_FULL);
      * fish soup takes a quarter, a puskar a whole bucket */
-    uint8_t sled_water, water, pad29[2];
+    uint8_t sled_water, water, bucket, pad29;   /* bucket: 1 = made at the workbench (Silver) */
 } Save;
 
 static Save S;
@@ -2274,6 +2276,7 @@ static void press_up(void)
     if (hi < 0) { say("STAND AT A HOLE"); return; }
     /* Silver: UP at a hole dips a bucket and puts the water on the sled (A sets the line) */
     if (S.holes[hi].fish) { say("A LINE IS IN THIS HOLE"); return; }
+    if (!S.bucket) { say("MAKE A BUCKET FIRST"); return; }   /* Silver: craft it of spruce */
     if (S.sled_water >= WATER_FULL) { say("THE BUCKET IS FULL"); return; }
     R.act_hole = hi;
     S.face = S.holes[hi].x >= x ? 1 : -1;
@@ -2399,13 +2402,13 @@ static void eat_item(int i)
 
 /* Rod and sled have 3 tiers, the bow 2 (the second of maple), arrows are made again and again,
  * skis once. */
-static int tier_max(int u) { return u < UP_BOW ? 3 : u == UP_BOW ? 2 : u == UP_SKIS ? 1 : 99; }
-static int tier_of(int u) { return u == UP_SKIS ? S.skis : u == UP_ARROWS ? 0 : S.tier[u]; }
+static int tier_max(int u) { return u < UP_BOW ? 3 : u == UP_BOW ? 2 : u == UP_SKIS || u == UP_BUCKET ? 1 : 99; }
+static int tier_of(int u) { return u == UP_SKIS ? S.skis : u == UP_BUCKET ? S.bucket : u == UP_ARROWS ? 0 : S.tier[u]; }
 static const Recipe *recipe(int u) { return &RECIPE[u][imin(tier_of(u), 2)]; }
 static int can_craft(int u, int report)
 {
     if (u == UP_ARROWS && S.arrows > 99 - TUN.arrows_made) { if (report) say("THE QUIVER IS FULL"); return 0; }
-    if (tier_of(u) >= tier_max(u)) { if (report) say(u == UP_BOW ? "YOU HAVE THE MAPLE BOW" : u == UP_SKIS ? "YOU HAVE SKIS" : "FULLY UPGRADED"); return 0; }
+    if (tier_of(u) >= tier_max(u)) { if (report) say(u == UP_BOW ? "YOU HAVE THE MAPLE BOW" : u == UP_SKIS ? "YOU HAVE SKIS" : u == UP_BUCKET ? "YOU HAVE A BUCKET" : "FULLY UPGRADED"); return 0; }
     const Recipe *r = recipe(u);
     if (lv(S.craft_xp) < r->lv) { if (report) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "NEED CRAFTING "); si(&b, r->lv); } return 0; }
     if (S.box[TR_SPRUCE] < r->spruce || S.box[TR_PINE] < r->pine || S.box[TR_BIRCH] < r->birch) { if (report) say("NOT ENOUGH LOGS"); return 0; }
@@ -2436,6 +2439,7 @@ static void craft_finish(int u)
     if (u == UP_ARROWS) { S.arrows = (uint8_t)(S.arrows + TUN.arrows_made); ss(&b, "ARROWS: "); si(&b, S.arrows); }
     else if (u == UP_BOW) { if (++S.tier[u] > 1) ss(&b, "MAPLE BOW: FAST, FLIES FAR"); else ss(&b, "A BOW! OUTSIDE HOLD A, LET GO"); }
     else if (u == UP_SKIS) { S.skis = 1; ss(&b, "SKIS! FASTER ON SNOW AND ICE"); }
+    else if (u == UP_BUCKET) { S.bucket = 1; ss(&b, "A BUCKET! ↑ AT AN ICE HOLE"); }
     else { S.tier[u]++; ss(&b, UP_NAME[u]); ss(&b, " UPGRADED TO "); si(&b, S.tier[u]); }
     pop_xp(r->xp);
     sfx(SFX_CATCH, 4);
@@ -4180,7 +4184,7 @@ static void draw_craft(void)
 {
     char buf[40];
     SB b;
-    static const char *const EFFECT[NUP] = {"BITES -10%", "+5 LOGS", "HOLD A", "+5 ARROWS", "FASTER WALK"};
+    static const char *const EFFECT[NUP] = {"BITES -10%", "+5 LOGS", "HOLD A", "+5 ARROWS", "FASTER WALK", "WATER"};
     draw_box(6, 22, 308, 198, C_K, C_B1);
     b = sb(buf, sizeof buf); ss(&b, "WORKBENCH  CRAFT LV "); si(&b, lv(S.craft_xp));
     gfx_text(14, 30, buf, C_Y);
@@ -4188,21 +4192,21 @@ static void draw_craft(void)
     si(&b, S.box[TR_BIRCH]); ss(&b, "B "); si(&b, S.box_maple); ss(&b, "M  BONES "); si(&b, S.bones);
     gfx_text(14, 42, buf, C_L);
     for (int u = 0; u < NUP; u++) {
-        int y = 54 + u * 33, sel = u == R.craft_sel;
-        draw_box(12, y, 296, 31, sel ? C_B2 : C_K, sel ? C_Y : C_B2);
+        int y = 54 + u * 27, sel = u == R.craft_sel;           /* 6 rows fit the box */
+        draw_box(12, y, 296, 26, sel ? C_B2 : C_K, sel ? C_Y : C_B2);
         b = sb(buf, sizeof buf); ss(&b, UP_NAME[u]); ss(&b, " ");
         if (u == UP_ARROWS) si(&b, S.arrows);
         else if (u <= UP_BOW) for (int t = 0; t < tier_max(u); t++) ss(&b, t < S.tier[u] ? "*" : "-");
-        gfx_text(20, y + 5, buf, C_W);
+        gfx_text(20, y + 4, buf, C_W);
         if (tier_of(u) >= tier_max(u)) {
-            gfx_text_right(300, y + 5, u == UP_SKIS ? "MADE" : "MAX", C_Y);
-            gfx_text(20, y + 18, u == UP_BOW ? "MAPLE BOW: HOLD A, LET GO" : u == UP_SKIS ? "WORN ON SNOW AND ICE" : "FULLY UPGRADED", C_L);
+            gfx_text_right(300, y + 4, u == UP_SKIS || u == UP_BUCKET ? "MADE" : "MAX", C_Y);
+            gfx_text(20, y + 15, u == UP_BOW ? "MAPLE BOW: HOLD A, LET GO" : u == UP_SKIS ? "WORN ON SNOW AND ICE" : u == UP_BUCKET ? "↑ AT AN ICE HOLE: WATER" : "FULLY UPGRADED", C_L);
             continue;
         }
         const Recipe *r = recipe(u);
-        gfx_text_right(300, y + 5, u == UP_BOW && S.tier[u] ? "QUICK, FAR" : EFFECT[u], C_Y);
+        gfx_text_right(300, y + 4, u == UP_BOW && S.tier[u] ? "QUICK, FAR" : EFFECT[u], C_Y);
         b = sb(buf, sizeof buf); ss(&b, "LV"); si(&b, r->lv); ss(&b, " "); cost_text(&b, r);
-        gfx_text(20, y + 18, buf, can_craft(u, 0) ? C_G1 : C_R);
+        gfx_text(20, y + 15, buf, can_craft(u, 0) ? C_G1 : C_R);
     }
 }
 
@@ -4490,7 +4494,7 @@ static const char *hint(void)
     Hole *h = &S.holes[hi];
     if (h->flag) return "A:LAND";
     if (h->fish) return "↓:PULL";
-    int w = S.sled_water < WATER_FULL;              /* Silver: say ↑ draws water, at every hole */
+    int w = S.bucket && S.sled_water < WATER_FULL;  /* Silver: say ↑ draws water, at every hole */
     if (h->empty && S.t < h->empty) return w ? "FISHED OUT ↑:WATER" : "FISHED OUT";
     if (on_river(x)) return w ? "A:TROUT ↓:JIG ↑:WATER" : "A:TROUT ↓:JIG";
     return w ? "A:BAIT ↓:JIG ↑:WATER" : "A:BAIT ↓:JIG";
