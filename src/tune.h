@@ -148,6 +148,9 @@
     /* bunker rooms */ \
     X(box_cap,            15, "Bunker", "Log box holds this many logs (without the woodshed)") \
     X(shed_cap,           60, "Bunker", "Log box holds this many with the woodshed") \
+    X(shed_step,          30, "Bunker", "Woodshed upgrade at the workbench: + logs per tier (2 tiers)") \
+    X(cellar_cap,         60, "Bunker", "Fish cellar holds this many fish (max 120 with upgrades)") \
+    X(cellar_step,        30, "Bunker", "Fish cellar upgrade at the workbench: + places per tier (2 tiers)") \
     X(smoke_food_pct,    125, "Bunker", "Smoked fish: food as % of cooked (never goes bad)") \
     X(bones_perch,         1, "Bunker", "Bones from eating a perch (any kind, also burnt)") \
     X(bones_pike,          3, "Bunker", "Bones from eating a pike") \

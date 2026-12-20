@@ -18,7 +18,7 @@
 #define SAVE_MAGIC 0x4B4C4D31u /* "KLM1" */
 /* Save format rule: never move or resize a field; add new ones at the END of Save and
  * bump SAVE_VERSION, then give them defaults in migrate(). Saves from SAVE_OLDEST on load. */
-#define SAVE_VERSION 33
+#define SAVE_VERSION 34
 #define SAVE_OLDEST 5
 #define SEC_PER_MIN 60
 #define DAY 1440
@@ -66,7 +66,8 @@ static const int16_t PLOT_X[NPLOTS] = {158, 174, 190, 206};
 #define CORE_X (OFS + 344)
 #define ROOM_W 72
 #define ROOM_Y 30                 /* picture row of the room pictures' top */
-#define MAX_CELLAR 60              /* v28: the fish cellar holds 60 like the woodshed (it held 12) */
+#define MAX_CELLAR 120             /* v34: the fish cellar holds 60, upgraded at the workbench up to 120 (Silver) */
+#define OLD_CELLAR 60              /* v28-v33: Save.cellar60 */
 /* The radio room (Silver, Dec 18): dug from the core's right wall, right of the bed, 56 px
  * (art/bunker.py radio). Its aerial mast stands on the surface above it. */
 #define RADIO_X (OFS + 512)
@@ -204,10 +205,13 @@ static const struct { int16_t x, y, d; uint8_t fish, dur, school; } NEW_SWIM[] =
 /* Crafting (Silver, Dec 17) at the bunker workbench: rod and sled in 3 tiers (tier 2 needs pine,
  * tier 3 birch), paid in logs from the log box and bones. Dec 18 (Silver): the stove and lure
  * upgrades are gone; a bow (wood, made once) and arrows (wood + bones, 5 a time) instead. */
-enum { UP_ROD, UP_SLED, UP_BOW, UP_ARROWS, UP_SKIS, UP_BUCKET, NUP };
+enum { UP_ROD, UP_SLED, UP_BOW, UP_ARROWS, UP_SKIS, UP_BUCKET, UP_CELLAR, UP_SHED, NUP };
 #define NUP_SAVED 4                       /* Save.tier holds the first four; skis are Save.skis (v24) */
 typedef struct { uint8_t lv, spruce, pine, birch, bones, xp, maple; } Recipe;
-static const char *const UP_NAME[NUP] = {"ROD", "SLED", "BOW", "ARROWS", "SKIS", "BUCKET"};
+static const char *const UP_NAME[NUP] = {"ROD", "SLED", "BOW", "ARROWS", "SKIS", "BUCKET", "FISH CELLAR", "WOODSHED"};
+/* The workbench menu (Silver, Dec 20): page 1 the gear, the bucket first; page 2 the stores. */
+#define CRAFT_PAGE 6
+static const uint8_t CRAFT_ORDER[NUP] = {UP_BUCKET, UP_ROD, UP_SLED, UP_BOW, UP_ARROWS, UP_SKIS, UP_CELLAR, UP_SHED};
 static TUNE_CONST Recipe RECIPE[NUP][3] = {
     /* rod: perch and pike bite 10% faster per tier */
     {{1, 4, 0, 0, 2, 25, 0}, {3, 0, 4, 0, 6, 60, 0}, {6, 0, 0, 4, 12, 120, 0}},
@@ -221,6 +225,10 @@ static TUNE_CONST Recipe RECIPE[NUP][3] = {
     {{4, 0, 0, 0, 4, 60, 4}, {0}, {0}},
     /* bucket (Silver, Dec 20): wooden, of spruce, made once; UP at an ice hole fills it (only [0] is used) */
     {{1, 1, 0, 0, 0, 10, 0}, {0}, {0}},
+    /* fish cellar (Silver, Dec 20): + cellar_step places per tier, 2 tiers */
+    {{3, 0, 6, 0, 10, 60, 0}, {6, 0, 0, 6, 20, 120, 0}, {0}},
+    /* woodshed (Silver, Dec 20): + shed_step logs per tier, 2 tiers */
+    {{2, 8, 0, 0, 0, 50, 0}, {5, 0, 8, 0, 0, 100, 0}, {0}},
 };
 
 /* Bunker rooms, dug in this order at the bunker's left end: logs for the beams, then
@@ -291,7 +299,7 @@ typedef struct {
     /* v8 */
     uint8_t rooms, ncellar, pad8[2];        /* bunker rooms dug (ROOM order), items in the fish cellar */
     int32_t dig_until;                      /* game minute the room being dug is ready, 0 = not digging */
-    Item cellar[12];                        /* v28: the old 12 slots, only read to move them to cellar60. made = the item's age when stored: food keeps in the cellar */
+    Item cellar12[12];                      /* v28: the old 12 slots, only read to move them to cellar60. made = the item's age when stored: food keeps in the cellar */
     /* v9: the bog and the old forest (world x moved east by WEST) */
     Tree trees_w[NTREES_W];
     /* v10: the mixed woods (world x moved east by another 320) */
@@ -343,7 +351,7 @@ typedef struct {
     uint32_t wx_seed;
     int32_t t_ofs;                          /* S.t + t_ofs = the real local time in minutes (Silver: the game clock is the device's) */
     /* v28: the fish cellar, 60 places (Silver); ncellar counts them */
-    Item cellar60[MAX_CELLAR];
+    Item cellar60[OLD_CELLAR];
     /* v29: water (Silver): one tin bucket on the sled, one at home, in quarters (WATER_FULL);
      * fish soup takes a quarter, a puskar a whole bucket */
     uint8_t sled_water, water, bucket, pad29;   /* bucket: 1 = made at the workbench (Silver) */
@@ -358,7 +366,13 @@ typedef struct {
     /* v32: the player's name for the online records (Silver): 5 letters A-Z 0-9, space-padded, kept across winters */
     char name[5]; uint8_t pad32[3];
     int32_t bear_min;                       /* v33: minutes from the winter's start to its first bear (Silver: bear speedrun), 0 = not yet */
+    /* v34: store upgrades at the workbench (Silver): fish cellar and woodshed tiers, and the
+     * cellar moved to a bigger array (cellar60 is only read to move it) */
+    uint8_t cellar_tier, shed_tier, pad34[2];
+    Item cellar[MAX_CELLAR];
 } Save;
+/* gw/main_kalamees.c keeps the save in a buffer of SAVE_MAX (3072) bytes in a 4 KB flash slot */
+_Static_assert(sizeof(Save) <= 3072, "the save no longer fits the Game & Watch save buffer");
 
 static Save S;
 /* Tree i of TREE_POS: the first NTREES live where they always did, the western ones after. */
@@ -831,7 +845,8 @@ static void migrate(int from)
     if (from < 24)                          /* the maples went in */
         for (int i = NTREES_ALL - NTREES_M; i < NTREES_ALL; i++) { tree(i)->kind = TREE_POS[i].kind; tree(i)->left = (int8_t)tree_logs(tree(i)->kind); }
     if (from < 26) S.wx_seed = S.rng | 1;
-    if (from < 28) mcpy(S.cellar60, S.cellar, sizeof S.cellar);   /* the fish moved to the 60-place cellar */
+    if (from < 28) mcpy(S.cellar60, S.cellar12, sizeof S.cellar12);   /* the fish moved to the 60-place cellar */
+    if (from < 34) mcpy(S.cellar, S.cellar60, sizeof S.cellar60);     /* and on to the upgradable one */
     if (from < 29) S.water = WATER_FULL;   /* the bucket at home, full */
     if (from < 31 && S.mode == 0) S.mode = 2;   /* v31, Silver: harsh is the default winter now; the old default (normal) moves to it once */
     if (from < 30) {                        /* records of every kind: the all-time ones there were, this winter's for the rest */
@@ -981,13 +996,13 @@ static void home_upkeep(SimOut *o)
         o->logs++;
     }
     if (S.food > 0) return;
-    int at = 0, e = eat_choose(S.pack, S.npack, S.cellar60, S.ncellar, S.baked, &at), k = 0, cm = 0;
+    int at = 0, e = eat_choose(S.pack, S.npack, S.cellar, S.ncellar, S.baked, &at), k = 0, cm = 0;
     if (e == 1) {
         S.baked--; S.food = imin(FOOD_MAX, S.food + FOOD_POTATO); o->ate++;
         return;
     }
     if (e == 2) { k = S.pack[at].k; cm = S.pack[at].cm; remove_item(at); }
-    else if (e == 3) { k = S.cellar60[at].k; cm = S.cellar60[at].cm; for (int j = at; j < S.ncellar - 1; j++) S.cellar60[j] = S.cellar60[j + 1]; S.ncellar--; }
+    else if (e == 3) { k = S.cellar[at].k; cm = S.cellar[at].cm; for (int j = at; j < S.ncellar - 1; j++) S.cellar[j] = S.cellar[j + 1]; S.ncellar--; }
     if (!k) return;
     S.food = imin(FOOD_MAX, S.food + stored_food(k, cm));
     S.energy = imin(ENERGY_MAX, S.energy + TUN.energy_eat * ENERGY_ONE);
@@ -1023,8 +1038,8 @@ static void sim_minute(SimOut *o)
     if (e0 >= TUN.energy_tired * ENERGY_ONE && S.energy < TUN.energy_tired * ENERGY_ONE) say("TIRED: SIT BY THE STOVE OR SLEEP");
     if (S.cat_home && S.t - S.cat_ate >= TUN.cat_meal_min) {   /* the cat eats a fish a day: cellar first */
         S.cat_ate = S.t;
-        int i = cat_pick(S.cellar60, S.ncellar), k = 0;
-        if (i >= 0) { k = S.cellar60[i].k; for (int j = i; j < S.ncellar - 1; j++) S.cellar60[j] = S.cellar60[j + 1]; S.ncellar--; }
+        int i = cat_pick(S.cellar, S.ncellar), k = 0;
+        if (i >= 0) { k = S.cellar[i].k; for (int j = i; j < S.ncellar - 1; j++) S.cellar[j] = S.cellar[j + 1]; S.ncellar--; }
         else if ((i = cat_pick(S.pack, S.npack)) >= 0) { k = S.pack[i].k; remove_item(i); }
         if (k) { S.cat_missed = 0; SB b = sb(R.msg, sizeof R.msg); ss(&b, "THE CAT ATE A "); ss(&b, FISH_NAME[item_fish(k)]); }
         else if (++S.cat_missed >= TUN.cat_leave_days) { S.cat_home = 0; S.cat_fed = 0; S.cat_missed = 0; say("NO FISH: THE CAT WENT BACK TO THE WOODS"); }
@@ -1034,10 +1049,10 @@ static void sim_minute(SimOut *o)
     /* Silver (Dec 20): no cat at home, the cellar has mice: a fish goes every couple of hours
      * (the small ones first, like the cat). Counted on the clock, so the save needs nothing new. */
     if (!S.cat_home && TUN.mice_min > 0 && S.rooms > RM_CELLAR && S.ncellar && S.t % TUN.mice_min == 0) {
-        int i = cat_pick(S.cellar60, S.ncellar);
+        int i = cat_pick(S.cellar, S.ncellar);
         if (i < 0) i = S.ncellar - 1;
-        int k = S.cellar60[i].k;
-        for (int j = i; j < S.ncellar - 1; j++) S.cellar60[j] = S.cellar60[j + 1];
+        int k = S.cellar[i].k;
+        for (int j = i; j < S.ncellar - 1; j++) S.cellar[j] = S.cellar[j + 1];
         S.ncellar--;
         SB b = sb(R.msg, sizeof R.msg); ss(&b, "CELLAR MICE ATE A "); ss(&b, FISH_NAME[item_fish(k)]);
         o->mice++;
@@ -1235,7 +1250,8 @@ static int cat_pick(const Item *arr, int n)
         for (int i = 0; i < n; i++) if (arr[i].k == ORDER[o]) return i;
     return -1;
 }
-static int box_cap(void) { return imax(1, S.rooms > RM_SHED ? TUN.shed_cap : TUN.box_cap); }
+static int box_cap(void) { return imax(1, S.rooms > RM_SHED ? TUN.shed_cap + TUN.shed_step * S.shed_tier : TUN.box_cap); }
+static int cellar_cap(void) { return iclamp(TUN.cellar_cap + TUN.cellar_step * S.cellar_tier, 1, MAX_CELLAR); }
 /* Sled logs go into the log box (the pile by the hatch and the box by the stove are one store),
  * as many as fit; the rest stay on the sled. */
 /* The sled bucket's water is poured into the bucket at home (Silver), as much as fits. */
@@ -1415,15 +1431,15 @@ static int drink(void)
 static void cellar_store(void)
 {
     int n = 0;
-    while (S.npack && S.ncellar < MAX_CELLAR) {
+    while (S.npack && S.ncellar < cellar_cap()) {
         Item it = S.pack[S.npack - 1];
         it.made = S.t - it.made;
-        S.cellar60[S.ncellar++] = it;
+        S.cellar[S.ncellar++] = it;
         S.npack--; n++;
     }
     SB b = sb(R.msg, sizeof R.msg);
     if (!n) { ss(&b, S.npack ? "THE CELLAR IS FULL" : "NOTHING TO STORE"); return; }
-    ss(&b, "STORED "); si(&b, n); ss(&b, " FISH. "); si(&b, S.ncellar); ss(&b, "/"); si(&b, MAX_CELLAR);
+    ss(&b, "STORED "); si(&b, n); ss(&b, " FISH. "); si(&b, S.ncellar); ss(&b, "/"); si(&b, cellar_cap());
     sfx(SFX_LOG, 2);
     R.dirty = 1;
 }
@@ -1435,9 +1451,9 @@ static void cellar_take(void)
     if (S.npack >= pack_cap()) { say("PACK FULL"); return; }
     for (int o = 0; o < (int)sizeof ORDER; o++)
         for (int i = 0; i < S.ncellar; i++) {
-            if (S.cellar60[i].k != ORDER[o]) continue;
-            Item it = S.cellar60[i];
-            for (int j = i; j < S.ncellar - 1; j++) S.cellar60[j] = S.cellar60[j + 1];
+            if (S.cellar[i].k != ORDER[o]) continue;
+            Item it = S.cellar[i];
+            for (int j = i; j < S.ncellar - 1; j++) S.cellar[j] = S.cellar[j + 1];
             S.ncellar--;
             it.made = S.t - it.made;
             S.pack[S.npack++] = it;
@@ -2631,7 +2647,7 @@ static int food_idle_min(void)
      * the stores are eaten in home_upkeep's order and the cat/mice take theirs on time. */
     static Item p[MAX_PACK], c[MAX_CELLAR];
     int np = S.npack, nc = S.ncellar, baked = S.baked;
-    mcpy(p, S.pack, sizeof p); mcpy(c, S.cellar60, sizeof c);
+    mcpy(p, S.pack, sizeof p); mcpy(c, S.cellar, sizeof c);
     int f = imax(0, S.food), w = imax(1, DRAIN_WARM * mode_pct() / 100 * TUN.hunger_pct / 100), cr = imax(1, DRAIN_COLD * mode_pct() / 100 * TUN.hunger_pct / 100);
     int heat = wood_idle_min(), t = 0, far = 1 << 30;
     int cat = S.cat_home ? imax(1, TUN.cat_meal_min - (int)(S.t - S.cat_ate)) : far;
@@ -2704,13 +2720,16 @@ static void eat_item(int i)
 
 /* Rod and sled have 3 tiers, the bow 2 (the second of maple), arrows are made again and again,
  * skis once. */
-static int tier_max(int u) { return u < UP_BOW ? 3 : u == UP_BOW ? 2 : u == UP_SKIS || u == UP_BUCKET ? 1 : 99; }
-static int tier_of(int u) { return u == UP_SKIS ? S.skis : u == UP_BUCKET ? S.bucket : u == UP_ARROWS ? 0 : S.tier[u]; }
+static int tier_max(int u) { return u < UP_BOW ? 3 : u == UP_BOW || u >= UP_CELLAR ? 2 : u == UP_SKIS || u == UP_BUCKET ? 1 : 99; }
+static int tier_of(int u) { return u == UP_SKIS ? S.skis : u == UP_BUCKET ? S.bucket : u == UP_CELLAR ? S.cellar_tier : u == UP_SHED ? S.shed_tier : u == UP_ARROWS ? 0 : S.tier[u]; }
+/* the stores grow only once their room is dug */
+static int store_dug(int u) { return u == UP_CELLAR ? S.rooms > RM_CELLAR : u == UP_SHED ? S.rooms > RM_SHED : 1; }
 static const Recipe *recipe(int u) { return &RECIPE[u][imin(tier_of(u), 2)]; }
 static int can_craft(int u, int report)
 {
     if (u == UP_ARROWS && S.arrows > 99 - TUN.arrows_made) { if (report) say("THE QUIVER IS FULL"); return 0; }
     if (tier_of(u) >= tier_max(u)) { if (report) say(u == UP_BOW ? "YOU HAVE THE MAPLE BOW" : u == UP_SKIS ? "YOU HAVE SKIS" : u == UP_BUCKET ? "YOU HAVE A BUCKET" : "FULLY UPGRADED"); return 0; }
+    if (!store_dug(u)) { if (report) say(u == UP_CELLAR ? "DIG THE FISH CELLAR FIRST" : "DIG THE WOODSHED FIRST"); return 0; }
     const Recipe *r = recipe(u);
     if (lv(S.craft_xp) < r->lv) { if (report) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "NEED CRAFTING "); si(&b, r->lv); } return 0; }
     if (S.box[TR_SPRUCE] < r->spruce || S.box[TR_PINE] < r->pine || S.box[TR_BIRCH] < r->birch) { if (report) say("NOT ENOUGH LOGS"); return 0; }
@@ -2742,6 +2761,8 @@ static void craft_finish(int u)
     else if (u == UP_BOW) { if (++S.tier[u] > 1) ss(&b, "MAPLE BOW: FAST, FLIES FAR"); else ss(&b, "A BOW! OUTSIDE HOLD B, LET GO"); }
     else if (u == UP_SKIS) { S.skis = 1; ss(&b, "SKIS! FASTER ON SNOW AND ICE"); }
     else if (u == UP_BUCKET) { S.bucket = 1; ss(&b, "A BUCKET! A AT AN ICE HOLE"); }
+    else if (u == UP_CELLAR) { S.cellar_tier++; ss(&b, "THE CELLAR HOLDS "); si(&b, cellar_cap()); ss(&b, " FISH"); }
+    else if (u == UP_SHED) { S.shed_tier++; ss(&b, "THE WOODSHED HOLDS "); si(&b, box_cap()); ss(&b, " LOGS"); }
     else { S.tier[u]++; ss(&b, UP_NAME[u]); ss(&b, " UPGRADED TO "); si(&b, S.tier[u]); }
     pop_xp(r->xp);
     sfx(SFX_CATCH, 4);
@@ -3067,10 +3088,13 @@ static void input(uint32_t dt)
         return;
     }
     if (R.craft_open) {
-        if (pr & BTN_UP) R.craft_sel = (uint8_t)((R.craft_sel + NUP - 1) % NUP);
-        if (pr & BTN_DOWN) R.craft_sel = (uint8_t)((R.craft_sel + 1) % NUP);
-        if (pr & BTN_A) craft(R.craft_sel);
-        if (pr & (BTN_B | BTN_TIME | BTN_LEFT | BTN_RIGHT)) R.craft_open = 0;
+        /* two pages (Silver): UP/DOWN within the page, LEFT/RIGHT turns it */
+        int pg = R.craft_sel >= CRAFT_PAGE, p0 = pg ? CRAFT_PAGE : 0, pn = pg ? NUP - CRAFT_PAGE : CRAFT_PAGE, i = R.craft_sel - p0;
+        if (pr & BTN_UP) R.craft_sel = (uint8_t)(p0 + (i + pn - 1) % pn);
+        if (pr & BTN_DOWN) R.craft_sel = (uint8_t)(p0 + (i + 1) % pn);
+        if (pr & (BTN_LEFT | BTN_RIGHT)) { R.craft_sel = (uint8_t)(pg ? 0 : CRAFT_PAGE); sfx(SFX_LOG, 1); }
+        if (pr & BTN_A) craft(CRAFT_ORDER[R.craft_sel]);
+        if (pr & (BTN_B | BTN_TIME)) R.craft_open = 0;
         return;
     }
     if (R.radio_open) {
@@ -3920,10 +3944,10 @@ static void draw_world(void)
     }
     if (S.rooms > RM_CELLAR)
     {   /* up to 12 fish as before, then a third row: 18 shown for a full cellar */
-        int n = S.ncellar, show = n <= 12 ? n : 12 + (n - 12) * 6 / (MAX_CELLAR - 12);
+        int n = S.ncellar, show = n <= 12 ? n : 12 + imin(6, (n - 12) * 6 / imax(1, cellar_cap() - 12));
         for (int i = 0; i < show; i++) {
             int src = n <= 12 ? i : i * (n - 1) / imax(1, show - 1);   /* spread over the items */
-            const Sprite *f = pile_spr(S.cellar60[src].k);
+            const Sprite *f = pile_spr(S.cellar[src].k);
             spr_world(f, 0, room_x(RM_CELLAR) + 9 + (i % 6) * 10, 142 - (i / 6) * 11 - f->h, i & 1);
         }
     }
@@ -4238,9 +4262,9 @@ static void draw_cellar_panel(void)
     static const uint8_t KIND[NFISH - 1] = {F_PERCH, F_ROACH, F_RUFF, F_BREAM, F_PIKE, F_ZANDER, F_BURBOT, F_TROUT, F_GRAYLING};
     char t[16], r[16], a[8];
     int n[NFISH] = {0};
-    for (int i = 0; i < S.ncellar; i++) n[item_fish(S.cellar60[i].k)]++;
+    for (int i = 0; i < S.ncellar; i++) n[item_fish(S.cellar[i].k)]++;
     SB b = sb(t, sizeof t); ss(&b, "FISH CELLAR");
-    b = sb(r, sizeof r); si(&b, S.ncellar); ss(&b, "/"); si(&b, MAX_CELLAR);
+    b = sb(r, sizeof r); si(&b, S.ncellar); ss(&b, "/"); si(&b, cellar_cap());
     int y = TUN.panel_y - (S.under ? TUN.panel_under_dy : 0);
     int x0 = TUN.panel_x, w = imax(8, TUN.panel_w), l = x0 + TUN.panel_pad, rt = x0 + w - TUN.panel_pad;
     draw_box(x0, y, w, imax(6, TUN.panel_h), C_K, C_B1);
@@ -4248,7 +4272,7 @@ static void draw_cellar_panel(void)
     gfx_text_right(rt, y + TUN.panel_title_dy, r, C_I);
     if (!S.cat_home && TUN.mice_min > 0 && S.ncellar)   /* no cat: the mice get a fish every couple of hours */
         gfx_text_center((l + gfx_text_w(t) + rt - gfx_text_w(r)) / 2, y + TUN.panel_title_dy, "MICE!", C_R);
-    draw_bar(l, y + TUN.panel_bar_dy, imax(3, rt - l), imax(3, TUN.panel_bar_h), S.ncellar * 100 / MAX_CELLAR, C_I);
+    draw_bar(l, y + TUN.panel_bar_dy, imax(3, rt - l), imax(3, TUN.panel_bar_h), imin(100, S.ncellar * 100 / cellar_cap()), C_I);
     int x = l, ry = y + TUN.panel_row_dy;
     if (!S.ncellar) { gfx_text(l, ry, "EMPTY", C_B1); return; }
     for (int i = 0; i < NFISH - 1; i++) {    /* only the kinds you have */
@@ -4533,27 +4557,32 @@ static void draw_craft(void)
 {
     char buf[40];
     SB b;
-    static const char *const EFFECT[NUP] = {"BITES -10%", "+5 LOGS", "HOLD B", "+5 ARROWS", "FASTER WALK", "WATER"};
+    static const char *const EFFECT[NUP] = {"BITES -10%", "+5 LOGS", "HOLD B", "+5 ARROWS", "FASTER WALK", "WATER", "+30 FISH", "+30 LOGS"};
+    int pg = R.craft_sel >= CRAFT_PAGE, p0 = pg ? CRAFT_PAGE : 0, pn = pg ? NUP - CRAFT_PAGE : CRAFT_PAGE;
     draw_box(6, 22, 308, 198, C_K, C_B1);
     b = sb(buf, sizeof buf); ss(&b, "WORKBENCH  CRAFT LV "); si(&b, lv(S.craft_xp));
     gfx_text(14, 30, buf, C_Y);
+    gfx_text_right(306, 30, pg ? "< 2/2" : "1/2 >", C_L);   /* short: the Estonian title is long */
     b = sb(buf, sizeof buf); ss(&b, "BOX "); si(&b, S.box[TR_SPRUCE]); ss(&b, "S "); si(&b, S.box[TR_PINE]); ss(&b, "P ");
     si(&b, S.box[TR_BIRCH]); ss(&b, "B "); si(&b, S.box_maple); ss(&b, "M  BONES "); si(&b, S.bones);
     gfx_text(14, 42, buf, C_L);
-    for (int u = 0; u < NUP; u++) {
-        int y = 54 + u * 27, sel = u == R.craft_sel;           /* 6 rows fit the box */
+    for (int n = 0; n < pn; n++) {
+        int u = CRAFT_ORDER[p0 + n], y = 54 + n * 27, sel = p0 + n == R.craft_sel;   /* 6 rows fit the box */
         draw_box(12, y, 296, 26, sel ? C_B2 : C_K, sel ? C_Y : C_B2);
         b = sb(buf, sizeof buf); ss(&b, UP_NAME[u]); ss(&b, " ");
         if (u == UP_ARROWS) si(&b, S.arrows);
-        else if (u <= UP_BOW) for (int t = 0; t < tier_max(u); t++) ss(&b, t < S.tier[u] ? "*" : "-");
+        else if (u == UP_CELLAR) { si(&b, S.ncellar); ss(&b, "/"); si(&b, cellar_cap()); }
+        else if (u == UP_SHED) { si(&b, box_total()); ss(&b, "/"); si(&b, TUN.shed_cap + TUN.shed_step * S.shed_tier); }
+        if (u <= UP_BOW || u >= UP_CELLAR) { if (u >= UP_CELLAR) ss(&b, " "); for (int t = 0; t < tier_max(u); t++) ss(&b, t < tier_of(u) ? "*" : "-"); }
         gfx_text(20, y + 4, buf, C_W);
         if (tier_of(u) >= tier_max(u)) {
             gfx_text_right(300, y + 4, u == UP_SKIS || u == UP_BUCKET ? "MADE" : "MAX", C_Y);
             gfx_text(20, y + 15, u == UP_BOW ? "MAPLE BOW: HOLD B, LET GO" : u == UP_SKIS ? "WORN ON SNOW AND ICE" : u == UP_BUCKET ? "A AT AN ICE HOLE: WATER" : "FULLY UPGRADED", C_L);
             continue;
         }
-        const Recipe *r = recipe(u);
         gfx_text_right(300, y + 4, u == UP_BOW && S.tier[u] ? "QUICK, FAR" : EFFECT[u], C_Y);
+        if (!store_dug(u)) { gfx_text(20, y + 15, u == UP_CELLAR ? "DIG THE FISH CELLAR FIRST" : "DIG THE WOODSHED FIRST", C_R); continue; }
+        const Recipe *r = recipe(u);
         b = sb(buf, sizeof buf); ss(&b, "LV"); si(&b, r->lv); ss(&b, " "); cost_text(&b, r);
         gfx_text(20, y + 15, buf, can_craft(u, 0) ? C_G1 : C_R);
     }
@@ -4941,7 +4970,7 @@ static const char *hint(void)
     if (R.menu_open) return "A:PICK B:BACK";
     if (R.name_open) return "↑↓:LETTER <>:MOVE";
     if (R.char_open) return "<>:COLOUR B:BACK";
-    if (R.craft_open) return "A:MAKE B:BACK";
+    if (R.craft_open) return "A:MAKE <>:PAGE B:BACK";
     if (R.shop_open) return R.shop_sel ? "A:BUY B:BACK" : "A:SELL B:BACK";
     if (R.radio_open) return R.radio_rec ? "<>:PAGE B:CLOSE" : "<>:PAGE A:NEXT B:CLOSE";
     if (R.show_pack) return !R.pack_card ? (pack_places() ? "D-PAD:PICK B:BACK" : "B:BACK") : sel_bottle() ? "A:DRINK B:BACK" : sel_fish() < S.npack && !is_raw(S.pack[sel_fish()].k) ? "A:EAT B:BACK" : "B:BACK";
