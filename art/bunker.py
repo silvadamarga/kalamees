@@ -885,10 +885,7 @@ def draw_radio(a, x0):
            {'R': ('blue', 0.45), 'r': ('blue', 0.75)})
     a.rows(x0 + 11, 129, ['.w.', 'w..', '.w.'], {'w': ('wool', 0.7)})
     a.rows(x0 + 34 + 8, 136, ['WWWw', 'wwww'], {'W': ('wool', 0.85), 'w': ('wool', 0.6)})
-    # stool
-    a.rect(x0 + 46, 140, x0 + 53, 142, 'beam', 0.6)
-    for lx in (x0 + 46, x0 + 51):
-        a.rect(lx, 142, lx + 2, FLOOR, 'beam', 0.4)
+    # (the stool became a chair that game.c draws: art/scripts/chair.py)
     # a pile of old newspapers under the table
     for k, y in enumerate(range(146, FLOOR, 2)):
         a.rect(x0 + 18 + k, y, x0 + 34 - k % 2, y + 1, 'wool', 0.72 - 0.06 * (k % 2))

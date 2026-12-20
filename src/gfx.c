@@ -68,6 +68,7 @@ static const uint8_t *rle_skip_row(const uint8_t *p, int w)
  * skipped run by run, rows below it not read at all, and only the visible part of a run is
  * written. The art is read from external flash on the Game & Watch, so every byte not
  * decoded counts (the dark forest drew 2.8 screens of sprite pixels a frame before this). */
+int gfx_clip_x0 = 0, gfx_clip_x1 = 0x7fff;
 void gfx_sprite_into(uint8_t *dst, int dw, int dh, const Sprite *s, int f, int x, int y, int flip)
 {
     int w = s->fw, h = s->h;
@@ -76,7 +77,8 @@ void gfx_sprite_into(uint8_t *dst, int dw, int dh, const Sprite *s, int f, int x
     int j = 0, j1 = dh - y < h ? dh - y : h;
     for (; j < j1 && y + j < 0; j++) p = rle_skip_row(p, w);
     /* the run index range [k0, k1) that lands on screen */
-    int k0 = flip ? x + w - dw : -x, k1 = flip ? x + w : dw - x;
+    int cx0 = gfx_clip_x0 > 0 ? gfx_clip_x0 : 0, cx1 = gfx_clip_x1 < dw ? gfx_clip_x1 : dw;
+    int k0 = flip ? x + w - cx1 : cx0 - x, k1 = flip ? x + w - cx0 : cx1 - x;
     if (k0 < 0) k0 = 0;
     if (k1 > w) k1 = w;
     for (; j < j1; j++) {
@@ -324,3 +326,45 @@ int gfx_text_w(const char *s)
 
 void gfx_text_right(int xr, int y, const char *s, uint8_t c) { gfx_text(xr - gfx_text_w(s), y, s, c); }
 void gfx_text_center(int cx, int y, const char *s, uint8_t c) { gfx_text(cx - gfx_text_w(s) / 2, y, s, c); }
+
+/* Small text (Silver: "smaller text" for the labels drawn in the bunker): 3x5 capitals, digits
+ * and a few signs, 4 px a letter; Õ Ä Ö Ü Š Ž get their mark in the row above. 15 bits a glyph,
+ * row by row from the top, ASCII 32..90 (small letters drawn as capitals). */
+static const uint16_t FONT3[59] = {
+    0x0000, 0x2482, 0x6282, 0x6282, 0x6282, 0x6282, 0x6282, 0x2400, 0x1491, 0x4494, 0x6282, 0x05D0, 0x0014, 0x01C0, 0x0002, 0x12A4, 0x7B6F, 0x2C97, 0x62A7, 0x628E, 0x5BC9, 0x798E, 0x39EF, 0x7292, 0x7BEF, 0x7BCE, 0x0410, 0x6282, 0x6282, 0x6282, 0x6282, 0x6282, 0x6282, 0x2BED, 0x6BAE, 0x3923, 0x6B6E, 0x79A7, 0x79A4, 0x396B, 0x5BED, 0x7497, 0x126A, 0x5BAD, 0x4927, 0x5FED, 0x6B6D, 0x2B6A, 0x6BA4, 0x2B73, 0x6BB5, 0x388E, 0x7492, 0x5B6F, 0x5B6A, 0x5BFD, 0x5AAD, 0x5A92, 0x72A7};
+static void px3(int x, int y, uint8_t c) { if (x >= 0 && x < SCREEN_W && y >= 0 && y < SCREEN_H) g_fb[y * SCREEN_W + x] = c; }
+int gfx_text_small(int x, int y, const char *s, uint8_t c)
+{
+    int x0 = x;
+    if (gfx_tr) s = gfx_tr(s);
+    while (*s) {
+        int ch = next_glyph(&s), mark = 0;
+        static const char BASE[6] = {'O', 'A', 'O', 'U', 'S', 'Z'};
+        if (ch >= 128 && ch <= 133) { mark = ch == 128 ? 3 : ch >= 132 ? 2 : 5; ch = BASE[ch - 128]; }   /* 3 tilde, 5 dots, 2 caron */
+        if (ch >= 'a' && ch <= 'z') ch -= 32;
+        uint16_t g = ch >= 32 && ch <= 90 ? FONT3[ch - 32] : FONT3['?' - 32];
+        if (ch >= 134) g = 0;
+        for (int r = 0; r < 5; r++)
+            for (int b = 0; b < 3; b++)
+                if (g >> (14 - r * 3 - b) & 1) px3(x + b, y + r, c);
+        if (mark == 5) { px3(x, y - 2, c); px3(x + 2, y - 2, c); }
+        else if (mark == 2) px3(x + 1, y - 2, c);
+        else if (mark == 3) { px3(x, y - 2, c); px3(x + 1, y - 2, c); px3(x + 2, y - 2, c); }
+        x += 4;
+    }
+    return x - x0;
+}
+int gfx_text_small_w(const char *s)
+{
+    int n = 0;
+    if (gfx_tr) s = gfx_tr(s);
+    while (*s) { next_glyph(&s); n++; }
+    return n * 4 - (n > 0);
+}
+/* Small text with a dark outline all round, so it reads on any picture; centred on cx. */
+void gfx_text_small_c(int cx, int y, const char *s, uint8_t c, uint8_t sh)
+{
+    int x = cx - gfx_text_small_w(s) / 2;
+    for (int d = 0; d < 4; d++) gfx_text_small(x + (d == 0) - (d == 1), y + (d == 2) - (d == 3), s, sh);
+    gfx_text_small(x, y, s, c);
+}

@@ -203,6 +203,9 @@
     X(wolf_respawn_min, 1440, "Hunting", "The wolf comes back after (game min)") \
     X(body_min,           10, "Hunting", "What you shot lies in the snow this long (game min)") \
     X(dig_confirm_ms,   4000, "Bunker", "Dig face: second A within this many ms starts digging") \
+    X(dig_anim_ms,      4200, "Bunker", "Digging a room: the dig face moves through the soil this long (ms)") \
+    X(dig_box_top,        66, "Bunker", "Outline of the next room to dig: top picture row") \
+    X(dig_box_bot,       153, "Bunker", "Outline of the next room to dig: bottom picture row") \
     X(flicker_pct,       100, "Bunker", "Lamp and fire flicker strength (%, 0 = steady)") \
     /* potatoes in the bog (v13, Silver): plant, feed bone meal for more, dig up */ \
     X(potato_grow_min,   360, "Potatoes", "Wild potato plants are ripe after (game min), then grow again") \

@@ -7,7 +7,7 @@
 /* Palette as 0xRRGGBB: PAL_COLOURS colours, the rest 0. The first 16 have names. */
 extern const uint32_t PALETTE_RGB[256];
 enum { C_K, C_B2, C_B1, C_L, C_I, C_S, C_W, C_O, C_Q3, C_Q2, C_Q1, C_G2, C_G1, C_M, C_R, C_Y };
-#define PAL_COLOURS 211
+#define PAL_COLOURS 213
 
 #define PIC_WORLD_W 1356
 #define PIC_WORLD_H 240
@@ -192,6 +192,7 @@ extern const Sprite SPR_a_bear_swipe;
 extern const Sprite SPR_a_bear_dead;
 extern const Sprite SPR_a_fall_maple;
 extern const Sprite SPR_a_bench;
+extern const Sprite SPR_a_chair;
 extern const uint8_t FONT8_DATA[848]; /* 8 bytes per glyph, ASCII 32..127 (127 = middle dot), 128..133 = Õ Ä Ö Ü Š Ž, 134..137 = ↑ ↓ ← → */
 #define SHADE_LEVELS 3
 extern const uint8_t SHADE[2 * SHADE_LEVELS + 1][256];  /* gfx_light() remaps */
