@@ -127,20 +127,18 @@ top = np.where(lake_col, top, 56)
 depth = vyy - to_view(top)[None, :]
 wav = 10 * (vnoise(36, 1, 12) - 0.5) + 4 * (vnoise(9, 2, 6) - 0.5)
 d = depth + wav
-# Silver (Dec 20): "make the underground cleaner". No more navy/brown checker: each layer is one
-# flat colour, the layers meet with a few rows of ordered dither, and a sparse calm speckle of
-# dark brown (cells of smooth noise, not pixel noise) keeps it from looking like plastic.
-dd = d + 3.0 * (bay - 0.5)                                # dithered edges between the layers
-layer = np.select([dd < 7, dd < 26, dd < 40, dd < 64], [0, 3, 1, 3], 2)
-for li, c in ((0, HUMUS), (1, CLAY), (2, STONY), (3, B)):
-    out[soil & (layer == li)] = c
-spk = (vnoise(5, 7, 3) > 0.74) & (bay < 0.5)             # small soft patches, half-dithered
-out[soil & spk] = SOFT
+layer = np.select([d < 7, (d >= 26) & (d < 40), d >= 64], [0, 1, 2], 3)   # 3 = keep the old brown
+for li, c in ((0, HUMUS), (1, CLAY), (2, STONY)):
+    out[soil & (K == key(B)) & (layer == li)] = c
+# Silver: "ground more calming": less contrast, so much of the navy in the checker becomes a dark
+# brown, most near the surface and fading out deeper down
+soft_f = np.clip(0.92 - d / 240.0, 0.62, 0.92)   # Silver (Dec 20): same pattern, more subtle (was 0.75 - d/120, 0.15..0.75)
+out[soil & (K == key(N)) & (bay < soft_f)] = SOFT
 
 # ---- root hairs hanging under the surface (land only, not under the bunker or the shore lake)
 ROOT, ROOT_D = (124, 86, 52), (92, 60, 38)
 okx = [x for x in range(W) if not lake_col[x] and not (300 <= x <= 520)]
-for x in rng.choice(okx, size=len(okx) // 20, replace=False):
+for x in rng.choice(okx, size=len(okx) // 9, replace=False):
     y, cx, n = 57, int(x), int(rng.integers(3, 12))
     for i in range(n):
         if 0 <= cx < W and soil[y, cx]:
@@ -153,7 +151,7 @@ PEB = [((96, 92, 108), (138, 136, 180)), ((120, 92, 60), (166, 128, 84)), ((84, 
 SHAPES = [[".##.", "####", ".##."], ["##", "##"], [".###.", "#####", ".###."], ["###", "###"]]
 placed = 0
 for _ in range(4000):
-    if placed >= 28: break
+    if placed >= 70: break
     y, x = int(rng.integers(60, H - 4)), int(rng.integers(2, W - 6))
     sh = SHAPES[int(rng.integers(len(SHAPES)))]
     h, w = len(sh), len(sh[0])
@@ -178,7 +176,7 @@ for _ in range(300):
         out[y + dy, x + dx] = WORM
     soil[y - 1:y + 3, x - 1:x + 6] = False
     placed += 1
-    if placed >= 31: break
+    if placed >= 74: break
 
 # ---- water: three tones by view depth under the ice, wavy, ordered dither
 wtop = np.where(water.any(0), water.argmax(0), H)
