@@ -3346,9 +3346,11 @@ static void swim(const Sprite *s, int x, int y, int d, int dur_s, uint32_t seed)
  * rhythm. h: the star's own hash, c: its usual colour. */
 static uint8_t twinkle(uint32_t h, uint8_t c)
 {
-    /* Silver (Dec 20): calmer. A star dims now and then for a second or two, no flares */
-    uint32_t k = hash32(h * 2654435761u + R.now / (1200 + h % 1600)) % 24;
+    /* Silver (Dec 20): first calmer, then "stars should sparkle more": each star changes every
+     * 0.5-1.4 s on its own beat, often a step brighter, sometimes a step dimmer */
+    uint32_t k = hash32(h * 2654435761u + R.now / (500 + h % 900)) % 8;
     if (k == 0) return c == C_W ? C_S : c == C_S ? C_L : C_B1;
+    if (k < 3) return c == C_L ? C_S : C_W;
     return c;
 }
 static uint8_t sky_px(int wx, int d)
@@ -3938,9 +3940,29 @@ __attribute__((noinline)) static void wx_breath(void)
         wx_px(bx, by, k < 3 ? C_S : C_L);
     }
 }
+/* clear nights (Silver: "stars should sparkle more"): now and then a bright star flashes a small
+ * four-point glint for a moment, each star on its own beat */
+__attribute__((noinline)) static void wx_sparkle(void)
+{
+    int top = wx_top() + 1, bot = imin(vy(GROUND_Y) - 20, top + 60);
+    for (int y = top; y < bot; y++)
+        for (int x = 1; x < SCREEN_W - 1; x++) {
+            uint8_t c = g_fb[y * SCREEN_W + x];
+            if (c != C_W && c != C_S) continue;
+            if (!is_sky(g_fb[y * SCREEN_W + x - 1]) || !is_sky(g_fb[y * SCREEN_W + x + 1])
+                || !is_sky(g_fb[(y - 1) * SCREEN_W + x]) || !is_sky(g_fb[(y + 1) * SCREEN_W + x])) continue;
+            uint32_t id = (uint32_t)(x + cam) * 73856093u ^ (uint32_t)y * 19349663u, per = 1600 + id % 1400;
+            if (hash32(id + (R.now + id) / per) % 7 || (R.now + id) % per > 450) continue;
+            g_fb[y * SCREEN_W + x] = C_W;
+            g_fb[y * SCREEN_W + x - 1] = g_fb[y * SCREEN_W + x + 1] = C_L;
+            g_fb[(y - 1) * SCREEN_W + x] = g_fb[(y + 1) * SCREEN_W + x] = C_L;
+            x++;
+        }
+}
 static void weather_fx(void)
 {
     if (!TUN.wx_fx) return;
+    if (!R.cloudy) wx_sparkle();
     int k = wx_kind(wx_now());
     switch (k) {                      /* Silver: subtle, not flashy */
     case WX_BLIZZARD: {               /* Silver (Dec 20): more intense. Thick, fast snow in waves of wind */
