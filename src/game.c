@@ -458,6 +458,9 @@ static struct {
     uint32_t sfx_next;
     uint8_t mus_tune, mus_i, mus_on;  /* the radio's music (Silver): tune (the first sit plays TUNES[1]), its next note, playing */
     uint32_t mus_next;                /* R.now its next note starts */
+    uint8_t w_init, w_open, w_dead, w_sleep;   /* sfx_watch: what it saw last frame */
+    int8_t w_hp;
+    uint32_t w_sel;
 } R;
 
 /* ------------------------------------------------------------------ small helpers */
@@ -561,6 +564,27 @@ static const uint16_t SFX_BAD[] = {200, 120, 150, 200};
 static const uint16_t SFX_EAT[] = {400, 40, 0, 50, 420, 40, 0, 50, 380, 60};
 static const uint16_t SFX_BOW[] = {0, 330, 900, 25, 600, 60};   /* quiet while drawing, then the twang */
 static const uint16_t SFX_GROWL[] = {90, 120, 70, 160, 60, 220};
+/* Silver (Dec 20): "look over the other game sounds, add/fix": the actions that were silent,
+ * the panels, hearts, sleep, death and the weather. Mine, all short so they never get in the way. */
+static const uint16_t SFX_TICK[] = {1500, 12};                                       /* a panel's row moves */
+static const uint16_t SFX_OPEN[] = {600, 25, 900, 35};
+static const uint16_t SFX_CLOSE[] = {900, 25, 600, 35};
+static const uint16_t SFX_PLOP[] = {800, 25, 400, 35, 0, 30, 160, 70};               /* the line goes in */
+static const uint16_t SFX_REEL[] = {1000, 14, 0, 40, 1100, 14, 0, 40, 1200, 14, 0, 40, 1300, 14, 0, 40, 1400, 14};
+static const uint16_t SFX_SIZZLE[] = {2600, 18, 2000, 18, 2800, 18, 2200, 18, 2500, 18, 1900, 18, 2700, 18, 2100, 30};
+static const uint16_t SFX_FIRE[] = {120, 50, 0, 50, 1700, 8, 0, 70, 2200, 8, 0, 90, 1500, 8};   /* a thunk, then it crackles */
+static const uint16_t SFX_RUNGS[] = {300, 20, 0, 160, 340, 20, 0, 160, 300, 20, 0, 160, 360, 20};
+static const uint16_t SFX_GLUG[] = {350, 50, 0, 40, 300, 60, 0, 40, 260, 80};
+static const uint16_t SFX_DONE[] = {1047, 50, 1319, 90};                              /* cooked, smoked, baked, filled */
+static const uint16_t SFX_SLEEP[] = {660, 140, 523, 140, 440, 140, 330, 300};
+static const uint16_t SFX_WAKE[] = {440, 80, 554, 80, 659, 140};
+static const uint16_t SFX_HURT[] = {300, 40, 180, 90};
+static const uint16_t SFX_HEAL[] = {660, 50, 880, 80};
+static const uint16_t SFX_DEATH[] = {392, 220, 370, 220, 349, 220, 330, 600};
+static const uint16_t SFX_COLDER[] = {700, 70, 600, 70, 480, 120};
+static const uint16_t SFX_EASES[] = {480, 70, 600, 70, 700, 120};
+static const uint16_t SFX_GIFT[] = {784, 60, 988, 60, 1175, 120};
+#define SFX(a) sfx(a, (int)(sizeof a / sizeof a[0] / 2))
 static void sfx_update(void)
 {
     if (R.sfx_i >= R.sfx_n || (int32_t)(R.now - R.sfx_next) < 0) return;
@@ -603,6 +627,27 @@ static const struct { const uint8_t *n; uint8_t len, unit; } TUNES[] = {
     {MUS_JIG, sizeof MUS_JIG, 90}, {MUS_HARMONY, sizeof MUS_HARMONY, 115}, {MUS_NIGHT, sizeof MUS_NIGHT, 150} };
 #define NTUNES (int)(sizeof TUNES / sizeof TUNES[0])
 static const uint16_t SFX_TUNING[] = {1400, 20, 0, 25, 700, 20, 1800, 15, 0, 30, 950, 25, 0, 60};   /* the dial finds a station */
+/* Sounds from what changed this frame (Silver: add/fix the game's sounds): a panel opens or
+ * closes, its row moves, a heart is lost or comes back, you fall asleep or wake, the winter ends.
+ * A sound the game already started this frame goes first, except sleep, waking and death. */
+static void sfx_watch(void)
+{
+    uint8_t open = (uint8_t)(!!R.menu_open | !!R.char_open << 1 | !!R.craft_open << 2 | !!R.shop_open << 3 | !!R.show_pack << 4 | !!R.radio_open << 5);
+    uint32_t sel = R.menu_sel | (uint32_t)R.craft_sel << 4 | (uint32_t)R.shop_sel << 8 | (uint32_t)R.char_sel << 12 | (uint32_t)R.pack_sel << 16 | (uint32_t)R.pack_card << 24;
+    int fresh = R.sfx_n && !R.sfx_i;                       /* sfx() was called this frame */
+    if (R.w_init) {
+        if (S.dead && !R.w_dead) SFX(SFX_DEATH);
+        else if (R.w_dead && !S.dead) SFX(SFX_WAKE);         /* a new winter */
+        else if (S.asleep != R.w_sleep && !S.dead) { if (S.asleep) SFX(SFX_SLEEP); else SFX(SFX_WAKE); }
+        else if (fresh || S.dead) ;
+        else if (S.hp != R.w_hp && R.menu_open) ;             /* a winter mode change, not a wound */
+        else if (S.hp < R.w_hp) SFX(SFX_HURT);
+        else if (S.hp > R.w_hp) SFX(SFX_HEAL);
+        else if (open != R.w_open) { if (open & ~R.w_open) SFX(SFX_OPEN); else SFX(SFX_CLOSE); }
+        else if (open && sel != R.w_sel) SFX(SFX_TICK);
+    }
+    R.w_init = 1; R.w_open = open; R.w_sel = sel; R.w_hp = S.hp; R.w_dead = S.dead; R.w_sleep = S.asleep;
+}
 static void music_update(void)
 {
     if (!R.radio_open) {
@@ -957,8 +1002,8 @@ static void neighbour_gift(void)
 {
     if (S.mode != 1 || (S.t + S.t_ofs) % DAY != TUN.gift_hour * 60) return;
     int day = (S.t + S.t_ofs) / DAY;
-    if ((day & 1) && S.npack < pack_cap()) { add_item(IT_PS); say("THE NEIGHBOUR LEFT A SMOKED PERCH"); }
-    else if (box_total() < box_cap()) { S.box[TR_SPRUCE] = (uint16_t)(S.box[TR_SPRUCE] + imin(2, box_cap() - box_total())); say("THE NEIGHBOUR LEFT LOGS AT THE HATCH"); }
+    if ((day & 1) && S.npack < pack_cap()) { add_item(IT_PS); say("THE NEIGHBOUR LEFT A SMOKED PERCH"); SFX(SFX_GIFT); }
+    else if (box_total() < box_cap()) { S.box[TR_SPRUCE] = (uint16_t)(S.box[TR_SPRUCE] + imin(2, box_cap() - box_total())); say("THE NEIGHBOUR LEFT LOGS AT THE HATCH"); SFX(SFX_GIFT); }
 }
 static void sim_minute(SimOut *o)
 {
@@ -1410,6 +1455,15 @@ static void start_phase(const Sprite *anim, uint32_t ms)
 }
 static void start_act(int act, const Sprite *anim, uint32_t ms)
 {
+    switch (act) {                   /* the actions with no sound of their own where they start */
+    case ACT_SETLINE: SFX(SFX_PLOP); break;
+    case ACT_LAND: SFX(SFX_REEL); break;
+    case ACT_COOK: case ACT_SMOKE: SFX(SFX_SIZZLE); break;
+    case ACT_ADDLOG: SFX(SFX_FIRE); break;
+    case ACT_CLIMB_UP: case ACT_CLIMB_DOWN: SFX(SFX_RUNGS); break;
+    case ACT_WATER: SFX(SFX_GLUG); break;
+    default: break;
+    }
     R.act = (uint8_t)act; R.phase = 0; R.act_start = R.now;
     start_phase(anim, ms);
     R.dirty = 1;
@@ -1602,7 +1656,7 @@ static void act_update(void)
         int xp = burnt ? TUN.cook_burnt_xp : cook_xp_of(f);
         S.cook_xp += xp;
         if (burnt) { say("BURNT IT!"); sfx(SFX_BAD, 2); }
-        else { SB b = sb(R.msg, sizeof R.msg); ss(&b, "COOKED "); ss(&b, FISH_NAME[f]); pop_xp(xp); sfx(SFX_LOG, 2); }
+        else { SB b = sb(R.msg, sizeof R.msg); ss(&b, "COOKED "); ss(&b, FISH_NAME[f]); pop_xp(xp); SFX(SFX_DONE); }
         if (lv(S.cook_xp) > l0) banner("COOKING", lv(S.cook_xp));
         break;
     }
@@ -1614,7 +1668,7 @@ static void act_update(void)
     case ACT_WATER: {
         S.sled_water = WATER_FULL;
         say("WATER ON THE SLED");
-        sfx(SFX_LOG, 2);
+        SFX(SFX_DONE);
         break;
     }
     case ACT_BAKE: {
@@ -1624,7 +1678,7 @@ static void act_update(void)
         S.cook_xp += TUN.cook_potato_xp;
         say("BAKED A POTATO");
         pop_xp(TUN.cook_potato_xp);
-        sfx(SFX_LOG, 2);
+        SFX(SFX_DONE);
         if (lv(S.cook_xp) > l0) banner("COOKING", lv(S.cook_xp));
         break;
     }
@@ -1637,7 +1691,7 @@ static void act_update(void)
         S.cook_xp += xp;
         { SB b = sb(R.msg, sizeof R.msg); ss(&b, "SMOKED "); ss(&b, FISH_NAME[f]); }
         pop_xp(xp);
-        sfx(SFX_LOG, 2);
+        SFX(SFX_DONE);
         if (lv(S.cook_xp) > l0) banner("COOKING", lv(S.cook_xp));
         break;
     }
@@ -1725,6 +1779,7 @@ static void wx_update(void)
     else if (h < 3 && wx_h(p + 1) == 3) say("HARSH WEATHER IN 1 H: GET LOGS IN");
     else if (h > h0) say("IT IS GETTING COLDER");
     else if (h < h0) say("THE WEATHER EASES");
+    if (h != h0) { if (h > h0) SFX(SFX_COLDER); else SFX(SFX_EASES); }
 }
 static int harsh_pct(int h, int a0, int a1, int a2, int a3) { return imax(10, h == 0 ? a0 : h == 1 ? a1 : h == 2 ? a2 : a3); }
 __attribute__((noinline)) static int wood_pct(void) { return harsh_pct(wx_h(wx_now()), TUN.wx_wood0, TUN.wx_wood1, TUN.wx_wood2, TUN.wx_wood3); }
@@ -5048,6 +5103,7 @@ void game_frame(void)
         wx_update();
     }
     if (R.falling >= 0 && R.now - R.fall_start > 2000) R.falling = -1;
+    sfx_watch();
     music_update();
     sfx_update();
     if (R.built_rooms != S.rooms) bunker_build();   /* also after a new winter or a dev snapshot */
