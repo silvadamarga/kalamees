@@ -16,6 +16,7 @@ IMPORT(js_present) void js_present(const uint32_t *rgba);
 IMPORT(js_save) void js_save(const void *data, uint32_t len);
 IMPORT(js_load) uint32_t js_load(void *data, uint32_t max);
 IMPORT(js_tone) void js_tone(uint32_t freq, uint32_t ms);
+IMPORT(js_voice) void js_voice(int32_t ch, uint32_t freq, uint32_t ms, uint32_t vol);
 IMPORT(js_unsigned_ok) int32_t js_unsigned_ok(void);   /* 1 = this browser never wrote a signed save (an old save is fine once) */
 IMPORT(js_send_record) void js_send_record(int32_t fish, const char *name, int32_t cm, uint32_t g);
 IMPORT(js_send_winter) void js_send_winter(uint32_t id, const char *name, int32_t mode, int32_t harsh, int32_t minutes, int32_t alive);
@@ -72,6 +73,7 @@ uint32_t plat_load(void *data, uint32_t max)
 }
 int plat_save_trusted(void) { return trusted; }
 void plat_tone(uint16_t f, uint16_t ms) { js_tone(f, ms); }
+void plat_voice(int ch, uint16_t f, uint16_t ms, uint8_t vol) { js_voice(ch, f, ms, vol); }
 void plat_send_record(int fish, const char *name, int cm, uint32_t g) { js_send_record(fish, name, cm, g); }
 void plat_send_winter(uint32_t id, const char *name, int mode, int harsh, int32_t minutes, int alive) { js_send_winter(id, name, mode, harsh, minutes, alive); }
 int plat_top_winter(int list, int i, char *name, int32_t *minutes, int *mode, int *flags)

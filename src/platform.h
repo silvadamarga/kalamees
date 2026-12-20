@@ -25,6 +25,9 @@ void plat_save(const void *data, uint32_t len);
 uint32_t plat_load(void *data, uint32_t max);
 /* A short square-wave tone; freq 0 = silence. Fire-and-forget. */
 void plat_tone(uint16_t freq_hz, uint16_t ms);
+/* The radio's music (Silver): voice 0 the lead, 1 the bass, beside plat_tone (the sound effects).
+ * vol 0..255; freq 0 = fade the voice out. Fire-and-forget like plat_tone. */
+void plat_voice(int ch, uint16_t freq_hz, uint16_t ms, uint8_t vol);
 /* Online records (Silver, Dec 20): send this player's biggest fish of a kind (fire-and-forget,
  * the server keeps the heavier one), and read the biggest anyone has caught: fills name (5 letters
  * + 0), cm and g, returns 1 when known, 2 when it is this player's own. No network: send does

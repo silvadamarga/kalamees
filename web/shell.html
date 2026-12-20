@@ -149,15 +149,19 @@ function tickClock() {
 const vtime = () => Date.now() / 1000 + dbg.off;
 
 /* sound: one square-wave voice */
-let ac = null, osc = null;
-/* iOS (Silver: no sound there): Safari only lets Web Audio start inside a tap, and the game's
- * tones come from the frame loop, so the context stayed suspended. Every tap or key (capture,
- * before the buttons' preventDefault) makes/resumes it and plays one silent sample; after a
- * phone call or the app going to the background it is resumed the same way. 'playback' lets it
- * sound when the ring/silent switch is on silent (iOS 17+); the game's own Sound toggle still mutes. */
+let ac = null, osc = null, acStale = false;
+/* iOS (Silver: no sound there, then "again"): Safari only lets Web Audio start inside a tap,
+ * so the context is made, resumed and woken with one silent sample only from a tap or key
+ * (touchend/pointerup/click/keydown, capture, before the buttons' preventDefault); the frame
+ * loop never makes one. A WebKit bug (bugs.webkit.org 291892) leaves a home-screen app's
+ * context silent after it comes back from the background, even when it says "running", so
+ * after the page was hidden the next tap throws the old context away and makes a new one.
+ * 'playback' lets it sound with the silent switch on (iOS 17+); the game's Sound toggle still mutes. */
 function unlockAudio() {
   try {
-    if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    if (acStale && ac) { try { ac.close(); } catch (e) {} ac = null; osc = null; }
+    acStale = false;
+    if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback';
     ac = ac || new (window.AudioContext || window.webkitAudioContext)();
     if (ac.state !== 'running') {
       ac.resume();
@@ -165,18 +169,56 @@ function unlockAudio() {
     }
   } catch (e) {}
 }
-for (const ev of ['touchstart', 'touchend', 'pointerdown', 'pointerup', 'mousedown', 'keydown'])
+for (const ev of ['touchend', 'pointerup', 'click', 'keydown'])
   addEventListener(ev, unlockAudio, { capture: true, passive: true });
+document.addEventListener('visibilitychange', () => { if (document.hidden) acStale = true; });
+addEventListener('pagehide', () => { acStale = true; });
 function tone(f, ms) {
   if (osc) { try { osc.stop(); } catch (e) {} osc = null; }   /* one voice: a new tone (or 0) ends the last */
   if (!dbg.sound || !f) return;
   try {
-    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-    if (ac.state === 'suspended') ac.resume();
+    if (!ac) return;                       /* made by the first tap (unlockAudio) */
+    if (ac.state !== 'running') ac.resume();
     const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
     o.type = 'square'; o.frequency.value = f;
     g.gain.setValueAtTime(0.05, t); g.gain.setValueAtTime(0.05, t + ms / 1000 * 0.8); g.gain.linearRampToValueAtTime(0, t + ms / 1000);
     o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + ms / 1000 + 0.02); osc = o;
+  } catch (e) {}
+}
+
+/* The radio's music (Silver: fuller, smoother): two voices, a soft pulse lead with a little vibrato
+ * on long notes and a triangle bass, each note with its own attack and release, through a short
+ * echo like a small room. freq 0 fades a voice out. */
+let mus = null;
+function musBus() {
+  if (mus && mus.ac === ac) return mus;
+  const out = ac.createGain(), dl = ac.createDelay(1), fb = ac.createGain(), wet = ac.createGain(), lp = ac.createBiquadFilter();
+  out.gain.value = 1; dl.delayTime.value = 0.19; fb.gain.value = 0.28; wet.gain.value = 0.35; lp.type = 'lowpass'; lp.frequency.value = 1800;
+  out.connect(ac.destination); out.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(wet); wet.connect(ac.destination);
+  const n = 32, re = new Float32Array(n), im = new Float32Array(n);
+  for (let k = 1; k < n; k++) re[k] = Math.sin(k * Math.PI * 0.25) / k;   /* a 25% pulse: softer than the square */
+  mus = { ac, out, pulse: ac.createPeriodicWave(re, im), v: [null, null] };
+  return mus;
+}
+function voice(ch, f, ms, vol) {
+  if (!ac || ac.state !== 'running') return;
+  try {
+    const m = musBus(), t = ac.currentTime, last = m.v[ch];
+    if (last) { last.g.gain.cancelScheduledValues(t); last.g.gain.setTargetAtTime(0, t, 0.015); last.o.stop(t + 0.1); m.v[ch] = null; }
+    if (!f || !dbg.sound) return;
+    const o = ac.createOscillator(), g = ac.createGain(), d = ms / 1000, peak = (ch ? 0.11 : 0.045) * vol / 255;
+    if (ch) o.type = 'triangle'; else o.setPeriodicWave(m.pulse);
+    o.frequency.value = f;
+    if (!ch && d > 0.35) {                 /* vibrato after the note has settled */
+      const lfo = ac.createOscillator(), lg = ac.createGain();
+      lfo.frequency.value = 5.2; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * 0.006, t + 0.3);
+      lfo.connect(lg); lg.connect(o.frequency); lfo.start(t); lfo.stop(t + d + 0.3);
+    }
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + 0.012);
+    g.gain.setTargetAtTime(peak * 0.7, t + 0.012, 0.12);                 /* a little decay, like a plucked or blown note */
+    g.gain.setTargetAtTime(0, t + d * 0.85, 0.04);                        /* release */
+    o.connect(g); g.connect(m.out); o.start(t); o.stop(t + d + 0.3);
+    m.v[ch] = { o, g };
   } catch (e) {}
 }
 
@@ -196,6 +238,7 @@ const env = {
     try { const u = b64.dec(s); if (u.length > max) return 0; new Uint8Array(mem.buffer, p, u.length).set(u); return u.length; } catch (e) { return 0; }
   },
   js_tone: (f, ms) => tone(f, ms),
+  js_voice: (ch, f, ms, vol) => voice(ch, f, ms, vol),
   js_unsigned_ok: () => store.get('kalamees.signed.v1') ? 0 : 1,
   js_send_record: (f, p, cm, g) => online.send(f, cstr(p), cm, g >>> 0),
   js_world_record: (f, p, v) => {
