@@ -233,7 +233,10 @@
     X(max_lvl,            30, "Skills", "Highest skill level (Silver, Dec 20: 30)") \
     X(walk_speed,         23, "Skills", "Walk speed (1/256 px per ms; 23 = ~90 px/s; the walk animation keeps step)") \
     X(skis_pct,          150, "Skills", "Skis (Silver: of maple): walking speed on snow and ice, % of walking") \
-    X(double_tap_ms,     300, "Skills", "Two taps of left or right within this many ms: walk on by itself") \
+    X(double_tap_ms,     300, "Skills", "Two taps within this many ms: left/right walk on by itself; A chops or jigs faster") \
+    X(chop_tap_ms,       800, "Skills", "Double tap A while chopping: an extra swing at once, at most one per this many ms (Silver; mine)") \
+    X(jig_tap_s,           4, "Skills", "Double tap A while jigging: the fish bites this many real s sooner (0 = off; mine)") \
+    X(jig_tap_ms,       2000, "Skills", "...at most one jig twitch per this many ms (mine)") \
     X(act_speed_pct,     100, "Skills", "Actions (drill, set line, land, cook, climb, eat...) play at this % speed") \
     /* view: how the 240-row world picture sits on the screen (no game rules) */ \
     X(view_lift,          30, "View: world", "World moved down by (px); the gap on top is new night sky") \

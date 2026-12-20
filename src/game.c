@@ -421,6 +421,7 @@ static struct {
     int32_t pxf;              /* player x in 1/256 px */
     uint8_t walking;
     int8_t auto_dir, tap_dir;           /* double tap left/right: walk on by itself (Silver) */
+    uint32_t a_tap_ms, boost_ms;        /* double tap A while chopping or jigging: work faster (Silver) */
     uint32_t tap_ms;
     uint32_t walk_start;
     /* action */
@@ -465,6 +466,7 @@ static struct {
     int32_t a_food0, a_food1, a_hp0, a_hp1, a_flags, a_lost, a_spoiled, a_stove0, a_stove1, a_ate, a_logs, a_mice;
     uint8_t menu_open, menu_sel, menu_sure;   /* GAME menu (menu_items()); sure = NEW WINTER asked once */
     uint8_t char_open, char_sel;              /* character menu: char_sel indexes char_rows() */
+    uint8_t intro;                      /* the intro pages (Silver): 0 shut, else the page + 1 */
     uint8_t name_open, name_pos; char name_ed[5];   /* the name picker (Silver): first start, or NAME in the character menu */
     uint8_t dirty;
     uint32_t last_save;
@@ -658,8 +660,8 @@ static const uint16_t SFX_TUNING[] = {1400, 20, 0, 25, 700, 20, 1800, 15, 0, 30,
  * A sound the game already started this frame goes first, except sleep, waking and death. */
 static void sfx_watch(void)
 {
-    uint8_t open = (uint8_t)(!!R.menu_open | !!R.char_open << 1 | !!R.craft_open << 2 | !!R.shop_open << 3 | !!R.show_pack << 4 | !!R.radio_open << 5);
-    uint32_t sel = R.menu_sel | (uint32_t)R.craft_sel << 4 | (uint32_t)R.shop_sel << 8 | (uint32_t)R.char_sel << 12 | (uint32_t)R.pack_sel << 16 | (uint32_t)R.pack_card << 24;
+    uint8_t open = (uint8_t)(!!R.intro << 6 | !!R.menu_open | !!R.char_open << 1 | !!R.craft_open << 2 | !!R.shop_open << 3 | !!R.show_pack << 4 | !!R.radio_open << 5);
+    uint32_t sel = R.intro << 28 | R.menu_sel | (uint32_t)R.craft_sel << 4 | (uint32_t)R.shop_sel << 8 | (uint32_t)R.char_sel << 12 | (uint32_t)R.pack_sel << 16 | (uint32_t)R.pack_card << 24;
     int fresh = R.sfx_n && !R.sfx_i;                       /* sfx() was called this frame */
     if (R.w_init) {
         if (S.dead && !R.w_dead) SFX(SFX_DEATH);
@@ -1155,10 +1157,21 @@ static void catch_up(int64_t now_s)
     if (S.dead) { R.chop = -1; R.act = ACT_NONE; R.msg[0] = 0; sfx(SFX_BAD, 2); }
 }
 
+/* The intro (Silver: a short intro or tutorial): a few pages of text, shown once to every
+ * player after the name, and again from the GAME menu (HOW TO PLAY). Text only, no art. */
+static const char *const INTRO[][6] = {
+    {"KALAMEES", "WINTER. YOU LIVE IN A DUGOUT", "BY A FROZEN LAKE.", "STAY WARM AND STAY FED.", "HOW LONG CAN YOU LAST?", 0},
+    {"KEEP WARM", "THE WOODS ARE WEST {<}.", "{A} AT A TREE CHOPS LOGS.", "THE SLED TAKES THEM HOME.", "{↓} AT THE HATCH, FEED THE STOVE.", 0},
+    {"KEEP FED", "THE LAKE IS EAST {>}.", "{A} DRILLS A HOLE.", "{↓} JIGS A QUICK PERCH.", "{↑} SETS A LINE, WAIT FOR A FLAG.", "COOK AT THE STOVE. EAT: {TIME}."},
+    {"BUTTONS", "{< >} WALK, TAP TWICE: KEEP GOING", "{A} DO IT, TAP TWICE: WORK FASTER", "{↑ ↓} LINES, JIG, CLIMB", "{B} STOP, SHOOT   {TIME} PACK", "{GAME} MENU"},
+    {"TIME RUNS", "THE WINTER GOES ON WHEN THE", "GAME IS OFF: FISH BITE, LOGS", "BURN, YOU GET HUNGRY.", "CHECK IN NOW AND THEN.", 0},
+};
+#define NINTRO ((int)(sizeof INTRO / sizeof INTRO[0]))
 /* First-run hints: each one is shown once, at most one every 6 s, when the player
  * first gets somewhere it helps. Kept short to fit beside the button hint. */
 enum { TIP_HATCH = 1, TIP_BUNKER = 2, TIP_STOVE = 4, TIP_BED = 8, TIP_BENCH = 16, TIP_TREE = 32, TIP_ICE = 64,
-       TIP_LINE = 128, TIP_FLAG = 256, TIP_TIME = 512, TIP_EAT = 1024, TIP_JIG = 2048, TIP_DIG = 4096 };
+       TIP_LINE = 128, TIP_FLAG = 256, TIP_TIME = 512, TIP_EAT = 1024, TIP_JIG = 2048, TIP_DIG = 4096,
+       TIP_CHOP2 = 8192, TIP_JIG2 = 16384, TIP_INTRO = 32768 };
 enum { SP_NONE, SP_DIG, SP_STOVE, SP_LADDER, SP_BED, SP_SHOP, SP_CELLAR, SP_SHED, SP_SMOKE, SP_STILL,   /* ROOM order */
        SP_RDIG, SP_RADIO };                                     /* the radio room's dig face, the radio */
 static int spot(int x);
@@ -1177,7 +1190,7 @@ static int tip(int bit, const char *t)
 }
 static void tips_update(void)
 {
-    if (S.dead || R.away || R.show_pack || R.craft_open || R.shop_open || R.radio_open || S.asleep || busy() || R.walking || R.jig_x) return;
+    if (S.dead || R.away || R.show_pack || R.craft_open || R.shop_open || R.radio_open || S.asleep || busy() || R.walking) return;
     static uint32_t seen;                 /* any new message also holds tips back 6 s */
     uint32_t h = 5381;
     for (const char *c = R.msg; *c; c++) h = h * 33 + (uint8_t)*c;
@@ -1193,6 +1206,8 @@ static void tips_update(void)
         if (sp == SP_SHOP && tip(TIP_BENCH, "UPGRADE YOUR GEAR HERE")) return;
         if (sp == SP_DIG && tip(TIP_DIG, "DIG MORE ROOMS WITH LOGS")) return;
     }
+    if (R.chop >= 0 && tip(TIP_CHOP2, "TAP A TWICE: CHOP FASTER")) return;
+    if (R.jig_x) { tip(TIP_JIG2, "TAP A TWICE: TWITCH THE JIG"); return; }   /* the rest wait till you stop */
     if (z == Z_WOODS && tip(TIP_TREE, "A AT A TREE: CHOP LOGS")) return;
     if (z == Z_ICE) {
         if (tip(TIP_ICE, "A: DRILL A HOLE")) return;
@@ -2580,6 +2595,27 @@ static void jig_start(int hi)
     say("JIGGING...");
     S.tips |= TIP_JIG | TIP_LINE | TIP_FLAG;
 }
+/* A double tap of A: chopping, the next swing lands at once; jigging, a twitch of the jig and
+ * the fish bites sooner. At most one every TUN.chop_tap_ms / jig_tap_ms, so tapping on and on
+ * chops up to about 2x and jigs about 3x as fast. */
+static void work_boost(void)
+{
+    if (R.chop >= 0) {
+        if (R.now - R.boost_ms < (uint32_t)imax(TUN.chop_tap_ms, SWING_MS)) return;
+        R.boost_ms = R.now;
+        uint32_t in = (R.now - R.chop_start) % (uint32_t)SWING_MS;
+        R.chop_start -= (uint32_t)SWING_MS - in;   /* the next swing is now */
+        S.tips |= TIP_CHOP2;
+        return;
+    }
+    if (!R.jig_x || TUN.jig_tap_s <= 0 || R.now - R.boost_ms < (uint32_t)TUN.jig_tap_ms) return;
+    R.boost_ms = R.now;
+    R.jig_end -= (uint32_t)TUN.jig_tap_s * 1000;
+    if ((int32_t)(R.jig_end - R.now) < 0) R.jig_end = R.now;
+    R.jig_start = R.now - 175;                   /* the bob jumps: a visible twitch */
+    sfx(SFX_LOG, 1);
+    S.tips |= TIP_JIG2;
+}
 static void jig_stop(const char *why) { if (R.jig_x) { R.jig_x = 0; if (why) say(why); } }
 static void jig_update(void)
 {
@@ -2989,7 +3025,7 @@ static int char_rows(uint8_t *r)
 }
 
 /* GAME menu items: CHARACTER only when this build can recolour the angler. */
-enum { MI_CONTINUE, MI_CHARACTER, MI_NEW, MI_LANG, MI_MODE };
+enum { MI_CONTINUE, MI_CHARACTER, MI_NEW, MI_LANG, MI_MODE, MI_HELP };
 static int menu_items(uint8_t *it)
 {
     int n = 0;
@@ -2997,6 +3033,7 @@ static int menu_items(uint8_t *it)
     if (PART_N) it[n++] = MI_CHARACTER;
     it[n++] = MI_MODE;
     it[n++] = MI_LANG;
+    it[n++] = MI_HELP;
     it[n++] = MI_NEW;
     return n;
 }
@@ -3082,6 +3119,12 @@ static void input(uint32_t dt)
         R.sitting = 1; R.sit_start = R.now; set_px(STOOL_X); S.face = -1;   /* onto the stool, facing the radio */
     }
 
+    if (R.intro) {   /* the intro (Silver): A or > next page, < back, B or GAME closes */
+        if (pr & (BTN_A | BTN_RIGHT)) R.intro++;
+        if ((pr & BTN_LEFT) && R.intro > 1) R.intro--;
+        if ((pr & (BTN_B | BTN_GAME)) || R.intro > NINTRO) { R.intro = 0; R.msg[0] = 0; S.tips |= TIP_INTRO; R.dirty = 1; }
+        return;
+    }
     if (R.name_open) {   /* the name picker: up/down change the letter, left/right move, A next / done, B back */
         static const char CH[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ";
         char *c = &R.name_ed[R.name_pos % 5];
@@ -3095,6 +3138,7 @@ static void input(uint32_t dt)
             if (R.name_pos < 4 && !(pr & BTN_GAME)) R.name_pos++;
             else if (R.name_ed[0] != ' ' || R.name_ed[1] != ' ' || R.name_ed[2] != ' ' || R.name_ed[3] != ' ' || R.name_ed[4] != ' ') {
                 mcpy(S.name, R.name_ed, sizeof S.name); R.name_open = 0; R.dirty = 1;
+                if (!(S.tips & TIP_INTRO)) R.intro = 1;   /* a new player: the intro next */
                 sfx(SFX_LOG, 2); online_sync();
             }
         }
@@ -3114,13 +3158,14 @@ static void input(uint32_t dt)
         return;
     }
     if (R.menu_open) {
-        uint8_t it[5];
+        uint8_t it[6];
         int n = menu_items(it);
         if (pr & BTN_UP) { R.menu_sel = (uint8_t)((R.menu_sel + n - 1) % n); R.menu_sure = 0; }
         if (pr & BTN_DOWN) { R.menu_sel = (uint8_t)((R.menu_sel + 1) % n); R.menu_sure = 0; }
         if (pr & (BTN_B | BTN_GAME)) R.menu_open = 0;
         if (pr & BTN_A) {
             if (it[R.menu_sel] == MI_CONTINUE) R.menu_open = 0;
+            else if (it[R.menu_sel] == MI_HELP) { R.menu_open = 0; R.intro = 1; }
             else if (it[R.menu_sel] == MI_CHARACTER) { R.menu_open = 0; R.char_open = 1; R.char_sel = 0; }
             else if (it[R.menu_sel] == MI_LANG) { S.lang = !S.lang; R.msg[0] = 0; R.dirty = 1; }
             else if (it[R.menu_sel] == MI_MODE) {   /* easy -> normal -> harsh, any time (Silver); it counts at once */
@@ -3182,7 +3227,15 @@ static void input(uint32_t dt)
         if (pr & (BTN_B | BTN_TIME | BTN_LEFT | BTN_RIGHT)) { R.shop_open = 0; R.msg[0] = 0; }
         return;
     }
-    if (R.jig_x && (pr & (BTN_A | BTN_B | BTN_UP | BTN_DOWN | BTN_LEFT | BTN_RIGHT))) { jig_stop("STOPPED JIGGING"); return; }
+    /* Silver: double tap A while chopping or jigging to work faster. A no longer stops either
+     * (the first tap would stop it before the second came); B or walking does. */
+    if ((pr & BTN_A) && (R.chop >= 0 || R.jig_x) && !busy()) {
+        if (R.now - R.a_tap_ms < (uint32_t)TUN.double_tap_ms) { R.a_tap_ms = 0; work_boost(); }
+        else R.a_tap_ms = R.now;
+        pr &= ~BTN_A;
+    }
+    if (R.chop >= 0 && (pr & BTN_B) && !busy()) { R.chop = -1; say("STOPPED"); return; }
+    if (R.jig_x && (pr & (BTN_B | BTN_UP | BTN_DOWN | BTN_LEFT | BTN_RIGHT))) { jig_stop("STOPPED JIGGING"); return; }
     if (pr & BTN_TIME) { R.show_pack = !R.show_pack; R.pack_card = 0; R.msg[0] = 0; return; }
     if (R.show_pack) { pack_input(pr); return; }
 
@@ -4979,22 +5032,22 @@ static void draw_menu(void)
 {
     char buf[32];
     SB b;
-    static const char *const ITEM[5] = {"CONTINUE", "CHARACTER", "NEW WINTER", "LANGUAGE: ENGLISH", "NORMAL WINTER"};
+    static const char *const ITEM[6] = {"CONTINUE", "CHARACTER", "NEW WINTER", "LANGUAGE: ENGLISH", "NORMAL WINTER", "HOW TO PLAY"};
     static const char *const MODE[3] = {"NORMAL WINTER", "EASY WINTER", "HARSH WINTER"};
     static const char *const MODE_SAY[3] = {"THE WINTER AS IT IS", "NEIGHBOUR HELPS OUT", "3 HEARTS, NO FORECAST"};
-    uint8_t it[5];
-    int n = menu_items(it), top = 58 - (n - 2) * 12;
-    draw_box(70, top, 180, 86 + n * 24, C_K, C_B1);
+    uint8_t it[6];
+    int n = menu_items(it), st = n > 5 ? 20 : 24, top = 58 - (n - 2) * st / 2;
+    draw_box(70, top, 180, 86 + n * st, C_K, C_B1);
     b = sb(buf, sizeof buf); ss(&b, "DAY "); si(&b, gt() / DAY + 1);
     gfx_text(80, top + 8, buf, C_Y);
     b = sb(buf, sizeof buf); ss(&b, "BEST "); dur(&b, imax(S.record, S.t - S.born));
     gfx_text_right(240, top + 8, buf, C_L);
     for (int i = 0; i < n; i++) {
-        int y = top + 24 + i * 24, sel = i == R.menu_sel, sure = it[i] == MI_NEW && R.menu_sure;
-        draw_box(78, y, 164, 20, sel ? C_B2 : C_K, sel ? C_Y : C_B2);
-        gfx_text_center(160, y + 6, sure ? "SURE? A:YES" : it[i] == MI_MODE ? MODE[S.mode % 3] : ITEM[it[i]], sure ? C_R : C_W);
+        int y = top + 24 + i * st, sel = i == R.menu_sel, sure = it[i] == MI_NEW && R.menu_sure;
+        draw_box(78, y, 164, st - 4, sel ? C_B2 : C_K, sel ? C_Y : C_B2);
+        gfx_text_center(160, y + (st - 8) / 2 - 1, sure ? "SURE? A:YES" : it[i] == MI_MODE ? MODE[S.mode % 3] : ITEM[it[i]], sure ? C_R : C_W);
     }
-    int y = top + 30 + n * 24;
+    int y = top + 30 + n * st;
     gfx_text_center(160, y, R.menu_sure ? "THIS WINTER ENDS" : it[R.menu_sel] == MI_MODE ? MODE_SAY[S.mode % 3] : "TIME KEEPS RUNNING",
                     it[R.menu_sel] == MI_MODE && !R.menu_sure ? C_Y : C_L);
     gfx_text_center(160, y + 12, "B:BACK", C_L);
@@ -5047,6 +5100,33 @@ static void draw_char(void)
 }
 
 /* The name picker (Silver): five letter boxes, the one being changed in yellow with arrows. */
+static void draw_intro(void)
+{
+    int p = imin(R.intro, NINTRO) - 1;
+    draw_box(12, 40, 296, 150, C_K, C_B1);
+    gfx_text_center(160, 52, INTRO[p][0], C_Y);
+    for (int i = 1; i < 6 && INTRO[p][i]; i++) {   /* {A}: a button, drawn [A] in yellow (Silver) */
+        const char *t = tr(INTRO[p][i]);
+        const char *(*keep)(const char *) = gfx_tr; gfx_tr = 0;
+        char seg[48]; int x = 24, n = 0, btn = 0;
+        for (const char *c = t;; c++) {
+            if (*c == '{' || *c == '}' || !*c || n >= 46) {
+                if (*c == '}') seg[n++] = ']';
+                seg[n] = 0; gfx_text(x, 60 + i * 16, seg, btn ? C_Y : C_W); x += gfx_text_w(seg);
+                if (!*c) break;
+                n = 0; btn = *c == '{';
+                if (btn) seg[n++] = '[';
+                continue;
+            }
+            seg[n++] = *c;
+        }
+        gfx_tr = keep;
+    }
+    char buf[8]; SB b = sb(buf, sizeof buf); si(&b, p + 1); ss(&b, "/"); si(&b, NINTRO);
+    gfx_text_right(298, 52, buf, C_L);
+    gfx_text_center(160, 174, p + 1 < NINTRO ? "A:NEXT B:SKIP" : "A:PLAY", C_L);
+}
+
 static void draw_name(void)
 {
     draw_box(50, 60, 220, 110, C_K, C_B1);
@@ -5078,6 +5158,7 @@ static const char *hint(void)
     if (S.dead) return "A:NEW WINTER";
     if (R.menu_open) return "A:PICK B:BACK";
     if (R.name_open) return "↑↓:LETTER <>:MOVE";
+    if (R.intro) return "<>:PAGE";
     if (R.char_open) return "<>:COLOUR B:BACK";
     if (R.craft_open) return "A:MAKE <>:PAGE B:BACK";
     if (R.shop_open) return R.shop_sel ? "A:BUY B:BACK" : "A:SELL B:BACK";
@@ -5182,6 +5263,7 @@ static void draw(void)
         if (R.menu_open) draw_menu();
         if (R.char_open) draw_char();
         if (R.name_open) draw_name();
+        if (R.intro) draw_intro();
     }
     const int foot = SCREEN_H - TUN.foot_h;
     gfx_rect(0, foot, SCREEN_W, TUN.foot_h, C_K);
@@ -5228,6 +5310,7 @@ void game_init(void)
     }
     if (!plat_save_trusted()) { S.tampered = 1; R.dirty = 1; }   /* edited outside the game */
     if (S.name[0]) online_sync(); else name_open();   /* Silver: pick a 5-letter name for the online records */
+    if (S.name[0] && !(S.tips & TIP_INTRO) && !S.dead) R.intro = 1;   /* once for every player, old ones too */
     R.prev_btn = plat_buttons();
 }
 
