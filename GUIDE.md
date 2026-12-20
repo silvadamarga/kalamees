@@ -1,6 +1,7 @@
 # Kalamees: how the winter works
 
-The game shows its buttons and hints itself. This page is about what it doesn't say: how the pieces fit
+The game shows its buttons and hints itself, and a short intro the first time (again from the GAME menu:
+HOW TO PLAY). This page is about what it doesn't say: how the pieces fit
 together, what to do first, and the numbers behind them. "Min" and "h" below are game time, and game time is
 real time: the clock keeps running while the game is off, and it catches up when you come back.
 
@@ -60,6 +61,8 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   **Birch**: from Woodcutting 15, 35 min and slower to chop. **Maple**: from Woodcutting 20, 47 min, the
   slowest; three maples stand where the dark forest begins, past the far ice. Every level above a tree's own
   makes chopping it 4% faster, down to 40% of the time.
+- **Tap A twice** while chopping for an extra swing at once (one per swing), so tapping along chops up to
+  about twice as fast. B or walking stops chopping.
 - The stove, smoker and still burn spruce first, then pine, birch and maple last (keep maple for gear).
 - The stove holds at most 24 h of heat. The log box holds 15 logs, or 60 with the woodshed.
 - The sled holds 10 logs, and each sled upgrade adds 5. Logs that don't fit in the box stay on the sled.
@@ -68,7 +71,8 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 
 - With a full pack you can't jig or set a line (the bottom bar says PACK FULL).
 - **Jig** (DOWN at a hole, stand still): a roach or perch in about 2 min. It is quick, but it stops if
-  you move or press anything. After a catch it keeps jigging by itself until the pack is full
+  you move or press B or the arrows. **Tap A twice** to twitch the jig: the fish bites 4 s sooner (one twitch
+  every 2 s, so about 3x as fast if you keep at it). After a catch it keeps jigging by itself until the pack is full
   (only while the game is open).
 - **Baited line** (UP at a hole) on the lake: it takes a raw roach or perch from your pack as bait. A pike or burbot
   bites in about 40 min of real time. Then go and land it: a hooked fish gets away after 3 h.
