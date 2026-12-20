@@ -75,7 +75,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 - **River**: trout only, from Fishing 10. A line takes 25 min and jigging 5 min. No bait needed.
 - **Far ice** (east of the lake): every bite comes 25% sooner, and the fish run bigger.
 - Each hole gives 8 fish, then it is fished out for an hour. Holes freeze over after a day.
-- You get one line, 2 at Fishing 9, 3 at 16, 4 at 23 and 5 at 30. You can have one hole more than your lines
+- You get one line, 2 at Fishing 5, 3 at 10, 4 at 20 and 5 at 30. You can have one hole more than your lines
   open (for jigging); drilling another freezes your oldest empty one.
 - Every Fishing level makes bites 4% faster (down to 20% of the wait). The rod upgrade takes another 10%
   per tier, and the neighbour's lures another 20-25% each.

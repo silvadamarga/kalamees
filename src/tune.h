@@ -65,7 +65,10 @@
     X(fish_deep_row,     110, "View: world", "Picture row below which fish count as deep") \
     X(star_rows,          13, "View: world", "Picture rows from the top whose stars twinkle (below is the treeline)") \
     X(hole_life_min,    1440, "Fishing", "Hole freezes over after (game min)") \
-    X(top_lines,           5, "Fishing", "Lines you can set at the top fishing level, spread evenly from 1 at lv 1 (Silver: 5 only at lv 30)") \
+    X(line2_lv,            5, "Fishing", "Fishing level for the 2nd und (Silver)") \
+    X(line3_lv,           10, "Fishing", "Fishing level for the 3rd und (Silver)") \
+    X(line4_lv,           20, "Fishing", "Fishing level for the 4th und (Silver)") \
+    X(line5_lv,           30, "Fishing", "Fishing level for the 5th und (Silver)") \
     X(perch_xp,           10, "Fishing", "Fishing XP for a perch") \
     X(pike_xp,            40, "Fishing", "Fishing XP for a pike") \
     X(roach_xp,            8, "Fishing", "Fishing XP for a roach") \

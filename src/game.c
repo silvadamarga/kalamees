@@ -710,7 +710,7 @@ static int lv_pct(int xp)
     int a = LVL_XP * (l - 1) * (l - 1), b = LVL_XP * l * l;
     return 100 * (xp - a) / (b - a);
 }
-static int lines_at(int l) { return iclamp(1 + (l - 1) * (TUN.top_lines - 1) / imax(1, TUN.max_lvl - 1), 1, MAX_HOLES); }   /* 1 at lv 1 .. top_lines at the top */
+static int lines_at(int l) { return 1 + (l >= TUN.line2_lv) + (l >= TUN.line3_lv) + (l >= TUN.line4_lv) + (l >= TUN.line5_lv); }   /* Silver: 2nd und at 5, 3rd 10, 4th 20, 5th 30 */
 static int max_lines(void) { return lines_at(lv(S.fish_xp)); }
 /* Holes you may have open at once: your lines plus holes_extra (one for jigging); they freeze over after hole_life_min */
 static int max_holes(void) { return imax(1, imin(MAX_HOLES, max_lines() + TUN.holes_extra)); }
