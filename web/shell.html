@@ -51,9 +51,11 @@ html,body{overscroll-behavior:none}
   html,body{height:100%;overflow:hidden}
   main{padding:0;gap:0;max-width:none;height:100%}
   h1,.keys{display:none}
-  .dev{--u:clamp(38px,calc((100vw - (100dvh - 36px)*4/3 - 64px)/7),50px);max-width:none;height:100%;border-radius:0;padding:8px max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left));grid-template-columns:1fr auto 1fr;gap:10px;box-shadow:none}
+  /* fixed to the bottom, small-viewport tall: on iPhone Safari the top bar covers the top of the
+   * page, so the console starts under it. fit() below sizes the screen and buttons. */
+  .dev{--u:40px;position:fixed;left:0;right:0;bottom:0;max-width:none;height:100svh;border-radius:0;padding:8px max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left));grid-template-columns:1fr auto 1fr;gap:10px;box-shadow:none}
   .scr{padding:8px}
-  canvas{height:calc(100dvh - 36px);width:auto}
+  canvas{height:var(--ch,calc(100svh - 36px));width:auto}
   .dbg{display:none}
   body.tools .dbg{display:flex;position:fixed;top:4px;left:4px;right:4px;z-index:2;background:rgba(0,0,0,.6);border-radius:10px;padding:4px}
 }
@@ -283,6 +285,24 @@ function goFull() {
   try { const p = rq.call(d, { navigationUI: 'hide' }); p && p.then(lock, () => {}); } catch (e) {}
 }
 if (matchMedia('(pointer: coarse)').matches) document.querySelector('.dev').addEventListener('pointerdown', goFull);
+/* Phone landscape: make the screen as big as fits while the D-pad and A/B keep their own room
+ * beside it, inside the notch / rounded-corner safe areas (iPhone home-screen app, Dec 20). */
+const LAND = matchMedia('(orientation: landscape) and (max-height: 540px)');
+function fit() {
+  const dev = document.querySelector('.dev');
+  if (!LAND.matches) { dev.style.removeProperty('--u'); cv.style.removeProperty('--ch'); return; }
+  const c = getComputedStyle(dev), px = (k) => parseFloat(c[k]) || 0;
+  const W = dev.clientWidth - px('paddingLeft') - px('paddingRight') - 2 * px('columnGap');
+  const H = dev.clientHeight - px('paddingTop') - px('paddingBottom') - 20;   /* screen frame: 8 px padding + 2 px border */
+  const cw = Math.max(160, Math.min(H * 4 / 3, W - 2 * (3 * 38 + 6)));
+  const u = Math.max(30, Math.min(50, ((W - cw) / 2 - 6) / 3));
+  dev.style.setProperty('--u', u.toFixed(1) + 'px');
+  cv.style.setProperty('--ch', (cw * 3 / 4).toFixed(1) + 'px');
+}
+addEventListener('resize', fit);
+addEventListener('orientationchange', () => setTimeout(fit, 300));
+if (window.visualViewport) visualViewport.addEventListener('resize', fit);
+fit();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
 WebAssembly.instantiate(b64.dec(WASM_B64), { env }).then(({ instance }) => {
