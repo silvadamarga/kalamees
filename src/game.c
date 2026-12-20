@@ -75,6 +75,19 @@ static const int16_t PLOT_X[NPLOTS] = {158, 174, 190, 206};
 #define RADIO_W 56
 #define STOOL_X (RADIO_X + 44)
 #define STOOL_UP 7                /* its seat is this many rows above the bench's */    /* the radio room's stool (art/scripts/bunker.py draw_radio) */
+/* The lower floor (Silver, Dec 20): DOWN at the core's ladder goes on down to a second floor.
+ * Its first room is the ladder room (art/bunker.py ladder -> room_ladder.png,
+ * rows 140..217, x 400..511), dug once like the radio room; on its wall hangs a picture of a record fish. */
+#define LOW_X (OFS + 400)
+#define LOW_W 112                 /* its right wall under the bedroom's (Silver) */
+#define LOW_Y 140                 /* picture row of room_ladder.png's top (the hatch in the core floor) */
+#define LOW_CEIL 158              /* its ceiling beam's top row */
+#define LOW_FLOOR 210             /* picture row you stand on down there; the bunker's is 152 */
+#define LOW_TOP (LOW_FLOOR - 40)  /* the angler's top row there */
+#define FRAME_X0 (OFS + 465)      /* the record fish picture's frame: picture x 465..507, rows 171..199 */
+#define FRAME_X1 (OFS + 508)
+#define FRAME_Y0 171
+#define FRAME_Y1 200
 #define WATER_X (OFS + 416)       /* v29: the bucket stands on the bunker floor here, by the food shelf (Silver) */
 #define WATER_FULL 4              /* a bucket holds 4 quarters: 4 soups (Silver: 1 soup = 1/4 bucket); a puskar takes this much */
 #define PILE_X (OFS + 483)        /* the wood pile by the hatch: walking past it unloads the sled */
@@ -133,7 +146,7 @@ static int is_cooked(int k) { return k > 0 && k < NITEMS && ITEM_STATE[k] == 1; 
 static int is_smoked(int k) { return k > 0 && k < NITEMS && ITEM_STATE[k] == 2; }
 static int big_fish(int f) { return f == F_PIKE || f == F_BURBOT || f == F_ZANDER; }   /* the bait (und) catches */
 static int on_river(int x) { return x >= RIVER_X && x < RIVER_X + RIVER_W; }
-enum { Z_WOODS, Z_HOME, Z_BUNKER, Z_ICE, Z_CAVE };
+enum { Z_WOODS, Z_HOME, Z_BUNKER, Z_ICE, Z_CAVE, Z_LOW };   /* Z_LOW: the lower floor (S.under 2) */
 
 /* Silver (Dec 17): every tree gives 3 logs. Whole-tree chop time at the required level:
  * spruce 10-20 s, pine 10-20 s, birch ~30 s; faster by 4% per level above (to 40%).
@@ -378,7 +391,11 @@ typedef struct {
     /* v34: store upgrades at the workbench (Silver): fish cellar and woodshed tiers, and the
      * cellar moved to a bigger array (cellar60 is only read to move it) */
     uint8_t cellar_tier, shed_tier, pack_tier, smoke_tier, still_tier;
-    uint8_t tampered, pad34[2];             /* tampered: the save was edited outside the game: off the online tables for good (Silver) */
+    uint8_t tampered;                       /* tampered: the save was edited outside the game: off the online tables for good (Silver) */
+    /* the lower floor (Silver, Dec 20), in what were v34's two pad bytes (zero in every older save):
+     * low 0 not dug, 2 digging, 1 the ladder room is there; wall_fish the kind on its wall (0 none).
+     * While you are down there S.under is 2. */
+    uint8_t low, wall_fish;
     Item cellar[MAX_CELLAR];
     Item pack[MAX_PACK];                    /* the pack moved here (pack12 is only read to move it) */
 } Save;
@@ -472,7 +489,8 @@ static struct {
     uint32_t last_save;
     uint32_t dig_ask;             /* R.now when the dig face asked "A again", 0 = not asked */
     int built_rooms;              /* rooms stamped into world_pix, -1 = none yet */
-    int built_radio;              /* S.radio when world_pix was built */
+    int built_radio, built_low;
+    uint8_t climb_low;            /* this climb is between the bunker and the lower floor */   /* S.radio, S.low when world_pix was built */
     uint8_t radio_open, news_k;   /* the radio's panel; news_k: how many times A turned to the next news */
     uint8_t radio_rec;            /* the radio's page (Silver): 0 news, 1 record fish, 2 longest winters, 3 longest harsh winters; <> turns */
     uint8_t winter_dead_sent;     /* this ended winter went to the online table */
@@ -821,6 +839,7 @@ static void new_winter(int64_t clock)
     S.pack[3].cm = 64; S.pack[3].g[0] = 0xB8; S.pack[3].g[1] = 0x0B;   /* a 64 cm, 3 kg pike */
     S.fish_xp = 200;                                       /* fishing 5: river trout */
     S.potatoes = 20;
+    if (!S.ever_g[F_PIKE]) { S.ever_cm[F_PIKE] = 64; S.ever_g[F_PIKE] = 3000; S.ever_cm[F_BREAM] = 41; S.ever_g[F_BREAM] = 1100; }   /* records for the wall picture */
 #endif
     for (int i = 0; i < NTREES_ALL; i++) { tree(i)->kind = TREE_POS[i].kind; tree(i)->left = (int8_t)tree_logs(tree(i)->kind); }
     R.act = ACT_NONE; R.chop = -1; R.falling = -1; R.flop_kind = 0; R.land_jig = 0; R.jig_x = 0; R.arr_state = 0; R.act_hole = -1; R.sitting = 0;
@@ -1265,7 +1284,7 @@ static void set_px(int x) { R.pxf = x << 8; S.px = (int16_t)x; }
 static int zone(void)
 {
     int x = px();
-    if (S.under) return x >= DARK_X ? Z_CAVE : Z_BUNKER;
+    if (S.under) return x >= DARK_X ? Z_CAVE : S.under == 2 ? Z_LOW : Z_BUNKER;
     if (x >= DARK_X + 70) return Z_WOODS;
     if (x >= RIVER_ICE0 && x <= RIVER_ICE1) return Z_ICE;
     if (x < OFS + 318) return Z_WOODS;
@@ -1372,7 +1391,8 @@ static void bunker_build(void)
         gfx_sprite_into(world_pix, PIC_WORLD_W, PIC_WORLD_H, &SPR_room_face, 0, bunker_left() - OFS - 12, ROOM_Y, 0);
     if (S.radio == 1) gfx_sprite_into(world_pix, PIC_WORLD_W, PIC_WORLD_H, &SPR_room_radio, 0, RADIO_X - OFS, ROOM_Y, 0);
     else gfx_sprite_into(world_pix, PIC_WORLD_W, PIC_WORLD_H, &SPR_room_face, 0, RADIO_X - OFS - 4, ROOM_Y, 1);   /* its own dig face */
-    R.built_rooms = S.rooms; R.built_radio = S.radio;
+    if (S.low == 1) gfx_sprite_into(world_pix, PIC_WORLD_W, PIC_WORLD_H, &SPR_room_ladder, 0, LOW_X - OFS, LOW_Y, 0);
+    R.built_rooms = S.rooms; R.built_radio = S.radio; R.built_low = S.low;
 }
 /* Silver: "make an animation for building the room". While ACT_DIG runs, the dig face
  * moves through the soil (left for the rooms, right for the radio room) and the room is
@@ -1381,11 +1401,20 @@ static void bunker_build(void)
 static int dig_face_x(void)                     /* world x of the moving face's left column */
 {
     int T = imax(1, (int)R.phase_ms), t = imin((int)(R.now - R.act_start), T);
+    if (S.low == 2) return HATCH_X - 8 - (HATCH_X - 8 - LOW_X) * t / T;   /* the lower floor: the left edge of what is dug */
     if (S.radio == 2) return RADIO_X - 4 + (RADIO_W - 12) * t / T;
     return bunker_left() - 12 - ROOM_WS[S.rooms] * t / T;
 }
 static void dig_anim(void)
 {
+    if (R.act == ACT_DIG && S.low == 2) {      /* the ladder room opens out from the ladder both ways */
+        int T = imax(1, (int)R.phase_ms), t = imin((int)(R.now - R.act_start), T);
+        gfx_clip_x0 = dig_face_x() - OFS; gfx_clip_x1 = HATCH_X + 8 + (LOW_X + LOW_W - HATCH_X - 8) * t / T - OFS;
+        gfx_sprite_into(world_pix, PIC_WORLD_W, PIC_WORLD_H, &SPR_room_ladder, 0, LOW_X - OFS, LOW_Y, 0);
+        gfx_clip_x0 = 0; gfx_clip_x1 = 0x7fff;
+        set_px(iclamp(dig_face_x() + 10, LOW_X + 8, HATCH_X)); S.face = -1;
+        return;
+    }
     if (R.act != ACT_DIG || (S.radio != 2 && (!S.dig_until || S.rooms >= NROOMS))) return;
     int e = dig_face_x();
     if (S.radio == 2) { gfx_clip_x0 = RADIO_X - OFS; gfx_clip_x1 = e - OFS; }
@@ -1412,7 +1441,12 @@ static void rooms_update(void)
         sfx(SFX_CATCH, 4);
         R.dirty = 1;
     }
-    if (R.built_rooms != S.rooms || R.built_radio != S.radio) bunker_build();
+    if (S.low == 2 && R.act != ACT_DIG) {
+        S.low = 1; say("THE LADDER ROOM IS READY");
+        sfx(SFX_CATCH, 4);
+        R.dirty = 1;
+    }
+    if (R.built_rooms != S.rooms || R.built_radio != S.radio || R.built_low != S.low) bunker_build();
     dig_anim();
 }
 static int room_logs_ok(const RoomInfo *r)
@@ -1444,6 +1478,43 @@ static void dig(void)
     sfx(SFX_CHOP, 1);
     start_act(ACT_DIG, &SPR_a_chop, (uint32_t)imax(600, TUN.dig_anim_ms));
 }
+/* The lower floor's ladder room (Silver): dug like the radio room (A or DOWN at the ladder shows
+ * the cost, again digs); the angler climbs down and digs it out round the foot of the ladder. */
+static void low_dig(void)
+{
+    SB b = sb(R.msg, sizeof R.msg);
+    if (S.low == 2) { ss(&b, "DIGGING"); return; }
+    RoomInfo r = {"LADDER ROOM", (uint8_t)TUN.low_spruce, (uint8_t)TUN.low_pine, (uint8_t)TUN.low_birch, 0};
+    if (!room_logs_ok(&r)) { ss(&b, r.name); ss(&b, ": NEED "); room_cost(&b, &r); sfx(SFX_BAD, 2); R.dig_ask = 0; return; }
+    if (!R.dig_ask || R.now - R.dig_ask > (uint32_t)TUN.dig_confirm_ms) {
+        R.dig_ask = R.now | 1;
+        ss(&b, r.name); ss(&b, " "); room_cost(&b, &r);   /* the button hint says ↓:DIG */
+        return;
+    }
+    R.dig_ask = 0;
+    S.box[TR_SPRUCE] -= r.spruce; S.box[TR_PINE] -= r.pine; S.box[TR_BIRCH] -= r.birch;
+    S.low = 2; S.under = 2;
+    set_px(HATCH_X - 6); S.face = -1;
+    ss(&b, "DIGGING THE "); ss(&b, r.name); ss(&b, "...");
+    sfx(SFX_CHOP, 1);
+    start_act(ACT_DIG, &SPR_a_chop, (uint32_t)imax(600, TUN.dig_anim_ms));
+}
+/* The record fish picture (Silver): A at the frame hangs the biggest-ever fish of the next kind
+ * you have a record of (S.ever_g), round and round. */
+static void wall_fish_next(void)
+{
+    int f = S.wall_fish;
+    for (int i = 0; i < NFISH; i++) {
+        f = f + 1 >= NFISH ? F_PERCH : f + 1;
+        if (S.ever_g[f]) break;
+    }
+    if (!S.ever_g[f]) { say("NO RECORD FISH YET"); sfx(SFX_BAD, 2); return; }
+    S.wall_fish = (uint8_t)f;
+    SB b = sb(R.msg, sizeof R.msg); ss(&b, FISH_NAME[f]); ss(&b, " "); si(&b, S.ever_cm[f]); ss(&b, "CM "); weight(&b, (int)S.ever_g[f]);
+    sfx(SFX_LOG, 1);
+    R.dirty = 1;
+}
+static int at_frame(int x) { return x >= FRAME_X0 - 6 && x <= FRAME_X1 + 4; }
 /* The radio room: dug like the others (A shows the cost, A again digs), but at the core's right wall. */
 static void radio_dig(void)
 {
@@ -1567,7 +1638,7 @@ static void start_act(int act, const Sprite *anim, uint32_t ms)
     case ACT_WATER: SFX(SFX_GLUG); break;
     default: break;
     }
-    R.act = (uint8_t)act; R.phase = 0; R.act_start = R.now;
+    R.act = (uint8_t)act; R.phase = 0; R.act_start = R.now; R.climb_low = 0;
     start_phase(anim, ms);
     R.dirty = 1;
 }
@@ -1772,8 +1843,8 @@ static void act_update(void)
         if (lv(S.cook_xp) > l0) banner("COOKING", lv(S.cook_xp));
         break;
     }
-    case ACT_CLIMB_DOWN: if (S.px >= DARK_X) say("THE CAVE. SOMETHING DRIPS"); else if (!unload_sled()) say("HOME"); break;
-    case ACT_CLIMB_UP: say("OUT IN THE COLD"); break;
+    case ACT_CLIMB_DOWN: if (R.climb_low) say("THE LADDER ROOM"); else if (S.px >= DARK_X) say("THE CAVE. SOMETHING DRIPS"); else if (!unload_sled()) say("HOME"); break;
+    case ACT_CLIMB_UP: say(R.climb_low ? "BUNKER" : "OUT IN THE COLD"); break;
     case ACT_CRAFT: craft_finish(R.act_flag); break;
     case ACT_DIG: if (S.radio == 2 || S.rooms >= NROOMS || !ROOM[S.rooms].dig_min) break; { SB b = sb(R.msg, sizeof R.msg); ss(&b, ROOM[S.rooms].name); ss(&b, " READY IN "); hm(&b, S.dig_until - S.t); break; }
     case ACT_FARM: break;
@@ -2493,9 +2564,15 @@ static void press_a(void)
     }
     if (z == Z_HOME) { if (iabs(x - HATCH_X) <= 8) say("↓:CLIMB IN"); else say("THE HATCH >"); return; }
     if (z == Z_CAVE) { if (iabs(x - CAVE_X) <= 8) say("↑:CLIMB OUT"); else say("COLD, DARK AND QUIET"); return; }
+    if (z == Z_LOW) {
+        if (at_frame(x)) wall_fish_next();
+        else if (iabs(x - HATCH_X) <= 8) say("↑:CLIMB UP");
+        else say("THE LADDER ROOM");
+        return;
+    }
     if (z == Z_BUNKER) {
         int sp = spot(x);
-        if (sp != SP_DIG && sp != SP_RDIG) R.dig_ask = 0;
+        if (sp != SP_DIG && sp != SP_RDIG && sp != SP_LADDER) R.dig_ask = 0;
         switch (sp) {
         case SP_DIG: dig(); return;
         case SP_SHOP: R.craft_open = 1; return;
@@ -2523,7 +2600,7 @@ static void press_a(void)
             say("RADIO ON");
             sfx(SFX_LOG, 1);
             return;
-        case SP_LADDER: say("↑:CLIMB OUT"); return;
+        case SP_LADDER: if (S.low != 1) low_dig(); else say("↑:CLIMB OUT ↓:DOWN"); return;
         case SP_BED:
             S.asleep = 1; R.walking = 0; set_px(OFS + 484); S.face = -1;
             say("SLEEPING... ZZZ");
@@ -2668,6 +2745,14 @@ static void press_up(void)
         else say("THE ROPE IS UP THERE");
         return;
     }
+    if (z == Z_LOW) {
+        if (iabs(x - HATCH_X) <= 8) {
+            S.under = 1; set_px(HATCH_X);
+            say("CLIMBING...");
+            start_act(ACT_CLIMB_UP, &SPR_a_climb, 900); R.climb_low = 1;
+        } else say(x < HATCH_X ? "THE LADDER >" : "< THE LADDER");
+        return;
+    }
     if (z == Z_BUNKER) {
         if (iabs(x - HATCH_X) <= 8) {
             S.under = 0; set_px(HATCH_X);
@@ -2725,6 +2810,13 @@ static void press_down(void)
         S.under = 1; set_px(HATCH_X); R.chop = -1;
         say("CLIMBING DOWN...");
         start_act(ACT_CLIMB_DOWN, &SPR_a_climb, 900);
+        return;
+    }
+    if (z == Z_BUNKER && iabs(x - HATCH_X) <= 8) {   /* on down to the lower floor, or dig it first */
+        if (S.low != 1) { low_dig(); return; }
+        S.under = 2; set_px(HATCH_X); S.face = -1;
+        say("CLIMBING DOWN...");
+        start_act(ACT_CLIMB_DOWN, &SPR_a_climb, 900); R.climb_low = 1;
         return;
     }
     if (z != Z_ICE) { drink(); return; }
@@ -3136,7 +3228,7 @@ static void input(uint32_t dt)
     /* Silver: the radio room's stool is a seat too: stand still by it, or turn the radio on.
      * The radio's own buttons (A next, arrows page) keep you sitting; closing it stands you up. */
     if (R.radio_open) { if (!R.sitting) { R.sitting = 1; R.sit_start = R.now; } set_px(STOOL_X); S.face = -1; R.still_ms = R.now; }
-    else if (b || busy() || R.walking || R.jig_x || !S.under || S.asleep || S.dead) { R.still_ms = R.now; R.sitting = 0; }
+    else if (b || busy() || R.walking || R.jig_x || S.under != 1 || S.asleep || S.dead) { R.still_ms = R.now; R.sitting = 0; }
     else if (!R.sitting && R.now - R.still_ms >= (uint32_t)TUN.sit_ms && iabs(px() - BENCH_X) <= 26) {
         R.sitting = 1; R.sit_start = R.now;
         S.px = (int16_t)(BENCH_X + 2); R.pxf = S.px << 8; S.face = -1;   /* onto the bench, facing the fire */
@@ -3275,7 +3367,7 @@ static void input(uint32_t dt)
     if ((pr & ~(BTN_LEFT | BTN_RIGHT)) || busy()) R.auto_dir = 0;
     int dir = (b & BTN_LEFT) ? -1 : (b & BTN_RIGHT) ? 1 : R.auto_dir;
     if (dir && !busy()) {
-        int lo = S.under ? (S.px >= DARK_X ? CAVE_L + 24 : bunker_left() + 8) : 12, hi = S.under ? (S.px >= DARK_X ? CAVE_R - 24 : S.radio == 1 ? RADIO_X + RADIO_W - 6 : RADIO_X - 3) : WORLD_W - 12;
+        int lo = S.under ? (S.px >= DARK_X ? CAVE_L + 24 : S.under == 2 ? LOW_X + 8 : bunker_left() + 8) : 12, hi = S.under ? (S.px >= DARK_X ? CAVE_R - 24 : S.under == 2 ? LOW_X + LOW_W - 8 : S.radio == 1 ? RADIO_X + RADIO_W - 6 : RADIO_X - 3) : WORLD_W - 12;
         if (!R.walking) { R.walking = 1; R.walk_start = R.now; }
         R.chop = -1;
         S.face = (int8_t)dir;
@@ -3517,12 +3609,14 @@ static void draw_sled_fish(int x, int base)
  * steps of SHADE. A cold stove darkens its corner instead. Picture x, row, radius. */
 enum { L_LAMP, L_CANDLE, L_STOVE, L_EMBER };
 #define RM_RADIO_L 99                 /* a light of the radio room (S.radio, not S.rooms) */
+#define RM_LOW_L 98                   /* a light of the lower floor's ladder room (S.low) */
 static const struct { int16_t x, y; uint8_t r, kind; int8_t room; } LIGHTS[] = {
     {377, 140, 84, L_STOVE, -1}, {424, 82, 60, L_LAMP, -1}, {502, 94, 46, L_CANDLE, -1},
     {310, 81, 60, L_LAMP, RM_SHOP}, {164, 80, 60, L_LAMP, RM_SHED},
     {110, 80, 60, L_LAMP, RM_SMOKE}, {77, 148, 50, L_EMBER, RM_SMOKE},
     {40, 81, 56, L_LAMP, RM_STILL}, {15, 146, 46, L_EMBER, RM_STILL},
     {522, 79, 56, L_LAMP, RM_RADIO_L},
+    {427, 171, 56, L_LAMP, RM_LOW_L}, {486, 171, 40, L_CANDLE, RM_LOW_L},
 };
 static int nhash(uint32_t x)
 {
@@ -3536,12 +3630,42 @@ static int vnoise(uint32_t t, uint32_t period, uint32_t seed)
     int f = (int)(t % period), a = nhash(k * 31u + seed), b = nhash((k + 1) * 31u + seed);
     return a + (b - a) * f / (int)period;
 }
+/* The record fish picture on the ladder room's wall (Silver): the fish (its swim picture, still)
+ * on the frame's pale mat, its length and weight in small letters under it. */
+static const Sprite *swim_spr(int f);
+static void draw_wall_fish(void)
+{
+    if (FRAME_X1 <= cam || FRAME_X0 >= cam + SCREEN_W) return;
+    int cx = (FRAME_X0 + FRAME_X1) / 2 - cam, f = S.wall_fish;
+    if (!f || f >= NFISH || !S.ever_g[f]) return;   /* an empty mat until you hang one */
+    const Sprite *s = swim_spr(f);
+    int top = vy(FRAME_Y0 + 3), h = s->h;
+    gfx_sprite(s, 0, cx - s->fw / 2, top + (17 - h) / 2, 0);
+    char a[16]; SB b = sb(a, sizeof a); si(&b, S.ever_cm[f]); ss(&b, "CM "); weight(&b, (int)S.ever_g[f]);
+    gfx_text_small(cx - gfx_text_small_w(a) / 2, vy(FRAME_Y1 - 8), a, C_K);
+}
+/* Clods fly from both sides while the ladder room is dug out. */
+static void low_clods(void)
+{
+    uint32_t el = R.now - R.act_start;
+    int T = imax(1, (int)R.phase_ms), t0 = imin((int)el, T);
+    int e[2] = {dig_face_x(), HATCH_X + 8 + (LOW_X + LOW_W - HATCH_X - 8) * t0 / T};
+    for (int i = 0; i < 8; i++) {
+        uint32_t u = el + (uint32_t)i * 173u, t = u % 640u, h = hash32(u / 640u * 7u + (uint32_t)i);
+        int side = i & 1, dir = side ? -1 : 1, fx = e[side];
+        int x = fx + dir * (int)((10 + h % 30) * t / 1000), y = LOW_FLOOR - 30 + (int)(h >> 8 & 15) - (int)((40 + (h >> 16 & 31)) * t / 1000) + (int)(t * t / 6000);
+        if (y > LOW_FLOOR - 1) y = LOW_FLOOR - 1;
+        int sz = 1 + (int)(h >> 28 & 1);
+        gfx_rect(x - cam, vy(y), sz, sz, (h >> 24 & 1) ? C_O : C_M);
+    }
+}
 static void bunker_lights(void)
 {
     int x0 = bunker_left() - 12 - cam, x1 = (S.radio == 1 ? RADIO_X + RADIO_W : CORE_X + 168) - cam, y0 = vy(66), y1 = vy(158);
     for (int i = 0; i < (int)(sizeof LIGHTS / sizeof LIGHTS[0]); i++) {
         int k = LIGHTS[i].kind, r = LIGHTS[i].r, cx = OFS + LIGHTS[i].x - cam;
-        if (LIGHTS[i].room == RM_RADIO_L ? S.radio != 1 : LIGHTS[i].room >= S.rooms) continue;
+        int lw = LIGHTS[i].room == RM_LOW_L;
+        if (lw ? S.low != 1 : LIGHTS[i].room == RM_RADIO_L ? S.radio != 1 : LIGHTS[i].room >= S.rooms) continue;
         if (cx + r < 0 || cx - r >= SCREEN_W) continue;
         uint32_t t = R.now + (uint32_t)i * 7919u;
         int n = (3 * vnoise(t, k == L_LAMP ? 420 : 240, (uint32_t)i) + vnoise(t, 130, (uint32_t)i + 99)) / 4;
@@ -3550,7 +3674,8 @@ static void bunker_lights(void)
         if (k == L_STOVE) lvl = S.stove > 0 ? 12 + n * 28 / 64 : -110;
         else if (k == L_EMBER) lvl = (LIGHTS[i].room == RM_STILL ? still_on() : R.act == ACT_SMOKE) ? 40 + n * 26 / 64 : n * 10 / 64;
         else lvl = n * (k == L_CANDLE ? 22 : 16) / 64;
-        gfx_light(cx, vy(LIGHTS[i].y), r, lvl, x0, y0, x1, y1);
+        if (lw) gfx_light(cx, vy(LIGHTS[i].y), r, lvl, LOW_X - cam, vy(LOW_CEIL), LOW_X + LOW_W - cam, vy(LOW_FLOOR + 6));
+        else gfx_light(cx, vy(LIGHTS[i].y), r, lvl, x0, y0, x1, y1);
     }
 }
 
@@ -3926,16 +4051,16 @@ static void dig_dot(int x, int y, int k, uint8_t c)
 {
     if (x >= 0 && x < SCREEN_W && y >= 0 && y < SCREEN_H && ((k + (int)(R.now / 140)) & 3) < 2) g_fb[y * SCREEN_W + x] = c;
 }
-static void dig_hint(int x0, int x1, const RoomInfo *ri)
+static void dig_hint(int x0, int x1, int top, int bot, int label_row, const RoomInfo *ri)
 {
     int ok = room_logs_ok(ri);
     uint8_t c = ok ? C_Y : C_L;
-    int l = x0 - cam, r = x1 - 1 - cam, t = vy(TUN.dig_box_top), b = vy(TUN.dig_box_bot);
+    int l = x0 - cam, r = x1 - 1 - cam, t = vy(top), b = vy(bot);
     if (r < 0 || l >= SCREEN_W) {
         if (!ok || R.now / 450 % 3 == 2) return;          /* off screen: only when you can dig, blinking */
         int bob = (int)(R.now / 160 % 6), d = bob > 3 ? 6 - bob : bob;
-        if (r < 0) gfx_text_shadow(2 + d, vy(100), "←", C_Y, C_K);
-        else gfx_text_shadow(SCREEN_W - 10 - d, vy(100), "→", C_Y, C_K);
+        if (r < 0) gfx_text_shadow(2 + d, vy(label_row + 4), "←", C_Y, C_K);
+        else gfx_text_shadow(SCREEN_W - 10 - d, vy(label_row + 4), "→", C_Y, C_K);
         return;
     }
     int k = 0;                                            /* one walk round the box, so the dashes join up */
@@ -3946,7 +4071,7 @@ static void dig_hint(int x0, int x1, const RoomInfo *ri)
     /* Silver: no panel at the bottom (room for a floor further down later): near the face, the
      * room's name and the logs it takes are written inside its outline, each wood green or red */
     if (iabs(px() - (px() < x0 ? x0 : x1)) > 90 && !(px() >= x0 && px() < x1)) return;
-    int cx = (l + r) / 2, ty = vy(96);
+    int cx = (l + r) / 2, ty = vy(label_row);
     gfx_text_small_c(cx, ty, ri->name, c, C_K);
     const int need[3] = {ri->spruce, ri->pine, ri->birch}, kind[3] = {TR_SPRUCE, TR_PINE, TR_BIRCH};
     char a[16];
@@ -4340,13 +4465,14 @@ static void draw_world(void)
     else if (R.walking) { a = on_skis() ? &SPR_a_ski : &SPR_a_walk; st = R.walk_start; }   /* Silver: skiing has its own */
     else if (R.jig_x) a = &SPR_a_jig;
     int flip = R.chop < 0 && S.face < 0 && a != &SPR_a_climb;
-    int low = S.px >= DARK_X ? CAVE_FLOOR - 40 : 112;       /* top row when down: the cave is deeper than the bunker */
+    int low = S.px >= DARK_X ? CAVE_FLOOR - 40 : S.under == 2 ? LOW_TOP : 112;   /* top row when down: the cave is deeper than the bunker */
     int top = S.under ? low : 11;
     if (R.sitting && S.under && S.px == STOOL_X) top -= STOOL_UP;   /* the stool is taller than the bench */
     if (R.act == ACT_CLIMB_DOWN || R.act == ACT_CLIMB_UP) {
-        int n = low > 112 ? 24 : 12;
+        int n = !R.climb_low && low > 112 ? 24 : 12;
         int k = imin(n, (int)((R.now - R.act_start) * n / imax(1, (int)R.phase_ms)));
-        top = R.act == ACT_CLIMB_DOWN ? 11 + (low - 11) * k / n : low - (low - 11) * k / n;
+        int y0 = R.climb_low ? 112 : 11, y1 = R.climb_low ? LOW_TOP : low;   /* between the floors, or out to the snow */
+        top = R.act == ACT_CLIMB_DOWN ? y0 + (y1 - y0) * k / n : y1 - (y1 - y0) * k / n;
     }
     if (S.asleep) {
         spr_world(&SPR_a_sleep, anim_frame(&SPR_a_sleep, 0), OFS + 465, 122, 0);
@@ -4382,9 +4508,11 @@ static void draw_world(void)
         const Sprite *s = flop_spr(f);
         spr_world(s, anim_at(s, R.phase_start, TUN.act_speed_pct), R.flop_x - s->fw / 2, 52 - s->h + 1, S.face < 0);
     }
+    if (S.low == 1) draw_wall_fish();
     bunker_lights();
     if (S.under && S.px < DARK_X) radio_fx();
-    if (R.act == ACT_DIG && (S.radio == 2 || (S.dig_until && S.rooms < NROOMS))) {   /* clods of soil fly off the face */
+    if (R.act == ACT_DIG && S.low == 2) low_clods();
+    else if (R.act == ACT_DIG && (S.radio == 2 || (S.dig_until && S.rooms < NROOMS))) {   /* clods of soil fly off the face */
         int e = dig_face_x(), rad = S.radio == 2, fx = rad ? e + 5 : e + 10, dir = rad ? -1 : 1;
         uint32_t el = R.now - R.act_start;
         gfx_light(fx + 4 * dir - cam, vy(118), 30, 70 + sway(500, 20, 0), fx - 34 - cam, vy(62), fx + 34 - cam, vy(158));
@@ -4399,8 +4527,10 @@ static void draw_world(void)
     }
     if (S.under && S.px < DARK_X && !busy()) {            /* Silver: show where to dig from anywhere in the bunker */
         RoomInfo rr = {"RADIO ROOM", (uint8_t)TUN.radio_spruce, (uint8_t)TUN.radio_pine, 0, 0};
-        if (S.rooms < NROOMS && !S.dig_until) dig_hint(room_x(S.rooms), bunker_left() - 6, &ROOM[S.rooms]);
-        if (!S.radio) dig_hint(RADIO_X + 6, RADIO_X + RADIO_W, &rr);
+        RoomInfo lr = {"LADDER ROOM", (uint8_t)TUN.low_spruce, (uint8_t)TUN.low_pine, (uint8_t)TUN.low_birch, 0};
+        if (S.rooms < NROOMS && !S.dig_until) dig_hint(room_x(S.rooms), bunker_left() - 6, TUN.dig_box_top, TUN.dig_box_bot, 96, &ROOM[S.rooms]);
+        if (!S.radio) dig_hint(RADIO_X + 6, RADIO_X + RADIO_W, TUN.dig_box_top, TUN.dig_box_bot, 96, &rr);
+        if (!S.low) dig_hint(LOW_X + 4, LOW_X + LOW_W - 4, LOW_CEIL + 2, LOW_FLOOR + 5, 174, &lr);   /* the lower floor, under the core */
     }
     if (S.rooms < NROOMS && !S.dig_until) {             /* the dig face glows as you come near */
         int fx = bunker_left() - 4, d = iabs(px() - fx);
@@ -5206,10 +5336,11 @@ static const char *hint(void)
         if (R.chop < 0 && game_ahead()) return tree_at(x) >= 0 ? "A:CHOP B:SHOOT" : "B:SHOOT";
         return tree_at(x) >= 0 ? "A:CHOP" : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
     }
+    if (z == Z_LOW) return iabs(x - HATCH_X) <= 8 ? "↑:CLIMB" : at_frame(x) ? "A:PICTURE" : "";
     if (z == Z_HOME) return iabs(x - HATCH_X) <= 8 ? "↓:ENTER" : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
     if (z == Z_BUNKER) {
         switch (spot(x)) {
-        case SP_LADDER: return "↑:CLIMB";
+        case SP_LADDER: return S.low == 1 ? "↑↓:CLIMB" : S.low ? "DIGGING" : "↓:DIG";
         case SP_STOVE: return S.water ? "A:SOUP ↑:LOG" : "A:COOK ↑:LOG";
         case SP_BED: return "A:SLEEP";
         case SP_DIG: return S.dig_until ? "DIGGING" : "A:DIG";
@@ -5299,7 +5430,7 @@ static void draw(void)
         int z = zone();
         int x = px();
         if (SPR_a_neighbour_jig.frames && !S.under && iabs(x - NEIGH_X) < 28) m = "NEIGHBOUR: SLOW DAY, EH?";
-        else m = z == Z_WOODS ? (x < BOG_W ? "THE BOG" : x < RIVER_X ? "MIXED WOODS" : x < OLD_X ? "THE RIVER" : x < WEST ? "OLD FOREST" : x < OFS ? "DEEP WOODS" : x >= DARK_X ? "DARK FOREST" : "THE WOODS") : z == Z_ICE && x >= FAR_X ? "FAR ICE" : z == Z_ICE && on_river(x) ? "THE RIVER" : z == Z_HOME ? "HOME" : z == Z_BUNKER ? bunker_name(x) : z == Z_CAVE ? "THE CAVE" : "THE LAKE";
+        else m = z == Z_WOODS ? (x < BOG_W ? "THE BOG" : x < RIVER_X ? "MIXED WOODS" : x < OLD_X ? "THE RIVER" : x < WEST ? "OLD FOREST" : x < OFS ? "DEEP WOODS" : x >= DARK_X ? "DARK FOREST" : "THE WOODS") : z == Z_ICE && x >= FAR_X ? "FAR ICE" : z == Z_ICE && on_river(x) ? "THE RIVER" : z == Z_HOME ? "HOME" : z == Z_BUNKER ? bunker_name(x) : z == Z_CAVE ? "THE CAVE" : z == Z_LOW ? "LADDER ROOM" : "THE LAKE";
     }
     int hw = gfx_text_w(h);
     /* keep the message clear of the hint */
@@ -5324,7 +5455,7 @@ void game_init(void)
     mset(&R, 0, sizeof R);
     R.now = plat_millis();
     R.last_ms = R.now;
-    R.chop = -1; R.falling = -1; R.act_hole = -1; R.tip_at = R.now; R.built_rooms = -1; R.built_radio = -1;
+    R.chop = -1; R.falling = -1; R.act_hole = -1; R.tip_at = R.now; R.built_rooms = -1; R.built_radio = -1; R.built_low = -1;
     if (load_save()) {
         R.pxf = S.px << 8;
         say(S.under ? "BUNKER" : "BACK ON THE ICE");
