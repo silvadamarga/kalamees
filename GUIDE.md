@@ -18,7 +18,7 @@ back when the flags are up.
 
 ## The bars
 
-**Food.** A full bar lasts 12 h with the stove lit, 8 h with it cold. Outside it drains twice as fast,
+**Food.** A full bar lasts about 9 h with the stove lit, 6 h with it cold (normal winter). Outside it drains twice as fast,
 and asleep in bed at 75%. With food at 0 you lose a heart every 12 h. You start a winter at 80 of 100.
 
 What a cooked fish is worth, in minutes of food with the stove lit:

@@ -113,6 +113,7 @@
     X(hard_hearts,         3, "Mode", "Harsh winter: hearts you can have (Silver: 3)") \
     X(gift_hour,           6, "Mode", "Easy winter: the neighbour leaves logs or a smoked perch at the hatch at this hour every morning") \
     X(energy_tired,      20, "Energy", "Below this you walk slower (half speed at 0)") \
+    X(hunger_pct,        130, "Food", "Food drains this % (all modes, fish worth the same); Silver Dec 20: eat more, 130 mine") \
     X(sleep_pct,          75, "Food", "Food drain asleep in bed (% of normal)") \
     X(outside_pct,       200, "Food", "Food drain outside the bunker (% of normal)") \
     X(perch_food_min,     30, "Food", "Cooked perch = this many minutes of warm drain") \

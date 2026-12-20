@@ -790,7 +790,7 @@ static int food_rate(void)
 {
     int r = S.stove > 0 ? DRAIN_WARM : DRAIN_COLD;
     if (!S.under) r = r * TUN.outside_pct / 100;    /* Silver: out in the cold you get hungry 2x faster */
-    r = r * mode_pct() / 100;
+    r = r * mode_pct() / 100 * TUN.hunger_pct / 100;
     return S.asleep ? r * TUN.sleep_pct / 100 : r;
 }
 
@@ -2443,7 +2443,7 @@ static int wood_idle_min(void)        /* at the burn rate of the weather now */
 }
 static int food_idle_min(void)
 {
-    int f = S.food, w = imax(1, DRAIN_WARM * mode_pct() / 100), c = imax(1, DRAIN_COLD * mode_pct() / 100);
+    int f = S.food, w = imax(1, DRAIN_WARM * mode_pct() / 100 * TUN.hunger_pct / 100), c = imax(1, DRAIN_COLD * mode_pct() / 100 * TUN.hunger_pct / 100);
     for (int i = 0; i < S.npack; i++) f += stored_food(S.pack[i].k, S.pack[i].cm);
     for (int i = 0; i < S.ncellar; i++) f += stored_food(S.cellar60[i].k, S.cellar60[i].cm);
     f += S.baked * FOOD_POTATO;
