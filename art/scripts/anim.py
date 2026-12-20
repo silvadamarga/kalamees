@@ -832,6 +832,112 @@ def cook_frames(burnt=False):
 add('cook', cook_frames(False), 170, anchor=ANG['anchor'])
 add('cook_burn', cook_frames(True), 170, anchor=ANG['anchor'])
 
+
+# soup (Silver, Dec 20): a pot held over the fire, stirred with a ladle; it bubbles and steams,
+# a fish tail turns in it. 8 frames loop.
+def soup_frames():
+    out = []
+    for k in range(8):
+        sx, sy = [(0, 0), (1, 0), (2, 1), (1, 1), (0, 1), (-1, 1), (-1, 0), (0, 0)][k]   # the stirring hand
+
+        def pot(c, hb, hf, k=k):
+            x0, y0 = CX + 10, FY - 16            # pot: x0..x0+10, rim at y0
+            c.rect(x0, y0, x0 + 10, y0 + 7, 'K')
+            c.rect(x0 + 1, y0 + 1, x0 + 9, y0 + 6, 'B1')
+            c.rect(x0 + 1, y0 + 4, x0 + 9, y0 + 4, 'L')          # a shine band
+            c.rect(x0 - 1, y0, x0 + 11, y0, 'K')                 # rim
+            c.rect(x0 + 1, y0 + 1, x0 + 9, y0 + 1, 'Q1')         # the soup
+            for i in range(3):                                   # bubbles
+                bx = x0 + 2 + (k * 3 + i * 4) % 7
+                if (k + i) % 2:
+                    c.put(bx, y0 + 1, 'S')
+            if k in (2, 3, 4):                                   # a fish tail turns over
+                c.put(x0 + 3 + k, y0 - 1, 'O'); c.put(x0 + 4 + k, y0 - 2, 'O')
+            c.rect(hb[0], hb[1], x0, y0 + 2, 'K')                # the back hand holds the handle
+            for i, (dx, dy) in enumerate(((2, -3), (5, -5), (8, -3), (4, -8), (7, -9))):   # steam
+                yy = y0 + dy - ((k + i * 3) % 6)
+                if (k + i) % 3:
+                    c.put(x0 + dx + ((k + i) % 2), yy, 'W' if i % 2 else 'S')
+
+        def ladle(c, hb, hf, k=k):
+            x, y = round(hf[0]), round(hf[1])
+            c.thick([(x, y), (x + 4, y + 5)], 1, 'M')            # handle down into the pot
+            c.put(x + 4, y + 6, 'L'); c.put(x + 5, y + 6, 'L')
+
+        def tool(c, hb, hf, pot=pot, ladle=ladle):
+            pot(c, hb, hf)
+            ladle(c, hb, hf)
+        p = dict(hand_f=(CX + 9 + sx, FY - 19 + sy), hand_b=(CX + 8, FY - 13), lean=1,
+                 foot_f=(CX + 4, FY - 1), foot_b=(CX - 3, FY - 1), tool=tool, bob=0, blink=k == 5)
+        out.append(angler(p))
+    return out
+
+
+add('soup', soup_frames(), 170, anchor=ANG['anchor'])
+
+
+# distil (Silver, Dec 20): tip potatoes into the still, one, two, three, then a drop runs from
+# its spout into a bottle in the back hand. 8 frames, one-shot (1.6 s).
+def still_frames():
+    SPUD = rows_to_rgba([".kkk.", "kooyk", "komok", "koook", ".kkk."], dict(k='K', m='M', o='O', y='Y'))
+    out = []
+    for k in range(8):
+        if k < 6:                                    # three tosses, 2 frames each: lift, throw
+            up = k % 2 == 0
+            hf = (CX + 5, FY - 13) if up else (CX + 9, FY - 21)
+        else:
+            hf = (CX + 7, FY - 17)
+
+        def post(c, k=k, hf=hf):
+            if k < 6:
+                if k % 2 == 0:
+                    c.paste(SPUD, round(c.hf[0]) - 1, round(c.hf[1]) - 5)
+                else:
+                    c.paste(SPUD, CX + 12 + k // 2, FY - 28 + k)       # flying in
+            if k >= 5:                                               # drops into the bottle
+                bx, by = CX + 11, FY - 13
+                c.rect(bx, by, bx + 3, by + 6, 'K'); c.rect(bx + 1, by + 1, bx + 2, by + 5, 'S')
+                c.rect(bx + 1, by + 4 - (k - 5), bx + 2, by + 5, 'I')
+                c.put(bx + 1, by - 1, 'K'); c.put(bx + 2, by - 1, 'K')
+                c.put(bx + 2, by - 3 - (k % 2) * 2, 'I')             # the drip
+        p = dict(hand_f=hf, hand_b=(CX + 9, FY - 14) if k >= 5 else (CX + 3, FY - 13), lean=1,
+                 foot_f=(CX + 4, FY - 1), foot_b=(CX - 3, FY - 1), post=post, crouch=1 if k % 2 == 0 and k < 6 else 0)
+        out.append(angler(p))
+    return out
+
+
+add('still', still_frames(), 200, loop=False, anchor=ANG['anchor'])
+
+
+# smoke (Silver, Dec 20): reach up and hang the fish on the smokehouse hook by its tail, then
+# fan the fire low down; smoke curls up past it. 8 frames, one-shot (2.7 s).
+def smoke_frames():
+    FISH = trim(np.rot90(fish_img('mini', cooked='raw'), 1))      # head down, hung by the tail
+    out = []
+    for k in range(8):
+        hf = [(CX + 5, FY - 16), (CX + 7, FY - 24), (CX + 8, FY - 29), (CX + 8, FY - 29),
+              (CX + 7, FY - 22), (CX + 8, FY - 12), (CX + 9, FY - 10), (CX + 8, FY - 12)][k]
+
+        def post(c, k=k):
+            hx, hy = CX + 11, FY - 37                                 # the hook
+            c.put(hx, hy, 'K'); c.put(hx, hy + 1, 'L'); c.put(hx + 1, hy + 2, 'L')
+            if k < 3:
+                c.paste(FISH, round(c.hf[0]) - FISH.shape[1] // 2, round(c.hf[1]) - 2)
+            else:
+                c.paste(FISH, hx - FISH.shape[1] // 2 + 1, hy + 3)
+            if k >= 4:                                                # smoke curling up
+                for i in range(4):
+                    yy = FY - 10 - ((k - 4) * 4 + i * 6) % 22
+                    xx = hx + 2 + (1 if (yy // 3 + i) % 2 else -1)
+                    c.put(xx, yy, 'L' if i % 2 else 'S')
+        p = dict(hand_f=hf, hand_b=(CX + 2, FY - 14), lean=1, crouch=1 if k >= 5 else 0,
+                 foot_f=(CX + 4, FY - 1), foot_b=(CX - 3, FY - 1), post=post)
+        out.append(angler(p))
+    return out
+
+
+add('smoke_hang', smoke_frames(), 340, loop=False, anchor=ANG['anchor'])
+
 # add a log: crouch, swing, toss (6 frames, one-shot)
 LOG = trim(np.array(Image.open('out/i_log.png').convert('RGBA')))
 logs = []
@@ -1177,7 +1283,8 @@ ORDER = ['idle', 'walk', 'chop', 'climb', 'drill', 'setline', 'pull', 'jig', 'co
          # Dec 18 (Silver): kiisk, latikas, koha; the kirp catch; one fish-in-hand pose for every kind
          'ruff_swim', 'ruff_hooked', 'ruff_flop', 'pile_ruff', 'bream_swim', 'bream_hooked', 'bream_flop', 'pile_bream',
          'zander_swim', 'zander_hooked', 'zander_flop', 'pile_zander', 'pile_roach', 'pile_burbot', 'jig_hook', 'hold',
-         'grayling_swim', 'grayling_hooked', 'grayling_flop', 'pile_grayling'] + ['hang_' + k for k in HANG_KINDS]
+         'grayling_swim', 'grayling_hooked', 'grayling_flop', 'pile_grayling'] + ['hang_' + k for k in HANG_KINDS] + \
+        ['soup', 'still', 'smoke_hang']   # Dec 20 (Silver): own animations for soup, puskar, smoking
 y = 0
 W = 0
 meta = {}

@@ -1208,7 +1208,7 @@ static void still_a(void)
     set_px(room_x(RM_STILL) + 30); S.face = -1;
     say("DISTILLING PUSKAR...");
     sfx(SFX_LOG, 2);
-    start_act(ACT_STILL, &SPR_a_cook, 1600);
+    start_act(ACT_STILL, &SPR_a_still, 1600);      /* Silver: its own animation */
     R.dirty = 1;
 }
 static int drink(void)
@@ -2115,7 +2115,7 @@ static void press_a(void)
             R.act_flag = (uint8_t)f;
             set_px(room_x(RM_SMOKE) + 46); S.face = -1;
             { SB b = sb(R.msg, sizeof R.msg); ss(&b, "SMOKING "); ss(&b, FISH_NAME[f]); ss(&b, "..."); }
-            start_act(ACT_SMOKE, &SPR_a_cook, 2720);
+            start_act(ACT_SMOKE, &SPR_a_smoke_hang, 2720);   /* Silver: hang it on the hook */
             return;
         }
         case SP_STILL: still_a(); return;
@@ -2147,7 +2147,7 @@ static void press_a(void)
         R.act_flag = (uint8_t)(burnt | (f << 1));
         set_px(OFS + 404); S.face = -1;
         { SB b = sb(R.msg, sizeof R.msg); ss(&b, soup ? "FISH SOUP: " : "FRYING "); ss(&b, FISH_NAME[f]); ss(&b, "..."); }
-        start_act(ACT_COOK, burnt ? &SPR_a_cook_burn : &SPR_a_cook, 2720);
+        start_act(ACT_COOK, soup ? &SPR_a_soup : burnt ? &SPR_a_cook_burn : &SPR_a_cook, 2720);
         return;
     }
     /* ice */
