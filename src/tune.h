@@ -137,6 +137,9 @@
     X(swing_ms,          800, "Stove & wood", "One axe swing (ms); chop times stay the same, it only swings faster") \
     X(sled_base,          10, "Stove & wood", "Sled holds this many logs (max 25 with tiers)") \
     X(sled_tier,           5, "Stove & wood", "Sled upgrade: + logs per tier") \
+    X(water_sled,          2, "Water", "Water buckets the sled carries (UP at an ice hole fills one)") \
+    X(water_home,          4, "Water", "Water buckets kept in the bunker (unloaded like the logs)") \
+    X(water_ms,         1400, "Water", "Dipping a bucket in the hole takes (ms)") \
     /* bunker rooms */ \
     X(box_cap,            15, "Bunker", "Log box holds this many logs (without the woodshed)") \
     X(shed_cap,           60, "Bunker", "Log box holds this many with the woodshed") \

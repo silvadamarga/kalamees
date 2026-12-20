@@ -18,7 +18,7 @@
 #define SAVE_MAGIC 0x4B4C4D31u /* "KLM1" */
 /* Save format rule: never move or resize a field; add new ones at the END of Save and
  * bump SAVE_VERSION, then give them defaults in migrate(). Saves from SAVE_OLDEST on load. */
-#define SAVE_VERSION 28
+#define SAVE_VERSION 29
 #define SAVE_OLDEST 5
 #define SEC_PER_MIN 60
 #define DAY 1440
@@ -71,6 +71,7 @@ static const int16_t PLOT_X[NPLOTS] = {158, 174, 190, 206};
  * (art/bunker.py radio). Its aerial mast stands on the surface above it. */
 #define RADIO_X (OFS + 512)
 #define RADIO_W 56
+#define WATER_X (OFS + 411)       /* v29: water buckets stand on the bunker floor here, by the food shelf (Silver) */
 #define PILE_X (OFS + 483)        /* the wood pile by the hatch: walking past it unloads the sled */
 /* Past the lake (Silver, Dec 18): THE DARK FOREST, darker than any other, where the wolf lives,
  * with a cave whose mouth leads down into a cavern. */
@@ -340,6 +341,8 @@ typedef struct {
     int32_t t_ofs;                          /* S.t + t_ofs = the real local time in minutes (Silver: the game clock is the device's) */
     /* v28: the fish cellar, 60 places (Silver); ncellar counts them */
     Item cellar60[MAX_CELLAR];
+    /* v29: water (Silver): buckets carried on the sled, buckets standing in the bunker */
+    uint8_t sled_water, water, pad29[2];
 } Save;
 
 static Save S;
@@ -369,7 +372,7 @@ _Static_assert(PIC_STARVED_W == SCREEN_W && PIC_STARVED_H == SCREEN_H, "starved 
 /* An animal in the woods: x in 1/256 px, facing, 1 = hopping/trotting, until = next change (ms) */
 typedef struct { int32_t xf; int8_t dir; uint8_t moving, seen, pad; int16_t target; uint32_t until; } Beast;
 enum { ACT_NONE, ACT_DRILL, ACT_SETLINE, ACT_LAND, ACT_COOK, ACT_ADDLOG, ACT_EAT, ACT_CLIMB_DOWN, ACT_CLIMB_UP, ACT_CRAFT,
-       ACT_DIG, ACT_SMOKE, ACT_FARM, ACT_BAKE, ACT_STILL, ACT_SHOOT };
+       ACT_DIG, ACT_SMOKE, ACT_FARM, ACT_BAKE, ACT_STILL, ACT_SHOOT, ACT_WATER };
 
 static struct {
     uint32_t now, last_ms;
@@ -615,7 +618,7 @@ static void new_winter(int64_t clock)
     S.box[TR_SPRUCE] = (uint16_t)imax(0, TUN.start_logs);
     for (int i = 0; i < NPLOTS; i++) S.plots[i].planted = S.t - TUN.potato_grow_min / 2 - i * 40;   /* wild, half grown */
 #ifdef KALAMEES_TEST
-    S.box[TR_SPRUCE] = S.box[TR_PINE] = S.box[TR_BIRCH] = S.box_maple = 20; S.bones = 40;   /* headless tests only */
+    S.box[TR_SPRUCE] = S.box[TR_PINE] = S.box[TR_BIRCH] = S.box_maple = 20; S.bones = 40; S.water = 3;   /* headless tests only */
     S.pack[2].k = IT_PR; S.pack[2].made = 480; S.pack[3].k = IT_KR; S.pack[3].made = 480;
     S.pack[4].k = IT_RR; S.pack[4].made = 480; S.pack[4].cm = 22; S.npack = 5;   /* + a raw roach (bait) */
     S.pack[3].cm = 64; S.pack[3].g[0] = 0xB8; S.pack[3].g[1] = 0x0B;   /* a 64 cm, 3 kg pike */
@@ -653,6 +656,7 @@ static void new_winter(int64_t clock)
 #define V25_START __builtin_offsetof(Save, caught_ruff)
 #define V26_START __builtin_offsetof(Save, radio)
 #define V28_START __builtin_offsetof(Save, cellar60)
+#define V29_START __builtin_offsetof(Save, sled_water)
 #define V5_SIZE 592                     /* sizeof Save in version 5 (ended with rng + padding) */
 _Static_assert(V6_START == 588, "v5 fields must not move");
 _Static_assert(V7_START == 616, "v6 fields must not move");
@@ -722,6 +726,7 @@ static int load_save(void)
     if (from < 25) mset((uint8_t *)&S + V25_START, 0, sizeof S - V25_START);
     if (from < 26) mset((uint8_t *)&S + V26_START, 0, sizeof S - V26_START);
     if (from < 28) mset((uint8_t *)&S + V28_START, 0, sizeof S - V28_START);
+    if (from < 29) mset((uint8_t *)&S + V29_START, 0, sizeof S - V29_START);
     migrate(from);
     return 1;
 }
@@ -1042,15 +1047,26 @@ static int cat_pick(const Item *arr, int n)
 static int box_cap(void) { return imax(1, S.rooms > RM_SHED ? TUN.shed_cap : TUN.box_cap); }
 /* Sled logs go into the log box (the pile by the hatch and the box by the stove are one store),
  * as many as fit; the rest stay on the sled. */
+static int water_sled_cap(void) { return iclamp(TUN.water_sled, 0, 9); }
+static int water_home_cap(void) { return iclamp(TUN.water_home, 0, 4); }   /* the floor has room for 4 */
+/* Water buckets go in with the logs (Silver): they stand on the bunker floor. */
 static int unload_sled(void)
 {
-    int n = 0;
+    int n = 0, w = 0;
     while (S.nsled && box_total() < box_cap()) (*box_of(S.sled[--S.nsled]))++, n++;
-    if (!n) { if (S.nsled) say("THE LOG BOX IS FULL"); return 0; }
-    SB b = sb(R.msg, sizeof R.msg); ss(&b, "UNLOADED "); si(&b, n); ss(&b, S.nsled ? " LOGS. BOX FULL" : " LOGS");
+    while (S.sled_water && S.water < water_home_cap()) S.sled_water--, S.water++, w++;
+    if (!n && !w) {
+        if (S.nsled) say("THE LOG BOX IS FULL");
+        else if (S.sled_water) say("NO ROOM FOR MORE WATER");
+        return 0;
+    }
+    SB b = sb(R.msg, sizeof R.msg); ss(&b, "UNLOADED ");
+    if (n) { si(&b, n); ss(&b, S.nsled ? " LOGS. BOX FULL" : " LOGS"); }
+    if (n && w) ss(&b, ", ");
+    if (w) { si(&b, w); ss(&b, w > 1 ? " BUCKETS" : " BUCKET"); }
     sfx(SFX_LOG, 2);
     R.dirty = 1;
-    return n;
+    return n + w;
 }
 
 /* ------------------------------------------------------------------ bunker rooms */
@@ -1421,6 +1437,12 @@ static void act_update(void)
     case ACT_CRAFT: craft_finish(R.act_flag); break;
     case ACT_DIG: if (S.radio == 2 || S.rooms >= NROOMS || !ROOM[S.rooms].dig_min) break; { SB b = sb(R.msg, sizeof R.msg); ss(&b, ROOM[S.rooms].name); ss(&b, " READY IN "); hm(&b, S.dig_until - S.t); break; }
     case ACT_FARM: break;
+    case ACT_WATER: {
+        S.sled_water++;
+        SB b = sb(R.msg, sizeof R.msg); ss(&b, "WATER ON THE SLED "); si(&b, S.sled_water); ss(&b, "/"); si(&b, water_sled_cap());
+        sfx(SFX_LOG, 2);
+        break;
+    }
     case ACT_BAKE: {
         if (!S.potatoes) { say("NO POTATOES"); break; }
         int l0 = lv(S.cook_xp);
@@ -1829,7 +1851,7 @@ static int in_cave(void) { return S.under && S.px >= DARK_X; }
  * the winter, skills, the other upgrades, rooms and what is stored at home (cellar, log box) stay. */
 static void beast_got_you(const char *msg)
 {
-    S.npack = 0; S.nsled = 0; S.arrows = 0; S.potatoes = 0; S.bones = 0; S.puskar = 0; S.skis = 0;   /* the skis too: make them again */
+    S.npack = 0; S.nsled = 0; S.sled_water = 0; S.arrows = 0; S.potatoes = 0; S.bones = 0; S.puskar = 0; S.skis = 0;   /* the skis too: make them again */
     S.hp = 1; S.wolf_hits = 0;
     S.under = 1; S.asleep = 1; set_px(OFS + 484); S.face = -1;
     R.wolf_mad = 0; R.wolf.xf = WOLF_HOME << 8; R.wolf.moving = 1; R.wolf.seen = 0;
@@ -2153,7 +2175,7 @@ static void press_a(void)
     Hole *h = &S.holes[hi];
     if (h->flag) { land(hi); return; }
     if (h->fish) { say("WAITING..."); return; }
-    set_line(hi, on_river(h->x) ? F_TROUT : F_PIKE);   /* Silver: A and UP both set the baited line (und); jig for perch/roach */
+    set_line(hi, on_river(h->x) ? F_TROUT : F_PIKE);   /* Silver: A sets the baited line (und), DOWN jigs, UP draws water */
 }
 
 static void land(int hi)
@@ -2249,9 +2271,14 @@ static void press_up(void)
     if (z != Z_ICE) return;
     int hi = hole_at(x);
     if (hi < 0) { say("STAND AT A HOLE"); return; }
-    if (S.holes[hi].fish) { say("LINE ALREADY IN"); return; }
-    if (on_river(x)) { say("NO PIKE IN THE RIVER. A: TROUT LINE"); return; }
-    set_line(hi, F_PIKE);
+    /* Silver: UP at a hole dips a bucket and puts the water on the sled (A sets the line) */
+    if (S.holes[hi].fish) { say("A LINE IS IN THIS HOLE"); return; }
+    if (S.sled_water >= water_sled_cap()) { say("THE SLED IS FULL"); return; }
+    R.act_hole = hi;
+    S.face = S.holes[hi].x >= x ? 1 : -1;
+    set_px(S.holes[hi].x - 12 * S.face);       /* beside the hole, so you see the bucket go in */
+    say("DIPPING A BUCKET...");
+    start_act(ACT_WATER, &SPR_a_setline, (uint32_t)imax(300, TUN.water_ms));
 }
 
 static void press_down(void)
@@ -3725,14 +3752,26 @@ static void draw_world(void)
         spr_anchor(&SPR_a_neighbour_jig, anim_frame(&SPR_a_neighbour_jig, 0), NEIGH_X, GROUND_Y, 0);
     }
 
+    if (R.act == ACT_WATER && R.act_hole >= 0 && R.act_hole < S.nholes) {   /* the bucket goes down the hole on its rope and comes up full */
+        int ms = imax(300, TUN.water_ms), t = (int)(R.now - R.act_start), hx = S.holes[R.act_hole].x;
+        int d = t < ms * 2 / 5 ? t * 8 / (ms * 2 / 5) : t < ms * 3 / 5 ? 8 : imax(0, (ms - t) * 8 / (ms * 2 / 5));
+        int full = t >= ms * 3 / 5, by = 37 + d;
+        if (vy(by) > vy(30)) gfx_rect(hx - cam, vy(30), 1, vy(by) - vy(30), C_L);   /* the rope from his hand */
+        spr_world(full ? &SPR_bucket : &SPR_bucket_e, 0, hx - 4, by, 0);
+    }
     /* sled and logs */
     int sit = (R.jig_x && !R.act) || (R.act == ACT_LAND && R.land_jig && R.phase == 0);   /* jigging: he sits on the sled */
     int sx = S.under ? (S.px >= DARK_X ? CAVE_X - 34 : OFS + 432) : sit ? (S.face > 0 ? x - 13 : x - 4) : (R.chop >= 0 ? x - 30 : (S.face > 0 ? x - 28 : x + 10));
     spr_world(S.face > 0 || S.under ? &SPR_sled_r : &SPR_sled_l, 0, sx, 43, 0);
     for (int i = 0; i < imin(3, S.nsled); i++) spr_world(&SPR_log, 0, sx + 2, 40 - i * 5, 0);
-    draw_sled_fish(sx + 2, S.nsled ? 46 - 5 * imin(3, S.nsled) : 48);
+    int load = S.nsled ? 46 - 5 * imin(3, S.nsled) : 48;
+    draw_sled_fish(sx + 2, load);
+    for (int i = 0; i < imin(2, S.sled_water); i++)          /* water buckets stand on the load, side by side */
+        spr_world(&SPR_bucket, 0, sx + (S.face > 0 || S.under ? 8 - 8 * i : 1 + 8 * i), load - SPR_bucket.h + 1, 0);
 
     spr_anchor(&SPR_a_bench, 0, BENCH_X, 152, 0);               /* on the bunker floor, in front of the fire */
+    for (int i = imin(S.water, 4) - 1; i >= 0; i--)          /* water buckets on the floor: two in front, two behind */
+        spr_world(&SPR_bucket, 0, WATER_X + (i & 1) * 9 + (i >> 1) * 4, 152 - SPR_bucket.h - (i >> 1) * 3, 0);
     /* angler */
     const Sprite *a = &SPR_a_idle;
     uint32_t st = 0;
@@ -4090,6 +4129,7 @@ static void draw_pack(void)
         }
     }
     b = sb(buf, sizeof buf); si(&b, S.bones); row(14, 134, 191, "BONES", buf, C_W);
+    b = sb(buf, sizeof buf); si(&b, S.water); ss(&b, "+"); si(&b, S.sled_water); row(14, 134, 209, "WATER", buf, C_W);   /* home + on the sled */
     gfx_text(14, 200, "SPUDS", C_I);                 /* raw (seed) potatoes, then baked ones */
     gfx_sprite(&SPR_i_potato, 0, 66, 200, 0);
     b = sb(buf, sizeof buf); si(&b, S.potatoes); gfx_text(78, 200, buf, C_W);
@@ -4449,6 +4489,7 @@ static const char *hint(void)
     Hole *h = &S.holes[hi];
     if (h->flag) return "A:LAND";
     if (h->fish) return "DOWN:PULL";
+    if ((R.now / 2000) & 1 && S.sled_water < water_sled_cap()) return "UP:WATER";   /* Silver: water from the hole */
     if (h->empty && S.t < h->empty) return "FISHED OUT";
     return on_river(x) ? "A:TROUT DOWN:JIG" : "A:BAIT DOWN:JIG";
 }

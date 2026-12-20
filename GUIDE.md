@@ -73,6 +73,14 @@ The mode (EASY / MEDIUM / HARD) scales food and energy drain to 60% / 100% / 150
 - Every Fishing level makes bites 4% faster (down to 20% of the wait). The rod upgrade takes another 10%
   per tier, and the neighbour's lures another 20-25% each.
 
+## Water
+
+- **UP at a hole** without a line dips a bucket and puts the water on the sled (1.4 s). The sled
+  carries 2 buckets, next to the logs. Any open hole works, fished out or not, lake or river.
+- Climbing down the hatch carries the buckets in, like the logs. Up to 4 stand on the bunker floor
+  by the food shelf; the rest stay on the sled. The pack screen shows WATER as home + sled.
+- Water is only stored for now: nothing uses it yet.
+
 ## Skills
 
 Fishing, Cooking, Woodcutting and Crafting go up to level 20. Level L needs 12 × (L−1)² XP: level 10 is
