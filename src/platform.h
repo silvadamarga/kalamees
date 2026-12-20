@@ -37,6 +37,9 @@ int plat_world_record(int fish, char *name, int *cm, uint32_t *g);
  * Rows 0..9 are the top ten, a row past them is this player's own place. No network: 0. */
 void plat_send_winter(uint32_t id, const char *name, int mode, int harsh, int32_t minutes, int alive);
 int plat_top_winter(int list, int i, char *name, int32_t *minutes, int *mode, int *flags);
+/* Bear speedrun (Silver): minutes from a winter's start to its first bear. Read it as list 2 of
+ * plat_top_winter (fastest first). */
+void plat_send_bear(uint32_t id, const char *name, int mode, int32_t minutes);
 
 /* Provided by the core. */
 void game_init(void);

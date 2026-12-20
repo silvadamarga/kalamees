@@ -312,3 +312,5 @@ Longest winters (Silver, Dec 20): table winters (player, winter = S.wx_seed, nam
 minutes, alive), submit_winter(...) once a game hour and when a winter ends (winter_online in game_frame),
 top_winters(p_player) gives list 0 (all) and 1 (harsh) top 10, each player's best once, plus the caller's
 row. The browser skips winters touched by the testing tools (localStorage kalamees.tainted.v1).
+Bear speedrun (Silver, Dec 20): Save.bear_min (v33) = minutes from S.born to the winter's first bear; table bear_runs,
+submit_bear (first value kept), top_bears(p_player) (fastest first); the radio's 5th page (list 2 of plat_top_winter).

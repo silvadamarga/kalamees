@@ -18,7 +18,7 @@
 #define SAVE_MAGIC 0x4B4C4D31u /* "KLM1" */
 /* Save format rule: never move or resize a field; add new ones at the END of Save and
  * bump SAVE_VERSION, then give them defaults in migrate(). Saves from SAVE_OLDEST on load. */
-#define SAVE_VERSION 32
+#define SAVE_VERSION 33
 #define SAVE_OLDEST 5
 #define SEC_PER_MIN 60
 #define DAY 1440
@@ -357,6 +357,7 @@ typedef struct {
     int32_t order_day;                      /* the neighbour's order (Silver): calendar day + 1 it was sold, 0 = never */
     /* v32: the player's name for the online records (Silver): 5 letters A-Z 0-9, space-padded, kept across winters */
     char name[5]; uint8_t pad32[3];
+    int32_t bear_min;                       /* v33: minutes from the winter's start to its first bear (Silver: bear speedrun), 0 = not yet */
 } Save;
 
 static Save S;
@@ -1545,7 +1546,13 @@ static void name_open(void)
     R.name_open = 1; R.name_pos = 0; R.walking = 0;
     mcpy(R.name_ed, S.name[0] ? S.name : "A    ", sizeof R.name_ed);
 }
-static void online_sync(void) { for (int f = F_PERCH; f < NFISH; f++) send_record(f); R.winter_sent = -100000; }
+static void send_bear(void)
+{
+    char nm[6];
+    name_str(nm);
+    if (nm[0] && S.bear_min) plat_send_bear(S.wx_seed, nm, S.mode % 3, S.bear_min);
+}
+static void online_sync(void) { for (int f = F_PERCH; f < NFISH; f++) send_record(f); send_bear(); R.winter_sent = -100000; }
 /* This winter to the longest-winter tables (Silver): once a game hour while it lasts, once when it ends. */
 static void send_winter(void)
 {
@@ -2273,6 +2280,11 @@ static int arrow_hits(int ax)
             S.bones = (uint16_t)imin(9999, S.bones + TUN.bones_bear);
             if (!S.bear_suit) { S.bear_suit = 2; ss(&b, "+"); si(&b, TUN.bones_bear); ss(&b, " BONES AND A BEAR SUIT!"); }
             else { ss(&b, "THE BEAR IS DOWN! +"); si(&b, TUN.bones_bear); ss(&b, " BONES"); }
+            if (!S.bear_min) {                 /* the winter's first bear: the speedrun time (Silver) */
+                S.bear_min = imax(1, S.t - S.born);
+                ss(&b, " "); dur(&b, S.bear_min);
+                send_bear();
+            }
             sfx(SFX_LEVEL, 4);
         } else {
             ss(&b, "HIT THE BEAR "); si(&b, S.bear_hits); ss(&b, "/"); si(&b, TUN.bear_arrows);
@@ -3064,7 +3076,7 @@ static void input(uint32_t dt)
     if (R.radio_open) {
         /* Silver: B shows the record fish; B again (or any way out) closes, A goes back to the news */
         /* Silver: four pages, <> turns them round, A the next news, B closes (it keeps playing) */
-        if (pr & (BTN_LEFT | BTN_RIGHT)) { R.radio_rec = (uint8_t)((R.radio_rec + ((pr & BTN_LEFT) ? 3 : 1)) % 4); sfx(SFX_LOG, 1); }
+        if (pr & (BTN_LEFT | BTN_RIGHT)) { R.radio_rec = (uint8_t)((R.radio_rec + ((pr & BTN_LEFT) ? 4 : 1)) % 5); sfx(SFX_LOG, 1); }
         if ((pr & BTN_A) && !R.radio_rec) { R.news_k++; sfx(SFX_LOG, 1); }
         if (pr & (BTN_B | BTN_TIME)) { R.radio_open = 0; R.radio_rec = 0; R.msg[0] = 0; }
         return;
@@ -4637,7 +4649,7 @@ static void draw_records(void)
 /* Which of the radio's four pages is on: four dots at the top (Silver). */
 static void radio_dots(void)
 {
-    for (int i = 0; i < 4; i++) gfx_rect(160 + i * 8, 32, 4, 4, i == R.radio_rec ? C_Y : C_B1);
+    for (int i = 0; i < 5; i++) gfx_rect(160 + i * 8, 32, 4, 4, i == R.radio_rec ? C_Y : C_B1);
 }
 /* The longest winters (Silver, Dec 20): the top ten of everyone, and your own place under it when
  * you are not in it. Still going = green, yours = yellow. list 0 every winter (with E/N/H), 1 harsh. */
@@ -4645,7 +4657,7 @@ static void draw_winters(int list)
 {
     static const char MODE_C[3] = {'N', 'E', 'H'};
     char buf[24], nm[6];
-    gfx_text(14, 30, list ? "LONGEST HARSH" : "LONGEST WINTER", C_Y);
+    gfx_text(14, 30, list == 2 ? "BEAR SPEEDRUN" : list ? "LONGEST HARSH" : "LONGEST WINTER", C_Y);
     gfx_text_right(306, 30, "KALAMEES FM", C_L);
     gfx_rect(14, 41, 292, 1, C_B1);
     int n = 0;
@@ -4660,10 +4672,10 @@ static void draw_winters(int list)
         SB b = sb(buf, sizeof buf); si(&b, rank); ss_raw(&b, ".");
         gfx_text_right(46, y, buf, c);
         gfx_text(56, y, nm, c);
-        if (!list) { char m[2] = {MODE_C[mode % 3], 0}; gfx_text(290, y, m, c); }
+        if (list != 1) { char m[2] = {MODE_C[mode % 3], 0}; gfx_text(290, y, m, c); }
         gfx_tr = keep;
         b = sb(buf, sizeof buf); dur(&b, min);
-        gfx_text_right(list ? 298 : 274, y, buf, c);
+        gfx_text_right(list == 1 ? 298 : 274, y, buf, c);
         n++;
     }
     if (!n) gfx_text_center(160, 100, "NO SIGNAL. TRY LATER.", C_L);
