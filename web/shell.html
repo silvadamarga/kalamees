@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#c3142d">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -46,6 +46,12 @@ button:focus-visible{outline:3px solid #e2c063;outline-offset:2px}
 kbd{font:600 12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--chip);color:var(--ink)}
 html,body{overscroll-behavior:none}
 .dev{touch-action:none}
+/* no text selection, callout or double-tap zoom anywhere on the page (Silver, Dec 20) */
+html{touch-action:manipulation}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+textarea{-webkit-user-select:text;user-select:text}
+/* one touch zone over the whole D-pad and a bit around it; the direction comes from where the finger is */
+.pad .zone{position:absolute;inset:calc(var(--u)*-.4);z-index:1;border-radius:50%;touch-action:none}
 /* Phone held sideways (or the installed app, which is locked to landscape): the console fills
  * the whole screen and the page can't scroll. The bar under it shows only with the testing tools. */
 @media(orientation:landscape) and (max-height:540px){
@@ -74,6 +80,7 @@ html,body{overscroll-behavior:none}
       <i></i>
       <button class="r" data-b="2" aria-label="Right">▶</button>
       <button class="d" data-b="8" aria-label="Down">▼</button>
+      <b class="zone" aria-hidden="true"></b>
     </div>
     <div class="lbl">D-PAD</div>
   </div>
@@ -191,6 +198,11 @@ document.querySelector('.dev').addEventListener('selectstart', (e) => e.preventD
 /* on-screen buttons: pointer down/up so holding the D-pad walks */
 document.querySelectorAll('.dev [data-b]').forEach((el) => {
   const b = +el.dataset.b;
+  if (el.closest('.pad')) {        /* D-pad: touch goes to the zone below; keep keyboard use of the buttons */
+    el.addEventListener('keydown', (e) => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); e.stopPropagation(); padHeld |= b; } });
+    el.addEventListener('keyup', (e) => { if (e.code === 'Space' || e.code === 'Enter') padHeld &= ~b; });
+    return;
+  }
   const on = (e) => { e.preventDefault(); padHeld |= b; el.classList.add('on'); el.setPointerCapture && el.setPointerCapture(e.pointerId); };
   const off = () => { padHeld &= ~b; el.classList.remove('on'); };
   el.addEventListener('pointerdown', on);
@@ -202,6 +214,38 @@ document.querySelectorAll('.dev [data-b]').forEach((el) => {
   el.addEventListener('keydown', (e) => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); e.stopPropagation(); padHeld |= b; } });
   el.addEventListener('keyup', (e) => { if (e.code === 'Space' || e.code === 'Enter') off(); });
 });
+
+/* D-pad zone (Silver, Dec 20): a touch anywhere on or near the cross presses the nearest direction,
+ * leaning to left/right, and sliding the finger changes direction without lifting it. */
+{
+  const zone = document.querySelector('.pad .zone'), pad = document.querySelector('.pad');
+  const btn = { 1: pad.querySelector('.l'), 2: pad.querySelector('.r'), 4: pad.querySelector('.u'), 8: pad.querySelector('.d') };
+  const fingers = new Map();       /* pointerId -> direction bit */
+  const show = () => {
+    let d = 0; fingers.forEach((v) => d |= v);
+    padHeld = (padHeld & ~15) | d;
+    for (const k in btn) btn[k].classList.toggle('on', !!(d & k));
+  };
+  const dir = (e) => {
+    const r = pad.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    if (Math.hypot(dx, dy) < r.width * 0.12) return fingers.get(e.pointerId) || 0;   /* dead centre: keep what was held */
+    return Math.abs(dx) >= Math.abs(dy) * 0.75 ? (dx < 0 ? 1 : 2) : (dy < 0 ? 4 : 8);
+  };
+  zone.addEventListener('pointerdown', (e) => { e.preventDefault(); zone.setPointerCapture && zone.setPointerCapture(e.pointerId); fingers.set(e.pointerId, dir(e)); show(); });
+  zone.addEventListener('pointermove', (e) => { if (fingers.has(e.pointerId)) { fingers.set(e.pointerId, dir(e)); show(); } });
+  const up = (e) => { fingers.delete(e.pointerId); show(); };
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => zone.addEventListener(t, up));
+  zone.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+  zone.addEventListener('touchend', (e) => { e.preventDefault(); if (!e.touches.length) { fingers.clear(); show(); } }, { passive: false });
+  zone.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+/* iOS ignores user-scalable=no: stop double-tap zoom and pinch on the console by hand */
+{
+  const dev = document.querySelector('.dev');
+  dev.addEventListener('touchend', (e) => { if (!e.target.closest('button:not([data-b])')) e.preventDefault(); }, { passive: false });
+  dev.addEventListener('dblclick', (e) => e.preventDefault());
+  document.addEventListener('gesturestart', (e) => e.preventDefault());
+}
 
 const $ = (id) => document.getElementById(id);
 function ui() {
