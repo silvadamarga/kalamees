@@ -375,7 +375,8 @@ typedef struct {
     int32_t bear_min;                       /* v33: minutes from the winter's start to its first bear (Silver: bear speedrun), 0 = not yet */
     /* v34: store upgrades at the workbench (Silver): fish cellar and woodshed tiers, and the
      * cellar moved to a bigger array (cellar60 is only read to move it) */
-    uint8_t cellar_tier, shed_tier, pack_tier, smoke_tier, still_tier, pad34[3];
+    uint8_t cellar_tier, shed_tier, pack_tier, smoke_tier, still_tier;
+    uint8_t tampered, pad34[2];             /* tampered: the save was edited outside the game: off the online tables for good (Silver) */
     Item cellar[MAX_CELLAR];
     Item pack[MAX_PACK];                    /* the pack moved here (pack12 is only read to move it) */
 } Save;
@@ -758,10 +759,11 @@ static void new_winter(int64_t clock)
     uint32_t seed = S.rng ^ (uint32_t)clock ^ R.now;
     uint8_t look[4], lang = S.lang, mode = S.mode;
     char name[5]; mcpy(name, S.name, sizeof name);
+    uint8_t tampered = S.tampered;
     uint16_t ever_cm[NFISH]; uint32_t ever_g[NFISH]; int32_t hard_rec = S.hard_record;
     mcpy(look, S.look, sizeof look); mcpy(ever_cm, S.ever_cm, sizeof ever_cm); mcpy(ever_g, S.ever_g, sizeof ever_g);
     mset(&S, 0, sizeof S);             /* Silver: a new winter is a new game (the wolf only takes what you carry) */
-    mcpy(S.look, look, sizeof look); mcpy(S.name, name, sizeof name);
+    mcpy(S.look, look, sizeof look); mcpy(S.name, name, sizeof name); S.tampered = tampered;
     S.lang = lang; S.mode = mode;
     mcpy(S.ever_cm, ever_cm, sizeof ever_cm); mcpy(S.ever_g, ever_g, sizeof ever_g); S.hard_record = hard_rec;
     S.hard_all = mode == 2;
@@ -1570,6 +1572,7 @@ static void send_record(int f)
 {
     char nm[6];
     name_str(nm);
+    if (S.tampered) return;   /* an edited save stays off the air */
     if (nm[0] && S.ever_g[f]) plat_send_record(f, nm, S.ever_cm[f], S.ever_g[f]);
 }
 static void name_open(void)
@@ -1581,6 +1584,7 @@ static void send_bear(void)
 {
     char nm[6];
     name_str(nm);
+    if (S.tampered) return;   /* an edited save stays off the air */
     if (nm[0] && S.bear_min) plat_send_bear(S.wx_seed, nm, S.mode % 3, S.bear_min);
 }
 static void online_sync(void) { for (int f = F_PERCH; f < NFISH; f++) send_record(f); send_bear(); R.winter_sent = -100000; }
@@ -1589,6 +1593,7 @@ static void send_winter(void)
 {
     char nm[6];
     name_str(nm);
+    if (S.tampered) return;   /* an edited save stays off the air */
     if (!nm[0]) return;
     plat_send_winter(S.wx_seed, nm, S.mode % 3, S.hard_all, S.t - S.born, !S.dead);
     R.winter_sent = S.t;
@@ -4766,6 +4771,7 @@ static void draw_winters(int list)
         n++;
     }
     if (!n) gfx_text_center(160, 100, "NO SIGNAL. TRY LATER.", C_L);
+    if (S.tampered) gfx_text_center(160, 188, "YOUR SAVE WAS CHANGED: OFF THE AIR", C_R);
 }
 static void draw_radio(void)
 {
@@ -5175,6 +5181,7 @@ void game_init(void)
         S.mode = 2;                       /* Silver (Dec 20): a first game starts as a harsh winter */
         new_winter(plat_unix_time());
     }
+    if (!plat_save_trusted()) { S.tampered = 1; R.dirty = 1; }   /* edited outside the game */
     if (S.name[0]) online_sync(); else name_open();   /* Silver: pick a 5-letter name for the online records */
     R.prev_btn = plat_buttons();
 }

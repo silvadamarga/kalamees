@@ -11,7 +11,7 @@ const env = {
   js_load: (p, max) => { if (!save) return 0; new Uint8Array(mem.buffer, p, save.length).set(save); return save.length; },
   js_tone: () => { tones++; },
   js_send_record: (f, p, cm, g) => { sent.push([f, cm, g]); }, js_world_record: () => 0,
-  js_send_winter: (id, p, mode, harsh, min, alive) => { sent.push(['w', mode, harsh, min, alive]); }, js_top_winter: () => 0, js_send_bear: (id, p, mode, min) => { sent.push(['b', mode, min]); },
+  js_send_winter: (id, p, mode, harsh, min, alive) => { sent.push(['w', mode, harsh, min, alive]); }, js_top_winter: () => 0, js_unsigned_ok: () => 1, js_send_bear: (id, p, mode, min) => { sent.push(['b', mode, min]); },
 };
 const { instance } = await WebAssembly.instantiate(wasm, { env });
 ex = instance.exports; mem = ex.memory;
@@ -24,7 +24,7 @@ for (const s of script.steps) {
   if (s.wait) frame(s.wait);
   if (s.skip) { unix += s.skip; frame(2); }
   if (s.wasm) { ex.web_suspend(); const r = await WebAssembly.instantiate(fs.readFileSync(s.wasm), { env }); ex = r.instance.exports; mem = ex.memory; ex.web_init(); frame(2); } // swapWasm: load another build (save migration tests)
-  if (s.reload) { ex.web_suspend(); const r = await WebAssembly.instantiate(wasm, { env }); ex = r.instance.exports; mem = ex.memory; ex.web_init(); frame(2); }
+  if (s.reload) { ex.web_suspend(); if (s.tamper) save[40] ^= 1; if (s.unsigned) save = save.slice(0, save.length - 8); const r = await WebAssembly.instantiate(wasm, { env }); ex = r.instance.exports; mem = ex.memory; ex.web_init(); frame(2); }
   if (s.v5) { const v = save.slice(0, 592); new DataView(v.buffer).setUint16(4, 5, true); new DataView(v.buffer).setUint16(6, 592, true); save = v; }
   if (s.shot) fs.writeFileSync(`${outDir}/${s.shot}.rgba`, last);
 }

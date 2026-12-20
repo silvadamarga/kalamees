@@ -183,6 +183,8 @@ int plat_top_winter(int list, int i, char *name, int32_t *minutes, int *mode, in
 
 void plat_send_bear(uint32_t id, const char *name, int mode, int32_t minutes) { (void)id; (void)name; (void)mode; (void)minutes; }
 
+int plat_save_trusted(void) { return 1; }
+
 static void submit_audio(void)
 {
     int16_t *buf = audio_get_active_buffer();

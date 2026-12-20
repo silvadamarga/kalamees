@@ -16,6 +16,7 @@ IMPORT(js_present) void js_present(const uint32_t *rgba);
 IMPORT(js_save) void js_save(const void *data, uint32_t len);
 IMPORT(js_load) uint32_t js_load(void *data, uint32_t max);
 IMPORT(js_tone) void js_tone(uint32_t freq, uint32_t ms);
+IMPORT(js_unsigned_ok) int32_t js_unsigned_ok(void);   /* 1 = this browser never wrote a signed save (an old save is fine once) */
 IMPORT(js_send_record) void js_send_record(int32_t fish, const char *name, int32_t cm, uint32_t g);
 IMPORT(js_send_winter) void js_send_winter(uint32_t id, const char *name, int32_t mode, int32_t harsh, int32_t minutes, int32_t alive);
 IMPORT(js_top_winter) int32_t js_top_winter(int32_t list, int32_t i, char *name, int32_t *out);   /* out: minutes, mode, flags */
@@ -33,8 +34,43 @@ uint32_t plat_buttons(void) { return js_buttons(); }
 uint32_t plat_millis(void) { return js_millis(); }
 int64_t plat_unix_time(void) { return (int64_t)js_time(); }
 int32_t plat_utc_offset(void) { return js_tz(); }
-void plat_save(const void *data, uint32_t len) { js_save(data, len); }
-uint32_t plat_load(void *data, uint32_t max) { return js_load(data, max); }
+/* The save is signed (Silver, Dec 20: a friend edited the base64 save): 8 bytes of a keyed hash after
+ * it. Not real cryptography, the key is in this file, but an edited save no longer passes, and the
+ * game then keeps it off the online tables (plat_save_trusted). */
+static uint8_t sbuf[4096 + 8];
+static int trusted = 1;
+static uint64_t save_sig(const uint8_t *p, uint32_t n)
+{
+    uint64_t h = 0x4e13a7dc46c2cab8ull ^ n;
+    for (uint32_t i = 0; i < n; i++) { h ^= p[i]; h *= 0x100000001b3ull; h ^= h >> 29; }
+    h ^= 0xf8b318a102e982e4ull;
+    h ^= h >> 33; h *= 0xff51afd7ed558ccdull; h ^= h >> 33; h *= 0xc4ceb9fe1a85ec53ull; h ^= h >> 33;
+    return h;
+}
+void plat_save(const void *data, uint32_t len)
+{
+    if (len > 4096) { js_save(data, len); return; }
+    memcpy(sbuf, data, len);
+    uint64_t h = save_sig(sbuf, len);
+    for (int i = 0; i < 8; i++) sbuf[len + i] = (uint8_t)(h >> (i * 8));
+    js_save(sbuf, len + 8);
+}
+uint32_t plat_load(void *data, uint32_t max)
+{
+    uint32_t n = js_load(sbuf, sizeof sbuf);
+    if (n < 8) return 0;
+    uint32_t size = sbuf[6] | (uint32_t)sbuf[7] << 8;   /* Save.size, after magic and version */
+    if (n == size + 8) {                                 /* signed */
+        uint64_t h = save_sig(sbuf, size), g = 0;
+        for (int i = 0; i < 8; i++) g |= (uint64_t)sbuf[size + i] << (i * 8);
+        trusted = h == g;
+        n = size;
+    } else trusted = js_unsigned_ok();                  /* a save from before the signing: once per browser */
+    if (n > max) return 0;
+    memcpy(data, sbuf, n);
+    return n;
+}
+int plat_save_trusted(void) { return trusted; }
 void plat_tone(uint16_t f, uint16_t ms) { js_tone(f, ms); }
 void plat_send_record(int fish, const char *name, int cm, uint32_t g) { js_send_record(fish, name, cm, g); }
 void plat_send_winter(uint32_t id, const char *name, int mode, int harsh, int32_t minutes, int alive) { js_send_winter(id, name, mode, harsh, minutes, alive); }

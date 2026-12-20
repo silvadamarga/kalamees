@@ -190,12 +190,13 @@ const env = {
   js_time: () => vtime(),
   js_tz: () => -new Date().getTimezoneOffset() * 60 - Math.round(dbg.off),   /* the clock shows the real local time, even after test skips */
   js_present: (p) => { img.data.set(new Uint8Array(mem.buffer, p, 320 * 240 * 4)); ctx.putImageData(img, 0, 0); },
-  js_save: (p, n) => { if (!importing) store.set(SAVE_KEY, b64.enc(new Uint8Array(mem.buffer, p, n))); },
+  js_save: (p, n) => { if (!importing) { store.set(SAVE_KEY, b64.enc(new Uint8Array(mem.buffer, p, n))); store.set('kalamees.signed.v1', '1'); } },
   js_load: (p, max) => {
     const s = store.get(SAVE_KEY); if (!s) return 0;
     try { const u = b64.dec(s); if (u.length > max) return 0; new Uint8Array(mem.buffer, p, u.length).set(u); return u.length; } catch (e) { return 0; }
   },
   js_tone: (f, ms) => tone(f, ms),
+  js_unsigned_ok: () => store.get('kalamees.signed.v1') ? 0 : 1,
   js_send_record: (f, p, cm, g) => online.send(f, cstr(p), cm, g >>> 0),
   js_world_record: (f, p, v) => {
     const r = online.best[f]; if (!r) return 0;
@@ -380,7 +381,7 @@ function exportSave() {
   if (ex) ex.web_suspend();                       /* write the latest state first */
   const s = store.get(SAVE_KEY);
   if (!s) { $('exp').textContent = 'No save yet'; setTimeout(() => $('exp').textContent = 'Export save', 2000); return; }
-  const txt = JSON.stringify({ kalamees: 1, save: s, off: Math.round(dbg.off) });
+  const txt = JSON.stringify({ kalamees: 1, save: s, off: Math.round(dbg.off), player: online.player() });   /* same player on the new device */
   try { navigator.clipboard && navigator.clipboard.writeText(txt).catch(() => {}); } catch (e) {}
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' }));
@@ -398,6 +399,7 @@ function importSave(txt) {
   if (!ok) { $('impgo').textContent = 'Not a Kalamees save'; setTimeout(() => $('impgo').textContent = 'Load this save', 2500); return; }
   importing = true;
   store.set(SAVE_KEY, o.save);
+  if (typeof o.player === 'string' && /^[0-9a-f-]{36}$/.test(o.player)) store.set('kalamees.player.v1', o.player);
   dbg.off = +o.off || 0; saveDbg();
   location.reload();
 }

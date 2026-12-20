@@ -314,3 +314,9 @@ top_winters(p_player) gives list 0 (all) and 1 (harsh) top 10, each player's bes
 row. The browser skips winters touched by the testing tools (localStorage kalamees.tainted.v1).
 Bear speedrun (Silver, Dec 20): Save.bear_min (v33) = minutes from S.born to the winter's first bear; table bear_runs,
 submit_bear (first value kept), top_bears(p_player) (fastest first); the radio's 5th page (list 2 of plat_top_winter).
+Cheating (Silver, Dec 20: "as safe as possible with only this Supabase"): web/platform_web.c signs the save
+(8-byte keyed hash after it; an old unsigned save loads once per browser, kalamees.signed.v1). An edited save sets
+Save.tampered for good and sends nothing. Export/import carries the player id. The server keeps its own clock
+(winters.first_at/first_min, winter_start): winter length is capped by what it has seen, a bear time is at least
+that and 60 min; a winter id first heard from another player (a copied save) counts nowhere (winter_owner_ok);
+fish must match land()'s formula and top sizes (fish_ok mirrors GK and tune.h: change both together).

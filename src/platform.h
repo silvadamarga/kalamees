@@ -40,6 +40,8 @@ int plat_top_winter(int list, int i, char *name, int32_t *minutes, int *mode, in
 /* Bear speedrun (Silver): minutes from a winter's start to its first bear. Read it as list 2 of
  * plat_top_winter (fastest first). */
 void plat_send_bear(uint32_t id, const char *name, int mode, int32_t minutes);
+/* 0 when the save plat_load gave back was edited outside the game (the web signs its saves). */
+int plat_save_trusted(void);
 
 /* Provided by the core. */
 void game_init(void);
