@@ -46,7 +46,7 @@
 #define KAL_FLUSH_MS (5u * 60u * 1000u)
 
 #define SAVE_MAGIC_GW 0x4B4C4D53u                   /* "KLMS": our header in the flash slot */
-#define SAVE_MAX 2048
+#define SAVE_MAX 3072                               /* game.c asserts sizeof(Save) fits; the flash slot is 4 KB */
 
 /* ---------- display ---------- */
 
