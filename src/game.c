@@ -426,7 +426,7 @@ static struct {
     uint32_t bear_swipe, bear_hit_at, bear_roar;  /* when its next swipe lands; when the last one did; roaring until (ms) */
     uint8_t away;
     int32_t away_min;
-    int32_t a_food0, a_food1, a_hp0, a_hp1, a_flags, a_lost, a_spoiled, a_stove0, a_stove1, a_ate, a_logs;
+    int32_t a_food0, a_food1, a_hp0, a_hp1, a_flags, a_lost, a_spoiled, a_stove0, a_stove1, a_ate, a_logs, a_mice;
     uint8_t menu_open, menu_sel, menu_sure;   /* GAME menu (menu_items()); sure = NEW WINTER asked once */
     uint8_t char_open, char_sel;              /* character menu: char_sel indexes char_rows() */
     uint8_t dirty;
@@ -748,7 +748,7 @@ static void save_now(void)
 void game_suspend(void) { save_now(); }
 
 /* ------------------------------------------------------------------ simulation */
-typedef struct { int flags, lost, spoiled, went_out, cat, ate, logs; } SimOut;
+typedef struct { int flags, lost, spoiled, went_out, cat, ate, logs, mice; } SimOut;
 
 static int wood_pct(void);   /* the weather (Silver, Dec 20): stove burn % and energy drain outside % now */
 static int out_pct(void);
@@ -858,6 +858,17 @@ static void sim_minute(SimOut *o)
         else say("THE CAT IS HUNGRY");
         o->cat++;
     }
+    /* Silver (Dec 20): no cat at home, the cellar has mice: a fish goes every couple of hours
+     * (the small ones first, like the cat). Counted on the clock, so the save needs nothing new. */
+    if (!S.cat_home && TUN.mice_min > 0 && S.rooms > RM_CELLAR && S.ncellar && S.t % TUN.mice_min == 0) {
+        int i = cat_pick(S.cellar60, S.ncellar);
+        if (i < 0) i = S.ncellar - 1;
+        int k = S.cellar60[i].k;
+        for (int j = i; j < S.ncellar - 1; j++) S.cellar60[j] = S.cellar60[j + 1];
+        S.ncellar--;
+        SB b = sb(R.msg, sizeof R.msg); ss(&b, "CELLAR MICE ATE A "); ss(&b, FISH_NAME[item_fish(k)]);
+        o->mice++;
+    }
     if (S.food <= 0) {
         S.food = 0; S.regen_acc = 0;
         if (++S.starve_acc >= TUN.starve_heart_min) { S.hp--; S.starve_acc = 0; }
@@ -918,7 +929,7 @@ static void catch_up(int64_t now_s)
     int32_t mins = (int32_t)(gap / SEC_PER_MIN);
     if (mins > MAX_CATCHUP) mins = MAX_CATCHUP;
     int f0 = S.food, h0 = S.hp, st0 = S.stove;
-    SimOut o = {0, 0, 0, 0, 0, 0, 0};
+    SimOut o = {0, 0, 0, 0, 0, 0, 0, 0};
     int32_t i;
     R.catching = mins > 1;            /* the game was off: at home you rested by the stove */
     for (i = 0; i < mins && !S.dead; i++) { S.clock += SEC_PER_MIN; sim_minute(&o); }
@@ -928,7 +939,7 @@ static void catch_up(int64_t now_s)
     if (mins >= 120 && !S.dead) {
         R.away = 1; R.away_min = mins;
         R.a_food0 = f0; R.a_food1 = S.food; R.a_hp0 = h0; R.a_hp1 = S.hp;
-        R.a_flags = o.flags; R.a_lost = o.lost; R.a_spoiled = o.spoiled; R.a_ate = o.ate; R.a_logs = o.logs; R.a_stove0 = st0; R.a_stove1 = S.stove;
+        R.a_flags = o.flags; R.a_lost = o.lost; R.a_spoiled = o.spoiled; R.a_ate = o.ate; R.a_logs = o.logs; R.a_mice = o.mice; R.a_stove0 = st0; R.a_stove1 = S.stove;
         R.show_pack = 0; R.chop = -1; R.act = ACT_NONE; R.flop_kind = 0; R.jig_x = 0;
         R.msg[0] = 0;
         return;
@@ -987,7 +998,7 @@ static void tips_update(void)
         if (hi >= 0 && S.holes[hi].fish && !S.holes[hi].flag && tip(TIP_FLAG, "WAIT FOR THE RED FLAG")) return;
     }
     if ((S.tips & TIP_ICE) && z != Z_ICE && tip(TIP_TIME, "TIME: PACK AND SKILLS")) return;
-    if (first_cooked() >= 0 && S.food < 70 * FOOD_ONE) tip(TIP_EAT, "B: EAT COOKED FISH");
+    if (first_cooked() >= 0 && S.food < 70 * FOOD_ONE) tip(TIP_EAT, "TIME: PACK, PICK A FISH, A: EAT");
 }
 
 /* Lines bite on the second, between the minute steps. */
@@ -1609,8 +1620,9 @@ static const char *const TIPS[] = {
     "TROUT AND GRAYLING TAKE A FISHING LEVEL OF 10.",
     "A HOLE GIVES 8 FISH, THEN NEEDS AN HOUR OF REST.",
     "THE WOLF TAKES 3 ARROWS. GO UNDERGROUND AND IT GIVES UP.",
-    "HOLD A FOR A FULL SECOND: THE ARROW FLIES FURTHEST.",
+    "HOLD B FOR A FULL SECOND: THE ARROW FLIES FURTHEST.",
     "GIVE THE WILD CAT 3 FISH AND IT MOVES IN WITH YOU.",
+    "NO CAT AT HOME? MICE TAKE A FISH FROM THE CELLAR EVERY 2 HOURS.",
     "THE LONGER THE FISH, THE MORE IT FILLS YOU.",
     "SLEEPING, YOUR FOOD LASTS A QUARTER LONGER.",
     "SKIS ARE HALF AGAIN AS FAST ON SNOW AND ICE.",
@@ -1787,7 +1799,7 @@ static void cat_offer(void)
 static int near_cat(int x) { return !S.cat_home && !S.under && iabs(x - CAT_X) <= 10; }
 
 static void land(int hi);
-/* The bow (Silver, Dec 18): A outside where A has nothing else to do. Hold A to draw (frames
+/* The bow (Silver, Dec 18; on B since Dec 20): B outside or in the cave. Hold B to draw (frames
  * 0-2 of the shoot strip over draw_ms), let go to loose (frames 3-4). A full draw flies arrow_ms,
  * a short one less far; it can't leave before draw_min_pct of a full draw. The arrow drops into
  * the snow; walk over it to pick it up (until you shoot the next one). */
@@ -1805,17 +1817,17 @@ static int shoot(void)
     if (!S.tier[UP_BOW]) return 0;
     if (!S.arrows) { say("NO ARROWS. MAKE SOME AT THE BENCH"); return 1; }
     S.face = (int8_t)(S.face < 0 ? -1 : 1);
-    start_act(ACT_SHOOT, &SPR_a_shoot, 3600000);   /* phase 0: drawing, until A is let go */
+    start_act(ACT_SHOOT, &SPR_a_shoot, 3600000);   /* phase 0: drawing, until B is let go */
     R.chop = -1;
     return 1;
 }
 static uint32_t draw_held(void) { return R.now - R.phase_start; }
-/* Called every frame while drawing: once A is up and the draw is long enough, the arrow goes. */
+/* Called every frame while drawing: once B is up and the draw is long enough, the arrow goes. */
 static void bow_update(uint32_t b)
 {
     if (R.act != ACT_SHOOT || R.phase != 0) return;
     uint32_t full = (uint32_t)draw_full_ms(), held = draw_held();
-    if ((b & BTN_A) || held < full * (uint32_t)TUN.draw_min_pct / 100) return;
+    if ((b & BTN_B) || held < full * (uint32_t)TUN.draw_min_pct / 100) return;
     uint32_t pct = (uint32_t)imin(100, (int)(held * 100 / full));
     S.arrows--;
     R.arr_state = 1; R.arr_dir = S.face; R.arr_ug = S.under;
@@ -2080,10 +2092,9 @@ static void press_a(void)
         if (near_cat(x)) { cat_offer(); return; }
         int pi = plot_at(x);
         if (pi >= 0) { plot_act(pi); return; }
-        if (R.chop < 0 && game_ahead()) { shoot(); return; }
         if (iabs(x - CAVE_X) <= 10) { say("A CAVE. ↓:CLIMB IN"); return; }
         int i = tree_at(x);
-        if (i < 0) { if (!shoot()) say("FIND A TREE"); return; }
+        if (i < 0) { say("FIND A TREE"); return; }
         Tree *tr = tree(i);
         const TreeInfo *info = &TREE[tr->kind];
         if (tr->left <= 0) { say("ONLY A STUMP"); return; }
@@ -2095,8 +2106,8 @@ static void press_a(void)
         SB b = sb(R.msg, sizeof R.msg); ss(&b, "CHOPPING "); ss(&b, info->name); ss(&b, "...");
         return;
     }
-    if (z == Z_HOME) { if (iabs(x - HATCH_X) <= 8) say("↓:CLIMB IN"); else if (!shoot()) say("THE HATCH >"); return; }
-    if (z == Z_CAVE) { if (iabs(x - CAVE_X) <= 8) say("↑:CLIMB OUT"); else if (!shoot()) say("COLD, DARK AND QUIET"); return; }
+    if (z == Z_HOME) { if (iabs(x - HATCH_X) <= 8) say("↓:CLIMB IN"); else say("THE HATCH >"); return; }
+    if (z == Z_CAVE) { if (iabs(x - CAVE_X) <= 8) say("↑:CLIMB OUT"); else say("COLD, DARK AND QUIET"); return; }
     if (z == Z_BUNKER) {
         int sp = spot(x);
         if (sp != SP_DIG && sp != SP_RDIG) R.dig_ask = 0;
@@ -2363,25 +2374,13 @@ static int fish_bones(int k)
 }
 
 static void eat_item(int i);
+/* B (Silver, Dec 20): the bow, anywhere outside and in the cave. Eating is in the pack only
+ * (TIME, pick a fish, A); staying home still eats by itself. */
 static void press_b(void)
 {
     if (busy()) return;
-    if (S.hp < TUN.puskar_auto_hp && S.puskar) { drink(); return; }   /* Silver: under 4 hearts B drinks puskar first */
-    int i = first_cooked();                         /* cooked first: it goes bad */
-    if (i < 0 && S.baked) {                         /* then baked potatoes, they keep */
-        S.baked--;
-        S.energy = imin(ENERGY_MAX, S.energy + TUN.energy_eat * ENERGY_ONE);
-        S.food = imin(FOOD_MAX, S.food + FOOD_POTATO / 100 * (100 + 2 * (lv(S.cook_xp) - 1)));
-        say("ATE A BAKED POTATO");
-        sfx(SFX_EAT, 5);
-        start_act(ACT_EAT, &SPR_a_eat, 960);
-        return;
-    }
-    static const uint8_t SMOKED[] = {IT_KS, IT_ZS, IT_LS, IT_ES, IT_TS, IT_GS, IT_PS, IT_RS, IT_US};
-    for (int o = 0; i < 0 && o < (int)sizeof SMOKED; o++) i = find_item(SMOKED[o]);
-    if (i < 0) i = find_item(IT_B);
-    if (i < 0) { say("NOTHING COOKED"); return; }
-    eat_item(i);
+    if (zone() == Z_BUNKER) return;
+    if (!shoot()) say("NO BOW. MAKE ONE AT THE BENCH");
 }
 /* Eat pack item i (cooked, smoked or burnt): its food, some energy, its bones. */
 static void eat_item(int i)
@@ -2437,7 +2436,7 @@ static void craft_finish(int u)
     S.craft_xp += r->xp;
     SB b = sb(R.msg, sizeof R.msg);
     if (u == UP_ARROWS) { S.arrows = (uint8_t)(S.arrows + TUN.arrows_made); ss(&b, "ARROWS: "); si(&b, S.arrows); }
-    else if (u == UP_BOW) { if (++S.tier[u] > 1) ss(&b, "MAPLE BOW: FAST, FLIES FAR"); else ss(&b, "A BOW! OUTSIDE HOLD A, LET GO"); }
+    else if (u == UP_BOW) { if (++S.tier[u] > 1) ss(&b, "MAPLE BOW: FAST, FLIES FAR"); else ss(&b, "A BOW! OUTSIDE HOLD B, LET GO"); }
     else if (u == UP_SKIS) { S.skis = 1; ss(&b, "SKIS! FASTER ON SNOW AND ICE"); }
     else if (u == UP_BUCKET) { S.bucket = 1; ss(&b, "A BUCKET! ↑ AT AN ICE HOLE"); }
     else { S.tier[u]++; ss(&b, UP_NAME[u]); ss(&b, " UPGRADED TO "); si(&b, S.tier[u]); }
@@ -3803,7 +3802,7 @@ static void draw_world(void)
         int pct = R.act && a == R.act_anim ? TUN.act_speed_pct : a == &SPR_a_walk ? TUN.walk_speed * 100 / 23 :
                   a == &SPR_a_chop ? 1200 * 100 / SWING_MS : 100;   /* the chop strip is drawn for a 1.2 s swing */
         int fr = R.jig_x && !R.act ? (int)((R.now - R.jig_start) / 350 % 4) : anim_at(a, st, pct);
-        if (R.act == ACT_SHOOT)            /* hold A: nock, half, full draw; let go: loose, follow through */
+        if (R.act == ACT_SHOOT)            /* hold B: nock, half, full draw; let go: loose, follow through */
             fr = R.phase == 0 ? (int)imin(2, (int)(draw_held() * 3 / (uint32_t)draw_full_ms()))
                               : 3 + (int)imin(1, (int)((R.now - R.phase_start) * 2 / LOOSE_MS));
     draw_angler(a, fr, x - (flip ? 28 : 20) - cam, vy(top + a->h) - a->h, flip, 1);
@@ -3901,6 +3900,8 @@ static void draw_cellar_panel(void)
     draw_box(x0, y, w, imax(6, TUN.panel_h), C_K, C_B1);
     gfx_text(l, y + TUN.panel_title_dy, t, C_Y);
     gfx_text_right(rt, y + TUN.panel_title_dy, r, C_I);
+    if (!S.cat_home && TUN.mice_min > 0 && S.ncellar)   /* no cat: the mice get a fish every couple of hours */
+        gfx_text_center((l + gfx_text_w(t) + rt - gfx_text_w(r)) / 2, y + TUN.panel_title_dy, "MICE!", C_R);
     draw_bar(l, y + TUN.panel_bar_dy, imax(3, rt - l), imax(3, TUN.panel_bar_h), S.ncellar * 100 / MAX_CELLAR, C_I);
     int x = l, ry = y + TUN.panel_row_dy;
     if (!S.ncellar) { gfx_text(l, ry, "EMPTY", C_B1); return; }
@@ -4184,7 +4185,7 @@ static void draw_craft(void)
 {
     char buf[40];
     SB b;
-    static const char *const EFFECT[NUP] = {"BITES -10%", "+5 LOGS", "HOLD A", "+5 ARROWS", "FASTER WALK", "WATER"};
+    static const char *const EFFECT[NUP] = {"BITES -10%", "+5 LOGS", "HOLD B", "+5 ARROWS", "FASTER WALK", "WATER"};
     draw_box(6, 22, 308, 198, C_K, C_B1);
     b = sb(buf, sizeof buf); ss(&b, "WORKBENCH  CRAFT LV "); si(&b, lv(S.craft_xp));
     gfx_text(14, 30, buf, C_Y);
@@ -4200,7 +4201,7 @@ static void draw_craft(void)
         gfx_text(20, y + 4, buf, C_W);
         if (tier_of(u) >= tier_max(u)) {
             gfx_text_right(300, y + 4, u == UP_SKIS || u == UP_BUCKET ? "MADE" : "MAX", C_Y);
-            gfx_text(20, y + 15, u == UP_BOW ? "MAPLE BOW: HOLD A, LET GO" : u == UP_SKIS ? "WORN ON SNOW AND ICE" : u == UP_BUCKET ? "↑ AT AN ICE HOLE: WATER" : "FULLY UPGRADED", C_L);
+            gfx_text(20, y + 15, u == UP_BOW ? "MAPLE BOW: HOLD B, LET GO" : u == UP_SKIS ? "WORN ON SNOW AND ICE" : u == UP_BUCKET ? "↑ AT AN ICE HOLE: WATER" : "FULLY UPGRADED", C_L);
             continue;
         }
         const Recipe *r = recipe(u);
@@ -4315,7 +4316,9 @@ static void draw_away(void)
     ss(&b, " > ");
     if (R.a_stove1 > 0) { si(&b, R.a_stove1 / 60); ss(&b, "H"); } else ss(&b, "OUT");
     row(40, 280, 126, "STOVE", buf, C_W);
-    b = sb(buf, sizeof buf); si(&b, R.a_spoiled); row(40, 280, 140, "WENT BAD", buf, C_W);
+    b = sb(buf, sizeof buf); si(&b, R.a_spoiled);
+    if (R.a_mice) { ss(&b, "  MICE ATE "); si(&b, R.a_mice); }       /* Silver: mice in the cellar while there's no cat */
+    row(40, 280, 140, "WENT BAD", buf, C_W);
     b = sb(buf, sizeof buf); si(&b, R.a_ate); ss(&b, " MEALS "); si(&b, R.a_logs); ss(&b, " LOGS"); row(40, 280, 154, "USED", buf, C_W);
     gfx_text_center(160, 170, "A: OK", C_Y);
 }
@@ -4461,17 +4464,17 @@ static const char *hint(void)
     if (busy()) return "...";
     if (R.jig_x) return "ANY KEY:STOP";
     int z = zone(), x = px();
-    if (z == Z_CAVE) return iabs(x - CAVE_X) <= 8 ? "↑:CLIMB OUT" : S.tier[UP_BOW] && S.arrows ? "A:SHOOT" : "B:EAT";
+    if (z == Z_CAVE) return iabs(x - CAVE_X) <= 8 ? "↑:CLIMB OUT" : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
     if (z == Z_WOODS && iabs(x - CAVE_X) <= 10 && !game_ahead()) return "↓:CAVE";
     if (z == Z_WOODS) {
         if (R.chop >= 0) return "A:STOP";
         if (near_cat(x)) return "A:GIVE FISH";
         int pi = plot_at(x);
         if (pi >= 0) { int st = plot_stage(pi); return st == 4 ? "A:DIG UP" : S.plots[pi].fed ? "GROWING" : "A:FEED BONES"; }
-        if (R.chop < 0 && game_ahead()) return "A:SHOOT";
-        return tree_at(x) >= 0 ? "A:CHOP" : S.tier[UP_BOW] && S.arrows ? "A:SHOOT" : "B:EAT";
+        if (R.chop < 0 && game_ahead()) return tree_at(x) >= 0 ? "A:CHOP B:SHOOT" : "B:SHOOT";
+        return tree_at(x) >= 0 ? "A:CHOP" : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
     }
-    if (z == Z_HOME) return iabs(x - HATCH_X) <= 8 ? "↓:ENTER" : S.tier[UP_BOW] && S.arrows ? "A:SHOOT" : "B:EAT";
+    if (z == Z_HOME) return iabs(x - HATCH_X) <= 8 ? "↓:ENTER" : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
     if (z == Z_BUNKER) {
         switch (spot(x)) {
         case SP_LADDER: return "↑:CLIMB";
@@ -4485,7 +4488,7 @@ static const char *hint(void)
         case SP_CELLAR: return "A:STORE ↑:TAKE";
         case SP_SMOKE: return "A:SMOKE";
         case SP_STILL: return still_on() ? "DISTILLING" : S.still_until ? "A:TAKE BOTTLE" : "A:DISTILL";
-        default: return "B:EAT";
+        default: return "";
         }
     }
     int hi = hole_at(x);

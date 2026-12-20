@@ -105,6 +105,7 @@
     X(cat_offer_gap_min, 60, "Cat", "The wild cat takes a fish at most this often (game min)") \
     X(cat_meal_min,    1440, "Cat", "The bunker cat eats one fish this often (game min), cellar first") \
     X(cat_leave_days,     2, "Cat", "Missed meals in a row before the cat goes back to the woods") \
+    X(mice_min,         120, "Cat", "No cat at home: mice take a fish from the cellar this often (game min, 0 = no mice)") \
     X(easy_pct,          60, "Energy", "EASY mode: food and energy drain this % of medium") \
     X(hard_pct,         150, "Energy", "HARD mode: food and energy drain this % of medium") \
     X(energy_tired,      20, "Energy", "Below this you walk slower (half speed at 0)") \
@@ -155,7 +156,7 @@
     X(still_min,          60, "Bunker", "Puskar: game minutes the still runs for one bottle (keeps going while closed)") \
     X(puskar_energy,      40, "Bunker", "Puskar: energy points from drinking a bottle (DOWN)") \
     X(puskar_hearts,       2, "Bunker", "Puskar: hearts a bottle gives back (nothing else heals)") \
-    X(puskar_auto_hp,      4, "Bunker", "Puskar: with fewer hearts than this, B drinks a bottle before eating (Silver)") \
+    X(puskar_auto_hp,      4, "Bunker", "Unused since Dec 20 (B is the bow now; it was: B drinks a bottle under this many hearts)") \
     X(sit_ms,           2000, "Bunker", "Stand still this long (ms) near the fire and you sit on the bench") \
     X(arrows_made,         5, "Bunker", "Bow: arrows made per craft (1 spruce + 2 bones)") \
     X(arrow_speed,       240, "Bunker", "Bow: arrow speed (px per second)") \
