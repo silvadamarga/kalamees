@@ -28,8 +28,8 @@ What a cooked fish is worth, in minutes of food with the stove lit:
 | Roach | 20 min | 1 | lake, jigging |
 | Perch | 30 min | 1 | lake, jigging |
 | Trout | 1 h | 2 | river, from Fishing 10 |
-| Pike | 4 h | 3 | lake, baited line |
-| Burbot | 4 h | 2 | lake, baited line |
+| Pike | 3 h | 3 | lake, baited line |
+| Burbot | 3 h | 2 | lake, baited line |
 | Burnt (any) | 8 min | 1 | the stove at a low Cooking level |
 
 B eats whatever is best to eat first (cooked, then smoked, then burnt); to pick one yourself, open the
@@ -75,8 +75,9 @@ The mode (EASY / MEDIUM / HARD) scales food and energy drain to 60% / 100% / 150
 
 ## Water
 
-- A tin bucket stands at home by the food shelf, full or empty.
-- **UP at a hole** without a line dips a second bucket (1.4 s): it goes down the hole on a rope and
+- A bucket stands at home by the food shelf, full or empty.
+- **The water bucket** is wooden, made once at the workbench from 1 spruce log (Crafting 1).
+- **UP at a hole** without a line dips it (1.4 s): it goes down the hole on a rope and
   comes up full, then it rides on the sled. Any open hole works, fished out or not, lake or river.
   The bottom bar says so at every hole (↑:WATER).
 - Climbing down the hatch takes the bucket off the sled and pours it into the one at home (what
@@ -118,6 +119,7 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
 - **Arrows**: 5 for 1 spruce + 2 bones, up to 99.
 - **Skis**: 4 maple + 4 bones, made once. Outside on snow and ice you go 1.5 times as fast (not in the bog,
   it has no snow, and not underground).
+- **Bucket**: 1 spruce, made once. A wooden pail to fetch water from an ice hole (see Water).
 
 **Staying home** runs itself. A log goes into the stove from the box when the fire is about to go out, and
 when the food bar empties the next fish is eaten from the pack, then from the cellar. FOOD STOCK and

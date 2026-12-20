@@ -111,12 +111,12 @@
     X(sleep_pct,          75, "Food", "Food drain asleep in bed (% of normal)") \
     X(outside_pct,       200, "Food", "Food drain outside the bunker (% of normal)") \
     X(perch_food_min,     30, "Food", "Cooked perch = this many minutes of warm drain") \
-    X(pike_food_min,     240, "Food", "Cooked pike = this many minutes of warm drain") \
+    X(pike_food_min,     180, "Food", "Cooked pike = this many minutes of warm drain (Silver, Dec 20: big fish a bit less, was 240)") \
     X(roach_food_min,     20, "Food", "Cooked roach = this many minutes of warm drain") \
-    X(burbot_food_min,   240, "Food", "Cooked burbot = this many minutes of warm drain") \
+    X(burbot_food_min,   180, "Food", "Cooked burbot = this many minutes of warm drain") \
     X(ruff_food_min,      15, "Food", "Cooked ruff = this many minutes of warm drain") \
-    X(bream_food_min,    120, "Food", "Cooked bream = this many minutes of warm drain") \
-    X(zander_food_min,   240, "Food", "Cooked zander = this many minutes of warm drain") \
+    X(bream_food_min,     90, "Food", "Cooked bream = this many minutes of warm drain") \
+    X(zander_food_min,   180, "Food", "Cooked zander = this many minutes of warm drain") \
     X(grayling_food_min,  50, "Food", "Cooked grayling = this many minutes of warm drain") \
     X(food_by_cm,          1, "Food", "1: a fish's length sets its food (the kind's food at the middle of its size range; Silver)") \
     X(trout_food_min,     60, "Food", "Cooked trout = this many minutes of warm drain") \
