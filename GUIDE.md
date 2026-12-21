@@ -167,9 +167,9 @@ Potatoes are not food. They are money and the base for puskar.
 - The **neighbour** on the far ice sells lures. Each is bought once a winter and is paid in potatoes and
   bones: red spoon (burbot and zander on the und −20%), bloodworm jig (lake jigging −25%), silver minnow (trout and
   grayling −20%), gold spinner (pike −20%).
-- The **river neighbour** stands on the river's east bank. He sells gear for salmon roe, each once a winter: salmon fly
-  (1 roe, salmon bites twice as often), ice auger (2, a hole gives 50% more fish), ski wax (2, skis glide 25% faster)
-  and wool socks (3, outside you tire 25% slower). His advice: eat river fish raw, and the roe too.
+- The **river neighbour** stands on the river's east bank. He sells gear for puskar, each once a winter: salmon fly
+  (2 bottles, salmon bites twice as often), ice auger (3, a hole gives 50% more fish), ski wax (3, skis glide 25% faster)
+  and wool socks (4, outside you tire 25% slower). His advice: eat river fish raw, and the roe too.
 
 ## The cat
 

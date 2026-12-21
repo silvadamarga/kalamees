@@ -215,14 +215,14 @@ static TUNE_CONST ShopLure SHOP[NLURES] = {
     {"SILVER MINNOW", "RIVER: TROUT, GRAYLING 20% SOONER", 6, 3, 20}, {"GOLD SPINNER", "UND: PIKE BITES 20% SOONER", 8, 6, 20},
 };
 /* The river neighbour (Silver, Dec 22: no house, just an NPC): stands on the river's east bank and
- * sells gear for salmon roe. Each thing is bought once a winter; they are the upper four bits of
+ * sells gear for puskar. Each thing is bought once a winter; they are the upper four bits of
  * Save.lures. What he sells and the prices are mine. */
 #define RNPC_X (RIVER_X + 290)
 enum { RG_FLY, RG_AUGER, RG_WAX, RG_SOCKS, NRGOODS };
-typedef struct { const char *name, *effect; uint8_t roe, pct; } RiverGood;
+typedef struct { const char *name, *effect; uint8_t puskar, pct; } RiverGood;
 static TUNE_CONST RiverGood RSHOP[NRGOODS] = {
-    {"SALMON FLY", "SALMON BITES TWICE AS OFTEN", 1, 200}, {"ICE AUGER", "EACH HOLE GIVES 50% MORE FISH", 2, 150},
-    {"SKI WAX", "SKIS GLIDE 25% FASTER", 2, 125}, {"WOOL SOCKS", "OUTSIDE YOU TIRE 25% SLOWER", 3, 75},
+    {"SALMON FLY", "SALMON BITES TWICE AS OFTEN", 2, 200}, {"ICE AUGER", "EACH HOLE GIVES 50% MORE FISH", 3, 150},
+    {"SKI WAX", "SKIS GLIDE 25% FASTER", 3, 125}, {"WOOL SOCKS", "OUTSIDE YOU TIRE 25% SLOWER", 4, 75},
 };
 static const struct { int16_t x, y, d; uint8_t dur; } EXTRA_SWIM[] = {   /* burbot, then roach */
     {OFS + 980, 182, 150, 60}, {FAR_X + 384, 176, 120, 50},
@@ -1945,7 +1945,7 @@ static void land_finish(void)
     SB b = sb(R.msg, sizeof R.msg);
     ss(&b, FISH_NAME[f]); ss(&b, " "); si(&b, R.fish_cm); ss(&b, "CM ");
     weight(&b, R.fish_g);
-    if (f == F_SALMON) {                 /* Silver: roe for the river neighbour, more from a bigger one; the others swim on */
+    if (f == F_SALMON) {                 /* Silver: roe to eat, more from a bigger one; the others swim on */
         int roe = 1 + (R.fish_cm >= 80) + (R.fish_cm >= 100);
         S.roe = (uint16_t)imin(999, S.roe + roe); S.salmon_p = wx_now() + 1;
         ss(&b, " +"); si(&b, roe); ss(&b, " ROE");
@@ -2415,7 +2415,7 @@ static void shop_buy(int u)
     R.dirty = 1;
 }
 
-/* The river neighbour's shop (shop_open 2): gear for salmon roe. */
+/* The river neighbour's shop (shop_open 2): gear for puskar (Silver). */
 static int near_rshop(int x) { return !S.under && iabs(x - RNPC_X) <= 16; }
 static void rshop_buy(int u)
 {
@@ -2423,8 +2423,8 @@ static void rshop_buy(int u)
     SB b = sb(R.msg, sizeof R.msg);
     if (river_good(u)) { ss(&b, "YOU HAVE THAT ONE"); return; }
     if (u == RG_WAX && !S.skis) { ss(&b, "MAKE SKIS FIRST"); sfx(SFX_BAD, 2); return; }
-    if (S.roe < g->roe) { ss(&b, "NOT ENOUGH ROE. CATCH A SALMON"); sfx(SFX_BAD, 2); return; }
-    S.roe = (uint16_t)(S.roe - g->roe);
+    if (S.puskar < g->puskar) { ss(&b, "NOT ENOUGH PUSKAR"); sfx(SFX_BAD, 2); return; }
+    S.puskar = (uint8_t)(S.puskar - g->puskar);
     S.lures |= (uint8_t)(1 << (NLURES + u));
     ss(&b, "BOUGHT THE "); ss(&b, g->name);
     sfx(SFX_CATCH, 3);
@@ -2759,7 +2759,7 @@ static void press_a(void)
     int z = zone(), x = px();
     if (z == Z_WOODS) {
         if (near_cat(x)) { cat_offer(); return; }
-        if (near_rshop(x)) { R.shop_open = 2; R.shop_sel = 0; say("RIVER NEIGHBOUR: GOT ROE?"); return; }
+        if (near_rshop(x)) { R.shop_open = 2; R.shop_sel = 0; say("RIVER NEIGHBOUR: GOT PUSKAR?"); return; }
         int pi = plot_at(x);
         if (pi >= 0) { plot_act(pi); return; }
         if (iabs(x - CAVE_X) <= 10) { say("A CAVE. ↓:CLIMB IN"); return; }
@@ -5642,25 +5642,24 @@ static void draw_shop(void)
     }
 }
 
-/* The river neighbour's shop (Silver, Dec 22): gear for salmon roe. */
+/* The river neighbour's shop (Silver, Dec 22): gear for puskar. */
 static void draw_rshop(void)
 {
     char buf[40];
     SB b;
     draw_box(6, 22, 308, 190, C_K, C_B1);
     gfx_text(14, 30, "RIVER NEIGHBOUR", C_Y);
-    b = sb(buf, sizeof buf); ss(&b, "ROE"); ss_raw(&b, " "); si(&b, S.roe);
-    gfx_text_right(306, 30, buf, C_O);
-    gfx_sprite(&SPR_i_roe, 0, 306 - gfx_text_w(buf) - 13, 29, 0);
-    gfx_text(14, 46, "GEAR FOR SALMON ROE, FOR THE WINTER", C_L);
+    b = sb(buf, sizeof buf); si(&b, S.puskar); ss(&b, " PUSKAR");
+    gfx_text_right(300, 30, buf, C_W);
+    gfx_text(14, 46, "GEAR FOR PUSKAR, FOR THE WINTER", C_L);
     for (int u = 0; u < NRGOODS; u++) {
         const RiverGood *g = &RSHOP[u];
         int y = 60 + u * 33, on = u == R.shop_sel, own = river_good(u);
         draw_box(12, y, 296, 31, on ? C_B2 : C_K, on ? C_Y : C_B2);
         gfx_text(20, y + 5, g->name, C_W);
         b = sb(buf, sizeof buf);
-        if (own) ss(&b, "YOURS"); else { si(&b, g->roe); ss(&b, " ROE"); }
-        gfx_text_right(300, y + 5, buf, own ? C_L : S.roe >= g->roe ? C_G1 : C_R);
+        if (own) ss(&b, "YOURS"); else { si(&b, g->puskar); ss(&b, " PUSKAR"); }
+        gfx_text_right(300, y + 5, buf, own ? C_L : S.puskar >= g->puskar ? C_G1 : C_R);
         gfx_text(20, y + 18, g->effect, C_Y);
     }
     gfx_text(14, 197, "'EAT RIVER FISH RAW. THE ROE TOO!'", C_W);   /* his advice (Silver) */
