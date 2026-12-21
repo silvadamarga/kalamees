@@ -123,7 +123,7 @@ Aquarium and bone altar (Silver, Dec 21, save v37): side rooms of the lower floo
 (lroom_*, S.aqua / S.altar 0/1/2 like S.low; tune aqua_*, altar_*). `python3 art/bunker.py aqua` draws room_aqua.png,
 room_altar.png (rows 158..215, snapped to the bunker's colours; the palette is nearly full) and legend.png. Their picture
 columns also show under the river and the woods, so they are not stamped into world_pix: draw_lower_rooms draws them over
-the ground each frame. Legendary fish (LEG_FISH, LEG_NAME): jig_start rolls leg_one_in (80), leg_harsh_pct (200) in
+the ground each frame. Legendary fish (LEG_FISH, LEG_NAME): jig_start rolls leg_one_in (80), leg_luck_pct (200) with fish luck, leg_harsh_pct (200) in
 harsh weather (Silver), any kind of that water, rolled once more if you have it. They go to S.jar, not the pack, count for
 no records, and A at the tank moves them to S.tank (draw_tank shows up to two a kind). Altar: altar_bones (5) for luck_min
 (30, Silver) up to luck_max_min; luck_pct (50) of catches roll their size twice in land() and keep the bigger, and trophy fish

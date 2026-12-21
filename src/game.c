@@ -2878,6 +2878,7 @@ static void jig_start(int hi)
     R.jig_fish = (uint8_t)(on_river(h->x) ? river_fish(TUN.grayling_pct) : lake_small(h->x >= FAR_X));   /* the one nibbling at the end */
     R.jig_leg = 0;
     int one_in = TUN.leg_one_in * 100 / (wx_h(wx_now()) == 3 ? imax(1, TUN.leg_harsh_pct) : 100);   /* Silver: harsh weather brings them out */
+    if (luck_on()) one_in = one_in * 100 / imax(1, TUN.leg_luck_pct);   /* and so does the altar (Silver) */
     if (rndn(imax(1, one_in)) == 0) {       /* a legendary one: any of the water's kinds, once more if you have it */
         int k = 0;
         for (int i = 0; i < 2; i++) {

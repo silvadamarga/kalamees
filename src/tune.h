@@ -51,6 +51,7 @@
     X(trophy_step_pct,     3, "Fishing", "Trophy fish: each step this % longer is half as likely again (15 steps at most; the server's fish_ok allows +46%)") \
     X(leg_one_in,         80, "Fishing", "Kirp: one catch in this many is a small legendary fish for the aquarium") \
     X(leg_harsh_pct,     200, "Fishing", "Legendary fish in harsh weather (frost, blizzard): this % of the usual chance (Silver: a bonus)") \
+    X(leg_luck_pct,      200, "Fishing", "Legendary fish with the altar's fish luck on: this % of the usual chance (Silver)") \
     X(leg_xp,             60, "Fishing", "Fishing XP for a legendary fish") \
     X(wx_period_min,      60, "Radio", "Weather changes every (game min; Silver: 1 h); each kind of weather has its own good fish") \
     /* weather v2 (Silver, Dec 20): mild at first, harsher later, in waves; cold weather burns wood faster and tires you outside */ \
