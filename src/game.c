@@ -438,7 +438,7 @@ static struct {
     int32_t pxf;              /* player x in 1/256 px */
     uint8_t walking;
     int8_t auto_dir, tap_dir;           /* double tap left/right: walk on by itself (Silver) */
-    uint32_t a_tap_ms, boost_ms;        /* double tap A while chopping or jigging: work faster (Silver) */
+    uint32_t boost_ms, work_last;       /* last A tap while chopping or jigging (keep tapping: work faster, Silver) */
     uint32_t tap_ms;
     uint32_t walk_start;
     /* action */
@@ -771,6 +771,9 @@ static int chop_speed(int kind) { return imax(TUN.chop_floor_pct, 100 - TUN.chop
 static int chop_secs(int kind) { return (TREE[kind].lo_ms + TREE[kind].hi_ms) / 2 * chop_speed(kind) / 100000; }
 /* Swings (TUN.swing_ms each, Silver: faster than the old 1.2 s) until the next log. */
 #define SWING_MS imax(200, TUN.swing_ms)
+/* The chop strip hits the tree at 850 of its 1200 ms; drawn this far ahead, the axe hits as
+ * each swing counts (and the chop sound plays), also when tapping A makes it swing faster. */
+#define CHOP_LEAD ((uint32_t)SWING_MS * 850 / 1200)
 static int log_swings(int kind)
 {
     const TreeInfo *t = &TREE[kind];
@@ -1208,7 +1211,7 @@ static const char *const INTRO[][6] = {
     {"KALAMEES", "WINTER. YOU LIVE IN A DUGOUT", "BY A FROZEN LAKE.", "STAY WARM AND STAY FED.", "HOW LONG CAN YOU LAST?", 0},
     {"KEEP WARM", "THE WOODS ARE WEST {<}.", "{A} AT A TREE CHOPS LOGS.", "THE SLED TAKES THEM HOME.", "{↓} AT THE HATCH, FEED THE STOVE.", 0},
     {"KEEP FED", "THE LAKE IS EAST {>}.", "{A} DRILLS A HOLE.", "{↓} JIGS A QUICK PERCH.", "{↑} SETS A LINE, WAIT FOR A FLAG.", "COOK AT THE STOVE. EAT: {TIME}."},
-    {"BUTTONS", "{< >} WALK, TAP TWICE: KEEP GOING", "{A} DO IT, TAP TWICE: WORK FASTER", "{↑ ↓} LINES, JIG, CLIMB", "{B} STOP, SHOOT   {TIME} PACK", "{GAME} MENU"},
+    {"BUTTONS", "{< >} WALK, TAP TWICE: KEEP GOING", "{A} DO IT, KEEP TAPPING: FASTER", "{↑ ↓} LINES, JIG, CLIMB", "{B} STOP, SHOOT   {TIME} PACK", "{GAME} MENU"},
     {"TIME RUNS", "THE WINTER GOES ON WHEN THE", "GAME IS OFF: FISH BITE, LOGS", "BURN, YOU GET HUNGRY.", "CHECK IN NOW AND THEN.", 0},
 };
 #define NINTRO ((int)(sizeof INTRO / sizeof INTRO[0]))
@@ -1251,8 +1254,8 @@ static void tips_update(void)
         if (sp == SP_SHOP && tip(TIP_BENCH, "UPGRADE YOUR GEAR HERE")) return;
         if (sp == SP_DIG && tip(TIP_DIG, "DIG MORE ROOMS WITH LOGS")) return;
     }
-    if (R.chop >= 0 && tip(TIP_CHOP2, "TAP A TWICE: CHOP FASTER")) return;
-    if (R.jig_x) { tip(TIP_JIG2, "TAP A TWICE: TWITCH THE JIG"); return; }   /* the rest wait till you stop */
+    if (R.chop >= 0 && tip(TIP_CHOP2, "KEEP TAPPING A: CHOP FASTER")) return;
+    if (R.jig_x) { tip(TIP_JIG2, "KEEP TAPPING A: JIG FASTER"); return; }   /* the rest wait till you stop */
     if (z == Z_WOODS && tip(TIP_TREE, "A AT A TREE: CHOP LOGS")) return;
     if (z == Z_ICE) {
         if (tip(TIP_ICE, "A: DRILL A HOLE")) return;
@@ -2698,26 +2701,22 @@ static void jig_start(int hi)
     say("JIGGING...");
     S.tips |= TIP_JIG | TIP_LINE | TIP_FLAG;
 }
-/* A double tap of A: chopping, the next swing lands at once; jigging, a twitch of the jig and
- * the fish bites sooner. At most one every TUN.chop_tap_ms / jig_tap_ms, so tapping on and on
- * chops up to about 2x and jigs about 3x as fast. */
-static void work_boost(void)
+/* Tap A over and over while chopping or jigging (Silver, Dec 21: "more like spam click to work
+ * faster"): each tap keeps the work fast for TUN.spam_ms. Fast chopping runs the swing clock at
+ * chop_spam_pct, so the axe really swings faster and every hit still lands on the impact frame;
+ * fast jigging runs the jig (and its bite timer) at jig_spam_pct. */
+static int working_fast(void) { return R.boost_ms && R.now - R.boost_ms < (uint32_t)imax(1, TUN.spam_ms); }
+static void work_fast_update(void)
 {
-    if (R.chop >= 0) {
-        if (R.now - R.boost_ms < (uint32_t)imax(TUN.chop_tap_ms, SWING_MS)) return;
-        R.boost_ms = R.now;
-        uint32_t in = (R.now - R.chop_start) % (uint32_t)SWING_MS;
-        R.chop_start -= (uint32_t)SWING_MS - in;   /* the next swing is now */
-        S.tips |= TIP_CHOP2;
-        return;
+    uint32_t dt = R.now - R.work_last;
+    R.work_last = R.now;
+    if (dt > 200 || !working_fast()) return;
+    if (R.chop >= 0) R.chop_start -= dt * (uint32_t)imax(0, TUN.chop_spam_pct - 100) / 100;
+    else if (R.jig_x && !R.act) {
+        uint32_t k = dt * (uint32_t)imax(0, TUN.jig_spam_pct - 100) / 100;
+        R.jig_start -= k;   /* the lure bobs faster too */
+        R.jig_end = (int32_t)(R.jig_end - R.now) > (int32_t)k ? R.jig_end - k : R.now;
     }
-    if (!R.jig_x || TUN.jig_tap_s <= 0 || R.now - R.boost_ms < (uint32_t)TUN.jig_tap_ms) return;
-    R.boost_ms = R.now;
-    R.jig_end -= (uint32_t)TUN.jig_tap_s * 1000;
-    if ((int32_t)(R.jig_end - R.now) < 0) R.jig_end = R.now;
-    R.jig_start = R.now - 175;                   /* the bob jumps: a visible twitch */
-    sfx(SFX_LOG, 1);
-    S.tips |= TIP_JIG2;
 }
 static void jig_stop(const char *why) { if (R.jig_x) { R.jig_x = 0; if (why) say(why); } }
 static void jig_update(void)
@@ -3345,11 +3344,11 @@ static void input(uint32_t dt)
         if (pr & (BTN_B | BTN_TIME | BTN_LEFT | BTN_RIGHT)) { R.shop_open = 0; R.msg[0] = 0; }
         return;
     }
-    /* Silver: double tap A while chopping or jigging to work faster. A no longer stops either
-     * (the first tap would stop it before the second came); B or walking does. */
+    /* Silver: keep tapping A while chopping or jigging to work faster. A doesn't stop either;
+     * B or walking does. */
     if ((pr & BTN_A) && (R.chop >= 0 || R.jig_x) && !busy()) {
-        if (R.now - R.a_tap_ms < (uint32_t)TUN.double_tap_ms) { R.a_tap_ms = 0; work_boost(); }
-        else R.a_tap_ms = R.now;
+        R.boost_ms = R.now;
+        S.tips |= R.chop >= 0 ? TIP_CHOP2 : TIP_JIG2;
         pr &= ~BTN_A;
     }
     if (R.chop >= 0 && (pr & BTN_B) && !busy()) { R.chop = -1; say("STOPPED"); return; }
@@ -4337,7 +4336,7 @@ static void draw_world(void)
         if (tr->left > 0 && !falling) {
             int shake = 0;
             if (R.chop == i) {
-                uint32_t p = (R.now - R.chop_start) % (uint32_t)SWING_MS * 1200 / (uint32_t)SWING_MS;   /* as on a 1.2 s swing */
+                uint32_t p = (R.now - R.chop_start + CHOP_LEAD) % (uint32_t)SWING_MS * 1200 / (uint32_t)SWING_MS;   /* as on a 1.2 s swing */
                 shake = (p >= 790 && p < 860) ? 1 : (p >= 860 && p < 930) ? -1 : 0;
             }
             const Sprite *s = tr->kind == TR_SPRUCE ? &SPR_tree_spruce : tr->kind == TR_PINE ? &SPR_tree_pine :
@@ -4408,6 +4407,11 @@ static void draw_world(void)
             int jend = end - 6 * bob;
             gfx_rect(hx - cam, vy(52), 1, vy(jend) - vy(52), C_I);
             spr_world(&SPR_a_bait, anim_frame(&SPR_a_bait, 0), hx - 2, jend, 0);
+            if (working_fast())                            /* tapping A: bubbles stream off the lure */
+                for (int i = 0; i < 3; i++) {
+                    int t = (int)((R.now + i * 170) % 500);
+                    gfx_rect(hx - 3 + i * 3 + (t / 120 & 1) - cam, vy(jend + 4 - t * (24 + i * 6) / 1000), 1, 1, C_W);
+                }
             int left = (int)((int32_t)(R.jig_end - R.now) / 1000);
             if (left <= 20) {
                 int nib = (R.now % 1400) * 3 / 700; nib = nib > 3 ? 6 - nib : nib;
@@ -4461,7 +4465,7 @@ static void draw_world(void)
     if (R.sitting) { a = &SPR_a_sit; st = R.sit_start; }
     else if (R.act && R.act_anim) { a = R.act_anim; st = R.phase_start; }
     else if (R.act == ACT_LAND && R.phase == 1) { a = &SPR_a_idle; }
-    else if (R.chop >= 0) { a = &SPR_a_chop; st = R.chop_start; }
+    else if (R.chop >= 0) { a = &SPR_a_chop; st = R.chop_start - CHOP_LEAD; }
     else if (R.walking) { a = on_skis() ? &SPR_a_ski : &SPR_a_walk; st = R.walk_start; }   /* Silver: skiing has its own */
     else if (R.jig_x) a = &SPR_a_jig;
     int flip = R.chop < 0 && S.face < 0 && a != &SPR_a_climb;
@@ -4488,6 +4492,14 @@ static void draw_world(void)
             fr = R.phase == 0 ? (int)imin(2, (int)(draw_held() * 3 / (uint32_t)draw_full_ms()))
                               : 3 + (int)imin(1, (int)((R.now - R.phase_start) * 2 / LOOSE_MS));
     draw_angler(a, fr, x - (flip ? 28 : 20) - cam, vy(top + a->h) - a->h, flip, 1);
+    if (a == &SPR_a_chop && working_fast()) {      /* tapping A: chips fly from every hit */
+        static const uint8_t CHIP[] = {C_O, C_Y, C_W, C_O, C_S, C_Y};
+        int t = (int)((R.now - R.chop_start) % (uint32_t)SWING_MS) * 800 / SWING_MS;
+        for (int i = 0; t < 300 && i < 6; i++) {
+            int dir = i & 1 ? -1 : 1, v = 30 + i * 9, up = 50 + (i * 23) % 40;
+            gfx_rect(x + 14 + dir * v * t / 1000 - cam, vy(top + 19 - up * t / 1000 + t * t / 2500), 1 + (i < 2), 1, CHIP[i]);
+        }
+    }
     if (a == &SPR_a_hold && R.act == ACT_LAND) {   /* the fish in his hand, its own kind (one pose for all) */
         const Sprite *hg = HANG[fish_ok(R.flop_kind & 0x7f)];
         int cl = x - (flip ? 28 : 20) - cam, ct = vy(top + a->h) - a->h;
@@ -5488,6 +5500,7 @@ void game_frame(void)
         rooms_update();
         beasts_update(dt);
         arrow_update();
+        work_fast_update();
         swing_update();
         jig_update();
         tips_update();

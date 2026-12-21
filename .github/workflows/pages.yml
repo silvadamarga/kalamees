@@ -2,14 +2,15 @@
 # The live game is main at the site root. /staging/ (Silver, Dec 21) is the newest open pull request
 # from this repo, so a change can be played before it is merged; with no open PR it is a copy of main.
 # The staging page keeps its own save and sends nothing online (web/shell.html, STAGING).
-# pull_request_target runs this file from main, which the github-pages environment allows to deploy.
+# A PR event runs pr.yml; its finish starts this from main (workflow_run), which may deploy to github-pages.
 name: Pages
 
 on:
   push:
     branches: [main]
-  pull_request_target:
-    types: [opened, synchronize, reopened, closed]
+  workflow_run:
+    workflows: [PR]
+    types: [completed]
   workflow_dispatch:
 
 permissions:

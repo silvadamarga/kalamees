@@ -236,11 +236,11 @@
     X(max_lvl,            30, "Skills", "Highest skill level (Silver, Dec 20: 30)") \
     X(walk_speed,         23, "Skills", "Walk speed (1/256 px per ms; 23 = ~90 px/s; the walk animation keeps step)") \
     X(skis_pct,          150, "Skills", "Skis (Silver: of maple): walking speed on snow and ice, % of walking") \
-    X(double_tap_ms,     300, "Skills", "Two taps within this many ms: left/right walk on by itself; A chops or jigs faster") \
-    X(chop_tap_ms,       800, "Skills", "Double tap A while chopping: an extra swing at once, at most one per this many ms (Silver; mine)") \
-    X(jig_tap_s,           4, "Skills", "Double tap A while jigging: the fish bites this many real s sooner (0 = off; mine)") \
-    X(jig_tap_ms,       2000, "Skills", "...at most one jig twitch per this many ms (mine)") \
-    X(act_speed_pct,     160, "Skills", "Actions (drill, set line, land, cook, climb, eat...) play at this % speed (Silver, Dec 21: felt laggy at 100)") \
+    X(double_tap_ms,     300, "Skills", "Two taps within this many ms: left/right walk on by itself") \
+    X(spam_ms,           450, "Skills", "Tap A over and over while chopping or jigging: each tap keeps the work fast this long (ms) (Silver, Dec 21)") \
+    X(chop_spam_pct,     200, "Skills", "...chopping runs at this % speed while you keep tapping (was double tap, ~2x)") \
+    X(jig_spam_pct,      300, "Skills", "...the jig works at this % speed while you keep tapping (was double tap, ~3x)") \
+    X(act_speed_pct,     130, "Skills", "Actions (drill, set line, land, cook, climb, eat...) play at this % speed (Silver, Dec 21: 100 laggy, 160 a bit too fast)") \
     /* view: how the 240-row world picture sits on the screen (no game rules) */ \
     X(view_lift,          30, "View: world", "World moved down by (px); the gap on top is new night sky") \
     X(view_cut_y,        102, "View: world", "Picture row where the cut starts (bunker interior is rows 70-153)") \
@@ -275,7 +275,7 @@
     X(hole_box_w,         44, "View: boxes & text", "Hole box width") \
     X(hole_box_h,         22, "View: boxes & text", "Hole box height (text rows at +3 and +12)") \
     X(pop_y,               6, "View: boxes & text", "Floating +XP text start, surface (picture row)") \
-    X(pop_ms,           1100, "View: boxes & text", "Floating +XP text shows this long (ms) (Silver, Dec 21: was 2400, felt laggy)") \
+    X(pop_ms,           1500, "View: boxes & text", "Floating +XP text shows this long (ms) (Silver, Dec 21: 2400 laggy, 1100 a bit too fast)") \
     X(pop_y_under,       102, "View: boxes & text", "Floating +XP text start, bunker (picture row)") \
     X(banner_y,           26, "View: boxes & text", "Level-up banner top (screen px)") \
     X(foot_h,             16, "View: boxes & text", "Bottom message bar height (screen px)")
