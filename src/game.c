@@ -1518,6 +1518,7 @@ static void wall_fish_next(void)
     R.dirty = 1;
 }
 static int at_frame(int x) { return x >= FRAME_X0 - 6 && x <= FRAME_X1 + 4; }
+static int at_clothes(int x) { return PART_N && x < HATCH_X - 8; }   /* the coat peg and boots, left of the ladder */
 /* The radio room: dug like the others (A shows the cost, A again digs), but at the core's right wall. */
 static void radio_dig(void)
 {
@@ -2570,6 +2571,7 @@ static void press_a(void)
     if (z == Z_LOW) {
         if (at_frame(x)) wall_fish_next();
         else if (iabs(x - HATCH_X) <= 8) say("↑:CLIMB UP");
+        else if (at_clothes(x)) { R.char_open = 1; R.char_sel = 0; R.walking = 0; R.auto_dir = 0; }   /* Silver: the coat and boots left of the ladder */
         else say("THE LADDER ROOM");
         return;
     }
@@ -2591,7 +2593,7 @@ static void press_a(void)
             R.act_flag = (uint8_t)f;
             set_px(room_x(RM_SMOKE) + 46); S.face = -1;
             { SB b = sb(R.msg, sizeof R.msg); ss(&b, "SMOKING "); ss(&b, FISH_NAME[f]); ss(&b, "..."); }
-            start_act(ACT_SMOKE, &SPR_a_smoke_hang, 2720);   /* Silver: hang it on the hook */
+            start_act(ACT_SMOKE, &SPR_a_smoke_hang, (uint32_t)imax(200, TUN.smoke_ms));   /* Silver: hang it on the hook */
             return;
         }
         case SP_STILL: still_a(); return;
@@ -3141,13 +3143,12 @@ static int char_rows(uint8_t *r)
     return n;
 }
 
-/* GAME menu items: CHARACTER only when this build can recolour the angler. */
+/* GAME menu items. CHARACTER moved to the clothes corner of the ladder room (Silver, Dec 21). */
 enum { MI_CONTINUE, MI_CHARACTER, MI_NEW, MI_LANG, MI_MODE, MI_HELP };
 static int menu_items(uint8_t *it)
 {
     int n = 0;
     it[n++] = MI_CONTINUE;
-    if (PART_N) it[n++] = MI_CHARACTER;
     it[n++] = MI_MODE;
     it[n++] = MI_LANG;
     it[n++] = MI_HELP;
@@ -4485,7 +4486,8 @@ static void draw_world(void)
             gfx_text_shadow(OFS + 478 + t / 20 - cam, vy(118 - t / 12), t < 150 ? "z" : "Z", C_W, C_K);
         }
     } else {
-        int pct = R.act && a == R.act_anim ? TUN.act_speed_pct : a == &SPR_a_walk ? TUN.walk_speed * 100 / 23 :
+        int pct = R.act && a == R.act_anim ? (a->loop ? TUN.act_speed_pct   /* a one-shot strip plays whole in its phase */
+                                                     : (int)((uint32_t)a->ms * a->frames * 100 / imax(1, (int)R.phase_ms))) : a == &SPR_a_walk ? TUN.walk_speed * 100 / 23 :
                   a == &SPR_a_chop ? 1200 * 100 / SWING_MS : 100;   /* the chop strip is drawn for a 1.2 s swing */
         int fr = R.jig_x && !R.act ? (int)((R.now - R.jig_start) / 350 % 4) : anim_at(a, st, pct);
         if (R.act == ACT_SHOOT)            /* hold B: nock, half, full draw; let go: loose, follow through */
@@ -5348,7 +5350,7 @@ static const char *hint(void)
         if (R.chop < 0 && game_ahead()) return tree_at(x) >= 0 ? "A:CHOP B:SHOOT" : "B:SHOOT";
         return tree_at(x) >= 0 ? "A:CHOP" : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
     }
-    if (z == Z_LOW) return iabs(x - HATCH_X) <= 8 ? "↑:CLIMB" : at_frame(x) ? "A:PICTURE" : "";
+    if (z == Z_LOW) return iabs(x - HATCH_X) <= 8 ? "↑:CLIMB" : at_frame(x) ? "A:PICTURE" : at_clothes(x) ? "A:CLOTHES" : "";
     if (z == Z_HOME) return iabs(x - HATCH_X) <= 8 ? "↓:ENTER" : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
     if (z == Z_BUNKER) {
         switch (spot(x)) {

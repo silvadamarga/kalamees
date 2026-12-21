@@ -237,6 +237,7 @@
     X(walk_speed,         23, "Skills", "Walk speed (1/256 px per ms; 23 = ~90 px/s; the walk animation keeps step)") \
     X(skis_pct,          150, "Skills", "Skis (Silver: of maple): walking speed on snow and ice, % of walking") \
     X(double_tap_ms,     300, "Skills", "Two taps within this many ms: left/right walk on by itself") \
+    X(smoke_ms,          900, "Cooking", "Hanging a fish in the smokehouse takes (ms, before act_speed_pct) (Silver, Dec 21: 2720 too slow)") \
     X(spam_ms,           450, "Skills", "Tap A over and over while chopping or jigging: each tap keeps the work fast this long (ms) (Silver, Dec 21)") \
     X(chop_spam_pct,     200, "Skills", "...chopping runs at this % speed while you keep tapping (was double tap, ~2x)") \
     X(jig_spam_pct,      300, "Skills", "...the jig works at this % speed while you keep tapping (was double tap, ~3x)") \

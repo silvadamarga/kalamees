@@ -339,3 +339,6 @@ top sizes (fish_ok mirrors GK and tune.h: change both together).
 Staging page (Silver, Dec 21): https://silvadamarga.github.io/kalamees/staging/ is the newest open PR from this repo
 (main when none), rebuilt by .github/workflows/pages.yml on every PR push and on main. It has its own save, player id
 and settings (localStorage keys start with staging.) and never submits online records; a yellow tag names the PR.
+Dec 21 (Silver): smoking a fish takes tune smoke_ms 900 (was 2720; ~0.7 s at act_speed_pct 130). One-shot action strips
+now always play whole within their phase. CHARACTER left the GAME menu: A at the coat peg and boots left of the
+ladder in the ladder room (at_clothes, hint A:CLOTHES / A:RIIDED) opens it, so it needs the ladder room dug.
