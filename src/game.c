@@ -444,6 +444,7 @@ static struct {
     /* action */
     uint8_t act, phase, act_flag;
     uint32_t act_start, phase_start;
+    uint32_t smoke_puff;          /* when a fish was last hung in the smokehouse: a fresh billow of smoke */
     const Sprite *act_anim;
     uint32_t phase_ms;
     int act_hole;
@@ -2592,6 +2593,7 @@ static void press_a(void)
             int k = burn_kind();
             (*box_of(k))--;
             R.act_flag = (uint8_t)f;
+            R.smoke_puff = R.now ? R.now : 1;
             set_px(room_x(RM_SMOKE) + 46); S.face = -1;
             { SB b = sb(R.msg, sizeof R.msg); ss(&b, "SMOKING "); ss(&b, FISH_NAME[f]); ss(&b, "..."); }
             start_act(ACT_SMOKE, &SPR_a_smoke_hang, (uint32_t)imax(200, TUN.smoke_ms));   /* Silver: hang it on the hook */
@@ -3665,6 +3667,99 @@ static void low_clods(void)
         gfx_rect(x - cam, vy(y), sz, sz, (h >> 24 & 1) ? C_O : C_M);
     }
 }
+/* Smoke filling the smokehouse (Silver, Dec 21: no chimney, the room full of smoke). Every
+ * pixel of the room is pulled toward a warm smoke grey by a density that moves: it pools
+ * under the ceiling and rolls along it, a plume rises from the hearth and spreads out, and
+ * two layers of drifting noise (the slow one bending the fast one) make it curl. A fresh
+ * billow when a fish is hung (R.smoke_puff). Densities are dithered into SMOKE_N steps of a
+ * remap table built from the palette once. Some spills into the woodshed past the post. */
+#define SMOKE_N 5
+static uint8_t smoke_lut[SMOKE_N][256];
+static void smoke_lut_init(void)
+{
+    static const int T[3] = {132, 114, 100};               /* smoke, lit warm by the hearth */
+    for (int m = 0; m < SMOKE_N; m++) {
+        int a = 13 * (m + 1);                              /* 13 .. 65 % of the way */
+        for (int c = 0; c < 256; c++) {
+            uint32_t v = PALETTE_RGB[c];
+            int r = v >> 16 & 255, g = v >> 8 & 255, b = v & 255;
+            int wr = r + (T[0] - r) * a / 100, wg = g + (T[1] - g) * a / 100, wb = b + (T[2] - b) * a / 100, best = 1 << 30;
+            smoke_lut[m][c] = (uint8_t)c;
+            if (c >= PAL_COLOURS) continue;
+            for (int k = 0; k < PAL_COLOURS; k++) {
+                uint32_t q = PALETTE_RGB[k];
+                int dr = (int)(q >> 16 & 255) - wr, dg = (int)(q >> 8 & 255) - wg, db = (int)(q & 255) - wb;
+                int d = 3 * dr * dr + 4 * dg * dg + 2 * db * db;
+                if (d < best) { best = d; smoke_lut[m][c] = (uint8_t)k; }
+            }
+        }
+    }
+}
+/* Value noise 0..255 at x, y in 1/256 cells, smoothed between lattice points. */
+static __attribute__((noinline)) int vnoise2(int x, int y)
+{
+    int ix = x >> 8, iy = y >> 8, fx = x & 255, fy = y & 255;
+    fx = fx * fx * (768 - 2 * fx) >> 16; fy = fy * fy * (768 - 2 * fy) >> 16;
+    #define VN_H(i, j) ((int)(hash32((uint32_t)(i) * 73856093u ^ (uint32_t)(j) * 19349663u) & 255))
+    int a = VN_H(ix, iy), b = VN_H(ix + 1, iy), c = VN_H(ix, iy + 1), d = VN_H(ix + 1, iy + 1);
+    #undef VN_H
+    int top = a + ((b - a) * fx >> 8), bot = c + ((d - c) * fx >> 8);
+    return top + ((bot - top) * fy >> 8);
+}
+static void smoke_room(void)
+{
+    static const uint8_t B[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
+    if (S.rooms <= RM_SMOKE || TUN.smoke_room_pct <= 0) return;
+    const int rx = room_x(RM_SMOKE), spill = 14;
+    int xa = imax(0, rx + 4 - cam), xb = imin(SCREEN_W, rx + ROOM_W + spill - cam);
+    if (xa >= xb) return;
+    static int ready;
+    if (!ready) { smoke_lut_init(); ready = 1; }
+    const int top = 74, bottom = 152, hx = rx + 21;      /* under the ceiling beam .. floor; the hearth */
+    const int lift = TUN.view_lift, cut_y = TUN.view_cut_y, cut_h = view_cut_h();
+    uint32_t t = R.now;
+    int puff = 0;                                          /* 0..256: a fresh billow, fading over 6 s */
+    if (R.smoke_puff && t - R.smoke_puff < 6000u) puff = 256 - (int)((t - R.smoke_puff) * 256u / 6000u);
+    int amt = TUN.smoke_room_pct * (256 + puff / 4) / 256;
+    int ty1 = (int)(t / 9u), ty2 = (int)(t / 4u), tx1 = (int)(t / 14u), tx2 = (int)(t / 6u);
+    for (int sy = imax(0, vy(top)); sy < imin(SCREEN_H, vy(bottom)); sy++) {
+        int y = sy - lift;
+        if (y >= cut_y) y += cut_h;                          /* back to the picture row */
+        /* thick under the ceiling, thinning toward the floor: 0..256 */
+        int up = iclamp((bottom - y) * 256 / (bottom - top), 0, 256);
+        int base = 24 + up * up / 256 * 150 / 256;
+        uint8_t *row = g_fb + sy * SCREEN_W;
+        for (int sx = xa; sx < xb; sx++) {
+            int x = sx + cam, d;
+            /* slow warp, then the fast curls it bends; everything rises and drifts right */
+            int w = vnoise2((x * 256 - tx1 * 16) / 22, (y * 256 + ty1 * 16) / 18) - 128;
+            int n = vnoise2((x * 256 - tx2 * 16 + w * 48) / 10, (y * 256 + ty2 * 16 + w * 36) / 7);
+            int c = iclamp((n - 64) * 2 + w / 2, 0, 300);      /* wisps and clear pockets */
+            d = base * c / 256;
+            /* the plume over the hearth: a wavering column that widens as it rises */
+            int ph = 140 - y;
+            if (ph > -6) {
+                int cx = hx + (vnoise2(y * 256 / 10 + ty2 * 4, 77 * 256) - 128) * (6 + ph / 6) / 128;
+                int wid = 5 + imax(0, ph) / 3, dx = x - cx; if (dx < 0) dx = -dx;
+                if (dx < wid) d += (wid - dx) * (70 + puff / 3) / wid * (64 + c) / 256;
+            }
+            /* along the ceiling it rolls in a band, frayed at its lower edge */
+            int band = top + 10 + (w >> 4);
+            if (y < band) d += (band - y) * (20 + (c >> 3)) / 10;
+            /* soft, ragged walls: thin at the beam and the left post, spills thin past the right one */
+            int ragged = (n >> 6);                                 /* 0..3 */
+            if (y < top + 4) d = d * (1 + y - top + ragged) / 8;
+            int fl = x - (rx + 4) - ragged, fr = rx + ROOM_W + spill - x;
+            if (fl < 8) d = fl <= 0 ? 0 : d * fl / 8;
+            if (fr <= spill) d = y < top + 24 ? d * fr * (top + 24 - y) / (spill * 24) : 0;
+            d = d * amt / 100;
+            int l = d * SMOKE_N, li = l >> 8;                  /* dithered into SMOKE_N steps */
+            if (((l & 255) >> 4) > B[sy & 3][sx & 3]) li++;
+            if (li > SMOKE_N) li = SMOKE_N;
+            if (li > 0) row[sx] = smoke_lut[li - 1][row[sx]];
+        }
+    }
+}
 static void bunker_lights(void)
 {
     int x0 = bunker_left() - 12 - cam, x1 = (S.radio == 1 ? RADIO_X + RADIO_W : CORE_X + 168) - cam, y0 = vy(66), y1 = vy(158);
@@ -4568,6 +4663,7 @@ static void draw_world(void)
         spr_world(s, anim_at(s, R.phase_start, TUN.act_speed_pct), R.flop_x - s->fw / 2, 52 - s->h + 1, S.face < 0);
     }
     if (S.low == 1) draw_wall_fish();
+    smoke_room();
     bunker_lights();
     if (S.under && S.px < DARK_X) radio_fx();
     if (R.act == ACT_DIG && S.low == 2) low_clods();

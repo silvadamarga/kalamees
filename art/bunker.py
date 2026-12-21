@@ -87,6 +87,7 @@ LIGHT_COL = {                      # light colours (linear-ish RGB multipliers)
     'lamp': (1.0, 0.74, 0.44), 'stove': (1.0, 0.56, 0.26), 'candle': (1.0, 0.8, 0.5),
     'cold': (0.55, 0.78, 1.0), 'ember': (1.0, 0.48, 0.2),
 }
+HAZE_COL = (0.46, 0.38, 0.32)       # smoke in the smoke room, lit warm by the hearth
 AMBIENT = (0.17, 0.17, 0.27)       # cool fill: shadows lean blue, lit parts warm
 WALL, PROP, FRONT = 0, 1, 2        # depth layers: back wall, things in the room, posts/beams/floor edge
 
@@ -229,6 +230,15 @@ class Art:
                     g = max(0.0, 1 - d / (r * 0.38)) ** 2 * s * 0.16
                     col = col + np.array(LIGHT_COL[lc]) * g
                 out[j, i] = np.clip(col, 0, 1)
+        haze = getattr(self, 'haze', 0)
+        if haze:                                              # smoke hanging in the air: thick under the ceiling
+            ys = np.arange(h)[:, None] + self.y0
+            k = np.clip(1 - (ys - CEIL - 8) / (FLOOR - CEIL - 8), 0, 1) ** 1.3 * 0.8 + 0.2
+            xs = np.arange(w)[None, :] + self.x0
+            k = k * (0.8 + 0.2 * np.sin(xs * 0.31 + ys * 0.17) * np.sin(xs * 0.13 - ys * 0.29))
+            k = k * (ys >= CEIL + 8) * (self.L != FRONT)
+            k = (k * haze)[..., None] * alpha[..., None]
+            out = out * (1 - k) + np.array(HAZE_COL) * k
         rgba = np.zeros((h, w, 4))
         rgba[..., :3] = out
         rgba[..., 3] = alpha
@@ -405,6 +415,16 @@ def hang_fish(a, x, y, tone=0.0, flip=False):
         rows = [r[::-1] for r in rows]
     a.rows(x, y, rows, {'s': ('straw', 0.55), 'K': ('smoked', 0.3 + tone), 'F': ('smoked', 0.45 + tone),
                         'f': ('smoked', 0.7 + tone), 'h': ('amber', 0.92), 'E': ('beam', 0.05)})
+
+
+def string_fish(a, sx, y, tone=0.0, flip=False):
+    """A bigger smoked fish (13x5) tied through the gills to a string at column sx, row y:
+    dark back, golden belly, an eye, a forked tail; flip turns its head right."""
+    rows = ['..KKFFFFFFK.F', '.KFFffffFFFFF', 'EfhffffffFFF.', '.FfffffffFKFF', '..FFFFFFFK..F']
+    if flip:
+        rows = [r[::-1] for r in rows]
+    a.rows(sx - (9 if flip else 3), y, rows, {'K': ('smoked', 0.22 + tone), 'F': ('smoked', 0.42 + tone),
+                                             'f': ('smoked', 0.64 + tone), 'h': ('amber', 0.9), 'E': ('beam', 0.05)})
 
 
 def rag_rug(a, x0, x1, cols=('red', 'blue', 'straw', 'green')):
@@ -694,39 +714,42 @@ def draw_cellar(a, x0):
 
 
 def draw_smoke(a, x0):
+    """A chimneyless smoke room (Silver, Dec 21: like an old suitsusaun, the smoke fills the room
+    and finds its own way out): sooty walls, a low stone hearth, fish tied on strings from the
+    beam at every height. The game draws the moving smoke over it (smoke_room in game.c);
+    the picture only bakes in a soft haze under the ceiling (Art.haze)."""
     room_frame(a, x0)
-    # smoke cabinet: stone fire box under a plank box, a chimney up to the surface
-    a.rect(x0 + 8, 138, x0 + 34, FLOOR, 'stone', 0.45)
-    for y in range(138, FLOOR):
-        for x in range(x0 + 8, x0 + 34):
-            if (y - 138) % 4 == 3 or (x + ((y - 138) // 4) * 3) % 7 == 0:
-                a.put(x, y, 'stone', 0.2)
-    a.rect(x0 + 14, 143, x0 + 28, FLOOR, 'iron', 0.2)
-    for x in range(x0 + 15, x0 + 27):
-        for y in range(146, FLOOR):
-            a.put(x, y, 'flame', 0.25 + 0.4 * ((x * 5 + y * 3) % 7 == 0), True)
-    a.light(x0 + 21, 148, 50, 0.8, 'ember')
-    a.rect(x0 + 8, 126, x0 + 34, 138, 'beam', 0.4)
-    for x in range(x0 + 8, x0 + 34, 4):
-        a.rect(x, 126, x + 1, 138, 'beam', 0.22)
-    a.rect(x0 + 8, 126, x0 + 34, 127, 'beam', 0.65)
-    for y in range(36, 126):                               # chimney
-        for i, v in enumerate((0.25, 0.6, 0.45, 0.2)):
-            a.put(x0 + 19 + i, y, 'iron', v)
-    a.rows(x0 + 16, 34, ['KKKKKKKKKK', '.iiiiiiii.'], {'K': ('iron', 0.3), 'i': ('iron', 0.6)})
-    # racks of fish hanging in the smoke, haze near the ceiling
-    for r, ry in enumerate((77, 86, 95)):
-        a.rect(x0 + 8, ry, x0 + 68, ry + 1, 'beam', 0.55)
-        for k, fx in enumerate(range(x0 + 9, x0 + 64, 10)):
-            if r == 2 and k == 5:                             # someone's sock got in there too
-                a.rows(fx + 2, ry + 1, ['.s...', 'RRR..', 'WWW..', 'RRRRR', 'WWWWW'],
-                       {'s': ('straw', 0.55), 'R': ('red', 0.6), 'W': ('wool', 0.8)})
-                continue
-            hang_fish(a, fx, ry + 1, 0.05 * ((k + r) % 2), flip=r == 1)
-    for y in range(CEIL + 8, CEIL + 13):
+    a.layer = WALL                                          # soot: the boards go black towards the ceiling
+    for y in range(CEIL + 8, FLOOR - 8):
+        k = 1 - (y - CEIL - 8) / (FLOOR - CEIL - 16)
         for x in range(x0 + 4, x0 + ROOM_W):
-            if (x + y * 3) % 5 == 0 and a.rng.random() < 0.6:
-                a.put(x, y, 'stone', 0.75)
+            if a.m[y - a.y0, x - a.x0] == MATS.index('plank'):
+                a.v[y - a.y0, x - a.x0] *= 1 - 0.55 * k ** 1.4 * (0.85 + 0.3 * a.rng.random())
+    a.layer = PROP
+    # the hearth: a low ring of field stones, glowing alder chips, nothing over it
+    a.rect(x0 + 8, 141, x0 + 34, FLOOR, 'stone', 0.45)
+    for y in range(141, FLOOR):
+        for x in range(x0 + 8, x0 + 34):
+            if (y - 141) % 4 == 3 or (x + ((y - 141) // 4) * 3) % 7 == 0:
+                a.put(x, y, 'stone', 0.2)
+    a.rows(x0 + 7, 139, ['.SSs.SSSs.sSSS.SSs.SSSs.sS.', 'SSSSSSSSSSSSSSSSSSSSSSSSSSS'],
+           {'S': ('stone', 0.6), 's': ('stone', 0.4)})
+    for x in range(x0 + 11, x0 + 31):                     # a heap of smouldering chips, hottest in its heart
+        hgt = 5 - abs(x - x0 - 21) // 2 + a.rng.randint(0, 1)
+        for y in range(146 - max(1, hgt), 146):
+            hot = a.rng.random() < 0.22 + 0.06 * (y - 140)
+            a.put(x, y, 'flame' if hot else 'beam', (0.45 + 0.4 * a.rng.random()) if hot else 0.12 + 0.1 * a.rng.random(), hot)
+    a.light(x0 + 21, 148, 50, 0.8, 'ember')
+    # fish on strings from the beam: (x of the string, rows of the fish on it); two strings hang
+    # down past the cut, low over the hearth where the smoke is thickest
+    STR = ((x0 + 9, (80, 93)), (x0 + 21, (86, 99, 129)), (x0 + 33, (79, 92, 131)), (x0 + 45, (87, 99)),
+           (x0 + 60, (90,)))
+    for n, (sx, ys) in enumerate(STR):
+        for y in range(CEIL + 12, ys[-1] + 1):
+            a.put(sx, y, 'straw', 0.3 + 0.08 * (y % 3 == 0))
+        a.put(sx, CEIL + 12, 'iron', 0.5)
+        for k, fy in enumerate(ys):
+            string_fish(a, sx, fy, 0.05 * ((n + k) % 3) - 0.05, flip=(n + k) % 2 == 1)
     # cleaning table with a board, a knife and a fish
     a.rect(x0 + 40, 136, x0 + 68, 139, 'beam', 0.55)
     a.rect(x0 + 40, 136, x0 + 68, 137, 'beam', 0.72)
@@ -735,10 +758,13 @@ def draw_smoke(a, x0):
     a.rows(x0 + 44, 131, ['......FFFFFFF..', '.F.FFffffffffF.', 'FFFFfffffffFFF.', '.F..FFFFFFFF...', 'WWWWWWWWWWWWWWW'],
            {'F': ('fish', 0.45), 'f': ('fish', 0.75), 'W': ('straw', 0.6)})
     a.rows(x0 + 60, 133, ['iSSSSww'], {'i': ('iron', 0.4), 'S': ('iron', 0.85), 'w': ('beam', 0.4)})
+    a.rows(x0 + 50, 145, ['.s...', 'RRR..', 'WWW..', 'RRRRR', 'WWWWW'],          # someone's sock, drying under the table
+           {'s': ('straw', 0.55), 'R': ('red', 0.6), 'W': ('wool', 0.8)})
     rag_rug(a, x0 + 45, x0 + 63, ('red', 'straw', 'red', 'blue'))
     a.rows(x0 + 35, 143, ['.....', 'IyYyI', 'IYyYI', 'IyyyI', 'IyYyI', 'IyyyI', 'IIIII', '.III.', '.....'],
            {'I': ('iron', 0.45), 'y': ('straw', 0.55), 'Y': ('straw', 0.8)})        # alder chips
     lantern(a, x0 + 54, 74, chain=2)
+    a.haze = 0.42                                           # baked haze under the ceiling (Art.render)
 
 STILL_W = 56                        # the last room: only picture x 0..55 is left west of the smokehouse
 
@@ -1085,6 +1111,23 @@ def rooms_only():
     print('rooms:', ', '.join(ROOMS), '%d colours, %d not in the core' % (len(keep), nnew))
 
 
+def smoke_only():
+    """Redraw only room_smoke.png, its colours snapped to the game's palette as it is
+    (src/assets.c), so no other picture changes and the palette does not grow."""
+    import re
+    src = open(os.path.join(HERE, '..', 'src', 'assets.c')).read()
+    body = src[src.index('PALETTE_RGB'):]
+    body = body[body.index('{') + 1:body.index('}')]
+    pal = [int(v, 16) for v in re.findall(r'0x([0-9a-fA-F]{6})', body)]
+    n = int(re.search(r'#define PAL_COLOURS (\d+)', open(os.path.join(HERE, '..', 'src', 'assets.h')).read()).group(1))
+    keep = np.array([((v >> 16) & 255, (v >> 8) & 255, v & 255) for v in pal[:n]], float) / 255
+    x0 = CORE_X0 - ROOM_W * (ROOMS.index('smoke') + 1)
+    a = Art(x0, ROOM_Y0, ROOM_W, ROOM_Y1 - ROOM_Y0, seed=SEED['smoke'])
+    draw_smoke(a, x0)
+    Image.fromarray(snap_map(a.render(), keep)).save(os.path.join(PNG, 'room_smoke.png'))
+    print('room_smoke.png redrawn at x', x0)
+
+
 def draw_face(a, x0):
     """Bare earth, roots and stones, a shovel; the post at the right edge is the leftmost
     room's own (drawn over by it again)."""
@@ -1182,6 +1225,8 @@ def main():
 if __name__ == '__main__':
     if sys.argv[1:] == ['rooms']:
         rooms_only()
+    elif sys.argv[1:] == ['smoke']:
+        smoke_only()
     elif sys.argv[1:] == ['radio']:
         radio_only()
     elif sys.argv[1:] == ['ladder']:

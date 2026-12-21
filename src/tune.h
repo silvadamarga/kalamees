@@ -161,6 +161,7 @@
     X(cellar_step,        30, "Bunker", "Fish cellar upgrade at the workbench: + places per tier (2 tiers)") \
     X(pack_step,           3, "Bunker", "Pack upgrade at the workbench: + places per tier (2 tiers, max 18)") \
     X(smoke_food_pct,    125, "Bunker", "Smoked fish: food as % of cooked (never goes bad)") \
+    X(smoke_room_pct,    100, "Bunker", "Smoke drifting in the smokehouse: how thick (%, 0 = none)") \
     X(bones_perch,         1, "Bunker", "Bones from eating a perch (any kind, also burnt)") \
     X(bones_pike,          3, "Bunker", "Bones from eating a pike") \
     X(bones_roach,         1, "Bunker", "Bones from eating a roach") \
