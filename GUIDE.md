@@ -252,6 +252,7 @@ makes up about a third of the catches where it lives, and it bites after 70% of 
 harsh weather). The radio tells you the weather now, the fish that bites well, what comes next, what the
 weather does to you and how long until the next harsh weather. Between the news come tips for
 the game and little-known fish facts. A turns to the next one,
+The radio says when the next salmon is in the river, or how long this one stays.
 The radio also says what the neighbour buys today: every day he wants some raw fish of one kind
 (say 3 perch, or 1 pike) for potatoes. Go to him on the far ice, A opens his shop, and A on the top row
 sells, once a day. Trout and grayling orders come only once you can fish the river.

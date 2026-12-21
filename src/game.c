@@ -2288,11 +2288,15 @@ static int lake_big(int far)         /* the und (baited line): pike, burbot, zan
 /* The salmon (Silver, Dec 22: seldom in the river, but when it is there you can catch it): one swims
  * through in one weather period (an hour) of salmon_one_in, from the clock and the winter's seed. You
  * see it under the ice; it is gone once caught, or while it is on a line. */
+static int salmon_hour(int wp)           /* is there one in weather period wp (not yet caught)? The radio looks ahead with this */
+{
+    uint32_t p = (uint32_t)wp + 1u;
+    int chance = 100 * (river_good(RG_BAIT) ? RSHOP[RG_BAIT].pct : 100) / imax(1, TUN.salmon_one_in);   /* of 10000; the bait only adds hours */
+    return (uint32_t)S.salmon_p != p && (int)(wx_hash(S.wx_seed ^ p * 0x6C8E9CF5u) % 10000u) < chance;
+}
 static int salmon_here(void)
 {
-    uint32_t p = (uint32_t)wx_now() + 1u;
-    int chance = 100 * (river_good(RG_BAIT) ? RSHOP[RG_BAIT].pct : 100) / imax(1, TUN.salmon_one_in);   /* of 10000; the bait only adds hours */
-    if ((uint32_t)S.salmon_p == p || (int)(wx_hash(S.wx_seed ^ p * 0x6C8E9CF5u) % 10000u) >= chance) return 0;
+    if (!salmon_hour(wx_now())) return 0;
     for (int i = 0; i < S.nholes; i++) if (S.holes[i].fish == F_SALMON) return 0;
     return 1;
 }
@@ -5760,7 +5764,7 @@ static void draw_radio(void)
     SB b;
     int p = wx_period(gt()), per = imax(30, TUN.wx_period_min), h = wx_h(p);
     const Weather *w = &WEATHER[wx_kind(p)], *nw = &WEATHER[wx_kind(p + 1)];
-    draw_box(6, 22, 308, 176, C_K, C_B1);
+    draw_box(6, 22, 308, R.radio_rec ? 176 : 190, C_K, C_B1);
     radio_dots();
     if (R.radio_rec == 1) { draw_records(); return; }
     if (R.radio_rec) { draw_winters(R.radio_rec - 2); return; }
@@ -5799,13 +5803,27 @@ static void draw_radio(void)
         else { ss(&b, "NEIGHBOUR BUYS: "); ss(&b, FISH_NAME[o.fish]); ss(&b, " X"); si(&b, o.n); ss(&b, ", "); si(&b, o.pay); ss(&b, " SPUDS"); }
         gfx_text(14, 117, buf, order_done() ? C_L : C_G1);
     }
-    gfx_rect(14, 130, 292, 1, C_B1);
+    {   /* Silver (Dec 22): when the salmon is in the river; hours in a row are one stay */
+        int a = 0, e, now;
+        while (a < 24 && !salmon_hour(p + a)) a++;
+        for (e = a; e < a + 12 && salmon_hour(p + e); ) e++;
+        now = !a;
+        b = sb(buf, sizeof buf);
+        if (a >= 24) ss(&b, "NO SALMON TODAY");
+        else {
+            ss(&b, now ? "SALMON IN THE RIVER UNTIL " : "NEXT SALMON: ");
+            if (!now) { int f0 = (p + a) * per; si2(&b, f0 % DAY / 60); ss(&b, ":"); si2(&b, f0 % 60); ss(&b, "-"); }
+            int f1 = (p + e) * per; si2(&b, f1 % DAY / 60); ss(&b, ":"); si2(&b, f1 % 60);
+        }
+        gfx_text(14, 131, buf, now ? C_O : C_I);
+    }
+    gfx_rect(14, 144, 292, 1, C_B1);
     b = sb(buf, sizeof buf);
     int kind, n = news_text(&b, R.news_k, &kind);
-    gfx_text(14, 137, kind == NK_TIP ? "TIP" : kind == NK_FACT ? "DID YOU KNOW?" : "NEWS", C_Y);
+    gfx_text(14, 151, kind == NK_TIP ? "TIP" : kind == NK_FACT ? "DID YOU KNOW?" : "NEWS", C_Y);
     char hd[16]; SB hb = sb(hd, sizeof hd); si(&hb, R.news_k % n + 1); ss(&hb, "/"); si(&hb, n);
-    gfx_text_right(306, 137, hd, C_L);
-    draw_wrapped(14, 151, 36, 4, buf, C_W);
+    gfx_text_right(306, 151, hd, C_L);
+    draw_wrapped(14, 165, 36, 4, buf, C_W);
 }
 
 static void draw_away(void)
