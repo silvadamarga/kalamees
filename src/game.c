@@ -4376,6 +4376,7 @@ static void weather_fx(void)
 /* Stars and the full moon (Silver, Dec 21: "stay in place"): fixed on the screen, so the woods and
  * the lake pass in front of them as you walk. Drawn right after the picture and the bands, before
  * trees, mast and everything else. The art's own stars are taken out by art/export.py (unstar). */
+static int sky_c(uint8_t c) { return c == C_B2 || (c >= C_Q3 && c <= C_Q1); }   /* or northern lights over it */
 static int open_sky(int x, int y)
 {
     int r = y - TUN.view_lift;
@@ -4383,14 +4384,53 @@ static int open_sky(int x, int y)
     if (r < 0) return 1;
     if (r >= TUN.star_rows) return 0;
     const uint8_t *p = g_fb + y * SCREEN_W + x;
-    int in = (x == 0 || p[-1] == C_B2) && (x == SCREEN_W - 1 || p[1] == C_B2);
+    int in = (x == 0 || sky_c(p[-1])) && (x == SCREEN_W - 1 || sky_c(p[1]));
     /* the sky is B2 with K dither at the top and B1 dither lower down; more K or B1 is a tree */
-    return r < 14 ? p[0] == C_B2 || (in && (p[0] == C_K || p[0] == C_B1)) : in && p[0] == C_B2;
+    return r < 14 ? sky_c(p[0]) || (in && (p[0] == C_K || p[0] == C_B1)) : in && p[0] == C_B2;
+}
+/* smooth 0..255 noise along a: hashes at every 'step', blended between them */
+static int wx_noise(int a, int step, uint32_t seed)
+{
+    int i = a >= 0 ? a / step : (a - step + 1) / step, f = a - i * step;
+    int v0 = (int)(hash32((uint32_t)i * 2654435761u + seed) & 255), v1 = (int)(hash32((uint32_t)(i + 1) * 2654435761u + seed) & 255);
+    return v0 + (v1 - v0) * f / step;
+}
+/* northern lights (Silver picked, Dec 20) on frosty and full moon nights: a teal curtain high in the
+ * sky, solid colours only (Silver: no dither), its rays brighten and fade slowly and it drifts. Behind
+ * the stars, moon and trees, and it does not move when you walk */
+__attribute__((noinline)) static void draw_aurora(void)
+{
+    int top = TUN.hud_h + TUN.hud_line, t = (int)(R.now / 40u % 4000000u);           /* 25 steps a second */
+    for (int x = 0; x < SCREEN_W; x++) {
+        int edge = top + 14 + (wx_noise(x + t / 8, 70, 11u) - 128) * 4 / 128;   /* the curtain's lower hem waves */
+        int ray = wx_noise(x * 4 + t / 4, 11, 7u);           /* 0..255: thin vertical rays, slowly changing */
+        int band = wx_noise(x - t / 3, 150, 13u);            /* curtain bright here, gone there */
+        int lvl = (ray * band) >> 8;
+        if (band < 120 || lvl < 50) continue;
+        int len = 2 + lvl / 20;                              /* ray height above the hem */
+        for (int k = 0; k < len && edge - k > top; k++)
+            if (open_sky(x, edge - k)) g_fb[(edge - k) * SCREEN_W + x] = k < 1 + lvl / 70 ? C_Q1 : k < len * 2 / 3 ? C_Q2 : C_Q3;
+    }
+}
+/* clear nights (Silver picked, Dec 20): about once in 40 s a shooting star streaks across the sky */
+__attribute__((noinline)) static void draw_meteor(void)
+{
+    uint32_t win = R.now / 40000u, h = hash32(win * 40503u + 17u), at = h % 37000u, t = R.now % 40000u;
+    if (t < at || t >= at + 600u) return;
+    int age = (int)(t - at), dir = h & 1 ? 1 : -1;
+    int hx = 40 + (int)((h >> 8) % 240u) + dir * age / 8;                 /* the head: fast across, a little down */
+    int hy = TUN.hud_h + TUN.hud_line + 2 + (int)((h >> 16) % 10u) + age / 24;
+    for (int k = age < 450 ? 0 : (age - 450) / 15; k < 10; k++) {         /* the last 150 ms it burns out from the head */
+        int x = hx - dir * k, y = hy - k / 3;
+        if (open_sky(x, y)) g_fb[y * SCREEN_W + x] = k == 0 ? C_W : k < 4 ? C_S : k < 7 ? C_L : C_B1;
+    }
 }
 #define NSTARS 68
 static void draw_stars(void)
 {
     if (R.cloudy) return;                                     /* no stars under cloud or fog */
+    int wx = TUN.wx_fx ? wx_kind(wx_now()) : -1;
+    if (wx == WX_FROST || wx == WX_MOON) draw_aurora();
     const int top = TUN.hud_h + TUN.hud_line, rows = imax(1, TUN.view_lift + TUN.star_rows - top);
     for (int i = 0; i < NSTARS; i++) {
         uint32_t h = hash32((uint32_t)i * 2654435761u + 5u);
@@ -4412,7 +4452,8 @@ static void draw_stars(void)
         } else if (k == 7 && f < 900) c = c == C_S ? C_L : C_B1;
         g_fb[y * SCREEN_W + x] = c;
     }
-    if (TUN.wx_fx && wx_kind(wx_now()) == WX_MOON) {
+    if (TUN.wx_fx) draw_meteor();
+    if (wx == WX_MOON) {
         const int cx = 262, cy = top + 7, r = 4;              /* clear of the treetops: only the mast reaches it */
         for (int y = -r; y <= r; y++)
             for (int x = -r; x <= r; x++)
