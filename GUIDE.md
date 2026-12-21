@@ -210,8 +210,6 @@ The bunker can go one floor deeper. Stand at the ladder in the bunker: a dashed 
 shows the **ladder room** and what it costs (6 spruce, 6 pine). DOWN shows the cost, DOWN again digs it.
 After that DOWN at the ladder climbs down to it and UP climbs back.
 
-On the ladder room's wall hangs a picture frame for your **record fish**. A at the frame hangs your
-biggest-ever fish of one kind, with its length and weight; A again shows the next kind you hold a record for.
 The lower floor has two side rooms. Walk to the wall and press A: it shows the cost, A again digs.
 
 - **Aquarium** (right wall, 8 spruce, 8 pine). While jigging with the kirp, about one catch in 80 is a small

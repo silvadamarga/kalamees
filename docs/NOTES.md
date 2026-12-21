@@ -113,12 +113,12 @@ The pack shows this winter's catch as each kind's pile picture and count. art/ex
 earlier one only once (this saved ~14 KB). Grayling (harjus, Silver): the river now gives trout and grayling (the big
 violet sail fin); jig grayling_pct, line grayling_line_pct, same Fishing 10 gate. Size after: art 288 KB, wasm 437 KB.
 Lower floor (Silver, Dec 20, no save version bump: S.low and S.wall_fish took v34's two pad bytes): the ladder room
-(art/bunker.py ladder -> room_ladder.png, 112x78, picture x 400..511, right wall under the bedroom's, rows 140..217, stamped by bunker_build) under the
+(art/bunker.py ladder -> room_ladder.png, 72x78, picture x 400..471, rows 140..217, stamped by bunker_build) under the
 core round the ladder, which goes on down through a hatch in the core floor. S.under is 2 down there (zone Z_LOW, floor
 row LOW_FLOOR 210, the view shows it above the bottom bar). DOWN (or A) at the ladder shows the cost, again digs
 (tune low_spruce/pine/birch, 6/6/0; dashed outline from dig_hint); the room opens out both ways from the ladder.
-A at the frame (FRAME_X0..X1) cycles S.wall_fish through the kinds with an all-time record (S.ever_g): draw_wall_fish
-draws its swim picture still on the mat with cm and weight in the small font. Lights: LIGHTS rows with RM_LOW_L.
+A record fish picture used to hang right of the ladder; Silver (Dec 21) had it removed and the aquarium moved there, so its
+right wall (x 567) is under the radio room's. S.wall_fish is unused now. Lights: LIGHTS rows with RM_LOW_L.
 Aquarium and bone altar (Silver, Dec 21, save v37): side rooms of the lower floor, dug from the ladder room's walls
 (lroom_*, S.aqua / S.altar 0/1/2 like S.low; tune aqua_*, altar_*). `python3 art/bunker.py aqua` draws room_aqua.png,
 room_altar.png (rows 158..215, snapped to the bunker's colours; the palette is nearly full) and legend.png. Their picture
