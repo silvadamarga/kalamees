@@ -329,6 +329,8 @@ def fish_img(kind, bend=None, flip=False, scale=1.0, cooked=None):
         L, T, H = int(23 * scale), max(3, int(5 * scale)), 2.7 * scale
     elif kind == 'grayling': # harjus (Silver, river): slim, silver-grey, a few dark spots, a big sail of a dorsal fin
         L, T, H = int(18 * scale), max(3, int(4 * scale)), 2.5 * scale
+    elif kind == 'salmon':   # lohe (Silver, Dec 22: the river's rare big fish): long and deep, bright silver, blue back
+        L, T, H = int(44 * scale), max(3, int(8 * scale)), 5.8 * scale   # nearly twice a trout
     else:
         L, T, H = 7, 2, 1.6
     fc = lk(kind, {}) if kind in ('perch', 'pike') else {}
@@ -346,6 +348,8 @@ def fish_img(kind, bend=None, flip=False, scale=1.0, cooked=None):
         BACK, SIDE, BELLY, MARK, FIN = 'G2', 'I', 'S', 'B1', 'L'
     elif kind == 'grayling':
         BACK, SIDE, BELLY, MARK, FIN = 'B1', 'S', 'W', 'K', 'L'
+    elif kind == 'salmon':
+        BACK, SIDE, BELLY, MARK, FIN = 'B1', 'S', 'W', 'K', 'B1'
     W = L + T + 6
     Hh = int(H * 2 + 12)
     c = Cell(W, Hh)
@@ -380,6 +384,11 @@ def fish_img(kind, bend=None, flip=False, scale=1.0, cooked=None):
             if t > 0.84:
                 v *= 1 - (t - 0.84) * 2.4
             return max(0.8, v)
+        if kind == 'salmon':    # a full body, a slim tail root, a long tapering head
+            v = H * math.sin(math.pi * (0.09 + 0.78 * t)) ** 0.7
+            if t > 0.82:
+                v *= 1 - (t - 0.82) * 2.4
+            return max(1.2, v)
         if kind == 'zander':
             v = 0.9 + (H - 0.9) * min(1, t * 2.0) ** 0.6
             if t > 0.8:
@@ -433,11 +442,17 @@ def fish_img(kind, bend=None, flip=False, scale=1.0, cooked=None):
                     col = 'L'
                 if 0.3 <= f < 0.6 and t > 0.55 and (i * 3 + yy * 5) % 7 == 0:
                     col = MARK
+            elif kind == 'salmon':    # blue back, silver sides with a rosy sheen, a few black spots on top
+                col = BACK if f < 0.24 else ('I' if f < 0.38 else SIDE if f < 0.72 else BELLY)
+                if 0.5 <= f < 0.62 and 0.15 < t < 0.76 and i % 3:
+                    col = 'O'
+                if f < 0.42 and 0.2 < t < 0.9 and (i * 3 + yy * 5) % 11 == 0:
+                    col = MARK
             else:
                 col = 'O'
             c.put(x, cy + yy + dy(x), col)
     # tail fork
-    tc = FIN if kind in ('perch', 'pike', 'trout', 'ruff', 'bream', 'zander', 'grayling') else 'O'
+    tc = FIN if kind in ('perch', 'pike', 'trout', 'ruff', 'bream', 'zander', 'grayling', 'salmon') else 'O'
     if cooked:
         tc = 'M' if cooked != 'burnt' else 'K'
     for k in range(T):
@@ -460,7 +475,7 @@ def fish_img(kind, bend=None, flip=False, scale=1.0, cooked=None):
                 x = x0 + i
                 hh = prof(i / (L - 1))
                 c.put(x, cy + math.ceil(hh) + 1 + dy(x), FIN)
-        elif kind == 'trout':
+        elif kind in ('trout', 'salmon'):
             for i in range(int(L * .42), int(L * .6)):      # dorsal fin in the middle of the back
                 x = x0 + i
                 hh = prof(i / (L - 1))
@@ -752,7 +767,9 @@ def hold_with(fish4):
 def hang_of(fish4):
     bare = anims['hold']['cells']
     full = [x.a for x in hold_with(fish4)]
-    diff = [np.where((np.any(f != b, axis=2))[..., None], f, 0).astype(np.uint8) for f, b in zip(full, bare)]
+    key = [np.where(f[..., 3:] > 0, np.array([255, 0, 255, 255], np.uint8), 0).astype(np.uint8) for f in fish4]
+    mask = [x.a for x in hold_with(key)]      # a one-colour fish, so fish pixels that match the coat are kept too
+    diff = [np.where((np.any(m != b, axis=2))[..., None], f, 0).astype(np.uint8) for f, m, b in zip(full, mask, bare)]
     m = np.any([d[..., 3] > 0 for d in diff], axis=0)
     ys, xs = np.nonzero(m)
     y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
@@ -763,7 +780,7 @@ def hold_fish(kind):
     out = []
     for k in range(4):
         amp = [2, 0, -2, 0][k]
-        out.append(trim(np.rot90(fish_img(kind, bend=lambda u, a=amp: a * (1 - u) ** 2), 1)))
+        out.append(trim(np.rot90(fish_img(kind, scale=.55 if kind == 'salmon' else 1.0, bend=lambda u, a=amp: a * (1 - u) ** 2), 1)))
     return out
 
 
@@ -781,7 +798,7 @@ def idea_fish(name):
     return [trim(np.rot90(a[m['y']:m['y'] + m['h'], k * m['w']:(k + 1) * m['w']], 1)) for k in range(4)]
 
 
-HANG_KINDS = ['perch', 'pike', 'trout', 'ruff', 'bream', 'zander', 'roach', 'burbot', 'grayling']
+HANG_KINDS = ['perch', 'pike', 'trout', 'ruff', 'bream', 'zander', 'roach', 'burbot', 'grayling', 'salmon']
 
 
 def add_hangs():
@@ -1097,7 +1114,7 @@ def fish_cells(kind, mode, n):
     return out, w, h
 
 
-for kind in ('perch', 'pike', 'trout', 'ruff', 'bream', 'zander', 'grayling'):
+for kind in ('perch', 'pike', 'trout', 'ruff', 'bream', 'zander', 'grayling', 'salmon'):
     cs, w, h = fish_cells(kind, 'swim', 6)
     add(kind + '_swim', cs, 120, anchor=[w // 2, h // 2])
     cs, w, h = fish_cells(kind, 'hooked', 4)
@@ -1268,6 +1285,14 @@ add('pile_grayling', [rows_to_rgba([
     "mmkdlllklwk.",
     "m..ksssssk..",
 ], dict(PILE_LEG, b='B1', l='L'))], 1000, loop=False, anchor=[0, 0])
+add('pile_salmon', [rows_to_rgba([
+    ".....kbbbk......",
+    "b..kkbbkbbbbkk..",
+    "bbkiissiisssbwwk",
+    "bbkssoossoosswk.",
+    "b..kkwwwwwwkk...",
+], dict(PILE_LEG, b='B1', i='I', o='O'))], 1000, loop=False, anchor=[0, 0])
+add('salmon_pack', [trim(fish_img('salmon', scale=.64))], 1000, loop=False, anchor=[0, 0])   # fits a place in the pack
 add_hangs()
 
 # --------------------------------------------------------------- pack it
@@ -1283,8 +1308,9 @@ ORDER = ['idle', 'walk', 'chop', 'climb', 'drill', 'setline', 'pull', 'jig', 'co
          # Dec 18 (Silver): kiisk, latikas, koha; the kirp catch; one fish-in-hand pose for every kind
          'ruff_swim', 'ruff_hooked', 'ruff_flop', 'pile_ruff', 'bream_swim', 'bream_hooked', 'bream_flop', 'pile_bream',
          'zander_swim', 'zander_hooked', 'zander_flop', 'pile_zander', 'pile_roach', 'pile_burbot', 'jig_hook', 'hold',
-         'grayling_swim', 'grayling_hooked', 'grayling_flop', 'pile_grayling'] + ['hang_' + k for k in HANG_KINDS] + \
-        ['soup', 'still', 'smoke_hang']   # Dec 20 (Silver): own animations for soup, puskar, smoking
+         'grayling_swim', 'grayling_hooked', 'grayling_flop', 'pile_grayling'] + ['hang_' + k for k in HANG_KINDS[:9]] + \
+        ['soup', 'still', 'smoke_hang',   # Dec 20 (Silver): own animations for soup, puskar, smoking
+         'salmon_swim', 'salmon_hooked', 'salmon_flop', 'pile_salmon', 'hang_salmon', 'salmon_pack']   # Dec 22 (Silver): lohe
 y = 0
 W = 0
 meta = {}

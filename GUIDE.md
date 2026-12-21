@@ -28,14 +28,16 @@ What a cooked, middle-sized fish is worth, in time with the stove lit (normal wi
 |---|---|---|---|
 | Roach | 15 min | 1 | lake, jigging |
 | Perch | 23 min | 1 | lake, jigging |
-| Trout | 46 min | 2 | river, from Fishing 10 |
+| Grayling | 1 h 48 min | 1 | river, from Fishing 10 |
+| Trout | 2 h 20 min | 2 | river, from Fishing 10 |
 | Pike | 2 h 20 min | 3 | lake, baited line |
 | Burbot | 2 h 20 min | 2 | lake, baited line |
+| Salmon | 4 h 37 min | 4 | river, seldom, from Fishing 15 |
 | Burnt (any) | 6 min | 1 | the stove at a low Cooking level |
 
 To eat, open the pack (TIME), select the fish and press A. B is the bow. So small fish are mostly bait and bones. Pike and burbot are what feed you. Smoked fish gives 25% more
-food and never goes bad. Cooked fish goes bad after 2 days. Raw fish keeps, but you can't eat it yourself:
-only the stay-at-home upkeep (below) eats it, as a last resort.
+food and never goes bad. Cooked fish goes bad after 2 days. Raw fish keeps. **River fish (trout, grayling, salmon) can
+be eaten raw**, right on the ice, for 80% of the cooked food. So can salmon roe: 1 roe is about 45 min of food (TIME, pick the roe, A). Raw lake fish you can't eat yourself: only the stay-at-home upkeep (below) eats it, as a last resort.
 
 **Energy.** A full bar lasts 2 h outside and 6 h in the bunker. Below 20 you walk slower. It only comes
 back sitting on the bench by a lit stove (empty to full in 2 h), sleeping (1 h), from food (+15 a meal)
@@ -70,18 +72,25 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 
 - With a full pack you can't jig or set a line (the bottom bar says PACK FULL).
 - **Jig** (DOWN at a hole, stand still): a roach or perch in about 2 min. It is quick, but it stops if
-  you move or press B or the arrows. **Tap A twice** to twitch the jig: the fish bites 4 s sooner (one twitch
-  every 2 s, so about 3x as fast if you keep at it). After a catch it keeps jigging by itself until the pack is full
+  you move or press B or the arrows. **Keep tapping A** to work the jig
+  about 2x as fast. After a catch it keeps jigging by itself until the pack is full
   (only while the game is open).
 - **Baited line** (UP at a hole) on the lake: it takes a raw roach or perch from your pack as bait. A pike or burbot
   bites in about 40 min of real time. Then go and land it: a hooked fish gets away after 3 h.
-- **River**: trout only, from Fishing 10. A line takes 25 min and jigging 5 min. No bait needed.
+- **River**: trout and grayling, from Fishing 10. A line takes 25 min and jigging 4 min at Fishing 1 pace. No bait
+  needed, and they are worth more food and XP than the small lake fish.
+- **Salmon** (from Fishing 15): about one hour in 4 a salmon swims through the river. You can see it under the ice, and the bar says so
+  when you come to the river. While it is there, 3 river catches in 10 (jig or line) are the salmon. There is only one
+  at a time. It is 65-110 cm, feeds twice as much as a pike and gives 1 roe, 2 from 80 cm, 3 from 100 cm.
+- **River fish can get away** while you pull them up: trout and grayling 25%, salmon 40%, and 5 points less for each
+  rod tier. A salmon that got away stays in the river and can bite again. Legendary fish never get away.
 - **Far ice** (east of the lake): every bite comes 25% sooner, and the fish run bigger.
 - Each hole gives 8 fish, then it is fished out for an hour. Holes freeze over after a day.
 - You get one line, 2 at Fishing 5, 3 at 10, 4 at 20 and 5 at 30. You can have one hole more than your lines
   open (for jigging); drilling another freezes your oldest empty one.
-- Every Fishing level makes bites 4% faster (down to 20% of the wait). The rod upgrade takes another 10%
-  per tier, and the neighbour's lures another 20-25% each.
+- Every Fishing level makes lines bite 4% faster (down to 20% of the wait) and the jig 2%. The rod upgrade takes another 10%
+  per tier, and the neighbour's lures another 20-25% each. All together the jig never gets a bite sooner than 20 s,
+  before tapping A.
 
 ## Water
 
@@ -151,12 +160,16 @@ Potatoes are not food. They are money and the base for puskar.
 
 - The 4 wild plants in the bog ripen in 6 h, also while the game is off, then grow again. Dug up, a plant
   gives 2 potatoes, or 5 if you fed it 2 bones while it was growing.
-- **Puskar** heals 2 hearts at once, so keep a bottle or two before going hunting. The bottles sit in the pack
-  (all of them in the first place): pick it and press A to drink one. DOWN also drinks one where DOWN does nothing else.
-  You can drink only with a heart missing: with full hearts the bottle stays in the pack.
+- **Puskar** heals 2 hearts at once, so keep a bottle or two before going hunting. Bottles are counted
+  like bones and potatoes and take no place in the pack. To drink one, open the pack, press UP from the top row (or go
+  on past the last fish) and press A. DOWN also drinks one where DOWN does nothing else.
+  You can drink only with a heart missing: with full hearts you keep the bottle.
 - The **neighbour** on the far ice sells lures. Each is bought once a winter and is paid in potatoes and
-  bones: red spoon (burbot and zander on the und −20%), bloodworm jig (jigging −25%), silver minnow (trout and
+  bones: red spoon (burbot and zander on the und −20%), bloodworm jig (lake jigging −25%), silver minnow (trout and
   grayling −20%), gold spinner (pike −20%).
+- The **river neighbour** stands on the river's east bank. He sells gear for puskar, each once a winter: salmon fly
+  (2 bottles, salmon bites twice as often), salmon bait (3, a salmon is in the river one hour in 3, not 4), ski wax (3, skis glide 25% faster)
+  and wool socks (4, outside you tire 25% slower). His advice: eat river fish raw, and the roe too.
 
 ## The cat
 
@@ -189,7 +202,7 @@ lasts longer (drains at 50% instead of 75%) and energy fills in 40 min instead o
 headdress you can wear (character menu, at the clothes in the ladder room: WOLF ON/OFF).
 
 If the wolf or the bear takes your last heart, the winter doesn't end. You wake in bed with 1 heart and
-**lose everything you carry**: pack, sled logs, arrows, potatoes, bones, bottles and your skis (make them
+**lose everything you carry**: pack, sled logs, arrows, potatoes, bones, bottles, roe and your skis (make them
 again: 4 maple, 4 bones). The bunker, cellar, log box, other gear and skills stay. So store fish and logs before you go hunting.
 
 ## The cave bear
@@ -239,6 +252,7 @@ makes up about a third of the catches where it lives, and it bites after 70% of 
 harsh weather). The radio tells you the weather now, the fish that bites well, what comes next, what the
 weather does to you and how long until the next harsh weather. Between the news come tips for
 the game and little-known fish facts. A turns to the next one,
+The radio says when the next salmon is in the river, or how long this one stays.
 The radio also says what the neighbour buys today: every day he wants some raw fish of one kind
 (say 3 perch, or 1 pike) for potatoes. Go to him on the far ice, A opens his shop, and A on the top row
 sells, once a day. Trout and grayling orders come only once you can fish the river.

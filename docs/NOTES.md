@@ -184,7 +184,7 @@ are knobs too, left at the old pace (100%, 23) after Silver said only woodcuttin
 Dec 21 (Silver: "animations so slow it feels the game is lagging"): act_speed_pct 160, then ("a bit too fast")
 130 (landing a fish 3.2 s -> 2.5 s), +XP text pop_ms 2400 -> 1100 -> 1500, rising 12 px.
 Keep tapping A (Silver: "more like spam click", replaced the double tap): each tap keeps chopping at chop_spam_pct
-200 and jigging at jig_spam_pct 300 for spam_ms 450. The axe really swings faster (chop_start runs ahead) with chips
+200 and jigging at jig_spam_pct 200 (300 until Dec 22) for spam_ms 450. The axe really swings faster (chop_start runs ahead) with chips
 flying, the lure bobs faster with bubbles. CHOP_LEAD now puts the strip's impact frame on the counted hit. Walking, chopping pace and set-line/jig bite times are unchanged.
 Size today (Dec 18, after maple and skis): art 284 KB compressed, whole wasm ~430 KB. World picture in RAM: 325 KB (1356x240 bytes); the
 starved screen is unpacked straight into the frame when it is shown.
@@ -389,3 +389,32 @@ minute and when the app is put away. Each player gets a random 6-letter restore 
 character menu once the server has stored it; the server keeps only its sha256. On a wiped or new phone the first
 name screen offers GAME: RESTORE A WINTER; `restore_save(code)` returns the player id and save, the page stores them
 and reloads. Staging never uploads. The G&W has no backup (`plat_restore_status` 3 hides it).
+
+## Jigging and river balance
+
+Dec 22 (Silver: the kirp is a bit too fast after the upgrades, the river feels like a gimmick): level, rod, lure, far
+ice, forecast fish and tapping A all multiplied, 120 s down to 9 s (3 s tapped). The jig now has its own numbers:
+jig_lvl_pct 2 a level (the und keeps wait_lvl_pct 4), never under jig_floor_s 20 with every bonus, jig_spam_pct 200.
+The river pays for the walk: trout 90 min of food and 35 XP (was 60 and 20), grayling 70 and 28 (was 50 and 16),
+trout_jig_s 240 (was 300). River jigging uses the SILVER MINNOW, as its text always said, and the BLOODWORM JIG is for
+the lake only. Numbers mine, plan okayed by Silver.
+
+## Salmon and the river neighbour
+
+Dec 22 (Silver), save v38. F_SALMON / IT_AR, IT_AC, IT_AS; art: anim.py 'salmon' (rows appended to the committed atlas).
+It bites from Fishing 15 (salmon_lv, Silver); below that you only see it. The salmon is drawn nearly twice a trout's
+length (Silver: big; 58 px, salmon_pack is its small picture for the pack grid) and shares the river with one trout and
+one grayling. The radio's first page tells the next salmon
+hours (Silver; salmon_hour() looks ahead). salmon_here(): from the weather period and the winter's seed, one hour in salmon_one_in (4, Silver); gone once caught
+(S.salmon_p) or while on a line. It swims visibly in the river then, and river_fish() gives it salmon_pct (30) of the
+time. S.ever_cm / ever_g hold 10 kinds and cannot grow, so the salmon's record is at the save's end: always go through
+ever_cm(f) / ever_g(f). Roe (S.roe) is a counter, only for eating.
+The river neighbour is just an NPC (Silver: no house): art/scripts/river_npc.py (plus i_roe.png), RNPC_X; shop_open 2,
+RSHOP table priced in puskar (Silver: puskar only), bought goods are S.lures bits 4-7 (all 8 bits are used now); salmon bait makes it one hour in 3 (Silver). Puskar takes no pack place any more
+(Silver); its card comes after the fish. What he sells, prices and chances are mine.
+River fish can get away (Silver): land() rolls R.esc (river_esc_pct 25, salmon_esc_pct 40, minus rod_hold_pct 5 a rod
+tier; not legendary fish). ACT_LAND then shows the fish dart off instead of the flop and the pose; no catch is counted
+and jigging goes on by itself. River fish can be eaten raw (Silver): food_value(), raw_river_pct 80 of cooked; trout
+180 and grayling 140 food minutes (were 90 and 70). Roe too (Silver): a card after the puskar's
+in the pack, eat_roe(), roe_food_min 60. The river neighbour's shop shows his advice to eat both raw.
+The server's fish_ok must know fish 10 (docs/fish_ok.sql) before salmon records count online.
