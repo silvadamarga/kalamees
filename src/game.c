@@ -18,7 +18,7 @@
 #define SAVE_MAGIC 0x4B4C4D31u /* "KLM1" */
 /* Save format rule: never move or resize a field; add new ones at the END of Save and
  * bump SAVE_VERSION, then give them defaults in migrate(). Saves from SAVE_OLDEST on load. */
-#define SAVE_VERSION 37
+#define SAVE_VERSION 38
 #define SAVE_OLDEST 5
 #define SEC_PER_MIN 60
 #define DAY 1440
@@ -119,7 +119,6 @@ static TUNE_CONST Tune TUN = {
 #undef TUNE_DEF
 };
 #define STOVE_MAX TUN.stove_max_min
-#define HOLE_CATCHES TUN.hole_catches
 /* Food units eaten a minute: warm 1000 (100 points last 24 h), cold 1500 (16 h). Item food
  * is given in minutes of warm drain: perch 60 = 1 h, pike 1152 = 80 points, burnt 15. */
 #define DRAIN_WARM (FOOD_MAX / (TUN.drain_warm_min > 0 ? TUN.drain_warm_min : 1))
@@ -134,21 +133,23 @@ enum { IT_NONE, IT_PR, IT_PC, IT_KR, IT_KC, IT_B, IT_PS, IT_KS,    /* raw/cooked
        IT_TR, IT_TC, IT_TS,                                         /* v12: raw, cooked, smoked trout */
        IT_RR, IT_RC, IT_RS, IT_LR, IT_LC, IT_LS,                    /* v16: roach, burbot (luts) */
        IT_UR, IT_UC, IT_US, IT_ER, IT_EC, IT_ES, IT_ZR, IT_ZC, IT_ZS,   /* v25: ruff (kiisk), bream (latikas), zander (koha) */
-       IT_GR, IT_GC, IT_GS, NITEMS };                                /* v25: grayling (harjus, the river) */
+       IT_GR, IT_GC, IT_GS,                                         /* v25: grayling (harjus, the river) */
+       IT_AR, IT_AC, IT_AS, NITEMS };                               /* v38: salmon (lohe, the river's rare big fish) */
 enum { TR_SPRUCE, TR_BIRCH, TR_PINE, TR_MAPLE, NTR };   /* v24: maple (Silver) */
-enum { F_NONE, F_PERCH, F_PIKE, F_TROUT, F_ROACH, F_BURBOT, F_RUFF, F_BREAM, F_ZANDER, F_GRAYLING, NFISH };
+enum { F_NONE, F_PERCH, F_PIKE, F_TROUT, F_ROACH, F_BURBOT, F_RUFF, F_BREAM, F_ZANDER, F_GRAYLING, F_SALMON, NFISH };
+#define NFISH_V30 10                      /* kinds in Save.ever_cm / ever_g; the salmon's record is at the save's end */
 /* Fish kind of an item (burnt fish counts as perch), its state (0 raw, 1 cooked, 2 smoked,
  * 3 burnt) and the items of a kind. */
 static const uint8_t ITEM_FISH[NITEMS] = {F_PERCH, F_PERCH, F_PERCH, F_PIKE, F_PIKE, F_PERCH, F_PERCH, F_PIKE,
                                           F_TROUT, F_TROUT, F_TROUT, F_ROACH, F_ROACH, F_ROACH, F_BURBOT, F_BURBOT, F_BURBOT,
                                           F_RUFF, F_RUFF, F_RUFF, F_BREAM, F_BREAM, F_BREAM, F_ZANDER, F_ZANDER, F_ZANDER,
-                                          F_GRAYLING, F_GRAYLING, F_GRAYLING};
-static const uint8_t ITEM_STATE[NITEMS] = {3, 0, 1, 0, 1, 3, 2, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2};
+                                          F_GRAYLING, F_GRAYLING, F_GRAYLING, F_SALMON, F_SALMON, F_SALMON};
+static const uint8_t ITEM_STATE[NITEMS] = {3, 0, 1, 0, 1, 3, 2, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2};
 static int item_fish(int k) { return k > 0 && k < NITEMS ? ITEM_FISH[k] : F_PERCH; }
-static const uint8_t RAW_OF[NFISH] = {IT_PR, IT_PR, IT_KR, IT_TR, IT_RR, IT_LR, IT_UR, IT_ER, IT_ZR, IT_GR},
-                     COOKED_OF[NFISH] = {IT_PC, IT_PC, IT_KC, IT_TC, IT_RC, IT_LC, IT_UC, IT_EC, IT_ZC, IT_GC},
-                     SMOKED_OF[NFISH] = {IT_PS, IT_PS, IT_KS, IT_TS, IT_RS, IT_LS, IT_US, IT_ES, IT_ZS, IT_GS};
-static const char *const FISH_NAME[NFISH] = {"PERCH", "PERCH", "PIKE", "TROUT", "ROACH", "BURBOT", "RUFF", "BREAM", "ZANDER", "GRAYLING"};
+static const uint8_t RAW_OF[NFISH] = {IT_PR, IT_PR, IT_KR, IT_TR, IT_RR, IT_LR, IT_UR, IT_ER, IT_ZR, IT_GR, IT_AR},
+                     COOKED_OF[NFISH] = {IT_PC, IT_PC, IT_KC, IT_TC, IT_RC, IT_LC, IT_UC, IT_EC, IT_ZC, IT_GC, IT_AC},
+                     SMOKED_OF[NFISH] = {IT_PS, IT_PS, IT_KS, IT_TS, IT_RS, IT_LS, IT_US, IT_ES, IT_ZS, IT_GS, IT_AS};
+static const char *const FISH_NAME[NFISH] = {"PERCH", "PERCH", "PIKE", "TROUT", "ROACH", "BURBOT", "RUFF", "BREAM", "ZANDER", "GRAYLING", "SALMON"};
 static int is_raw(int k) { return k > 0 && k < NITEMS && k != IT_B && ITEM_STATE[k] == 0; }
 static int is_cooked(int k) { return k > 0 && k < NITEMS && ITEM_STATE[k] == 1; }
 static int is_smoked(int k) { return k > 0 && k < NITEMS && ITEM_STATE[k] == 2; }
@@ -212,6 +213,17 @@ typedef struct { const char *name, *effect; uint8_t potatoes, meal, pct; } ShopL
 static TUNE_CONST ShopLure SHOP[NLURES] = {
     {"RED SPOON", "UND: BURBOT, ZANDER BITE 20% SOONER", 3, 0, 20}, {"BLOODWORM JIG", "LAKE JIG: BITES COME 25% SOONER", 4, 2, 25},
     {"SILVER MINNOW", "RIVER: TROUT, GRAYLING 20% SOONER", 6, 3, 20}, {"GOLD SPINNER", "UND: PIKE BITES 20% SOONER", 8, 6, 20},
+};
+/* The river neighbour (Silver, Dec 22): lives in a little house on the river's east bank, buys salmon
+ * roe for potatoes and sells gear for puskar. Each thing is bought once a winter; they are the upper
+ * four bits of Save.lures. What he sells and the prices are mine. */
+#define RHOUSE_X (RIVER_X + 294)          /* the house's middle; its door is 4 px left of it */
+#define RDOOR_X (RHOUSE_X - 4)
+enum { RG_FLY, RG_AUGER, RG_WAX, RG_SOCKS, NRGOODS };
+typedef struct { const char *name, *effect; uint8_t puskar, pct; } RiverGood;
+static TUNE_CONST RiverGood RSHOP[NRGOODS] = {
+    {"SALMON FLY", "SALMON BITES TWICE AS OFTEN", 2, 200}, {"ICE AUGER", "EACH HOLE GIVES 50% MORE FISH", 3, 150},
+    {"SKI WAX", "SKIS GLIDE 25% FASTER", 3, 125}, {"WOOL SOCKS", "OUTSIDE YOU TIRE 25% SLOWER", 4, 75},
 };
 static const struct { int16_t x, y, d; uint8_t dur; } EXTRA_SWIM[] = {   /* burbot, then roach */
     {OFS + 980, 182, 150, 60}, {FAR_X + 384, 176, 120, 50},
@@ -393,8 +405,8 @@ typedef struct {
     /* v30: the biggest of every kind ever (kept across winters; the radio's record page, Silver),
      * and the harsh winter (Silver): the longest winter played on hard all the way, and whether
      * this one still is (switching away from hard in the menu ends that) */
-    uint16_t ever_cm[NFISH];
-    uint32_t ever_g[NFISH];
+    uint16_t ever_cm[NFISH_V30];
+    uint32_t ever_g[NFISH_V30];
     int32_t hard_record;
     uint8_t hard_all, pad30[3];
     int32_t order_day;                      /* the neighbour's order (Silver): calendar day + 1 it was sold, 0 = never */
@@ -415,11 +427,22 @@ typedef struct {
      * carried in jars and swimming in the tank; the game minute the altar's fish luck ends, 0 = none */
     uint8_t aqua, altar, jar[NLEG], tank[NLEG], pad37[2];
     int32_t luck_until;
+    /* v38: the river's salmon (Silver): caught this winter, the biggest this winter and ever, the roe
+     * carried, and the weather period + 1 the last one was caught in (it was the only one there) */
+    uint16_t caught_salmon, best_salmon_cm, ever_salmon_cm, roe;
+    uint32_t best_salmon_g, ever_salmon_g;
+    int32_t salmon_p;
 } Save;
 /* gw/main_kalamees.c keeps the save in a buffer of SAVE_MAX (3072) bytes in a 4 KB flash slot */
 _Static_assert(sizeof(Save) <= 3072, "the save no longer fits the Game & Watch save buffer");
 
 static Save S;
+/* The biggest of a kind ever (kept across winters). */
+static int imax(int a, int b);
+static uint16_t *ever_cm(int f) { return f == F_SALMON ? &S.ever_salmon_cm : &S.ever_cm[f]; }
+static uint32_t *ever_g(int f) { return f == F_SALMON ? &S.ever_salmon_g : &S.ever_g[f]; }
+static int river_good(int u) { return S.lures >> (NLURES + u) & 1; }
+static int hole_catches(void) { return imax(1, TUN.hole_catches * (river_good(RG_AUGER) ? RSHOP[RG_AUGER].pct : 100) / 100); }
 /* Tree i of TREE_POS: the first NTREES live where they always did, the western ones after. */
 static Tree *tree(int i)
 {
@@ -836,12 +859,12 @@ static void new_winter(int64_t clock)
     uint32_t seed = S.rng ^ (uint32_t)clock ^ R.now;
     uint8_t look[4], lang = S.lang, mode = S.mode;
     char name[5]; mcpy(name, S.name, sizeof name);
-    uint16_t ever_cm[NFISH]; uint32_t ever_g[NFISH]; int32_t hard_rec = S.hard_record;
-    mcpy(look, S.look, sizeof look); mcpy(ever_cm, S.ever_cm, sizeof ever_cm); mcpy(ever_g, S.ever_g, sizeof ever_g);
+    uint16_t ecm[NFISH_V30], esc = S.ever_salmon_cm; uint32_t eg[NFISH_V30], esg = S.ever_salmon_g; int32_t hard_rec = S.hard_record;
+    mcpy(look, S.look, sizeof look); mcpy(ecm, S.ever_cm, sizeof ecm); mcpy(eg, S.ever_g, sizeof eg);
     mset(&S, 0, sizeof S);             /* Silver: a new winter is a new game (the wolf only takes what you carry) */
     mcpy(S.look, look, sizeof look); mcpy(S.name, name, sizeof name);   /* tampered is not kept: a new winter is a clean one (Silver, Dec 21; clearing storage did the same anyway) */
     S.lang = lang; S.mode = mode;
-    mcpy(S.ever_cm, ever_cm, sizeof ever_cm); mcpy(S.ever_g, ever_g, sizeof ever_g); S.hard_record = hard_rec;
+    mcpy(S.ever_cm, ecm, sizeof ecm); mcpy(S.ever_g, eg, sizeof eg); S.ever_salmon_cm = esc; S.ever_salmon_g = esg; S.hard_record = hard_rec;
     S.hard_all = mode == 2;
     S.tips = tips;
     S.magic = SAVE_MAGIC; S.version = SAVE_VERSION; S.size = sizeof S;
@@ -1038,7 +1061,7 @@ static int energy_rate(void)
     /* Silver: energy only comes back in bed or sitting on the bench by the lit stove (while the
      * game is off at home you count as sitting there); otherwise it drains, fastest outside */
     if (S.asleep) return ENERGY_MAX / imax(1, S.bed_fur ? TUN.fur_energy_min : TUN.energy_sleep_min);
-    if (!S.under) return -(ENERGY_MAX / imax(1, TUN.energy_out_min) * mode_pct() / 100 * out_pct() / 100);
+    if (!S.under) return -(ENERGY_MAX / imax(1, TUN.energy_out_min) * mode_pct() / 100 * out_pct() / 100 * (river_good(RG_SOCKS) ? RSHOP[RG_SOCKS].pct : 100) / 100);
     if ((R.sitting || (R.catching && S.px < DARK_X)) && S.stove > 0) return ENERGY_MAX / imax(1, TUN.energy_rest_min);
     return -(ENERGY_MAX / imax(1, TUN.energy_in_min) * mode_pct() / 100);
 }
@@ -1339,21 +1362,20 @@ static int find_item(uint8_t k) { for (int i = 0; i < S.npack; i++) if (S.pack[i
 /* A cooked fish to eat (they go bad): big ones first. */
 static int first_cooked(void)
 {
-    static const uint8_t ORDER[] = {IT_KC, IT_ZC, IT_LC, IT_EC, IT_TC, IT_GC, IT_PC, IT_RC, IT_UC};
+    static const uint8_t ORDER[] = {IT_AC, IT_KC, IT_ZC, IT_LC, IT_EC, IT_TC, IT_GC, IT_PC, IT_RC, IT_UC};
     for (int o = 0; o < (int)sizeof ORDER; o++) { int i = find_item(ORDER[o]); if (i >= 0) return i; }
     return -1;
 }
 static void remove_item(int i) { for (int j = i; j < S.npack - 1; j++) S.pack[j] = S.pack[j + 1]; S.npack--; }
-/* Silver (Dec 18): the bottles sit in the pack like a fish, all of them in one place */
-static int pack_size(void) { return iclamp(OLD_PACK + TUN.pack_step * S.pack_tier, 1, MAX_PACK); }   /* places, the bottles' one too */
-static int pack_cap(void) { return pack_size() - (S.puskar ? 1 : 0); }
-static int pack_bottle(void) { return S.puskar && S.npack < pack_size(); }   /* the bottle's place shows after the fish */
+/* Silver (Dec 22): puskar is counted like the bones and potatoes and takes no place in the pack */
+static int pack_size(void) { return iclamp(OLD_PACK + TUN.pack_step * S.pack_tier, 1, MAX_PACK); }   
+static int pack_cap(void) { return pack_size(); }
 static void add_item(uint8_t k) { if (S.npack < pack_cap()) { Item *it = &S.pack[S.npack++]; it->k = k; it->cm = 0; it->g[0] = it->g[1] = 0; it->made = S.t; } }
 /* The cat likes small fish: raw roach and perch first, pike last. Index into arr or -1. */
 static int cat_pick(const Item *arr, int n)
 {
     static const uint8_t ORDER[] = {IT_UR, IT_RR, IT_PR, IT_B, IT_UC, IT_RC, IT_PC, IT_US, IT_RS, IT_PS, IT_GR, IT_TR, IT_ER, IT_LR, IT_GC, IT_TC, IT_EC, IT_LC, IT_GS, IT_TS, IT_ES, IT_LS,
-                                    IT_ZR, IT_KR, IT_ZC, IT_KC, IT_ZS, IT_KS};
+                                    IT_ZR, IT_KR, IT_ZC, IT_KC, IT_ZS, IT_KS, IT_AR, IT_AC, IT_AS};
     for (int o = 0; o < (int)sizeof ORDER; o++)
         for (int i = 0; i < n; i++) if (arr[i].k == ORDER[o]) return i;
     return -1;
@@ -1649,7 +1671,7 @@ static void radio_dig(void)
 }
 /* The puskar room (Silver: vodka from potatoes, its own stove and chimney). A with potatoes
  * and a log lights the still; it runs still_min game minutes (also while the game is off),
- * then A takes the bottle into the pack. A on it in the pack drinks one, and so does DOWN
+ * then A takes the bottle. A on its card in the pack (after the fish) drinks one, and so does DOWN
  * anywhere DOWN does nothing else. */
 static int still_on(void) { return S.still_until && S.t < S.still_until; }
 static void still_a(void)
@@ -1657,11 +1679,10 @@ static void still_a(void)
     SB b = sb(R.msg, sizeof R.msg);
     if (still_on()) { ss(&b, "PUSKAR READY IN "); hm(&b, S.still_until - S.t); return; }
     if (S.still_until) {
-        if (!S.puskar && S.npack >= pack_size()) { ss(&b, "PACK FULL"); sfx(SFX_BAD, 2); return; }   /* the bottle needs a place */
         S.still_until = 0;
         S.puskar = (uint8_t)imin(99, S.puskar + 1 + S.still_tier);   /* Silver: the upgraded still gives more */
-        if (S.still_tier) { ss(&b, "GOT "); si(&b, 1 + S.still_tier); ss(&b, " BOTTLES! IN THE PACK"); }
-        else ss(&b, "GOT A BOTTLE! IT IS IN THE PACK");
+        if (S.still_tier) { ss(&b, "GOT "); si(&b, 1 + S.still_tier); ss(&b, " BOTTLES OF PUSKAR!"); }
+        else ss(&b, "GOT A BOTTLE OF PUSKAR!");
         sfx(SFX_CATCH, 4);
         R.dirty = 1;
         return;
@@ -1714,8 +1735,8 @@ static void cellar_store(void)
 }
 static void cellar_take(void)
 {
-    static const uint8_t ORDER[] = {IT_KC, IT_ZC, IT_LC, IT_EC, IT_TC, IT_GC, IT_PC, IT_RC, IT_UC, IT_KS, IT_ZS, IT_LS, IT_ES, IT_TS, IT_GS, IT_PS, IT_RS, IT_US,
-                                    IT_B, IT_KR, IT_ZR, IT_LR, IT_ER, IT_TR, IT_GR, IT_PR, IT_RR, IT_UR};
+    static const uint8_t ORDER[] = {IT_AC, IT_KC, IT_ZC, IT_LC, IT_EC, IT_TC, IT_GC, IT_PC, IT_RC, IT_UC, IT_AS, IT_KS, IT_ZS, IT_LS, IT_ES, IT_TS, IT_GS, IT_PS, IT_RS, IT_US,
+                                    IT_B, IT_AR, IT_KR, IT_ZR, IT_LR, IT_ER, IT_TR, IT_GR, IT_PR, IT_RR, IT_UR};
     if (!S.ncellar) { say("THE CELLAR IS EMPTY"); return; }
     if (S.npack >= pack_cap()) { say("PACK FULL"); return; }
     for (int o = 0; o < (int)sizeof ORDER; o++)
@@ -1758,7 +1779,7 @@ static void start_act(int act, const Sprite *anim, uint32_t ms)
 /* The raw fish to cook or smoke next: small ones first. */
 static int first_raw(void)
 {
-    static const uint8_t ORDER[] = {IT_UR, IT_PR, IT_RR, IT_GR, IT_TR, IT_ER, IT_LR, IT_ZR, IT_KR};
+    static const uint8_t ORDER[] = {IT_UR, IT_PR, IT_RR, IT_GR, IT_TR, IT_ER, IT_LR, IT_ZR, IT_KR, IT_AR};
     for (int o = 0; o < (int)sizeof ORDER; o++) { int i = find_item(ORDER[o]); if (i >= 0) return i; }
     return -1;
 }
@@ -1767,7 +1788,7 @@ static int cook_xp_of(int f)
     switch (f) {
     case F_PIKE: return TUN.cook_pike_xp; case F_TROUT: return TUN.cook_trout_xp; case F_ROACH: return TUN.cook_roach_xp;
     case F_BURBOT: return TUN.cook_burbot_xp; case F_RUFF: return TUN.cook_ruff_xp; case F_BREAM: return TUN.cook_bream_xp;
-    case F_ZANDER: return TUN.cook_zander_xp; case F_GRAYLING: return TUN.cook_grayling_xp; default: return TUN.cook_perch_xp;
+    case F_ZANDER: return TUN.cook_zander_xp; case F_GRAYLING: return TUN.cook_grayling_xp; case F_SALMON: return TUN.cook_salmon_xp; default: return TUN.cook_perch_xp;
     }
 }
 static int fish_xp_of(int f)
@@ -1775,7 +1796,7 @@ static int fish_xp_of(int f)
     switch (f) {
     case F_PIKE: return TUN.pike_xp; case F_TROUT: return TUN.trout_xp; case F_ROACH: return TUN.roach_xp;
     case F_BURBOT: return TUN.burbot_xp; case F_RUFF: return TUN.ruff_xp; case F_BREAM: return TUN.bream_xp;
-    case F_ZANDER: return TUN.zander_xp; case F_GRAYLING: return TUN.grayling_xp; default: return TUN.perch_xp;
+    case F_ZANDER: return TUN.zander_xp; case F_GRAYLING: return TUN.grayling_xp; case F_SALMON: return TUN.salmon_xp; default: return TUN.perch_xp;
     }
 }
 /* Size range of a kind (cm, before the far-ice bonus) and its cooked food in minutes of warm drain. */
@@ -1790,6 +1811,7 @@ static void fish_cm_range(int f, int *lo, int *hi)
     case F_BREAM: *lo = TUN.bream_cm_lo; *hi = TUN.bream_cm_hi; break;
     case F_ZANDER: *lo = TUN.zander_cm_lo; *hi = TUN.zander_cm_hi; break;
     case F_GRAYLING: *lo = TUN.grayling_cm_lo; *hi = TUN.grayling_cm_hi; break;
+    case F_SALMON: *lo = TUN.salmon_cm_lo; *hi = TUN.salmon_cm_hi; break;
     default: *lo = TUN.perch_cm_lo; *hi = TUN.perch_cm_hi; break;
     }
 }
@@ -1798,20 +1820,20 @@ static int fish_food_min(int f)
     switch (f) {
     case F_PIKE: return TUN.pike_food_min; case F_TROUT: return TUN.trout_food_min; case F_ROACH: return TUN.roach_food_min;
     case F_BURBOT: return TUN.burbot_food_min; case F_RUFF: return TUN.ruff_food_min; case F_BREAM: return TUN.bream_food_min;
-    case F_ZANDER: return TUN.zander_food_min; case F_GRAYLING: return TUN.grayling_food_min; default: return TUN.perch_food_min;
+    case F_ZANDER: return TUN.zander_food_min; case F_GRAYLING: return TUN.grayling_food_min; case F_SALMON: return TUN.salmon_food_min; default: return TUN.perch_food_min;
     }
 }
 /* Animations of a kind. Every kind is held up the same way (SPR_a_hold, Silver): its own fish
  * (hang) is drawn over the angler's raised hand. Roach and burbot swim as the picked graphics ideas
  * (perch / pike when none is picked) and pile like perch and pike in the cellar. */
 static const Sprite *const HANG[NFISH] = {&SPR_a_hang_perch, &SPR_a_hang_perch, &SPR_a_hang_pike, &SPR_a_hang_trout,
-    &SPR_a_hang_roach, &SPR_a_hang_burbot, &SPR_a_hang_ruff, &SPR_a_hang_bream, &SPR_a_hang_zander, &SPR_a_hang_grayling};
+    &SPR_a_hang_roach, &SPR_a_hang_burbot, &SPR_a_hang_ruff, &SPR_a_hang_bream, &SPR_a_hang_zander, &SPR_a_hang_grayling, &SPR_a_hang_salmon};
 static const Sprite *const SWIM_SPR[NFISH] = {&SPR_a_perch_swim, &SPR_a_perch_swim, &SPR_a_pike_swim, &SPR_a_trout_swim,
-    &SPR_a_perch_swim, &SPR_a_pike_swim, &SPR_a_ruff_swim, &SPR_a_bream_swim, &SPR_a_zander_swim, &SPR_a_grayling_swim};
+    &SPR_a_perch_swim, &SPR_a_pike_swim, &SPR_a_ruff_swim, &SPR_a_bream_swim, &SPR_a_zander_swim, &SPR_a_grayling_swim, &SPR_a_salmon_swim};
 static const Sprite *const HOOKED[NFISH] = {&SPR_a_perch_hooked, &SPR_a_perch_hooked, &SPR_a_pike_hooked, &SPR_a_trout_hooked,
-    0, 0, &SPR_a_ruff_hooked, &SPR_a_bream_hooked, &SPR_a_zander_hooked, &SPR_a_grayling_hooked};
+    0, 0, &SPR_a_ruff_hooked, &SPR_a_bream_hooked, &SPR_a_zander_hooked, &SPR_a_grayling_hooked, &SPR_a_salmon_hooked};
 static const Sprite *const FLOP[NFISH] = {&SPR_a_perch_flop, &SPR_a_perch_flop, &SPR_a_pike_flop, &SPR_a_trout_flop,
-    &SPR_a_roach_flop, &SPR_a_burbot_flop, &SPR_a_ruff_flop, &SPR_a_bream_flop, &SPR_a_zander_flop, &SPR_a_grayling_flop};
+    &SPR_a_roach_flop, &SPR_a_burbot_flop, &SPR_a_ruff_flop, &SPR_a_bream_flop, &SPR_a_zander_flop, &SPR_a_grayling_flop, &SPR_a_salmon_flop};
 static int fish_ok(int f) { return f > 0 && f < NFISH ? f : F_PERCH; }
 /* Online records (Silver): the name as a C string without the trailing spaces; "" = none picked yet. */
 static void name_str(char *out)
@@ -1825,7 +1847,7 @@ static void send_record(int f)
     char nm[6];
     name_str(nm);
     if (S.tampered) return;   /* an edited save stays off the air */
-    if (nm[0] && S.ever_g[f]) plat_send_record(f, nm, S.ever_cm[f], S.ever_g[f]);
+    if (nm[0] && *ever_g(f)) plat_send_record(f, nm, *ever_cm(f), *ever_g(f));
 }
 static void name_open(void)
 {
@@ -1864,6 +1886,7 @@ static const Sprite *swim_spr(int f)
 static const Sprite *hooked_spr(int f) { f = fish_ok(f); return HOOKED[f] ? HOOKED[f] : swim_spr(f); }
 static const Sprite *flop_spr(int f) { return FLOP[fish_ok(f)]; }
 
+static int wx_now(void);
 static void land_finish(void)
 {
     int f = R.flop_kind & 0x7f, pike = f == F_PIKE, trout = f == F_TROUT;
@@ -1893,17 +1916,18 @@ static void land_finish(void)
     if (f == F_PIKE) S.caught_pike++; else if (trout) S.caught_trout++; else if (f == F_ROACH) S.caught_roach++;
     else if (f == F_BURBOT) S.caught_burbot++; else if (f == F_PERCH) S.caught_perch++;
     else if (f == F_RUFF) S.caught_ruff++; else if (f == F_BREAM) S.caught_bream++; else if (f == F_ZANDER) S.caught_zander++; else if (f == F_GRAYLING) S.caught_grayling++;
+    else if (f == F_SALMON) S.caught_salmon++;
     uint16_t *bc = f == F_ROACH ? &S.best_roach_cm : f == F_BURBOT ? &S.best_burbot_cm : f == F_RUFF ? &S.best_ruff_cm :
-                   f == F_BREAM ? &S.best_bream_cm : f == F_ZANDER ? &S.best_zander_cm : f == F_GRAYLING ? &S.best_grayling_cm : 0;
+                   f == F_BREAM ? &S.best_bream_cm : f == F_ZANDER ? &S.best_zander_cm : f == F_GRAYLING ? &S.best_grayling_cm : f == F_SALMON ? &S.best_salmon_cm : 0;
     uint32_t *bg = f == F_ROACH ? &S.best_roach_g : f == F_BURBOT ? &S.best_burbot_g : f == F_RUFF ? &S.best_ruff_g :
-                   f == F_BREAM ? &S.best_bream_g : f == F_ZANDER ? &S.best_zander_g : f == F_GRAYLING ? &S.best_grayling_g : 0;
+                   f == F_BREAM ? &S.best_bream_g : f == F_ZANDER ? &S.best_zander_g : f == F_GRAYLING ? &S.best_grayling_g : f == F_SALMON ? &S.best_salmon_g : 0;
     {   /* a new record: heavier than the biggest ever of its kind (v30); the first of a kind is not */
         int fk = fish_ok(f);
-        R.catch_rec = S.ever_g[fk] > 0 && R.fish_g > (int)S.ever_g[fk];
+        R.catch_rec = *ever_g(fk) > 0 && R.fish_g > (int)*ever_g(fk);
         /* top of everyone's list (Silver): needs the server's list, and a save that may be on it */
         char nm[6] = {0}; int wcm = 0; uint32_t wg = 0;
-        if (R.fish_g > (int)S.ever_g[fk] && !S.tampered && plat_world_record(fk, nm, &wcm, &wg) && R.fish_g > (int)wg) R.catch_rec = 2;
-        if (R.fish_g > (int)S.ever_g[fk]) { S.ever_g[fk] = (uint32_t)R.fish_g; S.ever_cm[fk] = (uint16_t)R.fish_cm; send_record(fk); }
+        if (R.fish_g > (int)*ever_g(fk) && !S.tampered && plat_world_record(fk, nm, &wcm, &wg) && R.fish_g > (int)wg) R.catch_rec = 2;
+        if (R.fish_g > (int)*ever_g(fk)) { *ever_g(fk) = (uint32_t)R.fish_g; *ever_cm(fk) = (uint16_t)R.fish_cm; send_record(fk); }
     }
     if (bc) { pike = 2; if (R.fish_g > (int)*bg) { *bg = (uint32_t)R.fish_g; *bc = (uint16_t)R.fish_cm; } }   /* below: neither perch nor pike */
     if (trout) {
@@ -1915,6 +1939,11 @@ static void land_finish(void)
     SB b = sb(R.msg, sizeof R.msg);
     ss(&b, FISH_NAME[f]); ss(&b, " "); si(&b, R.fish_cm); ss(&b, "CM ");
     weight(&b, R.fish_g);
+    if (f == F_SALMON) {                 /* Silver: roe for the river neighbour, more from a bigger one; the others swim on */
+        int roe = 1 + (R.fish_cm >= 80) + (R.fish_cm >= 100);
+        S.roe = (uint16_t)imin(999, S.roe + roe); S.salmon_p = wx_now() + 1;
+        ss(&b, " +"); si(&b, roe); ss(&b, " ROE");
+    }
     if (R.catch_rec) ss(&b, R.catch_rec == 2 ? " TOP OF THE HISCORES!" : " NEW RECORD!");
     pop_xp(xp);
     R.catch_f = (uint8_t)f; R.catch_until = R.now + (R.catch_rec == 2 ? 6000 : 3500);   /* the catch card names it, big */
@@ -1937,7 +1966,7 @@ static void act_update(void)
             if (R.act_hole >= 0 && R.act_hole < S.nholes) {
                 Hole *h = &S.holes[R.act_hole];
                 h->fish = F_NONE; h->flag = 0;
-                if (++h->catches >= HOLE_CATCHES) { h->empty = S.t + TUN.hole_rest_min; h->catches = 0; }
+                if (++h->catches >= hole_catches()) { h->empty = S.t + TUN.hole_rest_min; h->catches = 0; }
             }
             start_phase(0, 880);
             return;
@@ -2204,7 +2233,7 @@ static int news_text(SB *b, int k, int *kind)
     if (S.bear_suit == 2) ids[n++] = 103;
     if (S.cat_home) ids[n++] = 104;
     int caught = S.caught_perch + S.caught_pike + S.caught_trout + S.caught_roach + S.caught_burbot + S.caught_ruff +
-                 S.caught_bream + S.caught_zander + S.caught_grayling;
+                 S.caught_bream + S.caught_zander + S.caught_grayling + S.caught_salmon;
     if (caught >= 10) ids[n++] = 105;
     int id = ids[(int)((wx_hash(S.wx_seed ^ (uint32_t)wx_period(S.t + S.t_ofs) * 31u) + (uint32_t)k) % (uint32_t)n)];
     *kind = id >= 300 ? NK_FACT : id >= 200 ? NK_TIP : NK_NEWS;
@@ -2243,8 +2272,19 @@ static int lake_big(int far)         /* the und (baited line): pike, burbot, zan
     if (rndn(100) < (far ? TUN.zander_far_pct : TUN.zander_pct)) return F_ZANDER;
     return rndn(100) < TUN.burbot_pct ? F_BURBOT : F_PIKE;
 }
-static int river_fish(int grayling_pct)  /* trout or grayling */
+/* The salmon (Silver, Dec 22: seldom in the river, but when it is there you can catch it): one swims
+ * through in one weather period (an hour) of salmon_one_in, from the clock and the winter's seed. You
+ * see it under the ice; it is gone once caught, or while it is on a line. */
+static int salmon_here(void)
 {
+    uint32_t p = (uint32_t)wx_now() + 1u;
+    if ((uint32_t)S.salmon_p == p || wx_hash(S.wx_seed ^ p * 0x6C8E9CF5u) % (uint32_t)imax(1, TUN.salmon_one_in)) return 0;
+    for (int i = 0; i < S.nholes; i++) if (S.holes[i].fish == F_SALMON) return 0;
+    return 1;
+}
+static int river_fish(int grayling_pct)  /* trout or grayling, or the salmon when it is about */
+{
+    if (salmon_here() && rndn(100) < TUN.salmon_pct * (river_good(RG_FLY) ? RSHOP[RG_FLY].pct : 100) / 100) return F_SALMON;
     static const uint8_t POOL[] = {F_TROUT, F_GRAYLING, F_NONE};
     int h = hot_pick(POOL);
     return h ? h : rndn(100) < grayling_pct ? F_GRAYLING : F_TROUT;
@@ -2280,7 +2320,7 @@ static void set_line(int hi, int fish)
     wait = imax(5, wait);
     h->fish = (uint8_t)fish; h->flag = 0;
     h->ready_s = R.now_s + wait;
-    say(bait ? "BAITED LINE SET" : fish == F_TROUT ? "LINE SET FOR TROUT" : "LINE SET");
+    say(bait ? "BAITED LINE SET" : on_river(h->x) ? "LINE SET FOR TROUT" : "LINE SET");
     S.tips |= TIP_LINE;
     start_act(ACT_SETLINE, &SPR_a_setline, 600);
 }
@@ -2361,6 +2401,32 @@ static void shop_buy(int u)
     R.dirty = 1;
 }
 
+/* The river neighbour's shop (shop_open 2): row 0 sells all the roe, the others buy for puskar. */
+static int near_rshop(int x) { return !S.under && iabs(x - RDOOR_X) <= 12; }
+static void roe_sell(void)
+{
+    SB b = sb(R.msg, sizeof R.msg);
+    if (!S.roe) { ss(&b, "NO ROE. CATCH A SALMON"); sfx(SFX_BAD, 2); return; }
+    int pay = S.roe * TUN.roe_pay;
+    S.potatoes = (uint16_t)imin(9999, S.potatoes + pay); S.roe = 0;
+    ss(&b, "GOOD ROE! +"); si(&b, pay); ss(&b, " SPUDS");
+    sfx(SFX_CATCH, 3);
+    R.dirty = 1;
+}
+static void rshop_buy(int u)
+{
+    const RiverGood *g = &RSHOP[u];
+    SB b = sb(R.msg, sizeof R.msg);
+    if (river_good(u)) { ss(&b, "YOU HAVE THAT ONE"); return; }
+    if (u == RG_WAX && !S.skis) { ss(&b, "MAKE SKIS FIRST"); sfx(SFX_BAD, 2); return; }
+    if (S.puskar < g->puskar) { ss(&b, "NOT ENOUGH PUSKAR"); sfx(SFX_BAD, 2); return; }
+    S.puskar = (uint8_t)(S.puskar - g->puskar);
+    S.lures |= (uint8_t)(1 << (NLURES + u));
+    ss(&b, "BOUGHT THE "); ss(&b, g->name);
+    sfx(SFX_CATCH, 3);
+    R.dirty = 1;
+}
+
 /* A at the wild cat with a fish in the pack (Silver): after cat_offers meals it moves in. */
 static void cat_offer(void)
 {
@@ -2391,7 +2457,7 @@ static void land(int hi);
 /* Skis (Silver, Dec 18): made of maple at the bench, worn outside on snow and ice (the bog has no
  * snow, so not there): you walk skis_pct as fast. */
 static int on_skis(void) { return S.skis && !S.under && px() >= BOG_W; }
-static int ski_pct(void) { return on_skis() ? TUN.skis_pct : 100; }
+static int ski_pct(void) { return on_skis() ? TUN.skis_pct * (river_good(RG_WAX) ? RSHOP[RG_WAX].pct : 100) / 100 : 100; }
 static int maple_bow(void) { return S.tier[UP_BOW] > 1; }
 static int draw_full_ms(void) { return imax(100, maple_bow() ? TUN.bow2_draw_ms : TUN.draw_ms); }
 static int arrow_speed(void) { return maple_bow() ? TUN.bow2_speed : TUN.arrow_speed; }
@@ -2447,7 +2513,7 @@ static int in_cave(void) { return S.under && S.px >= DARK_X; }
  * the winter, skills, the other upgrades, rooms and what is stored at home (cellar, log box) stay. */
 static void beast_got_you(const char *msg)
 {
-    S.npack = 0; S.nsled = 0; S.sled_water = 0; S.arrows = 0; S.potatoes = 0; S.bones = 0; S.puskar = 0; S.skis = 0;   /* the skis too: make them again */
+    S.npack = 0; S.nsled = 0; S.sled_water = 0; S.arrows = 0; S.potatoes = 0; S.bones = 0; S.puskar = 0; S.roe = 0; S.skis = 0;   /* the skis too: make them again */
     mset(S.jar, 0, sizeof S.jar); R.leg = 0;             /* and the jars; the aquarium's fish are safe at home */
     S.hp = 1; S.wolf_hits = 0;
     S.under = 1; S.asleep = 1; set_px(OFS + 484); S.face = -1;
@@ -2689,6 +2755,7 @@ static void press_a(void)
     int z = zone(), x = px();
     if (z == Z_WOODS) {
         if (near_cat(x)) { cat_offer(); return; }
+        if (near_rshop(x)) { R.shop_open = 2; R.shop_sel = 0; say("RIVER NEIGHBOUR: COME IN!"); return; }
         int pi = plot_at(x);
         if (pi >= 0) { plot_act(pi); return; }
         if (iabs(x - CAVE_X) <= 10) { say("A CAVE. ↓:CLIMB IN"); return; }
@@ -2829,7 +2896,7 @@ static void land(int hi)
             mm = hi2 * 10 + hi2 * (k * 1000 + rndn(1000)) / 1000 * TUN.trophy_step_pct / 10;
         }
         R.fish_cm = mm / 10;
-        static const uint8_t GK[NFISH] = {125, 125, 55, 95, 140, 60, 120, 156, 93, 105};   /* g = cm^3 * GK / 10000, +-5% */
+        static const uint8_t GK[NFISH] = {125, 125, 55, 95, 140, 60, 120, 156, 93, 105, 100};   /* g = cm^3 * GK / 10000, +-5% */
         R.fish_g = (int)((int64_t)mm * mm * mm * GK[fish_ok(f)] / 10000 * (950 + rndn(101)) / 1000000);
         R.leg = R.land_jig ? R.jig_leg : 0;
         if (R.leg) { R.fish_cm = 5 + rndn(5); R.fish_g = imax(1, R.fish_cm * R.fish_cm * R.fish_cm * GK[fish_ok(f)] / 10000); }   /* small (Silver) */
@@ -3073,7 +3140,7 @@ static int fish_bones(int k)
     switch (f) {
     case F_PIKE: return TUN.bones_pike; case F_TROUT: return TUN.bones_trout; case F_ROACH: return TUN.bones_roach;
     case F_BURBOT: return TUN.bones_burbot; case F_RUFF: return TUN.bones_ruff; case F_BREAM: return TUN.bones_bream;
-    case F_ZANDER: return TUN.bones_zander; case F_GRAYLING: return TUN.bones_grayling; default: return TUN.bones_perch;
+    case F_ZANDER: return TUN.bones_zander; case F_GRAYLING: return TUN.bones_grayling; case F_SALMON: return TUN.bones_salmon; default: return TUN.bones_perch;
     }
 }
 
@@ -3346,19 +3413,20 @@ static const char *item_name(int k)
     case IT_ER: return "RAW BREAM"; case IT_EC: return "COOKED BREAM"; case IT_ES: return "SMOKED BREAM";
     case IT_ZR: return "RAW ZANDER"; case IT_ZC: return "COOKED ZANDER"; case IT_ZS: return "SMOKED ZANDER";
     case IT_GR: return "RAW GRAYLING"; case IT_GC: return "COOKED GRAYLING"; case IT_GS: return "SMOKED GRAYLING";
+    case IT_AR: return "RAW SALMON"; case IT_AC: return "COOKED SALMON"; case IT_AS: return "SMOKED SALMON";
     default: return "BURNT FISH";
     }
 }
-static int pack_places(void) { return S.npack + pack_bottle(); }   /* the bottles first (Silver), then the fish */
-static int sel_bottle(void) { return pack_bottle() && R.pack_sel == 0; }
-static int sel_fish(void) { return R.pack_sel - pack_bottle(); }     /* pack index of the picked fish (< 0: the bottle) */
+/* The cards: the fish, then the puskar on the stuff list (UP from the top row or on past the last fish). */
+static int pack_cards(void) { return S.npack + (S.puskar > 0); }
+static int sel_bottle(void) { return S.puskar && R.pack_sel >= S.npack; }
 static void pack_pick(int i)
 {
-    int n = pack_places();
+    int n = pack_cards();
     if (!n) { R.pack_card = 0; say("THE PACK IS EMPTY"); return; }
     R.pack_card = 1;
     R.pack_sel = (uint8_t)iclamp(i, 0, n - 1);
-    say(sel_bottle() ? "PUSKAR" : item_name(S.pack[sel_fish()].k));
+    say(sel_bottle() ? "PUSKAR" : item_name(S.pack[R.pack_sel].k));
 }
 static void pack_input(uint32_t pr)
 {
@@ -3373,22 +3441,22 @@ static void pack_input(uint32_t pr)
     int i = R.pack_sel;
     if (pr & BTN_LEFT) pack_pick(i - 1);
     if (pr & BTN_RIGHT) pack_pick(i + 1);
-    if (pr & BTN_UP) pack_pick(i - PACK_COLS >= 0 ? i - PACK_COLS : i);
-    if (pr & BTN_DOWN) pack_pick(i + PACK_COLS < pack_places() ? i + PACK_COLS : i);
+    if (pr & BTN_UP) pack_pick(sel_bottle() ? S.npack - 1 : i - PACK_COLS >= 0 ? i - PACK_COLS : S.puskar ? S.npack : i);
+    if (pr & BTN_DOWN) pack_pick(sel_bottle() ? 0 : i + PACK_COLS < S.npack ? i + PACK_COLS : S.puskar ? S.npack : i);
     if ((pr & BTN_A) && sel_bottle()) {             /* A on the bottle: drink one */
         if (busy()) return;
         drink();
-        if (!pack_places()) R.pack_card = 0;
-        else R.pack_sel = (uint8_t)imin(i, pack_places() - 1);
+        if (!pack_cards()) R.pack_card = 0;
+        else R.pack_sel = (uint8_t)imin(i, pack_cards() - 1);
         return;
     }
-    if ((pr & BTN_A) && sel_fish() >= 0 && sel_fish() < S.npack) {   /* A on the card: eat this one */
-        int k = S.pack[sel_fish()].k;
+    if ((pr & BTN_A) && R.pack_sel < S.npack) {   /* A on the card: eat this one */
+        int k = S.pack[R.pack_sel].k;
         if (is_raw(k)) { say("COOK IT FIRST"); return; }
         if (busy()) return;
-        eat_item(sel_fish());
-        if (!pack_places()) R.pack_card = 0;
-        else R.pack_sel = (uint8_t)imin(i, pack_places() - 1);
+        eat_item(R.pack_sel);
+        if (!pack_cards()) R.pack_card = 0;
+        else R.pack_sel = (uint8_t)imin(i, pack_cards() - 1);
     }
 }
 
@@ -3540,9 +3608,12 @@ static void input(uint32_t dt)
         return;
     }
     if (R.shop_open) {
-        if (pr & BTN_UP) R.shop_sel = (uint8_t)((R.shop_sel + NLURES) % (NLURES + 1));   /* row 0: the order of the day */
-        if (pr & BTN_DOWN) R.shop_sel = (uint8_t)((R.shop_sel + 1) % (NLURES + 1));
-        if (pr & BTN_A) { if (R.shop_sel) shop_buy(R.shop_sel - 1); else order_sell(); }
+        int n = R.shop_open == 2 ? NRGOODS : NLURES;       /* row 0: the order of the day, or the roe */
+        R.shop_sel = (uint8_t)imin(R.shop_sel, n);
+        if (pr & BTN_UP) R.shop_sel = (uint8_t)((R.shop_sel + n) % (n + 1));
+        if (pr & BTN_DOWN) R.shop_sel = (uint8_t)((R.shop_sel + 1) % (n + 1));
+        if ((pr & BTN_A) && R.shop_open == 2) { if (R.shop_sel) rshop_buy(R.shop_sel - 1); else roe_sell(); }
+        else if (pr & BTN_A) { if (R.shop_sel) shop_buy(R.shop_sel - 1); else order_sell(); }
         if (pr & (BTN_B | BTN_TIME | BTN_LEFT | BTN_RIGHT)) { R.shop_open = 0; R.msg[0] = 0; }
         return;
     }
@@ -3584,7 +3655,7 @@ static void input(uint32_t dt)
             else if (area == 2) say("FAR ICE: BIGGER FISH");
             else if (area == 3) say("OLD FOREST: BIG SPRUCES");
             else if (area == 4) say("THE BOG: NO SNOW, ONLY BIRCH");
-            else if (area == 6) say("THE RIVER: TROUT UNDER THE ICE");
+            else if (area == 6) say(salmon_here() && lv(S.fish_xp) >= TUN.trout_lv ? "A SALMON IS IN THE RIVER!" : "THE RIVER: TROUT UNDER THE ICE");
             else if (area == 5) say("MIXED WOODS: SPRUCE, BIRCH, PINE");
             else if (area == 7) say("THE DARK FOREST. KEEP CLOSE");
             R.area = (uint8_t)area;
@@ -3772,7 +3843,7 @@ static const Sprite *pile_spr(int k)
 {
     int f = item_fish(k);
     static const Sprite *const PILE[NFISH] = {&SPR_a_pile_perch, &SPR_a_pile_perch, &SPR_a_pile_pike, &SPR_a_pile_trout,
-        &SPR_a_pile_roach, &SPR_a_pile_burbot, &SPR_a_pile_ruff, &SPR_a_pile_bream, &SPR_a_pile_zander, &SPR_a_pile_grayling};
+        &SPR_a_pile_roach, &SPR_a_pile_burbot, &SPR_a_pile_ruff, &SPR_a_pile_bream, &SPR_a_pile_zander, &SPR_a_pile_grayling, &SPR_a_pile_salmon};
     return PILE[fish_ok(f)];
 }
 
@@ -4858,6 +4929,7 @@ static void draw_world(void)
     for (int i = 0; i < (int)(sizeof NEW_SWIM / sizeof NEW_SWIM[0]); i++)
         swim(swim_spr(NEW_SWIM[i].fish), NEW_SWIM[i].x, NEW_SWIM[i].y, NEW_SWIM[i].d, NEW_SWIM[i].dur,
              NEW_SWIM[i].school ? NEW_SWIM[i].school * 15485863u : (uint32_t)(i + 40) * 7919u + 5u);
+    if (salmon_here()) swim(&SPR_a_salmon_swim, RIVER_X + 160, 108, 90, 30, 271828u);   /* Silver: seldom, and you see it */
     water_light();
     water_life();
 
@@ -4882,6 +4954,9 @@ static void draw_world(void)
             spr_anchor(&SPR_a_raven_hop, anim_frame(&SPR_a_raven_hop, 0), rx, 46, back);
     }
 
+    /* the river neighbour's house (Silver): smoke from its chimney; he opens the door when you come */
+    spr_anchor(&SPR_a_river_house, !S.under && iabs(px() - RDOOR_X) <= 30, RHOUSE_X, GROUND_Y, 0);
+    spr_world(&SPR_a_smoke, anim_frame(&SPR_a_smoke, 700), RHOUSE_X - 12 - SPR_a_smoke.fw / 2, 11 - SPR_a_smoke.h, 0);
     /* trees */
     for (int i = 0; i < NTREES_ALL; i++) {
         Tree *tr = tree(i);
@@ -5302,7 +5377,7 @@ static void draw_item_card(int x, int xr)
 {
     char buf[32];
     SB b;
-    const Item *it = &S.pack[sel_fish()];
+    const Item *it = &S.pack[R.pack_sel];
     int k = it->k, g = it->g[0] | it->g[1] << 8;
     /* Silver: the same fish as in the water, big (raw ones keep swimming); cooked, smoked and
      * burnt ones are that fish recoloured. */
@@ -5328,7 +5403,7 @@ static void draw_item_card(int x, int xr)
         if (left > 0) dur(&b, left); else ss(&b, "NOW");
     } else if (is_smoked(k)) ss(&b, "NEVER"); else ss(&b, "-");
     row(x, xr, y + 42, "GOES BAD IN", buf, C_W);
-    b = sb(buf, sizeof buf); si(&b, R.pack_sel + 1); ss(&b, " OF "); si(&b, pack_places());
+    b = sb(buf, sizeof buf); si(&b, R.pack_sel + 1); ss(&b, " OF "); si(&b, pack_cards());
     gfx_text_right(xr, 196, buf, C_I);
 }
 
@@ -5347,7 +5422,7 @@ static void draw_bottle_card(int x, int xr)
     b = sb(buf, sizeof buf); ss(&b, "+"); si(&b, TUN.puskar_hearts); row(x, xr, y + 14, "HEARTS", buf, S.hp < hp_max() ? C_W : C_I);
     b = sb(buf, sizeof buf); ss(&b, "+"); si(&b, TUN.puskar_energy); row(x, xr, y + 28, "ENERGY", buf, C_W);
     row(x, xr, y + 42, "GOES BAD IN", "NEVER", C_W);
-    b = sb(buf, sizeof buf); si(&b, R.pack_sel + 1); ss(&b, " OF "); si(&b, pack_places());
+    b = sb(buf, sizeof buf); si(&b, R.pack_sel + 1); ss(&b, " OF "); si(&b, pack_cards());
     gfx_text_right(xr, 196, buf, C_I);
 }
 /* A log in its tree's bark colour (spruce as drawn, pine red, birch white with black marks,
@@ -5368,19 +5443,16 @@ static void draw_pack(void)
     SB b;
     draw_box(6, 22, 308, 198, C_K, C_B1);
     gfx_text(14, 30, "PACK", C_Y);
-    b = sb(buf, sizeof buf); si(&b, S.npack + (S.puskar ? 1 : 0)); ss(&b, "/"); si(&b, pack_size());
+    b = sb(buf, sizeof buf); si(&b, S.npack); ss(&b, "/"); si(&b, pack_size());
     gfx_text_right(134, 30, buf, C_I);
     /* Silver: the same fish as in the water (raw ones swim, the rest recoloured), so the
      * grid is 3 wide: the pike is 38 px */
     int rows = (pack_size() + PACK_COLS - 1) / PACK_COLS, pitch = imin(23, 92 / rows);   /* upgraded packs: flatter rows */
     for (int i = 0; i < pack_size(); i++) {
         int cx = 14 + (i % PACK_COLS) * 42, cy = 42 + (i / PACK_COLS) * pitch;
-        int sel = R.pack_card && i == R.pack_sel && i < pack_places(), f = i - pack_bottle();
+        int sel = R.pack_card && i == R.pack_sel && i < S.npack;
         draw_box(cx, cy, 40, pitch - 1, sel ? (C_B1) : C_B2, sel ? C_Y : C_B1);
-        if (f < 0) {                                /* Silver: all the bottles in the first place, with how many */
-            gfx_sprite(&SPR_i_puskar, 0, cx + 4, cy + imax(0, (pitch - 1 - SPR_i_puskar.h) / 2), 0);
-            b = sb(buf, sizeof buf); ss(&b, "X"); si(&b, S.puskar); gfx_text_right(cx + 38, cy + pitch - 11, buf, C_W);
-        } else if (f < S.npack) draw_fish_item(S.pack[f].k, cx + 20, cy + (pitch - 1) / 2, 1);
+        if (i < S.npack) draw_fish_item(S.pack[i].k, cx + 20, cy + (pitch - 1) / 2, 1);
     }
     /* Silver (Dec 20): skills under the pack, the stuff list on the right where there is more room */
     {
@@ -5397,59 +5469,61 @@ static void draw_pack(void)
 
     int x = 152, xr = 306;
     if (R.pack_card && sel_bottle()) { draw_bottle_card(x, xr); return; }
-    if (R.pack_card && sel_fish() >= 0 && sel_fish() < S.npack) { draw_item_card(x, xr); return; }
-    /* rows 11 px apart; the log box is shown in the woodshed */
-    b = sb(buf, sizeof buf); si(&b, S.nsled); ss(&b, "/"); si(&b, sled_cap()); row(x, xr, 30, "SLED", buf, C_W);
+    if (R.pack_card && R.pack_sel < S.npack) { draw_item_card(x, xr); return; }
+    /* One row under another, as far apart as this many rows allow (9..11 px); the log box is shown in the
+     * woodshed. FOOD STOCK / WOOD STOCK = idle time the stores give (Silver). */
+    static const uint8_t KIND[10] = {F_PERCH, F_ROACH, F_RUFF, F_BREAM, F_PIKE, F_ZANDER, F_BURBOT, F_TROUT, F_GRAYLING, F_SALMON};
+    const uint16_t caught[10] = {S.caught_perch, S.caught_roach, S.caught_ruff, S.caught_bream,
+                                 S.caught_pike, S.caught_zander, S.caught_burbot, S.caught_trout, S.caught_grayling, S.caught_salmon};
+    int kinds = S.caught_salmon ? 10 : 9, water = S.water || S.sled_water;
+    int nrows = 15 + (kinds > 9) + (S.roe > 0) + water + (jars() > 0) + luck_on(), step = iclamp(188 / nrows, 9, 11), y = 30;
+    b = sb(buf, sizeof buf); si(&b, S.nsled); ss(&b, "/"); si(&b, sled_cap()); row(x, xr, y, "SLED", buf, C_W); y += step;
     {   /* the logs on the sled by kind (Silver): a log each in its bark colour and how many */
         static const uint8_t ORDER[NTR] = {TR_SPRUCE, TR_PINE, TR_BIRCH, TR_MAPLE};
         int n[NTR] = {0};
         for (int i = 0; i < S.nsled; i++) n[S.sled[i]]++;
         for (int i = 0; i < NTR; i++) {
             int cx = x + i * 39;
-            draw_log_icon(ORDER[i], cx, 42);
-            b = sb(buf, sizeof buf); si(&b, n[ORDER[i]]); gfx_text(cx + 17, 41, buf, n[ORDER[i]] ? C_W : C_B1);
+            draw_log_icon(ORDER[i], cx, y + 1);
+            b = sb(buf, sizeof buf); si(&b, n[ORDER[i]]); gfx_text(cx + 17, y, buf, n[ORDER[i]] ? C_W : C_B1);
         }
+        y += step;
     }
-    /* catches this winter: each kind's little pile picture and its count, 3 to a row (9 kinds) */
-    {
-        static const uint8_t KIND[10] = {F_PERCH, F_ROACH, F_RUFF, F_BREAM, F_PIKE, F_ZANDER, F_BURBOT, F_TROUT, F_GRAYLING, 0};
-        const uint16_t n[10] = {S.caught_perch, S.caught_roach, S.caught_ruff, S.caught_bream,
-                                S.caught_pike, S.caught_zander, S.caught_burbot, S.caught_trout, S.caught_grayling, 0};
-        for (int i = 0; i < 9; i++) {           /* the picture says which fish */
-            const Sprite *p = pile_spr(RAW_OF[KIND[i]]);
-            int cx = x + (i % 3) * 52, cy = 54 + (i / 3) * 11;
-            gfx_sprite(p, 0, cx, cy + 3 - p->h / 2, 0);
-            b = sb(buf, sizeof buf); si(&b, n[i]); gfx_text(cx + 18, cy, buf, n[i] ? C_W : C_B1);
-        }
+    for (int i = 0; i < kinds; i++) {   /* catches this winter: each kind's little pile and its count, 3 to a row; the salmon once you got one */
+        const Sprite *p = pile_spr(RAW_OF[KIND[i]]);
+        int cx = x + (i % 3) * 52;
+        gfx_sprite(p, 0, cx, y + 3 - p->h / 2, 0);
+        b = sb(buf, sizeof buf); si(&b, caught[i]); gfx_text(cx + 18, y, buf, caught[i] ? C_W : C_B1);
+        if (i % 3 == 2 || i == kinds - 1) y += step;
     }
-    b = sb(buf, sizeof buf); si(&b, S.bones); row(x, xr, 89, "BONES", buf, C_W);
-    gfx_text(x, 100, "SPUDS", C_I);                  /* the count on the right like BONES (Silver); baked ones before it */
-    b = sb(buf, sizeof buf); si(&b, S.potatoes); gfx_text_right(xr, 100, buf, C_W);
+    b = sb(buf, sizeof buf); si(&b, S.bones); row(x, xr, y, "BONES", buf, C_W); y += step;
+    b = sb(buf, sizeof buf); si(&b, S.potatoes); row(x, xr, y, "SPUDS", buf, C_W);   /* the count on the right like BONES (Silver); baked ones before it */
     int sx = xr - gfx_text_w(buf) - 12;
-    gfx_sprite(&SPR_i_potato, 0, sx, 100, 0);
+    gfx_sprite(&SPR_i_potato, 0, sx, y, 0);
     if (S.baked) {                                   /* baked ones from before potatoes became money */
-        b = sb(buf, sizeof buf); si(&b, S.baked); gfx_text_right(sx - 6, 100, buf, C_W);
-        gfx_sprite(&SPR_i_baked, 0, sx - 6 - gfx_text_w(buf) - 12, 100, 0);
+        b = sb(buf, sizeof buf); si(&b, S.baked); gfx_text_right(sx - 6, y, buf, C_W);
+        gfx_sprite(&SPR_i_baked, 0, sx - 6 - gfx_text_w(buf) - 12, y, 0);
     }
-    if (S.water || S.sled_water) {               /* Silver: no water at all, no WATER row */
+    y += step;
+    b = sb(buf, sizeof buf); si(&b, S.puskar); row(x, xr, y, "PUSKAR", buf, C_W); y += step;   /* Silver, Dec 22: counted like the bones and potatoes */
+    if (S.roe) { b = sb(buf, sizeof buf); si(&b, S.roe); row(x, xr, y, "ROE", buf, C_O); gfx_sprite(&SPR_i_roe, 0, xr - gfx_text_w(buf) - 12, y - 1, 0); y += step; }
+    if (water) {                                 /* Silver: no water at all, no WATER row */
         b = sb(buf, sizeof buf); si(&b, S.water * 100 / WATER_FULL); ss(&b, "%"); if (S.sled_water) ss(&b, "+SLED");   /* the bucket at home, and the sled's */
-        row(x, xr, 111, "WATER", buf, C_W);
+        row(x, xr, y, "WATER", buf, C_W); y += step;
     }
-    int yy = 121;
-    if (jars()) { b = sb(buf, sizeof buf); si(&b, jars()); row(x, xr, yy, "LEGENDS IN JARS", buf, C_Y); yy += 10; }
-    if (luck_on()) { b = sb(buf, sizeof buf); si(&b, S.luck_until - S.t); ss(&b, " MIN"); row(x, xr, yy, "FISH LUCK", buf, C_G1); }
-    gfx_rect(x, 140, xr - x, 1, C_B1);
-    /* rows 10 px apart; FOOD STOCK / WOOD STOCK = idle time the stores give (Silver) */
-    b = sb(buf, sizeof buf); si(&b, S.food / FOOD_ONE); ss(&b, "/100"); row(x, xr, 144, "FOOD", buf, C_W);
-    int rate = food_rate();
-    b = sb(buf, sizeof buf); if (S.food <= 0) ss(&b, "STARVING"); else dur(&b, S.food / rate);
-    row(x, xr, 154, "EMPTY", buf, S.food <= 0 ? C_R : C_W);
-    b = sb(buf, sizeof buf); dur(&b, food_idle_min()); row(x, xr, 164, "FOOD STOCK", buf, C_I);
-    b = sb(buf, sizeof buf); dur(&b, wood_idle_min()); row(x, xr, 174, "WOOD STOCK", buf, C_I);
-    b = sb(buf, sizeof buf); si(&b, S.energy / ENERGY_ONE); ss(&b, "/100");
-    row(x, xr, 184, "ENERGY", buf, S.energy / ENERGY_ONE < TUN.energy_tired ? C_R : C_W);
-    b = sb(buf, sizeof buf); dur(&b, S.t - S.born); row(x, xr, 194, "ALIVE", buf, C_W);
-    b = sb(buf, sizeof buf); if (S.record) dur(&b, S.record); else ss(&b, "-"); row(x, xr, 204, "RECORD", buf, C_Y);
+    if (jars()) { b = sb(buf, sizeof buf); si(&b, jars()); row(x, xr, y, "LEGENDS IN JARS", buf, C_Y); y += step; }
+    if (luck_on()) { b = sb(buf, sizeof buf); si(&b, S.luck_until - S.t); ss(&b, " MIN"); row(x, xr, y, "FISH LUCK", buf, C_G1); y += step; }
+    gfx_rect(x, y - 1, xr - x, 1, C_B1);
+    y += 2;
+    b = sb(buf, sizeof buf);                     /* how full, and how long it lasts */
+    if (S.food <= 0) ss(&b, "STARVING"); else { si(&b, S.food / FOOD_ONE); ss(&b, "% "); dur(&b, S.food / food_rate()); }
+    row(x, xr, y, "FOOD", buf, S.food <= 0 ? C_R : C_W); y += step;
+    b = sb(buf, sizeof buf); dur(&b, food_idle_min()); row(x, xr, y, "FOOD STOCK", buf, C_I); y += step;
+    b = sb(buf, sizeof buf); dur(&b, wood_idle_min()); row(x, xr, y, "WOOD STOCK", buf, C_I); y += step;
+    b = sb(buf, sizeof buf); si(&b, S.energy / ENERGY_ONE); ss(&b, "%");
+    row(x, xr, y, "ENERGY", buf, S.energy / ENERGY_ONE < TUN.energy_tired ? C_R : C_W); y += step;
+    b = sb(buf, sizeof buf); dur(&b, S.t - S.born); row(x, xr, y, "ALIVE", buf, C_W); y += step;
+    b = sb(buf, sizeof buf); if (S.record) dur(&b, S.record); else ss(&b, "-"); row(x, xr, y, "RECORD", buf, C_Y);
 }
 
 static void cost_text(SB *b, const Recipe *r)
@@ -5482,7 +5556,7 @@ static void draw_craft(void)
         if (u == UP_ARROWS) si(&b, S.arrows);
         else if (u == UP_CELLAR) { si(&b, S.ncellar); ss(&b, "/"); si(&b, cellar_cap()); }
         else if (u == UP_SHED) { si(&b, box_total()); ss(&b, "/"); si(&b, TUN.shed_cap + TUN.shed_step * S.shed_tier); }
-        else if (u == UP_PACK) { si(&b, pack_places()); ss(&b, "/"); si(&b, pack_size()); }
+        else if (u == UP_PACK) { si(&b, S.npack); ss(&b, "/"); si(&b, pack_size()); }
         if (u <= UP_BOW || u >= UP_BUCKET) { if (u >= UP_CELLAR && u <= UP_PACK) ss(&b, " "); for (int t = 0; t < tier_max(u); t++) ss(&b, t < tier_of(u) ? "*" : "-"); }
         gfx_text(20, y + 4, buf, C_W);
         if (tier_of(u) >= tier_max(u)) {
@@ -5532,6 +5606,35 @@ static void draw_shop(void)
     }
 }
 
+/* The river neighbour's shop (Silver, Dec 22): he buys salmon roe for potatoes, sells gear for puskar. */
+static void draw_rshop(void)
+{
+    char buf[40];
+    SB b;
+    draw_box(6, 22, 308, 198, C_K, C_B1);
+    gfx_text(14, 30, "RIVER NEIGHBOUR", C_Y);
+    b = sb(buf, sizeof buf); ss(&b, "PUSKAR "); si(&b, S.puskar); gfx_text_right(306, 30, buf, C_L);
+    gfx_sprite(&SPR_i_potato, 0, 174, 30, 0);
+    b = sb(buf, sizeof buf); si(&b, S.potatoes); gfx_text(186, 30, buf, C_L);
+    int sel = R.shop_sel == 0;
+    draw_box(12, 42, 296, 30, sel ? C_B2 : C_K, sel ? C_Y : C_B2);
+    gfx_sprite(&SPR_i_roe, 0, 20, 46, 0);
+    gfx_text(34, 47, "HE BUYS SALMON ROE", C_W);
+    b = sb(buf, sizeof buf); si(&b, TUN.roe_pay); ss(&b, " SPUDS"); gfx_text_right(300, 47, buf, C_Y);
+    b = sb(buf, sizeof buf); ss(&b, "YOU HAVE: "); si(&b, S.roe); gfx_text(20, 59, buf, S.roe ? C_G1 : C_R);
+    gfx_text(14, 78, "GEAR FOR PUSKAR, KEPT ALL WINTER", C_L);
+    for (int u = 0; u < NRGOODS; u++) {
+        const RiverGood *g = &RSHOP[u];
+        int y = 90 + u * 32, on = u + 1 == R.shop_sel, own = river_good(u);
+        draw_box(12, y, 296, 30, on ? C_B2 : C_K, on ? C_Y : C_B2);
+        gfx_text(20, y + 5, g->name, C_W);
+        b = sb(buf, sizeof buf);
+        if (own) ss(&b, "YOURS"); else { si(&b, g->puskar); ss(&b, " PUSKAR"); }
+        gfx_text_right(300, y + 5, buf, own ? C_L : S.puskar >= g->puskar ? C_G1 : C_R);
+        gfx_text(20, y + 17, g->effect, C_Y);
+    }
+}
+
 /* The radio (Silver): the weather now and which fish bites well, the next change, and news. */
 static void draw_wrapped(int x, int y, int cols, int rows, const char *t, uint8_t c)
 {
@@ -5560,24 +5663,24 @@ static void draw_wrapped(int x, int y, int cols, int rows, const char *t, uint8_
 static void fish_best(int f, int *cm, uint32_t *g);
 static void draw_records(void)
 {
-    static const uint8_t K[9] = {F_PERCH, F_ROACH, F_RUFF, F_BREAM, F_PIKE, F_ZANDER, F_BURBOT, F_TROUT, F_GRAYLING};
+    static const uint8_t K[10] = {F_PERCH, F_ROACH, F_RUFF, F_BREAM, F_PIKE, F_ZANDER, F_BURBOT, F_TROUT, F_GRAYLING, F_SALMON};
     char buf[24];
     gfx_text(14, 30, "RECORD FISH", C_Y);
     gfx_text_right(306, 30, "KALAMEES FM", C_L);
     gfx_rect(14, 41, 292, 1, C_B1);
-    gfx_text(118, 47, "THIS WINTER", C_L);
+    gfx_text(96, 47, "THIS WINTER", C_L);
     gfx_text_right(306, 47, "EVER", C_L);
-    for (int i = 0; i < 9; i++) {
-        int f = K[i], y = 61 + i * 14, cm = 0; uint32_t g = 0;
+    for (int i = 0; i < 10; i++) {
+        int f = K[i], y = 60 + i * 13, cm = 0; uint32_t g = 0;
         fish_best(f, &cm, &g);
         gfx_text(14, y, FISH_NAME[f], C_W);
         SB b = sb(buf, sizeof buf);
         if (g) { si(&b, cm); ss(&b, "CM "); weight(&b, (int)g); } else ss(&b, "-");
-        gfx_text(118, y, buf, g && g >= S.ever_g[f] ? C_Y : C_W);
+        gfx_text(96, y, buf, g && g >= *ever_g(f) ? C_Y : C_W);
         /* EVER (Silver): who caught the biggest one anywhere, and its weight; offline, your own */
         char nm[6] = {0}; int wcm = 0; uint32_t wg = 0;
         int w = plat_world_record(f, nm, &wcm, &wg);
-        if (!w || wg < S.ever_g[f]) { name_str(nm); wg = S.ever_g[f]; w = 2; }   /* yours, until the server has it */
+        if (!w || wg < *ever_g(f)) { name_str(nm); wg = *ever_g(f); w = 2; }   /* yours, until the server has it */
         b = sb(buf, sizeof buf);
         if (wg) { ss_raw(&b, nm); ss_raw(&b, " "); weight_fine(&b, (int)wg); } else ss(&b, "-");
         const char *(*keep)(const char *) = gfx_tr; gfx_tr = 0;
@@ -5725,6 +5828,7 @@ static void fish_best(int f, int *cm, uint32_t *g)
     case F_BREAM: *cm = S.best_bream_cm; *g = S.best_bream_g; break;
     case F_ZANDER: *cm = S.best_zander_cm; *g = S.best_zander_g; break;
     case F_GRAYLING: *cm = S.best_grayling_cm; *g = S.best_grayling_g; break;
+    case F_SALMON: *cm = S.best_salmon_cm; *g = S.best_salmon_g; break;
     default: *cm = 0; *g = 0; break;
     }
 }
@@ -5764,7 +5868,8 @@ static void draw_dead(void)
     si(&b, S.caught_zander); ss(&b, " ZANDER"); row(44, 276, 120, "", buf, C_W);
     fish_row(132, "BIG PERCH", S.best_perch_cm, S.best_perch_g, S.rec_perch_g);
     fish_row(143, "BIG PIKE", S.best_pike_cm, S.best_pike_g, S.rec_pike_g);
-    fish_row(154, "BIG TROUT", S.best_trout_cm, S.best_trout_g, S.rec_trout_g);
+    if (S.caught_salmon) fish_row(154, "BIG SALMON", S.best_salmon_cm, S.best_salmon_g, S.ever_salmon_g);
+    else fish_row(154, "BIG TROUT", S.best_trout_cm, S.best_trout_g, S.rec_trout_g);
     for (int l = 0; l < 2; l++) {   /* your place in the longest-winter tables (Silver); the radio shows them */
         char nm[6]; int32_t min; int mode, fl, rank = 0;
         for (int i = 0; i < 11 && !rank; i++) { int r = plat_top_winter(l, i, nm, &min, &mode, &fl); if (!r) break; if (fl & 2) rank = r; }
@@ -5950,7 +6055,7 @@ static const char *hint(void)
     if (R.craft_open) return "A:MAKE <>:PAGE B:BACK";
     if (R.shop_open) return R.shop_sel ? "A:BUY B:BACK" : "A:SELL B:BACK";
     if (R.radio_open) return R.radio_rec ? "<>:PAGE B:CLOSE" : "<>:PAGE A:NEXT B:CLOSE";
-    if (R.show_pack) return !R.pack_card ? (pack_places() ? "D-PAD:PICK B:BACK" : "B:BACK") : sel_bottle() ? "A:DRINK B:BACK" : sel_fish() < S.npack && !is_raw(S.pack[sel_fish()].k) ? "A:EAT B:BACK" : "B:BACK";
+    if (R.show_pack) return !R.pack_card ? (pack_cards() ? "D-PAD:PICK B:BACK" : "B:BACK") : sel_bottle() ? "A:DRINK B:BACK" : R.pack_sel < S.npack && !is_raw(S.pack[R.pack_sel].k) ? "A:EAT B:BACK" : "B:BACK";
     if (R.away) return "A:OK";
     if (S.asleep) return "ANY KEY:WAKE";
     if (R.act == ACT_SHOOT && R.phase == 0) return "LET GO:SHOOT";
@@ -5962,6 +6067,7 @@ static const char *hint(void)
     if (z == Z_WOODS) {
         if (R.chop >= 0) return "A:STOP";
         if (near_cat(x)) return "A:GIVE FISH";
+        if (near_rshop(x)) return "A:RIVER SHOP";
         int pi = plot_at(x);
         if (pi >= 0) { int st = plot_stage(pi); return st == 4 ? "A:DIG UP" : S.plots[pi].fed ? "GROWING" : "A:FEED BONES"; }
         if (R.chop < 0 && game_ahead()) return tree_at(x) >= 0 ? "A:CHOP B:SHOOT" : "B:SHOOT";
@@ -6044,7 +6150,7 @@ static void draw(void)
         }
         if (R.show_pack) draw_pack();
         if (R.craft_open) draw_craft();
-        if (R.shop_open) draw_shop();
+        if (R.shop_open == 2) draw_rshop(); else if (R.shop_open) draw_shop();
         if (R.radio_open) draw_radio();
         if (R.away) draw_away();
         draw_hud();
@@ -6065,7 +6171,7 @@ static void draw(void)
         int z = zone();
         int x = px();
         if (SPR_a_neighbour_jig.frames && !S.under && iabs(x - NEIGH_X) < 28) m = "NEIGHBOUR: SLOW DAY, EH?";
-        else m = z == Z_WOODS ? (x < BOG_W ? "THE BOG" : x < RIVER_X ? "MIXED WOODS" : x < OLD_X ? "THE RIVER" : x < WEST ? "OLD FOREST" : x < OFS ? "DEEP WOODS" : x >= DARK_X ? "DARK FOREST" : "THE WOODS") : z == Z_ICE && x >= FAR_X ? "FAR ICE" : z == Z_ICE && on_river(x) ? "THE RIVER" : z == Z_HOME ? "HOME" : z == Z_BUNKER ? bunker_name(x) : z == Z_CAVE ? "THE CAVE" : z == Z_LOW ? (at_tank(x) ? "THE AQUARIUM" : at_altar(x) ? "THE BONE ALTAR" : "LADDER ROOM") : "THE LAKE";
+        else m = z == Z_WOODS ? (x < BOG_W ? "THE BOG" : x < RIVER_X ? "MIXED WOODS" : near_rshop(x) ? "RIVER NEIGHBOUR'S HOUSE" : x < OLD_X ? "THE RIVER" : x < WEST ? "OLD FOREST" : x < OFS ? "DEEP WOODS" : x >= DARK_X ? "DARK FOREST" : "THE WOODS") : z == Z_ICE && x >= FAR_X ? "FAR ICE" : z == Z_ICE && on_river(x) ? "THE RIVER" : z == Z_HOME ? "HOME" : z == Z_BUNKER ? bunker_name(x) : z == Z_CAVE ? "THE CAVE" : z == Z_LOW ? (at_tank(x) ? "THE AQUARIUM" : at_altar(x) ? "THE BONE ALTAR" : "LADDER ROOM") : "THE LAKE";
     }
     int hw = gfx_text_w(h);
     /* keep the message clear of the hint */

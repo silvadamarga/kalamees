@@ -398,3 +398,15 @@ jig_lvl_pct 2 a level (the und keeps wait_lvl_pct 4), never under jig_floor_s 20
 The river pays for the walk: trout 90 min of food and 35 XP (was 60 and 20), grayling 70 and 28 (was 50 and 16),
 trout_jig_s 240 (was 300). River jigging uses the SILVER MINNOW, as its text always said, and the BLOODWORM JIG is for
 the lake only. Numbers mine, plan okayed by Silver.
+
+## Salmon and the river neighbour
+
+Dec 22 (Silver), save v38. F_SALMON / IT_AR, IT_AC, IT_AS; art: anim.py 'salmon' (rows appended to the committed atlas).
+salmon_here(): from the weather period and the winter's seed, one hour in salmon_one_in (8); gone once caught
+(S.salmon_p) or while on a line. It swims visibly in the river then, and river_fish() gives it salmon_pct (30) of the
+time. S.ever_cm / ever_g hold 10 kinds and cannot grow, so the salmon's record is at the save's end: always go through
+ever_cm(f) / ever_g(f). Roe (S.roe) is a counter, sold for roe_pay (5) potatoes.
+The river neighbour's house: art/scripts/river_house.py (door shut / open, plus i_roe.png), RHOUSE_X; shop_open 2,
+RSHOP table, bought goods are S.lures bits 4-7 (all 8 bits are used now). Puskar takes no pack place any more
+(Silver); its card comes after the fish. What he sells, prices and chances are mine.
+The server's fish_ok must know fish 10 (docs/fish_ok.sql) before salmon records count online.

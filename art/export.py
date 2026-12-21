@@ -75,7 +75,7 @@ SPRITES = [
     ('suit_head', 'suit_head.png'),   # art/scripts/bear_suit.py
     ('wolf_head', 'wolf_head.png'),   # art/scripts/wolf_head.py (Silver: a wolf headdress)
     ('band_old', 'band_old.png'), ('band_mix', 'band_mix.png'), ('band_bog', 'band_bog.png'), ('band_river', 'band_river.png'), ('tree_birch_bog', 'tree_birch_bog.png'),
-    ('i_potato', 'i_potato.png'), ('i_baked', 'i_baked.png'), ('i_puskar', 'i_puskar.png'),   # art/scripts/puskar.py   # fish items use the swim sprites (Silver, Dec 18)
+    ('i_potato', 'i_potato.png'), ('i_baked', 'i_baked.png'), ('i_puskar', 'i_puskar.png'), ('i_roe', 'i_roe.png'),   # art/scripts/puskar.py   # fish items use the swim sprites (Silver, Dec 18)
     # things under the western woods (art/scripts/under.py)
     ('u_bear', 'u_bear.png'), ('u_fox', 'u_fox.png'), ('u_roots', 'u_roots.png'), ('u_antler', 'u_antler.png'),
     ('u_oak', 'u_oak.png'), ('u_hoard', 'u_hoard.png'), ('u_sword', 'u_sword.png'), ('u_frog', 'u_frog.png'),
@@ -84,7 +84,8 @@ SPRITES = [
 # Extras the game draws only when a graphics idea for them is picked (art/ideas.py). Each is always
 # emitted; without an idea it is an empty sprite (frames 0) and costs no flash.
 OPTIONAL_ANIMS = ['neighbour_jig', 'fox_trot', 'raven_hop', 'burbot_swim', 'roach_swim']
-EXTRA_ANIMS = [('sleep', 'sleep.png', 4, 700, 1, 0, 19),   # art/sleep.py
+EXTRA_ANIMS = [('river_house', 'river_house.png', 2, 1000, 0, 26, 40),   # art/scripts/river_house.py (Silver)
+               ('sleep', 'sleep.png', 4, 700, 1, 0, 19),   # art/sleep.py
                ('potato', 'potato.png', 6, 1000, 0, 8, 15),
                ('roach_flop', 'roach_flop.png', 4, 110, 1, 11, 19), ('burbot_flop', 'burbot_flop.png', 4, 110, 1, 17, 18),
                ('cat_sit', 'cat_sit.png', 2, 700, 1, 12, 13), ('cat_sleep', 'cat_sleep.png', 2, 1100, 1, 8, 7),

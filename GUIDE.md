@@ -32,6 +32,7 @@ What a cooked, middle-sized fish is worth, in time with the stove lit (normal wi
 | Trout | 1 h 9 min | 2 | river, from Fishing 10 |
 | Pike | 2 h 20 min | 3 | lake, baited line |
 | Burbot | 2 h 20 min | 2 | lake, baited line |
+| Salmon | 4 h 37 min | 4 | river, seldom, from Fishing 10 |
 | Burnt (any) | 6 min | 1 | the stove at a low Cooking level |
 
 To eat, open the pack (TIME), select the fish and press A. B is the bow. So small fish are mostly bait and bones. Pike and burbot are what feed you. Smoked fish gives 25% more
@@ -78,6 +79,9 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   bites in about 40 min of real time. Then go and land it: a hooked fish gets away after 3 h.
 - **River**: trout and grayling, from Fishing 10. A line takes 25 min and jigging 4 min at Fishing 1 pace. No bait
   needed, and they are worth more food and XP than the small lake fish.
+- **Salmon**: about one hour in 8 a salmon swims through the river. You can see it under the ice, and the bar says so
+  when you come to the river. While it is there, 3 river catches in 10 (jig or line) are the salmon. There is only one
+  at a time. It is 65-110 cm, feeds twice as much as a pike and gives 1 roe, 2 from 80 cm, 3 from 100 cm.
 - **Far ice** (east of the lake): every bite comes 25% sooner, and the fish run bigger.
 - Each hole gives 8 fish, then it is fished out for an hour. Holes freeze over after a day.
 - You get one line, 2 at Fishing 5, 3 at 10, 4 at 20 and 5 at 30. You can have one hole more than your lines
@@ -154,12 +158,16 @@ Potatoes are not food. They are money and the base for puskar.
 
 - The 4 wild plants in the bog ripen in 6 h, also while the game is off, then grow again. Dug up, a plant
   gives 2 potatoes, or 5 if you fed it 2 bones while it was growing.
-- **Puskar** heals 2 hearts at once, so keep a bottle or two before going hunting. The bottles sit in the pack
-  (all of them in the first place): pick it and press A to drink one. DOWN also drinks one where DOWN does nothing else.
-  You can drink only with a heart missing: with full hearts the bottle stays in the pack.
+- **Puskar** heals 2 hearts at once, so keep a bottle or two before going hunting. Bottles are counted
+  like bones and potatoes and take no place in the pack. To drink one, open the pack, press UP from the top row (or go
+  on past the last fish) and press A. DOWN also drinks one where DOWN does nothing else.
+  You can drink only with a heart missing: with full hearts you keep the bottle.
 - The **neighbour** on the far ice sells lures. Each is bought once a winter and is paid in potatoes and
   bones: red spoon (burbot and zander on the und −20%), bloodworm jig (lake jigging −25%), silver minnow (trout and
   grayling −20%), gold spinner (pike −20%).
+- The **river neighbour** lives in the little house on the river's east bank. He pays 5 potatoes for a salmon roe and
+  sells gear for puskar, each once a winter: salmon fly (2 bottles, salmon bites twice as often), ice auger (3, a hole
+  gives 12 fish instead of 8), ski wax (3, skis 25% faster), wool socks (4, you tire 25% slower outside).
 
 ## The cat
 
@@ -192,7 +200,7 @@ lasts longer (drains at 50% instead of 75%) and energy fills in 40 min instead o
 headdress you can wear (character menu, at the clothes in the ladder room: WOLF ON/OFF).
 
 If the wolf or the bear takes your last heart, the winter doesn't end. You wake in bed with 1 heart and
-**lose everything you carry**: pack, sled logs, arrows, potatoes, bones, bottles and your skis (make them
+**lose everything you carry**: pack, sled logs, arrows, potatoes, bones, bottles, roe and your skis (make them
 again: 4 maple, 4 bones). The bunker, cellar, log box, other gear and skills stay. So store fish and logs before you go hunting.
 
 ## The cave bear

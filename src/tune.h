@@ -26,6 +26,12 @@
     X(jig_wait_s,        120, "Fishing", "Jigging: perch bites after (real s, fishing lv 1)") \
     X(trout_wait_s,     1500, "Fishing", "River line: trout bites after (real s, fishing lv 1; Silver: 25 min)") \
     X(trout_jig_s,       240, "Fishing", "River jigging: trout bites after (real s, fishing lv 1; Silver: worth the walk, was 300)") \
+    X(salmon_one_in,       8, "Fishing", "A salmon swims in the river in one hour of this many (Silver: seldom; number mine)") \
+    X(salmon_pct,         30, "Fishing", "While it is there: this % of river catches, kirp or und, are the salmon") \
+    X(salmon_xp,          90, "Fishing", "Fishing XP for a salmon") \
+    X(salmon_cm_lo,       65, "Fishing", "Smallest salmon (cm)") \
+    X(salmon_cm_hi,      110, "Fishing", "Biggest salmon (cm)") \
+    X(roe_pay,             5, "Fishing", "The river neighbour pays this many potatoes for one roe (a salmon gives 1-3 by size)") \
     X(trout_lv,           10, "Fishing", "Fishing level needed for river trout") \
     X(wait_jitter_pct,    10, "Fishing", "Bite waits vary by +- this %") \
     X(wait_lvl_pct,        4, "Fishing", "Und: bite wait -% per fishing level") \
@@ -152,6 +158,7 @@
     X(zander_food_min,   180, "Food", "Cooked zander = this many minutes of warm drain") \
     X(grayling_food_min,  70, "Food", "Cooked grayling = this many minutes of warm drain") \
     X(food_by_cm,          1, "Food", "1: a fish's length sets its food (the kind's food at the middle of its size range; Silver)") \
+    X(salmon_food_min,   360, "Food", "Cooked salmon = this many minutes of warm drain (Silver: a lot; twice a pike)") \
     X(trout_food_min,     90, "Food", "Cooked trout = this many minutes of warm drain") \
     X(burnt_food_min,      8, "Food", "Burnt fish = this many minutes of warm drain") \
     X(eat_lvl_pct,         2, "Food", "Food from eating +% per cooking level") \
@@ -188,6 +195,7 @@
     X(bones_bream,         2, "Bunker", "Bones from eating a bream") \
     X(bones_zander,        3, "Bunker", "Bones from eating a zander") \
     X(bones_grayling,      1, "Bunker", "Bones from eating a grayling") \
+    X(bones_salmon,        4, "Bunker", "Bones from eating a salmon") \
     X(bones_trout,         2, "Bunker", "Bones from eating a trout") \
     X(still_spuds,         3, "Bunker", "Puskar: potatoes for one bottle (plus 1 log for the still's stove and a full bucket of water)") \
     X(still_min,          60, "Bunker", "Puskar: game minutes the still runs for one bottle (keeps going while closed)") \
@@ -250,6 +258,7 @@
     X(cook_bream_xp,      20, "Cooking", "Cooking XP for a bream") \
     X(cook_zander_xp,     26, "Cooking", "Cooking XP for a zander") \
     X(cook_grayling_xp,   14, "Cooking", "Cooking XP for a grayling") \
+    X(cook_salmon_xp,     40, "Cooking", "Cooking XP for a salmon") \
     X(cook_trout_xp,     18, "Cooking", "Cooking XP for a trout") \
     X(cook_burnt_xp,      2, "Cooking", "Cooking XP for burning one") \
     /* skills and player */ \
