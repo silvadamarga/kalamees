@@ -313,7 +313,7 @@ typedef struct {
     uint16_t best_perch_cm, best_pike_cm;   /* this winter */
     uint32_t best_perch_g, best_pike_g;
     uint16_t tips;                          /* first-run hints already shown (kept across winters) */
-    uint16_t rec_perch_cm, rec_pike_cm;     /* biggest ever (kept across winters) */
+    uint16_t rec_perch_cm, rec_pike_cm;     /* biggest ever before v30; only migrate() reads them now (ever_cm/ever_g) */
     uint32_t rec_perch_g, rec_pike_g;
     /* v7 */
     uint8_t look[4];                        /* character menu, kept across winters: [0..2] colour per part + 1
@@ -806,9 +806,7 @@ static int hp_max(void);
 static void new_winter(int64_t clock)
 {
     int32_t rec = S.record;
-    uint16_t tips = S.tips, rpc = S.rec_perch_cm, rkc = S.rec_pike_cm;
-    uint32_t rpg = S.rec_perch_g, rkg = S.rec_pike_g, rtg = S.rec_trout_g;
-    uint16_t rtc = S.rec_trout_cm;
+    uint16_t tips = S.tips;
     uint32_t seed = S.rng ^ (uint32_t)clock ^ R.now;
     uint8_t look[4], lang = S.lang, mode = S.mode;
     char name[5]; mcpy(name, S.name, sizeof name);
@@ -820,8 +818,7 @@ static void new_winter(int64_t clock)
     S.lang = lang; S.mode = mode;
     mcpy(S.ever_cm, ever_cm, sizeof ever_cm); mcpy(S.ever_g, ever_g, sizeof ever_g); S.hard_record = hard_rec;
     S.hard_all = mode == 2;
-    S.tips = tips; S.rec_perch_cm = rpc; S.rec_pike_cm = rkc; S.rec_perch_g = rpg; S.rec_pike_g = rkg;
-    S.rec_trout_g = rtg; S.rec_trout_cm = rtc;
+    S.tips = tips;
     S.magic = SAVE_MAGIC; S.version = SAVE_VERSION; S.size = sizeof S;
     S.rng = seed ? seed : 1;
     S.wx_seed = seed * 2654435761u | 1;   /* this winter's weather (the radio forecasts it) */
@@ -1789,13 +1786,10 @@ static void land_finish(void)
     if (bc) { pike = 2; if (R.fish_g > (int)*bg) { *bg = (uint32_t)R.fish_g; *bc = (uint16_t)R.fish_cm; } }   /* below: neither perch nor pike */
     if (trout) {
         if (R.fish_g > (int)S.best_trout_g) { S.best_trout_g = (uint32_t)R.fish_g; S.best_trout_cm = (uint16_t)R.fish_cm; }
-        if (R.fish_g > (int)S.rec_trout_g) { S.rec_trout_g = (uint32_t)R.fish_g; S.rec_trout_cm = (uint16_t)R.fish_cm; }
         pike = 2;                       /* below: neither perch nor pike */
     }
     if (pike == 1 && R.fish_g > (int)S.best_pike_g) { S.best_pike_g = (uint32_t)R.fish_g; S.best_pike_cm = (uint16_t)R.fish_cm; }
     if (pike == 0 && R.fish_g > (int)S.best_perch_g) { S.best_perch_g = (uint32_t)R.fish_g; S.best_perch_cm = (uint16_t)R.fish_cm; }
-    if (pike == 1 && R.fish_g > (int)S.rec_pike_g) { S.rec_pike_g = (uint32_t)R.fish_g; S.rec_pike_cm = (uint16_t)R.fish_cm; }
-    if (pike == 0 && R.fish_g > (int)S.rec_perch_g) { S.rec_perch_g = (uint32_t)R.fish_g; S.rec_perch_cm = (uint16_t)R.fish_cm; }
     SB b = sb(R.msg, sizeof R.msg);
     ss(&b, FISH_NAME[f]); ss(&b, " "); si(&b, R.fish_cm); ss(&b, "CM ");
     weight(&b, R.fish_g);
