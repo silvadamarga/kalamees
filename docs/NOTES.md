@@ -1,0 +1,332 @@
+# Kalamees developer notes
+
+The running design and code log: every system, its numbers and why. For an overview start with the [README](../README.md).
+
+How to play: [GUIDE.md](../GUIDE.md).
+Play in the browser: https://silvadamarga.github.io/kalamees/ (built from main by .github/workflows/pages.yml).
+
+One game core in portable C, two thin platform layers.
+
+```
+src/platform.h     the platform API (buttons, ms clock, unix clock, present, save/load, tone)
+src/game.c         the whole game: rules, timers, skills, UI, drawing
+src/tune.h         tuning numbers (const on the device, live-editable in the dev build)
+src/dev.inc        dev build hooks for the dashboard (-DKALAMEES_DEV only)
+src/gfx.c/.h       320x240 frame of palette indices, sprite/text drawing
+src/assets.c/.h    GENERATED art + font (python3 art/export.py)
+art/png/           source pictures (from kalamees-art scripts and the design canvas)
+art/scripts/       Python (numpy/Pillow) scripts that drew the pictures
+art/export.py      PNG -> 8-bit palette, RLE sprites, LZSS for world/starved screens
+art/ideas.py       graphics ideas -> art/ideas/ (Graphics tab in the dev dashboard)
+web/               browser layer (online records: a Supabase table, see "Online records") (WebAssembly via plain clang) + page shell
+dev/               test/tuning dashboard page (see "Dev dashboard")
+gw/                Game & Watch layer for retro-go (see "Game & Watch" below)
+tools/             inline_html.py (single-file page), sim.mjs + topng.py (headless test)
+build_web.sh       builds build/index.html
+build_dev.sh       builds build/dev.wasm + build/dev.html (the dashboard)
+```
+
+Rules the core follows so the port stays easy: no malloc, no libc, integer maths only,
+fixed-size state, one save struct (~490 bytes). Time: one game minute = 60 s of the
+device clock; everything keeps running while the game is off and fast-forwards on start.
+Fishing (Silver's check-in pace): set lines are timed in real seconds, perch 20 min, pike 40 min at level 1
+(-4% per level). Jigging: DOWN at an empty hole, stay there, a perch in ~2 min; any button or moving stops it
+(not saved). All pace and balance numbers are in src/tune.h (one line each); trees and recipes are the
+TREE and RECIPE tables in src/game.c. The dev dashboard (below) changes them live.
+A hole gives 8 fish, then is fished out for 1 h. Cooked perch = 1 h of food (pike 80 points, burnt 15 min).
+Trees give 3 logs: spruce (WC 1) 10-20 s, 45 min heat; pine (WC 10) 10-20 s, 66 min; birch (WC 15) ~30 s, 90 min (Dec 18: 15/22/30 min a log).
+World is 4236 px: the bog (0-320) | mixed woods (320-640) | the river (640-960) | old forest (960-1600) |
+deep woods (1600-2240) | the picture (2240-3596) | far ice (3596-4236, faster bites, bigger fish). The western ones are the
+deep-woods soil with their own 320x56 sky-and-treeline band on top (band_bog/mix/old/river.png from art/scripts/west.py,
+about 30 KB together): old forest = giant snowy spruces in front of a moonlit blue forest, spruce and pine to chop;
+mixed woods = white birches among dark spruces, spruce and birch to chop; the bog = open raised bog with stunted
+pines and dwarf birches, a watchtower, open steaming pools, a boardwalk and a tilled patch, only birch to chop (Silver).
+Since v12 the bog has NO SNOW (Silver: for growing potatoes later): green moss, birches with leaves (tree_birch_bog.png).
+Potatoes (v13, Silver: they grow wild in the bog, no seeds; bone meal for more): 4 wild plants on the bog field at
+x 158/174/190/206 (art/scripts/potato.py: mound, sprout, leafy, flowering, ripe + a bone-meal overlay). They grow by
+themselves to ripe in 6 h of game time (also while the game is off) and start again after you dig them up.
+A on a growing plant feeds it bone meal (once, 2 meal): 5 potatoes instead of 2. A when ripe digs them up.
+The potatoes show in the soil under each plant (draw_tubers): more and bigger as it grows, the whole harvest when ripe.
+Potatoes are money (lure shop) and later moonshine (Silver, Dec 17), not food: the stove no longer bakes them.
+Baked potatoes from older saves can still be eaten with B; the pack shows them only while you have some.
+Lure shop (v14, Silver): A next to the neighbour on the far ice (NEIGH_X) opens his shop. Paid in potatoes and
+bone meal (my call): RED SPOON perch lines -20% (3 spuds), BLOODWORM JIG jigging -25% (4 + 2 meal),
+SILVER MINNOW trout -20% (6 + 3 meal), GOLD SPINNER pike -20% (8 + 6 meal). Bought once, kept for the winter
+(S.lures bits); they stack with the rod and lure upgrades. Prices and effects: the SHOP table in game.c. All numbers
+are mine, in tune.h's Potatoes group.
+The river (v12, Silver): a frozen river between the mixed woods and the old forest. Its picture is the lake shore
+(strip 560-719 of the picture, then mirrored) with band_river on top; ice from RIVER_X+58 to +262. Fish there:
+TROUT only (set line A, or jig DOWN; Silver: line 25 min, jig 5 min, tune.h trout_wait_s / trout_jig_s; no tip-ups), needs Fishing 10 (tune.h trout_lv; Silver). Open holes are limited to your lines + holes_extra (1); drilling one more freezes the oldest hole without a line (Silver). No "fish left" box. Light shafts in the water: water_light() + gfx_shaft (tune.h water_light, 0 = off).
+Trout numbers (mine, all in tune.h): bite 30 min at lv 1, 25-55 cm, 20 XP, cooked = 2 h of food, 18 cooking XP,
+1 bone, 2 bone meal. Items IT_TR/TC/TS cook, smoke, spoil, store and grind like the others; anim.py draws
+hold_trout, trout_swim/hooked/flop, pile_trout and the i_tr/i_tc icons (art/scripts/trout_icons.py makes i_ts).
+Under the ground there (UNDER table, art/scripts/under.py, 2.4 KB): a bear asleep in its den (snoring), a fox in
+its earth, giant spruce roots, a shed elk antler, a bog oak trunk, a pot of old coins, an iron sword and a frog
+sleeping in the mud. Scenery only, kept in rows 56-101 (the view cut and the wood panel hide the rest).
+Trees: the first 17 in Save.trees, bog + old forest in Save.trees_w (v9), mixed woods in Save.trees_w2 (v10);
+tree(i) finds any of them. Old saves move east (v8: +1280, v9: +320 for everything east of the bog, v11: +320 for
+everything from the river on).
+The picture is world_v7.png (art/bunker.py): world_v6 (art/widen_bunker.py) with the old bunker turned back into soil and the
+new 8-bit core bunker painted in.
+The new areas reuse mirrored strips of the world picture, so they add no art bytes.
+View (tune.h, "View: ..." groups): the picture is drawn 30 px lower with generated night sky on top, and picture
+rows 102-125 are left out, so the bunker and the lake are 24 px shorter. All world y values in game.c are picture
+rows; vy() maps them to the screen, and sprites keep their bottom edge on the mapped row.
+The other View groups place the screen furniture: top bar (height, icon row, bar x/width/height), land panel
+(position, size, margins, title row, progress bar, bottom row), hole timer boxes, +XP text, level-up banner, bottom bar.
+Bunker art (art/bunker.py): every pixel has a material, a brightness and a depth layer (back wall, things in
+the room, posts and beams). Coloured lights (lanterns, stove, candle, a cold cellar lamp, the smokehouse fire) light
+it with soft shadows on what is behind, rim light on edges facing a light, ambient occlusion and a glow halo; floor
+and ceiling recede to the room's middle. Light falls off over the rows the game shows (the view cut). All bunker
+pictures share 140 colours (k-means, ordered dither). Animated light: game.c's LIGHTS table (same places as the
+art's lights) runs gfx_light() over the finished world each frame, so lamps and fire flicker on everything,
+the angler too; a cold stove darkens its corner. gfx_light() remaps colours through SHADE (export.py: each
+colour 1-3 steps darker or warmer-brighter) with ordered dither for the fractions.
+Bunker (warm lamp-lit 8-bit art): a winter starts with the core only, left to right stove, ladder, bed.
+Outside the bunker food drains 2x as fast (tune.h outside_pct 200; also while the game is closed outside).
+Energy (Silver, Dec 18, save v17; faster Dec 18): outside a full bar lasts 2 h, inside the bunker 6 h; it only comes back sitting on the bench by the lit stove (2 h to full; while the game is off at home you count as sitting there) or sleeping (1 h); each meal +15; below 20 you walk slower. Food now lasts 12 h warm / 8 h cold (2x faster outside).
+Game modes (Silver, Dec 18, save v18): GAME menu MODE: MEDIUM / HARD / EASY, kept across winters. Easy drains food and energy at 60%, hard at 150% (tune easy_pct, hard_pct).
+Pack screen FOOD STOCK / WOOD STOCK (Silver, Dec 18): idle time if you stay home. Wood = stove heat + all logs in the box. Food = bar + every fish in pack and cellar (raw counted as cooked), eaten at the warm rate while wood lasts, then cold.
+Bones (Silver, Dec 18, save v19): bones and bone meal are one resource, BONES. You get them by EATING a fish (perch/roach/burnt 1, burbot/trout 2, pike 3: tune bones_*), not by cooking; grinding is gone. Bones pay for crafting, potato feeding and lures. Eating always works, even with full food and energy. Older notes below that say bone meal or grind are out of date.
+Cat (Silver, Dec 18, save v20): a wild cat sits in the mixed woods (CAT_X). A with a fish in the pack gives it one (small raw fish first), at most once an hour; after 3 fish it moves into the bunker and sleeps in front of the stove (sits when the stove is cold). It eats one fish a day, cellar first; after 2 days with no fish it goes back to the woods. tune.h Cat group; art/scripts/cat.py.
+Dec 18 (Silver): the western woods reuse picture columns 0..319 where dug rooms are stamped; woods_keep holds the untouched pixels so rooms no longer show under the forest. Pack grid is 3 wide (40x22 cells) and shows each fish as its swim sprite (raw animated, cooked/smoked/burnt recoloured); the old i_* fish icons are no longer exported.
+Puskar room (Silver, Dec 18, save v21): the 5th and last room, 56 px wide (ROOM_WS; all the picture has left, x 0..55). A at the still: 3 spuds + 1 log (tune still_spuds), bottle ready after still_min (60) game minutes, also while the game is off; A again takes it (S.puskar). DOWN where it does nothing else drinks a bottle: +puskar_energy (40). While it runs the still's stove flickers, it drips and its own chimney smokes. Old saves with exactly 2 rooms (workshop + woodshed) get the cellar too.
+Room art (Dec 18, Silver: more character, cosy, a bit of humour): art/bunker.py rooms redraws only the room pictures plus the core's fish string and calendar (pasted into world_v7/world_v8), snapping colours to the core's, so the ground art is not re-quantized. Smoked fish hang sideways (hang_fish; the upright ones looked like chickens). Every room has a rag rug and a lantern; boot trophy, mittens, mouse, frozen fish, sock in the smokehouse, XXX jug. The paper calendar by the ladder gets a mark per day survived at run time (fives crossed in red, 20 per page).
+Look (Silver, Dec 18, save unchanged): world_v8.png from art/scripts/ground_rich.py (soil layers, root hairs, pebbles, worms, calmer contrast; water re-dithered in view rows so the view cut leaves no line). Runtime water_life: current streaks, drifting specks, glints under the ice, rising bubbles. Fish in the water are tinted toward the teal (tune fish_tint/fish_tint_deep). Stars twinkle (sky_px + picture rows < star_rows). Each fish swims on its own clock and direction (swim seed); roach use the smaller idea fish_roach_small (art/scripts/roach_small.py).
+Bow and hunting (Silver, Dec 18, save v22): crafting is ROD, SLED, BOW (once, 4 spruce), ARROWS (5 per 1 spruce + 2 bones); the stove and lure upgrades are gone. Outside, where A has nothing else to do (or with game ahead of you, even by a tree), HOLD A to draw the bow (anim 'shoot' frames 0-2 over draw_ms 1000) and let go to loose (frames 3-4); a full draw flies arrow_ms (~134 px), the arrow can't leave before draw_min_pct 60. It drops into the snow; walk over it to pick it up. Game (art/scripts/hunt.py; nothing but death times saved): 3 white hares (1 arrow, +2 bones, back in 2 h), the fox in the deep woods (flees under 70 px, 2 arrows, +4 bones, back in 6 h; fox_dead.png), and a grey 44x26 wolf with burning eyes in the old forest (stares under 100 px, 3 arrows, +8 bones, back in 1 day). After the first arrow the wolf charges (wolf_charge 120 px/s) and bites every wolf_bite_ms 800 for a heart, drawn in front of you, until it dies or you go underground / 250 px away; if the wolf takes your last heart the winter goes on (wolf_got_you): everything you carry is lost (pack, sled, arrows, potatoes, bones, bottles) and you wake up in the bunker bed with 1 heart; cellar, log box, skills, upgrades and rooms stay. Glowing eye pairs blink between the trees (EYES table; scenery only). All numbers mine, in tune.h "Hunting".
+Healing and food (Silver, Dec 18): hearts no longer come back from a full belly; only puskar heals (+puskar_hearts 2 a bottle). Fish fill much less: cooked perch 30 min, roach 20, trout 60, burbot 4 h, pike 4 h, burnt 8. Logs give more heat: spruce 15 min, pine 22, birch 30 (TREE table). Staying home (home_upkeep in sim_minute, also while the game is off): when the stove is about to go out a log from the box goes in; when the food bar is empty the next fish is eaten from the pack, then the cellar (cooked first, then smoked, baked potatoes, raw last at cooked value), with its bones. So FOOD STOCK / WOOD STOCK are what really happens; the welcome-back screen shows USED meals and logs.
+Bench (Silver, Dec 18): a little bench (art/scripts/bench.py) in front of the fireplace at BENCH_X; stand still within 26 px of it for sit_ms (2 s) in the bunker and the angler sits on it facing the fire (anim 'sit', appended to the atlas); any button stands up.
+New winter stays a whole new game (Silver); only the wolf's death keeps the winter (see Bow and hunting). The wolf runs a bit slower (120 px/s) but still bites every 0.8 s (Silver).
+
+Dark forest, cave and the cave bear (Silver, Dec 18, save v23): past the far ice (DARK_X = FAR_X + 640, world now DARK_X + 960) a close-packed old forest, darkened by a dithered SHADE pass (tune dark_lvl), trees not choppable, more glowing eyes; the wolf lives here now (WOLF_HOME). Near its east end is a cave mouth (CAVE_X): DOWN climbs a long rope (1.7 s) into a cavern 736 px wide whose floor is picture row 194 (CAVE_FLOOR; the bunker's is 152), clear of the lake. art/scripts/cave.py builds it from two pieces (end, middle) drawn END MID MID' MID MID' END' so it costs ~10 KB, plus the shaft, mouth and small things placed by CAVE_DECO (den, bones, glowing mushrooms lit by MUSH_LIGHT, crystals, a pool). UP at the rope climbs out. The cave bear is a boss (art/scripts/bear.py, a small rig: 96x72 frames, 6-frame walk, 6-frame bounding run hind paws then front paws, stand, rear/swipe/drop, dead; ~23 KB): it pads about by its den at the west end, smells you within bear_notice_px, rears up roaring, bounds at you (bear_charge 40 px/s), rears and swipes every bear_swipe_ms 1400 for a heart, gives up 300 px away or when you climb out (its wounds stay). A boss bar shows its 10 arrows (bear_arrows). Bows work in the cave (R.arr_ug). Only the maple bow hurts it (Silver, Dec 20): a first-bow arrow bounces off and only makes it angry. Killed: +10 bones and, the first time, the bear suit; it comes back after 3 days. Death by the bear works like the wolf's. The bear suit (art/scripts/bear_suit.py + draw_angler): clothes recoloured to fur (also trousers, through gfx_part0_map), scarf a fur collar with a red tassel, a shaggy speckle, and the bear's head worn as a hood (upper jaw on the brow, like the Romanian bear dancers' skins); character menu BEAR ON/OFF. Numbers mine unless Silver's (10 arrows, 10 bones), tune.h "Hunting".
+
+Maple, skis and the maple bow (Silver, Dec 18, save v24): a fourth tree, MAPLE (TR_MAPLE, Woodcutting 20 = the top level), three of them where the dark forest begins (TREE_POS DARK_X+86/130/172; the scenery spruce at 180 went). ~35 s a tree, 60 XP, 40 min of heat a log. Maple logs are Save.box_maple (box[] holds the first three kinds; box_of(k), box_total()); the stove, smoker and still burn spruce, pine, birch, maple last (burn_kind). Art: art/scripts/maple.py (tree + an 8-frame fall at 206 ms, ~8 KB). Workbench: SKIS (UP_SKIS, Save.skis, 4 maple + 4 bones, Craft 4): outside on snow and ice (not the bog, not underground) you go skis_pct 150% (on_skis, ski_pct), with their own kick-and-glide animation with poles (anim.py "ski", appended to the atlas; standing still the same boards are drawn by draw_skis). BOW tier 2 = the maple bow (3 maple + 6 bones, Craft 5): full draw bow2_draw_ms 600, arrows fly bow2_speed 330 px/s for as long, so ~185 px instead of 134. Save.tier keeps its 4 slots (NUP_SAVED); the craft list is 5 rows. Numbers mine, tune.h.
+Ruff, bream and zander (Silver, Dec 18, save v25): kiisk, latikas and koha, drawn by anim.py's fish_img like perch,
+pike and trout (swim, hooked, flop, a pile picture; items IT_U*/IT_E*/IT_Z* raw, cooked, smoked). The kirp (jig, DOWN)
+gives perch, roach, ruff (ruff_pct) and bream (bream_pct, bream_far_pct on the far ice); the und (baited line) gives
+pike, burbot and zander (zander_pct, zander_far_pct); a raw ruff is bait too. The jig picks its fish when it starts, so
+the right kind nibbles. Numbers mine, tune.h. Catching (Silver): the und lands hand over hand ('pull'), the kirp lands
+sitting on the sled ('jig_hook': strike, the rod bends, reel, lift; no tip-up), and every kind is then held up the same
+way: 'hold' is the angler with the raised hand and hang_<kind> only that fish, drawn over him (game.c HANG). Food by
+length (Silver): a fish's cm sets its food, the kind's food at the middle of its size range (tune food_by_cm).
+The pack shows this winter's catch as each kind's pile picture and count. art/export.py stores a frame that repeats an
+earlier one only once (this saved ~14 KB). Grayling (harjus, Silver): the river now gives trout and grayling (the big
+violet sail fin); jig grayling_pct, line grayling_line_pct, same Fishing 10 gate. Size after: art 288 KB, wasm 437 KB.
+Lower floor (Silver, Dec 20, no save version bump: S.low and S.wall_fish took v34's two pad bytes): the ladder room
+(art/bunker.py ladder -> room_ladder.png, 112x78, picture x 400..511, right wall under the bedroom's, rows 140..217, stamped by bunker_build) under the
+core round the ladder, which goes on down through a hatch in the core floor. S.under is 2 down there (zone Z_LOW, floor
+row LOW_FLOOR 210, the view shows it above the bottom bar). DOWN (or A) at the ladder shows the cost, again digs
+(tune low_spruce/pine/birch, 6/6/0; dashed outline from dig_hint); the room opens out both ways from the ladder.
+A at the frame (FRAME_X0..X1) cycles S.wall_fish through the kinds with an all-time record (S.ever_g): draw_wall_fish
+draws its swim picture still on the mat with cm and weight in the small font. Lights: LIGHTS rows with RM_LOW_L.
+Radio room (Silver, Dec 18, save v26): a second dig face at the core's right wall (RADIO_X = OFS+512, 56 px,
+art/bunker.py radio -> room_radio.png has the aerial wire; the mast is drawn at run time over the sky, draw_mast, tune mast_h 64,
+with a fluttering rag and a blinking red light, Silver: tall, out into the sky).
+6 spruce + 4 pine (tune radio_spruce/pine). A at the radio opens the panel: weather now, the fish that bites well,
+the next change and news (A: next story). Weather: WEATHER table in game.c, a new kind every wx_period_min (360)
+from S.wx_seed, never the same twice in a row (wx_kind: (p + 2r) mod 9, r 0..3, then a per-winter shuffle); each kind names a fish, which is hot_pct (35) of catches in its
+pool (kirp lake, und lake, river) and bites after hot_wait_pct (70%) of the wait. News: NEWS table plus a few about
+your own winter (news_text). The dial glows and notes rise while it plays; it goes off when you climb out.
+Between the stories come TIPS (true rules of this game, keep them in step with tune.h) and FACTS (real fish facts).
+The core's calendar shows today's day number in black in the middle of its page (Silver; it replaced the tallies).
+Real clock (Silver, Dec 18): the clock on screen is the device's local time. S.t still counts game minutes from 480;
+gt() = S.t + S.t_ofs, and clock_sync() moves t_ofs to the real local time (plat_utc_offset(): web = browser zone,
+G&W = 0, its RTC is local) on load, every frame and at a new winter, so no timer moves. The web shells take
+the testing tools' time skip back out of js_tz, so the clock shows the true local time after H/N/F too. Days change at midnight.
+A at the bed = sleep: food drains at 75% (also while the game is off), any button wakes you. Sleep animation:
+art/sleep.py -> sleep.png. More rooms are dug to the left, one at a time, in a fixed order: stand at the dig face
+(the bare earth at the left end), A shows the cost, A again pays the logs and digs; the room is ready as soon as the
+2.4 s dig animation ends (Silver: no waiting; dig_min 0). ROOM table in game.c (Dec 18 order, Silver: cellar before
+woodshed): workshop 6 spruce, fish cellar 8 spruce 2 pine, woodshed 4 spruce 6 pine, smokehouse 4 pine 6 birch, puskar room 4 pine 8 birch. A dig_min above 0 brings back a wait. Each room is a 72 px
+picture (room_*.png) that bunker_build() stamps into the unpacked world, with the dig face left of the last one.
+- Workshop: the workbench (crafting needs it). Saves from before v8 get it, since they had the workbench.
+- Woodshed: the log box holds 60 logs instead of 15 (tune.h box_cap, shed_cap); logs fill its racks. Sled
+  logs that do not fit stay on the sled.
+- Fish cellar: A stores every fish in the pack, UP takes one out (cooked first). Up to 12; nothing goes bad there.
+- Smokehouse: A smokes a raw fish for 1 log. Smoked fish never goes bad and gives 25% more food (smoke_food_pct).
+Item card: in the pack (TIME) the first D-pad or A press picks an item and shows it 4x big with its size
+(fish caught from now on remember cm and weight in the item's spare bytes, no save change), food, bone meal
+and time until it goes bad. B leaves the card, B again closes the pack.
+Bone meal (save v11): in the pack the D-pad picks an item; A on a fish asks, A again grinds it into
+bone meal (perch and burnt fish 1, pike 3: tune.h meal_perch, meal_pike). The count shows in the pack as BONE MEAL
+and is kept for a potato-growing room to come. B or TIME closes the pack.
+Rooms, the dig and the cellar are part of the winter (save v8) and start over with a new one.
+Crafting: workbench in the workshop, the angler hammers for 2.4 s. Bones come from cooking and smoking (perch 1, pike 2).
+Rod (bites -10%/tier), sled (+5 logs/tier), stove (logs +25% heat/tier), lures (bigger fish, pike -10%/tier).
+Tier 1 needs spruce, tier 2 pine, tier 3 birch; Crafting level 1/3/6.
+
+Colour: 8-bit. The frame and all art are palette indices, one byte per pixel. art/export.py builds the palette
+from the art: indices 0-15 are the original 16 colours (C_K, C_B2, ... in assets.h), and any other RGB colour a
+PNG uses is added after them, up to 255 colours (PAL_COLOURS). Index 255 is the transparent pixel in sprites.
+Sprite rows are RLE: 1 byte for a transparent run, 2 for a colour run, literal stretches for detailed rows.
+Languages (v15, Silver): English and Estonian, switched in the GAME menu (LANGUAGE: ENGLISH / KEEL: EESTI), saved
+and kept across winters (S.lang). game.c writes every text in English; tr() swaps a whole text or a text piece
+(ss() pieces, say(), and everything gfx_text draws, via gfx_tr) for its Estonian one from lang/et.py, which
+tools/lang.py turns into src/lang_et.inc (and lists any game.c text still missing a translation). The font has
+Õ Ä Ö Ü Š Ž as glyphs 128-133; gfx.c reads them from UTF-8. New texts: add them to lang/et.py, keep them short.
+Pace: woodcutting swings every tune.h swing_ms (800 ms, was 1.2 s; Silver: make the wc animation faster). The
+number of swings per log follows, so chop times stay as Silver set them. act_speed_pct (actions) and walk_speed
+are knobs too, left at the old pace (100%, 23) after Silver said only woodcutting felt slow.
+Size today (Dec 18, after maple and skis): art 284 KB compressed, whole wasm ~430 KB. World picture in RAM: 325 KB (1356x240 bytes); the
+starved screen is unpacked straight into the frame when it is shown.
+Test build with resources: add -DKALAMEES_TEST to the clang line (20 of each log, 40 bones, a raw perch, a raw pike and Fishing 5; trout needs 10).
+
+Build the browser version: `./build_web.sh` (needs clang with wasm32 + wasm-ld, python3 with numpy and Pillow).
+Headless check: `node tools/sim.mjs build/kalamees.wasm script.json outdir && python3 tools/topng.py outdir`.
+
+Keys in the browser: arrows/WASD move, X/K = A, Z/J = B, T = TIME, G = GAME (menu: continue, character, new winter),
+F = fast time (60x) on/off, H = skip 1 h, N = skip 8 h, P = pause time.
+
+Save format: Save in src/game.c is append-only. Add new fields at the end, bump SAVE_VERSION and give
+them defaults in migrate(); saves from SAVE_OLDEST (5) upward load and upgrade. A save newer than the
+build, or older than SAVE_OLDEST, starts a new winter.
+Character menu (GAME > CHARACTER): the player picks a body (man or woman) and a hat, coat and scarf colour
+(S.look, save v7, kept across winters). The woman is every angler animation drawn again by anim.py with
+the look's `female` head rows (art/ideas.py: fringe, braid, lips; SPR_f_* and part maps SPR_q_*, about
+37 KB of flash). Only the ushanka look has one; with another player idea the BODY row is hidden.
+Shelved for now (flash): WOMAN_ANGLER = False in art/export.py leaves her out and hides the BODY row. art/export.py finds those parts in every angler animation by drawing it again with
+art/scripts/anim.py in another part colour and comparing (player_parts); it writes a part map per animation
+(SPR_p_*) and the look's own part colours (PART_BASE). game.c swaps colours on part pixels only, so fish and
+tools keep theirs. The angler must be exactly anim.py's drawing (the game's or a picked player idea; a look's
+hat letters are its `parts` in art/ideas.py); otherwise the export prints a note and the menu item is hidden.
+The bed (sleep) sprite is not recoloured and always shows the man.
+First-run hints: one-time tips (S.tips bits), kept across winters; saves from before v6 skip them.
+Death screen: days survived, best winter, catches, this winter's biggest perch, pike and trout (* = biggest ever)
+and the all-time biggest. Browser testing tools are hidden: hold B + TIME for 2 s to show or hide them.
+
+## Dev dashboard
+
+A page for playing the game while changing its numbers, state and clock. It uses its own save
+(`kalamees.dev.*` in localStorage), so the normal web build's winter is untouched.
+
+    ./build_dev.sh                    # build/dev.wasm and the single-file build/dev.html
+    python3 tools/dev_server.py       # http://127.0.0.1:8765/  (Rebuild, Auto rebuild, Apply to source)
+
+build/dev.html also works on its own (file://, no server), without the rebuild and apply buttons.
+
+- Time: pause, 1x-3600x, skip 10 min to 1 day, and an action-speed setting for chopping, jigging and animations.
+- Tune: every number in src/tune.h, grouped, with the default beside it. Presets, JSON export/import,
+  "Copy changes", and "Apply to source", which writes the values into tune.h and the TREE/RECIPE tables and rebuilds.
+- Tables: trees (level, XP, heat, chop times) and recipes (level, logs, bones, XP).
+- State: live save fields (food, hearts, stove, XP, logs, bones, gear tiers), the pack and the holes.
+- Actions: teleport, give items, bite now, fill the sled or stove, set levels, kill or revive, and scenarios
+  (mid game, endgame, cold and hungry...).
+- Balance: what the numbers mean in play: perch a day to break even, check-ins, heat per log, chopping
+  minutes per day, time from full to dead, crafting totals, XP to max, and a per-level table.
+- History: food, stove and hearts per game minute (it also covers skipped time). Events: every message line with its game time.
+- Graphics: ideas for other art (angler looks, perch and pike colours, stove fire, smoke, bait, an idle pose)
+  and extras (neighbour, fox, raven, burbot, roach), animated side by side with the game's own art.
+  "Use" swaps an idea into the game and rebuilds; "Game art" / "Turn off" goes back. Needs the dev server.
+- Snapshots: keep a winter and its tuning; restoring one keeps the line timers where they were.
+- Notes: a scratchpad; "Stamp state" adds the time, state and changed tuning.
+- Rebuild hot-swaps the wasm and keeps the winter, so C or art changes show up without losing your place.
+
+Graphics ideas live in art/ideas/: one small atlas per idea (<id>.png + <id>.json, the anim_atlas format),
+made by `python3 art/ideas.py` (add `--sheet` for art/ideas/sheet.png with all of them). Angler and fish
+ideas are art/scripts/anim.py run with a LOOK (coat, hat rows, fish colours), so every pose matches;
+the rest are drawn in art/scripts/ideas_extra.py. A choice is saved in art/ideas/chosen.json
+({slot: idea id}) and art/export.py swaps those animations in, so it reaches every build (web, dev,
+Game & Watch). Ideas that replace game art must keep the animation names and cell sizes. Extras use the
+names in OPTIONAL_ANIMS (art/export.py); when none is picked the sprite is empty (frames 0) and game.c skips
+it. Extras are scenery: the neighbour sits on the far ice (x 2290, no drilling at his hole), the fox trots
+in the deep woods, the raven hops on the bunker roof and keeps away from you, burbot swim along the bottom
+and roach in small schools. They are not caught and not saved.
+
+Add a knob: one `X(name, default, group, help)` line in src/tune.h, then use `TUN.name` in game.c.
+The dashboard lists it by itself. Device builds keep `TUN` const, so the values compile to constants as before.
+
+## Game & Watch (retro-go)
+
+Kalamees runs as its own tab in [game-and-watch-retro-go](https://github.com/sylverb/game-and-watch-retro-go)
+(sylverb fork, written against commit `50c6334`). It works like the Tamagotchi app there: the code runs
+from a RAM overlay that the launcher copies in from external flash.
+
+```
+gw/main_kalamees.c    platform layer: buttons, RTC, LCD, square-wave sound, flash saves, main loop
+gw/kalamees_core.c    game.c + gfx.c + assets.c as one compile unit (avoids clashing with pce-go's gfx.c)
+gw/main_kalamees.h    app_main_kalamees() for the launcher
+gw/make_logos.py      makes gw/logos_kalamees.c: the tab's header text and perch icon (1-bit)
+gw/patch_retro_go.py  copies all of the above into a retro-go tree and edits its build and launcher
+```
+
+Add it to a retro-go checkout, then build as usual:
+
+    python3 gw/patch_retro_go.py ~/game-and-watch-retro-go
+    cd ~/game-and-watch-retro-go && make -j4 GNW_TARGET=zelda EXTFLASH_SIZE_MB=4
+
+The patcher creates `roms/kalamees/kalamees.kal`; retro-go only builds systems that have a file in `roms/`.
+Every edit is anchored on retro-go's text and the script stops if an anchor is missing. Running it again is
+safe; it re-copies the sources, so run it after every change to `src/` or `gw/`.
+
+On the device:
+- PAUSE/SET opens retro-go's menu (volume, brightness, quit). POWER saves and sleeps.
+  D-pad, A, B, GAME and TIME go to the game.
+- The save is kept in RAM and written to its 4 KB flash slot when PAUSE/SET is pressed, on power off,
+  from the menu's save entries, and every 5 minutes.
+- Game time follows the RTC, so set the clock in retro-go first.
+- Memory: the overlay area (RAM_EMU) is 724 KB, and the link fails with `KALAMEES BSS overflow`
+  when the game outgrows it. Since Dec 18 (build of 6f80749 was 8 KB over) two things live outside it:
+  - The packed art and the font (`ART_DATA` arrays in assets.c, about 222 KB) stay in memory-mapped
+    external flash, in retro-go's `.extflash_emu_data` section, and are read from there while drawing.
+    SHADE, the palette and the frame offsets stay in RAM.
+  - woods_keep (about 41 KB) is allocated in ITCM (64 KB, otherwise unused) when the bunker is built.
+    gw/kalamees_core.c sets both up; the web build keeps them as plain arrays.
+
+  In the overlay now: code and small data 71 KB, BSS 402 KB (world_pix 325 KB, g_fb 75 KB).
+  About 250 KB is free. Check after a build on the Pi:
+  `grep -E "_OVERLAY_KALAMEES_BSS_END =" build/gw_retro_go.map` must stay below 0x24100000.
+
+  Where the 724 KB comes from: the STM32H7B0 has 1 MB of AXI SRAM (0x24000000-0x24100000), plus
+  DTCM 128 KB, AHB SRAM 128 KB and ITCM 64 KB; none of it can be added to. retro-go gives the first
+  300 KB of the AXI SRAM to RAM_UC, which holds the LCD's two RGB565 framebuffers (framebuffer1 and 2,
+  150 KB each, shown and drawn in turn), and the other 724 KB to RAM_EMU, the overlay every app
+  shares. If it gets tight again, the options, cheapest first:
+  - AHB SRAM: about 124 KB free (retro-go uses 0xF00 for audio). Uncached and slow, so only for data
+    touched rarely; not g_fb. Use ahb_malloc() (gw_malloc.h; reset by emulator_start()).
+  - ITCM: about 23 KB left after woods_keep, through the same allocator as woods_keep.
+  - DTCM: not spare. retro-go's own .data/.bss (60 KB) and the 20 KB stack live there, with about
+    13 KB of heap headroom.
+  - world_pix (325 KB) is the biggest item and ours to change: picture rows 102..125 and 234..239
+    are never shown with today's view settings (about 40 KB), but LZSS back-references, the room
+    stamps and the web dashboard's live view_cut make dropping them a device-only export; keeping the
+    world packed and unpacking only what the camera sees saves more and is more work.
+  - Drop g_fb (75 KB) by drawing straight into the LCD framebuffer in RGB565: a large rewrite, since
+    gfx_light and the recolouring work on palette indices.
+  - One LCD framebuffer instead of two would give RAM_EMU 150 KB more, but means patching retro-go's
+    linker script and LCD code for every app, and the screen would tear. Not recommended.
+
+Pack card: the fish from the water (swim_spr, 3x, still swimming when raw; cooked, smoked, burnt recoloured by fish_lut built in RAM) with a cm ruler under it when it has a size (Silver). art/scripts/fish_hd.py
+(detailed fish, Dec 17) is not used: Silver preferred the old pictures in the water and in the pack.
+The woodshed shows a LOG BOX panel with spruce, pine and birch counts while you stand in it.
+
+Lake catch (Silver, Dec 17, save v16): jigging (DOWN, "kirp") gives perch or roach (tune.h roach_pct 40); UP sets
+the line (Dec 20, Silver: UP und, DOWN kirp, A water; was A) ("und") baited with a raw roach (else perch) from the pack, pike or burbot (burbot_pct 35). The kind is
+drawn when the line goes in but the hole only says BAIT until it is landed (no plain line: Silver).
+Roach and burbot (F_ROACH, F_BURBOT; items IT_RR/RC/RS, IT_LR/LC/LS) cook, smoke, spoil, store
+and grind like the rest; art/scripts/new_fish.py makes their icons and flop frames from the picked roach / burbot
+ideas, and they hold / pile like perch / pike. Numbers are mine (tune.h roach_* / burbot_*).
+Double tap left or right (within tune.h double_tap_ms, 300) walks on by itself until any button, the other direction or the end of the area (Silver).
+
+## Online records
+
+Silver (Dec 20): players pick a 5-letter name (Save.name, v32); the radio's RECORD FISH page shows, in
+the EVER column, who caught the heaviest fish of each kind and its weight. Platform calls
+plat_send_record / plat_world_record (G&W: stubs, shows your own). The browser (web/shell.html, `online`)
+talks to the Supabase project "kalamees" (ref sojgudqwywecoctevxzs, eu-north-1) with the publishable key,
+through two SQL functions only: submit_record(p_player, p_name, p_fish, p_cm, p_g) keeps each player's
+heaviest per kind, best_fish(p_player) returns the heaviest per kind with a mine flag. Table
+fish_records has RLS on and no policies, so the key can't read or change rows directly. A random
+player id lives in localStorage (kalamees.player.v1).
+Longest winters (Silver, Dec 20): table winters (player, winter = S.wx_seed, name, mode, harsh = hard_all,
+minutes, alive), submit_winter(...) once a game hour and when a winter ends (winter_online in game_frame),
+top_winters(p_player) gives list 0 (all) and 1 (harsh) top 10, each player's best once, plus the caller's
+row. The browser skips winters touched by the testing tools (localStorage kalamees.tainted.v1).
+Bear speedrun (Silver, Dec 20): Save.bear_min (v33) = minutes from S.born to the winter's first bear; table bear_runs,
+submit_bear (first value kept), top_bears(p_player) (fastest first); the radio's 5th page (list 2 of plat_top_winter).
+Cheating (Silver, Dec 20: "as safe as possible with only this Supabase"): web/platform_web.c signs the save
+(8-byte keyed hash after it; an old unsigned save loads once per browser, kalamees.signed.v1). An edited save sets
+Save.tampered for good and sends nothing. Export/import carries the player id, and an import may be unsigned
+(an old export). Silver: never punish legit players (fast bears, export/import, offline play), cheaters are
+removed by hand. So the server only caps a winter's growth to its own clock after the first sighting (first_min =
+the first report, trusted), caps a bear time to the winter it saw, and checks fish against land()'s formula and
+top sizes (fish_ok mirrors GK and tune.h: change both together).
