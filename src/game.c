@@ -3465,26 +3465,31 @@ static void spr_world(const Sprite *s, int f, int wx, int wy, int flip)
 }
 /* Fish in the water (Silver: "blend them in, not stickers"): every colour pulled toward the
  * lake's teal, more the deeper they swim (tune fish_tint / fish_tint_deep, % of the way). */
+static uint8_t pal_near(int r, int g, int b)            /* the palette's colour closest to this one */
+{
+    int best = 1 << 30, n = 0;
+    for (int k = 0; k < PAL_COLOURS; k++) {
+        uint32_t q = PALETTE_RGB[k];
+        int dr = (int)(q >> 16 & 255) - r, dg = (int)(q >> 8 & 255) - g, db = (int)(q & 255) - b;
+        int d = 2 * dr * dr + 4 * dg * dg + db * db;
+        if (d < best) { best = d; n = k; }
+    }
+    return (uint8_t)n;
+}
+static uint8_t pal_mix(int c, uint32_t to, int pct)     /* colour c pulled pct % of the way to an RGB colour */
+{
+    int o[3];
+    for (int i = 0; i < 3; i++) {
+        int a = (int)(PALETTE_RGB[c] >> (16 - 8 * i) & 255), b = (int)(to >> (16 - 8 * i) & 255);
+        o[i] = a + (b - a) * pct / 100;
+    }
+    return pal_near(o[0], o[1], o[2]);
+}
 static uint8_t water_lut[2][256];
 static void water_lut_init(void)
 {
-    static const int T[3] = {23, 69, 84};                  /* the lake's middle teal */
-    for (int m = 0; m < 2; m++) {
-        int a = m ? TUN.fish_tint_deep : TUN.fish_tint;
-        for (int c = 0; c < 256; c++) {
-            uint32_t v = PALETTE_RGB[c];
-            int r = v >> 16 & 255, g = v >> 8 & 255, b = v & 255;
-            int wr = r + (T[0] - r) * a / 100, wg = g + (T[1] - g) * a / 100, wb = b + (T[2] - b) * a / 100, best = 1 << 30;
-            water_lut[m][c] = (uint8_t)c;
-            if (c >= PAL_COLOURS) continue;
-            for (int k = 0; k < PAL_COLOURS; k++) {
-                uint32_t q = PALETTE_RGB[k];
-                int dr = (int)(q >> 16 & 255) - wr, dg = (int)(q >> 8 & 255) - wg, db = (int)(q & 255) - wb;
-                int d = 2 * dr * dr + 4 * dg * dg + db * db;
-                if (d < best) { best = d; water_lut[m][c] = (uint8_t)k; }
-            }
-        }
-    }
+    for (int m = 0; m < 2; m++)                            /* toward the lake's middle teal */
+        for (int c = 0; c < 256; c++) water_lut[m][c] = c < PAL_COLOURS ? pal_mix(c, 0x174554, m ? TUN.fish_tint_deep : TUN.fish_tint) : (uint8_t)c;
 }
 static void spr_water(const Sprite *s, int f, int wx, int wy, int flip)
 {
@@ -3587,28 +3592,10 @@ static void swim(const Sprite *s, int x, int y, int d, int dur_s, uint32_t seed)
 }
 
 /* New sky above the picture: its top rows are a B2/K dither, so carry that on and fade it
- * to plain black over view_sky_fade rows, with a few stars. d = rows above the picture (1..). */
-/* Stars twinkle (Silver): mostly steady, now and then a quick dip or flare, each on its own
- * rhythm. h: the star's own hash, c: its usual colour. */
-static uint8_t twinkle(uint32_t h, uint8_t c)
-{
-    /* Silver (Dec 20): calmer. A star dims now and then for a second or two, no flares */
-    uint32_t k = hash32(h * 2654435761u + R.now / (1200 + h % 1600)) % 24;
-    if (k == 0) return c == C_W ? C_S : c == C_S ? C_L : C_B1;
-    return c;
-}
+ * to plain black over view_sky_fade rows. d = rows above the picture (1..). Stars: draw_stars. */
 static uint8_t sky_px(int wx, int d)
 {
-    if (R.cloudy) {                                          /* no stars under cloud or fog */
-        int fade = imax(1, TUN.view_sky_fade), lvl = d >= fade ? 0 : 11 * (fade - d) / fade;
-        static const uint8_t B4[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
-        return B4[d & 3][wx & 3] < lvl ? C_B2 : C_K;
-    }
     static const uint8_t BAYER[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
-    uint32_t h = (uint32_t)wx * 73856093u ^ (uint32_t)d * 19349663u;
-    h ^= h >> 13; h *= 0x5bd1e995u; h ^= h >> 15;
-    if (h % 173 == 0) return twinkle(h, C_L);
-    if (h % 907 == 1) return twinkle(h, C_S);
     int fade = imax(1, TUN.view_sky_fade);
     int lvl = d >= fade ? 0 : 11 * (fade - d) / fade;      /* picture top is ~11/16 B2 */
     return BAYER[d & 3][wx & 3] < lvl ? C_B2 : C_K;
@@ -3844,13 +3831,6 @@ static void draw_ground(void)
         if (r >= cut_y) r += cut_h;
         if (r >= ph) { mset(dst, C_K, SCREEN_W); continue; }
         const uint8_t *src = world_pix + r * stride;
-        if (r < TUN.star_rows) {                                 /* the picture's own stars twinkle too */
-            for (int i = 0; i < SCREEN_W; i++) {
-                uint8_t c = src[cols[i]];
-                dst[i] = c == C_L || c == C_S || c == C_W ? (R.cloudy ? (i ? dst[i - 1] : C_K) : twinkle((uint32_t)cols[i] * 7919u + (uint32_t)r * 104729u, c)) : c;
-            }
-            continue;
-        }
         for (int i = 0; i < SCREEN_W; i++) dst[i] = src[cols[i]];
         if (s_hi >= 0 && r >= SEAM_ROW) {
             static const uint8_t B[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
@@ -4304,55 +4284,60 @@ static void draw_mast(void)
 /* ------------------------------------------------------------------ weather you can see (Silver, Dec 20)
  * Drawn over the outside strip (top bar to the snow) after everything else, with no art: snow
  * falling in three depths (near flakes move with the camera, far ones less), a blizzard's slanting
- * snow and grey haze, snow blown along the ground by the north wind, fog, the full moon, glints on
+ * snow and grey haze, snow blown along the ground by the north wind, fog, glints on
  * the snow in frost and sun, and your breath in the cold. All from R.now: nothing saved. */
 static int wx_top(void) { return TUN.hud_h + TUN.hud_line; }
-static int is_sky(uint8_t c) { return c == C_K || c == C_B2; }
 static void wx_px(int x, int y, uint8_t c) { if (x >= 0 && x < SCREEN_W && y >= wx_top() && y < SCREEN_H) g_fb[y * SCREEN_W + x] = c; }
-/* n flakes falling at fall px/s, blown sideways at wind px/s (+ = right) */
-__attribute__((noinline)) static void wx_snow(int n, int fall, int wind, int big)
+/* smooth 0..255 noise along a: hashes at every 'step', blended between them */
+static int wx_noise(int a, int step, uint32_t seed)
 {
-    int top = wx_top(), bot = vy(GROUND_Y) + 1, H = bot - top;
+    int i = a >= 0 ? a / step : (a - step + 1) / step, f = a - i * step;
+    int v0 = (int)(hash32((uint32_t)i * 2654435761u + seed) & 255), v1 = (int)(hash32((uint32_t)(i + 1) * 2654435761u + seed) & 255);
+    return v0 + (v1 - v0) * f / step;
+}
+/* n flakes falling at about fall px/s, blown sideways at wind px/s (+ = right), each at its own pace
+ * and fluttering. near 0: far, small, slow and dim, drawn behind the trees; near 1: big and quick, in
+ * front of everything. gust > 0: a storm. The wind comes in waves, flakes swing gust px with it and
+ * draw slanting streaks, and the far snow blows past in thick and thin sheets. Never only a few: a
+ * thin snowfall looks like falling stars (Silver). */
+__attribute__((noinline)) static void wx_snow(int n, int fall, int wind, int gust, int near)
+{
+    int top = wx_top(), H = vy(GROUND_Y) + 1 - top;
     for (int i = 0; i < n; i++) {
-        uint32_t h = hash32((uint32_t)i * 2654435761u + 977u);
-        int d = (int)(h & 3), sc = 45 + d * 25;                       /* depth 0 far .. 3 near */
-        int fy = imax(1, fall * sc / 100), fx = wind * sc / 100;
-        int y = top + (int)(((h >> 8) % (uint32_t)H + R.now / (uint32_t)(1000 / fy)) % (uint32_t)H);
-        int x = (int)((h >> 16) % 640u) - cam * (40 + d * 20) / 100 + sway(2600 + (h >> 4) % 1800, 2, h);
-        if (fx) x += (int)(R.now / (uint32_t)(1000 / iabs(fx)) % 640u) * (fx > 0 ? 1 : -1);
+        uint32_t h = hash32((uint32_t)i * 2654435761u + 977u + (uint32_t)near);
+        int d = near * 2 + (int)(h & 1), sc = 45 + d * 25;            /* depth 0 far .. 3 near */
+        int own = 80 + (int)(h >> 3 & 31), fy = imax(1, fall * sc / 100 * own / 100), fx = wind * sc / 100 * own / 100;
+        int y = top + ((int)((h >> 8) % (uint32_t)H) + (int)(R.now % ((uint32_t)H * 1000u)) * fy / 1000) % H;
+        int x = (int)((h >> 16) % 640u) - cam * (40 + d * 20) / 100 + (int)(R.now % 640000u) * fx / 1000;
+        x += sway(2600 + (h >> 4) % 1800, 1 + d, h) + sway(900 + (h >> 7) % 700, 1, h >> 5);
+        if (gust) x += sway(7000, gust, 0) * sc / 100 * (fx > 0 ? 1 : -1);
         x = ((x % 640) + 640) % 640 - 160;
         if (x < 0 || x >= SCREEN_W) continue;
+        if (gust && !near && wx_noise(x + y + (int)(R.now % 4000000u) / 6, 70, 21u) < 90) continue;
         uint8_t c = d == 3 ? C_S : d ? C_L : C_B1;
         wx_px(x, y, c);
-        if (fx && iabs(fx) > fy && d >= 2) {                    /* a strong wind: slanting streaks */
+        if (gust) {
             int sx = fx > 0 ? -1 : 1;
-            if (d == 3) wx_px(x + sx, y - 1, C_L);
-        } else if (big && d == 3) { wx_px(x + 1, y, c); wx_px(x, y + 1, c); wx_px(x + 1, y + 1, C_S); }
+            if (d == 3) { wx_px(x + sx, y - 1, C_L); wx_px(x + 2 * sx, y - 1, C_L); wx_px(x + 3 * sx, y - 1, C_B1); }
+            else if (d) wx_px(x + sx, y, d == 2 ? C_L : C_B1);
+        } else if (d == 3) {
+            wx_px(x + 1, y, c); wx_px(x, y + 1, c); wx_px(x + 1, y + 1, C_L);
+            if (!(h >> 9 & 7)) { wx_px(x, y, C_W); wx_px(x - 1, y, C_L); wx_px(x, y - 1, C_L); }    /* a big clump */
+        } else if (d == 2) wx_px(x, y + 1, C_L);
     }
 }
 /* snow blown along the ground: streaks low over the snow */
-__attribute__((noinline)) static void wx_drift(int n, int speed)
+__attribute__((noinline)) static void wx_drift(int n, int speed, int high)
 {
-    int y0 = vy(GROUND_Y - 9);
+    int y0 = vy(GROUND_Y - 9 - high);
     for (int i = 0; i < n; i++) {
         uint32_t h = hash32((uint32_t)i * 40503u + 31u);
         int sp = speed * (60 + (int)(h % 60)) / 100, len = 3 + (int)((h >> 6) % 6);
         int x = (int)(((h >> 12) % 640u + R.now / (uint32_t)(1000 / imax(1, sp))) % 640u) - cam % 640;
         x = ((x % 640) + 640) % 640 - 160;
-        int y = y0 + (int)((h >> 20) % 10u) + sway(900 + h % 700, 1, h);
+        int y = y0 + (int)((h >> 20) % (uint32_t)(10 + high)) + sway(900 + h % 700, 1 + high / 8, h);
         for (int k = 0; k < len; k += 1 + (k & 1)) wx_px(x - k, y, k < 1 ? C_S : C_L);
     }
-}
-__attribute__((noinline)) static void wx_moon(void)
-{
-    int cx = 262 - cam / 48 % 40, cy = wx_top() + 10, r = 4;
-    for (int y = -r; y <= r; y++)
-        for (int x = -r; x <= r; x++) {
-            int d = x * x + y * y, sx = cx + x, sy = cy + y;
-            if (d > r * r || sy < wx_top() || sx < 0 || sx >= SCREEN_W || !is_sky(g_fb[sy * SCREEN_W + sx])) continue;
-            uint8_t c = (x - 1) * (x - 1) + (y + 1) * (y + 1) < 2 || x + y > 3 ? C_L : C_S;
-            g_fb[sy * SCREEN_W + sx] = c;
-        }
 }
 /* frost and sun: snow crystals glint for a moment here and there */
 __attribute__((noinline)) static void wx_glints(int n)
@@ -4381,22 +4366,164 @@ __attribute__((noinline)) static void wx_breath(void)
         wx_px(bx, by, k < 3 ? C_S : C_L);
     }
 }
+/* Silver (Dec 21): two kinds of snowfall, a proper normal one and an all-out storm. near: see wx_snow */
+static void snow_fx(int near)
+{
+    int k = TUN.wx_fx ? wx_kind(wx_now()) : -1;
+    if (k == WX_BLIZZARD) wx_snow(near ? 1150 + sway(7000, 450, 1750) : 2000, 85, -180, 22, near);
+    else if (k == WX_SNOW) wx_snow(near ? 380 : 750, 38, -8, 0, near);
+}
 static void weather_fx(void)
 {
     if (!TUN.wx_fx) return;
     int k = wx_kind(wx_now());
     switch (k) {                      /* Silver: subtle, not flashy */
-    case WX_BLIZZARD: wx_drift(14, 150); wx_snow(150, 60, -100, 0); break;
-    case WX_NWIND: wx_drift(10, 110); wx_snow(20, 26, -60, 0); break;
-    case WX_SNOW: wx_snow(60, 18, -5, 0); break;
-    case WX_LOWP: wx_snow(14, 15, -4, 0); break;
+    case WX_BLIZZARD: {
+        int g = sway(7000, 50, 1750) + 50;                    /* 0..100: the gust, rising and falling */
+        wx_drift(60 + g / 2, 200, 10); snow_fx(1);
+        break;
+    }
+    case WX_SNOW: snow_fx(1); break;
+    case WX_NWIND: wx_drift(16, 110, 0); break;               /* only snow off the ground */
+    case WX_LOWP: break;              /* heavy cloud: the stars are gone, no snow yet */
     case WX_FOG: break;               /* fog: the stars are gone (Silver: the haze pattern looked odd) */
-    case WX_MOON: wx_moon(); break;
+    case WX_MOON: break;              /* draw_stars has the moon, behind the trees */
     case WX_FROST: wx_glints(5); break;
     case WX_SUN: wx_glints(3); break;
     default: break;                   /* thaw: quiet */
     }
     if (WEATHER[k].lo <= -10) wx_breath();
+}
+
+/* Stars and the full moon (Silver, Dec 21: "stay in place"): fixed on the screen, so the woods and
+ * the lake pass in front of them as you walk. Drawn right after the picture and the bands, before
+ * trees, mast and everything else. The art's own stars are taken out by art/export.py (unstar). */
+static int sky_c(uint8_t c) { return c == C_B2; }
+static int open_sky(int x, int y)
+{
+    int r = y - TUN.view_lift;
+    if (x < 0 || x >= SCREEN_W || y < TUN.hud_h + TUN.hud_line) return 0;
+    if (r < 0) return 1;
+    if (r >= TUN.star_rows) return 0;
+    const uint8_t *p = g_fb + y * SCREEN_W + x;
+    int in = (x == 0 || sky_c(p[-1])) && (x == SCREEN_W - 1 || sky_c(p[1]));
+    /* the sky is B2 with K dither at the top and B1 dither lower down; more K or B1 is a tree */
+    return r < 14 ? sky_c(p[0]) || (in && (p[0] == C_K || p[0] == C_B1)) : in && p[0] == C_B2;
+}
+/* Northern lights (Silver picked, Dec 20) on frosty and full moon nights, and the moon's glow. The
+ * lights hang as folded curtains: sharp and bright along the hem, fading upward in thin rays that
+ * brighten and die slowly, in solid colours (Silver: no dither), art/export.py SKY_MIX. Fixed in the
+ * sky, behind the trees. */
+#define AUR_N 6
+#define MOON_X 262
+#define MOON_R 5
+__attribute__((noinline)) static void draw_sky_light(int moon)
+{
+    static uint8_t aur[AUR_N + 1], glow[3][2], ready;
+    static uint8_t hem[SCREEN_W], ray[SCREEN_W];
+    if (!ready) {
+        for (int i = 1; i <= AUR_N; i++) aur[i] = pal_mix(C_B2, 0x4fd6a4, i * 11 - 3);
+        for (int i = 0; i < 6; i++) glow[i / 2][i & 1] = pal_mix(i & 1 ? C_B2 : C_K, 0xc3d4ea, 7 + i / 2 * 7);
+        ready = 1;
+    }
+    const int top = TUN.hud_h + TUN.hud_line, bot = imin(SCREEN_H, TUN.view_lift + TUN.star_rows), my = top + 6;
+    int t = (int)(R.now / 40u % 4000000u);                       /* 25 steps a second */
+    for (int x = 0; x < SCREEN_W; x++) {
+        int band = wx_noise(x - t / 5, 90, 13u), fold = wx_noise(x + t / 9, 26, 5u), fine = wx_noise(x * 4 + t / 3, 13, 7u);
+        hem[x] = (uint8_t)(top + 12 + wx_noise(x + t / 7, 60, 11u) * 9 / 256 + fold * 4 / 256);
+        ray[x] = (uint8_t)(iclamp((band - 70) * 2, 0, 255) * (90 + fold / 3 + fine * 80 / 256) / 255);
+    }
+    for (int y = top; y < bot; y++) {
+        uint8_t *p = g_fb + y * SCREEN_W, was = C_B2;
+        for (int x = 0; x < SCREEN_W; x++) {
+            uint8_t c = p[x], left = was;
+            was = c;
+            int k = hem[x] - y, len = 5 + ray[x] / 12, lv = 0;    /* k rows above the hem */
+            if (k >= 0 && k < len) lv = ray[x] * (len - k) / len * AUR_N / 210;
+            else if (k == -1) lv = ray[x] / 110;                 /* the hem's soft edge */
+            int dx = x - MOON_X, dy = y - my, d = moon ? dx * dx + dy * dy : 999;
+            if (!lv && d > 169) continue;
+            if (y >= TUN.view_lift && !(c == C_B2 || (sky_c(left) && (x == SCREEN_W - 1 || sky_c(p[x + 1])) && (c == C_K || c == C_B1)))) continue;
+            if (c != C_K && c != C_B2 && c != C_B1) continue;    /* the stars shine through */
+            if (d <= 169) p[x] = glow[d > 121 ? 0 : d > 72 ? 1 : 2][c != C_K];
+            if (lv > (d <= 169)) p[x] = aur[imin(lv, AUR_N)];
+        }
+    }
+    if (!moon) return;
+    /* the full moon's face, with its seas */
+    static const char FACE[11][12] = {
+        "...SWWWS...", ".SWWLLWWWS.", ".WWLLLSWWW.", "SWLLLSSLWWS", "WWSLLSLLLWW", "WWWSSWSLLSW",
+        "WWLSWWWSSWW", "SWLLSWWWWWS", ".WSLLSWWWW.", ".SWWSWWLWS.", "...SWWWS..."};
+    for (int y = 0; y < 11; y++)
+        for (int x = 0; x < 11; x++) {
+            char f = FACE[y][x];
+            int sy = my - MOON_R + y;
+            if (f != '.') g_fb[sy * SCREEN_W + MOON_X - MOON_R + x] = f == 'W' ? C_W : f == 'S' ? C_S : C_L;
+        }
+}
+/* clear nights (Silver picked, Dec 20): about once in 40 s a shooting star streaks across the sky */
+__attribute__((noinline)) static void draw_meteor(void)
+{
+    uint32_t win = R.now / 40000u, h = hash32(win * 40503u + 17u), at = h % 37000u, t = R.now % 40000u;
+    if (t < at || t >= at + 600u) return;
+    int age = (int)(t - at), dir = h & 1 ? 1 : -1;
+    int hx = 40 + (int)((h >> 8) % 240u) + dir * age / 8;                 /* the head: fast across, a little down */
+    int hy = TUN.hud_h + TUN.hud_line + 2 + (int)((h >> 16) % 10u) + age / 24;
+    for (int k = age < 450 ? 0 : (age - 450) / 15; k < 10; k++) {         /* the last 150 ms it burns out from the head */
+        int x = hx - dir * k, y = hy - k / 3;
+        if (open_sky(x, y)) g_fb[y * SCREEN_W + x] = k == 0 ? C_W : k < 4 ? C_S : k < 7 ? C_L : C_B1;
+    }
+}
+#define HAZE_RGB 0x65738f                        /* as in art/export.py SKY_MIX */
+#define NSTARS 96
+static void draw_stars(void)
+{
+    if (R.cloudy) return;                                     /* no stars under cloud or fog */
+    int wx = TUN.wx_fx ? wx_kind(wx_now()) : -1;
+    const int top = TUN.hud_h + TUN.hud_line, rows = imax(1, TUN.view_lift + TUN.star_rows - top);
+    for (int i = 0; i < NSTARS; i++) {
+        uint32_t h = hash32((uint32_t)i * 2654435761u + 5u);
+        int x = (i * SCREEN_W + (int)(h % SCREEN_W)) / NSTARS, y = top + (int)((h >> 10) % (uint32_t)rows);
+        if (!open_sky(x, y)) continue;
+        /* Silver: a little more sparkle. Every star flares up for half a second now and then on its
+         * own beat, or dims for one; every 9th is a bright one that
+         * flashes a small 4-point glint. As in a real sky most are faint, a few are bright */
+        int big = i % 9 == 2;
+        uint32_t per = 1800 + (h >> 4) % 2200, t = R.now + (h >> 8), k = hash32(h + t / per) % 8, f = t % per;
+        uint8_t c = big ? C_S : i % 9 < 5 ? C_B1 : C_L;
+        if (k < 4 && f < 540) {
+            int peak = f >= 160 && f < 380;
+            c = c == C_B1 ? C_L : peak || c == C_S ? C_W : C_S;
+            if (big && peak) {
+                static const int8_t D[4][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+                for (int j = 0; j < 4; j++)
+                    if (open_sky(x + D[j][0], y + D[j][1])) g_fb[(y + D[j][1]) * SCREEN_W + x + D[j][0]] = C_L;
+            }
+        } else if (k == 7 && f < 900) c = c == C_S ? C_L : C_B1;
+        g_fb[y * SCREEN_W + x] = c;
+    }
+    if (TUN.wx_fx) draw_meteor();
+    if (wx == WX_FROST || wx == WX_MOON) draw_sky_light(wx == WX_MOON);
+}
+
+/* Falling snow, storm and fog swallow the distance (Silver: "more realistic"): the picture's sky and
+ * treeline are pulled toward the cloud's grey blue, in solid colours, while the near trees, drawn
+ * later, stay clear. */
+static void draw_haze(void)
+{
+    static uint8_t lut[256];
+    static int had = -1;
+    int k = TUN.wx_fx ? wx_kind(wx_now()) : -1;
+    int pct = k == WX_BLIZZARD ? 55 : k == WX_SNOW ? 30 : k == WX_FOG ? 55 : k == WX_LOWP ? 15 : 0;
+    if (!pct) return;
+    if (had != k) for (int c = 0; c < PAL_COLOURS; c++) lut[c] = pal_mix(c, HAZE_RGB, pct);
+    had = k;
+    uint8_t *p = g_fb + wx_top() * SCREEN_W, *low = g_fb + (TUN.view_lift + 33) * SCREEN_W, *end = g_fb + vy(GROUND_Y - 2) * SCREEN_W;
+    for (int left = 0; p < end; p++) {                       /* the snow on the ground stays white, not the flecks on the trees */
+        int c = *p, white = c == C_S || c == C_W || c == C_I;
+        if (p < low || !white || !left || (p[1] != C_S && p[1] != C_W && p[1] != C_I)) *p = lut[c];
+        left = white;
+    }
 }
 
 static void draw_world(void)
@@ -4409,6 +4536,9 @@ static void draw_world(void)
     }
     draw_ground();
     draw_bands();
+    draw_stars();
+    draw_haze();
+    snow_fx(0);
     draw_under();
     draw_cave();
     draw_mast();

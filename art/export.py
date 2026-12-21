@@ -102,10 +102,53 @@ EXTRA_ANIMS = [('sleep', 'sleep.png', 4, 700, 1, 0, 19),   # art/sleep.py
 OPAQUE = [('world', 'world_v8.png'), ('starved', 'starved.png')]
 
 
+# Colours game.c mixes at run time for the sky (pal_mix picks the nearest one, so they must be in the
+# palette): the northern lights, the moon's glow and the far woods in snow, storm and fog.
+SKY_MIX = [('B2', (0x4f, 0xd6, 0xa4), i * 11 - 3) for i in range(1, 7)] \
+    + [(c, (0xc3, 0xd4, 0xea), p) for p in (7, 14, 21) for c in ('K', 'B2')] \
+    + [(c, (0x65, 0x73, 0x8f), p) for p in (30, 55) for c in ('K', 'B2', 'B1', 'L')]
+
+SKY_ART = ('world_v8.png', 'band_old.png', 'band_mix.png', 'band_bog.png', 'band_river.png')
+
+
+def unstar(idx):
+    """Take the painted stars out of a sky: game.c (draw_stars) draws them fixed on the screen
+    instead, so they stay in place as you walk. A star is 1-3 L/S/W pixels with only sky around."""
+    K, B2, B1, L, S, W = (PAL_NAMES.index(n) for n in ('K', 'B2', 'B1', 'L', 'S', 'W'))
+    h, w = idx.shape
+    src, seen = idx.copy(), set()
+
+    def around(y, x):
+        return [(j, i) for j in range(max(0, y - 1), min(h, y + 2)) for i in range(max(0, x - 1), min(w, x + 2))
+                if (j, i) != (y, x)]
+
+    for y in range(33):
+        for x in range(w):
+            if src[y, x] not in (L, S, W) or (y, x) in seen or (src[y, x] == L and y >= 16):   # L: dusk dither below
+                continue
+            star, todo, edge = {(y, x)}, [(y, x)], set()
+            while todo:
+                for q in around(*todo.pop()):
+                    if src[q] not in (L, S, W):
+                        edge.add(q)
+                    elif q not in star:
+                        star.add(q)
+                        todo.append(q)
+            seen |= star
+            cols = [src[q] for q in edge]
+            if len(star) > 3 or any(c not in (K, B2, B1) for c in cols) or 2 * cols.count(K) > len(cols):
+                continue
+            for j, i in star:        # the dither repeats every 4 px
+                idx[j, i] = next((src[j, n] for n in (i - 4, i + 4, i - 8, i + 8) if 0 <= n < w and src[j, n] in (B2, B1)
+                                  or 0 <= n < w and j < 6 and src[j, n] == K), B2)
+
+
 def to_idx(path):
     a = np.array(Image.open(path).convert('RGBA'))
     h, w = a.shape[:2]
     idx, mask = rgba_idx(a, path)
+    if os.path.basename(path) in SKY_ART:
+        unstar(idx)
     return idx, mask, set(int(v) for v in idx[mask])
 
 
@@ -477,6 +520,8 @@ def main():
 
     # Light remap tables for gfx_light(): SHADE[SHADE_LEVELS + l][c] is colour c made l steps
     # darker (l < 0, a little cooler) or brighter (l > 0, warmer, like lamp light).
+    for base, to, pct in SKY_MIX:                  # last, so the art's own colours keep their numbers
+        cidx(tuple(int(a + (b - a) * pct / 100) for a, b in zip(PAL[PAL_NAMES.index(base)], to)), 'sky mix')
     P = np.array(PAL, float)
     shade = []
     for l in range(-SHADE_LEVELS, SHADE_LEVELS + 1):
