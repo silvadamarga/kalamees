@@ -792,7 +792,7 @@ static void pop_xp(int xp)
 {
     SB b = sb(R.pop, sizeof R.pop);
     ss(&b, "+"); si(&b, xp); ss(&b, " XP");
-    R.pop_until = R.now + 2400;
+    R.pop_until = R.now + (uint32_t)imax(200, TUN.pop_ms);
 }
 
 /* ------------------------------------------------------------------ new game / save */
@@ -4541,7 +4541,7 @@ static void draw_world(void)
     }
     weather_fx();
     if ((int32_t)(R.pop_until - R.now) > 0) {
-        int rise = (int)(2400 - (R.pop_until - R.now)) / 300;
+        int pm = imax(200, TUN.pop_ms), rise = (pm - (int)(R.pop_until - R.now)) * 12 / pm;   /* 12 px up over pop_ms */
         gfx_text_shadow(x - 20 - cam, vy(S.under ? TUN.pop_y_under : TUN.pop_y) - rise, R.pop, C_Y, C_K);
     }
 }
