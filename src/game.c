@@ -4283,8 +4283,11 @@ static void draw_mast(void)
  * the snow in frost and sun, and your breath in the cold. All from R.now: nothing saved. */
 static int wx_top(void) { return TUN.hud_h + TUN.hud_line; }
 static void wx_px(int x, int y, uint8_t c) { if (x >= 0 && x < SCREEN_W && y >= wx_top() && y < SCREEN_H) g_fb[y * SCREEN_W + x] = c; }
-/* n flakes falling at fall px/s, blown sideways at wind px/s (+ = right) */
-__attribute__((noinline)) static void wx_snow(int n, int fall, int wind, int big)
+/* n flakes falling at fall px/s, blown sideways at wind px/s (+ = right). gust 0: calm, near flakes
+ * are big and soft. gust > 0: the wind comes in waves, flakes swing gust px with it (more for near
+ * ones) and the near ones draw slanting streaks. Never only a few: a thin snowfall looks like
+ * falling stars (Silver). */
+__attribute__((noinline)) static void wx_snow(int n, int fall, int wind, int gust)
 {
     int top = wx_top(), bot = vy(GROUND_Y) + 1, H = bot - top;
     for (int i = 0; i < n; i++) {
@@ -4294,26 +4297,29 @@ __attribute__((noinline)) static void wx_snow(int n, int fall, int wind, int big
         int y = top + (int)(((h >> 8) % (uint32_t)H + R.now / (uint32_t)(1000 / fy)) % (uint32_t)H);
         int x = (int)((h >> 16) % 640u) - cam * (40 + d * 20) / 100 + sway(2600 + (h >> 4) % 1800, 2, h);
         if (fx) x += (int)(R.now / (uint32_t)(1000 / iabs(fx)) % 640u) * (fx > 0 ? 1 : -1);
+        if (gust) x += sway(7000, gust, 0) * sc / 100 * (fx > 0 ? 1 : -1);
         x = ((x % 640) + 640) % 640 - 160;
         if (x < 0 || x >= SCREEN_W) continue;
         uint8_t c = d == 3 ? C_S : d ? C_L : C_B1;
         wx_px(x, y, c);
-        if (fx && iabs(fx) > fy && d >= 2) {                    /* a strong wind: slanting streaks */
+        if (gust) {
             int sx = fx > 0 ? -1 : 1;
-            if (d == 3) wx_px(x + sx, y - 1, C_L);
-        } else if (big && d == 3) { wx_px(x + 1, y, c); wx_px(x, y + 1, c); wx_px(x + 1, y + 1, C_S); }
+            if (d == 3) { wx_px(x + sx, y - 1, C_L); wx_px(x + 2 * sx, y - 1, C_L); wx_px(x + 3 * sx, y - 1, C_B1); }
+            else if (d) wx_px(x + sx, y, d == 2 ? C_L : C_B1);
+        } else if (d == 3) { wx_px(x + 1, y, c); wx_px(x, y + 1, c); wx_px(x + 1, y + 1, C_L); }
+        else if (d == 2) wx_px(x, y + 1, C_L);
     }
 }
 /* snow blown along the ground: streaks low over the snow */
-__attribute__((noinline)) static void wx_drift(int n, int speed)
+__attribute__((noinline)) static void wx_drift(int n, int speed, int high)
 {
-    int y0 = vy(GROUND_Y - 9);
+    int y0 = vy(GROUND_Y - 9 - high);
     for (int i = 0; i < n; i++) {
         uint32_t h = hash32((uint32_t)i * 40503u + 31u);
         int sp = speed * (60 + (int)(h % 60)) / 100, len = 3 + (int)((h >> 6) % 6);
         int x = (int)(((h >> 12) % 640u + R.now / (uint32_t)(1000 / imax(1, sp))) % 640u) - cam % 640;
         x = ((x % 640) + 640) % 640 - 160;
-        int y = y0 + (int)((h >> 20) % 10u) + sway(900 + h % 700, 1, h);
+        int y = y0 + (int)((h >> 20) % (uint32_t)(10 + high)) + sway(900 + h % 700, 1 + high / 8, h);
         for (int k = 0; k < len; k += 1 + (k & 1)) wx_px(x - k, y, k < 1 ? C_S : C_L);
     }
 }
@@ -4349,10 +4355,15 @@ static void weather_fx(void)
     if (!TUN.wx_fx) return;
     int k = wx_kind(wx_now());
     switch (k) {                      /* Silver: subtle, not flashy */
-    case WX_BLIZZARD: wx_drift(14, 150); wx_snow(150, 60, -100, 0); break;
-    case WX_NWIND: wx_drift(10, 110); wx_snow(20, 26, -60, 0); break;
-    case WX_SNOW: wx_snow(60, 18, -5, 0); break;
-    case WX_LOWP: wx_snow(14, 15, -4, 0); break;
+    /* Silver (Dec 21): two kinds of snowfall, a proper normal one and an all-out storm */
+    case WX_BLIZZARD: {
+        int g = sway(7000, 50, 1750) + 50;                    /* 0..100: the gust, rising and falling */
+        wx_drift(60 + g / 2, 200, 10); wx_snow(1700 + g * 7, 85, -180, 22);
+        break;
+    }
+    case WX_SNOW: wx_snow(950, 36, -8, 0); break;
+    case WX_NWIND: wx_drift(16, 110, 0); break;               /* only snow off the ground */
+    case WX_LOWP: break;              /* heavy cloud: the stars are gone, no snow yet */
     case WX_FOG: break;               /* fog: the stars are gone (Silver: the haze pattern looked odd) */
     case WX_MOON: break;              /* draw_stars has the moon, behind the trees */
     case WX_FROST: wx_glints(5); break;
