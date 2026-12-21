@@ -181,7 +181,7 @@ extern const Sprite SPR_p_soup;
 extern const Sprite SPR_p_still;
 extern const Sprite SPR_p_smoke_hang;
 
-extern const Sprite SPR_a_river_house;
+extern const Sprite SPR_a_river_npc;
 extern const Sprite SPR_a_sleep;
 extern const Sprite SPR_a_potato;
 extern const Sprite SPR_a_roach_flop;

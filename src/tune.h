@@ -31,7 +31,9 @@
     X(salmon_xp,          90, "Fishing", "Fishing XP for a salmon") \
     X(salmon_cm_lo,       65, "Fishing", "Smallest salmon (cm)") \
     X(salmon_cm_hi,      110, "Fishing", "Biggest salmon (cm)") \
-    X(roe_pay,             5, "Fishing", "The river neighbour pays this many potatoes for one roe (a salmon gives 1-3 by size)") \
+    X(river_esc_pct,      25, "Fishing", "River: % of trout and grayling that get away while you pull them up (Silver: they can; number mine)") \
+    X(salmon_esc_pct,     40, "Fishing", "River: % of salmon that get away while you pull them up; it stays in the river and can bite again") \
+    X(rod_hold_pct,        5, "Fishing", "River: each rod tier takes this off the chance to get away") \
     X(trout_lv,           10, "Fishing", "Fishing level needed for river trout") \
     X(wait_jitter_pct,    10, "Fishing", "Bite waits vary by +- this %") \
     X(wait_lvl_pct,        4, "Fishing", "Und: bite wait -% per fishing level") \
@@ -156,10 +158,12 @@
     X(ruff_food_min,      15, "Food", "Cooked ruff = this many minutes of warm drain") \
     X(bream_food_min,     90, "Food", "Cooked bream = this many minutes of warm drain") \
     X(zander_food_min,   180, "Food", "Cooked zander = this many minutes of warm drain") \
-    X(grayling_food_min,  70, "Food", "Cooked grayling = this many minutes of warm drain") \
+    X(grayling_food_min, 140, "Food", "Cooked grayling = this many minutes of warm drain (Silver, Dec 22: river fish feed a lot)") \
     X(food_by_cm,          1, "Food", "1: a fish's length sets its food (the kind's food at the middle of its size range; Silver)") \
     X(salmon_food_min,   360, "Food", "Cooked salmon = this many minutes of warm drain (Silver: a lot; twice a pike)") \
-    X(trout_food_min,     90, "Food", "Cooked trout = this many minutes of warm drain") \
+    X(roe_food_min,       60, "Food", "One salmon roe eaten raw = this many minutes of warm drain (Silver: roe can be eaten; number mine)") \
+    X(raw_river_pct,      80, "Food", "River fish eaten raw: food as % of cooked (Silver: river fish can be eaten raw; number mine)") \
+    X(trout_food_min,    180, "Food", "Cooked trout = this many minutes of warm drain (Silver, Dec 22: river fish feed a lot)") \
     X(burnt_food_min,      8, "Food", "Burnt fish = this many minutes of warm drain") \
     X(eat_lvl_pct,         2, "Food", "Food from eating +% per cooking level") \
     X(spoil_min,        2880, "Food", "Cooked fish goes bad after (game min)") \

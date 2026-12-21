@@ -28,16 +28,16 @@ What a cooked, middle-sized fish is worth, in time with the stove lit (normal wi
 |---|---|---|---|
 | Roach | 15 min | 1 | lake, jigging |
 | Perch | 23 min | 1 | lake, jigging |
-| Grayling | 54 min | 1 | river, from Fishing 10 |
-| Trout | 1 h 9 min | 2 | river, from Fishing 10 |
+| Grayling | 1 h 48 min | 1 | river, from Fishing 10 |
+| Trout | 2 h 20 min | 2 | river, from Fishing 10 |
 | Pike | 2 h 20 min | 3 | lake, baited line |
 | Burbot | 2 h 20 min | 2 | lake, baited line |
 | Salmon | 4 h 37 min | 4 | river, seldom, from Fishing 10 |
 | Burnt (any) | 6 min | 1 | the stove at a low Cooking level |
 
 To eat, open the pack (TIME), select the fish and press A. B is the bow. So small fish are mostly bait and bones. Pike and burbot are what feed you. Smoked fish gives 25% more
-food and never goes bad. Cooked fish goes bad after 2 days. Raw fish keeps, but you can't eat it yourself:
-only the stay-at-home upkeep (below) eats it, as a last resort.
+food and never goes bad. Cooked fish goes bad after 2 days. Raw fish keeps. **River fish (trout, grayling, salmon) can
+be eaten raw**, right on the ice, for 80% of the cooked food. So can salmon roe: 1 roe is about 45 min of food (TIME, pick the roe, A). Raw lake fish you can't eat yourself: only the stay-at-home upkeep (below) eats it, as a last resort.
 
 **Energy.** A full bar lasts 2 h outside and 6 h in the bunker. Below 20 you walk slower. It only comes
 back sitting on the bench by a lit stove (empty to full in 2 h), sleeping (1 h), from food (+15 a meal)
@@ -82,6 +82,8 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 - **Salmon**: about one hour in 8 a salmon swims through the river. You can see it under the ice, and the bar says so
   when you come to the river. While it is there, 3 river catches in 10 (jig or line) are the salmon. There is only one
   at a time. It is 65-110 cm, feeds twice as much as a pike and gives 1 roe, 2 from 80 cm, 3 from 100 cm.
+- **River fish can get away** while you pull them up: trout and grayling 25%, salmon 40%, and 5 points less for each
+  rod tier. A salmon that got away stays in the river and can bite again. Legendary fish never get away.
 - **Far ice** (east of the lake): every bite comes 25% sooner, and the fish run bigger.
 - Each hole gives 8 fish, then it is fished out for an hour. Holes freeze over after a day.
 - You get one line, 2 at Fishing 5, 3 at 10, 4 at 20 and 5 at 30. You can have one hole more than your lines
@@ -165,9 +167,9 @@ Potatoes are not food. They are money and the base for puskar.
 - The **neighbour** on the far ice sells lures. Each is bought once a winter and is paid in potatoes and
   bones: red spoon (burbot and zander on the und −20%), bloodworm jig (lake jigging −25%), silver minnow (trout and
   grayling −20%), gold spinner (pike −20%).
-- The **river neighbour** lives in the little house on the river's east bank. He pays 5 potatoes for a salmon roe and
-  sells gear for puskar, each once a winter: salmon fly (2 bottles, salmon bites twice as often), ice auger (3, a hole
-  gives 12 fish instead of 8), ski wax (3, skis 25% faster), wool socks (4, you tire 25% slower outside).
+- The **river neighbour** stands on the river's east bank. He sells gear for salmon roe, each once a winter: salmon fly
+  (1 roe, salmon bites twice as often), ice auger (2, a hole gives 50% more fish), ski wax (2, skis glide 25% faster)
+  and wool socks (3, outside you tire 25% slower). His advice: eat river fish raw, and the roe too.
 
 ## The cat
 

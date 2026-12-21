@@ -84,7 +84,7 @@ SPRITES = [
 # Extras the game draws only when a graphics idea for them is picked (art/ideas.py). Each is always
 # emitted; without an idea it is an empty sprite (frames 0) and costs no flash.
 OPTIONAL_ANIMS = ['neighbour_jig', 'fox_trot', 'raven_hop', 'burbot_swim', 'roach_swim']
-EXTRA_ANIMS = [('river_house', 'river_house.png', 2, 1000, 0, 26, 40),   # art/scripts/river_house.py (Silver)
+EXTRA_ANIMS = [('river_npc', 'river_npc.png', 4, 700, 1, 12, 27),   # art/scripts/river_npc.py (Silver)
                ('sleep', 'sleep.png', 4, 700, 1, 0, 19),   # art/sleep.py
                ('potato', 'potato.png', 6, 1000, 0, 8, 15),
                ('roach_flop', 'roach_flop.png', 4, 110, 1, 11, 19), ('burbot_flop', 'burbot_flop.png', 4, 110, 1, 17, 18),
