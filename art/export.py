@@ -102,6 +102,12 @@ EXTRA_ANIMS = [('sleep', 'sleep.png', 4, 700, 1, 0, 19),   # art/sleep.py
 OPAQUE = [('world', 'world_v8.png'), ('starved', 'starved.png')]
 
 
+# Colours game.c mixes at run time for the sky (pal_mix picks the nearest one, so they must be in the
+# palette): the northern lights, the moon's glow and the far woods in snow, storm and fog.
+SKY_MIX = [('B2', (0x4f, 0xd6, 0xa4), i * 11 - 3) for i in range(1, 7)] \
+    + [(c, (0xc3, 0xd4, 0xea), p) for p in (7, 14, 21) for c in ('K', 'B2')] \
+    + [(c, (0x65, 0x73, 0x8f), p) for p in (30, 55) for c in ('K', 'B2', 'B1', 'L')]
+
 SKY_ART = ('world_v8.png', 'band_old.png', 'band_mix.png', 'band_bog.png', 'band_river.png')
 
 
@@ -514,6 +520,8 @@ def main():
 
     # Light remap tables for gfx_light(): SHADE[SHADE_LEVELS + l][c] is colour c made l steps
     # darker (l < 0, a little cooler) or brighter (l > 0, warmer, like lamp light).
+    for base, to, pct in SKY_MIX:                  # last, so the art's own colours keep their numbers
+        cidx(tuple(int(a + (b - a) * pct / 100) for a, b in zip(PAL[PAL_NAMES.index(base)], to)), 'sky mix')
     P = np.array(PAL, float)
     shade = []
     for l in range(-SHADE_LEVELS, SHADE_LEVELS + 1):
