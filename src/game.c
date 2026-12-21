@@ -221,7 +221,7 @@ static TUNE_CONST ShopLure SHOP[NLURES] = {
 enum { RG_FLY, RG_BAIT, RG_WAX, RG_SOCKS, NRGOODS };
 typedef struct { const char *name, *effect; uint8_t puskar, pct; } RiverGood;
 static TUNE_CONST RiverGood RSHOP[NRGOODS] = {
-    {"SALMON FLY", "SALMON BITES TWICE AS OFTEN", 2, 200}, {"SALMON BAIT", "SALMON COME BY TWICE AS OFTEN", 3, 200},
+    {"SALMON FLY", "SALMON BITES TWICE AS OFTEN", 2, 200}, {"SALMON BAIT", "A SALMON EVERY 3RD HOUR, NOT 4TH", 3, 133},
     {"SKI WAX", "SKIS GLIDE 25% FASTER", 3, 125}, {"WOOL SOCKS", "OUTSIDE YOU TIRE 25% SLOWER", 4, 75},
 };
 static const struct { int16_t x, y, d; uint8_t dur; } EXTRA_SWIM[] = {   /* burbot, then roach */
@@ -2291,7 +2291,8 @@ static int lake_big(int far)         /* the und (baited line): pike, burbot, zan
 static int salmon_here(void)
 {
     uint32_t p = (uint32_t)wx_now() + 1u;
-    if ((uint32_t)S.salmon_p == p || wx_hash(S.wx_seed ^ p * 0x6C8E9CF5u) % (uint32_t)imax(1, TUN.salmon_one_in * 100 / (river_good(RG_BAIT) ? RSHOP[RG_BAIT].pct : 100))) return 0;
+    int chance = 100 * (river_good(RG_BAIT) ? RSHOP[RG_BAIT].pct : 100) / imax(1, TUN.salmon_one_in);   /* of 10000; the bait only adds hours */
+    if ((uint32_t)S.salmon_p == p || (int)(wx_hash(S.wx_seed ^ p * 0x6C8E9CF5u) % 10000u) >= chance) return 0;
     for (int i = 0; i < S.nholes; i++) if (S.holes[i].fish == F_SALMON) return 0;
     return 1;
 }

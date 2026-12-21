@@ -26,7 +26,7 @@
     X(jig_wait_s,        120, "Fishing", "Jigging: perch bites after (real s, fishing lv 1)") \
     X(trout_wait_s,     1500, "Fishing", "River line: trout bites after (real s, fishing lv 1; Silver: 25 min)") \
     X(trout_jig_s,       240, "Fishing", "River jigging: trout bites after (real s, fishing lv 1; Silver: worth the walk, was 300)") \
-    X(salmon_one_in,       8, "Fishing", "A salmon swims in the river in one hour of this many (Silver: seldom; number mine)") \
+    X(salmon_one_in,       4, "Fishing", "A salmon swims in the river in one hour of this many (Silver; with the salmon bait one in 3)") \
     X(salmon_pct,         30, "Fishing", "While it is there: this % of river catches, kirp or und, are the salmon") \
     X(salmon_xp,          90, "Fishing", "Fishing XP for a salmon") \
     X(salmon_cm_lo,       65, "Fishing", "Smallest salmon (cm)") \

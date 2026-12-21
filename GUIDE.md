@@ -79,7 +79,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   bites in about 40 min of real time. Then go and land it: a hooked fish gets away after 3 h.
 - **River**: trout and grayling, from Fishing 10. A line takes 25 min and jigging 4 min at Fishing 1 pace. No bait
   needed, and they are worth more food and XP than the small lake fish.
-- **Salmon** (from Fishing 15): about one hour in 8 a salmon swims through the river. You can see it under the ice, and the bar says so
+- **Salmon** (from Fishing 15): about one hour in 4 a salmon swims through the river. You can see it under the ice, and the bar says so
   when you come to the river. While it is there, 3 river catches in 10 (jig or line) are the salmon. There is only one
   at a time. It is 65-110 cm, feeds twice as much as a pike and gives 1 roe, 2 from 80 cm, 3 from 100 cm.
 - **River fish can get away** while you pull them up: trout and grayling 25%, salmon 40%, and 5 points less for each
@@ -168,7 +168,7 @@ Potatoes are not food. They are money and the base for puskar.
   bones: red spoon (burbot and zander on the und −20%), bloodworm jig (lake jigging −25%), silver minnow (trout and
   grayling −20%), gold spinner (pike −20%).
 - The **river neighbour** stands on the river's east bank. He sells gear for puskar, each once a winter: salmon fly
-  (2 bottles, salmon bites twice as often), salmon bait (3, a salmon is in the river one hour in 4, not 8), ski wax (3, skis glide 25% faster)
+  (2 bottles, salmon bites twice as often), salmon bait (3, a salmon is in the river one hour in 3, not 4), ski wax (3, skis glide 25% faster)
   and wool socks (4, outside you tire 25% slower). His advice: eat river fish raw, and the roe too.
 
 ## The cat
