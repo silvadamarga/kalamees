@@ -235,7 +235,7 @@ The radio has five pages, < and > turn them: the news (A: next), the record fish
 of everyone, every winter, with E/N/H for easy, normal and harsh) and LONGEST HARSH (only winters played harsh
 all the way). Each player is there once, with their best winter. Winters still going are green, yours is
 yellow, and your own place shows under the ten when you are not in them. B closes the radio. Winters where the
-testing tools sped up, skipped or paused time are not sent. The starved screen shows your place in both.
+old testing tools sped up, skipped or paused time are not sent. The starved screen shows your place in both.
 The fifth page, BEAR SPEEDRUN, is the top ten fastest from a winter's start to its first cave bear (each player
 once, their best, with E/N/H). The bear's message shows your time. B again closes the radio (it keeps playing until you climb out).
 

@@ -132,7 +132,7 @@ The core's calendar shows today's day number in black in the middle of its page 
 Real clock (Silver, Dec 18): the clock on screen is the device's local time. S.t still counts game minutes from 480;
 gt() = S.t + S.t_ofs, and clock_sync() moves t_ofs to the real local time (plat_utc_offset(): web = browser zone,
 G&W = 0, its RTC is local) on load, every frame and at a new winter, so no timer moves. The web shells take
-the testing tools' time skip back out of js_tz, so the clock shows the true local time after H/N/F too. Days change at midnight.
+any clock offset left by the old testing tools back out of js_tz, so the clock shows the true local time. Days change at midnight.
 A at the bed = sleep: food drains at 75% (also while the game is off), any button wakes you. Sleep animation:
 art/sleep.py -> sleep.png. More rooms are dug to the left, one at a time, in a fixed order: stand at the dig face
 (the bare earth at the left end), A shows the cost, A again pays the logs and digs; the room is ready as soon as the
@@ -197,7 +197,8 @@ hat letters are its `parts` in art/ideas.py); otherwise the export prints a note
 The bed (sleep) sprite is not recoloured and always shows the man.
 First-run hints: one-time tips (S.tips bits), kept across winters; saves from before v6 skip them.
 Death screen: days survived, best winter, catches, this winter's biggest perch, pike and trout (* = biggest ever)
-and the all-time biggest. Browser testing tools are hidden: hold B + TIME for 2 s to show or hide them.
+and the all-time biggest. The public web page has no testing tools and no save export/import (removed Dec 21, Silver);
+the dev dashboard (build_dev.sh) is the place for fast time and skips. An old stored offset (kalamees.debug.v1 off) is still applied so those winters don't run backwards.
 
 ## Dev dashboard
 
@@ -325,13 +326,13 @@ player id lives in localStorage (kalamees.player.v1).
 Longest winters (Silver, Dec 20): table winters (player, winter = S.wx_seed, name, mode, harsh = hard_all,
 minutes, alive), submit_winter(...) once a game hour and when a winter ends (winter_online in game_frame),
 top_winters(p_player) gives list 0 (all) and 1 (harsh) top 10, each player's best once, plus the caller's
-row. The browser skips winters touched by the testing tools (localStorage kalamees.tainted.v1).
+row. The browser still skips winters touched by the old testing tools (localStorage kalamees.tainted.v1).
 Bear speedrun (Silver, Dec 20): Save.bear_min (v33) = minutes from S.born to the winter's first bear; table bear_runs,
 submit_bear (first value kept), top_bears(p_player) (fastest first); the radio's 5th page (list 2 of plat_top_winter).
 Cheating (Silver, Dec 20: "as safe as possible with only this Supabase"): web/platform_web.c signs the save
 (8-byte keyed hash after it; an old unsigned save loads once per browser, kalamees.signed.v1). An edited save sets
-Save.tampered for good and sends nothing. Export/import carries the player id, and an import may be unsigned
-(an old export). Silver: never punish legit players (fast bears, export/import, offline play), cheaters are
+Save.tampered for good and sends nothing. Save export/import was removed Dec 21.
+Silver: never punish legit players (fast bears, offline play), cheaters are
 removed by hand. So the server only caps a winter's growth to its own clock after the first sighting (first_min =
 the first report, trusted), caps a bear time to the winter it saw, and checks fish against land()'s formula and
 top sizes (fish_ok mirrors GK and tune.h: change both together).
