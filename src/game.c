@@ -218,12 +218,11 @@ static TUNE_CONST ShopLure SHOP[NLURES] = {
  * sells gear for puskar. Each thing is bought once a winter; they are the upper four bits of
  * Save.lures. What he sells and the prices are mine. */
 #define RNPC_X (RIVER_X + 290)
-enum { RG_FLY, RG_AUGER, RG_WAX, RG_SOCKS, RG_BAIT, NRGOODS };
+enum { RG_FLY, RG_BAIT, RG_WAX, RG_SOCKS, NRGOODS };
 typedef struct { const char *name, *effect; uint8_t puskar, pct; } RiverGood;
 static TUNE_CONST RiverGood RSHOP[NRGOODS] = {
-    {"SALMON FLY", "SALMON BITES TWICE AS OFTEN", 2, 200}, {"ICE AUGER", "EACH HOLE GIVES 50% MORE FISH", 3, 150},
+    {"SALMON FLY", "SALMON BITES TWICE AS OFTEN", 2, 200}, {"SALMON BAIT", "SALMON COME BY TWICE AS OFTEN", 3, 200},
     {"SKI WAX", "SKIS GLIDE 25% FASTER", 3, 125}, {"WOOL SOCKS", "OUTSIDE YOU TIRE 25% SLOWER", 4, 75},
-    {"SALMON BAIT", "SALMON COME BY TWICE AS OFTEN", 4, 200},   /* Silver: meet the salmon more often */
 };
 static const struct { int16_t x, y, d; uint8_t dur; } EXTRA_SWIM[] = {   /* burbot, then roach */
     {OFS + 980, 182, 150, 60}, {FAR_X + 384, 176, 120, 50},
@@ -425,8 +424,7 @@ typedef struct {
     Item pack[MAX_PACK];                    /* the pack moved here (pack12 is only read to move it) */
     /* v37: the aquarium and the bone altar (Silver): each 0 not dug, 1 dug, 2 being dug; legendary fish
      * carried in jars and swimming in the tank; the game minute the altar's fish luck ends, 0 = none */
-    uint8_t aqua, altar, jar[NLEG], tank[NLEG];
-    uint8_t goods2, pad37;        /* goods2 (Dec 22, was padding, 0 in older saves): the river neighbour's goods past the four in lures, a bit each */
+    uint8_t aqua, altar, jar[NLEG], tank[NLEG], pad37[2];
     int32_t luck_until;
     /* v38: the river's salmon (Silver): caught this winter, the biggest this winter and ever, the roe
      * carried, and the weather period + 1 the last one was caught in (it was the only one there) */
@@ -442,8 +440,7 @@ static Save S;
 static int imax(int a, int b);
 static uint16_t *ever_cm(int f) { return f == F_SALMON ? &S.ever_salmon_cm : &S.ever_cm[f]; }
 static uint32_t *ever_g(int f) { return f == F_SALMON ? &S.ever_salmon_g : &S.ever_g[f]; }
-static int river_good(int u) { return (u < 4 ? S.lures >> (NLURES + u) : S.goods2 >> (u - 4)) & 1; }
-static int hole_catches(void) { return imax(1, TUN.hole_catches * (river_good(RG_AUGER) ? RSHOP[RG_AUGER].pct : 100) / 100); }
+static int river_good(int u) { return S.lures >> (NLURES + u) & 1; }
 /* Tree i of TREE_POS: the first NTREES live where they always did, the western ones after. */
 static Tree *tree(int i)
 {
@@ -1982,7 +1979,7 @@ static void act_update(void)
             if (R.act_hole >= 0 && R.act_hole < S.nholes) {
                 Hole *h = &S.holes[R.act_hole];
                 h->fish = F_NONE; h->flag = 0;
-                if (++h->catches >= hole_catches()) { h->empty = S.t + TUN.hole_rest_min; h->catches = 0; }
+                if (++h->catches >= TUN.hole_catches) { h->empty = S.t + TUN.hole_rest_min; h->catches = 0; }
             }
             start_phase(0, 880);
             return;
@@ -2427,7 +2424,7 @@ static void rshop_buy(int u)
     if (u == RG_WAX && !S.skis) { ss(&b, "MAKE SKIS FIRST"); sfx(SFX_BAD, 2); return; }
     if (S.puskar < g->puskar) { ss(&b, "NOT ENOUGH PUSKAR"); sfx(SFX_BAD, 2); return; }
     S.puskar = (uint8_t)(S.puskar - g->puskar);
-    if (u < 4) S.lures |= (uint8_t)(1 << (NLURES + u)); else S.goods2 |= (uint8_t)(1 << (u - 4));
+    S.lures |= (uint8_t)(1 << (NLURES + u));
     ss(&b, "BOUGHT THE "); ss(&b, g->name);
     sfx(SFX_CATCH, 3);
     R.dirty = 1;
@@ -5656,13 +5653,13 @@ static void draw_rshop(void)
     gfx_text(14, 46, "GEAR FOR PUSKAR, FOR THE WINTER", C_L);
     for (int u = 0; u < NRGOODS; u++) {
         const RiverGood *g = &RSHOP[u];
-        int y = 58 + u * 27, on = u == R.shop_sel, own = river_good(u);
-        draw_box(12, y, 296, 26, on ? C_B2 : C_K, on ? C_Y : C_B2);
-        gfx_text(20, y + 4, g->name, C_W);
+        int y = 60 + u * 33, on = u == R.shop_sel, own = river_good(u);
+        draw_box(12, y, 296, 31, on ? C_B2 : C_K, on ? C_Y : C_B2);
+        gfx_text(20, y + 5, g->name, C_W);
         b = sb(buf, sizeof buf);
         if (own) ss(&b, "YOURS"); else { si(&b, g->puskar); ss(&b, " PUSKAR"); }
-        gfx_text_right(300, y + 4, buf, own ? C_L : S.puskar >= g->puskar ? C_G1 : C_R);
-        gfx_text(20, y + 15, g->effect, C_Y);
+        gfx_text_right(300, y + 5, buf, own ? C_L : S.puskar >= g->puskar ? C_G1 : C_R);
+        gfx_text(20, y + 18, g->effect, C_Y);
     }
     gfx_text(14, 197, "'EAT RIVER FISH RAW. THE ROE TOO!'", C_W);   /* his advice (Silver) */
 }
