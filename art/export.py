@@ -97,7 +97,7 @@ EXTRA_ANIMS = [('sleep', 'sleep.png', 4, 700, 1, 0, 19),   # art/sleep.py
                ('bear_stand', 'bear_stand.png', 2, 700, 1, 48, 71), ('bear_swipe', 'bear_swipe.png', 3, 300, 0, 48, 71),
                ('bear_dead', 'bear_dead.png', 1, 1000, 0, 48, 71),
                ('fall_maple', 'fall_maple.png', 8, 206, 0, 24, 66),   # art/scripts/maple.py
-               ('log_ends', 'log_ends.png', 16, 1000, 0, 0, 0),   # art/scripts/log_ends.py: the woodshed's stack (Silver)
+               ('log_ends', 'log_ends.png', 8, 1000, 0, 0, 0),   # art/scripts/log_ends.py: the woodshed's stack (Silver)
                ('bench', 'bench.png', 1, 1000, 0, 9, 5), ('chair', 'chair.png', 1, 1000, 0, 6, 26)]   # art/scripts/bench.py   # art/scripts/cat.py  # art/scripts/potato.py: growth stages + bone meal
 OPAQUE = [('world', 'world_v8.png'), ('starved', 'starved.png')]
 

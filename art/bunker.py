@@ -645,6 +645,22 @@ def draw_workshop(a, x0):
     a.rows(x0 + 49, 121, ['.w..', '..w.', '.w..'], {'w': ('wool', 0.75)})
     a.rows(x0 + 48, 126, ['RRRR.', 'RrrRR', 'RrrR.', '.RR..'], {'R': ('red', 0.45), 'r': ('red', 0.72)})
     lantern(a, x0 + 38, 74, chain=3)
+    # a desk lamp on the bench's right end (Silver, Dec 21): weighted base, a jointed arm, a green
+    # shade bent over the work. The game leaves rows 102..125 out, so the arm's upper half and
+    # the shade sit at rows 96..101, right above row 126 on screen
+    L = {'G': ('green', 0.3), 'g': ('green', 0.55), 'h': ('green', 0.8), 'I': ('iron', 0.3), 'i': ('iron', 0.6),
+         'Y': ('straw', 0.95, 1), 'y': ('amber', 0.85, 1)}
+    a.layer = FRONT
+    a.rows(x0 + 53, 96, ['....GGG...',
+                         '...GhggG..',
+                         '..GhgggGi.',
+                         '.GgggggG.i',
+                         'GGGGGGGG..',
+                         '.yYYYy....'], L)
+    a.rows(x0 + 63, 100, ['i', 'i'], L)
+    a.rows(x0 + 60, 126, ['...i...', '...i...', '.IiiiI.', 'IIIIIII'], L)
+    a.layer = PROP
+    a.light(x0 + 57, 101, 44, 0.9, 'lamp')
 
 
 def draw_shed(a, x0):
@@ -1118,8 +1134,8 @@ def rooms_only():
     print('rooms:', ', '.join(ROOMS), '%d colours, %d not in the core' % (len(keep), nnew))
 
 
-def smoke_only():
-    """Redraw only room_smoke.png, its colours snapped to the game's palette as it is
+def room_only(name):
+    """Redraw only room_<name>.png, its colours snapped to the game's palette as it is
     (src/assets.c), so no other picture changes and the palette does not grow."""
     import re
     src = open(os.path.join(HERE, '..', 'src', 'assets.c')).read()
@@ -1128,11 +1144,12 @@ def smoke_only():
     pal = [int(v, 16) for v in re.findall(r'0x([0-9a-fA-F]{6})', body)]
     n = int(re.search(r'#define PAL_COLOURS (\d+)', open(os.path.join(HERE, '..', 'src', 'assets.h')).read()).group(1))
     keep = np.array([((v >> 16) & 255, (v >> 8) & 255, v & 255) for v in pal[:n]], float) / 255
-    x0 = CORE_X0 - ROOM_W * (ROOMS.index('smoke') + 1)
-    a = Art(x0, ROOM_Y0, ROOM_W, ROOM_Y1 - ROOM_Y0, seed=SEED['smoke'])
-    draw_smoke(a, x0)
-    Image.fromarray(snap_map(a.render(), keep)).save(os.path.join(PNG, 'room_smoke.png'))
-    print('room_smoke.png redrawn at x', x0)
+    x0 = CORE_X0 - ROOM_W * (ROOMS.index(name) + 1)
+    draw = dict(workshop=draw_workshop, shed=draw_shed, cellar=draw_cellar, smoke=draw_smoke)
+    a = Art(x0, ROOM_Y0, ROOM_W, ROOM_Y1 - ROOM_Y0, seed=SEED[name])
+    draw[name](a, x0)
+    Image.fromarray(snap_map(a.render(1.2 if name == 'cellar' else 1.0), keep)).save(os.path.join(PNG, 'room_%s.png' % name))
+    print('room_%s.png redrawn at x' % name, x0)
 
 
 def draw_face(a, x0):
@@ -1232,8 +1249,8 @@ def main():
 if __name__ == '__main__':
     if sys.argv[1:] == ['rooms']:
         rooms_only()
-    elif sys.argv[1:] == ['smoke']:
-        smoke_only()
+    elif sys.argv[1:2] == ['room']:
+        room_only(sys.argv[2])          # python3 art/bunker.py room smoke
     elif sys.argv[1:] == ['radio']:
         radio_only()
     elif sys.argv[1:] == ['ladder']:
