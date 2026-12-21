@@ -131,8 +131,8 @@ Between the stories come TIPS (true rules of this game, keep them in step with t
 The core's calendar shows today's day number in black in the middle of its page (Silver; it replaced the tallies).
 Real clock (Silver, Dec 18): the clock on screen is the device's local time. S.t still counts game minutes from 480;
 gt() = S.t + S.t_ofs, and clock_sync() moves t_ofs to the real local time (plat_utc_offset(): web = browser zone,
-G&W = 0, its RTC is local) on load, every frame and at a new winter, so no timer moves. The web shells take
-any clock offset left by the old testing tools back out of js_tz, so the clock shows the true local time. Days change at midnight.
+G&W = 0, its RTC is local) on load, every frame and at a new winter, so no timer moves. The public page uses the
+plain device clock (the old testing-tool offset was dropped Dec 21); only the dev dashboard shifts time. Days change at midnight.
 A at the bed = sleep: food drains at 75% (also while the game is off), any button wakes you. Sleep animation:
 art/sleep.py -> sleep.png. More rooms are dug to the left, one at a time, in a fixed order: stand at the dig face
 (the bare earth at the left end), A shows the cost, A again pays the logs and digs; the room is ready as soon as the
@@ -326,11 +326,11 @@ player id lives in localStorage (kalamees.player.v1).
 Longest winters (Silver, Dec 20): table winters (player, winter = S.wx_seed, name, mode, harsh = hard_all,
 minutes, alive), submit_winter(...) once a game hour and when a winter ends (winter_online in game_frame),
 top_winters(p_player) gives list 0 (all) and 1 (harsh) top 10, each player's best once, plus the caller's
-row. The browser still skips winters touched by the old testing tools (localStorage kalamees.tainted.v1).
+row.
 Bear speedrun (Silver, Dec 20): Save.bear_min (v33) = minutes from S.born to the winter's first bear; table bear_runs,
 submit_bear (first value kept), top_bears(p_player) (fastest first); the radio's 5th page (list 2 of plat_top_winter).
 Cheating (Silver, Dec 20: "as safe as possible with only this Supabase"): web/platform_web.c signs the save
-(8-byte keyed hash after it; an old unsigned save loads once per browser, kalamees.signed.v1). An edited save sets
+(8-byte keyed hash after it; an unsigned save counts as edited since Dec 21). An edited save sets
 Save.tampered for good and sends nothing. Save export/import was removed Dec 21.
 Silver: never punish legit players (fast bears, offline play), cheaters are
 removed by hand. So the server only caps a winter's growth to its own clock after the first sighting (first_min =
@@ -355,3 +355,21 @@ ON/OFF (8 rows max now, step 18). Numbers mine.
 Dec 21 (Silver: smoke room full of smoke, no chimney, fish on strings): art/bunker.py draw_smoke has no chimney and no smoke cabinet any more; sooty walls, a low stone hearth with smouldering chips, three sagging clothes lines (clothes_line) with line_fish hung by their heads (Silver), the low one over the hearth, and a baked haze (Art.haze). `python3 art/bunker.py room smoke` (or room workshop/shed/cellar) redraws only that room picture snapped to the current palette (no other picture or palette change). The moving smoke is smoke_room() in game.c, drawn before bunker_lights: per pixel a density (pool under the ceiling, a plume over the hearth, a rolling band at the beam, two value-noise layers with the slow one warping the fast one, drifting up and right) dithered into 5 steps of smoke_lut (palette pulled 13..65 % toward a warm grey, built once in RAM), thin spill past the right post. Hanging a fish sets R.smoke_puff: thicker for 6 s. Tune smoke_room_pct (0 = off). ~1.6 KB wasm, 1.3 KB RAM.
 
 Dec 21 (Silver): the woodshed is dug before the fish cellar again (RM_SHED 1, RM_CELLAR 2; the SP_ spots, ROOM costs, ROOM_SPR and the shed lantern light follow; art/bunker.py ROOMS too). Save v35: a save with exactly 2 rooms (workshop + cellar) gets the woodshed as well, so its cellar and fish stay. The woodshed's logs are whole round logs stacked with their cut ends out (Silver: properly stacked, not split; about the size of the surface trunks): SPR_a_log_ends from art/scripts/log_ends.py, 8 frames of 5x5 = tree kind (TR_ order) x a big or slightly smaller end, bark/sapwood/heartwood snapped to the current palette. Up to 53 ends in rows of 11 and 10 in each other's gaps, dark showing between them; kinds fill in proportion to the box. Workshop (Silver): a green desk lamp on the bench's right end; its arm and shade sit at rows 96..101 so on screen they join the base at 126..129 across the view cut.
+
+## Keeping the save safe on the web
+
+Dec 21: iOS wiped a home screen app's storage (name asked again). The web page now:
+- asks for persistent storage (`navigator.storage.persist()`), so the browser keeps it when space runs low;
+- keeps the save as it was at start under `kalamees.save.bak` and loads it if the main copy is missing;
+- never writes an older save version over a newer one (a stale cached build would otherwise start a new winter
+  over it); it reloads once for the newest build instead. `sw.js` fetches with `cache: 'no-cache'` for the same reason.
+- The death screen ignores presses for its first 1.5 s, so the tap that opens the app can't skip it.
+None of this survives iOS clearing all of the site's data; that needs a copy off the phone.
+
+### Online save backup
+
+Every player's save is copied to Supabase (`save_backups`, one row per player id, via `submit_save`) at most once a
+minute and when the app is put away. Each player gets a random 6-letter restore code (no I/O), shown as BACKUP in the
+character menu once the server has stored it; the server keeps only its sha256. On a wiped or new phone the first
+name screen offers GAME: RESTORE A WINTER; `restore_save(code)` returns the player id and save, the page stores them
+and reloads. Staging never uploads. The G&W has no backup (`plat_restore_status` 3 hides it).

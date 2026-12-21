@@ -114,16 +114,26 @@ const store = {
   del(k) { try { localStorage.removeItem(NS + k); } catch (e) {} delete store.mem[k]; },
   mem: {}
 };
+/* Keeping the winter safe (Silver, Dec 21: it reset in the iOS home screen app).
+ * - the save as it was at start is kept under BAK_KEY, and used if the main copy goes missing;
+ * - an older build (a stale cached page) can't read a newer save: it then would start a new winter
+ *   and write it over the real one, so js_save refuses and the page reloads the newest build once;
+ * - the browser is asked to keep this site's storage when the phone runs low on space. */
+const BAK_KEY = 'kalamees.save.bak';
+let savedVer = 0, saveOk = 0;
+function freshReload() {
+  try { if (sessionStorage.getItem('kalamees.reloaded')) return; sessionStorage.setItem('kalamees.reloaded', '1'); } catch (e) { return; }
+  location.reload();
+}
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const img = ctx.createImageData(320, 240);
 let mem, ex, held = 0, padHeld = 0;
 
-/* settings: sound on/off. `off` is a clock offset left by the old testing tools (removed Dec 21,
- * Silver); it is kept as it was so a winter that used them doesn't see time run backwards. */
-let dbg = { off: 0, sound: true };
-try { const o = JSON.parse(store.get(DBG_KEY) || '{}'); dbg.off = +o.off || 0; if (o.sound === false) dbg.sound = false; } catch (e) {}
+/* settings: sound on/off */
+let dbg = { sound: true };
+try { if (JSON.parse(store.get(DBG_KEY) || '{}').sound === false) dbg.sound = false; } catch (e) {}
 const saveDbg = () => store.set(DBG_KEY, JSON.stringify(dbg));
-const vtime = () => Date.now() / 1000 + dbg.off;
 
 /* sound: one square-wave voice */
 let ac = null, osc = null, acStale = false;
@@ -206,17 +216,40 @@ const b64 = {
 const env = {
   js_buttons: () => held | padHeld,
   js_millis: () => Math.floor(performance.now()) >>> 0,
-  js_time: () => vtime(),
-  js_tz: () => -new Date().getTimezoneOffset() * 60 - Math.round(dbg.off),   /* the clock shows the real local time, even after old test skips */
+  js_time: () => Date.now() / 1000,
+  js_tz: () => -new Date().getTimezoneOffset() * 60,
   js_present: (p) => { img.data.set(new Uint8Array(mem.buffer, p, 320 * 240 * 4)); ctx.putImageData(img, 0, 0); },
-  js_save: (p, n) => { store.set(SAVE_KEY, b64.enc(new Uint8Array(mem.buffer, p, n))); store.set('kalamees.signed.v1', '1'); },
+  js_save: (p, n) => {
+    const u = new Uint8Array(mem.buffer, p, n);
+    if (restoring) return;                 /* the restored winter is waiting for the reload */
+    if (n >= 6 && (u[4] | u[5] << 8) < savedVer) { freshReload(); return; }   /* never write over a newer winter */
+    const e = b64.enc(u);
+    store.set(SAVE_KEY, e); backup.queue(e);
+    if (!saveOk) { saveOk = 1; try { sessionStorage.removeItem('kalamees.reloaded'); } catch (e) {} }
+  },
   js_load: (p, max) => {
-    const s = store.get(SAVE_KEY); if (!s) return 0;
-    try { const u = b64.dec(s); if (u.length > max) return 0; new Uint8Array(mem.buffer, p, u.length).set(u); return u.length; } catch (e) { return 0; }
+    let s = store.get(SAVE_KEY);
+    if (!s) s = store.get(BAK_KEY);        /* the main copy is gone but the backup isn't: use it */
+    if (!s) return 0;
+    store.set(BAK_KEY, s);                 /* the winter as it was when the game opened */
+    try {
+      const u = b64.dec(s); if (u.length >= 6) savedVer = u[4] | u[5] << 8;
+      if (u.length > max) return 0; new Uint8Array(mem.buffer, p, u.length).set(u); return u.length;
+    } catch (e) { return 0; }
   },
   js_tone: (f, ms) => tone(f, ms),
   js_voice: (ch, f, ms, vol) => voice(ch, f, ms, vol),
-  js_unsigned_ok: () => store.get('kalamees.signed.v1') ? 0 : 1,
+  js_backup_code: (p) => {
+    if (!backup.ok()) return 0;
+    if (p) { const c = backup.code(), u = new Uint8Array(mem.buffer, p, 7); for (let i = 0; i < 6; i++) u[i] = c.charCodeAt(i); u[6] = 0; }
+    return 1;
+  },
+  js_restore: (p) => backup.restore(cstr(p)),
+  js_backup_new: () => {   /* the game shows a new code once */
+    if (!backup.ok() || store.get('kalamees.codeseen.v1') === backup.code()) return 0;
+    store.set('kalamees.codeseen.v1', backup.code()); return 1;
+  },
+  js_restore_status: () => backup.state,
   js_send_record: (f, p, cm, g) => online.send(f, cstr(p), cm, g >>> 0),
   js_world_record: (f, p, v) => {
     const r = online.best[f]; if (!r) return 0;
@@ -269,15 +302,13 @@ const online = {
       if (Array.isArray(rows)) this.top[2] = rows.map((r) => ({ ...r, alive: false }));
     });
   },
-  /* Winters touched by the old testing tools (fast time, skips, pause) stay off the tables. */
-  tainted() { try { return JSON.parse(store.get('kalamees.tainted.v1') || '[]'); } catch (e) { return []; } },
   bear(id, name, mode, min) {
-    if (!/^[A-Z0-9 ]{1,5}$/.test(name) || this.tainted().includes(id) || min < 1) return;
+    if (!/^[A-Z0-9 ]{1,5}$/.test(name) || min < 1) return;
     this.call('submit_bear', { p_player: this.player(), p_winter: id, p_name: name, p_mode: mode, p_minutes: min });
     clearTimeout(this.timer); this.timer = setTimeout(() => this.load(), 3000);
   },
   winter(id, name, mode, harsh, min, alive) {
-    if (!/^[A-Z0-9 ]{1,5}$/.test(name) || this.tainted().includes(id)) return;
+    if (!/^[A-Z0-9 ]{1,5}$/.test(name)) return;
     this.call('submit_winter', { p_player: this.player(), p_winter: id, p_name: name, p_mode: mode, p_harsh: harsh, p_minutes: min, p_alive: alive });
     clearTimeout(this.timer); this.timer = setTimeout(() => this.load(), 3000);
   },
@@ -285,6 +316,55 @@ const online = {
     if (!/^[A-Z0-9 ]{1,5}$/.test(name) || !g) return;
     this.call('submit_record', { p_player: this.player(), p_name: name, p_fish: f, p_cm: cm, p_g: g });
     clearTimeout(this.timer); this.timer = setTimeout(() => this.load(), 3000);   /* one refresh after a burst of sends */
+  },
+};
+/* Online save backup (Silver, Dec 21: iOS wiped the home screen app's storage). Every player's
+ * save goes to Supabase (submit_save) at most once a minute and when the app is put away. A random
+ * 6-letter restore code (shown in the character menu once the server has it) brings it back on a
+ * wiped or new phone: GAME on the first name screen (restore_save). The server keeps only its hash. */
+let restoring = false;
+const backup = {
+  data: null, last: 0, busy: false, state: 0, timer: 0,
+  code() {
+    let c = store.get('kalamees.code.v1');
+    if (!/^[A-Z]{6}$/.test(c || '')) {
+      const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ';   /* no I or O: they look like 1 and 0 */
+      c = [...crypto.getRandomValues(new Uint8Array(6))].map((b) => L[b % L.length]).join('');
+      store.set('kalamees.code.v1', c); store.del('kalamees.codeok.v1');
+    }
+    return c;
+  },
+  ok() { return store.get('kalamees.codeok.v1') === this.code(); },
+  queue(e) {   /* the newest save goes up within a minute of being written */
+    this.data = e;
+    if (!this.timer) this.timer = setTimeout(() => { this.timer = 0; this.send(); }, Math.max(0, this.last + 60000 - Date.now()));
+  },
+  send(away) {
+    if (!this.data || this.busy || STAGING || restoring) return;
+    const d = this.data, c = this.code(); this.data = null; this.busy = true; this.last = Date.now();
+    fetch(online.url + 'submit_save', { method: 'POST', keepalive: !!away && d.length < 60000,
+      headers: { apikey: online.key, 'content-type': 'application/json' },
+      body: JSON.stringify({ p_player: online.player(), p_code: c, p_save: d }) })
+      .then((r) => r.ok ? r.json() : null)
+      .then((ok) => {
+        if (ok === true) store.set('kalamees.codeok.v1', c);
+        else if (ok === false) { store.del('kalamees.code.v1'); this.last = 0; }   /* someone has this code: a new one next time */
+        if (ok !== true) this.data = this.data || d;
+      })
+      .catch(() => { this.data = this.data || d; })
+      .finally(() => { this.busy = false; if (this.data) this.queue(this.data); });
+  },
+  restore(c) {
+    if (this.state === 1 || !/^[A-Z]{6}$/.test(c)) return;
+    this.state = 1;
+    online.call('restore_save', { p_code: c }).then((rows) => {
+      const r = Array.isArray(rows) && rows[0];
+      if (!r || !r.save) { this.state = 2; return; }
+      restoring = true;
+      store.set(SAVE_KEY, r.save); store.set(BAK_KEY, r.save);
+      store.set('kalamees.player.v1', r.player); store.set('kalamees.code.v1', c); store.set('kalamees.codeok.v1', c); store.set('kalamees.codeseen.v1', c);
+      location.reload();
+    });
   },
 };
 online.load();
@@ -362,6 +442,9 @@ ui();
 
 document.addEventListener('visibilitychange', () => { if (document.hidden && ex) ex.web_suspend(); });
 addEventListener('pagehide', () => { if (ex) ex.web_suspend(); });
+/* then the backup takes the save just written (listeners run in the order they were added) */
+document.addEventListener('visibilitychange', () => { if (document.hidden) backup.send(true); });
+addEventListener('pagehide', () => backup.send(true));
 
 /* Android (Silver, Dec 20): the first touch on the console goes fullscreen (no address bar) and
  * locks landscape. The installed app (manifest.webmanifest) starts that way by itself. */

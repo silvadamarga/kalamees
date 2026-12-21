@@ -197,6 +197,10 @@ int plat_top_winter(int list, int i, char *name, int32_t *minutes, int *mode, in
 void plat_send_bear(uint32_t id, const char *name, int mode, int32_t minutes) { (void)id; (void)name; (void)mode; (void)minutes; }
 
 int plat_save_trusted(void) { return 1; }
+int plat_backup_code(char *code) { (void)code; return 0; }   /* no network on the G&W */
+void plat_restore(const char *code) { (void)code; }
+int plat_backup_new(void) { return 0; }
+int plat_restore_status(void) { return 3; }
 
 static void submit_audio(void)
 {

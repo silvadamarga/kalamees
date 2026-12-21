@@ -43,6 +43,15 @@ int plat_top_winter(int list, int i, char *name, int32_t *minutes, int *mode, in
 /* Bear speedrun (Silver): minutes from a winter's start to its first bear. Read it as list 2 of
  * plat_top_winter (fastest first). */
 void plat_send_bear(uint32_t id, const char *name, int mode, int32_t minutes);
+/* Online save backup (Silver, Dec 21: iOS wiped the home screen app). The web uploads every save
+ * itself; backup_code fills this player's 6-letter restore code (+ 0) once the server has it and
+ * returns 1, else 0 (the G&W: always 0). restore asks the server for the winter with that code:
+ * on success the page reloads with it; restore_status: 0 idle, 1 asking, 2 no such code / offline,
+ * 3 no backups on this device. */
+int plat_backup_code(char *code);
+int plat_backup_new(void);            /* 1 once per new code, when the game should show it (then it counts as seen) */
+void plat_restore(const char *code);
+int plat_restore_status(void);
 /* 0 when the save plat_load gave back was edited outside the game (the web signs its saves). */
 int plat_save_trusted(void);
 

@@ -313,7 +313,7 @@ typedef struct {
     uint16_t best_perch_cm, best_pike_cm;   /* this winter */
     uint32_t best_perch_g, best_pike_g;
     uint16_t tips;                          /* first-run hints already shown (kept across winters) */
-    uint16_t rec_perch_cm, rec_pike_cm;     /* biggest ever (kept across winters) */
+    uint16_t rec_perch_cm, rec_pike_cm;     /* biggest ever before v30; only migrate() reads them now (ever_cm/ever_g) */
     uint32_t rec_perch_g, rec_pike_g;
     /* v7 */
     uint8_t look[4];                        /* character menu, kept across winters: [0..2] colour per part + 1
@@ -485,7 +485,8 @@ static struct {
     uint8_t menu_open, menu_sel, menu_sure;   /* GAME menu (menu_items()); sure = NEW WINTER asked once */
     uint8_t char_open, char_sel;              /* character menu: char_sel indexes char_rows() */
     uint8_t intro;                      /* the intro pages (Silver): 0 shut, else the page + 1 */
-    uint8_t name_open, name_pos; char name_ed[5];   /* the name picker (Silver): first start, or NAME in the character menu */
+    uint8_t code_pop;                 /* the one-time BACKUP CODE notice (Silver, Dec 21) */
+    uint8_t name_open, name_pos, code_mode; char name_ed[6];   /* code_mode: typing a backup's restore code */   /* the name picker (Silver): first start, or NAME in the character menu */
     uint8_t dirty;
     uint32_t last_save;
     uint32_t dig_ask;             /* R.now when the dig face asked "A again", 0 = not asked */
@@ -510,6 +511,7 @@ static struct {
     uint8_t w_init, w_open, w_dead, w_sleep;   /* sfx_watch: what it saw last frame */
     int8_t w_hp;
     uint32_t w_sel;
+    uint32_t dead_ms;                 /* when the death screen was first shown (0: not yet) */
 } R;
 
 /* ------------------------------------------------------------------ small helpers */
@@ -805,9 +807,7 @@ static int hp_max(void);
 static void new_winter(int64_t clock)
 {
     int32_t rec = S.record;
-    uint16_t tips = S.tips, rpc = S.rec_perch_cm, rkc = S.rec_pike_cm;
-    uint32_t rpg = S.rec_perch_g, rkg = S.rec_pike_g, rtg = S.rec_trout_g;
-    uint16_t rtc = S.rec_trout_cm;
+    uint16_t tips = S.tips;
     uint32_t seed = S.rng ^ (uint32_t)clock ^ R.now;
     uint8_t look[4], lang = S.lang, mode = S.mode;
     char name[5]; mcpy(name, S.name, sizeof name);
@@ -819,8 +819,7 @@ static void new_winter(int64_t clock)
     S.lang = lang; S.mode = mode;
     mcpy(S.ever_cm, ever_cm, sizeof ever_cm); mcpy(S.ever_g, ever_g, sizeof ever_g); S.hard_record = hard_rec;
     S.hard_all = mode == 2;
-    S.tips = tips; S.rec_perch_cm = rpc; S.rec_pike_cm = rkc; S.rec_perch_g = rpg; S.rec_pike_g = rkg;
-    S.rec_trout_g = rtg; S.rec_trout_cm = rtc;
+    S.tips = tips;
     S.magic = SAVE_MAGIC; S.version = SAVE_VERSION; S.size = sizeof S;
     S.rng = seed ? seed : 1;
     S.wx_seed = seed * 2654435761u | 1;   /* this winter's weather (the radio forecasts it) */
@@ -1725,8 +1724,8 @@ static void send_record(int f)
 }
 static void name_open(void)
 {
-    R.name_open = 1; R.name_pos = 0; R.walking = 0;
-    mcpy(R.name_ed, S.name[0] ? S.name : "A    ", sizeof R.name_ed);
+    R.name_open = 1; R.name_pos = 0; R.walking = 0; R.code_mode = 0;
+    mcpy(R.name_ed, S.name[0] ? S.name : "A    ", sizeof S.name);
 }
 static void send_bear(void)
 {
@@ -1788,13 +1787,10 @@ static void land_finish(void)
     if (bc) { pike = 2; if (R.fish_g > (int)*bg) { *bg = (uint32_t)R.fish_g; *bc = (uint16_t)R.fish_cm; } }   /* below: neither perch nor pike */
     if (trout) {
         if (R.fish_g > (int)S.best_trout_g) { S.best_trout_g = (uint32_t)R.fish_g; S.best_trout_cm = (uint16_t)R.fish_cm; }
-        if (R.fish_g > (int)S.rec_trout_g) { S.rec_trout_g = (uint32_t)R.fish_g; S.rec_trout_cm = (uint16_t)R.fish_cm; }
         pike = 2;                       /* below: neither perch nor pike */
     }
     if (pike == 1 && R.fish_g > (int)S.best_pike_g) { S.best_pike_g = (uint32_t)R.fish_g; S.best_pike_cm = (uint16_t)R.fish_cm; }
     if (pike == 0 && R.fish_g > (int)S.best_perch_g) { S.best_perch_g = (uint32_t)R.fish_g; S.best_perch_cm = (uint16_t)R.fish_cm; }
-    if (pike == 1 && R.fish_g > (int)S.rec_pike_g) { S.rec_pike_g = (uint32_t)R.fish_g; S.rec_pike_cm = (uint16_t)R.fish_cm; }
-    if (pike == 0 && R.fish_g > (int)S.rec_perch_g) { S.rec_perch_g = (uint32_t)R.fish_g; S.rec_perch_cm = (uint16_t)R.fish_cm; }
     SB b = sb(R.msg, sizeof R.msg);
     ss(&b, FISH_NAME[f]); ss(&b, " "); si(&b, R.fish_cm); ss(&b, "CM ");
     weight(&b, R.fish_g);
@@ -3140,7 +3136,7 @@ static void draw_angler(const Sprite *a, int f, int x, int y, int flip, int scal
 }
 
 /* Character menu rows: BODY (when the build has the woman), a row per part, DONE. */
-enum { CR_BODY = NPARTS, CR_SUIT, CR_WOLF, CR_NAME, CR_DONE };   /* CR_SUIT: once the bear gave you its suit; CR_WOLF: the wolf its head */
+enum { CR_BODY = NPARTS, CR_SUIT, CR_WOLF, CR_NAME, CR_CODE, CR_DONE };   /* CR_CODE: the backup's restore code (web); CR_SUIT: once the bear gave you its suit; CR_WOLF: the wolf its head */
 static int char_rows(uint8_t *r)
 {
     int n = 0;
@@ -3149,6 +3145,7 @@ static int char_rows(uint8_t *r)
     if (S.bear_suit) r[n++] = CR_SUIT;
     if (S.wolf_head) r[n++] = CR_WOLF;
     r[n++] = CR_NAME;
+    { char c[7]; if (plat_backup_code(c)) r[n++] = CR_CODE; }
     r[n++] = CR_DONE;
     return n;
 }
@@ -3247,6 +3244,10 @@ static void input(uint32_t dt)
         R.sitting = 1; R.sit_start = R.now; set_px(STOOL_X); S.face = -1;   /* onto the stool, facing the radio */
     }
 
+    if (R.code_pop) { if (pr & (BTN_A | BTN_B | BTN_GAME)) R.code_pop = 0; return; }
+    /* Once the server holds this player's backup, say its code once, when nothing else is open */
+    if (S.name[0] && !R.name_open && !R.intro && !S.dead && !R.menu_open && !R.char_open && !R.craft_open && !R.shop_open &&
+        !R.show_pack && !R.radio_open && !busy() && plat_backup_new()) { R.code_pop = 1; return; }
     if (R.intro) {   /* the intro (Silver): A or > next page, < back, B or GAME closes */
         if (pr & (BTN_A | BTN_RIGHT)) R.intro++;
         if ((pr & BTN_LEFT) && R.intro > 1) R.intro--;
@@ -3254,13 +3255,28 @@ static void input(uint32_t dt)
         return;
     }
     if (R.name_open) {   /* the name picker: up/down change the letter, left/right move, A next / done, B back */
+        if (R.code_mode && plat_restore_status() == 1) return;   /* asking the server; success reloads the page */
         static const char CH[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ";
-        char *c = &R.name_ed[R.name_pos % 5];
+        int len = R.code_mode ? 6 : 5, nch = R.code_mode ? 26 : 37;   /* a restore code is 6 letters */
+        char *c = &R.name_ed[R.name_pos % len];
         int i = 0;
-        while (CH[i] && CH[i] != *c) i++;
-        if (pr & (BTN_UP | BTN_DOWN)) { i = (i + ((pr & BTN_UP) ? 1 : 36)) % 37; *c = CH[i]; sfx(SFX_LOG, 1); }
+        while (i < nch && CH[i] != *c) i++;
+        if (i == nch) i = 0;
+        if (pr & (BTN_UP | BTN_DOWN)) { i = (i + ((pr & BTN_UP) ? 1 : nch - 1)) % nch; *c = CH[i]; sfx(SFX_LOG, 1); }
         if ((pr & BTN_LEFT) && R.name_pos) R.name_pos--;
-        if ((pr & BTN_RIGHT) && R.name_pos < 4) R.name_pos++;
+        if ((pr & BTN_RIGHT) && R.name_pos < len - 1) R.name_pos++;
+        if (R.code_mode) {   /* restoring a winter from its online backup (Silver, Dec 21) */
+            if (pr & BTN_B) { if (R.name_pos) R.name_pos--; else name_open(); }
+            if (pr & BTN_A) {
+                if (R.name_pos < len - 1) R.name_pos++;
+                else { char code[7]; mcpy(code, R.name_ed, 6); code[6] = 0; plat_restore(code); }
+            }
+            return;
+        }
+        if ((pr & BTN_GAME) && !S.name[0]) {   /* first start: GAME brings back a winter from its backup */
+            R.code_mode = 1; R.name_pos = 0; mcpy(R.name_ed, "AAAAAA", 6);
+            return;
+        }
         if (pr & BTN_B) { if (R.name_pos) R.name_pos--; else if (S.name[0]) R.name_open = 0; }   /* the first name can't be skipped */
         if (pr & (BTN_A | BTN_GAME)) {
             if (R.name_pos < 4 && !(pr & BTN_GAME)) R.name_pos++;
@@ -3273,7 +3289,7 @@ static void input(uint32_t dt)
         return;
     }
     if (R.char_open) {
-        uint8_t rows[NPARTS + 5];
+        uint8_t rows[NPARTS + 6];
         int n = char_rows(rows), row = rows[R.char_sel % n];
         if (pr & BTN_UP) R.char_sel = (uint8_t)((R.char_sel + n - 1) % n);
         if (pr & BTN_DOWN) R.char_sel = (uint8_t)((R.char_sel + 1) % n);
@@ -3314,6 +3330,12 @@ static void input(uint32_t dt)
         }
         return;
     }
+    /* The death screen waits 1.5 s before a press starts a new winter, so the tap that opens
+     * the app (or wakes its sound) can't skip past it unseen (iOS home screen reset, Dec 21). */
+    if (S.dead) {
+        if (!R.dead_ms) R.dead_ms = R.now | 1;
+        if (R.now - R.dead_ms < 1500) return;
+    } else R.dead_ms = 0;
     if (pr & BTN_GAME) {
         if (S.dead) { new_winter(plat_unix_time()); return; }
         R.menu_open = 1; R.menu_sel = 0; R.menu_sure = 0; R.walking = 0;
@@ -5385,14 +5407,14 @@ static void draw_menu(void)
 /* Character menu: a big angler on the left, a row per choice on the right. */
 static void draw_char(void)
 {
-    uint8_t rows[NPARTS + 5];
+    uint8_t rows[NPARTS + 6];
     int n = char_rows(rows);
     draw_box(22, 30, 276, 176, C_K, C_B1);
     gfx_text(34, 40, "CHARACTER", C_Y);
     draw_box(32, 56, 104, 126, C_I, C_B2);
     const Sprite *a = &SPR_a_idle;
     draw_angler(a, anim_frame(a, 0), 84 - a->fw, 172 - (a->ay + 1) * 2, 0, 2);
-    int step = n > 7 ? 18 : n > 5 ? 20 : 26;   /* the name row (and the bear and wolf) make it 6-8 rows */
+    int step = n > 8 ? 16 : n > 7 ? 18 : n > 5 ? 20 : 26;   /* the name and code rows (and the bear and wolf) make it 6-9 rows */
     for (int k = 0; k < n; k++) {
         int p = rows[k], y0 = 56 + k * step, y = y0 - (26 - step) / 2, sel = k == R.char_sel;
         draw_box(146, y0, 142, step - 4, sel ? C_B2 : C_K, sel ? C_Y : C_B2);
@@ -5402,6 +5424,14 @@ static void draw_char(void)
             gfx_text(154, y + 7, "NAME", C_L);
             const char *(*keep)(const char *) = gfx_tr; gfx_tr = 0;   /* a name is never translated */
             gfx_text_right(280, y + 7, nm, C_W);
+            gfx_tr = keep;
+            continue;
+        }
+        if (p == CR_CODE) {   /* write it down: it brings this winter back if the phone loses it */
+            char c[7] = {0}; plat_backup_code(c);
+            gfx_text(154, y + 7, "BACKUP", C_L);
+            const char *(*keep)(const char *) = gfx_tr; gfx_tr = 0;
+            gfx_text_right(280, y + 7, c, C_Y);
             gfx_tr = keep;
             continue;
         }
@@ -5461,21 +5491,46 @@ static void draw_intro(void)
     gfx_text_center(160, 174, p + 1 < NINTRO ? "A:NEXT B:SKIP" : "A:PLAY", C_L);
 }
 
+static void draw_code_pop(void)
+{
+    char c[7] = {0}; plat_backup_code(c);
+    draw_box(30, 40, 260, 150, C_K, C_B1);
+    gfx_text_center(160, 52, "YOUR BACKUP CODE", C_Y);
+    const char *(*keep)(const char *) = gfx_tr; gfx_tr = 0;
+    for (int i = 0; i < 6; i++) {
+        char ch[2] = {c[i], 0};
+        int x = 160 - 6 * 26 / 2 + i * 26 + 2;
+        draw_box(x, 66, 22, 24, C_K, C_Y);
+        gfx_text(x + 7, 74, ch, C_Y);
+    }
+    gfx_tr = keep;
+    gfx_text_center(160, 102, "WRITE IT DOWN!", C_W);
+    gfx_text_center(160, 116, "IF THE PHONE LOSES THE GAME,", C_L);
+    gfx_text_center(160, 128, "PRESS GAME ON THE NAME SCREEN", C_L);
+    gfx_text_center(160, 140, "AND TYPE THIS CODE.", C_L);
+    gfx_text_center(160, 156, "ALSO IN THE CLOTHES CORNER.", C_L);
+    gfx_text_center(160, 176, "A:OK", C_L);
+}
+
 static void draw_name(void)
 {
     draw_box(50, 60, 220, 110, C_K, C_B1);
-    gfx_text_center(160, 72, "YOUR NAME", C_Y);
-    gfx_text_center(160, 86, "FOR THE RADIO RECORDS", C_L);
+    int len = R.code_mode ? 6 : 5, st = R.code_mode ? plat_restore_status() : 0;
+    gfx_text_center(160, 72, R.code_mode ? "RESTORE A WINTER" : "YOUR NAME", C_Y);
+    gfx_text_center(160, 86, R.code_mode ? "TYPE ITS BACKUP CODE" : "FOR THE RADIO RECORDS", C_L);
     const char *(*keep)(const char *) = gfx_tr; gfx_tr = 0;
-    for (int i = 0; i < 5; i++) {
-        int x = 160 - 5 * 26 / 2 + i * 26 + 2, sel = i == R.name_pos;
+    for (int i = 0; i < len; i++) {
+        int x = 160 - len * 26 / 2 + i * 26 + 2, sel = i == R.name_pos;
         char c[2] = {R.name_ed[i], 0};
         draw_box(x, 106, 22, 24, sel ? C_B2 : C_K, sel ? C_Y : C_B2);
         gfx_text(x + 7, 114, c[0] == ' ' ? "_" : c, sel ? C_Y : C_W);
         if (sel && (R.now / 400) % 2) { gfx_text(x + 7, 97, "↑", C_Y); gfx_text(x + 7, 132, "↓", C_Y); }
     }
     gfx_tr = keep;
-    gfx_text_center(160, 152, R.name_pos < 4 ? "A:NEXT B:BACK" : "A:DONE B:BACK", C_L);
+    if (st == 1) gfx_text_center(160, 152, "LOOKING...", C_Y);
+    else if (st == 2) gfx_text_center(160, 152, "NO WINTER WITH THAT CODE", C_R);
+    else gfx_text_center(160, 152, R.name_pos < len - 1 ? "A:NEXT B:BACK" : "A:DONE B:BACK", C_L);
+    if (!S.name[0] && !R.code_mode && plat_restore_status() != 3) gfx_text_center(160, 180, "GAME: RESTORE A WINTER", C_L);
 }
 
 static const char *bunker_name(int x)
@@ -5493,6 +5548,7 @@ static const char *hint(void)
     if (R.menu_open) return "A:PICK B:BACK";
     if (R.name_open) return "↑↓:LETTER <>:MOVE";
     if (R.intro) return "<>:PAGE";
+    if (R.code_pop) return "A:OK";
     if (R.char_open) return "<>:COLOUR B:BACK";
     if (R.craft_open) return "A:MAKE <>:PAGE B:BACK";
     if (R.shop_open) return R.shop_sel ? "A:BUY B:BACK" : "A:SELL B:BACK";
@@ -5599,6 +5655,7 @@ static void draw(void)
         if (R.char_open) draw_char();
         if (R.name_open) draw_name();
         if (R.intro) draw_intro();
+        if (R.code_pop) draw_code_pop();
     }
     const int foot = SCREEN_H - TUN.foot_h;
     gfx_rect(0, foot, SCREEN_W, TUN.foot_h, C_K);
