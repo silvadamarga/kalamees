@@ -215,14 +215,14 @@ biggest-ever fish of one kind, with its length and weight; A again shows the nex
 The lower floor has two side rooms. Walk to the wall and press A: it shows the cost, A again digs.
 
 - **Aquarium** (right wall, 8 spruce, 8 pine). While jigging with the kirp, about one catch in 80 is a small
-  **legendary fish** in a colour of its own; in harsh weather (clear frost, blizzard) one in 40. There are six:
+  **legendary fish** in a colour of its own; in harsh weather (clear frost, blizzard) one in 50. There are six:
   golden perch, emerald roach, fire ruff and moon bream in the lake, aurora trout and ice grayling in the river.
   It goes into a jar, not the pack (a wolf or bear takes the jars too). A at the tank lets them in to swim;
   with no jars, A goes through the six and shows which you still miss.
-- **Bone altar** (left wall, 8 spruce, 4 pine). A offers 5 bones for 30 min of **fish luck**; offerings add up
+- **Bone altar** (left wall, 8 spruce, 4 maple). A offers 5 bones for 30 min of **fish luck**; offerings add up
   to 2 h. With luck on, half of your catches, by kirp or und, get a second try at their size and keep the
   bigger one. The biggest fish can be caught without it too, they just come about half again as often.
-  Fish luck also doubles the chance of a legendary fish: one in 40, or one in 20 in harsh weather.
+  Fish luck also makes a legendary fish likelier: one in 50, or one in 40 in harsh weather.
 
 **Trophy fish.** About one catch in 40 to 80 (the higher your Fishing level, the more often) outgrows its kind's usual
 size. Every bit longer is rarer still, so a record can always be beaten, but the top ones take luck and many fish.

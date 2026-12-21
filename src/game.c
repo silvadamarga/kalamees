@@ -274,10 +274,10 @@ static TUNE_CONST Recipe RECIPE[NUP][3] = {
  * dig_min game minutes until the room is ready (the game can be off meanwhile). Silver (Dec 17):
  * rooms are ready at once, so dig_min 0 = ready when the dig animation ends. */
 enum { RM_SHOP, RM_SHED, RM_CELLAR, RM_SMOKE, RM_STILL, NROOMS };   /* Silver (Dec 21): the woodshed before the fish cellar again */
-typedef struct { const char *name; uint8_t spruce, pine, birch; uint16_t dig_min; } RoomInfo;
+typedef struct { const char *name; uint8_t spruce, pine, birch; uint16_t dig_min; uint8_t maple; } RoomInfo;   /* maple: the bone altar only (Silver) */
 static TUNE_CONST RoomInfo ROOM[NROOMS] = {
-    {"WORKSHOP", 6, 0, 0, 0}, {"WOODSHED", 4, 6, 0, 0}, {"FISH CELLAR", 8, 2, 0, 0}, {"SMOKEHOUSE", 0, 4, 6, 0},
-    {"PUSKAR ROOM", 0, 4, 8, 0},
+    {"WORKSHOP", 6, 0, 0, 0, 0}, {"WOODSHED", 4, 6, 0, 0, 0}, {"FISH CELLAR", 8, 2, 0, 0, 0}, {"SMOKEHOUSE", 0, 4, 6, 0, 0},
+    {"PUSKAR ROOM", 0, 4, 8, 0, 0},
 };
 static const Sprite *const ROOM_SPR[NROOMS] = {&SPR_room_workshop, &SPR_room_shed, &SPR_room_cellar, &SPR_room_smoke, &SPR_room_still};
 /* Room widths: the puskar room is narrower, it is all the picture has left (x 0..55). */
@@ -1404,8 +1404,8 @@ enum { LR_AQUA, LR_ALTAR };
 static uint8_t *lroom(int k) { return k == LR_AQUA ? &S.aqua : &S.altar; }
 __attribute__((noinline)) static RoomInfo lroom_info(int k)
 {
-    RoomInfo a = {"AQUARIUM", (uint8_t)TUN.aqua_spruce, (uint8_t)TUN.aqua_pine, 0, 0};
-    RoomInfo b = {"BONE ALTAR", (uint8_t)TUN.altar_spruce, (uint8_t)TUN.altar_pine, 0, 0};
+    RoomInfo a = {"AQUARIUM", (uint8_t)TUN.aqua_spruce, (uint8_t)TUN.aqua_pine, 0, 0, 0};
+    RoomInfo b = {"BONE ALTAR", (uint8_t)TUN.altar_spruce, 0, 0, 0, (uint8_t)TUN.altar_maple};
     return k == LR_AQUA ? a : b;
 }
 static int lroom_digging(void) { return R.act != ACT_DIG ? -1 : S.aqua == 2 ? LR_AQUA : S.altar == 2 ? LR_ALTAR : -1; }
@@ -1529,13 +1529,13 @@ static void rooms_update(void)
 }
 static int room_logs_ok(const RoomInfo *r)
 {
-    return S.box[TR_SPRUCE] >= r->spruce && S.box[TR_PINE] >= r->pine && S.box[TR_BIRCH] >= r->birch;
+    return S.box[TR_SPRUCE] >= r->spruce && S.box[TR_PINE] >= r->pine && S.box[TR_BIRCH] >= r->birch && S.box_maple >= r->maple;
 }
 static void room_cost(SB *b, const RoomInfo *r)
 {
     /* Silver: "8 SPRUCE 2 PINE", not "8S 2P" (Estonian: 8 KUUSK 2 MÄND) */
-    const int need[3] = {r->spruce, r->pine, r->birch}, kind[3] = {TR_SPRUCE, TR_PINE, TR_BIRCH};
-    for (int i = 0; i < 3; i++) if (need[i]) { si(b, need[i]); ss(b, " "); ss(b, TREE[kind[i]].name); ss(b, " "); }
+    const int need[4] = {r->spruce, r->pine, r->birch, r->maple}, kind[4] = {TR_SPRUCE, TR_PINE, TR_BIRCH, TR_MAPLE};
+    for (int i = 0; i < 4; i++) if (need[i]) { si(b, need[i]); ss(b, " "); ss(b, TREE[kind[i]].name); ss(b, " "); }
 }
 static void dig(void)
 {
@@ -1562,7 +1562,7 @@ static void low_dig(void)
 {
     SB b = sb(R.msg, sizeof R.msg);
     if (S.low == 2) { ss(&b, "DIGGING"); return; }
-    RoomInfo r = {"LADDER ROOM", (uint8_t)TUN.low_spruce, (uint8_t)TUN.low_pine, (uint8_t)TUN.low_birch, 0};
+    RoomInfo r = {"LADDER ROOM", (uint8_t)TUN.low_spruce, (uint8_t)TUN.low_pine, (uint8_t)TUN.low_birch, 0, 0};
     if (!room_logs_ok(&r)) { ss(&b, r.name); ss(&b, ": NEED "); room_cost(&b, &r); sfx(SFX_BAD, 2); R.dig_ask = 0; return; }
     if (!R.dig_ask || R.now - R.dig_ask > (uint32_t)TUN.dig_confirm_ms) {
         R.dig_ask = R.now | 1;
@@ -1588,7 +1588,7 @@ __attribute__((noinline)) static void lroom_dig(int k)
         return;
     }
     R.dig_ask = 0;
-    S.box[TR_SPRUCE] -= r.spruce; S.box[TR_PINE] -= r.pine;
+    S.box[TR_SPRUCE] -= r.spruce; S.box[TR_PINE] -= r.pine; S.box_maple -= r.maple;
     *lroom(k) = 2;
     ss(&b, "DIGGING THE "); ss(&b, r.name); ss(&b, "...");
     sfx(SFX_CHOP, 1);
@@ -1651,7 +1651,7 @@ static void radio_dig(void)
 {
     SB b = sb(R.msg, sizeof R.msg);
     if (S.radio == 2) { ss(&b, "DIGGING"); return; }
-    RoomInfo r = {"RADIO ROOM", (uint8_t)TUN.radio_spruce, (uint8_t)TUN.radio_pine, 0, 0};
+    RoomInfo r = {"RADIO ROOM", (uint8_t)TUN.radio_spruce, (uint8_t)TUN.radio_pine, 0, 0, 0};
     if (!room_logs_ok(&r)) { ss(&b, r.name); ss(&b, ": NEED "); room_cost(&b, &r); sfx(SFX_BAD, 2); R.dig_ask = 0; return; }
     if (!R.dig_ask || R.now - R.dig_ask > (uint32_t)TUN.dig_confirm_ms) {
         R.dig_ask = R.now | 1;
@@ -2877,8 +2877,8 @@ static void jig_start(int hi)
     wait = imax(5, wait * (100 - TUN.rod_pct * S.tier[UP_ROD]) / 100);
     R.jig_fish = (uint8_t)(on_river(h->x) ? river_fish(TUN.grayling_pct) : lake_small(h->x >= FAR_X));   /* the one nibbling at the end */
     R.jig_leg = 0;
-    int one_in = TUN.leg_one_in * 100 / (wx_h(wx_now()) == 3 ? imax(1, TUN.leg_harsh_pct) : 100);   /* Silver: harsh weather brings them out */
-    if (luck_on()) one_in = one_in * 100 / imax(1, TUN.leg_luck_pct);   /* and so does the altar (Silver) */
+    int harsh = wx_h(wx_now()) == 3;        /* Silver: harsh weather and the altar's fish luck bring them out */
+    int one_in = harsh && luck_on() ? TUN.leg_both_in : harsh ? TUN.leg_harsh_in : luck_on() ? TUN.leg_luck_in : TUN.leg_one_in;
     if (rndn(imax(1, one_in)) == 0) {       /* a legendary one: any of the water's kinds, once more if you have it */
         int k = 0;
         for (int i = 0; i < 2; i++) {
@@ -4486,12 +4486,12 @@ static void dig_hint(int x0, int x1, int top, int bot, int label_row, const Room
     if (iabs(px() - (px() < x0 ? x0 : x1)) > 90 && !(px() >= x0 && px() < x1)) return;
     int cx = (l + r) / 2, ty = vy(label_row);
     gfx_text_small_c(cx, ty, ri->name, c, C_K);
-    const int need[3] = {ri->spruce, ri->pine, ri->birch}, kind[3] = {TR_SPRUCE, TR_PINE, TR_BIRCH};
+    const int need[4] = {ri->spruce, ri->pine, ri->birch, ri->maple}, kind[4] = {TR_SPRUCE, TR_PINE, TR_BIRCH, TR_MAPLE};
     char a[16];
-    for (int i = 0, row = 0; i < 3; i++) {
+    for (int i = 0, row = 0; i < 4; i++) {
         if (!need[i]) continue;
         SB sbb = sb(a, sizeof a); si(&sbb, need[i]); ss(&sbb, " "); ss(&sbb, TREE[kind[i]].name);
-        gfx_text_small_c(cx, ty + 9 + 7 * row++, a, S.box[kind[i]] >= need[i] ? C_G1 : C_R, C_K);
+        gfx_text_small_c(cx, ty + 9 + 7 * row++, a, *box_of(kind[i]) >= need[i] ? C_G1 : C_R, C_K);
     }
 }
 /* The radio room at run time: the dial glows and notes float out of the speaker while it plays;
@@ -5142,8 +5142,8 @@ static void draw_world(void)
         }
     }
     if (S.under && S.px < DARK_X && !busy()) {            /* Silver: show where to dig from anywhere in the bunker */
-        RoomInfo rr = {"RADIO ROOM", (uint8_t)TUN.radio_spruce, (uint8_t)TUN.radio_pine, 0, 0};
-        RoomInfo lr = {"LADDER ROOM", (uint8_t)TUN.low_spruce, (uint8_t)TUN.low_pine, (uint8_t)TUN.low_birch, 0};
+        RoomInfo rr = {"RADIO ROOM", (uint8_t)TUN.radio_spruce, (uint8_t)TUN.radio_pine, 0, 0, 0};
+        RoomInfo lr = {"LADDER ROOM", (uint8_t)TUN.low_spruce, (uint8_t)TUN.low_pine, (uint8_t)TUN.low_birch, 0, 0};
         if (S.rooms < NROOMS && !S.dig_until) dig_hint(room_x(S.rooms), bunker_left() - 6, TUN.dig_box_top, TUN.dig_box_bot, 96, &ROOM[S.rooms]);
         if (!S.radio) dig_hint(RADIO_X + 6, RADIO_X + RADIO_W, TUN.dig_box_top, TUN.dig_box_bot, 96, &rr);
         if (!S.low) dig_hint(LOW_X + 4, LOW_X + LOW_W - 4, LOW_CEIL + 2, LOW_FLOOR + 5, 174, &lr);   /* the lower floor, under the core */
