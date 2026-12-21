@@ -51,8 +51,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 - Easy winter: the neighbour helps out. Every morning at 6 he leaves 2 spruce logs in the log box, or on
   odd days a smoked perch in your pack.
 - Normal winter: the winter as it is.
-- Harsh winter: only 3 hearts, and the radio gives no forecast, only the weather now. The calendar's
-  number is red. A winter played harsh all the way sets the HARSH WINTER BEST on the last screen.
+- Harsh winter: only 3 hearts. The calendar's number is red. A winter played harsh all the way sets the HARSH WINTER BEST on the last screen.
 
 ## Wood
 
