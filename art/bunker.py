@@ -417,14 +417,27 @@ def hang_fish(a, x, y, tone=0.0, flip=False):
                         'f': ('smoked', 0.7 + tone), 'h': ('amber', 0.92), 'E': ('beam', 0.05)})
 
 
-def string_fish(a, sx, y, tone=0.0, flip=False):
-    """A bigger smoked fish (13x5) tied through the gills to a string at column sx, row y:
-    dark back, golden belly, an eye, a forked tail; flip turns its head right."""
-    rows = ['..KKFFFFFFK.F', '.KFFffffFFFFF', 'EfhffffffFFF.', '.FfffffffFKFF', '..FFFFFFFK..F']
-    if flip:
-        rows = [r[::-1] for r in rows]
-    a.rows(sx - (9 if flip else 3), y, rows, {'K': ('smoked', 0.22 + tone), 'F': ('smoked', 0.42 + tone),
-                                             'f': ('smoked', 0.64 + tone), 'h': ('amber', 0.9), 'E': ('beam', 0.05)})
+def line_fish(a, x, y, tone=0.0, ln=0):
+    """A smoked fish hung by its head from a clothes line (Silver, Dec 21): x is its middle,
+    y the line's row; a bit of twine, the head, the body down to a forked tail. ln adds rows."""
+    rows = ['..s..', '.KFK.', 'KEfFK', 'KffFK', 'KfhFK', '.ffF.'] + ['.ffF.'] * ln + ['.fFF.', '..F..', '.FKF.', 'F...F']
+    a.rows(x - 2, y, rows, {'s': ('straw', 0.5), 'K': ('smoked', 0.25 + tone), 'F': ('smoked', 0.42 + tone),
+                            'f': ('smoked', 0.64 + tone), 'h': ('amber', 0.9), 'E': ('beam', 0.05)})
+
+
+def clothes_line(a, x0, x1, y, sag, fish, skip=()):
+    """Twine strung from nail to nail, sagging in the middle, a fish every few px (fish = the
+    spacing); skip: x ranges left empty (a lantern in the way)."""
+    for x in range(x0, x1 + 1):
+        t = (x - x0) / max(1, x1 - x0)
+        a.put(x, y + int(round(sag * (1 - (2 * t - 1) ** 2))), 'straw', 0.38 + 0.08 * (x % 3 == 0))
+    a.put(x0, y, 'iron', 0.6)
+    a.put(x1, y, 'iron', 0.6)
+    for k, fx in enumerate(range(x0 + 4, x1 - 2, fish)):
+        if any(s0 <= fx <= s1 for s0, s1 in skip):
+            continue
+        t = (fx - x0) / max(1, x1 - x0)
+        line_fish(a, fx, y + int(round(sag * (1 - (2 * t - 1) ** 2))) + 1, 0.05 * (k % 3) - 0.05, ln=(k * 7) % 3)
 
 
 def rag_rug(a, x0, x1, cols=('red', 'blue', 'straw', 'green')):
@@ -740,16 +753,10 @@ def draw_smoke(a, x0):
             hot = a.rng.random() < 0.22 + 0.06 * (y - 140)
             a.put(x, y, 'flame' if hot else 'beam', (0.45 + 0.4 * a.rng.random()) if hot else 0.12 + 0.1 * a.rng.random(), hot)
     a.light(x0 + 21, 148, 50, 0.8, 'ember')
-    # fish on strings from the beam: (x of the string, rows of the fish on it); two strings hang
-    # down past the cut, low over the hearth where the smoke is thickest
-    STR = ((x0 + 9, (80, 93)), (x0 + 21, (86, 99, 129)), (x0 + 33, (79, 92, 131)), (x0 + 45, (87, 99)),
-           (x0 + 60, (90,)))
-    for n, (sx, ys) in enumerate(STR):
-        for y in range(CEIL + 12, ys[-1] + 1):
-            a.put(sx, y, 'straw', 0.3 + 0.08 * (y % 3 == 0))
-        a.put(sx, CEIL + 12, 'iron', 0.5)
-        for k, fy in enumerate(ys):
-            string_fish(a, sx, fy, 0.05 * ((n + k) % 3) - 0.05, flip=(n + k) % 2 == 1)
+    # clothes lines across the room, fish hung by their heads (Silver); the low one over the hearth
+    clothes_line(a, x0 + 6, x0 + 69, 77, 3, 7, skip=((x0 + 49, x0 + 59),))
+    clothes_line(a, x0 + 6, x0 + 69, 89, 2, 7)
+    clothes_line(a, x0 + 6, x0 + 37, 127, 1, 7)
     # cleaning table with a board, a knife and a fish
     a.rect(x0 + 40, 136, x0 + 68, 139, 'beam', 0.55)
     a.rect(x0 + 40, 136, x0 + 68, 137, 'beam', 0.72)
