@@ -407,7 +407,7 @@ salmon_here(): from the weather period and the winter's seed, one hour in salmon
 time. S.ever_cm / ever_g hold 10 kinds and cannot grow, so the salmon's record is at the save's end: always go through
 ever_cm(f) / ever_g(f). Roe (S.roe) is a counter, only for eating.
 The river neighbour is just an NPC (Silver: no house): art/scripts/river_npc.py (plus i_roe.png), RNPC_X; shop_open 2,
-RSHOP table priced in puskar (Silver: puskar only), bought goods are S.lures bits 4-7 (all 8 bits are used now). Puskar takes no pack place any more
+RSHOP table priced in puskar (Silver: puskar only), bought goods are S.lures bits 4-7, then S.goods2 (old padding, 7 bits free; salmon bait halves salmon_one_in). Puskar takes no pack place any more
 (Silver); its card comes after the fish. What he sells, prices and chances are mine.
 River fish can get away (Silver): land() rolls R.esc (river_esc_pct 25, salmon_esc_pct 40, minus rod_hold_pct 5 a rod
 tier; not legendary fish). ACT_LAND then shows the fish dart off instead of the flop and the pose; no catch is counted
