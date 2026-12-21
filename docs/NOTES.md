@@ -365,3 +365,11 @@ Dec 21: iOS wiped a home screen app's storage (name asked again). The web page n
   over it); it reloads once for the newest build instead. `sw.js` fetches with `cache: 'no-cache'` for the same reason.
 - The death screen ignores presses for its first 1.5 s, so the tap that opens the app can't skip it.
 None of this survives iOS clearing all of the site's data; that needs a copy off the phone.
+
+### Online save backup
+
+Every player's save is copied to Supabase (`save_backups`, one row per player id, via `submit_save`) at most once a
+minute and when the app is put away. Each player gets a random 6-letter restore code (no I/O), shown as BACKUP in the
+character menu once the server has stored it; the server keeps only its sha256. On a wiped or new phone the first
+name screen offers GAME: RESTORE A WINTER; `restore_save(code)` returns the player id and save, the page stores them
+and reloads. Staging never uploads. The G&W has no backup (`plat_restore_status` 3 hides it).
