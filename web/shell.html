@@ -125,10 +125,13 @@ textarea{-webkit-user-select:text;user-select:text}
 {
 const WASM_B64 = "__WASM_BASE64__";
 const SAVE_KEY = 'kalamees.save.v1', DBG_KEY = 'kalamees.debug.v1';
+/* The staging page (/staging/ on Pages, Silver Dec 21) keeps its own save, player id and settings,
+ * so a build that isn't merged yet can't touch the real winter, and it sends nothing online. */
+const STAGING = /\/staging\//.test(location.pathname), NS = STAGING ? 'staging.' : '';
 const store = {
-  get(k) { try { return localStorage.getItem(k); } catch (e) { return store.mem[k] ?? null; } },
-  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { store.mem[k] = v; } },
-  del(k) { try { localStorage.removeItem(k); } catch (e) {} delete store.mem[k]; },
+  get(k) { try { return localStorage.getItem(NS + k); } catch (e) { return store.mem[k] ?? null; } },
+  set(k, v) { try { localStorage.setItem(NS + k, v); } catch (e) { store.mem[k] = v; } },
+  del(k) { try { localStorage.removeItem(NS + k); } catch (e) {} delete store.mem[k]; },
   mem: {}
 };
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
@@ -277,6 +280,7 @@ const online = {
     return id;
   },
   call(fn, body) {
+    if (STAGING && fn.startsWith('submit')) return Promise.resolve(null);   /* staging: read the tables, never write */
     return fetch(this.url + fn, { method: 'POST', headers: { apikey: this.key, 'content-type': 'application/json' }, body: JSON.stringify(body) })
       .then((r) => r.ok ? r.json().catch(() => null) : null).catch(() => null);
   },
@@ -507,6 +511,11 @@ function setCol(i) {
 let colI = setCol(+store.get(COL_KEY) || 0);
 $('col').onclick = () => { colI = setCol(colI + 1); };
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if (STAGING) {   /* a red tag so the staging page is never mistaken for the real one; the title names the PR */
+  const t = document.createElement('div'); t.textContent = document.title.replace(/^Kalamees\s*/, '').toUpperCase() || 'STAGING';
+  t.style.cssText = 'position:fixed;top:max(4px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:9;background:#ffd23f;color:#000;font:700 11px system-ui;letter-spacing:.06em;padding:2px 8px;border-radius:6px;pointer-events:none';
+  document.body.appendChild(t);
+}
 
 WebAssembly.instantiate(b64.dec(WASM_B64), { env }).then(({ instance }) => {
   ex = instance.exports; mem = ex.memory;

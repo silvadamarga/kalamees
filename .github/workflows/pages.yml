@@ -1,15 +1,22 @@
 # Build the browser version (build_web.sh) and publish it on GitHub Pages.
+# The live game is main at the site root. /staging/ (Silver, Dec 21) is the newest open pull request
+# from this repo, so a change can be played before it is merged; with no open PR it is a copy of main.
+# The staging page keeps its own save and sends nothing online (web/shell.html, STAGING).
+# pull_request_target runs this file from main, which the github-pages environment allows to deploy.
 name: Pages
 
 on:
   push:
     branches: [main]
+  pull_request_target:
+    types: [opened, synchronize, reopened, closed]
   workflow_dispatch:
 
 permissions:
   contents: read
   pages: write
   id-token: write
+  pull-requests: read
 
 concurrency:
   group: pages
@@ -20,6 +27,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - name: Install clang and wasm-ld
         run: sudo apt-get update && sudo apt-get install -y clang lld
       - uses: actions/setup-python@v5
@@ -27,10 +36,34 @@ jobs:
           python-version: '3.12'
       - name: Install numpy and Pillow
         run: pip install numpy pillow
-      - name: Build
+      - name: Build main
         run: ./build_web.sh
       - name: Page
         run: mkdir _site && cp build/index.html build/manifest.webmanifest build/sw.js build/icon-*.png _site/
+      - name: Pick the staging PR
+        id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          # newest open PR whose branch is in this repo (no forks)
+          gh api "repos/$REPO/pulls?state=open&sort=updated&direction=desc&per_page=30" \
+            --jq "[.[] | select(.head.repo.full_name == \"$REPO\")][0] | select(.) | \"sha=\(.head.sha)\nnum=\(.number)\"" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.pick.outputs.sha != ''
+        with:
+          ref: ${{ steps.pick.outputs.sha }}
+          path: stg
+      - name: Build staging
+        env:
+          NUM: ${{ steps.pick.outputs.num }}
+        run: |
+          mkdir -p _site/staging
+          if [ -d stg ]; then (cd stg && ./build_web.sh) && B=stg/build; LABEL="Kalamees staging: PR #$NUM"; else B=build; LABEL="Kalamees staging: same as live"; fi
+          cp $B/index.html $B/manifest.webmanifest $B/sw.js $B/icon-*.png _site/staging/
+          sed -i "s|<title>[^<]*</title>|<title>$LABEL</title>|" _site/staging/index.html
+          sed -i 's|"name": "Kalamees"|"name": "Kalamees staging"|; s|"short_name": "Kalamees"|"short_name": "Staging"|' _site/staging/manifest.webmanifest
+          echo "staging: $LABEL"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

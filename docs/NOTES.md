@@ -167,6 +167,9 @@ tools/lang.py turns into src/lang_et.inc (and lists any game.c text still missin
 Pace: woodcutting swings every tune.h swing_ms (800 ms, was 1.2 s; Silver: make the wc animation faster). The
 number of swings per log follows, so chop times stay as Silver set them. act_speed_pct (actions) and walk_speed
 are knobs too, left at the old pace (100%, 23) after Silver said only woodcutting felt slow.
+Dec 21 (Silver: "animations so slow it feels the game is lagging"): act_speed_pct 160 (every action, landing a
+fish 3.2 s -> 2 s, cooking 2.7 s -> 1.7 s, crafting 2.4 s -> 1.5 s) and the +XP text lasts pop_ms 1100 (was 2400),
+rising 12 px. Walking, chopping pace and set-line/jig bite times are unchanged.
 Size today (Dec 18, after maple and skis): art 284 KB compressed, whole wasm ~430 KB. World picture in RAM: 325 KB (1356x240 bytes); the
 starved screen is unpacked straight into the frame when it is shown.
 Test build with resources: add -DKALAMEES_TEST to the clang line (20 of each log, 40 bones, a raw perch, a raw pike and Fishing 5; trout needs 10).
@@ -330,3 +333,7 @@ Save.tampered for good and sends nothing. Export/import carries the player id, a
 removed by hand. So the server only caps a winter's growth to its own clock after the first sighting (first_min =
 the first report, trusted), caps a bear time to the winter it saw, and checks fish against land()'s formula and
 top sizes (fish_ok mirrors GK and tune.h: change both together).
+
+Staging page (Silver, Dec 21): https://silvadamarga.github.io/kalamees/staging/ is the newest open PR from this repo
+(main when none), rebuilt by .github/workflows/pages.yml on every PR push and on main. It has its own save, player id
+and settings (localStorage keys start with staging.) and never submits online records; a yellow tag names the PR.
