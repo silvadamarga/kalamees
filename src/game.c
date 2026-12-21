@@ -618,6 +618,12 @@ static void weight(SB *b, int g)
     int tenths = (g + 50) / 100;
     si(b, tenths / 10); ss(b, "."); si(b, tenths % 10); ss(b, "KG");
 }
+/* The same to 10 g, so close records tell apart (10 kg and up: 100 g, the column is narrow). */
+static void weight_fine(SB *b, int g)
+{
+    if (g < 1000 || g >= 9995) { weight(b, g); return; }
+    si(b, g / 1000); ss(b, "."); si2(b, g % 1000 / 10); ss(b, "KG");
+}
 static void say(const char *s) { SB b = sb(R.msg, sizeof R.msg); ss(&b, s); }
 
 /* sound: queue of (freq, ms) */
@@ -2825,11 +2831,23 @@ static void land(int hi)
         lo += far * (f == F_PIKE ? 10 : f == F_BURBOT ? 8 : (hi2 - lo) / 6);
         hi2 += far * (f == F_PIKE ? 15 : f == F_BURBOT ? 10 : (hi2 - lo) / 5);
         int r = rndn(1000);
-        if (luck_on() && rndn(100) < TUN.luck_pct) r = imax(r, rndn(1000));   /* the altar (Silver): big ones a bit likelier, no bigger than without */
+        if (luck_on() && rndn(100) < TUN.luck_pct) r = imax(r, rndn(1000));   /* the altar (Silver): big ones a bit likelier */
         int top = imax(1, TUN.max_lvl), skew = (r * r / 1000 * imax(0, top - l) + r * imin(top, l)) / top;   /* bigger fish with level */
-        R.fish_cm = lo + skew * (hi2 - lo) / 1000;
-        static const uint8_t GK[NFISH] = {125, 125, 55, 95, 140, 60, 120, 156, 93, 105};   /* g = cm^3 * GK / 10000 */
-        R.fish_g = R.fish_cm * R.fish_cm * R.fish_cm * GK[fish_ok(f)] / 10000;
+        int mm = lo * 10 + skew * (hi2 - lo) / 100;
+        /* Trophy fish (Silver, Dec 21: "all players must not share the top of the hiscores"): a rare fish
+         * outgrows its kind's usual range; every trophy_step_pct longer is half as likely again, so a
+         * record can always be beaten but each one is rarer. Weights vary, so two never tie. The server's
+         * fish_ok mirrors this. */
+        int one = imax(1, TUN.trophy_one_in) * (2 * top - imin(top, l)) / top;
+        if (luck_on()) one = imax(1, one * 2 / 3);
+        if (rndn(one) == 0) {
+            int k = 0;
+            while (k < 14 && (rnd() >> 16 & 1)) k++;
+            mm = hi2 * 10 + hi2 * (k * 1000 + rndn(1000)) / 1000 * TUN.trophy_step_pct / 10;
+        }
+        R.fish_cm = mm / 10;
+        static const uint8_t GK[NFISH] = {125, 125, 55, 95, 140, 60, 120, 156, 93, 105};   /* g = cm^3 * GK / 10000, +-5% */
+        R.fish_g = (int)((int64_t)mm * mm * mm * GK[fish_ok(f)] / 10000 * (950 + rndn(101)) / 1000000);
         R.leg = R.land_jig ? R.jig_leg : 0;
         if (R.leg) { R.fish_cm = 5 + rndn(5); R.fish_g = imax(1, R.fish_cm * R.fish_cm * R.fish_cm * GK[fish_ok(f)] / 10000); }   /* small (Silver) */
         R.flop_kind = (uint8_t)h->fish;
@@ -5580,7 +5598,7 @@ static void draw_records(void)
         int w = plat_world_record(f, nm, &wcm, &wg);
         if (!w || wg < S.ever_g[f]) { name_str(nm); wg = S.ever_g[f]; w = 2; }   /* yours, until the server has it */
         b = sb(buf, sizeof buf);
-        if (wg) { ss_raw(&b, nm); ss_raw(&b, " "); weight(&b, (int)wg); } else ss(&b, "-");
+        if (wg) { ss_raw(&b, nm); ss_raw(&b, " "); weight_fine(&b, (int)wg); } else ss(&b, "-");
         const char *(*keep)(const char *) = gfx_tr; gfx_tr = 0;
         gfx_text_right(306, y, buf, w == 2 && wg ? C_Y : C_I);
         gfx_tr = keep;

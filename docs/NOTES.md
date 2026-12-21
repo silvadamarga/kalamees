@@ -126,8 +126,13 @@ columns also show under the river and the woods, so they are not stamped into wo
 the ground each frame. Legendary fish (LEG_FISH, LEG_NAME): jig_start rolls leg_one_in (80), leg_harsh_pct (200) in
 harsh weather (Silver), any kind of that water, rolled once more if you have it. They go to S.jar, not the pack, count for
 no records, and A at the tank moves them to S.tank (draw_tank shows up to two a kind). Altar: altar_bones (5) for luck_min
-(30, Silver) up to luck_max_min; luck_pct (50) of catches roll their size twice in land() and keep the bigger, so the
-biggest possible fish is unchanged (perch of 31+ cm at Fishing 1: 7.8% -> 11.6%). Size: art +10 KB, wasm +22 KB.
+(30, Silver) up to luck_max_min; luck_pct (50) of catches roll their size twice in land() and keep the bigger, and trophy fish
+(below) come 1.5x as often. Size: art +10 KB, wasm +22 KB.
+Trophy fish (Silver, Dec 21: the hiscores' top fish must be rare, not shared by everyone): sizes used to stop at a fixed
+cm with a weight set by the cm, so players tied at the top. Now one catch in trophy_one_in (40 at level 30, ~80 at
+level 1) outgrows its kind's range; each further trophy_step_pct (3%) is half as likely, 15 steps at most. Weight comes
+from the length in mm and varies +-5%. Level 30 perch per 1000 catches: 34+ cm 25, 37+ cm 3, 40+ cm 0.4.
+The server's fish_ok must allow this (docs/fish_ok.sql) before the game goes live, or it drops these records.
 Radio room (Silver, Dec 18, save v26): a second dig face at the core's right wall (RADIO_X = OFS+512, 56 px,
 art/bunker.py radio -> room_radio.png has the aerial wire; the mast is drawn at run time over the sky, draw_mast, tune mast_h 64,
 with a fluttering rag and a blinking red light, Silver: tall, out into the sky).

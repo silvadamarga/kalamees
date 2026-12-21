@@ -46,7 +46,9 @@
     X(altar_bones,         5, "Bunker", "Bones for one offering at the altar") \
     X(luck_min,           30, "Bunker", "One offering brings fish luck for (game min; Silver: 30)") \
     X(luck_max_min,      120, "Bunker", "Offerings add up to at most (game min) of fish luck") \
-    X(luck_pct,           50, "Bunker", "Fish luck: this % of catches roll their size twice and keep the bigger (the biggest possible fish stays the same)") \
+    X(luck_pct,           50, "Bunker", "Fish luck: this % of catches roll their size twice and keep the bigger; trophy fish come half again as often") \
+    X(trophy_one_in,      40, "Fishing", "One catch in this many (at the top Fishing level, twice that at level 1) outgrows its kind's usual biggest") \
+    X(trophy_step_pct,     3, "Fishing", "Trophy fish: each step this % longer is half as likely again (15 steps at most; the server's fish_ok allows +46%)") \
     X(leg_one_in,         80, "Fishing", "Kirp: one catch in this many is a small legendary fish for the aquarium") \
     X(leg_harsh_pct,     200, "Fishing", "Legendary fish in harsh weather (frost, blizzard): this % of the usual chance (Silver: a bonus)") \
     X(leg_xp,             60, "Fishing", "Fishing XP for a legendary fish") \
