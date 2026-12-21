@@ -17,7 +17,7 @@ typedef struct {
     uint8_t ro;             /* read-only in the dashboard */
 } Knob;
 
-#define DEV_MAX_KNOBS 256
+#define DEV_MAX_KNOBS 384
 static Knob dev_k[2][DEV_MAX_KNOBS];
 static int dev_n[2];
 static char dev_pool[6144];
@@ -135,6 +135,10 @@ static void dev_build(void)
     DEV_FIELD(1, "potatoes", "Winter", "Raw (seed) potatoes", S.potatoes, 0, 0, 999);
     DEV_FIELD(1, "baked", "Winter", "Baked potatoes", S.baked, 0, 0, 999);
     DEV_FIELD(1, "puskar", "Winter", "Bottles of puskar carried (DOWN drinks one)", S.puskar, 0, 0, 99);
+    DEV_FIELD(1, "bunker.low", "Winter", "Lower floor's ladder room (1 = dug)", S.low, 0, 0, 1);
+    DEV_FIELD(1, "bunker.aquarium", "Winter", "Aquarium room (1 = dug)", S.aqua, 0, 0, 1);
+    DEV_FIELD(1, "bunker.altar", "Winter", "Bone altar (1 = dug)", S.altar, 0, 0, 1);
+    for (int i = 0; i < NLEG; i++) DEV_FIELD(1, dev_str2("tank.", LEG_NAME[i]), "Winter", "Legendary fish in the aquarium", S.tank[i], 0, 0, 99);
     DEV_FIELD(1, "holes", "Winter", "Holes in the ice", S.nholes, 0, 0, MAX_HOLES)->ro = 1;
     DEV_FIELD(1, "tips", "Winter", "First-run hints seen (bits; 0 = show all again)", S.tips, 0, 0, 65535);
 }

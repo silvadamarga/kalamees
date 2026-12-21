@@ -40,6 +40,8 @@ extern const Sprite SPR_room_still;
 extern const Sprite SPR_room_face;
 extern const Sprite SPR_room_radio;
 extern const Sprite SPR_room_ladder;
+extern const Sprite SPR_room_aqua;
+extern const Sprite SPR_room_altar;
 extern const Sprite SPR_cave_end_top;
 extern const Sprite SPR_cave_end_bot;
 extern const Sprite SPR_cave_mid_top;
@@ -194,6 +196,7 @@ extern const Sprite SPR_a_bear_swipe;
 extern const Sprite SPR_a_bear_dead;
 extern const Sprite SPR_a_fall_maple;
 extern const Sprite SPR_a_log_ends;
+extern const Sprite SPR_a_legend;
 extern const Sprite SPR_a_bench;
 extern const Sprite SPR_a_chair;
 extern const uint8_t FONT8_DATA[848]; /* 8 bytes per glyph, ASCII 32..127 (127 = middle dot), 128..133 = Õ Ä Ö Ü Š Ž, 134..137 = ↑ ↓ ← → */

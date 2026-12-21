@@ -7,6 +7,7 @@ Writes into art/png/:
   room_*.png        the rooms the player digs, in order (workshop, woodshed, fish cellar,
                     smokehouse); game.c stamps each into the unpacked world picture
   room_ladder.png   the lower floor's ladder room (python3 art/bunker.py ladder)
+  room_aqua.png, room_altar.png   its aquarium and bone altar, legend.png the fish (python3 art/bunker.py aqua)
   room_face.png     the dig face: bare earth at the bunker's left end
   i_ps.png, i_ks.png  smoked perch and pike for the pack
 
@@ -1078,6 +1079,178 @@ def ladder_only():
     print('room_ladder.png: %d colours, %d new' % (len(keep), nnew))
 
 
+# ------------------------------------------------------------------ the aquarium and the bone altar (Silver, Dec 21)
+AQUA_X0, AQUA_W = 512, 96            # right of the ladder room, sharing its right post
+ALTAR_X0, ALTAR_W = 320, 80          # left of it, sharing its left post
+TANK = (526, 169, 594, 199)          # the water: x0, y0, x1, y1 (game.c TANK_*: the fish swim in it)
+ALTAR_CX, SLAB_Y = 352, 190          # the altar's middle, its slab's top row (game.c draws the fire in the bowl on it)
+PAL16 = dict(K='#0b1020', B2='#1d2a4f', B1='#3b4f80', L='#8a88b4', I='#7d9ac4', S='#c3d4ea', W='#f4f8fd', O='#eba06a',
+             Q3='#0a232e', Q2='#174554', Q1='#2b6e7e', G2='#2f421c', G1='#6f8a3a', M='#4a2f22', R='#d9573a', Y='#f2c46a')
+
+
+def draw_aquarium(a, x0):
+    """A plank room round one long glass tank on a timber stand (the water itself: tank_water)."""
+    x1 = x0 + AQUA_W
+    tx0, ty0, tx1, ty1 = TANK
+    plank_wall(a, x0, x1 - 4)
+    ceiling(a, x0, x1)
+    floor(a, x0, x1)
+    post(a, x1 - 4, CEIL, FLOOR + 6)
+    a.layer = PROP
+    a.rect(tx0 - 3, ty1 + 1, tx1 + 3, ty1 + 4, 'beam', 0.6)              # the stand: a thick top, legs, a crossbar
+    a.rect(tx0 - 3, ty1 + 1, tx1 + 3, ty1 + 2, 'beam', 0.85)
+    for lx in (tx0 - 1, (tx0 + tx1) // 2 - 2, tx1 - 3):
+        a.rect(lx, ty1 + 4, lx + 4, FLOOR - 1, 'beam', 0.5)
+        a.rect(lx, ty1 + 4, lx + 1, FLOOR - 1, 'beam', 0.75)
+    a.rect(tx0 - 1, ty0 - 1, tx1 + 1, ty1 + 1, 'iron', 0.5)              # iron frame, brass corners
+    for cx_, cy_ in ((tx0 - 1, ty0 - 1), (tx1 - 1, ty0 - 1), (tx0 - 1, ty1 - 1), (tx1 - 1, ty1 - 1)):
+        a.rect(cx_, cy_, cx_ + 2, cy_ + 2, 'copper', 0.85)
+    a.rows(tx0 + 8, FLOOR - 7, ['.cccccc.', 'IiiiiiiI', 'IiIiiiiI', '.IiiiiI.', '.IIIIII.'],       # a pail under it
+           {'c': ('iron', 0.8), 'I': ('iron', 0.4), 'i': ('iron', 0.62)})
+    a.rows(tx0 + 44, FLOOR - 7, ['RRRRRR', 'RwwwwR', 'RwRRwR', 'RwwwwR', 'RRRRRR'],               # a tin of fish food
+           {'R': ('red', 0.6), 'w': ('wool', 0.8)})
+    a.light((tx0 + tx1) // 2, (ty0 + ty1) // 2, 62, 0.75, 'cold')
+    lantern(a, x0 + 7, 0, chain=1)
+
+
+def tank_water(im):
+    """The water, sand, weed and the sunken boot, in the lake's own colours, over the rendered room."""
+    rgb = {k: tuple(int(v[i:i + 2], 16) for i in (1, 3, 5)) for k, v in PAL16.items()}
+    tx0, ty0, tx1, ty1 = TANK
+    rng = random.Random(5)
+
+    def put(x, y, c):
+        im[y - LOW_CEIL, x - AQUA_X0, :3] = rgb[c]
+
+    h = ty1 - ty0
+    for y in range(ty0, ty1):
+        for x in range(tx0, tx1):
+            k = (y - ty0) / h * 1.7 + (BAYER[y & 3, x & 3] - 0.5) * 0.3    # few dithered rows: long runs pack small
+            put(x, y, 'K' if y == ty0 else 'S' if y == ty0 + 1 else 'Q1' if k < 1.0 else 'Q2')
+    for x in range(tx0, tx1):                                            # a sandy bottom, a little uneven
+        top = ty1 - 3 - (1 if (x * 7 // 11) % 5 < 2 else 0)
+        for y in range(top, ty1):
+            put(x, y, 'Y' if y == top else 'O' if rng.random() < 0.7 else 'M')
+    for px_, hgt in ((530, 15), (533, 9), (553, 12), (556, 18), (583, 10), (586, 16), (589, 7)):        # weed
+        for k in range(hgt):
+            y = ty1 - 4 - k
+            x = px_ + (1 if (k // 3) % 2 else 0)
+            put(x, y, 'G1' if k % 3 else 'G2')
+            if k % 4 == 2:
+                put(x + (1 if k % 8 == 2 else -1), y, 'G1')
+    for j, row in enumerate(['MMMM....', 'MOOM....', 'KMOM....', '.MOMM...', '.MOOOMM.', '.MMMMMMM', '.KKKKKKK']):   # somebody's boot
+        for i, ch in enumerate(row):
+            if ch != '.':
+                put(567 + i, ty1 - 10 + j, ch)
+    for x, y in ((540, 3), (541, 4), (542, 3), (561, 3), (562, 3), (577, 3)):                           # pebbles
+        put(x, ty1 - y, 'L')
+    for k in range(9):                                                   # the glass catches the lamp
+        put(tx0 + 3 + k // 2, ty0 + 12 - k, 'I')
+        if k < 6:
+            put(tx0 + 6 + k // 2, ty0 + 10 - k, 'I')
+    return im
+
+
+def draw_altar(a, x0):
+    """A dug-out shrine: fieldstone walls, a stone altar with a bowl, a pike's skeleton over it."""
+    x1 = x0 + ALTAR_W
+    cx, sy = ALTAR_CX, SLAB_Y
+    stone_wall(a, x0 + 4, x1)
+    for y in range(CEIL + 8, FLOOR):                                     # old candle smoke: darker than the cellar
+        for x in range(x0 + 4, x1):
+            a.shade(x, y, -0.12)
+    ceiling(a, x0, x1)
+    floor(a, x0, x1)
+    post(a, x0, CEIL, FLOOR + 6)
+    a.layer = PROP
+    key = {'w': ('wool', 0.95), 'v': ('wool', 0.72), 'd': ('wool', 0.45), 'K': ('beam', 0.05)}
+    a.rows(cx - 17, 171, ['......v..v..v..v..v..v...........',
+                          '..vv..v..v..v..v..v..v...vwwww...',
+                          'vv.v...v..v..v..v..v..v.vwKKwwwwv',
+                          '.vwwwwwwwwwwwwwwwwwwwwwwwwKKwwwww',
+                          'vv.v...d..d..d..d..d..d.vwwwwKdKd',
+                          '..vv..d..d..d..d..d..d...vwwwwwv.',
+                          '......d..d..d..d..d..d...........'], key)
+    a.rect(cx - 15, sy + 3, cx + 15, FLOOR - 1, 'stone', 0.5)            # the block, its carved fish, the slab
+    for y in range(sy + 3, FLOOR - 1):
+        a.put(cx - 15, y, 'stone', 0.72)
+        a.put(cx + 14, y, 'stone', 0.28)
+    for x in range(cx - 15, cx + 15):
+        a.put(x, sy + 3, 'stone', 0.22)
+    a.rows(cx - 8, sy + 7, ['....ggggg....g.', '..gg.....gg.gg.', '.g.g.......gg..', '..gg.....gg.gg.', '....ggggg....g.'],
+           {'g': ('stone', 0.12)})
+    a.rect(cx - 19, sy, cx + 19, sy + 3, 'stone', 0.7)
+    a.rect(cx - 19, sy, cx + 19, sy + 1, 'stone', 0.95)
+    a.rows(cx - 5, sy - 4, ['cccccccccc', '.CcCCCCcC.', '..CCCCCC..', '...CCCC...'], {'c': ('copper', 0.9), 'C': ('copper', 0.5)})
+    for lx, hgt in ((cx - 16, 5), (cx - 12, 3), (cx + 11, 3), (cx + 15, 6)):                          # candles
+        a.rect(lx, sy - hgt, lx + 2, sy, 'wool', 0.85)
+        a.put(lx, sy - hgt - 1, 'flame', 0.8, True)
+        a.put(lx, sy - hgt - 2, 'flame', 1.0, True)
+    a.light(cx - 14, sy - 7, 46, 0.8, 'candle')
+    a.light(cx + 14, sy - 8, 46, 0.8, 'candle')
+    a.rows(x0 + 5, FLOOR - 7, ['...w.....', '..wvw.w..', '.vwwvwvw.', 'wvdwvwdvw', 'vwvvwvwwv'], key)     # a heap of bones
+    for y, items in ((181, ['.ww..', 'wKKw.', 'wwww.', '.dd..']), (194, ['.v...v', 'v.v.v.', '.vvvv.', '..vv..'])):   # shelves
+        a.rect(x1 - 19, y, x1 - 3, y + 2, 'beam', 0.6)
+        a.rect(x1 - 19, y + 1, x1 - 3, y + 2, 'beam', 0.3)
+        a.rows(x1 - 16, y - 4, items, key)
+    a.rows(x1 - 8, 176, ['.r.', 'rRr', 'rRr', 'rrr', '.r.'], {'r': ('red', 0.45), 'R': ('red', 0.8)})
+    herbs(a, x1 - 24, CEIL + 9)
+
+
+# The small legendary fish of the kirp (Silver), 16x9, heads right, two tail beats each; game.c LEGEND order:
+# golden perch, emerald roach, fire ruff, moon bream, aurora trout, ice grayling.
+LEGENDS = [
+    ['................', '......RRR.......', 'Y...YYYYYYYY....', 'YY.YYMYYMYYYWK..', '.YYYYMYYMYYYYYY.', 'YY.YYMYYMYYYYY..', 'Y...YYYYYYY.....', '......R..R......', '................'],
+    ['................', '.......RR.......', 'R....GGGGGG.....', 'RR.GGYYGYYGGRK..', '.RGGGYYYYYYGGGG.', 'RR.GGGYYYYGGGG..', 'R....WWWWWW.....', '......R.R.......', '................'],
+    ['................', '.....Y.Y.Y......', '....YRYRYRY.....', 'R..RRRRRRRRRWK..', 'RRRORRORRORRRRR.', 'R..OOOOOOOOOOO..', '.....YYYYY......', '................', '................'],
+    ['......BB........', '.....BBBBB......', 'B...BLLLLLLB....', 'BB.BLLYYYLLLWK..', '.BBLLYYWYLLLLLL.', 'BB.BLLYYYLLLLL..', 'B...BLLLLLLB....', '.....BBBB.......', '......B.........'],
+    ['................', '.......L........', 'L...LLLLLLL.....', 'LL.LLGLLGLLLWK..', '.LLGGGGGGGGGGGL.', 'LL.OOGOOGOOOOO..', 'L...OOOOOOO.....', '......O..O......', '................'],
+['.....BSBSB......', '.....SBSBSB.....', 'B...BBSBSBBB....', 'BB.BIIIIIIIIWK..', '.BBISISISIIIIIB.', 'BB.BIIIIIIIII...', 'B...SSSSSSS.....', '......S..S......', '................'],
+]
+
+
+def legend_strip():
+    """legend.png: 12 frames, two a kind; in the second the tail fin (columns 0..2) is folded."""
+    rgb = {k: tuple(int(v[i:i + 2], 16) for i in (1, 3, 5)) + (255,) for k, v in PAL16.items()}
+    rgb['G'], rgb['B'] = rgb['G1'], rgb['B1']
+    out = np.zeros((9, 16 * 12, 4), np.uint8)
+    for n, rows in enumerate(LEGENDS):
+        for f in range(2):
+            for y, row in enumerate(rows):
+                assert len(row) == 16, (n, y, len(row))
+                for x, ch in enumerate(row):
+                    if ch == '.' or (f and x == 0):
+                        continue
+                    out[y, (n * 2 + f) * 16 + x] = rgb[ch]
+            if f:                                                       # folded: the lobes come together
+                c = rgb[next(ch for ch in rows[4] if ch != '.')]
+                out[4, (n * 2 + 1) * 16] = c
+    Image.fromarray(out).save(os.path.join(PNG, 'legend.png'))
+
+
+def lower_rooms_only():
+    """Draw room_aqua.png, room_altar.png (rows LOW_CEIL..LOW_FLOOR+5) and legend.png alone, the rooms'
+    colours all snapped to ones the bunker already uses: the palette is nearly full."""
+    global CEIL, FLOOR
+    src = [np.array(Image.open(os.path.join(PNG, 'world_v7.png')).convert('RGBA'))[46:ROOM_Y1, CORE_X0 - 2:CORE_X1 + 2]]
+    for name in ROOMS + ['radio', 'ladder']:
+        src.append(np.array(Image.open(os.path.join(PNG, 'room_%s.png' % name)).convert('RGBA')))
+    old = np.unique(np.concatenate([k[k[..., 3] > 0][:, :3] for k in src]), axis=0).astype(float) / 255
+    keep = CEIL, FLOOR
+    CEIL, FLOOR = LOW_CEIL, LOW_FLOOR
+    try:
+        for name, x0, w, seed, fn in (('aqua', AQUA_X0, AQUA_W, 52, draw_aquarium), ('altar', ALTAR_X0, ALTAR_W, 53, draw_altar)):
+            a = Art(x0, LOW_CEIL, w, LOW_FLOOR + 6 - LOW_CEIL, seed=seed)
+            fn(a, x0)
+            im = snap_map(a.render(), old)
+            if name == 'aqua':
+                im = tank_water(im)
+            Image.fromarray(im).save(os.path.join(PNG, 'room_%s.png' % name))
+    finally:
+        CEIL, FLOOR = keep
+    legend_strip()
+
+
 def snap_map(im, keep):
     """Float RGBA -> uint8 RGBA using only the colours in keep (dithered)."""
     h, w = im.shape[:2]
@@ -1255,5 +1428,7 @@ if __name__ == '__main__':
         radio_only()
     elif sys.argv[1:] == ['ladder']:
         ladder_only()
+    elif sys.argv[1:] == ['aqua']:
+        lower_rooms_only()
     else:
         main()

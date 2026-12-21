@@ -119,6 +119,20 @@ row LOW_FLOOR 210, the view shows it above the bottom bar). DOWN (or A) at the l
 (tune low_spruce/pine/birch, 6/6/0; dashed outline from dig_hint); the room opens out both ways from the ladder.
 A at the frame (FRAME_X0..X1) cycles S.wall_fish through the kinds with an all-time record (S.ever_g): draw_wall_fish
 draws its swim picture still on the mat with cm and weight in the small font. Lights: LIGHTS rows with RM_LOW_L.
+Aquarium and bone altar (Silver, Dec 21, save v37): side rooms of the lower floor, dug from the ladder room's walls
+(lroom_*, S.aqua / S.altar 0/1/2 like S.low; tune aqua_*, altar_*). `python3 art/bunker.py aqua` draws room_aqua.png,
+room_altar.png (rows 158..215, snapped to the bunker's colours; the palette is nearly full) and legend.png. Their picture
+columns also show under the river and the woods, so they are not stamped into world_pix: draw_lower_rooms draws them over
+the ground each frame. Legendary fish (LEG_FISH, LEG_NAME): jig_start rolls leg_one_in (80), leg_harsh_pct (200) in
+harsh weather (Silver), any kind of that water, rolled once more if you have it. They go to S.jar, not the pack, count for
+no records, and A at the tank moves them to S.tank (draw_tank shows up to two a kind). Altar: altar_bones (5) for luck_min
+(30, Silver) up to luck_max_min; luck_pct (50) of catches roll their size twice in land() and keep the bigger, and trophy fish
+(below) come 1.5x as often. Size: art +10 KB, wasm +22 KB.
+Trophy fish (Silver, Dec 21: the hiscores' top fish must be rare, not shared by everyone): sizes used to stop at a fixed
+cm with a weight set by the cm, so players tied at the top. Now one catch in trophy_one_in (40 at level 30, ~80 at
+level 1) outgrows its kind's range; each further trophy_step_pct (3%) is half as likely, 15 steps at most. Weight comes
+from the length in mm and varies +-5%. Level 30 perch per 1000 catches: 34+ cm 25, 37+ cm 3, 40+ cm 0.4.
+The server's fish_ok must allow this (docs/fish_ok.sql) before the game goes live, or it drops these records.
 Radio room (Silver, Dec 18, save v26): a second dig face at the core's right wall (RADIO_X = OFS+512, 56 px,
 art/bunker.py radio -> room_radio.png has the aerial wire; the mast is drawn at run time over the sky, draw_mast, tune mast_h 64,
 with a fluttering rag and a blinking red light, Silver: tall, out into the sky).
@@ -323,6 +337,8 @@ through two SQL functions only: submit_record(p_player, p_name, p_fish, p_cm, p_
 heaviest per kind, best_fish(p_player) returns the heaviest per kind with a mine flag. Table
 fish_records has RLS on and no policies, so the key can't read or change rows directly. A random
 player id lives in localStorage (kalamees.player.v1).
+A catch heavier than your own best and the list's best sets R.catch_rec = 2 (land_finish): the catch card says
+TOP OF THE HISCORES! for 6 s with the level-up sound. No list (offline) or an edited save: only NEW RECORD!.
 Longest winters (Silver, Dec 20): table winters (player, winter = S.wx_seed, name, mode, harsh = hard_all,
 minutes, alive), submit_winter(...) once a game hour and when a winter ends (winter_online in game_frame),
 top_winters(p_player) gives list 0 (all) and 1 (harsh) top 10, each player's best once, plus the caller's

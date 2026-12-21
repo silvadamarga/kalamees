@@ -38,6 +38,20 @@
     X(low_spruce,          6, "Bunker", "Digging the lower floor's ladder room: spruce logs") \
     X(low_pine,            6, "Bunker", "Digging the lower floor's ladder room: pine logs") \
     X(low_birch,           0, "Bunker", "Digging the lower floor's ladder room: birch logs") \
+    /* the aquarium and the bone altar (Silver, Dec 21): the effect lasts 30 min (Silver); the other numbers mine */ \
+    X(aqua_spruce,         8, "Bunker", "Digging the aquarium (right of the ladder room): spruce logs") \
+    X(aqua_pine,           8, "Bunker", "Digging the aquarium: pine logs") \
+    X(altar_spruce,        8, "Bunker", "Digging the bone altar (left of the ladder room): spruce logs") \
+    X(altar_pine,          4, "Bunker", "Digging the bone altar: pine logs") \
+    X(altar_bones,         5, "Bunker", "Bones for one offering at the altar") \
+    X(luck_min,           30, "Bunker", "One offering brings fish luck for (game min; Silver: 30)") \
+    X(luck_max_min,      120, "Bunker", "Offerings add up to at most (game min) of fish luck") \
+    X(luck_pct,           50, "Bunker", "Fish luck: this % of catches roll their size twice and keep the bigger; trophy fish come half again as often") \
+    X(trophy_one_in,      40, "Fishing", "One catch in this many (at the top Fishing level, twice that at level 1) outgrows its kind's usual biggest") \
+    X(trophy_step_pct,     3, "Fishing", "Trophy fish: each step this % longer is half as likely again (15 steps at most; the server's fish_ok allows +46%)") \
+    X(leg_one_in,         80, "Fishing", "Kirp: one catch in this many is a small legendary fish for the aquarium") \
+    X(leg_harsh_pct,     200, "Fishing", "Legendary fish in harsh weather (frost, blizzard): this % of the usual chance (Silver: a bonus)") \
+    X(leg_xp,             60, "Fishing", "Fishing XP for a legendary fish") \
     X(wx_period_min,      60, "Radio", "Weather changes every (game min; Silver: 1 h); each kind of weather has its own good fish") \
     /* weather v2 (Silver, Dec 20): mild at first, harsher later, in waves; cold weather burns wood faster and tires you outside */ \
     X(wx_wave,            12, "Weather", "One wave calm -> storm -> calm lasts this many weather changes (12 = 12 h)") \
