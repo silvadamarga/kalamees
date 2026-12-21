@@ -225,6 +225,7 @@ The lower floor has two side rooms. Walk to the wall and press A: it shows the c
 
 **Trophy fish.** About one catch in 40 to 80 (the higher your Fishing level, the more often) outgrows its kind's usual
 size. Every bit longer is rarer still, so a record can always be beaten, but the top ones take luck and many fish.
+A catch bigger than anyone's in the online records says so on its card: TOP OF THE HISCORES!
 
 Like the other rooms, the lower floor starts over with a new winter.
 

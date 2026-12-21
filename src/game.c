@@ -491,7 +491,7 @@ static struct {
     uint32_t banner_until;
     char catch_sub[16];           /* "52CM 2.2KG" on the catch card */
     uint32_t catch_until;
-    uint8_t catch_f, catch_rec;   /* the card's fish, and whether it is a new record */
+    uint8_t catch_f, catch_rec;   /* the card's fish, and 1 a new record of yours, 2 the biggest anyone has caught */
     uint8_t show_pack, craft_open, craft_sel, pack_sel, pad_r0, pack_card, shop_open, shop_sel;
     /* the arrow (not saved): 1 flying from arr_x0 since arr_t0 (leaves at the loose frame), 2 lying in the snow at arr_x */
     uint8_t arr_state; int8_t arr_dir; int16_t arr_x0, arr_x; uint32_t arr_t0; uint16_t arr_fly;   /* arr_fly: ms in the air */
@@ -1919,6 +1919,9 @@ static void land_finish(void)
     {   /* a new record: heavier than the biggest ever of its kind (v30); the first of a kind is not */
         int fk = fish_ok(f);
         R.catch_rec = S.ever_g[fk] > 0 && R.fish_g > (int)S.ever_g[fk];
+        /* top of everyone's list (Silver): needs the server's list, and a save that may be on it */
+        char nm[6] = {0}; int wcm = 0; uint32_t wg = 0;
+        if (R.fish_g > (int)S.ever_g[fk] && !S.tampered && plat_world_record(fk, nm, &wcm, &wg) && R.fish_g > (int)wg) R.catch_rec = 2;
         if (R.fish_g > (int)S.ever_g[fk]) { S.ever_g[fk] = (uint32_t)R.fish_g; S.ever_cm[fk] = (uint16_t)R.fish_cm; send_record(fk); }
     }
     if (bc) { pike = 2; if (R.fish_g > (int)*bg) { *bg = (uint32_t)R.fish_g; *bc = (uint16_t)R.fish_cm; } }   /* below: neither perch nor pike */
@@ -1931,11 +1934,11 @@ static void land_finish(void)
     SB b = sb(R.msg, sizeof R.msg);
     ss(&b, FISH_NAME[f]); ss(&b, " "); si(&b, R.fish_cm); ss(&b, "CM ");
     weight(&b, R.fish_g);
-    if (R.catch_rec) ss(&b, " NEW RECORD!");
+    if (R.catch_rec) ss(&b, R.catch_rec == 2 ? " TOP OF THE HISCORES!" : " NEW RECORD!");
     pop_xp(xp);
-    R.catch_f = (uint8_t)f; R.catch_until = R.now + 3500;   /* the catch card names it, big */
+    R.catch_f = (uint8_t)f; R.catch_until = R.now + (R.catch_rec == 2 ? 6000 : 3500);   /* the catch card names it, big */
     { SB c = sb(R.catch_sub, sizeof R.catch_sub); si(&c, R.fish_cm); ss(&c, "CM "); weight(&c, R.fish_g); }
-    sfx(SFX_CATCH, 4);
+    if (R.catch_rec == 2) SFX(SFX_LEVEL); else sfx(SFX_CATCH, 4);
     if (lv(S.fish_xp) > l0) banner("FISHING", lv(S.fish_xp));
 }
 
@@ -6048,7 +6051,7 @@ static void draw_bite_flags(void)
 static void draw_catch_card(void)
 {
     if ((int32_t)(R.catch_until - R.now) <= 0) return;
-    const int w = 150, h = R.catch_rec || R.catch_leg ? 38 : 28, x = (SCREEN_W - w) / 2;
+    const int w = R.catch_rec == 2 ? 176 : 150, h = R.catch_rec || R.catch_leg ? 38 : 28, x = (SCREEN_W - w) / 2;
     const int y = 104;                    /* in the water, under the angler: the sky has the level-up banner */
     draw_box(x, y, w, h, C_K, C_Y);
     const Sprite *sp = swim_spr(R.catch_f);
@@ -6058,7 +6061,8 @@ static void draw_catch_card(void)
     gfx_text_center(cx, y + 6, R.catch_leg ? LEG_NAME[R.catch_leg - 1] : FISH_NAME[fish_ok(R.catch_f)], C_Y);
     gfx_text_center(cx, y + 16, R.catch_sub, C_W);
     if (R.catch_leg) gfx_text_center(cx, y + 27, "LEGENDARY!", (R.now / 300) % 2 ? C_R : C_O);
-    if (R.catch_rec && (R.now / 300) % 2) gfx_text_center(x + w / 2, y + 27, "NEW RECORD!", C_R);   /* blinks */
+    if (R.catch_rec == 2) gfx_text_center(x + w / 2, y + 27, "TOP OF THE HISCORES!", (R.now / 300) % 2 ? C_R : C_Y);
+    else if (R.catch_rec && (R.now / 300) % 2) gfx_text_center(x + w / 2, y + 27, "NEW RECORD!", C_R);   /* blinks */
 }
 static void draw(void)
 {
