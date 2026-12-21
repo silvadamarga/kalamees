@@ -4326,17 +4326,28 @@ __attribute__((noinline)) static void wx_snow(int n, int fall, int wind, int gus
         } else if (d == 2) wx_px(x, y + 1, C_L);
     }
 }
-/* snow blown along the ground: streaks low over the snow */
+/* snow blown along the ground (Silver: natural, modest): fine grains in loose wisps that snake low over
+ * the snow and thin out at their edges, the same way as the flakes in the air. The lowest grains are
+ * slowed by the ground, the higher ones quicker and fainter. speed in px/s, a grain does 75-125 % of
+ * it: keep that well over walking (~90) or the snow hangs beside you as you walk (Silver) */
 __attribute__((noinline)) static void wx_drift(int n, int speed, int high)
 {
-    int y0 = vy(GROUND_Y - 9 - high);
+    int y1 = vy(GROUND_Y) + 1, t = (int)(R.now % 4000000u);
     for (int i = 0; i < n; i++) {
         uint32_t h = hash32((uint32_t)i * 40503u + 31u);
-        int sp = speed * (60 + (int)(h % 60)) / 100, len = 3 + (int)((h >> 6) % 6);
-        int x = (int)(((h >> 12) % 640u + R.now / (uint32_t)(1000 / imax(1, sp))) % 640u) - cam % 640;
+        int up = (int)((h >> 20) % 64u) * (int)((h >> 26) % 64u) / 64;              /* 0..62, mostly low */
+        int sp = speed * (75 + up / 2 + (int)(h % 20)) / 100;
+        int x = (int)((h >> 8) % 640u) - (int)(R.now % 640000u) * sp / 1000 - cam;
         x = ((x % 640) + 640) % 640 - 160;
-        int y = y0 + (int)((h >> 20) % (uint32_t)(10 + high)) + sway(900 + h % 700, 1 + high / 8, h);
-        for (int k = 0; k < len; k += 1 + (k & 1)) wx_px(x - k, y, k < 1 ? C_S : C_L);
+        if (x < 0 || x >= SCREEN_W - 1) continue;
+        int wisp = wx_noise(x + cam + t * speed / 1200, 85, 77u);                   /* where the wind lifts snow just now */
+        if (wisp < 80 + (int)(h >> 3 & 63)) continue;
+        int y = y1 - up * high / 64 - (wx_noise(x + cam + t * speed / 1000, 34, 5u) - 90) * high / 512;
+        if (y > y1) continue;
+        uint8_t u = g_fb[y * SCREEN_W + x];                                          /* over white snow a grain shows as its shadow */
+        int white = u == C_W || u == C_S;
+        wx_px(x, y, white ? C_I : up > 40 ? C_B1 : i % 3 ? C_L : C_S);
+        if (!(i & 3) && !white) wx_px(x + 1, y, up > 40 ? C_B1 : C_L);
     }
 }
 /* frost and sun: snow crystals glint for a moment here and there */
@@ -4380,11 +4391,11 @@ static void weather_fx(void)
     switch (k) {                      /* Silver: subtle, not flashy */
     case WX_BLIZZARD: {
         int g = sway(7000, 50, 1750) + 50;                    /* 0..100: the gust, rising and falling */
-        wx_drift(60 + g / 2, 200, 10); snow_fx(1);
+        wx_drift(500 + g * 4, 260, 24); snow_fx(1);
         break;
     }
     case WX_SNOW: snow_fx(1); break;
-    case WX_NWIND: wx_drift(16, 110, 0); break;               /* only snow off the ground */
+    case WX_NWIND: wx_drift(800, 170, 19); break;              /* only snow off the ground */
     case WX_LOWP: break;              /* heavy cloud: the stars are gone, no snow yet */
     case WX_FOG: break;               /* fog: the stars are gone (Silver: the haze pattern looked odd) */
     case WX_MOON: break;              /* draw_stars has the moon, behind the trees */
@@ -5374,12 +5385,12 @@ static void draw_radio(void)
     gfx_text(110, 61, FISH_NAME[w->fish], C_G1);
     const Sprite *f = swim_spr(w->fish);
     gfx_sprite(f, anim_frame(f, 0), 300 - f->fw, 58 - f->h / 2 + 4, 0);
-    int next = (p + 1) * per, harsh = S.mode == 2;   /* the harsh winter: no forecast, only the weather now (Silver) */
+    int next = (p + 1) * per;                 /* the forecast, in every winter (Silver, Dec 21: the harsh one too) */
     b = sb(buf, sizeof buf); ss(&b, "FROM "); si2(&b, (next % DAY) / 60); ss(&b, ":"); si2(&b, next % 60);
     gfx_text(14, 75, buf, C_L);
     b = sb(buf, sizeof buf);
-    if (harsh) ss(&b, "NO FORECAST. STATIC."); else { ss(&b, nw->name); ss(&b, ", "); ss(&b, FISH_NAME[nw->fish]); }
-    gfx_text(110, 75, buf, harsh ? C_B1 : HARSH_C[wx_h(p + 1)]);
+    ss(&b, nw->name); ss(&b, ", "); ss(&b, FISH_NAME[nw->fish]);
+    gfx_text(110, 75, buf, HARSH_C[wx_h(p + 1)]);
     /* Silver (Dec 20): what the weather does to you, and a warning before the harsh weather */
     gfx_text(14, 89, HARSH_NAME[h], HARSH_C[h]);
     b = sb(buf, sizeof buf); ss(&b, "WOOD "); si(&b, stove_pct()); ss(&b, "%  OUTSIDE "); si(&b, out_pct() * mode_pct() / 100); ss(&b, "%");
@@ -5387,11 +5398,10 @@ static void draw_radio(void)
     int k = 1;
     while (k <= 24 && wx_h(p + k) < 3) k++;
     b = sb(buf, sizeof buf);
-    if (harsh && h < 3) ss(&b, "WHAT COMES NEXT, NOBODY KNOWS");
-    else if (h == 3) { ss(&b, "HARSH WEATHER NOW: STAY BY THE STOVE"); }
+    if (h == 3) { ss(&b, "HARSH WEATHER NOW: STAY BY THE STOVE"); }
     else if (k <= 24) { ss(&b, "HARSH WEATHER IN "); si(&b, (k * per - gt() % per + 59) / 60); ss(&b, " H: GET LOGS IN"); }
     else ss(&b, "NO HARSH WEATHER IN SIGHT");
-    gfx_text(14, 103, buf, h == 3 || (k <= 3 && !harsh) ? C_R : C_I);
+    gfx_text(14, 103, buf, h == 3 || k <= 3 ? C_R : C_I);
     {   /* the neighbour's order of the day (Silver) */
         Order o = order_today();
         b = sb(buf, sizeof buf);
@@ -5516,7 +5526,7 @@ static void draw_menu(void)
     SB b;
     static const char *const ITEM[6] = {"CONTINUE", "CHARACTER", "NEW WINTER", "LANGUAGE: ENGLISH", "NORMAL WINTER", "HOW TO PLAY"};
     static const char *const MODE[3] = {"NORMAL WINTER", "EASY WINTER", "HARSH WINTER"};
-    static const char *const MODE_SAY[3] = {"THE WINTER AS IT IS", "NEIGHBOUR HELPS OUT", "3 HEARTS, NO FORECAST"};
+    static const char *const MODE_SAY[3] = {"THE WINTER AS IT IS", "NEIGHBOUR HELPS OUT", "3 HEARTS, COLDER"};
     uint8_t it[6];
     int n = menu_items(it), st = n > 5 ? 20 : 24, top = 58 - (n - 2) * st / 2;
     draw_box(70, top, 180, 86 + n * st, C_K, C_B1);
