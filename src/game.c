@@ -77,24 +77,20 @@ static const int16_t PLOT_X[NPLOTS] = {158, 174, 190, 206};
 #define STOOL_UP 7                /* its seat is this many rows above the bench's */    /* the radio room's stool (art/scripts/bunker.py draw_radio) */
 /* The lower floor (Silver, Dec 20): DOWN at the core's ladder goes on down to a second floor.
  * Its first room is the ladder room (art/bunker.py ladder -> room_ladder.png,
- * rows 140..217, x 400..511), dug once like the radio room; on its wall hangs a picture of a record fish. */
+ * rows 140..217, x 400..471), dug once like the radio room. */
 #define LOW_X (OFS + 400)
-#define LOW_W 112                 /* its right wall under the bedroom's (Silver) */
+#define LOW_W 72                  /* its right wall just past the ladder (Silver: no record fish picture there any more) */
 #define LOW_Y 140                 /* picture row of room_ladder.png's top (the hatch in the core floor) */
 #define LOW_CEIL 158              /* its ceiling beam's top row */
 #define LOW_FLOOR 210             /* picture row you stand on down there; the bunker's is 152 */
 #define LOW_TOP (LOW_FLOOR - 40)  /* the angler's top row there */
-#define FRAME_X0 (OFS + 465)      /* the record fish picture's frame: picture x 465..507, rows 171..199 */
-#define FRAME_X1 (OFS + 508)
-#define FRAME_Y0 171
-#define FRAME_Y1 200
 /* The lower floor's side rooms (Silver, Dec 21; art/bunker.py aqua): the aquarium right of the ladder
  * room, the bone altar left of it. Their columns also show under the river and the woods (SEGS), so
  * they are not stamped into world_pix but drawn over the ground every frame (draw_lower_rooms). */
-#define AQUA_X (OFS + 512)
+#define AQUA_X (OFS + 472)       /* its right wall under the radio room's (Silver) */
 #define AQUA_W 96
-#define TANK_X0 (OFS + 526)       /* the water in the tank: picture x 526..593, rows 169..198 (sand from 195) */
-#define TANK_X1 (OFS + 594)
+#define TANK_X0 (OFS + 486)       /* the water in the tank: picture x 486..553, rows 169..198 (sand from 195) */
+#define TANK_X1 (OFS + 554)
 #define TANK_Y0 169
 #define ALTAR_X (OFS + 320)
 #define ALTAR_W 80
@@ -274,10 +270,10 @@ static TUNE_CONST Recipe RECIPE[NUP][3] = {
  * dig_min game minutes until the room is ready (the game can be off meanwhile). Silver (Dec 17):
  * rooms are ready at once, so dig_min 0 = ready when the dig animation ends. */
 enum { RM_SHOP, RM_SHED, RM_CELLAR, RM_SMOKE, RM_STILL, NROOMS };   /* Silver (Dec 21): the woodshed before the fish cellar again */
-typedef struct { const char *name; uint8_t spruce, pine, birch; uint16_t dig_min; } RoomInfo;
+typedef struct { const char *name; uint8_t spruce, pine, birch; uint16_t dig_min; uint8_t maple; } RoomInfo;   /* maple: the bone altar only (Silver) */
 static TUNE_CONST RoomInfo ROOM[NROOMS] = {
-    {"WORKSHOP", 6, 0, 0, 0}, {"WOODSHED", 4, 6, 0, 0}, {"FISH CELLAR", 8, 2, 0, 0}, {"SMOKEHOUSE", 0, 4, 6, 0},
-    {"PUSKAR ROOM", 0, 4, 8, 0},
+    {"WORKSHOP", 6, 0, 0, 0, 0}, {"WOODSHED", 4, 6, 0, 0, 0}, {"FISH CELLAR", 8, 2, 0, 0, 0}, {"SMOKEHOUSE", 0, 4, 6, 0, 0},
+    {"PUSKAR ROOM", 0, 4, 8, 0, 0},
 };
 static const Sprite *const ROOM_SPR[NROOMS] = {&SPR_room_workshop, &SPR_room_shed, &SPR_room_cellar, &SPR_room_smoke, &SPR_room_still};
 /* Room widths: the puskar room is narrower, it is all the picture has left (x 0..55). */
@@ -410,7 +406,7 @@ typedef struct {
     uint8_t cellar_tier, shed_tier, pack_tier, smoke_tier, still_tier;
     uint8_t tampered;                       /* tampered: the save was edited outside the game: off the online tables until a new winter */
     /* the lower floor (Silver, Dec 20), in what were v34's two pad bytes (zero in every older save):
-     * low 0 not dug, 2 digging, 1 the ladder room is there; wall_fish the kind on its wall (0 none).
+     * low 0 not dug, 2 digging, 1 the ladder room is there; wall_fish: was a record fish picture's kind, unused.
      * While you are down there S.under is 2. */
     uint8_t low, wall_fish;
     Item cellar[MAX_CELLAR];
@@ -1404,8 +1400,8 @@ enum { LR_AQUA, LR_ALTAR };
 static uint8_t *lroom(int k) { return k == LR_AQUA ? &S.aqua : &S.altar; }
 __attribute__((noinline)) static RoomInfo lroom_info(int k)
 {
-    RoomInfo a = {"AQUARIUM", (uint8_t)TUN.aqua_spruce, (uint8_t)TUN.aqua_pine, 0, 0};
-    RoomInfo b = {"BONE ALTAR", (uint8_t)TUN.altar_spruce, (uint8_t)TUN.altar_pine, 0, 0};
+    RoomInfo a = {"AQUARIUM", (uint8_t)TUN.aqua_spruce, (uint8_t)TUN.aqua_pine, 0, 0, 0};
+    RoomInfo b = {"BONE ALTAR", (uint8_t)TUN.altar_spruce, 0, 0, 0, (uint8_t)TUN.altar_maple};
     return k == LR_AQUA ? a : b;
 }
 static int lroom_digging(void) { return R.act != ACT_DIG ? -1 : S.aqua == 2 ? LR_AQUA : S.altar == 2 ? LR_ALTAR : -1; }
@@ -1415,14 +1411,15 @@ static int lroom_face(int k)                    /* world x of the moving dig fac
     return k == LR_AQUA ? AQUA_X + AQUA_W * t / T : LOW_X - ALTAR_W * t / T;
 }
 static int low_left(void) { return (S.altar == 1 ? ALTAR_X : LOW_X) + 8; }          /* how far you can walk down there */
-static int low_right(void) { return (S.aqua == 1 ? AQUA_X + AQUA_W : LOW_X + LOW_W) - 8; }
+static int low_right(void) { return S.aqua == 1 ? AQUA_X + AQUA_W - 8 : LOW_X + LOW_W - 6; }
 static int lroom_dig_at(int x)                  /* the side room whose dig face you stand at, -1 none */
 {
-    return S.aqua != 1 && x >= LOW_X + LOW_W - 14 ? LR_AQUA : S.altar != 1 && x <= LOW_X + 14 ? LR_ALTAR : -1;
+    return S.aqua != 1 && x >= HATCH_X + 5 ? LR_AQUA : S.altar != 1 && x <= LOW_X + 14 ? LR_ALTAR : -1;
 }
 static int at_tank(int x) { return S.aqua == 1 && x >= AQUA_X + 2; }
 static int at_altar(int x) { return S.altar == 1 && x <= ALTAR_CX + 36; }
-static int jars(void) { int n = 0; for (int i = 0; i < NLEG; i++) n += S.jar[i]; return n; }   /* legendary fish carried */
+static int jars(void) { int n = 0; for (int i = 0; i < NLEG; i++) n += S.jar[i] > 0; return n; }   /* legendary fish carried */
+static int leg_have(int k) { return S.tank[k] || S.jar[k]; }   /* one of each kind at most (Silver) */
 static int luck_on(void) { return S.t < S.luck_until; }
 /* The world picture with the rooms dug so far and the dig face. Run when S.rooms changes. */
 /* The western woods reuse the picture's woods columns 0..319 (SEGS), and dug rooms are
@@ -1529,13 +1526,13 @@ static void rooms_update(void)
 }
 static int room_logs_ok(const RoomInfo *r)
 {
-    return S.box[TR_SPRUCE] >= r->spruce && S.box[TR_PINE] >= r->pine && S.box[TR_BIRCH] >= r->birch;
+    return S.box[TR_SPRUCE] >= r->spruce && S.box[TR_PINE] >= r->pine && S.box[TR_BIRCH] >= r->birch && S.box_maple >= r->maple;
 }
 static void room_cost(SB *b, const RoomInfo *r)
 {
     /* Silver: "8 SPRUCE 2 PINE", not "8S 2P" (Estonian: 8 KUUSK 2 MÄND) */
-    const int need[3] = {r->spruce, r->pine, r->birch}, kind[3] = {TR_SPRUCE, TR_PINE, TR_BIRCH};
-    for (int i = 0; i < 3; i++) if (need[i]) { si(b, need[i]); ss(b, " "); ss(b, TREE[kind[i]].name); ss(b, " "); }
+    const int need[4] = {r->spruce, r->pine, r->birch, r->maple}, kind[4] = {TR_SPRUCE, TR_PINE, TR_BIRCH, TR_MAPLE};
+    for (int i = 0; i < 4; i++) if (need[i]) { si(b, need[i]); ss(b, " "); ss(b, TREE[kind[i]].name); ss(b, " "); }
 }
 static void dig(void)
 {
@@ -1562,7 +1559,7 @@ static void low_dig(void)
 {
     SB b = sb(R.msg, sizeof R.msg);
     if (S.low == 2) { ss(&b, "DIGGING"); return; }
-    RoomInfo r = {"LADDER ROOM", (uint8_t)TUN.low_spruce, (uint8_t)TUN.low_pine, (uint8_t)TUN.low_birch, 0};
+    RoomInfo r = {"LADDER ROOM", (uint8_t)TUN.low_spruce, (uint8_t)TUN.low_pine, (uint8_t)TUN.low_birch, 0, 0};
     if (!room_logs_ok(&r)) { ss(&b, r.name); ss(&b, ": NEED "); room_cost(&b, &r); sfx(SFX_BAD, 2); R.dig_ask = 0; return; }
     if (!R.dig_ask || R.now - R.dig_ask > (uint32_t)TUN.dig_confirm_ms) {
         R.dig_ask = R.now | 1;
@@ -1588,7 +1585,7 @@ __attribute__((noinline)) static void lroom_dig(int k)
         return;
     }
     R.dig_ask = 0;
-    S.box[TR_SPRUCE] -= r.spruce; S.box[TR_PINE] -= r.pine;
+    S.box[TR_SPRUCE] -= r.spruce; S.box[TR_PINE] -= r.pine; S.box_maple -= r.maple;
     *lroom(k) = 2;
     ss(&b, "DIGGING THE "); ss(&b, r.name); ss(&b, "...");
     sfx(SFX_CHOP, 1);
@@ -1613,7 +1610,7 @@ __attribute__((noinline)) static void altar_a(void)
 __attribute__((noinline)) static void tank_a(void)
 {
     if (jars()) {
-        for (int i = 0; i < NLEG; i++) { S.tank[i] = (uint8_t)imin(99, S.tank[i] + S.jar[i]); S.jar[i] = 0; }
+        for (int i = 0; i < NLEG; i++) { if (S.jar[i]) S.tank[i] = 1; S.jar[i] = 0; }
         set_px(TANK_X0 - 6); S.face = 1;
         R.splash_at = R.now | 1;
         say("IN YOU GO...");
@@ -1625,33 +1622,17 @@ __attribute__((noinline)) static void tank_a(void)
     int k = R.leg_show - 1;
     SB b = sb(R.msg, sizeof R.msg);
     si(&b, k + 1); ss(&b, "/"); si(&b, NLEG); ss(&b, " ");
-    if (S.tank[k]) { ss(&b, LEG_NAME[k]); if (S.tank[k] > 1) { ss(&b, " X"); si(&b, S.tank[k]); } }
+    if (S.tank[k]) ss(&b, LEG_NAME[k]);
     else ss(&b, k < NLEG_LAKE ? "??? KIRP, LAKE" : "??? KIRP, RIVER");
     sfx(SFX_LOG, 1);
 }
-/* The record fish picture (Silver): A at the frame hangs the biggest-ever fish of the next kind
- * you have a record of (S.ever_g), round and round. */
-static void wall_fish_next(void)
-{
-    int f = S.wall_fish;
-    for (int i = 0; i < NFISH; i++) {
-        f = f + 1 >= NFISH ? F_PERCH : f + 1;
-        if (S.ever_g[f]) break;
-    }
-    if (!S.ever_g[f]) { say("NO RECORD FISH YET"); sfx(SFX_BAD, 2); return; }
-    S.wall_fish = (uint8_t)f;
-    SB b = sb(R.msg, sizeof R.msg); ss(&b, FISH_NAME[f]); ss(&b, " "); si(&b, S.ever_cm[f]); ss(&b, "CM "); weight(&b, (int)S.ever_g[f]);
-    sfx(SFX_LOG, 1);
-    R.dirty = 1;
-}
-static int at_frame(int x) { return x >= FRAME_X0 - 6 && x <= FRAME_X1 + 4 && lroom_dig_at(x) < 0; }
 static int at_clothes(int x) { return PART_N && x < HATCH_X - 8 && x >= LOW_X && lroom_dig_at(x) < 0; }   /* the coat peg and boots, left of the ladder */
 /* The radio room: dug like the others (A shows the cost, A again digs), but at the core's right wall. */
 static void radio_dig(void)
 {
     SB b = sb(R.msg, sizeof R.msg);
     if (S.radio == 2) { ss(&b, "DIGGING"); return; }
-    RoomInfo r = {"RADIO ROOM", (uint8_t)TUN.radio_spruce, (uint8_t)TUN.radio_pine, 0, 0};
+    RoomInfo r = {"RADIO ROOM", (uint8_t)TUN.radio_spruce, (uint8_t)TUN.radio_pine, 0, 0, 0};
     if (!room_logs_ok(&r)) { ss(&b, r.name); ss(&b, ": NEED "); room_cost(&b, &r); sfx(SFX_BAD, 2); R.dig_ask = 0; return; }
     if (!R.dig_ask || R.now - R.dig_ask > (uint32_t)TUN.dig_confirm_ms) {
         R.dig_ask = R.now | 1;
@@ -1889,7 +1870,7 @@ static void land_finish(void)
     int l0 = lv(S.fish_xp);
     if (R.leg) {                         /* a legendary one: into a jar, not the pack; no records, it is tiny */
         int k = R.leg - 1;
-        S.jar[k] = (uint8_t)imin(99, S.jar[k] + 1);
+        S.jar[k] = 1;
         S.fish_xp += TUN.leg_xp;
         say(S.aqua == 1 ? "TAKE IT TO THE AQUARIUM!" : "IN A JAR. IT NEEDS AN AQUARIUM");
         pop_xp(TUN.leg_xp);
@@ -2732,7 +2713,6 @@ static void press_a(void)
         if (lk >= 0) lroom_dig(lk);
         else if (at_tank(x)) tank_a();
         else if (at_altar(x)) altar_a();
-        else if (at_frame(x)) wall_fish_next();
         else if (iabs(x - HATCH_X) <= 8) say("↑:CLIMB UP");
         else if (at_clothes(x)) { R.char_open = 1; R.char_sel = 0; R.walking = 0; R.auto_dir = 0; }   /* Silver: the coat and boots left of the ladder */
         else say("THE LADDER ROOM");
@@ -2877,13 +2857,13 @@ static void jig_start(int hi)
     wait = imax(5, wait * (100 - TUN.rod_pct * S.tier[UP_ROD]) / 100);
     R.jig_fish = (uint8_t)(on_river(h->x) ? river_fish(TUN.grayling_pct) : lake_small(h->x >= FAR_X));   /* the one nibbling at the end */
     R.jig_leg = 0;
-    int one_in = TUN.leg_one_in * 100 / (wx_h(wx_now()) == 3 ? imax(1, TUN.leg_harsh_pct) : 100);   /* Silver: harsh weather brings them out */
-    if (rndn(imax(1, one_in)) == 0) {       /* a legendary one: any of the water's kinds, once more if you have it */
-        int k = 0;
-        for (int i = 0; i < 2; i++) {
-            k = on_river(h->x) ? NLEG_LAKE + rndn(NLEG - NLEG_LAKE) : rndn(NLEG_LAKE);
-            if (!S.tank[k] && !S.jar[k]) break;
-        }
+    int harsh = wx_h(wx_now()) == 3;        /* Silver: harsh weather and the altar's fish luck bring them out */
+    int one_in = harsh && luck_on() ? TUN.leg_both_in : harsh ? TUN.leg_harsh_in : luck_on() ? TUN.leg_luck_in : TUN.leg_one_in;
+    int k0 = on_river(h->x) ? NLEG_LAKE : 0, k1 = on_river(h->x) ? NLEG : NLEG_LAKE, left = 0;
+    for (int k = k0; k < k1; k++) left += !leg_have(k);
+    if (left && rndn(imax(1, one_in)) == 0) {   /* a legendary one: a kind of this water you don't have yet (Silver: one of each) */
+        int k = k0;
+        for (int n = rndn(left); leg_have(k) || n--; k++) { }
         R.jig_leg = (uint8_t)(k + 1); R.jig_fish = LEG_FISH[k];
     }
     wait = imax(5, hot_wait(R.jig_fish, wait));
@@ -3825,8 +3805,8 @@ static const struct { int16_t x, y; uint8_t r, kind; int8_t room; } LIGHTS[] = {
     {110, 80, 60, L_LAMP, RM_SMOKE}, {77, 148, 50, L_EMBER, RM_SMOKE},
     {40, 81, 56, L_LAMP, RM_STILL}, {15, 146, 46, L_EMBER, RM_STILL},
     {522, 79, 56, L_LAMP, RM_RADIO_L},
-    {427, 171, 56, L_LAMP, RM_LOW_L}, {486, 171, 40, L_CANDLE, RM_LOW_L},
-    {519, 171, 50, L_LAMP, RM_AQUA_L}, {338, 183, 46, L_CANDLE, RM_ALTAR_L}, {366, 182, 46, L_CANDLE, RM_ALTAR_L},
+    {427, 171, 56, L_LAMP, RM_LOW_L},
+    {479, 171, 50, L_LAMP, RM_AQUA_L}, {338, 183, 46, L_CANDLE, RM_ALTAR_L}, {366, 182, 46, L_CANDLE, RM_ALTAR_L},
 };
 static int nhash(uint32_t x)
 {
@@ -3840,20 +3820,7 @@ static int vnoise(uint32_t t, uint32_t period, uint32_t seed)
     int f = (int)(t % period), a = nhash(k * 31u + seed), b = nhash((k + 1) * 31u + seed);
     return a + (b - a) * f / (int)period;
 }
-/* The record fish picture on the ladder room's wall (Silver): the fish (its swim picture, still)
- * on the frame's pale mat, its length and weight in small letters under it. */
 static const Sprite *swim_spr(int f);
-static void draw_wall_fish(void)
-{
-    if (FRAME_X1 <= cam || FRAME_X0 >= cam + SCREEN_W) return;
-    int cx = (FRAME_X0 + FRAME_X1) / 2 - cam, f = S.wall_fish;
-    if (!f || f >= NFISH || !S.ever_g[f]) return;   /* an empty mat until you hang one */
-    const Sprite *s = swim_spr(f);
-    int top = vy(FRAME_Y0 + 3), h = s->h;
-    gfx_sprite(s, 0, cx - s->fw / 2, top + (17 - h) / 2, 0);
-    char a[16]; SB b = sb(a, sizeof a); si(&b, S.ever_cm[f]); ss(&b, "CM "); weight(&b, (int)S.ever_g[f]);
-    gfx_text_small(cx - gfx_text_small_w(a) / 2, vy(FRAME_Y1 - 8), a, C_K);
-}
 /* A little four-point glint that comes and goes: legendary fish and fish luck. */
 __attribute__((noinline)) static void glint(int x, int y, uint32_t seed, uint8_t c)
 {
@@ -3871,7 +3838,7 @@ __attribute__((noinline)) static void draw_legend(int k, int x, int y, int flip,
 /* The tank's fish, up to two of a kind, each on its own row and pace; bubbles from the boot. */
 __attribute__((noinline)) static void draw_tank(void)
 {
-    int left = TANK_X0 + 1 - cam, span = TANK_X1 - TANK_X0 - 18, top = vy(TANK_Y0), n = 0;
+    int left = TANK_X0 + 1 - cam, span = TANK_X1 - TANK_X0 - 18, top = vy(TANK_Y0);
     if (left >= SCREEN_W || left + span + 18 < 0) return;
     int fresh = R.splash_at && R.now - R.splash_at < 1500;
     for (int i = 0; i < 4 + fresh * 8; i++) {
@@ -3880,11 +3847,11 @@ __attribute__((noinline)) static void draw_tank(void)
         gfx_rect(left + bx, top + by, 1, 1, i & 1 ? C_S : C_I);
     }
     for (int k = 0; k < NLEG; k++)
-        for (int j = 0; j < imin(2, S.tank[k]); j++, n++) {
-            uint32_t h = hash32((uint32_t)(k * 2 + j) + 71u), half = 5200u + h % 4200u, u = R.now + h % 20000u;
+        if (S.tank[k]) {
+            uint32_t h = hash32((uint32_t)(k * 2) + 71u), half = 5200u + h % 4200u, u = R.now + h % 20000u;
             int back = (int)(u / half & 1), t = imin(1024, (int)(u % half * 1200u / half));      /* rests at each end */
             int e = t * t / 1024 * (3072 - 2 * t) / 1024;
-            int x = (back ? 1024 - e : e) * span / 1024, y = 3 + (k * 5 + j * 8) % 13 + sway(4200 + h % 1700u, 1, h);
+            int x = (back ? 1024 - e : e) * span / 1024, y = 3 + k * 5 % 13 + sway(4200 + h % 1700u, 1, h);
             draw_legend(k, left + x, top + y, back, h);
         }
 }
@@ -4485,12 +4452,12 @@ static void dig_hint(int x0, int x1, int top, int bot, int label_row, const Room
     if (iabs(px() - (px() < x0 ? x0 : x1)) > 90 && !(px() >= x0 && px() < x1)) return;
     int cx = (l + r) / 2, ty = vy(label_row);
     gfx_text_small_c(cx, ty, ri->name, c, C_K);
-    const int need[3] = {ri->spruce, ri->pine, ri->birch}, kind[3] = {TR_SPRUCE, TR_PINE, TR_BIRCH};
+    const int need[4] = {ri->spruce, ri->pine, ri->birch, ri->maple}, kind[4] = {TR_SPRUCE, TR_PINE, TR_BIRCH, TR_MAPLE};
     char a[16];
-    for (int i = 0, row = 0; i < 3; i++) {
+    for (int i = 0, row = 0; i < 4; i++) {
         if (!need[i]) continue;
         SB sbb = sb(a, sizeof a); si(&sbb, need[i]); ss(&sbb, " "); ss(&sbb, TREE[kind[i]].name);
-        gfx_text_small_c(cx, ty + 9 + 7 * row++, a, S.box[kind[i]] >= need[i] ? C_G1 : C_R, C_K);
+        gfx_text_small_c(cx, ty + 9 + 7 * row++, a, *box_of(kind[i]) >= need[i] ? C_G1 : C_R, C_K);
     }
 }
 /* The radio room at run time: the dial glows and notes float out of the speaker while it plays;
@@ -5122,7 +5089,6 @@ static void draw_world(void)
         if (R.leg) draw_legend(R.leg - 1, R.flop_x - 8 - cam, vy(52) - 8 - 6 * hop * (300 - hop) / 22500, S.face < 0, 3);
         else spr_world(s, anim_at(s, R.phase_start, TUN.act_speed_pct), R.flop_x - s->fw / 2, 52 - s->h + 1, S.face < 0);
     }
-    if (S.low == 1) draw_wall_fish();
     smoke_room();
     bunker_lights();
     if (S.under && S.px < DARK_X) radio_fx();
@@ -5141,8 +5107,8 @@ static void draw_world(void)
         }
     }
     if (S.under && S.px < DARK_X && !busy()) {            /* Silver: show where to dig from anywhere in the bunker */
-        RoomInfo rr = {"RADIO ROOM", (uint8_t)TUN.radio_spruce, (uint8_t)TUN.radio_pine, 0, 0};
-        RoomInfo lr = {"LADDER ROOM", (uint8_t)TUN.low_spruce, (uint8_t)TUN.low_pine, (uint8_t)TUN.low_birch, 0};
+        RoomInfo rr = {"RADIO ROOM", (uint8_t)TUN.radio_spruce, (uint8_t)TUN.radio_pine, 0, 0, 0};
+        RoomInfo lr = {"LADDER ROOM", (uint8_t)TUN.low_spruce, (uint8_t)TUN.low_pine, (uint8_t)TUN.low_birch, 0, 0};
         if (S.rooms < NROOMS && !S.dig_until) dig_hint(room_x(S.rooms), bunker_left() - 6, TUN.dig_box_top, TUN.dig_box_bot, 96, &ROOM[S.rooms]);
         if (!S.radio) dig_hint(RADIO_X + 6, RADIO_X + RADIO_W, TUN.dig_box_top, TUN.dig_box_bot, 96, &rr);
         if (!S.low) dig_hint(LOW_X + 4, LOW_X + LOW_W - 4, LOW_CEIL + 2, LOW_FLOOR + 5, 174, &lr);   /* the lower floor, under the core */
@@ -6000,7 +5966,7 @@ static const char *hint(void)
         if (R.chop < 0 && game_ahead()) return tree_at(x) >= 0 ? "A:CHOP B:SHOOT" : "B:SHOOT";
         return tree_at(x) >= 0 ? "A:CHOP" : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
     }
-    if (z == Z_LOW) return iabs(x - HATCH_X) <= 8 ? "↑:CLIMB" : lroom_dig_at(x) >= 0 ? "A:DIG" : at_tank(x) ? (jars() ? "A:LET IN" : "A:LOOK") : at_altar(x) ? "A:OFFER BONES" : at_frame(x) ? "A:PICTURE" : at_clothes(x) ? "A:CLOTHES" : "";
+    if (z == Z_LOW) return lroom_dig_at(x) >= 0 ? "A:DIG" : iabs(x - HATCH_X) <= 8 ? "↑:CLIMB" : at_tank(x) ? (jars() ? "A:LET IN" : "A:LOOK") : at_altar(x) ? "A:OFFER BONES" : at_clothes(x) ? "A:CLOTHES" : "";
     if (z == Z_HOME) return iabs(x - HATCH_X) <= 8 ? "↓:ENTER" : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
     if (z == Z_BUNKER) {
         switch (spot(x)) {
@@ -6125,6 +6091,7 @@ void game_init(void)
     R.last_ms = R.now;
     R.chop = -1; R.falling = -1; R.act_hole = -1; R.tip_at = R.now; R.built_rooms = -1; R.built_radio = -1; R.built_low = -1;
     if (load_save()) {
+        if (S.under == 2 && S.px < DARK_X) S.px = (int16_t)iclamp(S.px, low_left(), low_right());   /* the aquarium moved left (Silver) */
         R.pxf = S.px << 8;
         say(S.under ? "BUNKER" : "BACK ON THE ICE");
         R.now_s = plat_unix_time();

@@ -984,16 +984,14 @@ def radio_only():
 
 
 # ------------------------------------------------------------------ the lower floor
-LOW_X0, LOW_W = 400, 112             # the ladder room (Silver, Dec 20): under the core, round the ladder; right post at 508..511, under the bedroom's (Silver)
+LOW_X0, LOW_W = 400, 72              # the ladder room (Silver, Dec 20): under the core, round the ladder; its right post is just right of the ladder
 LOW_Y0, LOW_Y1 = 140, 218            # picture rows of room_ladder.png: from the hatch in the core floor down
 LOW_CEIL, LOW_FLOOR = 158, 210       # its ceiling beam top row and floor row (feet)
-FRAME = (465, 171, 508, 200)         # the record fish picture: outer frame x0, y0, x1, y1 (game.c draws the fish)
 
 
 def draw_ladder_room(a, x0):
     """The first room of the lower floor (Silver): the ladder comes down through a hatch in the
-    core's floor; on the wall an empty picture frame for the record fish (game.c draws the fish
-    and its size in it), a small brass lamp over it; coats and boots by the ladder."""
+    core's floor; coats and boots by the ladder. The aquarium opens right beside it."""
     global CEIL, FLOOR
     keep = CEIL, FLOOR
     CEIL, FLOOR = LOW_CEIL, LOW_FLOOR
@@ -1037,22 +1035,7 @@ def draw_ladder_room(a, x0):
         for bx in (410, 418):                                                              # felt boots
             a.rows(bx, FLOOR - 9, ['WWWW.', 'WwwW.', 'WwwW.', 'WwwW.', 'WwwW.', 'WwwWW', 'WwwwW', 'WWWWW'],
                    {'W': ('wool', 0.42), 'w': ('wool', 0.62)})
-        # the picture frame: dark wood, gilt corners, a pale mat; game.c draws the fish on the mat
-        fx0, fy0, fx1, fy1 = FRAME
-        a.rect(fx0, fy0, fx1, fy1, 'beam', 0.5)
-        a.rect(fx0, fy0, fx1, fy0 + 1, 'beam', 0.72)
-        a.rect(fx0, fy1 - 1, fx1, fy1, 'beam', 0.28)
-        a.rect(fx0 + 1, fy0 + 2, fx1 - 1, fy1 - 2, 'wool', 0.6)               # 1 px sides: the mat fits a 10-letter label
-        a.rect(fx0 + 1, fy0 + 2, fx1 - 1, fy0 + 3, 'wool', 0.5)                             # shadow under the frame's top
-        for cx_, cy_ in ((fx0, fy0), (fx1 - 1, fy0), (fx0, fy1 - 2), (fx1 - 1, fy1 - 2)):
-            a.rect(cx_, cy_, cx_ + 1, cy_ + 2, 'straw', 0.85)
-        # a little brass lamp over it
-        mid = (fx0 + fx1) // 2
-        a.rows(mid - 6, 166, ['....ii....', 'cccccccccccc', '.CCCCCCCCCC.', '..FFFFFFFF..'][:3],
-               {'i': ('iron', 0.5), 'c': ('copper', 0.75), 'C': ('copper', 0.45), 'F': ('flame', 0.9, 1)})
-        a.rect(mid - 4, 169, mid + 4, 170, 'flame', 0.95, True)
-        a.light(mid, 171, 40, 0.6, 'candle')
-        rag_rug(a, x0 + 22, x0 + 96, ('red', 'wool', 'green', 'wool'))
+        rag_rug(a, x0 + 22, x0 + 66, ('red', 'wool', 'green', 'wool'))
         lantern(a, 427, 0, chain=1)
     finally:
         CEIL, FLOOR = keep
@@ -1080,9 +1063,9 @@ def ladder_only():
 
 
 # ------------------------------------------------------------------ the aquarium and the bone altar (Silver, Dec 21)
-AQUA_X0, AQUA_W = 512, 96            # right of the ladder room, sharing its right post
+AQUA_X0, AQUA_W = 472, 96            # right of the ladder room, sharing its right post; its own right wall under the radio room's (Silver)
 ALTAR_X0, ALTAR_W = 320, 80          # left of it, sharing its left post
-TANK = (526, 169, 594, 199)          # the water: x0, y0, x1, y1 (game.c TANK_*: the fish swim in it)
+TANK = (486, 169, 554, 199)          # the water: x0, y0, x1, y1 (game.c TANK_*: the fish swim in it)
 ALTAR_CX, SLAB_Y = 352, 190          # the altar's middle, its slab's top row (game.c draws the fire in the bowl on it)
 PAL16 = dict(K='#0b1020', B2='#1d2a4f', B1='#3b4f80', L='#8a88b4', I='#7d9ac4', S='#c3d4ea', W='#f4f8fd', O='#eba06a',
              Q3='#0a232e', Q2='#174554', Q1='#2b6e7e', G2='#2f421c', G1='#6f8a3a', M='#4a2f22', R='#d9573a', Y='#f2c46a')
@@ -1131,19 +1114,19 @@ def tank_water(im):
         top = ty1 - 3 - (1 if (x * 7 // 11) % 5 < 2 else 0)
         for y in range(top, ty1):
             put(x, y, 'Y' if y == top else 'O' if rng.random() < 0.7 else 'M')
-    for px_, hgt in ((530, 15), (533, 9), (553, 12), (556, 18), (583, 10), (586, 16), (589, 7)):        # weed
+    for px_, hgt in ((4, 15), (7, 9), (27, 12), (30, 18), (57, 10), (60, 16), (63, 7)):        # weed
         for k in range(hgt):
             y = ty1 - 4 - k
-            x = px_ + (1 if (k // 3) % 2 else 0)
+            x = tx0 + px_ + (1 if (k // 3) % 2 else 0)
             put(x, y, 'G1' if k % 3 else 'G2')
             if k % 4 == 2:
                 put(x + (1 if k % 8 == 2 else -1), y, 'G1')
     for j, row in enumerate(['MMMM....', 'MOOM....', 'KMOM....', '.MOMM...', '.MOOOMM.', '.MMMMMMM', '.KKKKKKK']):   # somebody's boot
         for i, ch in enumerate(row):
             if ch != '.':
-                put(567 + i, ty1 - 10 + j, ch)
-    for x, y in ((540, 3), (541, 4), (542, 3), (561, 3), (562, 3), (577, 3)):                           # pebbles
-        put(x, ty1 - y, 'L')
+                put(tx0 + 41 + i, ty1 - 10 + j, ch)
+    for x, y in ((14, 3), (15, 4), (16, 3), (35, 3), (36, 3), (51, 3)):                           # pebbles
+        put(tx0 + x, ty1 - y, 'L')
     for k in range(9):                                                   # the glass catches the lamp
         put(tx0 + 3 + k // 2, ty0 + 12 - k, 'I')
         if k < 6:
