@@ -193,6 +193,7 @@ extern const Sprite SPR_a_bear_stand;
 extern const Sprite SPR_a_bear_swipe;
 extern const Sprite SPR_a_bear_dead;
 extern const Sprite SPR_a_fall_maple;
+extern const Sprite SPR_a_log_ends;
 extern const Sprite SPR_a_bench;
 extern const Sprite SPR_a_chair;
 extern const uint8_t FONT8_DATA[848]; /* 8 bytes per glyph, ASCII 32..127 (127 = middle dot), 128..133 = Õ Ä Ö Ü Š Ž, 134..137 = ↑ ↓ ← → */

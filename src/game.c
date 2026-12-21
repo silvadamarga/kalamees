@@ -4392,22 +4392,24 @@ static void draw_world(void)
 
     /* bunker stores: logs in the woodshed racks, fish on the cellar's ice and shelf */
     if (S.rooms > RM_SHED) {
-        /* Silver (Dec 21): stacked with their cut ends out, like a real woodpile; rows of 9 and 8
-         * laid in each other's gaps, the bottom row first; each end in its tree's bark */
-        static const uint8_t BARK[NTR] = {C_M, C_W, C_R, C_L};   /* by TR_ */
-        static const char END[6][7] = {".bbbb.", "bOOOyb", "bOMOOb", "bOOMOb", "bMOOOb", ".bbbb."};
-        int n = box_total(), cap = box_cap(), show = n ? imax(1, imin(34, (n * 34 + cap - 1) / cap)) : 0;
+        /* Silver (Dec 21): stacked with their cut ends out, like a real woodpile: rows of 8 and 7 laid
+         * in each other's gaps, the bottom row first, each end one of four shapes (two rounds, a split
+         * half, a split quarter; art/scripts/log_ends.py) in its tree's bark, nudged a pixel or so,
+         * with the dark of the pile showing between them */
+        int n = box_total(), cap = box_cap(), show = n ? imax(1, imin(30, (n * 30 + cap - 1) / cap)) : 0;
         int kinds[NTR] = {S.box[TR_SPRUCE], S.box[TR_BIRCH], S.box[TR_PINE], S.box_maple}, k = 0, acc = 0;
+        static const uint8_t SHAPE[8] = {0, 1, 0, 2, 1, 0, 3, 0};
+        int ex[30], ey[30], ef[30];
         for (int i = 0; i < show; i++) {
-            int r = i < 9 ? 0 : i < 17 ? 1 : i < 26 ? 2 : 3, c = i - (r == 0 ? 0 : r == 1 ? 9 : r == 2 ? 17 : 26);
-            int x = room_x(RM_SHED) + 9 + c * 6 + (r & 1) * 3 - cam, y = vy(144 - r * 5);
+            int r = i < 8 ? 0 : i < 15 ? 1 : i < 23 ? 2 : 3, c = i - (r == 0 ? 0 : r == 1 ? 8 : r == 2 ? 15 : 23);
+            uint32_t h = hash32((uint32_t)i * 2654435761u + 7u);
             while (k < NTR - 1 && (i + 1) * n > (acc + kinds[k]) * show) acc += kinds[k++];
-            for (int yy = 0; yy < 6; yy++)
-                for (int xx = 0; xx < 6; xx++) {
-                    char ch = END[yy][xx];
-                    if (ch != '.') gfx_rect(x + xx, y + yy, 1, 1, ch == 'b' ? BARK[k] : ch == 'O' ? C_O : ch == 'M' ? C_M : C_Y);
-                }
+            ex[i] = room_x(RM_SHED) + 8 + c * 7 + (r & 1) * 3 + (int)(h % 3) - 1;
+            ey[i] = 142 - r * 6 + (int)(h >> 8 & 1);
+            ef[i] = k * 4 + SHAPE[(h >> 12) & 7];
         }
+        for (int i = 0; i < show; i++) gfx_rect(ex[i] + 1 - cam, vy(ey[i] + 9) - 7, 7, 6, C_K);   /* the dark between */
+        for (int i = show - 1; i >= 0; i--) spr_world(&SPR_a_log_ends, ef[i], ex[i], ey[i], 0);
     }
     if (S.rooms > RM_CELLAR)
     {   /* up to 12 fish as before, then a third row: 18 shown for a full cellar */
