@@ -188,7 +188,7 @@
     X(bones_fox,           4, "Hunting", "Bones from the fox") \
     X(fox_arrows,          2, "Hunting", "Arrows it takes to bring the fox down") \
     X(fox_flee_px,        70, "Hunting", "The fox runs off when you come this close (px)") \
-    X(fox_respawn_min,   360, "Hunting", "A new fox turns up after (game min)") \
+    X(fox_respawn_min,    60, "Hunting", "A new fox turns up after (game min) (Silver, Dec 21: 1 h)") \
     X(wolf_arrows,         3, "Hunting", "Arrows it takes to bring the wolf down") \
     X(hare_flee_px,       56, "Hunting", "A hare bolts when you come this close (px)") \
     X(wolf_stare_px,     100, "Hunting", "The wolf stops and stares when you are this close (px)") \
@@ -203,9 +203,9 @@
     X(bear_swipe_ms,    1400, "Hunting", "A bear at your side swipes every ms (each swipe -1 heart)") \
     X(bear_notice_px,    120, "Hunting", "The bear smells you in the cave this close and comes (px)") \
     X(bear_give_px,      300, "Hunting", "The angry bear gives up when you are this far or out of the cave (px)") \
-    X(bear_respawn_min, 4320, "Hunting", "A new bear moves into the cave after (game min)") \
-    X(hare_respawn_min,  120, "Hunting", "A new hare turns up after (game min)") \
-    X(wolf_respawn_min, 1440, "Hunting", "The wolf comes back after (game min)") \
+    X(bear_respawn_min,  240, "Hunting", "A new bear moves into the cave after (game min) (Silver, Dec 21: 4 h)") \
+    X(hare_respawn_min,   60, "Hunting", "A new hare turns up after (game min) (Silver, Dec 21: 1 h)") \
+    X(wolf_respawn_min,   60, "Hunting", "The wolf comes back after (game min) (Silver, Dec 21: 1 h)") \
     X(body_min,           10, "Hunting", "What you shot lies in the snow this long (game min)") \
     X(dig_confirm_ms,   4000, "Bunker", "Dig face: second A within this many ms starts digging") \
     X(dig_anim_ms,      4200, "Bunker", "Digging a room: the dig face moves through the soil this long (ms)") \
