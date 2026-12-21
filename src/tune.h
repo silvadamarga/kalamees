@@ -275,8 +275,9 @@
     X(hole_box_y,         75, "View: boxes & text", "LEFT / OUT box top (picture row)") \
     X(hole_box_w,         44, "View: boxes & text", "Hole box width") \
     X(hole_box_h,         22, "View: boxes & text", "Hole box height (text rows at +3 and +12)") \
-    X(pop_y,               6, "View: boxes & text", "Floating +XP text start, surface (picture row)") \
-    X(pop_ms,           1500, "View: boxes & text", "Floating +XP text shows this long (ms) (Silver, Dec 21: 2400 laggy, 1100 a bit too fast)") \
+    X(pop_y,              12, "View: boxes & text", "Floating +XP text start, surface (picture row)") \
+    X(pop_ms,           1200, "View: boxes & text", "Floating +XP text shows this long (ms) (Silver, Dec 21: 2400 and 1500 too slow)") \
+    X(pop_rise,          18, "View: boxes & text", "...and rises this many px, fast first then slowing (Silver: smoother)") \
     X(pop_y_under,       102, "View: boxes & text", "Floating +XP text start, bunker (picture row)") \
     X(banner_y,           26, "View: boxes & text", "Level-up banner top (screen px)") \
     X(foot_h,             16, "View: boxes & text", "Bottom message bar height (screen px)")

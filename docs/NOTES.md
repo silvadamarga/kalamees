@@ -342,3 +342,5 @@ and settings (localStorage keys start with staging.) and never submits online re
 Dec 21 (Silver): smoking a fish takes tune smoke_ms 900 (was 2720; ~0.7 s at act_speed_pct 130). One-shot action strips
 now always play whole within their phase. CHARACTER left the GAME menu: A at the coat peg and boots left of the
 ladder in the ladder room (at_clothes, hint A:CLOTHES / A:RIIDED) opens it, so it needs the ladder room dug.
++XP text (Silver "still too slow, add frames"): pop_ms 1200, rises pop_rise 18 px with ease-out from pop_y 12, so it
+moves almost every frame at first.

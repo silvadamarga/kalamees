@@ -4555,7 +4555,10 @@ static void draw_world(void)
     }
     weather_fx();
     if ((int32_t)(R.pop_until - R.now) > 0) {
-        int pm = imax(200, TUN.pop_ms), rise = (pm - (int)(R.pop_until - R.now)) * 12 / pm;   /* 12 px up over pop_ms */
+        /* Silver: "add frames": it shoots up fast and slows down (ease out), so it moves a pixel
+         * every frame or two at first instead of one step every 125 ms */
+        int pm = imax(200, TUN.pop_ms), u = imin(pm, pm - (int)(R.pop_until - R.now)), v = pm - u;
+        int rise = TUN.pop_rise - (int)((int64_t)TUN.pop_rise * v * v / ((int64_t)pm * pm));
         gfx_text_shadow(x - 20 - cam, vy(S.under ? TUN.pop_y_under : TUN.pop_y) - rise, R.pop, C_Y, C_K);
     }
 }
