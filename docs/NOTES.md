@@ -333,3 +333,7 @@ Save.tampered for good and sends nothing. Export/import carries the player id, a
 removed by hand. So the server only caps a winter's growth to its own clock after the first sighting (first_min =
 the first report, trusted), caps a bear time to the winter it saw, and checks fish against land()'s formula and
 top sizes (fish_ok mirrors GK and tune.h: change both together).
+
+Staging page (Silver, Dec 21): https://silvadamarga.github.io/kalamees/staging/ is the newest open PR from this repo
+(main when none), rebuilt by .github/workflows/pages.yml on every PR push and on main. It has its own save, player id
+and settings (localStorage keys start with staging.) and never submits online records; a yellow tag names the PR.
