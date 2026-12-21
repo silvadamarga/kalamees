@@ -102,10 +102,47 @@ EXTRA_ANIMS = [('sleep', 'sleep.png', 4, 700, 1, 0, 19),   # art/sleep.py
 OPAQUE = [('world', 'world_v8.png'), ('starved', 'starved.png')]
 
 
+SKY_ART = ('world_v8.png', 'band_old.png', 'band_mix.png', 'band_bog.png', 'band_river.png')
+
+
+def unstar(idx):
+    """Take the painted stars out of a sky: game.c (draw_stars) draws them fixed on the screen
+    instead, so they stay in place as you walk. A star is 1-3 L/S/W pixels with only sky around."""
+    K, B2, B1, L, S, W = (PAL_NAMES.index(n) for n in ('K', 'B2', 'B1', 'L', 'S', 'W'))
+    h, w = idx.shape
+    src, seen = idx.copy(), set()
+
+    def around(y, x):
+        return [(j, i) for j in range(max(0, y - 1), min(h, y + 2)) for i in range(max(0, x - 1), min(w, x + 2))
+                if (j, i) != (y, x)]
+
+    for y in range(33):
+        for x in range(w):
+            if src[y, x] not in (L, S, W) or (y, x) in seen or (src[y, x] == L and y >= 16):   # L: dusk dither below
+                continue
+            star, todo, edge = {(y, x)}, [(y, x)], set()
+            while todo:
+                for q in around(*todo.pop()):
+                    if src[q] not in (L, S, W):
+                        edge.add(q)
+                    elif q not in star:
+                        star.add(q)
+                        todo.append(q)
+            seen |= star
+            cols = [src[q] for q in edge]
+            if len(star) > 3 or any(c not in (K, B2, B1) for c in cols) or 2 * cols.count(K) > len(cols):
+                continue
+            for j, i in star:        # the dither repeats every 4 px
+                idx[j, i] = next((src[j, n] for n in (i - 4, i + 4, i - 8, i + 8) if 0 <= n < w and src[j, n] in (B2, B1)
+                                  or 0 <= n < w and j < 6 and src[j, n] == K), B2)
+
+
 def to_idx(path):
     a = np.array(Image.open(path).convert('RGBA'))
     h, w = a.shape[:2]
     idx, mask = rgba_idx(a, path)
+    if os.path.basename(path) in SKY_ART:
+        unstar(idx)
     return idx, mask, set(int(v) for v in idx[mask])
 
 

@@ -66,7 +66,7 @@
     X(fish_tint,          24, "View: world", "Fish in the water pulled toward the lake's teal by this % (blends them in)") \
     X(fish_tint_deep,     38, "View: world", "The same for fish deeper than fish_deep_row") \
     X(fish_deep_row,     110, "View: world", "Picture row below which fish count as deep") \
-    X(star_rows,          13, "View: world", "Picture rows from the top whose stars twinkle (below is the treeline)") \
+    X(star_rows,          19, "View: world", "Stars reach this many picture rows down into the sky (below is the treeline)") \
     X(hole_life_min,    1440, "Fishing", "Hole freezes over after (game min)") \
     X(line2_lv,            5, "Fishing", "Fishing level for the 2nd und (Silver)") \
     X(line3_lv,           10, "Fishing", "Fishing level for the 3rd und (Silver)") \

@@ -3587,28 +3587,10 @@ static void swim(const Sprite *s, int x, int y, int d, int dur_s, uint32_t seed)
 }
 
 /* New sky above the picture: its top rows are a B2/K dither, so carry that on and fade it
- * to plain black over view_sky_fade rows, with a few stars. d = rows above the picture (1..). */
-/* Stars twinkle (Silver): mostly steady, now and then a quick dip or flare, each on its own
- * rhythm. h: the star's own hash, c: its usual colour. */
-static uint8_t twinkle(uint32_t h, uint8_t c)
-{
-    /* Silver (Dec 20): calmer. A star dims now and then for a second or two, no flares */
-    uint32_t k = hash32(h * 2654435761u + R.now / (1200 + h % 1600)) % 24;
-    if (k == 0) return c == C_W ? C_S : c == C_S ? C_L : C_B1;
-    return c;
-}
+ * to plain black over view_sky_fade rows. d = rows above the picture (1..). Stars: draw_stars. */
 static uint8_t sky_px(int wx, int d)
 {
-    if (R.cloudy) {                                          /* no stars under cloud or fog */
-        int fade = imax(1, TUN.view_sky_fade), lvl = d >= fade ? 0 : 11 * (fade - d) / fade;
-        static const uint8_t B4[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
-        return B4[d & 3][wx & 3] < lvl ? C_B2 : C_K;
-    }
     static const uint8_t BAYER[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
-    uint32_t h = (uint32_t)wx * 73856093u ^ (uint32_t)d * 19349663u;
-    h ^= h >> 13; h *= 0x5bd1e995u; h ^= h >> 15;
-    if (h % 173 == 0) return twinkle(h, C_L);
-    if (h % 907 == 1) return twinkle(h, C_S);
     int fade = imax(1, TUN.view_sky_fade);
     int lvl = d >= fade ? 0 : 11 * (fade - d) / fade;      /* picture top is ~11/16 B2 */
     return BAYER[d & 3][wx & 3] < lvl ? C_B2 : C_K;
@@ -3844,13 +3826,6 @@ static void draw_ground(void)
         if (r >= cut_y) r += cut_h;
         if (r >= ph) { mset(dst, C_K, SCREEN_W); continue; }
         const uint8_t *src = world_pix + r * stride;
-        if (r < TUN.star_rows) {                                 /* the picture's own stars twinkle too */
-            for (int i = 0; i < SCREEN_W; i++) {
-                uint8_t c = src[cols[i]];
-                dst[i] = c == C_L || c == C_S || c == C_W ? (R.cloudy ? (i ? dst[i - 1] : C_K) : twinkle((uint32_t)cols[i] * 7919u + (uint32_t)r * 104729u, c)) : c;
-            }
-            continue;
-        }
         for (int i = 0; i < SCREEN_W; i++) dst[i] = src[cols[i]];
         if (s_hi >= 0 && r >= SEAM_ROW) {
             static const uint8_t B[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
@@ -4304,10 +4279,9 @@ static void draw_mast(void)
 /* ------------------------------------------------------------------ weather you can see (Silver, Dec 20)
  * Drawn over the outside strip (top bar to the snow) after everything else, with no art: snow
  * falling in three depths (near flakes move with the camera, far ones less), a blizzard's slanting
- * snow and grey haze, snow blown along the ground by the north wind, fog, the full moon, glints on
+ * snow and grey haze, snow blown along the ground by the north wind, fog, glints on
  * the snow in frost and sun, and your breath in the cold. All from R.now: nothing saved. */
 static int wx_top(void) { return TUN.hud_h + TUN.hud_line; }
-static int is_sky(uint8_t c) { return c == C_K || c == C_B2; }
 static void wx_px(int x, int y, uint8_t c) { if (x >= 0 && x < SCREEN_W && y >= wx_top() && y < SCREEN_H) g_fb[y * SCREEN_W + x] = c; }
 /* n flakes falling at fall px/s, blown sideways at wind px/s (+ = right) */
 __attribute__((noinline)) static void wx_snow(int n, int fall, int wind, int big)
@@ -4342,17 +4316,6 @@ __attribute__((noinline)) static void wx_drift(int n, int speed)
         int y = y0 + (int)((h >> 20) % 10u) + sway(900 + h % 700, 1, h);
         for (int k = 0; k < len; k += 1 + (k & 1)) wx_px(x - k, y, k < 1 ? C_S : C_L);
     }
-}
-__attribute__((noinline)) static void wx_moon(void)
-{
-    int cx = 262 - cam / 48 % 40, cy = wx_top() + 10, r = 4;
-    for (int y = -r; y <= r; y++)
-        for (int x = -r; x <= r; x++) {
-            int d = x * x + y * y, sx = cx + x, sy = cy + y;
-            if (d > r * r || sy < wx_top() || sx < 0 || sx >= SCREEN_W || !is_sky(g_fb[sy * SCREEN_W + sx])) continue;
-            uint8_t c = (x - 1) * (x - 1) + (y + 1) * (y + 1) < 2 || x + y > 3 ? C_L : C_S;
-            g_fb[sy * SCREEN_W + sx] = c;
-        }
 }
 /* frost and sun: snow crystals glint for a moment here and there */
 __attribute__((noinline)) static void wx_glints(int n)
@@ -4391,12 +4354,60 @@ static void weather_fx(void)
     case WX_SNOW: wx_snow(60, 18, -5, 0); break;
     case WX_LOWP: wx_snow(14, 15, -4, 0); break;
     case WX_FOG: break;               /* fog: the stars are gone (Silver: the haze pattern looked odd) */
-    case WX_MOON: wx_moon(); break;
+    case WX_MOON: break;              /* draw_stars has the moon, behind the trees */
     case WX_FROST: wx_glints(5); break;
     case WX_SUN: wx_glints(3); break;
     default: break;                   /* thaw: quiet */
     }
     if (WEATHER[k].lo <= -10) wx_breath();
+}
+
+/* Stars and the full moon (Silver, Dec 21: "stay in place"): fixed on the screen, so the woods and
+ * the lake pass in front of them as you walk. Drawn right after the picture and the bands, before
+ * trees, mast and everything else. The art's own stars are taken out by art/export.py (unstar). */
+static int open_sky(int x, int y)
+{
+    int r = y - TUN.view_lift;
+    if (x < 0 || x >= SCREEN_W || y < TUN.hud_h + TUN.hud_line) return 0;
+    if (r < 0) return 1;
+    if (r >= TUN.star_rows) return 0;
+    const uint8_t *p = g_fb + y * SCREEN_W + x;
+    int in = (x == 0 || p[-1] == C_B2) && (x == SCREEN_W - 1 || p[1] == C_B2);
+    /* the sky is B2 with K dither at the top and B1 dither lower down; more K or B1 is a tree */
+    return r < 14 ? p[0] == C_B2 || (in && (p[0] == C_K || p[0] == C_B1)) : in && p[0] == C_B2;
+}
+#define NSTARS 68
+static void draw_stars(void)
+{
+    if (R.cloudy) return;                                     /* no stars under cloud or fog */
+    const int top = TUN.hud_h + TUN.hud_line, rows = imax(1, TUN.view_lift + TUN.star_rows - top);
+    for (int i = 0; i < NSTARS; i++) {
+        uint32_t h = hash32((uint32_t)i * 2654435761u + 5u);
+        int x = (i * SCREEN_W + (int)(h % SCREEN_W)) / NSTARS, y = top + (int)((h >> 10) % (uint32_t)rows);
+        if (!open_sky(x, y)) continue;
+        /* Silver: a little more sparkle. Every star flares up for half a second now and then on its
+         * own beat, or dims for one; every 6th is a bright one that flashes a small 4-point glint */
+        int big = i % 6 == 2;
+        uint32_t per = 1800 + (h >> 4) % 2200, t = R.now + (h >> 8), k = hash32(h + t / per) % 8, f = t % per;
+        uint8_t c = big || i % 5 == 0 ? C_S : C_L;
+        if (k < 4 && f < 540) {
+            int peak = f >= 160 && f < 380;
+            c = peak || c == C_S ? C_W : C_S;
+            if (big && peak) {
+                static const int8_t D[4][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+                for (int j = 0; j < 4; j++)
+                    if (open_sky(x + D[j][0], y + D[j][1])) g_fb[(y + D[j][1]) * SCREEN_W + x + D[j][0]] = C_L;
+            }
+        } else if (k == 7 && f < 900) c = c == C_S ? C_L : C_B1;
+        g_fb[y * SCREEN_W + x] = c;
+    }
+    if (TUN.wx_fx && wx_kind(wx_now()) == WX_MOON) {
+        const int cx = 262, cy = top + 7, r = 4;              /* clear of the treetops: only the mast reaches it */
+        for (int y = -r; y <= r; y++)
+            for (int x = -r; x <= r; x++)
+                if (x * x + y * y <= r * r)
+                    g_fb[(cy + y) * SCREEN_W + cx + x] = (x - 1) * (x - 1) + (y + 1) * (y + 1) < 2 || x + y > 3 ? C_L : C_S;
+    }
 }
 
 static void draw_world(void)
@@ -4409,6 +4420,7 @@ static void draw_world(void)
     }
     draw_ground();
     draw_bands();
+    draw_stars();
     draw_under();
     draw_cave();
     draw_mast();
