@@ -222,7 +222,7 @@ The lower floor has two side rooms. Walk to the wall and press A: it shows the c
 - **Bone altar** (left wall, 8 spruce, 4 maple). A offers 5 bones for 30 min of **fish luck**; offerings add up
   to 2 h. With luck on, half of your catches, by kirp or und, get a second try at their size and keep the
   bigger one. The biggest fish can be caught without it too, they just come about half again as often.
-  Fish luck also makes a legendary fish likelier: one in 50, or one in 40 in harsh weather.
+  Fish luck also makes a legendary fish likelier: one in 40, or one in 30 in harsh weather.
 
 **Trophy fish.** About one catch in 40 to 80 (the higher your Fishing level, the more often) outgrows its kind's usual
 size. Every bit longer is rarer still, so a record can always be beaten, but the top ones take luck and many fish.
