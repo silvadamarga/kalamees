@@ -114,6 +114,18 @@ const store = {
   del(k) { try { localStorage.removeItem(NS + k); } catch (e) {} delete store.mem[k]; },
   mem: {}
 };
+/* Keeping the winter safe (Silver, Dec 21: it reset in the iOS home screen app).
+ * - the save as it was at start is kept under BAK_KEY, and used if the main copy goes missing;
+ * - an older build (a stale cached page) can't read a newer save: it then would start a new winter
+ *   and write it over the real one, so js_save refuses and the page reloads the newest build once;
+ * - the browser is asked to keep this site's storage when the phone runs low on space. */
+const BAK_KEY = 'kalamees.save.bak';
+let savedVer = 0, saveOk = 0;
+function freshReload() {
+  try { if (sessionStorage.getItem('kalamees.reloaded')) return; sessionStorage.setItem('kalamees.reloaded', '1'); } catch (e) { return; }
+  location.reload();
+}
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const img = ctx.createImageData(320, 240);
 let mem, ex, held = 0, padHeld = 0;
@@ -209,10 +221,21 @@ const env = {
   js_time: () => vtime(),
   js_tz: () => -new Date().getTimezoneOffset() * 60 - Math.round(dbg.off),   /* the clock shows the real local time, even after old test skips */
   js_present: (p) => { img.data.set(new Uint8Array(mem.buffer, p, 320 * 240 * 4)); ctx.putImageData(img, 0, 0); },
-  js_save: (p, n) => { store.set(SAVE_KEY, b64.enc(new Uint8Array(mem.buffer, p, n))); store.set('kalamees.signed.v1', '1'); },
+  js_save: (p, n) => {
+    const u = new Uint8Array(mem.buffer, p, n);
+    if (n >= 6 && (u[4] | u[5] << 8) < savedVer) { freshReload(); return; }   /* never write over a newer winter */
+    store.set(SAVE_KEY, b64.enc(u)); store.set('kalamees.signed.v1', '1');
+    if (!saveOk) { saveOk = 1; try { sessionStorage.removeItem('kalamees.reloaded'); } catch (e) {} }
+  },
   js_load: (p, max) => {
-    const s = store.get(SAVE_KEY); if (!s) return 0;
-    try { const u = b64.dec(s); if (u.length > max) return 0; new Uint8Array(mem.buffer, p, u.length).set(u); return u.length; } catch (e) { return 0; }
+    let s = store.get(SAVE_KEY);
+    if (!s) s = store.get(BAK_KEY);        /* the main copy is gone but the backup isn't: use it */
+    if (!s) return 0;
+    store.set(BAK_KEY, s);                 /* the winter as it was when the game opened */
+    try {
+      const u = b64.dec(s); if (u.length >= 6) savedVer = u[4] | u[5] << 8;
+      if (u.length > max) return 0; new Uint8Array(mem.buffer, p, u.length).set(u); return u.length;
+    } catch (e) { return 0; }
   },
   js_tone: (f, ms) => tone(f, ms),
   js_voice: (ch, f, ms, vol) => voice(ch, f, ms, vol),

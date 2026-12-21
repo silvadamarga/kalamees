@@ -510,6 +510,7 @@ static struct {
     uint8_t w_init, w_open, w_dead, w_sleep;   /* sfx_watch: what it saw last frame */
     int8_t w_hp;
     uint32_t w_sel;
+    uint32_t dead_ms;                 /* when the death screen was first shown (0: not yet) */
 } R;
 
 /* ------------------------------------------------------------------ small helpers */
@@ -3314,6 +3315,12 @@ static void input(uint32_t dt)
         }
         return;
     }
+    /* The death screen waits 1.5 s before a press starts a new winter, so the tap that opens
+     * the app (or wakes its sound) can't skip past it unseen (iOS home screen reset, Dec 21). */
+    if (S.dead) {
+        if (!R.dead_ms) R.dead_ms = R.now | 1;
+        if (R.now - R.dead_ms < 1500) return;
+    } else R.dead_ms = 0;
     if (pr & BTN_GAME) {
         if (S.dead) { new_winter(plat_unix_time()); return; }
         R.menu_open = 1; R.menu_sel = 0; R.menu_sure = 0; R.walking = 0;
