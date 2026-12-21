@@ -4326,25 +4326,28 @@ __attribute__((noinline)) static void wx_snow(int n, int fall, int wind, int gus
         } else if (d == 2) wx_px(x, y + 1, C_L);
     }
 }
-/* snow blown along the ground: small flakes and short streaks low over the snow, thickest right at
- * it, in passing gusts, the same way as the flakes in the air. speed in px/s, each flake 60-119 % of
+/* snow blown along the ground (Silver: natural, modest): fine grains in loose wisps that snake low over
+ * the snow and thin out at their edges, the same way as the flakes in the air. The lowest grains are
+ * slowed by the ground, the higher ones quicker and fainter. speed in px/s, a grain does 75-125 % of
  * it: keep that well over walking (~90) or the snow hangs beside you as you walk (Silver) */
 __attribute__((noinline)) static void wx_drift(int n, int speed, int high)
 {
-    int y1 = vy(GROUND_Y) + 1, H = 10 + high;
+    int y1 = vy(GROUND_Y) + 1, t = (int)(R.now % 4000000u);
     for (int i = 0; i < n; i++) {
         uint32_t h = hash32((uint32_t)i * 40503u + 31u);
-        int sp = speed * (60 + (int)(h % 60)) / 100, len = (h >> 6 & 3) ? 1 + (int)(h >> 8 & 1) : 3 + (int)(h >> 8 & 3);
-        int x = (int)((h >> 12) % 640u) - (int)(R.now % 640000u) * sp / 1000 - cam;
+        int up = (int)((h >> 20) % 64u) * (int)((h >> 26) % 64u) / 64;              /* 0..62, mostly low */
+        int sp = speed * (75 + up / 2 + (int)(h % 20)) / 100;
+        int x = (int)((h >> 8) % 640u) - (int)(R.now % 640000u) * sp / 1000 - cam;
         x = ((x % 640) + 640) % 640 - 160;
-        if (wx_noise(x + (int)(R.now % 4000000u) / 8, 60, 77u) < 70) continue;      /* a lull between gusts */
-        int up = (int)((h >> 20) % 64u), y = y1 - up * (up + 64) * H / 8192 + sway(900 + h % 700, 1 + high / 8, h);
-        for (int k = 0; k < len; k++) {
-            int xx = x + k;
-            if (xx < 0 || xx >= SCREEN_W) continue;
-            uint8_t u = g_fb[y * SCREEN_W + xx];                                     /* over white snow a flake shows as its shadow */
-            wx_px(xx, y, u == C_W || u == C_S ? C_I : k ? C_L : i & 1 ? C_W : C_S);
-        }
+        if (x < 0 || x >= SCREEN_W - 1) continue;
+        int wisp = wx_noise(x + cam + t * speed / 1200, 85, 77u);                   /* where the wind lifts snow just now */
+        if (wisp < 80 + (int)(h >> 3 & 63)) continue;
+        int y = y1 - up * high / 64 - (wx_noise(x + cam + t * speed / 1000, 34, 5u) - 90) * high / 512;
+        if (y > y1) continue;
+        uint8_t u = g_fb[y * SCREEN_W + x];                                          /* over white snow a grain shows as its shadow */
+        int white = u == C_W || u == C_S;
+        wx_px(x, y, white ? C_I : up > 40 ? C_B1 : i % 3 ? C_L : C_S);
+        if (!(i & 3) && !white) wx_px(x + 1, y, up > 40 ? C_B1 : C_L);
     }
 }
 /* frost and sun: snow crystals glint for a moment here and there */
@@ -4388,11 +4391,11 @@ static void weather_fx(void)
     switch (k) {                      /* Silver: subtle, not flashy */
     case WX_BLIZZARD: {
         int g = sway(7000, 50, 1750) + 50;                    /* 0..100: the gust, rising and falling */
-        wx_drift(110 + g, 260, 10); snow_fx(1);
+        wx_drift(500 + g * 4, 260, 24); snow_fx(1);
         break;
     }
     case WX_SNOW: snow_fx(1); break;
-    case WX_NWIND: wx_drift(420, 230, 9); break;              /* only snow off the ground */
+    case WX_NWIND: wx_drift(800, 170, 19); break;              /* only snow off the ground */
     case WX_LOWP: break;              /* heavy cloud: the stars are gone, no snow yet */
     case WX_FOG: break;               /* fog: the stars are gone (Silver: the haze pattern looked odd) */
     case WX_MOON: break;              /* draw_stars has the moon, behind the trees */
