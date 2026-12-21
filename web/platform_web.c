@@ -17,13 +17,13 @@ IMPORT(js_save) void js_save(const void *data, uint32_t len);
 IMPORT(js_load) uint32_t js_load(void *data, uint32_t max);
 IMPORT(js_tone) void js_tone(uint32_t freq, uint32_t ms);
 IMPORT(js_voice) void js_voice(int32_t ch, uint32_t freq, uint32_t ms, uint32_t vol);
-IMPORT(js_unsigned_ok) int32_t js_unsigned_ok(void);   /* 1 = this browser never wrote a signed save (an old save is fine once) */
 IMPORT(js_send_record) void js_send_record(int32_t fish, const char *name, int32_t cm, uint32_t g);
 IMPORT(js_send_winter) void js_send_winter(uint32_t id, const char *name, int32_t mode, int32_t harsh, int32_t minutes, int32_t alive);
 IMPORT(js_top_winter) int32_t js_top_winter(int32_t list, int32_t i, char *name, int32_t *out);   /* out: minutes, mode, flags */
 IMPORT(js_send_bear) void js_send_bear(uint32_t id, const char *name, int32_t mode, int32_t minutes);
 IMPORT(js_backup_code) int32_t js_backup_code(char *code);
 IMPORT(js_restore) void js_restore(const char *code);
+IMPORT(js_backup_new) int32_t js_backup_new(void);
 IMPORT(js_restore_status) int32_t js_restore_status(void);
 IMPORT(js_world_record) int32_t js_world_record(int32_t fish, char *name, int32_t *cm_g);   /* writes name, cm, g */
 
@@ -69,7 +69,7 @@ uint32_t plat_load(void *data, uint32_t max)
         for (int i = 0; i < 8; i++) g |= (uint64_t)sbuf[size + i] << (i * 8);
         trusted = h == g;
         n = size;
-    } else trusted = js_unsigned_ok();                  /* a save from before the signing: once per browser */
+    } else trusted = 0;                                 /* unsigned (from before Dec 20 or edited): off the online tables */
     if (n > max) return 0;
     memcpy(data, sbuf, n);
     return n;
@@ -89,6 +89,7 @@ int plat_top_winter(int list, int i, char *name, int32_t *minutes, int *mode, in
 void plat_send_bear(uint32_t id, const char *name, int mode, int32_t minutes) { js_send_bear(id, name, mode, minutes); }
 int plat_backup_code(char *code) { return js_backup_code(code); }
 void plat_restore(const char *code) { js_restore(code); }
+int plat_backup_new(void) { return js_backup_new(); }
 int plat_restore_status(void) { return js_restore_status(); }
 int plat_world_record(int fish, char *name, int *cm, uint32_t *g)
 {

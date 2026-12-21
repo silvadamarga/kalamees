@@ -485,6 +485,7 @@ static struct {
     uint8_t menu_open, menu_sel, menu_sure;   /* GAME menu (menu_items()); sure = NEW WINTER asked once */
     uint8_t char_open, char_sel;              /* character menu: char_sel indexes char_rows() */
     uint8_t intro;                      /* the intro pages (Silver): 0 shut, else the page + 1 */
+    uint8_t code_pop;                 /* the one-time BACKUP CODE notice (Silver, Dec 21) */
     uint8_t name_open, name_pos, code_mode; char name_ed[6];   /* code_mode: typing a backup's restore code */   /* the name picker (Silver): first start, or NAME in the character menu */
     uint8_t dirty;
     uint32_t last_save;
@@ -3243,6 +3244,10 @@ static void input(uint32_t dt)
         R.sitting = 1; R.sit_start = R.now; set_px(STOOL_X); S.face = -1;   /* onto the stool, facing the radio */
     }
 
+    if (R.code_pop) { if (pr & (BTN_A | BTN_B | BTN_GAME)) R.code_pop = 0; return; }
+    /* Once the server holds this player's backup, say its code once, when nothing else is open */
+    if (S.name[0] && !R.name_open && !R.intro && !S.dead && !R.menu_open && !R.char_open && !R.craft_open && !R.shop_open &&
+        !R.show_pack && !R.radio_open && !busy() && plat_backup_new()) { R.code_pop = 1; return; }
     if (R.intro) {   /* the intro (Silver): A or > next page, < back, B or GAME closes */
         if (pr & (BTN_A | BTN_RIGHT)) R.intro++;
         if ((pr & BTN_LEFT) && R.intro > 1) R.intro--;
@@ -5486,6 +5491,27 @@ static void draw_intro(void)
     gfx_text_center(160, 174, p + 1 < NINTRO ? "A:NEXT B:SKIP" : "A:PLAY", C_L);
 }
 
+static void draw_code_pop(void)
+{
+    char c[7] = {0}; plat_backup_code(c);
+    draw_box(30, 40, 260, 150, C_K, C_B1);
+    gfx_text_center(160, 52, "YOUR BACKUP CODE", C_Y);
+    const char *(*keep)(const char *) = gfx_tr; gfx_tr = 0;
+    for (int i = 0; i < 6; i++) {
+        char ch[2] = {c[i], 0};
+        int x = 160 - 6 * 26 / 2 + i * 26 + 2;
+        draw_box(x, 66, 22, 24, C_K, C_Y);
+        gfx_text(x + 7, 74, ch, C_Y);
+    }
+    gfx_tr = keep;
+    gfx_text_center(160, 102, "WRITE IT DOWN!", C_W);
+    gfx_text_center(160, 116, "IF THE PHONE LOSES THE GAME,", C_L);
+    gfx_text_center(160, 128, "PRESS GAME ON THE NAME SCREEN", C_L);
+    gfx_text_center(160, 140, "AND TYPE THIS CODE.", C_L);
+    gfx_text_center(160, 156, "ALSO IN THE CLOTHES CORNER.", C_L);
+    gfx_text_center(160, 176, "A:OK", C_L);
+}
+
 static void draw_name(void)
 {
     draw_box(50, 60, 220, 110, C_K, C_B1);
@@ -5522,6 +5548,7 @@ static const char *hint(void)
     if (R.menu_open) return "A:PICK B:BACK";
     if (R.name_open) return "↑↓:LETTER <>:MOVE";
     if (R.intro) return "<>:PAGE";
+    if (R.code_pop) return "A:OK";
     if (R.char_open) return "<>:COLOUR B:BACK";
     if (R.craft_open) return "A:MAKE <>:PAGE B:BACK";
     if (R.shop_open) return R.shop_sel ? "A:BUY B:BACK" : "A:SELL B:BACK";
@@ -5628,6 +5655,7 @@ static void draw(void)
         if (R.char_open) draw_char();
         if (R.name_open) draw_name();
         if (R.intro) draw_intro();
+        if (R.code_pop) draw_code_pop();
     }
     const int foot = SCREEN_H - TUN.foot_h;
     gfx_rect(0, foot, SCREEN_W, TUN.foot_h, C_K);

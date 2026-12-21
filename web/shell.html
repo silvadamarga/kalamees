@@ -130,12 +130,10 @@ const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const img = ctx.createImageData(320, 240);
 let mem, ex, held = 0, padHeld = 0;
 
-/* settings: sound on/off. `off` is a clock offset left by the old testing tools (removed Dec 21,
- * Silver); it is kept as it was so a winter that used them doesn't see time run backwards. */
-let dbg = { off: 0, sound: true };
-try { const o = JSON.parse(store.get(DBG_KEY) || '{}'); dbg.off = +o.off || 0; if (o.sound === false) dbg.sound = false; } catch (e) {}
+/* settings: sound on/off */
+let dbg = { sound: true };
+try { if (JSON.parse(store.get(DBG_KEY) || '{}').sound === false) dbg.sound = false; } catch (e) {}
 const saveDbg = () => store.set(DBG_KEY, JSON.stringify(dbg));
-const vtime = () => Date.now() / 1000 + dbg.off;
 
 /* sound: one square-wave voice */
 let ac = null, osc = null, acStale = false;
@@ -218,15 +216,15 @@ const b64 = {
 const env = {
   js_buttons: () => held | padHeld,
   js_millis: () => Math.floor(performance.now()) >>> 0,
-  js_time: () => vtime(),
-  js_tz: () => -new Date().getTimezoneOffset() * 60 - Math.round(dbg.off),   /* the clock shows the real local time, even after old test skips */
+  js_time: () => Date.now() / 1000,
+  js_tz: () => -new Date().getTimezoneOffset() * 60,
   js_present: (p) => { img.data.set(new Uint8Array(mem.buffer, p, 320 * 240 * 4)); ctx.putImageData(img, 0, 0); },
   js_save: (p, n) => {
     const u = new Uint8Array(mem.buffer, p, n);
     if (restoring) return;                 /* the restored winter is waiting for the reload */
     if (n >= 6 && (u[4] | u[5] << 8) < savedVer) { freshReload(); return; }   /* never write over a newer winter */
     const e = b64.enc(u);
-    store.set(SAVE_KEY, e); store.set('kalamees.signed.v1', '1'); backup.queue(e);
+    store.set(SAVE_KEY, e); backup.queue(e);
     if (!saveOk) { saveOk = 1; try { sessionStorage.removeItem('kalamees.reloaded'); } catch (e) {} }
   },
   js_load: (p, max) => {
@@ -241,13 +239,16 @@ const env = {
   },
   js_tone: (f, ms) => tone(f, ms),
   js_voice: (ch, f, ms, vol) => voice(ch, f, ms, vol),
-  js_unsigned_ok: () => store.get('kalamees.signed.v1') ? 0 : 1,
   js_backup_code: (p) => {
     if (!backup.ok()) return 0;
     if (p) { const c = backup.code(), u = new Uint8Array(mem.buffer, p, 7); for (let i = 0; i < 6; i++) u[i] = c.charCodeAt(i); u[6] = 0; }
     return 1;
   },
   js_restore: (p) => backup.restore(cstr(p)),
+  js_backup_new: () => {   /* the game shows a new code once */
+    if (!backup.ok() || store.get('kalamees.codeseen.v1') === backup.code()) return 0;
+    store.set('kalamees.codeseen.v1', backup.code()); return 1;
+  },
   js_restore_status: () => backup.state,
   js_send_record: (f, p, cm, g) => online.send(f, cstr(p), cm, g >>> 0),
   js_world_record: (f, p, v) => {
@@ -301,15 +302,13 @@ const online = {
       if (Array.isArray(rows)) this.top[2] = rows.map((r) => ({ ...r, alive: false }));
     });
   },
-  /* Winters touched by the old testing tools (fast time, skips, pause) stay off the tables. */
-  tainted() { try { return JSON.parse(store.get('kalamees.tainted.v1') || '[]'); } catch (e) { return []; } },
   bear(id, name, mode, min) {
-    if (!/^[A-Z0-9 ]{1,5}$/.test(name) || this.tainted().includes(id) || min < 1) return;
+    if (!/^[A-Z0-9 ]{1,5}$/.test(name) || min < 1) return;
     this.call('submit_bear', { p_player: this.player(), p_winter: id, p_name: name, p_mode: mode, p_minutes: min });
     clearTimeout(this.timer); this.timer = setTimeout(() => this.load(), 3000);
   },
   winter(id, name, mode, harsh, min, alive) {
-    if (!/^[A-Z0-9 ]{1,5}$/.test(name) || this.tainted().includes(id)) return;
+    if (!/^[A-Z0-9 ]{1,5}$/.test(name)) return;
     this.call('submit_winter', { p_player: this.player(), p_winter: id, p_name: name, p_mode: mode, p_harsh: harsh, p_minutes: min, p_alive: alive });
     clearTimeout(this.timer); this.timer = setTimeout(() => this.load(), 3000);
   },
@@ -362,8 +361,8 @@ const backup = {
       const r = Array.isArray(rows) && rows[0];
       if (!r || !r.save) { this.state = 2; return; }
       restoring = true;
-      store.set(SAVE_KEY, r.save); store.set(BAK_KEY, r.save); store.set('kalamees.signed.v1', '1');
-      store.set('kalamees.player.v1', r.player); store.set('kalamees.code.v1', c); store.set('kalamees.codeok.v1', c);
+      store.set(SAVE_KEY, r.save); store.set(BAK_KEY, r.save);
+      store.set('kalamees.player.v1', r.player); store.set('kalamees.code.v1', c); store.set('kalamees.codeok.v1', c); store.set('kalamees.codeseen.v1', c);
       location.reload();
     });
   },

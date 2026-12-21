@@ -11,8 +11,8 @@ const env = {
   js_load: (p, max) => { if (!save) return 0; new Uint8Array(mem.buffer, p, save.length).set(save); return save.length; },
   js_tone: () => { tones++; }, js_voice: () => {},
   js_send_record: (f, p, cm, g) => { sent.push([f, cm, g]); }, js_world_record: () => 0,
-  js_send_winter: (id, p, mode, harsh, min, alive) => { sent.push(['w', mode, harsh, min, alive]); }, js_top_winter: () => 0, js_unsigned_ok: () => 1, js_send_bear: (id, p, mode, min) => { sent.push(['b', mode, min]); },
-  js_backup_code: () => 0, js_restore: () => {}, js_restore_status: () => 3,
+  js_send_winter: (id, p, mode, harsh, min, alive) => { sent.push(['w', mode, harsh, min, alive]); }, js_top_winter: () => 0, js_send_bear: (id, p, mode, min) => { sent.push(['b', mode, min]); },
+  js_backup_code: () => 0, js_restore: () => {}, js_backup_new: () => 0, js_restore_status: () => 3,
 };
 const { instance } = await WebAssembly.instantiate(wasm, { env });
 ex = instance.exports; mem = ex.memory;

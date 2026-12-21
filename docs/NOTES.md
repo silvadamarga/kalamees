@@ -131,8 +131,8 @@ Between the stories come TIPS (true rules of this game, keep them in step with t
 The core's calendar shows today's day number in black in the middle of its page (Silver; it replaced the tallies).
 Real clock (Silver, Dec 18): the clock on screen is the device's local time. S.t still counts game minutes from 480;
 gt() = S.t + S.t_ofs, and clock_sync() moves t_ofs to the real local time (plat_utc_offset(): web = browser zone,
-G&W = 0, its RTC is local) on load, every frame and at a new winter, so no timer moves. The web shells take
-any clock offset left by the old testing tools back out of js_tz, so the clock shows the true local time. Days change at midnight.
+G&W = 0, its RTC is local) on load, every frame and at a new winter, so no timer moves. The public page uses the
+plain device clock (the old testing-tool offset was dropped Dec 21); only the dev dashboard shifts time. Days change at midnight.
 A at the bed = sleep: food drains at 75% (also while the game is off), any button wakes you. Sleep animation:
 art/sleep.py -> sleep.png. More rooms are dug to the left, one at a time, in a fixed order: stand at the dig face
 (the bare earth at the left end), A shows the cost, A again pays the logs and digs; the room is ready as soon as the
@@ -326,11 +326,11 @@ player id lives in localStorage (kalamees.player.v1).
 Longest winters (Silver, Dec 20): table winters (player, winter = S.wx_seed, name, mode, harsh = hard_all,
 minutes, alive), submit_winter(...) once a game hour and when a winter ends (winter_online in game_frame),
 top_winters(p_player) gives list 0 (all) and 1 (harsh) top 10, each player's best once, plus the caller's
-row. The browser still skips winters touched by the old testing tools (localStorage kalamees.tainted.v1).
+row.
 Bear speedrun (Silver, Dec 20): Save.bear_min (v33) = minutes from S.born to the winter's first bear; table bear_runs,
 submit_bear (first value kept), top_bears(p_player) (fastest first); the radio's 5th page (list 2 of plat_top_winter).
 Cheating (Silver, Dec 20: "as safe as possible with only this Supabase"): web/platform_web.c signs the save
-(8-byte keyed hash after it; an old unsigned save loads once per browser, kalamees.signed.v1). An edited save sets
+(8-byte keyed hash after it; an unsigned save counts as edited since Dec 21). An edited save sets
 Save.tampered for good and sends nothing. Save export/import was removed Dec 21.
 Silver: never punish legit players (fast bears, offline play), cheaters are
 removed by hand. So the server only caps a winter's growth to its own clock after the first sighting (first_min =
