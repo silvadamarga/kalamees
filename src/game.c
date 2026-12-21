@@ -1422,7 +1422,8 @@ static int lroom_dig_at(int x)                  /* the side room whose dig face 
 }
 static int at_tank(int x) { return S.aqua == 1 && x >= AQUA_X + 2; }
 static int at_altar(int x) { return S.altar == 1 && x <= ALTAR_CX + 36; }
-static int jars(void) { int n = 0; for (int i = 0; i < NLEG; i++) n += S.jar[i]; return n; }   /* legendary fish carried */
+static int jars(void) { int n = 0; for (int i = 0; i < NLEG; i++) n += S.jar[i] > 0; return n; }   /* legendary fish carried */
+static int leg_have(int k) { return S.tank[k] || S.jar[k]; }   /* one of each kind at most (Silver) */
 static int luck_on(void) { return S.t < S.luck_until; }
 /* The world picture with the rooms dug so far and the dig face. Run when S.rooms changes. */
 /* The western woods reuse the picture's woods columns 0..319 (SEGS), and dug rooms are
@@ -1613,7 +1614,7 @@ __attribute__((noinline)) static void altar_a(void)
 __attribute__((noinline)) static void tank_a(void)
 {
     if (jars()) {
-        for (int i = 0; i < NLEG; i++) { S.tank[i] = (uint8_t)imin(99, S.tank[i] + S.jar[i]); S.jar[i] = 0; }
+        for (int i = 0; i < NLEG; i++) { if (S.jar[i]) S.tank[i] = 1; S.jar[i] = 0; }
         set_px(TANK_X0 - 6); S.face = 1;
         R.splash_at = R.now | 1;
         say("IN YOU GO...");
@@ -1625,7 +1626,7 @@ __attribute__((noinline)) static void tank_a(void)
     int k = R.leg_show - 1;
     SB b = sb(R.msg, sizeof R.msg);
     si(&b, k + 1); ss(&b, "/"); si(&b, NLEG); ss(&b, " ");
-    if (S.tank[k]) { ss(&b, LEG_NAME[k]); if (S.tank[k] > 1) { ss(&b, " X"); si(&b, S.tank[k]); } }
+    if (S.tank[k]) ss(&b, LEG_NAME[k]);
     else ss(&b, k < NLEG_LAKE ? "??? KIRP, LAKE" : "??? KIRP, RIVER");
     sfx(SFX_LOG, 1);
 }
@@ -1889,7 +1890,7 @@ static void land_finish(void)
     int l0 = lv(S.fish_xp);
     if (R.leg) {                         /* a legendary one: into a jar, not the pack; no records, it is tiny */
         int k = R.leg - 1;
-        S.jar[k] = (uint8_t)imin(99, S.jar[k] + 1);
+        S.jar[k] = 1;
         S.fish_xp += TUN.leg_xp;
         say(S.aqua == 1 ? "TAKE IT TO THE AQUARIUM!" : "IN A JAR. IT NEEDS AN AQUARIUM");
         pop_xp(TUN.leg_xp);
@@ -2879,12 +2880,11 @@ static void jig_start(int hi)
     R.jig_leg = 0;
     int harsh = wx_h(wx_now()) == 3;        /* Silver: harsh weather and the altar's fish luck bring them out */
     int one_in = harsh && luck_on() ? TUN.leg_both_in : harsh ? TUN.leg_harsh_in : luck_on() ? TUN.leg_luck_in : TUN.leg_one_in;
-    if (rndn(imax(1, one_in)) == 0) {       /* a legendary one: any of the water's kinds, once more if you have it */
-        int k = 0;
-        for (int i = 0; i < 2; i++) {
-            k = on_river(h->x) ? NLEG_LAKE + rndn(NLEG - NLEG_LAKE) : rndn(NLEG_LAKE);
-            if (!S.tank[k] && !S.jar[k]) break;
-        }
+    int k0 = on_river(h->x) ? NLEG_LAKE : 0, k1 = on_river(h->x) ? NLEG : NLEG_LAKE, left = 0;
+    for (int k = k0; k < k1; k++) left += !leg_have(k);
+    if (left && rndn(imax(1, one_in)) == 0) {   /* a legendary one: a kind of this water you don't have yet (Silver: one of each) */
+        int k = k0;
+        for (int n = rndn(left); leg_have(k) || n--; k++) { }
         R.jig_leg = (uint8_t)(k + 1); R.jig_fish = LEG_FISH[k];
     }
     wait = imax(5, hot_wait(R.jig_fish, wait));
@@ -3872,7 +3872,7 @@ __attribute__((noinline)) static void draw_legend(int k, int x, int y, int flip,
 /* The tank's fish, up to two of a kind, each on its own row and pace; bubbles from the boot. */
 __attribute__((noinline)) static void draw_tank(void)
 {
-    int left = TANK_X0 + 1 - cam, span = TANK_X1 - TANK_X0 - 18, top = vy(TANK_Y0), n = 0;
+    int left = TANK_X0 + 1 - cam, span = TANK_X1 - TANK_X0 - 18, top = vy(TANK_Y0);
     if (left >= SCREEN_W || left + span + 18 < 0) return;
     int fresh = R.splash_at && R.now - R.splash_at < 1500;
     for (int i = 0; i < 4 + fresh * 8; i++) {
@@ -3881,11 +3881,11 @@ __attribute__((noinline)) static void draw_tank(void)
         gfx_rect(left + bx, top + by, 1, 1, i & 1 ? C_S : C_I);
     }
     for (int k = 0; k < NLEG; k++)
-        for (int j = 0; j < imin(2, S.tank[k]); j++, n++) {
-            uint32_t h = hash32((uint32_t)(k * 2 + j) + 71u), half = 5200u + h % 4200u, u = R.now + h % 20000u;
+        if (S.tank[k]) {
+            uint32_t h = hash32((uint32_t)(k * 2) + 71u), half = 5200u + h % 4200u, u = R.now + h % 20000u;
             int back = (int)(u / half & 1), t = imin(1024, (int)(u % half * 1200u / half));      /* rests at each end */
             int e = t * t / 1024 * (3072 - 2 * t) / 1024;
-            int x = (back ? 1024 - e : e) * span / 1024, y = 3 + (k * 5 + j * 8) % 13 + sway(4200 + h % 1700u, 1, h);
+            int x = (back ? 1024 - e : e) * span / 1024, y = 3 + k * 5 % 13 + sway(4200 + h % 1700u, 1, h);
             draw_legend(k, left + x, top + y, back, h);
         }
 }
