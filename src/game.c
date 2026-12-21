@@ -4373,7 +4373,7 @@ static void snow_fx(int near)
     int k = TUN.wx_fx ? wx_kind(wx_now()) : -1;
     if (k == WX_BLIZZARD) wx_snow(near ? 1150 + sway(7000, 450, 1750) : 2000, 85, -180, 22, near);
     else if (k == WX_SNOW) wx_snow(near ? 380 : 750, 38, -8, 0, near);
-    else if (k == WX_NWIND) wx_snow(near ? 260 : 560, 24, -60, 0, near);   /* Silver: light flakes flying in the wind, denser */
+    else if (k == WX_NWIND) wx_snow(near ? 260 : 560, 36, -120, 0, near);   /* Silver: light flakes flying in the wind, denser, faster */
 }
 static void weather_fx(void)
 {
@@ -4386,7 +4386,7 @@ static void weather_fx(void)
         break;
     }
     case WX_SNOW: snow_fx(1); break;
-    case WX_NWIND: wx_drift(40, 110, 4); snow_fx(1); break;
+    case WX_NWIND: wx_drift(40, 180, 4); snow_fx(1); break;
     case WX_LOWP: break;              /* heavy cloud: the stars are gone, no snow yet */
     case WX_FOG: break;               /* fog: the stars are gone (Silver: the haze pattern looked odd) */
     case WX_MOON: break;              /* draw_stars has the moon, behind the trees */
