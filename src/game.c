@@ -18,7 +18,7 @@
 #define SAVE_MAGIC 0x4B4C4D31u /* "KLM1" */
 /* Save format rule: never move or resize a field; add new ones at the END of Save and
  * bump SAVE_VERSION, then give them defaults in migrate(). Saves from SAVE_OLDEST on load. */
-#define SAVE_VERSION 35
+#define SAVE_VERSION 36
 #define SAVE_OLDEST 5
 #define SEC_PER_MIN 60
 #define DAY 1440
@@ -391,7 +391,7 @@ typedef struct {
     /* v34: store upgrades at the workbench (Silver): fish cellar and woodshed tiers, and the
      * cellar moved to a bigger array (cellar60 is only read to move it) */
     uint8_t cellar_tier, shed_tier, pack_tier, smoke_tier, still_tier;
-    uint8_t tampered;                       /* tampered: the save was edited outside the game: off the online tables for good (Silver) */
+    uint8_t tampered;                       /* tampered: the save was edited outside the game: off the online tables until a new winter */
     /* the lower floor (Silver, Dec 20), in what were v34's two pad bytes (zero in every older save):
      * low 0 not dug, 2 digging, 1 the ladder room is there; wall_fish the kind on its wall (0 none).
      * While you are down there S.under is 2. */
@@ -811,11 +811,10 @@ static void new_winter(int64_t clock)
     uint32_t seed = S.rng ^ (uint32_t)clock ^ R.now;
     uint8_t look[4], lang = S.lang, mode = S.mode;
     char name[5]; mcpy(name, S.name, sizeof name);
-    uint8_t tampered = S.tampered;
     uint16_t ever_cm[NFISH]; uint32_t ever_g[NFISH]; int32_t hard_rec = S.hard_record;
     mcpy(look, S.look, sizeof look); mcpy(ever_cm, S.ever_cm, sizeof ever_cm); mcpy(ever_g, S.ever_g, sizeof ever_g);
     mset(&S, 0, sizeof S);             /* Silver: a new winter is a new game (the wolf only takes what you carry) */
-    mcpy(S.look, look, sizeof look); mcpy(S.name, name, sizeof name); S.tampered = tampered;
+    mcpy(S.look, look, sizeof look); mcpy(S.name, name, sizeof name);   /* tampered is not kept: a new winter is a clean one (Silver, Dec 21; clearing storage did the same anyway) */
     S.lang = lang; S.mode = mode;
     mcpy(S.ever_cm, ever_cm, sizeof ever_cm); mcpy(S.ever_g, ever_g, sizeof ever_g); S.hard_record = hard_rec;
     S.hard_all = mode == 2;
@@ -926,6 +925,8 @@ static void migrate(int from)
     /* v35 (Silver, Dec 21): the woodshed comes before the fish cellar again. Two rooms were the
      * workshop and the cellar: give them the woodshed too so the cellar and its fish stay. */
     if (from < 35 && S.rooms == 2) S.rooms = 3;
+    /* v36 (Silver, Dec 21): winters wrongly marked edited when unsigned saves stopped counting get one clean start */
+    if (from < 36) S.tampered = 0;
     if (from < 27)                          /* the potato patch's two birches became pines in the mixed woods */
         for (int i = NTREES + 2; i <= NTREES + 3; i++) { tree(i)->kind = TREE_POS[i].kind; tree(i)->left = (int8_t)tree_logs(tree(i)->kind); }
     S.version = SAVE_VERSION; S.size = sizeof S;
