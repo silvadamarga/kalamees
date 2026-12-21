@@ -65,6 +65,7 @@ SPRITES = [
     # bunker rooms (art/bunker.py), stamped into the world picture in dig order, and the dig face
     ('room_workshop', 'room_workshop.png'), ('room_shed', 'room_shed.png'), ('room_cellar', 'room_cellar.png'),
     ('room_smoke', 'room_smoke.png'), ('room_still', 'room_still.png'), ('room_face', 'room_face.png'), ('room_radio', 'room_radio.png'), ('room_ladder', 'room_ladder.png'),
+    ('room_aqua', 'room_aqua.png'), ('room_altar', 'room_altar.png'),   # the lower floor's side rooms (art/bunker.py aqua)
     # western woods backdrops (art/scripts/west.py), drawn over the deep-woods strip's top rows
     # art/scripts/cave.py: the cavern in pieces, its shaft and mouth, things placed in it
     ('cave_end_top', 'cave_end_top.png'), ('cave_end_bot', 'cave_end_bot.png'), ('cave_mid_top', 'cave_mid_top.png'),
@@ -98,6 +99,7 @@ EXTRA_ANIMS = [('sleep', 'sleep.png', 4, 700, 1, 0, 19),   # art/sleep.py
                ('bear_dead', 'bear_dead.png', 1, 1000, 0, 48, 71),
                ('fall_maple', 'fall_maple.png', 8, 206, 0, 24, 66),   # art/scripts/maple.py
                ('log_ends', 'log_ends.png', 8, 1000, 0, 0, 0),   # art/scripts/log_ends.py: the woodshed's stack (Silver)
+               ('legend', 'legend.png', 12, 180, 1, 0, 0),   # art/bunker.py aqua: the small legendary fish, two frames a kind
                ('bench', 'bench.png', 1, 1000, 0, 9, 5), ('chair', 'chair.png', 1, 1000, 0, 6, 26)]   # art/scripts/bench.py   # art/scripts/cat.py  # art/scripts/potato.py: growth stages + bone meal
 OPAQUE = [('world', 'world_v8.png'), ('starved', 'starved.png')]
 

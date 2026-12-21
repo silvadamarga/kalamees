@@ -119,6 +119,15 @@ row LOW_FLOOR 210, the view shows it above the bottom bar). DOWN (or A) at the l
 (tune low_spruce/pine/birch, 6/6/0; dashed outline from dig_hint); the room opens out both ways from the ladder.
 A at the frame (FRAME_X0..X1) cycles S.wall_fish through the kinds with an all-time record (S.ever_g): draw_wall_fish
 draws its swim picture still on the mat with cm and weight in the small font. Lights: LIGHTS rows with RM_LOW_L.
+Aquarium and bone altar (Silver, Dec 21, save v37): side rooms of the lower floor, dug from the ladder room's walls
+(lroom_*, S.aqua / S.altar 0/1/2 like S.low; tune aqua_*, altar_*). `python3 art/bunker.py aqua` draws room_aqua.png,
+room_altar.png (rows 158..215, snapped to the bunker's colours; the palette is nearly full) and legend.png. Their picture
+columns also show under the river and the woods, so they are not stamped into world_pix: draw_lower_rooms draws them over
+the ground each frame. Legendary fish (LEG_FISH, LEG_NAME): jig_start rolls leg_one_in (80), leg_harsh_pct (200) in
+harsh weather (Silver), any kind of that water, rolled once more if you have it. They go to S.jar, not the pack, count for
+no records, and A at the tank moves them to S.tank (draw_tank shows up to two a kind). Altar: altar_bones (5) for luck_min
+(30, Silver) up to luck_max_min; luck_pct (50) of catches roll their size twice in land() and keep the bigger, so the
+biggest possible fish is unchanged (perch of 31+ cm at Fishing 1: 7.8% -> 11.6%). Size: art +10 KB, wasm +22 KB.
 Radio room (Silver, Dec 18, save v26): a second dig face at the core's right wall (RADIO_X = OFS+512, 56 px,
 art/bunker.py radio -> room_radio.png has the aerial wire; the mast is drawn at run time over the sky, draw_mast, tune mast_h 64,
 with a fluttering rag and a blinking red light, Silver: tall, out into the sky).

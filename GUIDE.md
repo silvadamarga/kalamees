@@ -213,6 +213,17 @@ After that DOWN at the ladder climbs down to it and UP climbs back.
 
 On the ladder room's wall hangs a picture frame for your **record fish**. A at the frame hangs your
 biggest-ever fish of one kind, with its length and weight; A again shows the next kind you hold a record for.
+The lower floor has two side rooms. Walk to the wall and press A: it shows the cost, A again digs.
+
+- **Aquarium** (right wall, 8 spruce, 8 pine). While jigging with the kirp, about one catch in 80 is a small
+  **legendary fish** in a colour of its own; in harsh weather (clear frost, blizzard) one in 40. There are six:
+  golden perch, emerald roach, fire ruff and moon bream in the lake, aurora trout and ice grayling in the river.
+  It goes into a jar, not the pack (a wolf or bear takes the jars too). A at the tank lets them in to swim;
+  with no jars, A goes through the six and shows which you still miss.
+- **Bone altar** (left wall, 8 spruce, 4 pine). A offers 5 bones for 30 min of **fish luck**; offerings add up
+  to 2 h. With luck on, half of your catches, by kirp or und, get a second try at their size and keep the
+  bigger one. The biggest fish can be caught without it too, they just come about half again as often.
+
 Like the other rooms, the lower floor starts over with a new winter.
 
 ## The radio room
