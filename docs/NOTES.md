@@ -344,3 +344,9 @@ now always play whole within their phase. CHARACTER left the GAME menu: A at the
 ladder in the ladder room (at_clothes, hint A:CLOTHES / A:RIIDED) opens it, so it needs the ladder room dug.
 +XP text (Silver "still too slow, add frames"): pop_ms 1200, rises pop_rise 18 px with ease-out from pop_y 12, so it
 moves almost every frame at first.
+Wolf fur bed and wolf headdress (Silver, Dec 21): the first wolf killed in a winter sets S.bed_fur and S.wolf_head = 2
+(both in former pad bytes, zero in older saves, so no SAVE_VERSION bump). Fur bed: asleep, food drains fur_sleep_pct 50
+(was sleep_pct 75) and energy fills in fur_energy_min 40 (was 60); draw_bed_fur() draws the pelt pixel by pixel (no sprite),
+before the angler when awake and over the sleeper's legs when asleep. Wolf head: art/scripts/wolf_head.py (19x12, same
+anchor as the bear's suit_head), worn over a grey hat; it replaces the bear's head if both are on. Character menu row WOLF
+ON/OFF (8 rows max now, step 18). Numbers mine.

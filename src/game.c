@@ -353,11 +353,11 @@ typedef struct {
     uint8_t puskar, pad21[3];               /* bottles carried */
     /* v22: the bow (Silver): tier[UP_BOW] 1 = made; arrows carried; game shot in the woods
      * (game minute each died, 0 = alive; they come back after hare/wolf_respawn_min) */
-    uint8_t arrows, wolf_hits, pad22, fox_hits;
+    uint8_t arrows, wolf_hits, bed_fur, fox_hits;   /* bed_fur (Silver, Dec 21): 1 = a wolf's fur on the bed; was v22's pad byte, zero in older saves */
     int32_t hare_dead[3], wolf_dead, fox_dead;
     /* v23: the cave bear (Silver): arrows in it, game minute it died (0 = alive); the bear suit
      * it gives (0 none, 1 got it, 2 wearing it) */
-    uint8_t bear_hits, bear_suit, pad23[2];
+    uint8_t bear_hits, bear_suit, wolf_head, pad23;   /* wolf_head (Silver, Dec 21; was a pad byte, zero in older saves): 0 none, 1 got it, 2 wearing it */
     int32_t bear_dead;
     /* v24: maple (Silver): its logs in the box (box[] holds the first three kinds), the skis
      * made from it (0 none, 1 made) and the maples at the dark forest's edge */
@@ -994,7 +994,7 @@ static int food_rate(void)
     int r = S.stove > 0 ? DRAIN_WARM : DRAIN_COLD;
     if (!S.under) r = r * TUN.outside_pct / 100;    /* Silver: out in the cold you get hungry 2x faster */
     r = r * mode_pct() / 100 * TUN.hunger_pct / 100;
-    return S.asleep ? r * TUN.sleep_pct / 100 : r;
+    return S.asleep ? r * (S.bed_fur ? TUN.fur_sleep_pct : TUN.sleep_pct) / 100 : r;   /* the wolf fur keeps you warmer */
 }
 
 /* Resting: in bed, or on the bench by the lit stove (while the game is off at home you count as
@@ -1008,7 +1008,7 @@ static int energy_rate(void)
 {
     /* Silver: energy only comes back in bed or sitting on the bench by the lit stove (while the
      * game is off at home you count as sitting there); otherwise it drains, fastest outside */
-    if (S.asleep) return ENERGY_MAX / imax(1, TUN.energy_sleep_min);
+    if (S.asleep) return ENERGY_MAX / imax(1, S.bed_fur ? TUN.fur_energy_min : TUN.energy_sleep_min);
     if (!S.under) return -(ENERGY_MAX / imax(1, TUN.energy_out_min) * mode_pct() / 100 * out_pct() / 100);
     if ((R.sitting || (R.catching && S.px < DARK_X)) && S.stove > 0) return ENERGY_MAX / imax(1, TUN.energy_rest_min);
     return -(ENERGY_MAX / imax(1, TUN.energy_in_min) * mode_pct() / 100);
@@ -2517,6 +2517,7 @@ static int arrow_hits(int ax)
             S.wolf_dead = S.t | 1; R.wolf_mad = 0;
             S.bones = (uint16_t)imin(9999, S.bones + TUN.bones_wolf);
             ss(&b, "THE WOLF IS DOWN! +"); si(&b, TUN.bones_wolf); ss(&b, " BONES");
+            if (!S.bed_fur) { S.bed_fur = 1; S.wolf_head = 2; ss(&b, ", FUR AND HEAD"); }   /* Silver: its fur goes on the bed, its head on yours */
             sfx(SFX_LEVEL, 4);
         } else {
             ss(&b, R.wolf_mad ? "HIT THE WOLF " : "THE WOLF ATTACKS! "); si(&b, S.wolf_hits); ss(&b, "/"); si(&b, TUN.wolf_arrows);
@@ -3091,7 +3092,7 @@ static uint8_t pal_find(uint32_t rgb)
 static void draw_angler(const Sprite *a, int f, int x, int y, int flip, int scale)
 {
     const Sprite *p = parts_of(&a);
-    int suit = S.bear_suit == 2 && p;
+    int suit = S.bear_suit == 2 && p, whead = S.wolf_head == 2 && p;
     if (!p && scale == 1) { gfx_sprite(a, f, x, y, flip); return; }
     look_build();
     uint8_t fur = pal_find(0x7a4a2a), light = pal_find(0xa8683a);
@@ -3101,17 +3102,20 @@ static void draw_angler(const Sprite *a, int f, int x, int y, int flip, int scal
             if (c != C_K) look_map[0][c] = fur;                     /* the hat: under the bear's head */
             rest[c] = (uint8_t)c;
         }
+        if (whead) for (int c = 0; c < 256; c++) if (c != C_K) look_map[0][c] = pal_find(0x67666a);   /* ...or the wolf's */
         look_map[1][PART_BASE[1][0]] = fur;                         /* coat */
         if (PART_BASE[1][1] != 255) look_map[1][PART_BASE[1][1]] = C_M;
         look_map[2][PART_BASE[2][0]] = light;                       /* scarf: a fur collar, its red end a tassel */
         rest[C_B1] = fur; rest[C_B2] = C_M;                         /* trousers */
         gfx_part0_map = rest;
+    } else if (whead) {
+        for (int c = 0; c < 256; c++) if (c != C_K) look_map[0][c] = pal_find(0x67666a);   /* the hat, grey under the wolf's head */
     }
     gfx_sprite_parts(a, p, (const uint8_t (*)[256])look_map, f, x, y, flip, scale);
     gfx_part0_map = 0;
     int x0, x1, top;
-    if (!suit || (top = gfx_part_top(p, f, 1, 2, &x0, &x1)) < 0) return;
-    for (int j = 0; j < a->h * scale; j++) {                        /* shaggy speckle, fixed to the angler */
+    if (!(suit || whead) || (top = gfx_part_top(p, f, 1, 2, &x0, &x1)) < 0) return;
+    for (int j = 0; suit && j < a->h * scale; j++) {                        /* shaggy speckle, fixed to the angler */
         int sy = y + j;
         if (sy < 0 || sy >= SCREEN_H) continue;
         for (int i = 0; i < a->fw * scale; i++) {
@@ -3125,19 +3129,20 @@ static void draw_angler(const Sprite *a, int f, int x, int y, int flip, int scal
             if (h < 3) *q = *q == fur ? light : fur;
         }
     }
-    const Sprite *hd = &SPR_suit_head;                              /* the bear's head, worn as a hood */
+    const Sprite *hd = whead ? &SPR_wolf_head : &SPR_suit_head;     /* the bear's (or the wolf's, Silver) head, worn as a hood */
     int left = flip ? a->fw - 1 - (x0 - 3) - (hd->fw - 1) : x0 - 3;
     gfx_sprite_parts(hd, 0, 0, 0, x + left * scale, y + (top + 5 - (hd->h - 1)) * scale, flip, scale);
 }
 
 /* Character menu rows: BODY (when the build has the woman), a row per part, DONE. */
-enum { CR_BODY = NPARTS, CR_SUIT, CR_NAME, CR_DONE };   /* CR_SUIT: once the bear gave you its suit */
+enum { CR_BODY = NPARTS, CR_SUIT, CR_WOLF, CR_NAME, CR_DONE };   /* CR_SUIT: once the bear gave you its suit; CR_WOLF: the wolf its head */
 static int char_rows(uint8_t *r)
 {
     int n = 0;
     if (PART_FEMALE) r[n++] = CR_BODY;
     for (int p = 0; p < NPARTS; p++) r[n++] = (uint8_t)p;
     if (S.bear_suit) r[n++] = CR_SUIT;
+    if (S.wolf_head) r[n++] = CR_WOLF;
     r[n++] = CR_NAME;
     r[n++] = CR_DONE;
     return n;
@@ -3263,12 +3268,13 @@ static void input(uint32_t dt)
         return;
     }
     if (R.char_open) {
-        uint8_t rows[NPARTS + 4];
+        uint8_t rows[NPARTS + 5];
         int n = char_rows(rows), row = rows[R.char_sel % n];
         if (pr & BTN_UP) R.char_sel = (uint8_t)((R.char_sel + n - 1) % n);
         if (pr & BTN_DOWN) R.char_sel = (uint8_t)((R.char_sel + 1) % n);
         if (row == CR_BODY && (pr & (BTN_LEFT | BTN_RIGHT | BTN_A))) { S.look[LOOK_BODY] ^= LOOK_WOMAN; R.dirty = 1; }
         if (row == CR_SUIT && (pr & (BTN_LEFT | BTN_RIGHT | BTN_A))) { S.bear_suit = S.bear_suit == 2 ? 1 : 2; R.dirty = 1; }
+        if (row == CR_WOLF && (pr & (BTN_LEFT | BTN_RIGHT | BTN_A))) { S.wolf_head = S.wolf_head == 2 ? 1 : 2; R.dirty = 1; }
         if (row == CR_NAME && (pr & BTN_A)) { name_open(); return; }
         if (row < NPARTS && (pr & (BTN_LEFT | BTN_RIGHT))) look_step(row, (pr & BTN_LEFT) ? -1 : 1);
         if (row < NPARTS && (pr & BTN_A)) look_step(row, 1);
@@ -3847,6 +3853,43 @@ static const Sprite *wolf_sprite(void)
 /* The wolf slinks behind the trees, but once it comes for you (or lies near you) it is drawn in
  * front of you and the trees (Silver). */
 static int wolf_front(void) { return R.wolf_mad || iabs(px() - (R.wolf.xf >> 8)) <= 40; }
+/* The wolf's fur on the bed (Silver, Dec 21: killing a wolf upgrades the bed): a grey pelt
+ * thrown over the foot of the bunk, dark along the back, pale belly fur at the ragged hem that
+ * hangs over the bunk's front, the bushy tail down the end. Asleep, it lies over your legs on
+ * the quilt (art/sleep.py's mound). Drawn pixel by pixel in the lit bunker's greys: no sprite. */
+static void draw_bed_fur(void)
+{
+    if (!S.bed_fur) return;
+    static const uint32_t RGB[6] = {0x1a0f11, 0x382e3a, 0x545460, 0x786254, 0x836b60, 0xa19f9c};
+    uint8_t c[6];
+    for (int i = 0; i < 6; i++) c[i] = pal_find(RGB[i]);
+    int x0 = OFS + (S.asleep ? 489 : 480), x1 = OFS + 502;
+    for (int x = x0; x <= x1 + 2; x++) {
+        uint32_t h = hash32((uint32_t)x * 7919u);
+        int tail = x > x1, top;
+        if (S.asleep) {                                   /* on the quilt: 141 - (8 - 3t), 2 lower at the feet */
+            int q = x - (OFS + 476), n = 28;
+            top = 141 - (8 * n - 3 * q + n / 2) / n + (q * 10 > n * 9 ? 2 : 0);
+        } else top = 138;
+        if (tail) top = 141 + (x - x1) * 2;               /* the tail hangs down the bunk's end */
+        else if ((x & 1) && (h & 1)) top--;               /* tufts along the back */
+        if (x == x0) top++;
+        int hem = tail ? 152 + (x - x1) : 145 + (int)(h % 3) + ((x & 1) ? 0 : 1);   /* ragged, in spikes */
+        if (x == x0) hem -= 3;
+        for (int y = top; y <= hem; y++) {
+            uint32_t r = hash32((uint32_t)(x * 131 + y * 17));
+            int d = y - top, k;
+            if (d == 0) k = (h >> 3 & 3) ? 0 : 1;                        /* the outline, broken by hairs */
+            else if (tail) k = y >= hem - 1 ? 0 : y >= hem - 3 ? 1 : (x & 1) ? 2 : 3;   /* dark tip */
+            else if (d <= 2) k = (r & 3) ? 1 : 2;                         /* dark along the back */
+            else if (y >= hem - 2) k = y == hem ? 2 : 4;                  /* pale belly fur at the hem */
+            else k = ((x + (int)(r & 1)) % 3 == 0) ? 1 : (r & 7) == 0 ? 3 : 2;   /* hair streaks */
+            if (d == 1 && (r & 7) == 1) k = 5;                            /* lamp light on the guard hairs */
+            if (x == x0 && d > 1) k = 1;
+            gfx_rect(x - cam, vy(y), 1, 1, c[k]);
+        }
+    }
+}
 static void draw_wolf(void)
 {
     if (!R.beasts_ok || !(wolf_alive() || S.t - S.wolf_dead <= TUN.body_min)) return;
@@ -4457,6 +4500,7 @@ static void draw_world(void)
     if (S.sled_water)                                         /* Silver: the bucket is on the sled only once it is filled */
         spr_world(&SPR_bucket, 0, sx + (S.face > 0 || S.under ? 8 : 1), load - SPR_bucket.h + 1, 0);
 
+    if (!S.asleep) draw_bed_fur();                                /* asleep, it is drawn over you */
     spr_anchor(&SPR_a_bench, 0, BENCH_X, 152, 0);               /* on the bunker floor, in front of the fire */
     if (S.radio == 1) spr_anchor(&SPR_a_chair, 0, STOOL_X, 152, 0);   /* the radio room's chair (Silver) */
     spr_world(S.water ? &SPR_bucket : &SPR_bucket_e, 0, WATER_X, 152 - SPR_bucket.h, 0);   /* the bucket at home, full or empty */
@@ -4481,6 +4525,7 @@ static void draw_world(void)
     }
     if (S.asleep) {
         spr_world(&SPR_a_sleep, anim_frame(&SPR_a_sleep, 0), OFS + 465, 122, 0);
+        draw_bed_fur();
         for (int i = 0; i < 3; i++) {             /* Zs drift up and to the right */
             int t = (int)((R.now / 10 + i * 100) % 300);
             gfx_text_shadow(OFS + 478 + t / 20 - cam, vy(118 - t / 12), t < 150 ? "z" : "Z", C_W, C_K);
@@ -5229,14 +5274,14 @@ static void draw_menu(void)
 /* Character menu: a big angler on the left, a row per choice on the right. */
 static void draw_char(void)
 {
-    uint8_t rows[NPARTS + 4];
+    uint8_t rows[NPARTS + 5];
     int n = char_rows(rows);
     draw_box(22, 30, 276, 176, C_K, C_B1);
     gfx_text(34, 40, "CHARACTER", C_Y);
     draw_box(32, 56, 104, 126, C_I, C_B2);
     const Sprite *a = &SPR_a_idle;
     draw_angler(a, anim_frame(a, 0), 84 - a->fw, 172 - (a->ay + 1) * 2, 0, 2);
-    int step = n > 5 ? 20 : 26;          /* the name row (and the bear) make it 6-7 rows */
+    int step = n > 7 ? 18 : n > 5 ? 20 : 26;   /* the name row (and the bear and wolf) make it 6-8 rows */
     for (int k = 0; k < n; k++) {
         int p = rows[k], y0 = 56 + k * step, y = y0 - (26 - step) / 2, sel = k == R.char_sel;
         draw_box(146, y0, 142, step - 4, sel ? C_B2 : C_K, sel ? C_Y : C_B2);
@@ -5250,6 +5295,11 @@ static void draw_char(void)
             continue;
         }
         if (sel) { gfx_text(196, y + 7, "<", C_Y); gfx_text(274, y + 7, ">", C_Y); }
+        if (p == CR_WOLF) {
+            gfx_text(154, y + 7, "WOLF", C_L);
+            gfx_text_right(sel ? 272 : 280, y + 7, S.wolf_head == 2 ? "ON" : "OFF", C_W);
+            continue;
+        }
         if (p == CR_SUIT) {
             gfx_text(154, y + 7, "BEAR", C_L);
             gfx_text_right(sel ? 272 : 280, y + 7, S.bear_suit == 2 ? "ON" : "OFF", C_W);

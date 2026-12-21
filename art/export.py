@@ -72,6 +72,7 @@ SPRITES = [
     ('c_den', 'c_den.png'), ('c_bones', 'c_bones.png'), ('c_mush', 'c_mush.png'), ('c_mush_ledge', 'c_mush_ledge.png'),
     ('c_crystal', 'c_crystal.png'), ('c_pool', 'c_pool.png'),
     ('suit_head', 'suit_head.png'),   # art/scripts/bear_suit.py
+    ('wolf_head', 'wolf_head.png'),   # art/scripts/wolf_head.py (Silver: a wolf headdress)
     ('band_old', 'band_old.png'), ('band_mix', 'band_mix.png'), ('band_bog', 'band_bog.png'), ('band_river', 'band_river.png'), ('tree_birch_bog', 'tree_birch_bog.png'),
     ('i_potato', 'i_potato.png'), ('i_baked', 'i_baked.png'), ('i_puskar', 'i_puskar.png'),   # art/scripts/puskar.py   # fish items use the swim sprites (Silver, Dec 18)
     # things under the western woods (art/scripts/under.py)

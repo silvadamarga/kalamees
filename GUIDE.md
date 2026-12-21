@@ -20,7 +20,7 @@ back when the flags are up.
 ## The bars
 
 **Food.** A full bar lasts about 9 h with the stove lit, 6 h with it cold (normal winter). Outside it drains twice as fast,
-and asleep in bed at 75%. With food at 0 you lose a heart every 12 h. You start a winter at 80 of 100.
+and asleep in bed at 75% (50% under the wolf fur). With food at 0 you lose a heart every 12 h. You start a winter at 80 of 100.
 
 What a cooked, middle-sized fish is worth, in time with the stove lit (normal winter):
 
@@ -184,6 +184,10 @@ doesn't shoot. Arrows land in the snow; walk over them to pick them up.
 The **wolf** stares at you until you shoot it. Then it charges (faster than you walk) and bites a heart
 every 0.8 s, so have 3 arrows ready and don't stop. Going underground or getting 250 px away makes it give
 up.
+
+The first wolf you kill gives its **fur** and its **head**. The fur goes on your bed: asleep under it, food
+lasts longer (drains at 50% instead of 75%) and energy fills in 40 min instead of 1 h. The head is a
+headdress you can wear (character menu, at the clothes in the ladder room: WOLF ON/OFF).
 
 If the wolf or the bear takes your last heart, the winter doesn't end. You wake in bed with 1 heart and
 **lose everything you carry**: pack, sled logs, arrows, potatoes, bones, bottles and your skis (make them
