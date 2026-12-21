@@ -1458,6 +1458,11 @@ static uint8_t *woods_keep;
 #else
 static uint8_t woods_keep[KEEP_W * KEEP_H];
 #endif
+/* The river and the dark forest's edge reuse the lake shore, columns 560 on, and the radio room's right end is
+ * stamped over the first few of those: they are kept the same way (Silver: a dark strip under the river bank). */
+#define SHORE_X0 560
+#define SHORE_KW (RADIO_X - OFS + RADIO_W - SHORE_X0)
+static uint8_t shore_keep[KEEP_H][SHORE_KW];
 static void bunker_build(void)
 {
 #ifdef KALAMEES_KEEP_ALLOC
@@ -1465,6 +1470,7 @@ static void bunker_build(void)
 #endif
     gfx_unpack(&SPR_world, world_pix);
     for (int y = 0; y < KEEP_H; y++) mcpy(woods_keep + y * KEEP_W, world_pix + (ROOM_Y + y) * PIC_WORLD_W + KEEP_X0, KEEP_W);
+    for (int y = 0; y < KEEP_H; y++) mcpy(shore_keep[y], world_pix + (ROOM_Y + y) * PIC_WORLD_W + SHORE_X0, SHORE_KW);
     for (int k = 0; k < S.rooms && k < NROOMS; k++)
         gfx_sprite_into(world_pix, PIC_WORLD_W, PIC_WORLD_H, ROOM_SPR[k], 0, room_x(k) - OFS, ROOM_Y, 0);
     if (S.rooms < NROOMS)
@@ -4137,6 +4143,7 @@ static void draw_ground(void)
         int col = g->mirror ? g->src + g->w - 1 - (wx - g->x) : g->src + (wx - g->x);
         cols[i] = (int16_t)col;
         kcols[i] = (int16_t)(g->x != OFS && col >= KEEP_X0 && col < KEEP_X1 ? col - KEEP_X0 : -1);
+        if (g->x != OFS && col >= SHORE_X0 && col < SHORE_X0 + SHORE_KW) kcols[i] = (int16_t)(KEEP_W + col - SHORE_X0);   /* past woods_keep: shore_keep */
         if (kcols[i] >= 0) { k_lo = imin(k_lo, i); k_hi = i; }
         /* Silver: the far ice's water met the shore strip at DARK_X in a hard line. Within SEAM_W of
          * it the ice and water rows fade from the far ice into the shore (ordered dither): aw = how
@@ -4168,7 +4175,7 @@ static void draw_ground(void)
         if (k_hi >= 0 && r >= ROOM_Y && r < ROOM_Y + KEEP_H) {
             const uint8_t *ks = woods_keep + (r - ROOM_Y) * KEEP_W;
             for (int i = k_lo; i <= k_hi; i++)
-                if (kcols[i] >= 0) dst[i] = ks[kcols[i]];
+                if (kcols[i] >= 0) dst[i] = kcols[i] < KEEP_W ? ks[kcols[i]] : shore_keep[r - ROOM_Y][kcols[i] - KEEP_W];
         }
     }
 }
