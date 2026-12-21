@@ -18,7 +18,7 @@
 #define SAVE_MAGIC 0x4B4C4D31u /* "KLM1" */
 /* Save format rule: never move or resize a field; add new ones at the END of Save and
  * bump SAVE_VERSION, then give them defaults in migrate(). Saves from SAVE_OLDEST on load. */
-#define SAVE_VERSION 34
+#define SAVE_VERSION 35
 #define SAVE_OLDEST 5
 #define SEC_PER_MIN 60
 #define DAY 1440
@@ -256,13 +256,13 @@ static TUNE_CONST Recipe RECIPE[NUP][3] = {
 /* Bunker rooms, dug in this order at the bunker's left end: logs for the beams, then
  * dig_min game minutes until the room is ready (the game can be off meanwhile). Silver (Dec 17):
  * rooms are ready at once, so dig_min 0 = ready when the dig animation ends. */
-enum { RM_SHOP, RM_CELLAR, RM_SHED, RM_SMOKE, RM_STILL, NROOMS };   /* Silver: the fish cellar before the woodshed */
+enum { RM_SHOP, RM_SHED, RM_CELLAR, RM_SMOKE, RM_STILL, NROOMS };   /* Silver (Dec 21): the woodshed before the fish cellar again */
 typedef struct { const char *name; uint8_t spruce, pine, birch; uint16_t dig_min; } RoomInfo;
 static TUNE_CONST RoomInfo ROOM[NROOMS] = {
-    {"WORKSHOP", 6, 0, 0, 0}, {"FISH CELLAR", 8, 2, 0, 0}, {"WOODSHED", 4, 6, 0, 0}, {"SMOKEHOUSE", 0, 4, 6, 0},
+    {"WORKSHOP", 6, 0, 0, 0}, {"WOODSHED", 4, 6, 0, 0}, {"FISH CELLAR", 8, 2, 0, 0}, {"SMOKEHOUSE", 0, 4, 6, 0},
     {"PUSKAR ROOM", 0, 4, 8, 0},
 };
-static const Sprite *const ROOM_SPR[NROOMS] = {&SPR_room_workshop, &SPR_room_cellar, &SPR_room_shed, &SPR_room_smoke, &SPR_room_still};
+static const Sprite *const ROOM_SPR[NROOMS] = {&SPR_room_workshop, &SPR_room_shed, &SPR_room_cellar, &SPR_room_smoke, &SPR_room_still};
 /* Room widths: the puskar room is narrower, it is all the picture has left (x 0..55). */
 static const uint8_t ROOM_WS[NROOMS] = {ROOM_W, ROOM_W, ROOM_W, ROOM_W, 56};
 #define ROOMS_TOTAL (ROOM_W * 4 + 56)
@@ -924,6 +924,9 @@ static void migrate(int from)
         S.ever_cm[F_PIKE] = S.rec_pike_cm; S.ever_g[F_PIKE] = S.rec_pike_g;
         S.ever_cm[F_TROUT] = S.rec_trout_cm; S.ever_g[F_TROUT] = S.rec_trout_g;
     }
+    /* v35 (Silver, Dec 21): the woodshed comes before the fish cellar again. Two rooms were the
+     * workshop and the cellar: give them the woodshed too so the cellar and its fish stay. */
+    if (from < 35 && S.rooms == 2) S.rooms = 3;
     if (from < 27)                          /* the potato patch's two birches became pines in the mixed woods */
         for (int i = NTREES + 2; i <= NTREES + 3; i++) { tree(i)->kind = TREE_POS[i].kind; tree(i)->left = (int8_t)tree_logs(tree(i)->kind); }
     S.version = SAVE_VERSION; S.size = sizeof S;
@@ -1221,7 +1224,7 @@ static const char *const INTRO[][6] = {
 enum { TIP_HATCH = 1, TIP_BUNKER = 2, TIP_STOVE = 4, TIP_BED = 8, TIP_BENCH = 16, TIP_TREE = 32, TIP_ICE = 64,
        TIP_LINE = 128, TIP_FLAG = 256, TIP_TIME = 512, TIP_EAT = 1024, TIP_JIG = 2048, TIP_DIG = 4096,
        TIP_CHOP2 = 8192, TIP_JIG2 = 16384, TIP_INTRO = 32768 };
-enum { SP_NONE, SP_DIG, SP_STOVE, SP_LADDER, SP_BED, SP_SHOP, SP_CELLAR, SP_SHED, SP_SMOKE, SP_STILL,   /* ROOM order */
+enum { SP_NONE, SP_DIG, SP_STOVE, SP_LADDER, SP_BED, SP_SHOP, SP_SHED, SP_CELLAR, SP_SMOKE, SP_STILL,   /* ROOM order */
        SP_RDIG, SP_RADIO };                                     /* the radio room's dig face, the radio */
 static int spot(int x);
 static void log_counts(SB *b);
@@ -3620,7 +3623,7 @@ enum { L_LAMP, L_CANDLE, L_STOVE, L_EMBER };
 #define RM_LOW_L 98                   /* a light of the lower floor's ladder room (S.low) */
 static const struct { int16_t x, y; uint8_t r, kind; int8_t room; } LIGHTS[] = {
     {377, 140, 84, L_STOVE, -1}, {424, 82, 60, L_LAMP, -1}, {502, 94, 46, L_CANDLE, -1},
-    {310, 81, 60, L_LAMP, RM_SHOP}, {164, 80, 60, L_LAMP, RM_SHED},
+    {310, 81, 60, L_LAMP, RM_SHOP}, {236, 80, 60, L_LAMP, RM_SHED},
     {110, 80, 60, L_LAMP, RM_SMOKE}, {77, 148, 50, L_EMBER, RM_SMOKE},
     {40, 81, 56, L_LAMP, RM_STILL}, {15, 146, 46, L_EMBER, RM_STILL},
     {522, 79, 56, L_LAMP, RM_RADIO_L},
@@ -4389,8 +4392,22 @@ static void draw_world(void)
 
     /* bunker stores: logs in the woodshed racks, fish on the cellar's ice and shelf */
     if (S.rooms > RM_SHED) {
-        int n = box_total(), cap = box_cap(), show = n ? imax(1, imin(16, (n * 16 + cap - 1) / cap)) : 0;
-        for (int i = 0; i < show; i++) spr_world(&SPR_log, 0, room_x(RM_SHED) + 9 + (i % 4) * 14, 144 - (i / 4) * 6, 0);
+        /* Silver (Dec 21): stacked with their cut ends out, like a real woodpile; rows of 9 and 8
+         * laid in each other's gaps, the bottom row first; each end in its tree's bark */
+        static const uint8_t BARK[NTR] = {C_M, C_W, C_R, C_L};   /* by TR_ */
+        static const char END[6][7] = {".bbbb.", "bOOOyb", "bOMOOb", "bOOMOb", "bMOOOb", ".bbbb."};
+        int n = box_total(), cap = box_cap(), show = n ? imax(1, imin(34, (n * 34 + cap - 1) / cap)) : 0;
+        int kinds[NTR] = {S.box[TR_SPRUCE], S.box[TR_BIRCH], S.box[TR_PINE], S.box_maple}, k = 0, acc = 0;
+        for (int i = 0; i < show; i++) {
+            int r = i < 9 ? 0 : i < 17 ? 1 : i < 26 ? 2 : 3, c = i - (r == 0 ? 0 : r == 1 ? 9 : r == 2 ? 17 : 26);
+            int x = room_x(RM_SHED) + 9 + c * 6 + (r & 1) * 3 - cam, y = vy(144 - r * 5);
+            while (k < NTR - 1 && (i + 1) * n > (acc + kinds[k]) * show) acc += kinds[k++];
+            for (int yy = 0; yy < 6; yy++)
+                for (int xx = 0; xx < 6; xx++) {
+                    char ch = END[yy][xx];
+                    if (ch != '.') gfx_rect(x + xx, y + yy, 1, 1, ch == 'b' ? BARK[k] : ch == 'O' ? C_O : ch == 'M' ? C_M : C_Y);
+                }
+        }
     }
     if (S.rooms > RM_CELLAR)
     {   /* up to 12 fish as before, then a third row: 18 shown for a full cellar */

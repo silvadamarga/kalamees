@@ -34,7 +34,7 @@ PNG = os.path.join(HERE, 'png')
 
 CORE_X0, CORE_X1 = 344, 512
 ROOM_W = 72
-ROOMS = ['workshop', 'cellar', 'shed', 'smoke', 'still']   # dig order (Silver: the fish cellar before the woodshed)
+ROOMS = ['workshop', 'shed', 'cellar', 'smoke', 'still']   # dig order (Silver, Dec 21: the woodshed before the fish cellar)
 SEED = dict(workshop=11, shed=12, cellar=13, smoke=14)       # kept from the first order so redraws match
 ROOM_Y0, ROOM_Y1 = 30, 160
 CEIL, FLOOR = 66, 152           # ceiling beam top row, floor row (feet)
@@ -1194,7 +1194,7 @@ def smoked_icon(src, dst):
 
 # Lights, as game.c's LIGHTS table needs them for the flicker (picture x, row, radius):
 # core stove 377,140 r84 / lantern 424,82 r60 / candle 502,94 r36; workshop lantern 310,81;
-# woodshed lantern 236,80; cellar lamp 166,83 (cold, steady); smokehouse lantern 110,80, fire 77,148 r50.
+# woodshed lantern 236,80; cellar lamp 166,83 (order since Dec 21) (cold, steady); smokehouse lantern 110,80, fire 77,148 r50.
 N_COLOURS = 140                     # the bunker's share of the 255-colour palette
 
 
