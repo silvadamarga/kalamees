@@ -4366,12 +4366,14 @@ __attribute__((noinline)) static void wx_breath(void)
         wx_px(bx, by, k < 3 ? C_S : C_L);
     }
 }
-/* Silver (Dec 21): two kinds of snowfall, a proper normal one and an all-out storm. near: see wx_snow */
+/* Silver (Dec 21): two kinds of snowfall, a proper normal one and an all-out storm; the
+ * north wind carries lighter flakes sideways. near: see wx_snow */
 static void snow_fx(int near)
 {
     int k = TUN.wx_fx ? wx_kind(wx_now()) : -1;
     if (k == WX_BLIZZARD) wx_snow(near ? 1150 + sway(7000, 450, 1750) : 2000, 85, -180, 22, near);
     else if (k == WX_SNOW) wx_snow(near ? 380 : 750, 38, -8, 0, near);
+    else if (k == WX_NWIND) wx_snow(near ? 260 : 560, 24, -60, 0, near);   /* Silver: light flakes flying in the wind, denser */
 }
 static void weather_fx(void)
 {
@@ -4384,7 +4386,7 @@ static void weather_fx(void)
         break;
     }
     case WX_SNOW: snow_fx(1); break;
-    case WX_NWIND: wx_drift(16, 110, 0); break;               /* only snow off the ground */
+    case WX_NWIND: wx_drift(40, 110, 4); snow_fx(1); break;
     case WX_LOWP: break;              /* heavy cloud: the stars are gone, no snow yet */
     case WX_FOG: break;               /* fog: the stars are gone (Silver: the haze pattern looked odd) */
     case WX_MOON: break;              /* draw_stars has the moon, behind the trees */
@@ -4514,7 +4516,7 @@ static void draw_haze(void)
     static uint8_t lut[256];
     static int had = -1;
     int k = TUN.wx_fx ? wx_kind(wx_now()) : -1;
-    int pct = k == WX_BLIZZARD ? 55 : k == WX_SNOW ? 30 : k == WX_FOG ? 55 : k == WX_LOWP ? 15 : 0;
+    int pct = k == WX_BLIZZARD ? 55 : k == WX_SNOW ? 30 : k == WX_FOG ? 55 : k == WX_LOWP || k == WX_NWIND ? 15 : 0;
     if (!pct) return;
     if (had != k) for (int c = 0; c < PAL_COLOURS; c++) lut[c] = pal_mix(c, HAZE_RGB, pct);
     had = k;
@@ -4532,7 +4534,7 @@ static void draw_world(void)
     cam = iclamp(x - 160, 0, WORLD_W - SCREEN_W);
     {
         int k = wx_kind(wx_now());
-        R.cloudy = TUN.wx_fx && (k == WX_BLIZZARD || k == WX_SNOW || k == WX_LOWP || k == WX_FOG);
+        R.cloudy = TUN.wx_fx && (k == WX_BLIZZARD || k == WX_SNOW || k == WX_LOWP || k == WX_FOG || k == WX_NWIND);
     }
     draw_ground();
     draw_bands();
