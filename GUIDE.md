@@ -28,7 +28,8 @@ What a cooked, middle-sized fish is worth, in time with the stove lit (normal wi
 |---|---|---|---|
 | Roach | 15 min | 1 | lake, jigging |
 | Perch | 23 min | 1 | lake, jigging |
-| Trout | 46 min | 2 | river, from Fishing 10 |
+| Grayling | 54 min | 1 | river, from Fishing 10 |
+| Trout | 1 h 9 min | 2 | river, from Fishing 10 |
 | Pike | 2 h 20 min | 3 | lake, baited line |
 | Burbot | 2 h 20 min | 2 | lake, baited line |
 | Burnt (any) | 6 min | 1 | the stove at a low Cooking level |
@@ -70,18 +71,20 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 
 - With a full pack you can't jig or set a line (the bottom bar says PACK FULL).
 - **Jig** (DOWN at a hole, stand still): a roach or perch in about 2 min. It is quick, but it stops if
-  you move or press B or the arrows. **Tap A twice** to twitch the jig: the fish bites 4 s sooner (one twitch
-  every 2 s, so about 3x as fast if you keep at it). After a catch it keeps jigging by itself until the pack is full
+  you move or press B or the arrows. **Keep tapping A** to work the jig
+  about 2x as fast. After a catch it keeps jigging by itself until the pack is full
   (only while the game is open).
 - **Baited line** (UP at a hole) on the lake: it takes a raw roach or perch from your pack as bait. A pike or burbot
   bites in about 40 min of real time. Then go and land it: a hooked fish gets away after 3 h.
-- **River**: trout only, from Fishing 10. A line takes 25 min and jigging 5 min. No bait needed.
+- **River**: trout and grayling, from Fishing 10. A line takes 25 min and jigging 4 min at Fishing 1 pace. No bait
+  needed, and they are worth more food and XP than the small lake fish.
 - **Far ice** (east of the lake): every bite comes 25% sooner, and the fish run bigger.
 - Each hole gives 8 fish, then it is fished out for an hour. Holes freeze over after a day.
 - You get one line, 2 at Fishing 5, 3 at 10, 4 at 20 and 5 at 30. You can have one hole more than your lines
   open (for jigging); drilling another freezes your oldest empty one.
-- Every Fishing level makes bites 4% faster (down to 20% of the wait). The rod upgrade takes another 10%
-  per tier, and the neighbour's lures another 20-25% each.
+- Every Fishing level makes lines bite 4% faster (down to 20% of the wait) and the jig 2%. The rod upgrade takes another 10%
+  per tier, and the neighbour's lures another 20-25% each. All together the jig never gets a bite sooner than 20 s,
+  before tapping A.
 
 ## Water
 
@@ -155,7 +158,7 @@ Potatoes are not food. They are money and the base for puskar.
   (all of them in the first place): pick it and press A to drink one. DOWN also drinks one where DOWN does nothing else.
   You can drink only with a heart missing: with full hearts the bottle stays in the pack.
 - The **neighbour** on the far ice sells lures. Each is bought once a winter and is paid in potatoes and
-  bones: red spoon (burbot and zander on the und −20%), bloodworm jig (jigging −25%), silver minnow (trout and
+  bones: red spoon (burbot and zander on the und −20%), bloodworm jig (lake jigging −25%), silver minnow (trout and
   grayling −20%), gold spinner (pike −20%).
 
 ## The cat

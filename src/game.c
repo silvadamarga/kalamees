@@ -210,7 +210,7 @@ static const struct { int16_t x, y, d; uint8_t pike; uint8_t dur; } SWIM[] = {  
 enum { LU_SPOON, LU_JIG, LU_MINNOW, LU_SPINNER, NLURES };
 typedef struct { const char *name, *effect; uint8_t potatoes, meal, pct; } ShopLure;
 static TUNE_CONST ShopLure SHOP[NLURES] = {
-    {"RED SPOON", "UND: BURBOT, ZANDER BITE 20% SOONER", 3, 0, 20}, {"BLOODWORM JIG", "JIGGING: BITES COME 25% SOONER", 4, 2, 25},
+    {"RED SPOON", "UND: BURBOT, ZANDER BITE 20% SOONER", 3, 0, 20}, {"BLOODWORM JIG", "LAKE JIG: BITES COME 25% SOONER", 4, 2, 25},
     {"SILVER MINNOW", "RIVER: TROUT, GRAYLING 20% SOONER", 6, 3, 20}, {"GOLD SPINNER", "UND: PIKE BITES 20% SOONER", 8, 6, 20},
 };
 static const struct { int16_t x, y, d; uint8_t dur; } EXTRA_SWIM[] = {   /* burbot, then roach */
@@ -2851,8 +2851,9 @@ static void jig_start(int hi)
     if (h->empty && S.t < h->empty) { say("FISHED OUT"); return; }
     if (on_river(h->x) && !trout_ok()) return;
     if (S.npack >= pack_cap()) { say("PACK FULL"); return; }   /* Silver: no jigging with a full pack */
-    int wait = (on_river(h->x) ? TUN.trout_jig_s : TUN.jig_wait_s) * jitter_pct() / 100 * wait_pct() / 100;
-    if (S.lures & (1 << LU_JIG)) wait = wait * (100 - SHOP[LU_JIG].pct) / 100;
+    int river = on_river(h->x), lu = river ? LU_MINNOW : LU_JIG;   /* each water its own lure */
+    int wait = (river ? TUN.trout_jig_s : TUN.jig_wait_s) * jitter_pct() / 100 * imax(0, 100 - TUN.jig_lvl_pct * (lv(S.fish_xp) - 1)) / 100;
+    if (S.lures & (1 << lu)) wait = wait * (100 - SHOP[lu].pct) / 100;
     if (h->x >= FAR_X) wait = wait * TUN.far_wait_pct / 100;
     wait = imax(5, wait * (100 - TUN.rod_pct * S.tier[UP_ROD]) / 100);
     R.jig_fish = (uint8_t)(on_river(h->x) ? river_fish(TUN.grayling_pct) : lake_small(h->x >= FAR_X));   /* the one nibbling at the end */
@@ -2866,7 +2867,7 @@ static void jig_start(int hi)
         for (int n = rndn(left); leg_have(k) || n--; k++) { }
         R.jig_leg = (uint8_t)(k + 1); R.jig_fish = LEG_FISH[k];
     }
-    wait = imax(5, hot_wait(R.jig_fish, wait));
+    wait = imax(imax(5, TUN.jig_floor_s), hot_wait(R.jig_fish, wait));   /* Silver, Dec 22: the bonuses together went down to 5 s */
     R.jig_x = h->x; R.jig_start = R.now; R.jig_end = R.now + (uint32_t)wait * 1000;
     R.walking = 0; set_px(h->x - 12 * S.face);  /* sit on the sled: the jig pose's line drops 12 px in front */
     say("JIGGING...");

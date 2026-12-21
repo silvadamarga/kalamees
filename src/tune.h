@@ -25,11 +25,13 @@
     X(grayling_line_pct,  20, "Fishing", "River und (line): % grayling, the rest trout; mine") \
     X(jig_wait_s,        120, "Fishing", "Jigging: perch bites after (real s, fishing lv 1)") \
     X(trout_wait_s,     1500, "Fishing", "River line: trout bites after (real s, fishing lv 1; Silver: 25 min)") \
-    X(trout_jig_s,       300, "Fishing", "River jigging: trout bites after (real s, fishing lv 1; Silver: 5 min)") \
+    X(trout_jig_s,       240, "Fishing", "River jigging: trout bites after (real s, fishing lv 1; Silver: worth the walk, was 300)") \
     X(trout_lv,           10, "Fishing", "Fishing level needed for river trout") \
     X(wait_jitter_pct,    10, "Fishing", "Bite waits vary by +- this %") \
-    X(wait_lvl_pct,        4, "Fishing", "Bite wait -% per fishing level") \
-    X(wait_floor_pct,     20, "Fishing", "Bite wait never below this % of base") \
+    X(wait_lvl_pct,        4, "Fishing", "Und: bite wait -% per fishing level") \
+    X(wait_floor_pct,     20, "Fishing", "Und: bite wait never below this % of base") \
+    X(jig_lvl_pct,         2, "Fishing", "Jigging: bite wait -% per fishing level (Silver, Dec 22: a bit too fast after the upgrades, was 4)") \
+    X(jig_floor_s,        20, "Fishing", "Jigging: a bite never comes sooner than this (s) with every bonus together, before tapping A") \
     X(far_wait_pct,       75, "Fishing", "Far ice: bite wait is this % of normal") \
     X(rod_pct,            10, "Fishing", "Rod upgrade: bite wait -% per tier") \
     /* the radio room (Silver, Dec 18): its forecast names the fish that bites well now; numbers mine */ \
@@ -95,7 +97,7 @@
     X(ruff_xp,             6, "Fishing", "Fishing XP for a ruff") \
     X(bream_xp,           25, "Fishing", "Fishing XP for a bream") \
     X(zander_xp,          35, "Fishing", "Fishing XP for a zander") \
-    X(grayling_xp,        16, "Fishing", "Fishing XP for a grayling") \
+    X(grayling_xp,        28, "Fishing", "Fishing XP for a grayling") \
     X(perch_cm_lo,        14, "Fishing", "Smallest perch (cm, shore, no lure)") \
     X(perch_cm_hi,        34, "Fishing", "Biggest perch (cm, shore, no lure)") \
     X(pike_cm_lo,         45, "Fishing", "Smallest pike (cm, shore, no lure)") \
@@ -112,7 +114,7 @@
     X(zander_cm_hi,       80, "Fishing", "Biggest zander (cm)") \
     X(grayling_cm_lo,     25, "Fishing", "Smallest grayling (cm)") \
     X(grayling_cm_hi,     45, "Fishing", "Biggest grayling (cm)") \
-    X(trout_xp,           20, "Fishing", "Fishing XP for a trout") \
+    X(trout_xp,           35, "Fishing", "Fishing XP for a trout") \
     X(trout_cm_lo,        25, "Fishing", "Smallest trout (cm, no lure)") \
     X(trout_cm_hi,        55, "Fishing", "Biggest trout (cm, no lure)") \
     /* food: one game minute = 60 s of device clock */ \
@@ -148,9 +150,9 @@
     X(ruff_food_min,      15, "Food", "Cooked ruff = this many minutes of warm drain") \
     X(bream_food_min,     90, "Food", "Cooked bream = this many minutes of warm drain") \
     X(zander_food_min,   180, "Food", "Cooked zander = this many minutes of warm drain") \
-    X(grayling_food_min,  50, "Food", "Cooked grayling = this many minutes of warm drain") \
+    X(grayling_food_min,  70, "Food", "Cooked grayling = this many minutes of warm drain") \
     X(food_by_cm,          1, "Food", "1: a fish's length sets its food (the kind's food at the middle of its size range; Silver)") \
-    X(trout_food_min,     60, "Food", "Cooked trout = this many minutes of warm drain") \
+    X(trout_food_min,     90, "Food", "Cooked trout = this many minutes of warm drain") \
     X(burnt_food_min,      8, "Food", "Burnt fish = this many minutes of warm drain") \
     X(eat_lvl_pct,         2, "Food", "Food from eating +% per cooking level") \
     X(spoil_min,        2880, "Food", "Cooked fish goes bad after (game min)") \
@@ -259,7 +261,7 @@
     X(smoke_ms,          900, "Cooking", "Hanging a fish in the smokehouse takes (ms, before act_speed_pct) (Silver, Dec 21: 2720 too slow)") \
     X(spam_ms,           450, "Skills", "Tap A over and over while chopping or jigging: each tap keeps the work fast this long (ms) (Silver, Dec 21)") \
     X(chop_spam_pct,     200, "Skills", "...chopping runs at this % speed while you keep tapping (was double tap, ~2x)") \
-    X(jig_spam_pct,      300, "Skills", "...the jig works at this % speed while you keep tapping (was double tap, ~3x)") \
+    X(jig_spam_pct,      200, "Skills", "...the jig works at this % speed while you keep tapping (Silver, Dec 22: too fast, was 300)") \
     X(act_speed_pct,     130, "Skills", "Actions (drill, set line, land, cook, climb, eat...) play at this % speed (Silver, Dec 21: 100 laggy, 160 a bit too fast)") \
     /* view: how the 240-row world picture sits on the screen (no game rules) */ \
     X(view_lift,          30, "View: world", "World moved down by (px); the gap on top is new night sky") \
