@@ -53,6 +53,7 @@ extern const Sprite SPR_c_mush_ledge;
 extern const Sprite SPR_c_crystal;
 extern const Sprite SPR_c_pool;
 extern const Sprite SPR_suit_head;
+extern const Sprite SPR_wolf_head;
 extern const Sprite SPR_band_old;
 extern const Sprite SPR_band_mix;
 extern const Sprite SPR_band_bog;

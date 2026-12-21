@@ -106,6 +106,7 @@
     X(energy_in_min,    360, "Energy", "In the bunker, up and about: a full energy bar lasts (game min)") \
     X(energy_rest_min,  120, "Energy", "Sitting on the bench by the lit stove: empty to full (game min); also while the game is off at home") \
     X(energy_sleep_min,  60, "Energy", "Asleep in bed: empty to full energy (game min); Silver: sleeping restores") \
+    X(fur_energy_min,    40, "Energy", "Asleep under the wolf fur: empty to full energy (game min)") \
     X(energy_eat,        15, "Energy", "Energy points from eating anything") \
     X(cat_offers,         3, "Cat", "Fish to give the wild cat before it moves into the bunker") \
     X(cat_offer_gap_min, 60, "Cat", "The wild cat takes a fish at most this often (game min)") \
@@ -122,6 +123,7 @@
     X(hunger_pct,        130, "Food", "Food drains this % (all modes, fish worth the same); Silver Dec 20: eat more, 130 mine") \
     X(wood_burn_pct,      85, "Food", "Stove logs burn this % (all modes and weather); Silver Dec 20: a bit less wood, 85 mine") \
     X(sleep_pct,          75, "Food", "Food drain asleep in bed (% of normal)") \
+    X(fur_sleep_pct,      50, "Food", "Food drain asleep under the wolf fur (% of normal; Silver: a killed wolf's fur goes on the bed)") \
     X(outside_pct,       200, "Food", "Food drain outside the bunker (% of normal)") \
     X(perch_food_min,     30, "Food", "Cooked perch = this many minutes of warm drain") \
     X(pike_food_min,     180, "Food", "Cooked pike = this many minutes of warm drain (Silver, Dec 20: big fish a bit less, was 240)") \
