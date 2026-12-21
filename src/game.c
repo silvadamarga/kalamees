@@ -2297,7 +2297,7 @@ static int salmon_here(void)
 }
 static int river_fish(int grayling_pct)  /* trout or grayling, or the salmon when it is about */
 {
-    if (salmon_here() && rndn(100) < TUN.salmon_pct * (river_good(RG_FLY) ? RSHOP[RG_FLY].pct : 100) / 100) return F_SALMON;
+    if (lv(S.fish_xp) >= TUN.salmon_lv && salmon_here() && rndn(100) < TUN.salmon_pct * (river_good(RG_FLY) ? RSHOP[RG_FLY].pct : 100) / 100) return F_SALMON;
     static const uint8_t POOL[] = {F_TROUT, F_GRAYLING, F_NONE};
     int h = hot_pick(POOL);
     return h ? h : rndn(100) < grayling_pct ? F_GRAYLING : F_TROUT;
@@ -3678,7 +3678,8 @@ static void input(uint32_t dt)
             else if (area == 2) say("FAR ICE: BIGGER FISH");
             else if (area == 3) say("OLD FOREST: BIG SPRUCES");
             else if (area == 4) say("THE BOG: NO SNOW, ONLY BIRCH");
-            else if (area == 6) say(salmon_here() && lv(S.fish_xp) >= TUN.trout_lv ? "A SALMON IS IN THE RIVER!" : "THE RIVER: TROUT UNDER THE ICE");
+            else if (area == 6 && salmon_here() && lv(S.fish_xp) < TUN.salmon_lv) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "A SALMON! IT NEEDS FISHING "); si(&b, TUN.salmon_lv); }
+            else if (area == 6) say(salmon_here() ? "A SALMON IS IN THE RIVER!" : "THE RIVER: TROUT UNDER THE ICE");
             else if (area == 5) say("MIXED WOODS: SPRUCE, BIRCH, PINE");
             else if (area == 7) say("THE DARK FOREST. KEEP CLOSE");
             R.area = (uint8_t)area;

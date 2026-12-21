@@ -34,6 +34,7 @@
     X(river_esc_pct,      25, "Fishing", "River: % of trout and grayling that get away while you pull them up (Silver: they can; number mine)") \
     X(salmon_esc_pct,     40, "Fishing", "River: % of salmon that get away while you pull them up; it stays in the river and can bite again") \
     X(rod_hold_pct,        5, "Fishing", "River: each rod tier takes this off the chance to get away") \
+    X(salmon_lv,          15, "Fishing", "Fishing level needed for the river's salmon (Silver)") \
     X(trout_lv,           10, "Fishing", "Fishing level needed for river trout") \
     X(wait_jitter_pct,    10, "Fishing", "Bite waits vary by +- this %") \
     X(wait_lvl_pct,        4, "Fishing", "Und: bite wait -% per fishing level") \

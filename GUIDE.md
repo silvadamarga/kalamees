@@ -32,7 +32,7 @@ What a cooked, middle-sized fish is worth, in time with the stove lit (normal wi
 | Trout | 2 h 20 min | 2 | river, from Fishing 10 |
 | Pike | 2 h 20 min | 3 | lake, baited line |
 | Burbot | 2 h 20 min | 2 | lake, baited line |
-| Salmon | 4 h 37 min | 4 | river, seldom, from Fishing 10 |
+| Salmon | 4 h 37 min | 4 | river, seldom, from Fishing 15 |
 | Burnt (any) | 6 min | 1 | the stove at a low Cooking level |
 
 To eat, open the pack (TIME), select the fish and press A. B is the bow. So small fish are mostly bait and bones. Pike and burbot are what feed you. Smoked fish gives 25% more
@@ -79,7 +79,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   bites in about 40 min of real time. Then go and land it: a hooked fish gets away after 3 h.
 - **River**: trout and grayling, from Fishing 10. A line takes 25 min and jigging 4 min at Fishing 1 pace. No bait
   needed, and they are worth more food and XP than the small lake fish.
-- **Salmon**: about one hour in 8 a salmon swims through the river. You can see it under the ice, and the bar says so
+- **Salmon** (from Fishing 15): about one hour in 8 a salmon swims through the river. You can see it under the ice, and the bar says so
   when you come to the river. While it is there, 3 river catches in 10 (jig or line) are the salmon. There is only one
   at a time. It is 65-110 cm, feeds twice as much as a pike and gives 1 roe, 2 from 80 cm, 3 from 100 cm.
 - **River fish can get away** while you pull them up: trout and grayling 25%, salmon 40%, and 5 points less for each
