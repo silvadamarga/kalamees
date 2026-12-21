@@ -146,6 +146,7 @@ extern const Sprite SPR_a_salmon_hooked;
 extern const Sprite SPR_a_salmon_flop;
 extern const Sprite SPR_a_pile_salmon;
 extern const Sprite SPR_a_hang_salmon;
+extern const Sprite SPR_a_salmon_pack;
 extern const Sprite SPR_a_neighbour_jig;
 extern const Sprite SPR_a_fox_trot;
 extern const Sprite SPR_a_raven_hop;

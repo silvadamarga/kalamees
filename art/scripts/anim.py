@@ -330,7 +330,7 @@ def fish_img(kind, bend=None, flip=False, scale=1.0, cooked=None):
     elif kind == 'grayling': # harjus (Silver, river): slim, silver-grey, a few dark spots, a big sail of a dorsal fin
         L, T, H = int(18 * scale), max(3, int(4 * scale)), 2.5 * scale
     elif kind == 'salmon':   # lohe (Silver, Dec 22: the river's rare big fish): long and deep, bright silver, blue back
-        L, T, H = int(30 * scale), max(3, int(5 * scale)), 4.2 * scale
+        L, T, H = int(44 * scale), max(3, int(8 * scale)), 5.8 * scale   # nearly twice a trout
     else:
         L, T, H = 7, 2, 1.6
     fc = lk(kind, {}) if kind in ('perch', 'pike') else {}
@@ -780,7 +780,7 @@ def hold_fish(kind):
     out = []
     for k in range(4):
         amp = [2, 0, -2, 0][k]
-        out.append(trim(np.rot90(fish_img(kind, scale=.8 if kind == 'salmon' else 1.0, bend=lambda u, a=amp: a * (1 - u) ** 2), 1)))
+        out.append(trim(np.rot90(fish_img(kind, scale=.55 if kind == 'salmon' else 1.0, bend=lambda u, a=amp: a * (1 - u) ** 2), 1)))
     return out
 
 
@@ -1292,6 +1292,7 @@ add('pile_salmon', [rows_to_rgba([
     "bbkssoossoosswk.",
     "b..kkwwwwwwkk...",
 ], dict(PILE_LEG, b='B1', i='I', o='O'))], 1000, loop=False, anchor=[0, 0])
+add('salmon_pack', [trim(fish_img('salmon', scale=.64))], 1000, loop=False, anchor=[0, 0])   # fits a place in the pack
 add_hangs()
 
 # --------------------------------------------------------------- pack it
@@ -1309,7 +1310,7 @@ ORDER = ['idle', 'walk', 'chop', 'climb', 'drill', 'setline', 'pull', 'jig', 'co
          'zander_swim', 'zander_hooked', 'zander_flop', 'pile_zander', 'pile_roach', 'pile_burbot', 'jig_hook', 'hold',
          'grayling_swim', 'grayling_hooked', 'grayling_flop', 'pile_grayling'] + ['hang_' + k for k in HANG_KINDS[:9]] + \
         ['soup', 'still', 'smoke_hang',   # Dec 20 (Silver): own animations for soup, puskar, smoking
-         'salmon_swim', 'salmon_hooked', 'salmon_flop', 'pile_salmon', 'hang_salmon']   # Dec 22 (Silver): lohe
+         'salmon_swim', 'salmon_hooked', 'salmon_flop', 'pile_salmon', 'hang_salmon', 'salmon_pack']   # Dec 22 (Silver): lohe
 y = 0
 W = 0
 meta = {}

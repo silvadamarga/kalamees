@@ -402,7 +402,9 @@ the lake only. Numbers mine, plan okayed by Silver.
 ## Salmon and the river neighbour
 
 Dec 22 (Silver), save v38. F_SALMON / IT_AR, IT_AC, IT_AS; art: anim.py 'salmon' (rows appended to the committed atlas).
-It bites from Fishing 15 (salmon_lv, Silver); below that you only see it. salmon_here(): from the weather period and the winter's seed, one hour in salmon_one_in (8); gone once caught
+It bites from Fishing 15 (salmon_lv, Silver); below that you only see it. The salmon is drawn nearly twice a trout's
+length (Silver: big; 58 px, salmon_pack is its small picture for the pack grid) and shares the river with one trout and
+one grayling. salmon_here(): from the weather period and the winter's seed, one hour in salmon_one_in (8); gone once caught
 (S.salmon_p) or while on a line. It swims visibly in the river then, and river_fish() gives it salmon_pct (30) of the
 time. S.ever_cm / ever_g hold 10 kinds and cannot grow, so the salmon's record is at the save's end: always go through
 ever_cm(f) / ever_g(f). Roe (S.roe) is a counter, only for eating.

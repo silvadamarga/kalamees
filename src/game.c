@@ -193,7 +193,7 @@ static const struct { int16_t x; uint8_t kind; } TREE_POS[NTREES_ALL] = {
     {DARK_X + 130, TR_MAPLE}, {DARK_X + 172, TR_MAPLE},
 };
 static const struct { int16_t x, y, d; uint8_t pike; uint8_t dur; } SWIM[] = {   /* pike: 1 pike, 2 trout */
-    {RIVER_X + 110, 84, 90, 2, 26}, {RIVER_X + 150, 104, 60, 2, 20},
+    {RIVER_X + 110, 84, 90, 2, 26},   /* one trout and one grayling in the river (Silver, Dec 22) */
     {OFS + 716, 92, 110, 0, 24}, {OFS + 836, 126, 170, 0, 34}, {OFS + 956, 108, 230, 1, 48}, {OFS + 1136, 136, 130, 0, 28},
     {OFS + 1186, 86, 100, 0, 21}, {FAR_X + 80, 120, 200, 1, 40}, {FAR_X + 230, 96, 150, 0, 30}, {FAR_X + 380, 140, 180, 1, 44},
     {FAR_X + 500, 104, 90, 0, 22},
@@ -234,7 +234,7 @@ static const struct { int16_t x, y, d; uint8_t dur; } EXTRA_SWIM[] = {   /* burb
  * go about in schools mid-water, zander (a hunter) cruise deep and alone, grayling share the
  * river with the trout. school != 0: those fish share one seed and turn together. */
 static const struct { int16_t x, y, d; uint8_t fish, dur, school; } NEW_SWIM[] = {
-    {RIVER_X + 188, 96, 60, F_GRAYLING, 25, 0}, {RIVER_X + 96, 122, 70, F_GRAYLING, 31, 0},
+    {RIVER_X + 130, 126, 60, F_GRAYLING, 31, 0},
     {OFS + 770, 170, 80, F_RUFF, 23, 0}, {OFS + 1040, 164, 70, F_RUFF, 27, 0}, {OFS + 1112, 172, 60, F_RUFF, 33, 0},
     {OFS + 905, 112, 100, F_BREAM, 38, 1}, {OFS + 922, 121, 100, F_BREAM, 38, 1}, {OFS + 896, 128, 100, F_BREAM, 38, 1},
     {OFS + 1010, 152, 130, F_ZANDER, 46, 0},
@@ -4959,7 +4959,7 @@ static void draw_world(void)
         int t = imin(1000, (int)((R.now - R.phase_start) * 1000 / imax(1, (int)R.phase_ms))), side = R.flop_x > RIVER_X + RIVER_W / 2 ? -1 : 1;
         spr_water(s, anim_frame(s, 0), R.flop_x - s->fw / 2 + side * (t * t / 1000) * 120 / 1000, 62 + 34 * (2000 - t) / 1000 * t / 1000 - s->h / 2, side < 0);
     }
-    if (salmon_here() && !(R.act == ACT_LAND && R.esc == F_SALMON)) swim(&SPR_a_salmon_swim, RIVER_X + 160, 108, 90, 30, 271828u);   /* Silver: seldom, and you see it */
+    if (salmon_here() && !(R.act == ACT_LAND && (R.esc == F_SALMON || R.flop_kind == F_SALMON))) swim(&SPR_a_salmon_swim, RIVER_X + 118, 104, 84, 30, 271828u);   /* Silver: seldom, and you see it */
     water_light();
     water_life();
 
@@ -5374,7 +5374,7 @@ static void draw_fish_item(int k, int cx, int cy, int sc)
 {
     static int lut_ready;
     int m = k == IT_B ? 2 : is_smoked(k) ? 1 : is_cooked(k) ? 0 : -1;
-    const Sprite *s = swim_spr(item_fish(k));
+    const Sprite *s = item_fish(k) == F_SALMON && sc == 1 ? &SPR_a_salmon_pack : swim_spr(item_fish(k));   /* the salmon is longer than a place in the pack */
     if (m >= 0 && !lut_ready) { fish_lut_init(); lut_ready = 1; }
     gfx_sprite_parts(s, 0, m >= 0 ? (const uint8_t (*)[256])fish_lut[m] : 0, m >= 0 ? 0 : anim_frame(s, 0),
                      cx - s->fw * sc / 2, cy - s->h * sc / 2, 0, sc);
@@ -6157,7 +6157,7 @@ static void draw_catch_card(void)
     const int w = R.catch_rec == 2 ? 176 : 150, h = R.catch_rec || R.catch_leg ? 38 : 28, x = (SCREEN_W - w) / 2;
     const int y = 104;                    /* in the water, under the angler: the sky has the level-up banner */
     draw_box(x, y, w, h, C_K, C_Y);
-    const Sprite *sp = swim_spr(R.catch_f);
+    const Sprite *sp = R.catch_f == F_SALMON ? &SPR_a_salmon_pack : swim_spr(R.catch_f);
     if (R.catch_leg) gfx_sprite_parts(&SPR_a_legend, 0, 0, (R.catch_leg - 1) * 2 + (int)(R.now / 180 & 1), x + 7, y + 10, 0, 2);   /* twice its size */
     else gfx_sprite(sp, anim_frame(sp, 0), x + 6 + (36 - sp->fw) / 2, y + (h - sp->h) / 2, 0);
     int cx = x + 44 + (w - 44 - 6) / 2;
