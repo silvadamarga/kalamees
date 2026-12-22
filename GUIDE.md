@@ -229,8 +229,8 @@ After that DOWN at the ladder climbs down to it and UP climbs back.
 
 The lower floor has three side rooms. Walk to the wall and press A: it shows the cost, A again digs.
 
-- **Aquarium** (right wall, 8 spruce, 8 pine). While jigging with the kirp, about one catch in 50 is a small
-  **legendary fish** in a colour of its own; in harsh weather (clear frost, blizzard) one in 30. There are six:
+- **Aquarium** (right wall, 8 spruce, 8 pine). While jigging with the kirp, about one catch in 70 is a small
+  **legendary fish** in a colour of its own; in harsh weather (clear frost, blizzard) one in 40. There are six:
   golden perch, emerald roach, fire ruff and moon bream in the lake, aurora trout and ice grayling in the river.
   You can have one of each: a kind you already have doesn't bite again. It goes home in a jar, which takes
   one place in the pack until you let the fish into the tank; pick it in the pack to have a look (a wolf or bear takes
@@ -239,7 +239,7 @@ The lower floor has three side rooms. Walk to the wall and press A: it shows the
 - **Bone altar** (left wall, 8 spruce, 4 maple). A offers 5 bones for 30 min of **fish luck**; offerings add up
   to 2 h. With luck on, half of your catches, by kirp or und, get a second try at their size and keep the
   bigger one. The biggest fish can be caught without it too, they just come about half again as often.
-  Fish luck also makes a legendary fish likelier: one in 25, or one in 20 in harsh weather.
+  Fish luck also makes a legendary fish likelier: one in 40, the same as harsh weather, or one in 30 with both.
 - **Smoke sauna** (left of the altar once that is dug, 8 pine, 8 birch). A heats it with 3 birch logs and a quarter of
   the home bucket, and your energy is full at once. With full energy it takes nothing.
 
