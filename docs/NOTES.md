@@ -418,3 +418,11 @@ and jigging goes on by itself. River fish can be eaten raw (Silver): food_value(
 180 and grayling 140 food minutes (were 90 and 70). Roe too (Silver): a card after the puskar's
 in the pack, eat_roe(), roe_food_min 60. The river neighbour's shop shows his advice to eat both raw.
 The server's fish_ok must know fish 10 (docs/fish_ok.sql) before salmon records count online.
+
+## Room info (Silver, Dec 22)
+
+B in the bunker and on the lower floor opens a small box over the snow (`draw_info`) with what the place is for:
+`ROOM_TEXT` in game.c, one row per room plus stove, bed and the ladder; `info_at` picks the row. At a dig face it is
+the room to come, marked NOT DUG YET. Any button closes it; A and B do nothing more, the others also do their own job.
+B no longer draws the bow on the lower floor. Lines are at most 32 letters in both languages. When a room's rule
+changes in tune.h, change its text too. +3.8 KB wasm.

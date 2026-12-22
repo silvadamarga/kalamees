@@ -525,6 +525,7 @@ static struct {
     int32_t a_food0, a_food1, a_hp0, a_hp1, a_flags, a_lost, a_spoiled, a_stove0, a_stove1, a_ate, a_logs, a_mice;
     uint8_t menu_open, menu_sel, menu_sure;   /* GAME menu (menu_items()); sure = NEW WINTER asked once */
     uint8_t char_open, char_sel;              /* character menu: char_sel indexes char_rows() */
+    uint8_t info;                       /* the room info box (B in the bunker): 0 shut, else ROOM_TEXT row + 1 */
     uint8_t intro;                      /* the intro pages (Silver): 0 shut, else the page + 1 */
     uint8_t code_pop;                 /* the one-time BACKUP CODE notice (Silver, Dec 21) */
     uint8_t name_open, name_pos, code_mode; char name_ed[6];   /* code_mode: typing a backup's restore code */   /* the name picker (Silver): first start, or NAME in the character menu */
@@ -1245,7 +1246,7 @@ static void catch_up(int64_t now_s)
         R.away = 1; R.away_min = mins;
         R.a_food0 = f0; R.a_food1 = S.food; R.a_hp0 = h0; R.a_hp1 = S.hp;
         R.a_flags = o.flags; R.a_lost = o.lost; R.a_spoiled = o.spoiled; R.a_ate = o.ate; R.a_logs = o.logs; R.a_mice = o.mice; R.a_stove0 = st0; R.a_stove1 = S.stove;
-        R.show_pack = 0; R.chop = -1; R.act = ACT_NONE; R.flop_kind = 0; R.jig_x = 0;
+        R.show_pack = 0; R.info = 0; R.chop = -1; R.act = ACT_NONE; R.flop_kind = 0; R.jig_x = 0;
         R.msg[0] = 0;
         return;
     }
@@ -1262,10 +1263,27 @@ static const char *const INTRO[][6] = {
     {"KALAMEES", "WINTER. YOU LIVE IN A DUGOUT", "BY A FROZEN LAKE.", "STAY WARM AND STAY FED.", "HOW LONG CAN YOU LAST?", 0},
     {"KEEP WARM", "THE WOODS ARE WEST {<}.", "{A} AT A TREE CHOPS LOGS.", "THE SLED TAKES THEM HOME.", "{↓} AT THE HATCH, FEED THE STOVE.", 0},
     {"KEEP FED", "THE LAKE IS EAST {>}.", "{A} DRILLS A HOLE.", "{↓} JIGS A QUICK PERCH.", "{↑} SETS A LINE, WAIT FOR A FLAG.", "COOK AT THE STOVE. EAT: {TIME}."},
-    {"BUTTONS", "{< >} WALK, TAP TWICE: KEEP GOING", "{A} DO IT, KEEP TAPPING: FASTER", "{↑ ↓} LINES, JIG, CLIMB", "{B} STOP, SHOOT   {TIME} PACK", "{GAME} MENU"},
+    {"BUTTONS", "{< >} WALK, TAP TWICE: KEEP GOING", "{A} DO IT, KEEP TAPPING: FASTER", "{↑ ↓} LINES, JIG, CLIMB", "{B} STOP, SHOOT, ROOM INFO", "{TIME} PACK   {GAME} MENU"},
     {"TIME RUNS", "THE WINTER GOES ON WHEN THE", "GAME IS OFF: FISH BITE, LOGS", "BURN, YOU GET HUNGRY.", "CHECK IN NOW AND THEN.", 0},
 };
 #define NINTRO ((int)(sizeof INTRO / sizeof INTRO[0]))
+/* Room info (Silver, Dec 22): B in the bunker says in a few words what the room you stand in is for;
+ * at a dig face, the room to come. The first rows are in ROOM order. */
+enum { RT_RADIO = NROOMS, RT_LADDER, RT_AQUA, RT_ALTAR, RT_STOVE, RT_BED, RT_HOME, NRT };
+static const char *const ROOM_TEXT[NRT][4] = {
+    {"WORKSHOP", "MAKE AND UPGRADE YOUR GEAR:", "ROD, SLED, BOW, BUCKET, SKIS.", "IT TAKES LOGS AND BONES."},
+    {"WOODSHED", "HOLDS 60 LOGS INSTEAD OF 15.", "THE STOVE'S LOGS COME FROM HERE.", "THE WORKSHOP CAN MAKE IT BIGGER."},
+    {"FISH CELLAR", "60 FISH FIT, NONE GO BAD.", "WITH NO CAT AT HOME, MICE EAT", "A FISH EVERY 8 HOURS."},
+    {"SMOKEHOUSE", "A LOG SMOKES RAW FISH.", "SMOKED FISH NEVER GOES BAD", "AND GIVES 25% MORE FOOD."},
+    {"PUSKAR ROOM", "3 POTATOES, A LOG AND A BUCKET", "OF WATER: A BOTTLE IN AN HOUR.", "A BOTTLE HEALS 2 HEARTS."},
+    {"RADIO ROOM", "WEATHER, NEWS AND RECORDS.", "HEAR WHICH FISH BITES WELL", "AND WHEN THE SALMON COMES."},
+    {"LADDER ROOM", "THE LOWER FLOOR STARTS HERE.", "CHANGE CLOTHES BY THE LADDER.", "DIG AN AQUARIUM AND AN ALTAR."},
+    {"AQUARIUM", "RARE LEGENDARY FISH LIVE HERE.", "YOU CATCH THEM ONLY BY JIGGING.", "SIX KINDS, ONE OF EACH."},
+    {"BONE ALTAR", "5 BONES: 30 MIN OF FISH LUCK.", "BIG AND LEGENDARY FISH", "COME MORE OFTEN."},
+    {"STOVE", "COOK YOUR FISH HERE.", "WITH NO FIRE YOU GET HUNGRY", "FASTER. THE BENCH GIVES ENERGY."},
+    {"BED", "SLEEP GIVES ENERGY, SAVES FOOD.", "WHEN FED, RESTING HEALS", "A HEART EVERY 2 HOURS."},
+    {"BUNKER", "YOUR HOME: A STOVE AND A BED.", "DIG MORE ROOMS WITH LOGS.", "B TELLS WHAT A ROOM IS FOR."},
+};
 /* First-run hints: each one is shown once, at most one every 6 s, when the player
  * first gets somewhere it helps. Kept short to fit beside the button hint. */
 enum { TIP_HATCH = 1, TIP_BUNKER = 2, TIP_STOVE = 4, TIP_BED = 8, TIP_BENCH = 16, TIP_TREE = 32, TIP_ICE = 64,
@@ -1289,7 +1307,7 @@ static int tip(int bit, const char *t)
 }
 static void tips_update(void)
 {
-    if (S.dead || R.away || R.show_pack || R.craft_open || R.shop_open || R.radio_open || S.asleep || busy() || R.walking) return;
+    if (S.dead || R.away || R.show_pack || R.craft_open || R.shop_open || R.radio_open || R.info || S.asleep || busy() || R.walking) return;
     static uint32_t seen;                 /* any new message also holds tips back 6 s */
     uint32_t h = 5381;
     for (const char *c = R.msg; *c; c++) h = h * 33 + (uint8_t)*c;
@@ -3161,12 +3179,30 @@ static int fish_bones(int k)
 }
 
 static void eat_item(int i);
-/* B (Silver, Dec 20): the bow, anywhere outside and in the cave. Eating is in the pack only
- * (TIME, pick a fish, A); staying home still eats by itself. */
+/* Which ROOM_TEXT row B shows here (-1: not at home), and whether that room is still to be dug. */
+static int info_at(int x, int *undug)
+{
+    int z = zone();
+    *undug = 0;
+    if (z == Z_LOW) {
+        int k = lroom_dig_at(x);
+        *undug = k >= 0;
+        return k == LR_AQUA || at_tank(x) ? RT_AQUA : k == LR_ALTAR || at_altar(x) ? RT_ALTAR : RT_LADDER;
+    }
+    if (z != Z_BUNKER) return -1;
+    int sp = spot(x);
+    if (sp == SP_DIG) { *undug = 1; return S.rooms; }
+    if (x >= RADIO_X - 5) { *undug = S.radio != 1; return RT_RADIO; }
+    if (sp == SP_LADDER && S.low != 1) { *undug = 1; return RT_LADDER; }
+    return sp >= SP_SHOP && sp < SP_SHOP + NROOMS ? sp - SP_SHOP : sp == SP_STOVE ? RT_STOVE : sp == SP_BED ? RT_BED : RT_HOME;
+}
+/* B (Silver, Dec 20): the bow, anywhere outside and in the cave; at home the room's info (Silver,
+ * Dec 22). Eating is in the pack only (TIME, pick a fish, A); staying home still eats by itself. */
 static void press_b(void)
 {
     if (busy()) return;
-    if (zone() == Z_BUNKER) return;
+    int undug, i = info_at(px(), &undug);
+    if (i >= 0) { R.info = (uint8_t)(i + 1); R.msg[0] = 0; sfx(SFX_LOG, 1); return; }
     if (!shoot()) say("NO BOW. MAKE ONE AT THE BENCH");
 }
 /* Silver (Dec 22): salmon roe can be eaten raw too, one at a time. */
@@ -3600,6 +3636,10 @@ static void input(uint32_t dt)
         if (!R.dead_ms) R.dead_ms = R.now | 1;
         if (R.now - R.dead_ms < 1500) return;
     } else R.dead_ms = 0;
+    if (R.info && (pr || (b & (BTN_LEFT | BTN_RIGHT)))) {   /* any button shuts the room info; A and B do nothing more */
+        R.info = 0;
+        if (pr & (BTN_A | BTN_B)) return;
+    }
     if (pr & BTN_GAME) {
         if (S.dead) { new_winter(plat_unix_time()); return; }
         R.menu_open = 1; R.menu_sel = 0; R.menu_sure = 0; R.walking = 0;
@@ -6042,6 +6082,18 @@ static void draw_intro(void)
     gfx_text_center(160, 174, p + 1 < NINTRO ? "A:NEXT B:SKIP" : "A:PLAY", C_L);
 }
 
+/* The room info: a box over the snow, so the room itself stays in sight. */
+static void draw_info(void)
+{
+    const char *const *t = ROOM_TEXT[R.info - 1];
+    int undug;
+    info_at(px(), &undug);
+    draw_box(20, 24, 280, 66, C_K, C_B1);
+    gfx_text(30, 32, t[0], C_Y);
+    if (undug) gfx_text_right(290, 32, "NOT DUG YET", C_R);
+    for (int i = 1; i < 4; i++) gfx_text(30, 34 + i * 13, t[i], C_W);
+}
+
 static void draw_code_pop(void)
 {
     char c[7] = {0}; plat_backup_code(c);
@@ -6106,6 +6158,7 @@ static const char *hint(void)
     if (R.radio_open) return R.radio_rec ? "<>:PAGE B:CLOSE" : "<>:PAGE A:NEXT B:CLOSE";
     if (R.show_pack) return !R.pack_card ? (pack_cards() ? "D-PAD:PICK B:BACK" : "B:BACK") : sel_bottle() ? "A:DRINK B:BACK" : sel_roe() || (R.pack_sel < S.npack && food_value(S.pack[R.pack_sel].k, 0)) ? "A:EAT B:BACK" : "B:BACK";
     if (R.away) return "A:OK";
+    if (R.info) return "B:CLOSE";
     if (S.asleep) return "ANY KEY:WAKE";
     if (R.act == ACT_SHOOT && R.phase == 0) return "LET GO:SHOOT";
     if (busy()) return "...";
@@ -6201,6 +6254,7 @@ static void draw(void)
         if (R.craft_open) draw_craft();
         if (R.shop_open == 2) draw_rshop(); else if (R.shop_open) draw_shop();
         if (R.radio_open) draw_radio();
+        if (R.info) draw_info();
         if (R.away) draw_away();
         draw_hud();
         draw_bite_flags();
@@ -6216,7 +6270,13 @@ static void draw(void)
     gfx_rect(0, foot, SCREEN_W, TUN.foot_h, C_K);
     const char *h = hint();
     const char *m = R.msg;
+    char hb[48];
     if (!m[0]) {
+        int undug;
+        if (!R.info && !R.menu_open && !R.name_open && !R.intro && !R.code_pop && !R.char_open && !R.craft_open && !R.radio_open && !R.show_pack && !R.away &&
+            !S.dead && !S.asleep && !busy() && info_at(px(), &undug) >= 0) {   /* B's hint gives way to messages */
+            SB b = sb(hb, sizeof hb); ss(&b, h); if (h[0]) ss(&b, " "); ss(&b, "B:INFO"); h = hb;
+        }
         int z = zone();
         int x = px();
         if (SPR_a_neighbour_jig.frames && !S.under && iabs(x - NEIGH_X) < 28) m = "NEIGHBOUR: SLOW DAY, EH?";

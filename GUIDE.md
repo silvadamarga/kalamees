@@ -119,6 +119,9 @@ Fishing, Cooking, Woodcutting and Crafting go up to level 30. Level L needs 12 Ã
 
 ## The bunker, room by room
 
+B at home says in a few words what the room you stand in is for, also at the dig face of a room you have not dug yet.
+Any button closes it.
+
 Rooms are dug in a fixed order at the bare earth at the left end, and each one is ready at once:
 
 | Room | Logs | What it is for |
