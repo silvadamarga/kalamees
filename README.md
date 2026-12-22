@@ -25,6 +25,7 @@ as an app on Android).
 - English and Estonian
 
 How the game's systems fit together, with the numbers behind them: **[GUIDE.md](GUIDE.md)**.
+The cold day by day, weather, temperatures and balance: **[docs/WINTER.md](docs/WINTER.md)**.
 
 ## Controls
 

@@ -296,7 +296,7 @@ at first: +7% on day 5, +37% on day 10, +90% on day 15. **Days 15 to 28, the 3rd
 hard frost reaches -50 °C. A few short visits every day and full stores get you through; fill the woodshed and the
 cellar in the first two weeks. After day 28 it eases a little every day until day 99. It is the same in all three
 winters, on top of their 60% / 100% / 150%. Energy does not change with the days. A midnight message and the radio's
-tips tell today's number.
+tips tell today's number. Every day's numbers are in [docs/WINTER.md](docs/WINTER.md).
 
 The weather works whether you have the radio or not; the radio is how you find out.
 
