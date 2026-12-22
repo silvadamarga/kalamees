@@ -67,10 +67,10 @@
     X(trophy_one_in,      40, "Fishing", "One catch in this many (at the top Fishing level, a quarter more at level 1) outgrows its kind's usual biggest") \
     X(size_lvl_pct,       25, "Fishing", "How much the Fishing level matters for fish size (100: as before Dec 22, 0: not at all; Silver: not so much)") \
     X(trophy_step_pct,     3, "Fishing", "Trophy fish: each step this % longer is half as likely again (15 steps at most; the server's fish_ok allows +46%)") \
-    X(leg_one_in,         50, "Fishing", "Kirp: one catch in this many is a small legendary fish for the aquarium") \
-    X(leg_harsh_in,       30, "Fishing", "Legendary fish in harsh weather (frost, blizzard): one kirp catch in this many (Silver)") \
-    X(leg_luck_in,        25, "Fishing", "Legendary fish with the altar's fish luck: one kirp catch in this many (Silver)") \
-    X(leg_both_in,        20, "Fishing", "Legendary fish with harsh weather and fish luck together: one kirp catch in this many (Silver)") \
+    X(leg_one_in,         70, "Fishing", "Kirp: one catch in this many is a small legendary fish for the aquarium") \
+    X(leg_harsh_in,       45, "Fishing", "Legendary fish in harsh weather (frost, blizzard): one kirp catch in this many (Silver)") \
+    X(leg_luck_in,        35, "Fishing", "Legendary fish with the altar's fish luck: one kirp catch in this many (Silver)") \
+    X(leg_both_in,        27, "Fishing", "Legendary fish with harsh weather and fish luck together: one kirp catch in this many (Silver)") \
     X(leg_xp,             60, "Fishing", "Fishing XP for a legendary fish") \
     X(wx_period_min,      60, "Radio", "Weather changes every (game min; Silver: 1 h); each kind of weather has its own good fish") \
     /* weather v2 (Silver, Dec 20): mild at first, harsher later, in waves; cold weather burns wood faster and tires you outside */ \
