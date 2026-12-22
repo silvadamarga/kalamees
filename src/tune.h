@@ -143,7 +143,7 @@
     /* food: one game minute = 60 s of device clock */ \
     X(drain_warm_min,    720, "Food", "Full food bar lasts (game min) with the stove lit") \
     X(drain_cold_min,    480, "Food", "Full food bar lasts (game min) with the stove cold") \
-    X(energy_out_min,   120, "Energy", "Outside: a full energy bar lasts (game min); Silver: drain fast") \
+    X(energy_out_min,    60, "Energy", "Outside: a full energy bar lasts (game min); Silver: drain fast; 120 until Dec 23") \
     X(energy_in_min,    360, "Energy", "In the bunker, up and about: a full energy bar lasts (game min)") \
     X(energy_rest_min,  120, "Energy", "Sitting on the bench by the lit stove: empty to full (game min); also while the game is off at home") \
     X(energy_sleep_min,  60, "Energy", "Asleep in bed: empty to full energy (game min); Silver: sleeping restores") \
