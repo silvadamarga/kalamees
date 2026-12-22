@@ -374,7 +374,7 @@ typedef struct {
     int32_t cat_offer, cat_ate;             /* game minute of the last offer / the last daily meal */
     /* v21: the puskar room (Silver): its still makes a bottle from potatoes and a log */
     int32_t still_until;                    /* game minute the bottle is ready, 0 = the still is cold */
-    uint8_t puskar, pad21[3];               /* bottles carried */
+    uint8_t puskar, still_n, pad21[2];      /* bottles carried; bottles the running still makes (was a pad byte: 0 in older saves = as many as the still can) */
     /* v22: the bow (Silver): tier[UP_BOW] 1 = made; arrows carried; game shot in the woods
      * (game minute each died, 0 = alive; they come back after hare/wolf_respawn_min) */
     uint8_t arrows, wolf_hits, bed_fur, fox_hits;   /* bed_fur (Silver, Dec 21): 1 = a wolf's fur on the bed; was v22's pad byte, zero in older saves */
@@ -814,7 +814,7 @@ static int lv_pct(int xp)
     int a = LVL_XP * (l - 1) * (l - 1), b = LVL_XP * l * l;
     return 100 * (xp - a) / (b - a);
 }
-static int lines_at(int l) { return 1 + (l >= TUN.line2_lv) + (l >= TUN.line3_lv) + (l >= TUN.line4_lv) + (l >= TUN.line5_lv); }   /* Silver: 2nd und at 5, 3rd 10, 4th 20, 5th 30 */
+static int lines_at(int l) { return TUN.lines_start + (l >= TUN.line2_lv) + (l >= TUN.line3_lv) + (l >= TUN.line4_lv) + (l >= TUN.line5_lv); }   /* Silver: one more und at 5, 10, 20 and 30 */
 static int max_lines(void) { return lines_at(lv(S.fish_xp)); }
 /* Holes you may have open at once: your lines plus holes_extra (one for jigging); they freeze over after hole_life_min */
 static int max_holes(void) { return imax(1, imin(MAX_HOLES, max_lines() + TUN.holes_extra)); }
@@ -1098,7 +1098,7 @@ static void dev_sample(void);
 static void remove_item(int i);
 static int cat_pick(const Item *arr, int n);
 static int stored_food(int k, int cm);
-static int fish_bones(int k);
+static void got_bones(int k, int bn);
 /* Staying home (Silver: idle must use up the stores, as FOOD STOCK / WOOD STOCK promise): when the
  * stove is about to go out a log from the box goes in, and when the food bar is empty you eat the
  * next fish from the pack, then the cellar: cooked first (it goes bad), then smoked, baked
@@ -1143,7 +1143,7 @@ static void home_upkeep(SimOut *o)
     if (!k) return;
     S.food = imin(FOOD_MAX, S.food + stored_food(k, cm));
     S.energy = imin(ENERGY_MAX, S.energy + TUN.energy_eat * ENERGY_ONE);
-    if (k != IT_B) S.bones = (uint16_t)imin(9999, S.bones + fish_bones(k));
+    got_bones(k, 1);   /* Silver (Dec 23): eating by itself gives 1 bone, whatever the fish, and it says so */
     o->ate++;
 }
 /* The easy winter (Silver, Dec 20): every morning at 6 the neighbour leaves something at the
@@ -1301,7 +1301,7 @@ static const char *const ROOM_TEXT[NRT][4] = {
     {"WOODSHED", "HOLDS 60 LOGS INSTEAD OF 30.", "THE STOVE'S LOGS COME FROM HERE.", "THE WORKSHOP CAN MAKE IT BIGGER."},
     {"FISH CELLAR", "60 COOKED FISH FIT, NONE SPOIL.", "WITH NO CAT AT HOME, MICE EAT", "A FISH EVERY 8 HOURS."},
     {"SMOKEHOUSE", "A LOG SMOKES RAW FISH.", "SMOKED FISH NEVER GOES BAD", "AND GIVES 25% MORE FOOD."},
-    {"PUSKAR ROOM", "3 POTATOES, A LOG AND A BUCKET", "OF WATER: A BOTTLE IN AN HOUR.", "A BOTTLE HEALS 2 HEARTS."},
+    {"PUSKAR ROOM", "3 POTATOES A BOTTLE. ONE RUN:", "LOG, BUCKET OF WATER, AN HOUR.", "A BOTTLE HEALS 2 HEARTS."},
     {"RADIO ROOM", "WEATHER, NEWS AND RECORDS.", "HEAR WHICH FISH BITES WELL", "AND WHEN THE SALMON COMES."},
     {"LADDER ROOM", "THE LOWER FLOOR STARTS HERE.", "CHANGE CLOTHES BY THE LADDER.", "DIG AN AQUARIUM AND AN ALTAR."},
     {"AQUARIUM", "RARE LEGENDARY FISH LIVE HERE.", "YOU CATCH THEM ONLY BY JIGGING.", "SIX KINDS, ONE OF EACH."},
@@ -1390,7 +1390,7 @@ static int zone(void)
     return Z_HOME;
 }
 static int tree_at(int x) { for (int i = 0; i < NTREES_ALL; i++) if (iabs(TREE_POS[i].x - x) <= 14) return i; return -1; }
-static int hole_at(int x) { for (int i = 0; i < S.nholes; i++) if (iabs(S.holes[i].x - x) <= 12) return i; return -1; }   /* holes are 24+ apart */
+static int hole_at(int x) { for (int i = 0; i < S.nholes; i++) if (iabs(S.holes[i].x - x) <= 12) return i; return -1; }   /* holes are hole_gap apart, 24+ in older saves */
 static int busy(void) { return R.act != ACT_NONE; }
 static int plot_at(int x) { for (int i = 0; i < NPLOTS; i++) if (iabs(PLOT_X[i] - x) <= 7) return i; return -1; }
 /* Potatoes grow wild in the bog (Silver): 1 sprout, 2 leafy, 3 flowering, 4 ripe; dug up, they start again. */
@@ -1730,8 +1730,10 @@ static void still_a(void)
     if (still_on()) { ss(&b, "PUSKAR READY IN "); hm(&b, S.still_until - S.t); return; }
     if (S.still_until) {
         S.still_until = 0;
-        S.puskar = (uint8_t)imin(99, S.puskar + 1 + S.still_tier);   /* Silver: the upgraded still gives more */
-        if (S.still_tier) { ss(&b, "GOT "); si(&b, 1 + S.still_tier); ss(&b, " BOTTLES OF PUSKAR!"); }
+        int n = S.still_n ? S.still_n : 1 + S.still_tier;
+        S.still_n = 0;
+        S.puskar = (uint8_t)imin(99, S.puskar + n);
+        if (n > 1) { ss(&b, "GOT "); si(&b, n); ss(&b, " BOTTLES OF PUSKAR!"); }
         else ss(&b, "GOT A BOTTLE OF PUSKAR!");
         sfx(SFX_CATCH, 4);
         R.dirty = 1;
@@ -1740,13 +1742,18 @@ static void still_a(void)
     if (S.potatoes < TUN.still_spuds || box_total() <= 0 || S.water < WATER_FULL) {   /* Silver: and a full bucket of water */
         ss(&b, "NEED "); si(&b, TUN.still_spuds); ss(&b, " SPUDS, LOG, WATER"); sfx(SFX_BAD, 2); return;
     }
-    S.potatoes = (uint16_t)(S.potatoes - TUN.still_spuds);
+    /* Silver: a bottle always takes still_spuds potatoes; the upgraded still makes more at once, as far as they last */
+    int n = 1;
+    while (n < 1 + S.still_tier && S.potatoes >= (n + 1) * TUN.still_spuds) n++;
+    S.still_n = (uint8_t)n;
+    S.potatoes = (uint16_t)(S.potatoes - n * TUN.still_spuds);
     S.water = (uint8_t)(S.water - WATER_FULL);    /* a big bucket keeps the rest */
     int k = burn_kind();
     (*box_of(k))--;
     S.still_until = S.t + imax(1, TUN.still_min);
     set_px(room_x(RM_STILL) + 30); S.face = -1;
-    say("DISTILLING PUSKAR...");
+    if (n > 1) { ss(&b, "DISTILLING "); si(&b, n); ss(&b, " BOTTLES"); }
+    else ss(&b, "DISTILLING PUSKAR...");
     sfx(SFX_LOG, 2);
     start_act(ACT_STILL, &SPR_a_still, 1600);      /* Silver: its own animation */
     R.dirty = 1;
@@ -1819,7 +1826,7 @@ static void start_act(int act, const Sprite *anim, uint32_t ms)
     switch (act) {                   /* the actions with no sound of their own where they start */
     case ACT_SETLINE: SFX(SFX_PLOP); break;
     case ACT_LAND: SFX(SFX_REEL); break;
-    case ACT_COOK: case ACT_SMOKE: SFX(SFX_SIZZLE); break;
+    case ACT_COOK: SFX(SFX_SIZZLE); break;
     case ACT_ADDLOG: SFX(SFX_FIRE); break;
     case ACT_CLIMB_UP: case ACT_CLIMB_DOWN: SFX(SFX_RUNGS); break;
     case ACT_WATER: SFX(SFX_GLUG); break;
@@ -2035,6 +2042,14 @@ static void land_finish(void)
 static void craft_finish(int u);
 
 static void jig_start(int hi);
+/* Hang the next raw fish on its hook (Silver) */
+static void smoke_hang(void)
+{
+    R.smoke_puff = R.now ? R.now : 1;
+    SB b = sb(R.msg, sizeof R.msg); ss(&b, "SMOKING "); ss(&b, FISH_NAME[item_fish(S.pack[first_raw()].k)]); ss(&b, "...");
+    SFX(SFX_SIZZLE);
+    start_phase(&SPR_a_smoke_hang, (uint32_t)imax(200, TUN.smoke_ms));
+}
 static void act_update(void)
 {
     if (!R.act || R.now - R.phase_start < R.phase_ms) return;
@@ -2120,22 +2135,23 @@ static void act_update(void)
         if (lv(S.cook_xp) > l0) banner("COOKING", lv(S.cook_xp));
         break;
     }
-    case ACT_SMOKE: {
-        int f = R.act_flag, i = find_item(RAW_OF[f]);
+    case ACT_SMOKE: {                              /* Silver (Dec 23): one fish an animation */
+        int i = first_raw();
         if (i < 0) { say("NO RAW FISH"); break; }
-        int l0 = lv(S.cook_xp), xp = 0, n = 0;
-        while (i >= 0 && n <= S.smoke_tier) {      /* Silver: the upgraded smokehouse takes more on one log */
-            int fi = item_fish(S.pack[i].k);
-            S.pack[i].k = SMOKED_OF[fi];
-            S.pack[i].made = S.t;
-            xp += cook_xp_of(fi); n++;
-            i = first_raw();
-        }
+        int f = item_fish(S.pack[i].k), l0 = lv(S.cook_xp), xp = cook_xp_of(f);
+        S.pack[i].k = SMOKED_OF[f];
+        S.pack[i].made = S.t;
         S.cook_xp += xp;
-        { SB b = sb(R.msg, sizeof R.msg); ss(&b, "SMOKED "); if (n > 1) { si(&b, n); ss(&b, " FISH"); } else ss(&b, FISH_NAME[f]); }
         pop_xp(xp);
         SFX(SFX_DONE);
         if (lv(S.cook_xp) > l0) banner("COOKING", lv(S.cook_xp));
+        if (R.phase < S.smoke_tier && first_raw() >= 0) {   /* Silver: the upgraded smokehouse takes more on one log: hang the next */
+            R.phase++;
+            smoke_hang();
+            R.dirty = 1;
+            return;
+        }
+        { SB b = sb(R.msg, sizeof R.msg); ss(&b, "SMOKED "); if (R.phase) { si(&b, R.phase + 1); ss(&b, " FISH"); } else ss(&b, FISH_NAME[f]); }
         break;
     }
     default: break;
@@ -2882,15 +2898,12 @@ static void press_a(void)
         case SP_SMOKE: {
             int i = first_raw();
             if (i < 0) { say("NO RAW FISH"); return; }
-            int f = item_fish(S.pack[i].k);
             if (box_total() <= 0) { say("SMOKING NEEDS A LOG"); return; }
             int k = burn_kind();
             (*box_of(k))--;
-            R.act_flag = (uint8_t)f;
-            R.smoke_puff = R.now ? R.now : 1;
             set_px(room_x(RM_SMOKE) + 46); S.face = -1;
-            { SB b = sb(R.msg, sizeof R.msg); ss(&b, "SMOKING "); ss(&b, FISH_NAME[f]); ss(&b, "..."); }
-            start_act(ACT_SMOKE, &SPR_a_smoke_hang, (uint32_t)imax(200, TUN.smoke_ms));   /* Silver: hang it on the hook */
+            start_act(ACT_SMOKE, 0, 0);
+            smoke_hang();
             return;
         }
         case SP_STILL: still_a(); return;
@@ -2929,8 +2942,8 @@ static void press_a(void)
     int hi = hole_at(x);
     if (hi < 0 && near_shop(x)) { R.shop_open = 1; say("NEIGHBOUR: LURES, EH?"); return; }
     if (hi < 0) {
-        for (int i = 0; i < S.nholes; i++) if (iabs(S.holes[i].x - x) < 24) { say("TOO CLOSE"); return; }
-        if (SPR_a_neighbour_jig.frames && iabs(x - NEIGH_HOLE) < 24) { say("THAT IS HIS SPOT"); return; }
+        for (int i = 0; i < S.nholes; i++) if (iabs(S.holes[i].x - x) < TUN.hole_gap) { say("TOO CLOSE"); return; }
+        if (SPR_a_neighbour_jig.frames && iabs(x - NEIGH_HOLE) < TUN.hole_gap) { say("THAT IS HIS SPOT"); return; }
         if (!on_river(x) && x < OFS + 628) { say("FURTHER OUT"); return; }   /* before the limit: no hole freezes for nothing */
         if (S.nholes >= max_holes()) {   /* Silver: at the limit the oldest hole without a line freezes over */
             int old = -1;
@@ -3246,6 +3259,15 @@ static int fish_bones(int k)
     }
 }
 
+/* A fish was eaten: its bones (Silver: bones come from eating fish) and the message. */
+static void got_bones(int k, int bn)
+{
+    S.bones = (uint16_t)imin(9999, S.bones + bn);
+    SB b = sb(R.msg, sizeof R.msg);
+    if (k == IT_B) ss(&b, "ATE BURNT FISH"); else { ss(&b, is_smoked(k) ? "ATE SMOKED " : "ATE "); ss(&b, FISH_NAME[item_fish(k)]); }
+    ss(&b, " +"); si(&b, bn); ss(&b, " BONES");
+}
+
 static void eat_item(int i);
 /* Which ROOM_TEXT row B shows here (-1: not at home), and whether that room is still to be dug. */
 static int info_at(int x, int *undug)
@@ -3292,11 +3314,7 @@ static void eat_item(int i)
     remove_item(i);
     S.food = imin(FOOD_MAX, S.food + val);
     S.energy = imin(ENERGY_MAX, S.energy + TUN.energy_eat * ENERGY_ONE);   /* Silver: eating gives energy */
-    int bn = fish_bones(k);                         /* Silver: bones come from eating fish */
-    S.bones = (uint16_t)imin(9999, S.bones + bn);
-    { SB b = sb(R.msg, sizeof R.msg);
-      if (k == IT_B) ss(&b, "ATE BURNT FISH"); else { ss(&b, is_smoked(k) ? "ATE SMOKED " : "ATE "); ss(&b, FISH_NAME[item_fish(k)]); }
-      ss(&b, " +"); si(&b, bn); ss(&b, " BONES"); }
+    got_bones(k, fish_bones(k));
     sfx(SFX_EAT, 5);
     start_act(ACT_EAT, &SPR_a_eat, 960);
 }
@@ -3895,12 +3913,15 @@ static void water_lut_init(void)
     for (int m = 0; m < 2; m++)                            /* toward the lake's middle teal */
         for (int c = 0; c < 256; c++) water_lut[m][c] = c < PAL_COLOURS ? pal_mix(c, 0x174554, m ? TUN.fish_tint_deep : TUN.fish_tint) : (uint8_t)c;
 }
-static void spr_water(const Sprite *s, int f, int wx, int wy, int flip)
+static const uint8_t *water_map(int row)   /* how a sprite's colours look at this row of the water */
 {
     static int ready, a0 = -1, a1 = -1;
     if (!ready || a0 != TUN.fish_tint || a1 != TUN.fish_tint_deep) { water_lut_init(); ready = 1; a0 = TUN.fish_tint; a1 = TUN.fish_tint_deep; }
-    int deep = wy + s->h / 2 >= TUN.fish_deep_row;
-    gfx_sprite_parts(s, 0, (const uint8_t (*)[256])water_lut[deep], f, wx - cam, vy(wy + s->h) - s->h, flip, 1);
+    return water_lut[row >= TUN.fish_deep_row];
+}
+static void spr_water(const Sprite *s, int f, int wx, int wy, int flip)
+{
+    gfx_sprite_parts(s, 0, (const uint8_t (*)[256])water_map(wy + s->h / 2), f, wx - cam, vy(wy + s->h) - s->h, flip, 1);
 }
 /* Draw with the sprite's anchor (ax, ay) at world point wx, wy; empty sprites draw nothing. */
 static void spr_anchor(const Sprite *s, int f, int wx, int wy, int flip)
@@ -3975,6 +3996,22 @@ static void water_life(void)
 /* A fish going to and fro over d px (Silver: "not all the same direction", "speed as well"):
  * each on its own clock and speed (seed), every leg glides, darts or dashes, resting a moment, and drifting up and down a little.
  * A school shares a seed so it turns together. */
+/* A fish in the water like spr_water, at pct % of its size */
+static void draw_small_fish(const Sprite *s, int f, int x, int y, int flip, int pct)
+{
+    static uint8_t px_[32 * 32];
+    if (s->fw > 32 || s->h > 32) return;
+    mset(px_, GFX_KEY, sizeof px_);
+    gfx_sprite_into(px_, 32, 32, s, f, 0, 0, flip);
+    int w = s->fw * pct / 100, h = s->h * pct / 100, top = vy(y + h) - h;
+    const uint8_t *map = water_map(y + h / 2);
+    for (int j = 0; j < h; j++)
+        for (int i = 0; i < w; i++) {
+            uint8_t c = px_[(2 * j + 1) * s->h / (2 * h) * 32 + (2 * i + 1) * s->fw / (2 * w)];
+            int sx = x + i - cam, sy = top + j;
+            if (c != GFX_KEY && sx >= 0 && sx < SCREEN_W && sy >= 0 && sy < SCREEN_H) g_fb[sy * SCREEN_W + sx] = map[c];
+        }
+}
 /* The live bait on an und (Silver: the actual small fish): hooked through the back, it swims to and
  * fro as far as the line lets it and tugs now and then. With a big fish near (scared) it pulls away
  * from it and trembles. Draws the line down from the tip-up too, its end leaning after the fish; returns its x. */
@@ -3990,7 +4027,8 @@ static int draw_bait_fish(int kind, int hx, int end, uint32_t seed, int scared)
     int dy = (int)(t / 650u & 1);
     if (scared) { back = 0; dx = 4 + (int)(R.now / 90 & 1); dy = (int)(R.now / 130 & 1); }
     for (int y = 65; y < end; y++) gfx_rect(hx + dx * imax(0, y - (end - 14)) / 14 - cam, vy(y), 1, 1, C_I);
-    spr_water(s, anim_frame(s, scared || tug ? 0u - R.now : seed * 137u), hx + dx - (back ? s->fw - 1 - px_ : px_), end + dy - py_, back);
+    int pct = iclamp(TUN.bait_fish_pct, 20, 100);          /* Silver (Dec 23): a bit smaller than its own kind swimming free */
+    draw_small_fish(s, anim_frame(s, scared || tug ? 0u - R.now : seed * 137u), hx + dx - (back ? s->fw - 1 - px_ : px_) * pct / 100, end + dy - py_ * pct / 100, back, pct);
     return hx + dx;
 }
 static void swim(const Sprite *s, int x, int y, int d, int dur_s, uint32_t seed)

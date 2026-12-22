@@ -175,8 +175,8 @@ def room_table():
                              f'{cellar} cooked or smoked fish that never go bad. Raw and burnt fish stay in the pack.'),
            'SMOKEHOUSE': tx(f'Ühe palgiga suitsukala: {more}% rohkem toitu, ei rikne.',
                             f'Smoked fish for one log: {more}% more food, never goes bad.'),
-           'PUSKAR ROOM': tx(f'{spuds} kartulit, 1 palk ja pangetäis vett: {still} pärast pudel puskarit.',
-                             f'{spuds} potatoes, 1 log and a bucket of water: a bottle of puskar in {still}.')}
+           'PUSKAR ROOM': tx(f'Iga pudel puskarit võtab {spuds} kartulit. Üks ajamine võtab 1 palgi, pangetäie vett ja {still}.',
+                             f'Each bottle of puskar takes {spuds} potatoes. One run takes 1 log, a bucket of water and {still}.')}
     return rows((f'<b>{word(n)}</b>', cost(s, p, b, m), use[n]) for n, s, p, b, _, m in ROOM)
 
 
@@ -191,7 +191,7 @@ GEAR = {  # RECIPE's order (the UP_ enum in game.c): what each step gives, in Es
     'FISH CELLAR': [('+{cellar_step} kohta', '+{cellar_step} places')] * 2, 'WOODSHED': [('+{shed_step} palki', '+{shed_step} logs')] * 2,
     'PACK': [('+{pack_step} kohta', '+{pack_step} places')] * 2,
     'SMOKEHOUSE': [('+1 kala ühe palgiga', '+1 fish per log')] * 2,
-    'PUSKAR STILL': [('+1 pudel korraga', '+1 bottle at a time')] * 2}
+    'PUSKAR STILL': [('+1 pudel korraga ({still_spuds} kartulit pudel)', '+1 bottle at a time ({still_spuds} potatoes each)')] * 2}
 
 
 def gear_table():

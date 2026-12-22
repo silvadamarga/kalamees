@@ -102,10 +102,12 @@
     X(fish_deep_row,     110, "View: world", "Picture row below which fish count as deep") \
     X(star_rows,          19, "View: world", "Stars reach this many picture rows down into the sky (below is the treeline)") \
     X(hole_life_min,    1440, "Fishing", "Hole freezes over after (game min)") \
-    X(line2_lv,            5, "Fishing", "Fishing level for the 2nd und (Silver)") \
-    X(line3_lv,           10, "Fishing", "Fishing level for the 3rd und (Silver)") \
-    X(line4_lv,           20, "Fishing", "Fishing level for the 4th und (Silver)") \
-    X(line5_lv,           30, "Fishing", "Fishing level for the 5th und (Silver)") \
+    X(lines_start,         2, "Fishing", "Baited lines (und) you can have out from level 1; each level below adds one (Silver, Dec 23: more; was 1)") \
+    X(hole_gap,           48, "Fishing", "Holes must be at least this far apart (px; Silver, Dec 23: further; was 24)") \
+    X(line2_lv,            5, "Fishing", "Fishing level for one more und (Silver)") \
+    X(line3_lv,           10, "Fishing", "Fishing level for one more und, step 2 (Silver)") \
+    X(line4_lv,           20, "Fishing", "Fishing level for one more und, step 3 (Silver)") \
+    X(line5_lv,           30, "Fishing", "Fishing level for one more und, step 4 (Silver)") \
     X(perch_xp,           10, "Fishing", "Fishing XP for a perch") \
     X(pike_xp,            40, "Fishing", "Fishing XP for a pike") \
     X(roach_xp,            8, "Fishing", "Fishing XP for a roach") \
@@ -209,8 +211,8 @@
     X(bones_grayling,      1, "Bunker", "Bones from eating a grayling") \
     X(bones_salmon,        4, "Bunker", "Bones from eating a salmon") \
     X(bones_trout,         2, "Bunker", "Bones from eating a trout") \
-    X(still_spuds,         3, "Bunker", "Puskar: potatoes for one bottle (plus 1 log for the still's stove and a full bucket of water)") \
-    X(still_min,          60, "Bunker", "Puskar: game minutes the still runs for one bottle (keeps going while closed)") \
+    X(still_spuds,         3, "Bunker", "Puskar: potatoes for each bottle, upgraded still too (a run also takes 1 log and a full bucket of water)") \
+    X(still_min,          60, "Bunker", "Puskar: game minutes one run of the still takes, however many bottles (keeps going while closed)") \
     X(puskar_energy,      40, "Bunker", "Puskar: energy points from drinking a bottle (DOWN)") \
     X(puskar_hearts,       2, "Bunker", "Puskar: hearts a bottle gives back (nothing else heals)") \
     X(puskar_auto_hp,      4, "Bunker", "Unused since Dec 20 (B is the bow now; it was: B drinks a bottle under this many hearts)") \
@@ -232,7 +234,7 @@
     X(hare_flee_px,       56, "Hunting", "A hare bolts when you come this close (px)") \
     X(wolf_stare_px,     100, "Hunting", "The wolf stops and stares when you are this close (px)") \
     X(wolf_charge,       120, "Hunting", "A hit wolf charges you at this speed (px/s; you walk ~86)") \
-    X(wolf_bite_ms,      800, "Hunting", "A wolf at your side bites every ms (each bite -1 heart)") \
+    X(wolf_bite_ms,     1000, "Hunting", "A wolf at your side bites every ms (each bite -1 heart) (Silver, Dec 23: a little slower; was 800)") \
     X(wolf_give_px,      250, "Hunting", "The angry wolf gives up when you are this far, or underground (px)") \
     X(dark_lvl,          150, "Hunting", "Dark forest: how much darker (64 = one shade, max 192)") \
     X(bear_arrows,        10, "Hunting", "Arrows it takes to bring the cave bear down (Silver: 10)") \
@@ -315,6 +317,7 @@
     /* other screen text and boxes */ \
     X(hole_box_dy,         6, "View: boxes & text", "Line timer box: px below the bait") \
     X(hole_box_y,         75, "View: boxes & text", "LEFT / OUT box top (picture row)") \
+    X(bait_fish_pct,      75, "View: boxes & text", "The small fish on a baited line: % of its swimming size (Silver, Dec 23: a bit smaller; was 100)") \
     X(hole_box_w,         44, "View: boxes & text", "Hole box width") \
     X(hole_box_h,         22, "View: boxes & text", "Hole box height (text rows at +3 and +12)") \
     X(pop_y,              12, "View: boxes & text", "Floating +XP text start, surface (picture row)") \

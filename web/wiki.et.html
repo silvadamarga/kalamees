@@ -62,7 +62,7 @@
 <li>Jõekala (forell, harjus, lõhe) ja kalamarja võib süüa toorelt. Toores jõekala annab {{raw_river_pct}}% küpse toidust.</li>
 <li>Järvekala tuleb enne küpsetada. Algaja kõrvetab umbes iga kolmanda, sest Kokkamine 1 tähendab {{burn_start_pct10 // 10}}% riski.</li>
 <li><b>Kalasupp ei kõrbe kunagi.</b> Kui kodus on vett, keedab A ahju juures suppi. Pangetäiest saab 4 suppi.</li>
-<li>Iga söödud kala annab luid. Nendega maksad varustuse, noolte ja landide eest.</li>
+<li>Iga söödud kala annab luid. Kodus iseenesest söödud kala annab ainult 1. Luudega maksad varustuse, noolte ja landide eest.</li>
 </ul>
 <h3>Energia</h3>
 <p>Täis energia kestab õues {{dur(energy_out_min)}} ja punkris {{dur(energy_in_min)}}. Kui seda on alla {{energy_tired}}, kõnnid aeglasemalt. Tagasi tuleb see ahju ees pingil ({{dur(energy_rest_min)}} täis), voodis ({{dur(energy_sleep_min)}}), söögist (+{{energy_eat}}) ja puskarist (+{{puskar_energy}}).</p>
@@ -84,8 +84,8 @@
 <ul>
 <li><b>Kirp (▼)</b> on kiire: kala umbes iga {{dur(jig_wait_s / 60)}} järel, kõrgema tasemega kiiremini. Seisa paigal, kuni kott on täis. Töötab ainult siis, kui mäng on lahti.</li>
 <li><b>Und (▲)</b> püüab sinu eest ka siis, kui mäng on kinni. Tule {{dur(escape_s / 60)}} jooksul välja võtma, muidu kala pääseb.</li>
-<li>Alguses on sul 1 und. Juurde saad Kalapüügi tasemetel {{line2_lv}}, {{line3_lv}}, {{line4_lv}} ja {{line5_lv}}.</li>
-<li>Auk annab {{hole_catches}} kala, siis puhkab {{dur(hole_rest_min)}}. {{dur(hole_life_min)}} pärast jäätub auk kinni.</li>
+<li>Alguses on sul {{lines_start}} unda. Ühe saad juurde Kalapüügi tasemetel {{line2_lv}}, {{line3_lv}}, {{line4_lv}} ja {{line5_lv}}.</li>
+<li>Auk annab {{hole_catches}} kala, siis puhkab {{dur(hole_rest_min)}}. {{dur(hole_life_min)}} pärast jäätub auk kinni. Uus auk peab vanadest parajalt kaugel olema.</li>
 <li>Kalda ääres võtab kala sama hästi, aga suurimad on sügaval kauge jää all.</li>
 </ul>
 <h3>Jõgi ja lõhe</h3>

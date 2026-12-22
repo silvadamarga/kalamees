@@ -87,8 +87,8 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 - **Far ice** (east of the lake): the fish bite as well as by the shore, but the very biggest keep to the deep
   here, and there are more bream and zander.
 - Each hole gives 8 fish, then it is fished out for an hour. Holes freeze over after a day.
-- You get one line, 2 at Fishing 5, 3 at 10, 4 at 20 and 5 at 30. You can have one hole more than your lines
-  open (for jigging); drilling another freezes your oldest empty one.
+- You get 2 lines, 3 at Fishing 5, 4 at 10, 5 at 20 and 6 at 30. You can have one hole more than your lines
+  open (for jigging); drilling another freezes your oldest empty one. Holes must be a good way apart (about half a second's walk).
 - Every Fishing level makes lines bite 4% faster (down to 20% of the wait) and the jig 2%. The rod upgrade takes another 10%
   per tier, and the neighbour's lures another 20-25% each. All together the jig never gets a bite sooner than 20 s,
   before tapping A.
@@ -104,7 +104,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   doesn't fit is spilt).
 - **Fish soup**: with water at home, A at the stove makes soup instead of frying. It takes a quarter of
   the bucket (4 soups per bucket) and the fish never burns. Without water it fries as before.
-- **Puskar** needs a full bucket of water, as well as 3 potatoes and a log.
+- **Puskar** needs a full bucket of water and a log a run, as well as 3 potatoes for each bottle.
 - The bucket at home starts every winter full. The pack screen shows WATER: the home bucket in %, and
   +SLED when the sled bucket has water.
 
@@ -131,7 +131,7 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
 | Woodshed | 4 spruce, 6 pine | log box 30 → 60 (up to 120 with upgrades) |
 | Fish cellar | 8 spruce, 2 pine | 60 cooked or smoked fish that never go bad (up to 120 with upgrades); raw and burnt fish stay in the pack (old ones still in the cellar come out first); standing there shows what is in it |
 | Smokehouse | 4 pine, 6 birch | smoke a fish for 1 log: +25% food, never goes bad |
-| Puskar room | 4 pine, 8 birch | 3 potatoes + 1 log → a bottle in 1 h |
+| Puskar room | 4 pine, 8 birch | 3 potatoes a bottle + 1 log a run → ready in 1 h; an upgraded still makes 2 or 3 at once |
 
 **Gear** at the workshop bench:
 
@@ -154,7 +154,7 @@ The bench is one list: UP/DOWN scrolls it (hold to go faster). The gear above co
 - **Puskar still** (1 more bottle a run a tier, up to 3): 6 birch (Crafting 5), then 4 birch + 2 maple (Crafting 8). Dig the puskar room first.
 
 **Staying home** runs itself. A log goes into the stove from the box when the fire is about to go out, and
-when the food bar empties the next fish is eaten from the pack, then from the cellar. FOOD STOCK (counting what the cat and the mice take) and
+when the food bar empties the next fish is eaten from the pack, then from the cellar (1 bone each, whatever the fish). FOOD STOCK (counting what the cat and the mice take) and
 WOOD STOCK in the pack say how long that will last, so check them before you put the game away for the
 night.
 
@@ -198,7 +198,7 @@ doesn't shoot. Arrows land in the snow; walk over them to pick them up.
 | Cave bear (maple bow only) | 10 | 10 | 4 h |
 
 The **wolf** stares at you until you shoot it. Then it charges (faster than you walk) and bites a heart
-every 0.8 s, so have 3 arrows ready and don't stop. Going underground or getting 250 px away makes it give
+every 1 s, so have 3 arrows ready and don't stop. Going underground or getting 250 px away makes it give
 up.
 
 The first wolf you kill gives its **fur** and its **head**. The fur goes on your bed: asleep under it, food
