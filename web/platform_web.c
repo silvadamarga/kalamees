@@ -24,7 +24,6 @@ IMPORT(js_top_info) int32_t js_top_info(int32_t list, int32_t i, int32_t *v);   
 IMPORT(js_send_bear) void js_send_bear(uint32_t id, const char *name, int32_t mode, int32_t minutes);
 IMPORT(js_backup_code) int32_t js_backup_code(char *code);
 IMPORT(js_restore) void js_restore(const char *code);
-IMPORT(js_backup_new) int32_t js_backup_new(void);
 IMPORT(js_restore_status) int32_t js_restore_status(void);
 IMPORT(js_world_record) int32_t js_world_record(int32_t fish, char *name, int32_t *cm_g);   /* writes name, cm, g */
 
@@ -92,7 +91,6 @@ int plat_top_info(int list, int i, int32_t v[5]) { return js_top_info(list, i, v
 void plat_send_bear(uint32_t id, const char *name, int mode, int32_t minutes) { js_send_bear(id, name, mode, minutes); }
 int plat_backup_code(char *code) { return js_backup_code(code); }
 void plat_restore(const char *code) { js_restore(code); }
-int plat_backup_new(void) { return js_backup_new(); }
 int plat_restore_status(void) { return js_restore_status(); }
 int plat_world_record(int fish, char *name, int *cm, uint32_t *g)
 {

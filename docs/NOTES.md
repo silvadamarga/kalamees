@@ -343,7 +343,7 @@ Double tap left or right (within tune.h double_tap_ms, 300) walks on by itself u
 
 ## Online records
 
-Silver (Dec 20): players pick a 5-letter name (Save.name, v32); the radio's RECORD FISH page shows, in
+Silver (Dec 20): players have a 5-letter name (Save.name, v32), random at first since Dec 22 (name_random; nobody is asked), changed in the clothes corner; the radio's RECORD FISH page shows, in
 the EVER column, who caught the heaviest fish of each kind and its weight. Platform calls
 plat_send_record / plat_world_record (G&W: stubs, shows your own). The browser (web/shell.html, `online`)
 talks to the Supabase project "kalamees" (ref sojgudqwywecoctevxzs, eu-north-1) with the publishable key,
@@ -411,9 +411,9 @@ None of this survives iOS clearing all of the site's data; that needs a copy off
 ### Online save backup
 
 Every player's save is copied to Supabase (`save_backups`, one row per player id, via `submit_save`) at most once a
-minute and when the app is put away. Each player gets a random 6-letter restore code (no I/O), shown as BACKUP in the
-character menu once the server has stored it; the server keeps only its sha256. On a wiped or new phone the first
-name screen offers GAME: RESTORE A WINTER; `restore_save(code)` returns the player id and save, the page stores them
+minute and when the app is put away. Each player gets a random 6-letter restore code (no I/O), shown under BACKUP CODE
+in the GAME menu and BACKUP in the clothes corner (never by itself: Silver, Dec 22) once the server has stored it; the server keeps only its sha256. On a wiped or new phone GAME in that
+box types a code (RESTORE A WINTER); `restore_save(code)` returns the player id and save, the page stores them
 and reloads. Staging never uploads. The G&W has no backup (`plat_restore_status` 3 hides it).
 
 ## Jigging and river balance
