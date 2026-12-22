@@ -84,7 +84,7 @@
 <ul>
 <li><b>Jigging (▼)</b> is quick: a fish about every {{dur(jig_wait_s / 60)}}, faster at higher levels. Stand still until the pack is full. It works only while the game is open.</li>
 <li><b>A baited line (▲)</b>, called “und” in the game, fishes for you even when the game is closed. Come and land the fish within {{dur(escape_s / 60)}}, or it gets away.</li>
-<li>You start with {{lines_start}} lines. You get one more at Fishing levels {{line2_lv}}, {{line3_lv}}, {{line4_lv}} and {{line5_lv}}.</li>
+<li>You start with {{lines_start}} lines. You get one more at Fishing levels {{line2_lv}}, {{line3_lv}} and {{line4_lv}}.</li>
 <li>A hole gives {{hole_catches}} fish, then rests for {{dur(hole_rest_min)}}. After {{dur(hole_life_min)}} the hole freezes over. New holes must be a good way from the old ones.</li>
 <li>Fish bite just as well by the shore, but the biggest are in the deep under the far ice.</li>
 </ul>
@@ -150,9 +150,9 @@
 {{gear_table()}}
 </tbody></table></div>
 <h3>Skills</h3>
-<p>Fishing, Cooking, Woodcutting and Crafting go up to level {{max_lvl}}. Level 10 needs {{lvl_xp * 81}} XP, level 20 {{lvl_xp * 361}} and level 30 {{lvl_xp * 841}}.</p>
+<p>Fishing, Cooking, Woodcutting and Crafting go up to level {{max_lvl}}. Level 10 needs {{lvl_xp * 81}} XP, level 20 {{lvl_xp * 361}} and level {{max_lvl}} {{lvl_xp * (max_lvl - 1) ** 2}}.</p>
 <ul>
-<li><b>Fishing:</b> with each level lines bite {{wait_lvl_pct}}% and the jig {{jig_lvl_pct}}% sooner. Also more lines and river fish.</li>
+<li><b>Fishing:</b> with each level lines bite {{wait_lvl_pct}}% sooner and the river jig {{jig_lvl_pct}}%. The lake jig speeds up a little too, from {{jig_wait_s}} s to {{jig_top_s}} s at level {{max_lvl}}. Also more lines and river fish.</li>
 <li><b>Cooking:</b> fish burn less often, and each level gives {{eat_lvl_pct}}% more food.</li>
 <li><b>Woodcutting:</b> new trees and faster chopping.</li>
 <li><b>Crafting:</b> better gear.</li>

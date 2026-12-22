@@ -71,7 +71,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 ## Fishing
 
 - With a full pack you can't jig or set a line (the bottom bar says PACK FULL).
-- **Jig** (DOWN at a hole, stand still): a roach or perch in about 2 min. It is quick, but it stops if
+- **Jig** (DOWN at a hole, stand still): a roach or perch in about 1 min. It is quick, but it stops if
   you move or press B or the arrows. **Keep tapping A** to work the jig
   about 2x as fast. After a catch it keeps jigging by itself until the pack is full
   (only while the game is open).
@@ -87,7 +87,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 - **Far ice** (east of the lake): the fish bite as well as by the shore, but the very biggest keep to the deep
   here, and there are more bream and zander.
 - Each hole gives 8 fish, then it is fished out for an hour. Holes freeze over after a day.
-- You get 2 lines, 3 at Fishing 5, 4 at 10, 5 at 20 and 6 at 30. You can have one hole more than your lines
+- You get 2 lines, 3 at Fishing 5, 4 at 20 and 5 at 30. You can have one hole more than your lines
   open (for jigging); drilling another freezes your oldest empty one. Holes must be a good way apart (about half a second's walk).
 - Every Fishing level makes lines bite 4% faster (down to 20% of the wait) and the jig 2%. The rod upgrade takes another 10%
   per tier, and the neighbour's lures another 20-25% each. All together the jig never gets a bite sooner than 20 s,
@@ -110,8 +110,8 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 
 ## Skills
 
-Fishing, Cooking, Woodcutting and Crafting go up to level 30. Level L needs 12 × (L−1)² XP: level 10 is
-972 XP, level 15 is 2352, level 30 is 10092. What each one gives:
+Fishing, Cooking, Woodcutting and Crafting go up to level 33. Level L needs 12 × (L−1)² XP: level 10 is
+972 XP, level 15 is 2352, level 30 is 10092, level 33 is 12288. What each one gives:
 
 - **Fishing**: faster bites, more lines, trout at 10.
 - **Cooking**: less burning (35% at level 1, down to 5%), and 2% more food from every meal per level.

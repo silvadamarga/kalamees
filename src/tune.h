@@ -23,7 +23,8 @@
     X(zander_far_pct,     30, "Fishing", "Und on the far ice: % zander; mine") \
     X(grayling_pct,       45, "Fishing", "River kirp (jig): % grayling (harjus), the rest trout; mine") \
     X(grayling_line_pct,  20, "Fishing", "River und (line): % grayling, the rest trout; mine") \
-    X(jig_wait_s,        120, "Fishing", "Jigging: perch bites after (real s, fishing lv 1)") \
+    X(jig_wait_s,         60, "Fishing", "Lake jigging: a bite after (real s, fishing lv 1; Silver: faster at the start, was 120)") \
+    X(jig_top_s,          49, "Fishing", "Lake jigging: a bite after (real s, top fishing level), even steps between; 50 at level 30, as it was") \
     X(trout_wait_s,     1500, "Fishing", "River line: trout bites after (real s, fishing lv 1; Silver: 25 min)") \
     X(trout_jig_s,       240, "Fishing", "River jigging: trout bites after (real s, fishing lv 1; Silver: worth the walk, was 300)") \
     X(salmon_one_in,       4, "Fishing", "A salmon swims in the river in one hour of this many (Silver; with the salmon bait one in 3)") \
@@ -39,7 +40,7 @@
     X(wait_jitter_pct,    10, "Fishing", "Bite waits vary by +- this %") \
     X(wait_lvl_pct,        4, "Fishing", "Und: bite wait -% per fishing level") \
     X(wait_floor_pct,     20, "Fishing", "Und: bite wait never below this % of base") \
-    X(jig_lvl_pct,         2, "Fishing", "Jigging: bite wait -% per fishing level (Silver, Dec 22: a bit too fast after the upgrades, was 4)") \
+    X(jig_lvl_pct,         2, "Fishing", "River jigging: bite wait -% per fishing level (the lake goes from jig_wait_s to jig_top_s)") \
     X(jig_floor_s,        20, "Fishing", "Jigging: a bite never comes sooner than this (s) with every bonus together, before tapping A") \
     X(far_wait_pct,      100, "Fishing", "Far ice: bite wait is this % of normal (Silver, Dec 22: the fish like the shore too; was 75)") \
     X(rod_pct,            10, "Fishing", "Rod upgrade: bite wait -% per tier") \
@@ -110,9 +111,8 @@
     X(lines_start,         2, "Fishing", "Baited lines (und) you can have out from level 1; each level below adds one (Silver, Dec 23: more; was 1)") \
     X(hole_gap,           48, "Fishing", "Holes must be at least this far apart (px; Silver, Dec 23: further; was 24)") \
     X(line2_lv,            5, "Fishing", "Fishing level for one more und (Silver)") \
-    X(line3_lv,           10, "Fishing", "Fishing level for one more und, step 2 (Silver)") \
-    X(line4_lv,           20, "Fishing", "Fishing level for one more und, step 3 (Silver)") \
-    X(line5_lv,           30, "Fishing", "Fishing level for one more und, step 4 (Silver)") \
+    X(line3_lv,           20, "Fishing", "Fishing level for one more und, step 2 (Silver)") \
+    X(line4_lv,           30, "Fishing", "Fishing level for one more und, step 3 (Silver, Dec 23: the fifth and last)") \
     X(perch_xp,           10, "Fishing", "Fishing XP for a perch") \
     X(pike_xp,            40, "Fishing", "Fishing XP for a pike") \
     X(roach_xp,            8, "Fishing", "Fishing XP for a roach") \
@@ -282,7 +282,7 @@
     X(cook_burnt_xp,      2, "Cooking", "Cooking XP for burning one") \
     /* skills and player */ \
     X(lvl_xp,             12, "Skills", "Level curve: XP for level L is lvl_xp * (L-1)^2") \
-    X(max_lvl,            30, "Skills", "Highest skill level (Silver, Dec 20: 30)") \
+    X(max_lvl,            33, "Skills", "Highest skill level (Silver, Dec 23: 33, was 30)") \
     X(walk_speed,         23, "Skills", "Walk speed (1/256 px per ms; 23 = ~90 px/s; the walk animation keeps step)") \
     X(skis_pct,          150, "Skills", "Skis (Silver: of maple): walking speed on snow and ice, % of walking") \
     X(double_tap_ms,     300, "Skills", "Two taps within this many ms: left/right walk on by itself") \
