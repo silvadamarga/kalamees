@@ -190,7 +190,7 @@
     X(sled_tier,           5, "Stove & wood", "Sled upgrade: + logs per tier") \
     X(water_ms,         1400, "Water", "Dipping a bucket in the hole takes (ms)") \
     /* bunker rooms */ \
-    X(box_cap,            20, "Bunker", "Log box holds this many logs (without the woodshed; Silver, Dec 22: 20, was 15)") \
+    X(box_cap,            30, "Bunker", "Log box holds this many logs (without the woodshed; Silver, Dec 22: a bigger box, 30, was 20)") \
     X(shed_cap,           60, "Bunker", "Log box holds this many with the woodshed") \
     X(shed_step,          30, "Bunker", "Woodshed upgrade at the workbench: + logs per tier (2 tiers)") \
     X(cellar_cap,         60, "Bunker", "Fish cellar holds this many fish (max 120 with upgrades)") \

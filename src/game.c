@@ -96,7 +96,7 @@ static const int16_t PLOT_X[NPLOTS] = {158, 174, 190, 206};
 #define ALTAR_W 80
 #define ALTAR_CX (OFS + 352)
 #define BOWL_Y 186                /* the bowl on the altar: its rim's row */
-#define WATER_X (OFS + 416)       /* v29: the bucket stands on the bunker floor here, by the food shelf (Silver) */
+#define WATER_X (OFS + 350)       /* v29: the bucket stands on the bunker floor here (Silver), at the stove's left corner */
 #define WATER_FULL 4              /* a bucket holds 4 quarters: 4 soups (Silver: 1 soup = 1/4 bucket); a puskar takes this much */
 #define PILE_X (OFS + 483)        /* the wood pile by the hatch: walking past it unloads the sled */
 /* Past the lake (Silver, Dec 18): THE DARK FOREST, darker than any other, where the wolf lives,
@@ -1296,7 +1296,7 @@ static const char *const INTRO[][6] = {
 enum { RT_RADIO = NROOMS, RT_LADDER, RT_AQUA, RT_ALTAR, RT_STOVE, RT_BED, RT_HOME, NRT };
 static const char *const ROOM_TEXT[NRT][4] = {
     {"WORKSHOP", "MAKE AND UPGRADE YOUR GEAR:", "ROD, SLED, BOW, BUCKET, SKIS.", "IT TAKES LOGS AND BONES."},
-    {"WOODSHED", "HOLDS 60 LOGS INSTEAD OF 20.", "THE STOVE'S LOGS COME FROM HERE.", "THE WORKSHOP CAN MAKE IT BIGGER."},
+    {"WOODSHED", "HOLDS 60 LOGS INSTEAD OF 30.", "THE STOVE'S LOGS COME FROM HERE.", "THE WORKSHOP CAN MAKE IT BIGGER."},
     {"FISH CELLAR", "60 COOKED FISH FIT, NONE SPOIL.", "WITH NO CAT AT HOME, MICE EAT", "A FISH EVERY 8 HOURS."},
     {"SMOKEHOUSE", "A LOG SMOKES RAW FISH.", "SMOKED FISH NEVER GOES BAD", "AND GIVES 25% MORE FOOD."},
     {"PUSKAR ROOM", "3 POTATOES, A LOG AND A BUCKET", "OF WATER: A BOTTLE IN AN HOUR.", "A BOTTLE HEALS 2 HEARTS."},
@@ -1764,8 +1764,8 @@ static int drink(void)
     return 1;
 }
 /* Fish cellar: A stores every fish in the pack that is cooked or smoked; the raw ones stay in
- * the pack for the stove, burnt ones too (Silver, Dec 22). UP takes one out (cooked first, then
- * smoked, burnt, raw). Food does not go bad in the cellar. */
+ * the pack for the stove, burnt ones too (Silver, Dec 22). UP takes one out (raw first, then burnt,
+ * cooked, smoked). Food does not go bad in the cellar. */
 static int first_raw(void);
 static void cellar_store(void)
 {
@@ -1785,8 +1785,9 @@ static void cellar_store(void)
 }
 static void cellar_take(void)
 {
-    static const uint8_t ORDER[] = {IT_AC, IT_KC, IT_ZC, IT_LC, IT_EC, IT_TC, IT_GC, IT_PC, IT_RC, IT_UC, IT_AS, IT_KS, IT_ZS, IT_LS, IT_ES, IT_TS, IT_GS, IT_PS, IT_RS, IT_US,
-                                    IT_B, IT_AR, IT_KR, IT_ZR, IT_LR, IT_ER, IT_TR, IT_GR, IT_PR, IT_RR, IT_UR};
+    /* Silver (Dec 22): the raw and burnt fish left from before the cellar refused them come out first */
+    static const uint8_t ORDER[] = {IT_AR, IT_KR, IT_ZR, IT_LR, IT_ER, IT_TR, IT_GR, IT_PR, IT_RR, IT_UR, IT_B,
+                                    IT_AC, IT_KC, IT_ZC, IT_LC, IT_EC, IT_TC, IT_GC, IT_PC, IT_RC, IT_UC, IT_AS, IT_KS, IT_ZS, IT_LS, IT_ES, IT_TS, IT_GS, IT_PS, IT_RS, IT_US};
     if (!S.ncellar) { say("THE CELLAR IS EMPTY"); return; }
     if (S.npack >= pack_cap()) { say("PACK FULL"); return; }
     for (int o = 0; o < (int)sizeof ORDER; o++)
@@ -4983,6 +4984,25 @@ static void draw_haze(void)
     }
 }
 
+/* Silver (Dec 21): whole round logs stacked with their cut ends out, as a real woodpile, each
+ * about as thick as the trunks on the surface (5 px ends, art/scripts/log_ends.py): rows of per and
+ * per - 1, each in the gaps of the one below, the bottom row first, in its tree's bark, the dark of
+ * the pile showing between them. cnt: logs by order[]; more than show of them fill it in proportion. */
+#define BOX_SHOW 30                                 /* the box by the stove: 7 + 6 + 7 + 6 + 4 */
+static void draw_log_stack(int x0, int y0, int per, int shift, const uint8_t *order, const int *cnt, int show)
+{
+    int n = 0, k = 0, acc = 0;
+    for (int i = 0; i < NTR; i++) n += cnt[i];
+    show = imin(show, n);
+    for (int i = 0, r = 0, c = 0; i < show; i++) {
+        while (k < NTR - 1 && (i + 1) * n > (acc + cnt[k]) * show) acc += cnt[k++];
+        int x = x0 + c * 5 + (r & 1) * shift, y = y0 - r * 4;
+        gfx_rect(x + 1 - cam, vy(y + 5) - 4, 4, 3, C_K);                    /* the dark between */
+        spr_world(&SPR_a_log_ends, order[k] * 2 + (hash32((uint32_t)i * 2654435761u + 7u) % 3 == 0), x, y, 0);
+        if (++c == per - (r & 1)) { c = 0; r++; }
+    }
+}
+
 static void draw_world(void)
 {
     int x = px();
@@ -5002,20 +5022,18 @@ static void draw_world(void)
     draw_mast();
 
     /* bunker stores: logs in the woodshed racks, fish on the cellar's ice and shelf */
-    if (S.rooms > RM_SHED) {
-        /* Silver (Dec 21): whole round logs stacked with their cut ends out, as a real woodpile, each
-         * about as thick as the trunks on the surface (5 px ends, art/scripts/log_ends.py): rows of 11
-         * and 10, each in the gaps of the one below, the bottom row first, in its tree's bark, the
-         * dark of the pile showing between them */
-        int n = box_total(), cap = box_cap(), show = n ? imax(1, imin(53, (n * 53 + cap - 1) / cap)) : 0;
-        int kinds[NTR] = {S.box[TR_SPRUCE], S.box[TR_BIRCH], S.box[TR_PINE], S.box_maple}, k = 0, acc = 0;
-        int x0 = room_x(RM_SHED) + 9;
-        for (int i = 0, r = 0, c = 0; i < show; i++) {
-            while (k < NTR - 1 && (i + 1) * n > (acc + kinds[k]) * show) acc += kinds[k++];
-            int x = x0 + c * 5 + (r & 1) * 2 + (r & 1), y = 145 - r * 4;
-            gfx_rect(x + 1 - cam, vy(y + 5) - 4, 4, 3, C_K);                    /* the dark between */
-            spr_world(&SPR_a_log_ends, k * 2 + (hash32((uint32_t)i * 2654435761u + 7u) % 3 == 0), x, y, 0);
-            if (++c == ((r & 1) ? 10 : 11)) { c = 0; r++; }
+    {   /* every log is shown once (Silver, Dec 22: the box shows the wood that is really there): the box by
+         * the stove holds the ones that burn next, up to box_cap, the woodshed's racks the rest */
+        static const uint8_t ORDER[NTR] = {TR_MAPLE, TR_BIRCH, TR_PINE, TR_SPRUCE};   /* bottom first: burn_kind's from the top */
+        int near[NTR], far[NTR], room = imin(BOX_SHOW, S.rooms > RM_SHED ? TUN.box_cap : BOX_SHOW), n = 0;
+        for (int i = NTR - 1; i >= 0; i--) {
+            int all = *box_of(ORDER[i]);
+            near[i] = imin(all, room); room -= near[i]; far[i] = all - near[i]; n += far[i];
+        }
+        draw_log_stack(OFS + 405, 146, 7, 3, ORDER, near, BOX_SHOW);
+        if (S.rooms > RM_SHED) {         /* one for one up to 40, the first woodshed's worth; more squeeze into the 13 places left */
+            int more = imax(1, box_cap() - TUN.box_cap - 40);
+            draw_log_stack(room_x(RM_SHED) + 9, 145, 11, 3, ORDER, far, n <= 40 ? n : imin(53, 40 + imax(1, (n - 40) * 13 / imax(13, more))));
         }
     }
     if (S.rooms > RM_CELLAR)
@@ -5036,7 +5054,7 @@ static void draw_world(void)
         static const uint16_t DIG[10] = {0x7B6F, 0x2C97, 0x73E7, 0x73CF, 0x5BC9, 0x79CF, 0x79EF, 0x7249, 0x7BEF, 0x7BCF};
         char d[6]; int nd = 0;
         for (int v = gt() / DAY + 1; v && nd < 4; v /= 10) d[nd++] = (char)(v % 10);
-        int sc = nd <= 2 ? 2 : 1, w = nd * 3 * sc + (nd - 1), dx = OFS + 432 + (15 - w) / 2 - cam, y0 = 131 + (10 - 5 * sc) / 2;
+        int sc = nd <= 2 ? 2 : 1, w = nd * 3 * sc + (nd - 1), dx = OFS + 429 + (15 - w) / 2 - cam, y0 = 90 + (10 - 5 * sc) / 2;
         for (int i = nd - 1; i >= 0; i--, dx += 3 * sc + 1)
             for (int b = 0; b < 15; b++)
                 if (DIG[(int)d[i]] >> (14 - b) & 1)
