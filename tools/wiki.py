@@ -236,10 +236,10 @@ def main():
     font = data(open('web/wiki-font.woff2', 'rb').read(), 'font/woff2')
     pict = Image.open(PNG + 'world_v8.png').convert('RGB')
     ends = Image.open(PNG + 'log_ends.png').convert('RGBA')     # the game stacks the logs by the stove itself
-    for i in range(14):
-        r, c = i // 9 * 2 + (i % 9 > 4), i % 9 % 5
+    for i in range(20):
+        r, c = i // 13 * 2 + (i % 13 > 6), i % 13 % 7
         log = ends.crop((0, 0, 5, 5)) if i % 3 else ends.crop((5, 0, 10, 5))
-        pict.paste(log, (405 + c * 5 + r % 2 * 2, 146 - r * 4), log)
+        pict.paste(log, (405 + c * 5 + r % 2 * 3, 146 - r * 4), log)
     cut, gone = TUNE['view_cut_y'], TUNE['view_cut_h']      # the game leaves these rows out too
     view = Image.new('RGB', (pict.width - 250, 176 - gone))
     view.paste(pict.crop((250, 0, pict.width, cut)), (0, 0))

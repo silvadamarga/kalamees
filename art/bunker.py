@@ -8,7 +8,7 @@ Writes into art/png/:
                     smokehouse); game.c stamps each into the unpacked world picture
   room_ladder.png   the lower floor's ladder room (python3 art/bunker.py ladder)
   room_aqua.png, room_altar.png   its aquarium and bone altar, legend.png the fish (python3 art/bunker.py aqua)
-  (python3 art/bunker.py woodbox: only the log rack by the stove, into world_v7 and v8)
+  (python3 art/bunker.py woodbox: only the log rack, jar shelf and calendar, into world_v7 and v8)
   room_face.png     the dig face: bare earth at the bunker's left end
   i_ps.png, i_ks.png  smoked perch and pike for the pack
 
@@ -508,35 +508,35 @@ def draw_core(a):
 
     # log rack by the stove: empty here, the game stacks the logs that are really there (Silver, Dec 22)
     bx = 404
-    a.rect(bx, 129, bx + 27, FLOOR, 'beam', 0.2)           # its shadowed back
-    for px in (bx, bx + 26):
+    a.rect(bx, 129, bx + 38, FLOOR, 'beam', 0.2)           # its shadowed back
+    for px in (bx, bx + 37):
         a.rect(px, 128, px + 1, FLOOR, 'beam', 0.62)
-    a.rect(bx, FLOOR - 1, bx + 27, FLOOR, 'beam', 0.5)
-    a.rect(bx, 128, bx + 27, 129, 'beam', 0.6)
+    a.rect(bx, FLOOR - 1, bx + 38, FLOOR, 'beam', 0.5)
+    a.rect(bx, 128, bx + 38, 129, 'beam', 0.6)
 
     # dried fish on a string over the stove, jars on a shelf, a lantern
     for x in range(352, 404):
         a.put(x, 79 + (abs(x - 378) // 9 == 0), 'straw', 0.6)
     for i, fx in enumerate(range(354, 400, 10)):
         hang_fish(a, fx, 80 + (abs(fx + 2 - 378) // 9 == 0), 0.04 * (i % 2), flip=i % 2 == 1)
-    a.rect(404, 96, 442, 98, 'beam', 0.55)
-    a.rect(404, 98, 442, 99, 'beam', 0.2)
-    for i, (jx, mat) in enumerate(((406, 'amber'), (413, 'green'), (420, 'red'), (427, 'amber'), (434, 'green'))):
+    a.rect(404, 96, 427, 98, 'beam', 0.55)
+    a.rect(404, 98, 427, 99, 'beam', 0.2)
+    for i, (jx, mat) in enumerate(((406, 'amber'), (413, 'green'), (420, 'red'))):
         a.rows(jx, 87, ['.II.', 'GggG', 'GhgG', 'GggG', 'GhgG', 'GggG', 'GggG', 'GGGG', '.GG.'],
                {'I': ('iron', 0.55), 'G': (mat, 0.4), 'g': (mat, 0.62), 'h': (mat, 0.9)})
     lantern(a, 424, 74, chain=4)
 
-    # a paper calendar between the log box and the ladder (Silver liked the old cabin's): red
-    # top with rings, blank paper; game.c crosses off the days survived on it at run time
-    a.rect(432, 126, 447, 142, 'wool', 0.82)
-    a.rect(432, 126, 447, 130, 'red', 0.55)
-    a.rect(432, 126, 447, 127, 'red', 0.75)
-    for x in (435, 439, 443):
-        a.put(x, 125, 'iron', 0.6)
-        a.put(x, 126, 'iron', 0.35)
-    for x in range(432, 447):
-        a.put(x, 141, 'wool', 0.55)
-    a.put(446, 140, 'wool', 0.6)                           # dog-eared corner
+    # a paper calendar between the jar shelf and the ladder, over the log rack (Silver liked the old cabin's):
+    # red top with rings, blank paper; game.c writes the day on it at run time
+    a.rect(429, 85, 444, 101, 'wool', 0.82)
+    a.rect(429, 85, 444, 89, 'red', 0.55)
+    a.rect(429, 85, 444, 86, 'red', 0.75)
+    for x in (432, 436, 440):
+        a.put(x, 84, 'iron', 0.6)
+        a.put(x, 85, 'iron', 0.35)
+    for x in range(429, 444):
+        a.put(x, 100, 'wool', 0.55)
+    a.put(443, 99, 'wool', 0.6)                           # dog-eared corner
 
     # ladder shaft: a gap in the beam, plank-lined shaft through the soil, the ladder
     a.rect(447, 56, 466, CEIL + 8, 'beam', 0.18)
@@ -1245,7 +1245,7 @@ def snap_map(im, keep):
 
 
 def woodbox_only():
-    """Put the log rack by the stove into world_v7/v8 and touch nothing else: colours the core already uses."""
+    """Put the log rack by the stove, the jar shelf and the calendar into world_v7/v8 and touch nothing else: colours the core already uses."""
     c = Art(CORE_X0 - 2, 46, CORE_X1 - CORE_X0 + 4, ROOM_Y1 - 46, seed=7)
     draw_core(c)
     im = c.render()
@@ -1254,8 +1254,9 @@ def woodbox_only():
         pic = Image.open(wp)
         wi = np.array(pic.convert('RGBA'))
         old = np.unique(wi[46:ROOM_Y1, CORE_X0 - 2:CORE_X1 + 2, :3].reshape(-1, 3), axis=0).astype(float) / 255
-        y0, y1, xa, xb = 126, FLOOR, 402, 432
-        wi[y0:y1, xa:xb] = snap_map(im, old)[y0 - 46:y1 - 46, xa - (CORE_X0 - 2):xb - (CORE_X0 - 2)]
+        new = snap_map(im, old)
+        for y0, y1, xa, xb in ((86, 102, 404, 444), (84, 86, 429, 444), (102, FLOOR, 402, 447)):   # shelf and calendar, rack
+            wi[y0:y1, xa:xb] = new[y0 - 46:y1 - 46, xa - (CORE_X0 - 2):xb - (CORE_X0 - 2)]
         Image.fromarray(wi).convert(pic.mode).save(wp)
 
 
@@ -1294,7 +1295,7 @@ def rooms_only():
         wi = np.array(Image.open(wp).convert('RGBA'))
         if wname == 'world_v8.png':
             wi = wi.copy()
-        for (y0, y1, xa, xb) in ((78, 92, 352, 404), (124, 143, 431, 448)):    # fish string, calendar
+        for (y0, y1, xa, xb) in ((78, 92, 352, 404), (84, 101, 429, 444)):    # fish string, calendar
             sub = c[y0 - 46:y1 - 46, xa - (CORE_X0 - 2):xb - (CORE_X0 - 2)]
             wi[y0:y1, xa:xb][sub[..., 3] > 0] = sub[sub[..., 3] > 0]
         Image.fromarray(wi[..., :3] if wname == 'world_v8.png' else wi).save(wp)

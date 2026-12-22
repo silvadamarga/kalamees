@@ -157,7 +157,7 @@ art/sleep.py -> sleep.png. More rooms are dug to the left, one at a time, in a f
 woodshed): workshop 6 spruce, fish cellar 8 spruce 2 pine, woodshed 4 spruce 6 pine, smokehouse 4 pine 6 birch, puskar room 4 pine 8 birch. A dig_min above 0 brings back a wait. Each room is a 72 px
 picture (room_*.png) that bunker_build() stamps into the unpacked world, with the dig face left of the last one.
 - Workshop: the workbench (crafting needs it). Saves from before v8 get it, since they had the workbench.
-- Woodshed: the log box holds 60 logs instead of 20 (tune.h box_cap, shed_cap); logs fill its racks. Sled
+- Woodshed: the log box holds 60 logs instead of 30 (tune.h box_cap, shed_cap); logs fill its racks. Sled
   logs that do not fit stay on the sled.
 - Fish cellar: A stores every fish in the pack but the raw ones (Silver, Dec 22: they stay for the stove) and the burnt ones, UP takes one out (cooked first; burnt and raw fish from older saves last). Up to 60 (120 with upgrades); nothing goes bad there.
 - Smokehouse: A smokes a raw fish for 1 log. Smoked fish never goes bad and gives 25% more food (smoke_food_pct).
@@ -441,8 +441,8 @@ Hole.bait remembers its kind (a former pad byte, so no new save version; 0 = an 
 away from the big fish; once the flag is up it is gone.
 
 Logs at home (Silver, Dec 22: the box shows the wood that is really there): the rack by the stove (python3 art/bunker.py woodbox paints it
-empty) holds the logs that burn next, one end per log up to box_cap (20); the woodshed shows the rest, one for one up to 40, then squeezed into
-its 53 places. Both by draw_log_stack, burned from the top. The home bucket moved to under the calendar.
+empty) holds the logs that burn next, one end per log up to box_cap (30; Silver wanted a bigger box); the woodshed shows the rest, one for one up to 40, then squeezed into
+its 53 places. Both by draw_log_stack, burned from the top. The home bucket stands at the stove's left corner, the calendar hangs over the rack.
 
 The daily cold (tables and reasons in WINTER.md, kept ready for a wiki; Silver, Dec 22: every day harder, weeks 3 and 4 the hardest, down to -50C, a few keen players on harsh
 should last until spring; spring itself comes later): cold_pm(day) is 0 on day 1, rises as a square to 1000 on peak_day

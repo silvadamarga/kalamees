@@ -96,7 +96,7 @@ static const int16_t PLOT_X[NPLOTS] = {158, 174, 190, 206};
 #define ALTAR_W 80
 #define ALTAR_CX (OFS + 352)
 #define BOWL_Y 186                /* the bowl on the altar: its rim's row */
-#define WATER_X (OFS + 434)       /* v29: the bucket stands on the bunker floor here (Silver), under the calendar, clear of the log box */
+#define WATER_X (OFS + 350)       /* v29: the bucket stands on the bunker floor here (Silver), at the stove's left corner */
 #define WATER_FULL 4              /* a bucket holds 4 quarters: 4 soups (Silver: 1 soup = 1/4 bucket); a puskar takes this much */
 #define PILE_X (OFS + 483)        /* the wood pile by the hatch: walking past it unloads the sled */
 /* Past the lake (Silver, Dec 18): THE DARK FOREST, darker than any other, where the wolf lives,
@@ -4988,7 +4988,7 @@ static void draw_haze(void)
  * about as thick as the trunks on the surface (5 px ends, art/scripts/log_ends.py): rows of per and
  * per - 1, each in the gaps of the one below, the bottom row first, in its tree's bark, the dark of
  * the pile showing between them. cnt: logs by order[]; more than show of them fill it in proportion. */
-#define BOX_SHOW 20                                 /* the box by the stove: 5 + 4 + 5 + 4 + 2 */
+#define BOX_SHOW 30                                 /* the box by the stove: 7 + 6 + 7 + 6 + 4 */
 static void draw_log_stack(int x0, int y0, int per, int shift, const uint8_t *order, const int *cnt, int show)
 {
     int n = 0, k = 0, acc = 0;
@@ -5030,7 +5030,7 @@ static void draw_world(void)
             int all = *box_of(ORDER[i]);
             near[i] = imin(all, room); room -= near[i]; far[i] = all - near[i]; n += far[i];
         }
-        draw_log_stack(OFS + 405, 146, 5, 2, ORDER, near, BOX_SHOW);
+        draw_log_stack(OFS + 405, 146, 7, 3, ORDER, near, BOX_SHOW);
         if (S.rooms > RM_SHED) {         /* one for one up to 40, the first woodshed's worth; more squeeze into the 13 places left */
             int more = imax(1, box_cap() - TUN.box_cap - 40);
             draw_log_stack(room_x(RM_SHED) + 9, 145, 11, 3, ORDER, far, n <= 40 ? n : imin(53, 40 + imax(1, (n - 40) * 13 / imax(13, more))));
@@ -5054,7 +5054,7 @@ static void draw_world(void)
         static const uint16_t DIG[10] = {0x7B6F, 0x2C97, 0x73E7, 0x73CF, 0x5BC9, 0x79CF, 0x79EF, 0x7249, 0x7BEF, 0x7BCF};
         char d[6]; int nd = 0;
         for (int v = gt() / DAY + 1; v && nd < 4; v /= 10) d[nd++] = (char)(v % 10);
-        int sc = nd <= 2 ? 2 : 1, w = nd * 3 * sc + (nd - 1), dx = OFS + 432 + (15 - w) / 2 - cam, y0 = 131 + (10 - 5 * sc) / 2;
+        int sc = nd <= 2 ? 2 : 1, w = nd * 3 * sc + (nd - 1), dx = OFS + 429 + (15 - w) / 2 - cam, y0 = 90 + (10 - 5 * sc) / 2;
         for (int i = nd - 1; i >= 0; i--, dx += 3 * sc + 1)
             for (int b = 0; b < 15; b++)
                 if (DIG[(int)d[i]] >> (14 - b) & 1)
