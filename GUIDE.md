@@ -82,7 +82,6 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 - **Salmon** (from Fishing 15): about one hour in 4 a salmon swims through the river. You can see it under the ice, and the bar says so
   when you come to the river. While it is there, 3 river catches in 10 (jig or line) are the salmon. There is only one
   at a time. It is 65-110 cm, feeds twice as much as a pike and gives 1 roe, 2 from 80 cm, 3 from 100 cm.
-  All your roe together takes one place in the pack.
 - **River fish can get away** while you pull them up: trout and grayling 25%, salmon 40%, and 5 points less for each
   rod tier. A salmon that got away stays in the river and can bite again. Legendary fish never get away.
 - **Far ice** (east of the lake): the fish bite as well as by the shore, but the very biggest keep to the deep
@@ -165,9 +164,9 @@ Potatoes are not food. They are money and the base for puskar.
 
 - The 4 wild plants in the bog ripen in 6 h, also while the game is off, then grow again. Dug up, a plant
   gives 2 potatoes, or 5 if you fed it 2 bones while it was growing.
-- **Puskar** heals 2 hearts at once, so keep a bottle or two before going hunting. Bottles are counted
-  like bones and potatoes and take no place in the pack. To drink one, open the pack, press UP from the top row (or go
-  on past the last fish) and press A. DOWN also drinks one where DOWN does nothing else.
+- **Puskar** heals 2 hearts at once, so keep a bottle or two before going hunting. Potatoes, puskar
+  and roe have their own row at the bottom of the pack and take no place in it. To drink a bottle, open the pack, go
+  down past the last fish (or UP from the top row), pick it and press A. DOWN also drinks one where DOWN does nothing else.
   You can drink only with a heart missing: with full hearts you keep the bottle.
 - The **neighbour** on the far ice sells lures. Each is bought once a winter and is paid in potatoes and
   bones: red spoon (burbot and zander on the und −20%), bloodworm jig (lake jigging −25%), silver minnow (trout and
