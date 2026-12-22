@@ -127,7 +127,7 @@ Aquarium and bone altar (Silver, Dec 21, save v37): side rooms of the lower floo
 room_altar.png (rows 158..215, snapped to the bunker's colours; the palette is nearly full) and legend.png. Their picture
 columns also show under the river and the woods, so they are not stamped into world_pix: draw_lower_rooms draws them over
 the ground each frame. Legendary fish (LEG_FISH, LEG_NAME): jig_start rolls leg_one_in (50), leg_harsh_in (30) in harsh
-weather, leg_luck_in (25) with fish luck, leg_both_in (20) with both (Silver), only kinds of that water you don't have yet (Silver: one of each at most; none left, none bite). They go to S.jar, not the pack, count for
+weather, leg_luck_in (25) with fish luck, leg_both_in (20) with both (Silver), only kinds of that water you don't have yet (Silver: one of each at most; none left, none bite). They go to S.jar, shown as items after the fish in the pack grid (jar_at, draw_jar; Silver, Dec 22), each taking one of its places (pack_cap), count for
 no records, and A at the tank moves them to S.tank (draw_tank shows one a kind). Altar: dug with 8 spruce and 4 maple (Silver: maple; RoomInfo.maple), altar_bones (5) for luck_min
 (30, Silver) up to luck_max_min; luck_pct (50) of catches roll their size twice in land() and keep the bigger, and trophy fish
 (below) come 1.5x as often. Size: art +10 KB, wasm +22 KB.

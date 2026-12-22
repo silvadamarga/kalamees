@@ -232,8 +232,9 @@ The lower floor has two side rooms. Walk to the wall and press A: it shows the c
 - **Aquarium** (right wall, 8 spruce, 8 pine). While jigging with the kirp, about one catch in 50 is a small
   **legendary fish** in a colour of its own; in harsh weather (clear frost, blizzard) one in 30. There are six:
   golden perch, emerald roach, fire ruff and moon bream in the lake, aurora trout and ice grayling in the river.
-  You can have one of each: a kind you already have doesn't bite again. It goes into a jar, not the pack
-  (a wolf or bear takes the jars too, and then that kind can be caught again). A at the tank lets them in to swim;
+  You can have one of each: a kind you already have doesn't bite again. It goes home in a jar, which takes
+  one place in the pack until you let the fish into the tank; pick it in the pack to have a look (a wolf or bear takes
+  the jars too, and then that kind can be caught again). A at the tank lets them in to swim;
   with no jars, A goes through the six and shows which you still miss.
 - **Bone altar** (left wall, 8 spruce, 4 maple). A offers 5 bones for 30 min of **fish luck**; offerings add up
   to 2 h. With luck on, half of your catches, by kirp or und, get a second try at their size and keep the
