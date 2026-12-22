@@ -469,7 +469,7 @@ static const char *const LANG_ET[LANG_ET_N][2] = {
     {"FROM ", "KELL "},
     {"C", "C"},
     {", ", ", "},
-    {"CLEAR AND FROSTY", "SELGE JA KREPP"},
+    {"CLEAR AND FROSTY", "SELGE JA PAKANE"},
     {"NORTH WIND", "P\303\225HJATUUL"},
     {"BLIZZARD", "TUISK"},
     {"THAW", "SULA"},
