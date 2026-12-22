@@ -269,6 +269,12 @@ const env = {
     const w = new Int32Array(mem.buffer, v, 3); w[0] = r.minutes; w[1] = r.mode; w[2] = (r.alive ? 1 : 0) | (r.mine ? 2 : 0);
     return r.rank;
   },
+  js_top_info: (list, i, v) => {   /* the picked row's facts; only the hiscores function sends them */
+    const r = list === 3 ? online.best[i] : (online.top[list] || [])[i];
+    if (!r || r.seen_h === undefined) return 0;
+    new Int32Array(mem.buffer, v, 5).set([r.began_h ?? -1, r.seen_h ?? -1, r.fish ?? -1, r.cm ?? -1, r.g ?? -1]);
+    return 1;
+  },
 };
 const cstr = (p) => { const u = new Uint8Array(mem.buffer, p, 8); let s = ''; for (let i = 0; i < 8 && u[i]; i++) s += String.fromCharCode(u[i]); return s; };
 
@@ -295,6 +301,15 @@ const online = {
   },
   load() {
     this.last = Date.now();
+    /* every list in one call (Dec 22): the best 50 with facts for the picked row; list 3 is the record fish */
+    this.call('hiscores', { p_player: this.player() }).then((rows) => {
+      if (!Array.isArray(rows)) { this.loadOld(); return; }
+      const t = [[], [], []], b = {};
+      for (const r of rows) if (r.list === 3) b[r.fish] = r; else (t[r.list] || []).push(r);
+      this.top = t; this.best = b;
+    });
+  },
+  loadOld() {   /* a server without hiscores(): top tens, no facts */
     this.call('best_fish', { p_player: this.player() }).then((rows) => {
       if (Array.isArray(rows)) { const b = {}; for (const r of rows) b[r.fish] = r; this.best = b; }
     });

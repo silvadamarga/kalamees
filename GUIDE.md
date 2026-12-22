@@ -262,12 +262,14 @@ sells, once a day. Trout and grayling orders come only once you can fish the riv
 B shows the record fish: every kind's biggest this winter, and in the EVER column the biggest anyone
 has caught online, with the angler's name (yellow when it is yours; offline, your own biggest).
 Your 5-letter name is asked on the first start; change it in GAME > CHARACTER > NAME.
-The radio has five pages, < and > turn them: the news (A: next), the record fish, LONGEST WINTER (the top ten
+The radio has five pages, < and > turn them: the news (A: next), the record fish, LONGEST WINTER (the best 50
 of everyone, every winter, with E/N/H for easy, normal and harsh) and LONGEST HARSH (only winters played harsh
 all the way). Each player is there once, with their best winter. Winters still going are green, yours is
-yellow, and your own place shows under the ten when you are not in them. B closes the radio. Winters where the
+yellow, and your own place is in the top corner. UP/DOWN picks a row (hold to scroll), and under the list you see
+about it: the kind of winter, still going or ended, when it began, when the player was last seen and their
+biggest fish. On the record fish page it tells who caught the fish, how long it was and when. B closes the radio. Winters where the
 old testing tools sped up, skipped or paused time are not sent. The starved screen shows your place in both.
-The fifth page, BEAR SPEEDRUN, is the top ten fastest from a winter's start to its first cave bear (each player
+The fifth page, BEAR SPEEDRUN, is the 50 fastest from a winter's start to its first cave bear (each player
 once, their best, with E/N/H). The bear's message shows your time. B again closes the radio (it keeps playing until you climb out).
 
 Cold weather burns the stove faster and tires you faster outside:
