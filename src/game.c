@@ -249,8 +249,8 @@ enum { UP_ROD, UP_SLED, UP_BOW, UP_ARROWS, UP_SKIS, UP_BUCKET, UP_CELLAR, UP_SHE
 #define NUP_SAVED 4                       /* Save.tier holds the first four; skis are Save.skis (v24) */
 typedef struct { uint8_t lv, spruce, pine, birch, bones, xp, maple; } Recipe;
 static const char *const UP_NAME[NUP] = {"ROD", "SLED", "BOW", "ARROWS", "SKIS", "BUCKET", "FISH CELLAR", "WOODSHED", "PACK", "SMOKEHOUSE", "PUSKAR STILL"};
-/* The workbench menu (Silver, Dec 20): page 1 the gear, the bucket first; page 2 the stores. */
-#define CRAFT_PAGE 6
+/* The workbench menu (Silver, Dec 20): the gear, the bucket first, then the stores. One scrolling list (Dec 22). */
+#define CRAFT_ROWS 6                      /* rows that fit the box */
 static const uint8_t CRAFT_ORDER[NUP] = {UP_BUCKET, UP_ROD, UP_SLED, UP_BOW, UP_ARROWS, UP_SKIS, UP_PACK, UP_CELLAR, UP_SHED, UP_SMOKE, UP_STILL};
 static TUNE_CONST Recipe RECIPE[NUP][3] = {
     /* rod: perch and pike bite 10% faster per tier */
@@ -510,6 +510,7 @@ static struct {
     char catch_sub[16];           /* "52CM 2.2KG" on the catch card */
     uint32_t catch_until;
     uint8_t catch_f, catch_rec;   /* the card's fish, and 1 a new record of yours, 2 the biggest anyone has caught */
+    uint32_t craft_rep;           /* when a held UP/DOWN next moves the workbench list */
     uint8_t show_pack, craft_open, craft_sel, pack_sel, pad_r0, pack_card, shop_open, shop_sel;
     /* the arrow (not saved): 1 flying from arr_x0 since arr_t0 (leaves at the loose frame), 2 lying in the snow at arr_x */
     uint8_t arr_state; int8_t arr_dir; int16_t arr_x0, arr_x; uint32_t arr_t0; uint16_t arr_fly;   /* arr_fly: ms in the air */
@@ -3699,11 +3700,13 @@ static void input(uint32_t dt)
         return;
     }
     if (R.craft_open) {
-        /* two pages (Silver): UP/DOWN within the page, LEFT/RIGHT turns it */
-        int pg = R.craft_sel >= CRAFT_PAGE, p0 = pg ? CRAFT_PAGE : 0, pn = pg ? NUP - CRAFT_PAGE : CRAFT_PAGE, i = R.craft_sel - p0;
-        if (pr & BTN_UP) R.craft_sel = (uint8_t)(p0 + (i + pn - 1) % pn);
-        if (pr & BTN_DOWN) R.craft_sel = (uint8_t)(p0 + (i + 1) % pn);
-        if (pr & (BTN_LEFT | BTN_RIGHT)) { R.craft_sel = (uint8_t)(pg ? 0 : CRAFT_PAGE); sfx(SFX_LOG, 1); }
+        /* one list (Silver, Dec 22): UP/DOWN scrolls; held, it keeps going and stops at the ends */
+        int fresh = !!(pr & (BTN_UP | BTN_DOWN));
+        if ((b & (BTN_UP | BTN_DOWN)) && (fresh || (int32_t)(R.now - R.craft_rep) >= 0)) {
+            int i = R.craft_sel + ((b & BTN_UP) ? -1 : 1);
+            R.craft_rep = R.now + (fresh ? 400 : 120);
+            if (fresh || (i >= 0 && i < NUP)) R.craft_sel = (uint8_t)((i + NUP) % NUP);
+        }
         if (pr & BTN_A) craft(CRAFT_ORDER[R.craft_sel]);
         if (pr & (BTN_B | BTN_TIME)) R.craft_open = 0;
         return;
@@ -5690,16 +5693,18 @@ static void draw_craft(void)
     char buf[40];
     SB b;
     static const char *const EFFECT[NUP] = {"BITES -10%", "+5 LOGS", "HOLD B", "+5 ARROWS", "FASTER WALK", "WATER", "+30 FISH", "+30 LOGS", "+3 PLACES", "+1 FISH A LOG", "+1 BOTTLE"};
-    int pg = R.craft_sel >= CRAFT_PAGE, p0 = pg ? CRAFT_PAGE : 0, pn = pg ? NUP - CRAFT_PAGE : CRAFT_PAGE;
+    int top = imax(0, imin(R.craft_sel - CRAFT_ROWS / 2, NUP - CRAFT_ROWS));
     draw_box(6, 22, 308, 198, C_K, C_B1);
     b = sb(buf, sizeof buf); ss(&b, "WORKBENCH  CRAFT LV "); si(&b, lv(S.craft_xp));
     gfx_text(14, 30, buf, C_Y);
-    gfx_text_right(306, 30, pg ? "< 2/2" : "1/2 >", C_L);   /* short: the Estonian title is long */
     b = sb(buf, sizeof buf); ss(&b, "BOX "); si(&b, S.box[TR_SPRUCE]); ss(&b, "S "); si(&b, S.box[TR_PINE]); ss(&b, "P ");
     si(&b, S.box[TR_BIRCH]); ss(&b, "B "); si(&b, S.box_maple); ss(&b, "M  BONES "); si(&b, S.bones);
     gfx_text(14, 42, buf, C_L);
-    for (int n = 0; n < pn; n++) {
-        int u = CRAFT_ORDER[p0 + n], y = 54 + n * 27, sel = p0 + n == R.craft_sel;   /* 6 rows fit the box */
+    int h = CRAFT_ROWS * 27 - 1, hh = h * CRAFT_ROWS / NUP;   /* scroll bar: how far down the list you are */
+    gfx_rect(310, 54, 2, h, C_B1);
+    gfx_rect(310, 54 + (h - hh) * top / (NUP - CRAFT_ROWS), 2, hh, C_L);
+    for (int n = top; n < top + CRAFT_ROWS; n++) {
+        int u = CRAFT_ORDER[n], y = 54 + (n - top) * 27, sel = n == R.craft_sel;
         draw_box(12, y, 296, 26, sel ? C_B2 : C_K, sel ? C_Y : C_B2);
         b = sb(buf, sizeof buf); ss(&b, UP_NAME[u]); ss(&b, " ");
         if (u == UP_ARROWS) si(&b, S.arrows);
@@ -6287,7 +6292,7 @@ static const char *hint(void)
     if (R.intro) return "<>:PAGE";
     if (R.code_pop) return "A:OK";
     if (R.char_open) return "<>:COLOUR B:BACK";
-    if (R.craft_open) return "A:MAKE <>:PAGE B:BACK";
+    if (R.craft_open) return "↑↓:PICK A:MAKE B:BACK";
     if (R.shop_open) return R.shop_sel || R.shop_open == 2 ? "A:BUY B:BACK" : "A:SELL B:BACK";
     if (R.radio_open) return R.radio_rec ? "↑↓:PICK <>:PAGE B:CLOSE" : "<>:PAGE A:NEXT B:CLOSE";
     if (R.show_pack) return !R.pack_card ? (pack_cards() ? "D-PAD:PICK B:BACK" : "B:BACK") : sel_bottle() ? "A:DRINK B:BACK" : sel_roe() || (R.pack_sel < S.npack && food_value(S.pack[R.pack_sel].k, 0)) ? "A:EAT B:BACK" : "B:BACK";

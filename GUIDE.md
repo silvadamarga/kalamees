@@ -144,7 +144,7 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
 - **Bucket**: 1 spruce. A wooden pail to fetch water from an ice hole (see Water). Then the **big bucket**: 4 pine + 4 bones
   (Crafting 3), both buckets hold twice as much (8 soups; a puskar still takes one old bucketful).
 
-The bench has two pages: LEFT/RIGHT turns them. Page 1 is the gear above (the bucket first), page 2 the pack and the rooms:
+The bench is one list: UP/DOWN scrolls it (hold to go faster). The gear above comes first (the bucket on top), then the pack and the rooms:
 
 - **Fish cellar** (+30 places a tier, 2 tiers, 60 → 90 → 120): 6 pine + 10 bones (Crafting 3), then 6 birch + 20 bones (Crafting 6). Dig the cellar first.
 - **Pack** (+3 places a tier, 12 → 15 → 18): 3 birch + 4 bones (Crafting 3), then 6 birch + 8 bones (Crafting 6).
