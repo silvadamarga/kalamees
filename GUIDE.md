@@ -154,7 +154,7 @@ The bench is one list: UP/DOWN scrolls it (hold to go faster). The gear above co
 - **Puskar still** (1 more bottle a run a tier, up to 3): 6 birch (Crafting 5), then 4 birch + 2 maple (Crafting 8). Dig the puskar room first.
 
 **Staying home** runs itself. A log goes into the stove from the box when the fire is about to go out, and
-when the food bar empties the next fish is eaten from the pack, then from the cellar. FOOD STOCK (counting what the cat and the mice take) and
+when the food bar empties the next fish is eaten from the pack, then from the cellar (1 bone each, whatever the fish). FOOD STOCK (counting what the cat and the mice take) and
 WOOD STOCK in the pack say how long that will last, so check them before you put the game away for the
 night.
 

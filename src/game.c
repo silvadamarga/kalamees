@@ -1098,7 +1098,7 @@ static void dev_sample(void);
 static void remove_item(int i);
 static int cat_pick(const Item *arr, int n);
 static int stored_food(int k, int cm);
-static void got_bones(int k);
+static void got_bones(int k, int bn);
 /* Staying home (Silver: idle must use up the stores, as FOOD STOCK / WOOD STOCK promise): when the
  * stove is about to go out a log from the box goes in, and when the food bar is empty you eat the
  * next fish from the pack, then the cellar: cooked first (it goes bad), then smoked, baked
@@ -1143,7 +1143,7 @@ static void home_upkeep(SimOut *o)
     if (!k) return;
     S.food = imin(FOOD_MAX, S.food + stored_food(k, cm));
     S.energy = imin(ENERGY_MAX, S.energy + TUN.energy_eat * ENERGY_ONE);
-    got_bones(k);      /* Silver (Dec 23): the same bones as eating by hand, burnt fish too, and it says so */
+    got_bones(k, 1);   /* Silver (Dec 23): eating by itself gives 1 bone, whatever the fish, and it says so */
     o->ate++;
 }
 /* The easy winter (Silver, Dec 20): every morning at 6 the neighbour leaves something at the
@@ -1826,7 +1826,7 @@ static void start_act(int act, const Sprite *anim, uint32_t ms)
     switch (act) {                   /* the actions with no sound of their own where they start */
     case ACT_SETLINE: SFX(SFX_PLOP); break;
     case ACT_LAND: SFX(SFX_REEL); break;
-    case ACT_COOK: case ACT_SMOKE: SFX(SFX_SIZZLE); break;
+    case ACT_COOK: SFX(SFX_SIZZLE); break;
     case ACT_ADDLOG: SFX(SFX_FIRE); break;
     case ACT_CLIMB_UP: case ACT_CLIMB_DOWN: SFX(SFX_RUNGS); break;
     case ACT_WATER: SFX(SFX_GLUG); break;
@@ -2042,6 +2042,14 @@ static void land_finish(void)
 static void craft_finish(int u);
 
 static void jig_start(int hi);
+/* Hang the next raw fish on its hook (Silver) */
+static void smoke_hang(void)
+{
+    R.smoke_puff = R.now ? R.now : 1;
+    SB b = sb(R.msg, sizeof R.msg); ss(&b, "SMOKING "); ss(&b, FISH_NAME[item_fish(S.pack[first_raw()].k)]); ss(&b, "...");
+    SFX(SFX_SIZZLE);
+    start_phase(&SPR_a_smoke_hang, (uint32_t)imax(200, TUN.smoke_ms));
+}
 static void act_update(void)
 {
     if (!R.act || R.now - R.phase_start < R.phase_ms) return;
@@ -2127,22 +2135,23 @@ static void act_update(void)
         if (lv(S.cook_xp) > l0) banner("COOKING", lv(S.cook_xp));
         break;
     }
-    case ACT_SMOKE: {
-        int f = R.act_flag, i = find_item(RAW_OF[f]);
+    case ACT_SMOKE: {                              /* Silver (Dec 23): one fish an animation */
+        int i = first_raw();
         if (i < 0) { say("NO RAW FISH"); break; }
-        int l0 = lv(S.cook_xp), xp = 0, n = 0;
-        while (i >= 0 && n <= S.smoke_tier) {      /* Silver: the upgraded smokehouse takes more on one log */
-            int fi = item_fish(S.pack[i].k);
-            S.pack[i].k = SMOKED_OF[fi];
-            S.pack[i].made = S.t;
-            xp += cook_xp_of(fi); n++;
-            i = first_raw();
-        }
+        int f = item_fish(S.pack[i].k), l0 = lv(S.cook_xp), xp = cook_xp_of(f);
+        S.pack[i].k = SMOKED_OF[f];
+        S.pack[i].made = S.t;
         S.cook_xp += xp;
-        { SB b = sb(R.msg, sizeof R.msg); ss(&b, "SMOKED "); if (n > 1) { si(&b, n); ss(&b, " FISH"); } else ss(&b, FISH_NAME[f]); }
         pop_xp(xp);
         SFX(SFX_DONE);
         if (lv(S.cook_xp) > l0) banner("COOKING", lv(S.cook_xp));
+        if (R.phase < S.smoke_tier && first_raw() >= 0) {   /* Silver: the upgraded smokehouse takes more on one log: hang the next */
+            R.phase++;
+            smoke_hang();
+            R.dirty = 1;
+            return;
+        }
+        { SB b = sb(R.msg, sizeof R.msg); ss(&b, "SMOKED "); if (R.phase) { si(&b, R.phase + 1); ss(&b, " FISH"); } else ss(&b, FISH_NAME[f]); }
         break;
     }
     default: break;
@@ -2889,15 +2898,12 @@ static void press_a(void)
         case SP_SMOKE: {
             int i = first_raw();
             if (i < 0) { say("NO RAW FISH"); return; }
-            int f = item_fish(S.pack[i].k);
             if (box_total() <= 0) { say("SMOKING NEEDS A LOG"); return; }
             int k = burn_kind();
             (*box_of(k))--;
-            R.act_flag = (uint8_t)f;
-            R.smoke_puff = R.now ? R.now : 1;
             set_px(room_x(RM_SMOKE) + 46); S.face = -1;
-            { SB b = sb(R.msg, sizeof R.msg); ss(&b, "SMOKING "); ss(&b, FISH_NAME[f]); ss(&b, "..."); }
-            start_act(ACT_SMOKE, &SPR_a_smoke_hang, (uint32_t)imax(200, TUN.smoke_ms));   /* Silver: hang it on the hook */
+            start_act(ACT_SMOKE, 0, 0);
+            smoke_hang();
             return;
         }
         case SP_STILL: still_a(); return;
@@ -3254,9 +3260,8 @@ static int fish_bones(int k)
 }
 
 /* A fish was eaten: its bones (Silver: bones come from eating fish) and the message. */
-static void got_bones(int k)
+static void got_bones(int k, int bn)
 {
-    int bn = fish_bones(k);
     S.bones = (uint16_t)imin(9999, S.bones + bn);
     SB b = sb(R.msg, sizeof R.msg);
     if (k == IT_B) ss(&b, "ATE BURNT FISH"); else { ss(&b, is_smoked(k) ? "ATE SMOKED " : "ATE "); ss(&b, FISH_NAME[item_fish(k)]); }
@@ -3309,7 +3314,7 @@ static void eat_item(int i)
     remove_item(i);
     S.food = imin(FOOD_MAX, S.food + val);
     S.energy = imin(ENERGY_MAX, S.energy + TUN.energy_eat * ENERGY_ONE);   /* Silver: eating gives energy */
-    got_bones(k);
+    got_bones(k, fish_bones(k));
     sfx(SFX_EAT, 5);
     start_act(ACT_EAT, &SPR_a_eat, 960);
 }
