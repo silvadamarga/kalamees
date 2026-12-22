@@ -169,6 +169,7 @@ bone meal (perch and burnt fish 1, pike 3: tune.h meal_perch, meal_pike). The co
 and is kept for a potato-growing room to come. B or TIME closes the pack.
 Rooms, the dig and the cellar are part of the winter (save v8) and start over with a new one.
 Crafting: workbench in the workshop, the angler hammers for 2.4 s. Bones come from cooking and smoking (perch 1, pike 2).
+Workbench list (Silver, Dec 20, one scrolling list since Dec 22): CRAFT_ORDER, CRAFT_ROWS of them on screen, UP/DOWN moves R.craft_sel (held: every 120 ms, stops at the ends; a new press wraps), a scroll bar on the right.
 Rod (bites -10%/tier), sled (+5 logs/tier), stove (logs +25% heat/tier), lures (bigger fish, pike -10%/tier).
 Tier 1 needs spruce, tier 2 pine, tier 3 birch; Crafting level 1/3/6.
 
