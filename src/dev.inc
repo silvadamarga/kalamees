@@ -138,6 +138,7 @@ static void dev_build(void)
     DEV_FIELD(1, "bunker.low", "Winter", "Lower floor's ladder room (1 = dug)", S.low, 0, 0, 1);
     DEV_FIELD(1, "bunker.aquarium", "Winter", "Aquarium room (1 = dug)", S.aqua, 0, 0, 1);
     DEV_FIELD(1, "bunker.altar", "Winter", "Bone altar (1 = dug)", S.altar, 0, 0, 1);
+    DEV_FIELD(1, "bunker.sauna", "Winter", "Smoke sauna (1 = dug, needs the altar)", S.sauna, 0, 0, 1);
     for (int i = 0; i < NLEG; i++) DEV_FIELD(1, dev_str2("tank.", LEG_NAME[i]), "Winter", "Legendary fish in the aquarium", S.tank[i], 0, 0, 99);
     DEV_FIELD(1, "holes", "Winter", "Holes in the ice", S.nholes, 0, 0, MAX_HOLES)->ro = 1;
     DEV_FIELD(1, "tips", "Winter", "First-run hints seen (bits; 0 = show all again)", S.tips, 0, 0, 65535);

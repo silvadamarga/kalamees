@@ -131,6 +131,10 @@ weather, leg_luck_in (25) with fish luck, leg_both_in (20) with both (Silver), o
 no records, and A at the tank moves them to S.tank (draw_tank shows one a kind). Altar: dug with 8 spruce and 4 maple (Silver: maple; RoomInfo.maple), altar_bones (5) for luck_min
 (30, Silver) up to luck_max_min; luck_pct (50) of catches roll their size twice in land() and keep the bigger, and trophy fish
 (below) come 1.5x as often. Size: art +10 KB, wasm +22 KB.
+Smoke sauna (Silver, Dec 23: "replenishes your energy instantly"; costs mine): LR_SAUNA, left of the altar and dug after it, S.sauna in v37's
+pad bytes, so no save version bump. LROOM has each side room's place and picture. sauna_a fills the energy as he sits down; ACT_SAUNA
+plays SPR_a_sit on the upper bench and the smokehouse's smoke (Silver) fills the room: smoke_room takes the room now, and
+R.steam_at sends up a big billow.
 Trophy fish (Silver, Dec 21: the hiscores' top fish must be rare, not shared by everyone): sizes used to stop at a fixed
 cm with a weight set by the cm, so players tied at the top. Now one catch in trophy_one_in (40 at level 30, ~50 at
 level 1; size_lvl_pct 25, Silver, Dec 22: the level "shouldn't matter so much" for size) outgrows its kind's range; each further trophy_step_pct (3%) is half as likely, 15 steps at most. Weight comes

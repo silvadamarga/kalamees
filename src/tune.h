@@ -54,6 +54,11 @@
     X(aqua_pine,           8, "Bunker", "Digging the aquarium: pine logs") \
     X(altar_spruce,        8, "Bunker", "Digging the bone altar (left of the ladder room): spruce logs") \
     X(altar_maple,         4, "Bunker", "Digging the bone altar: maple logs (Silver)") \
+    /* the smoke sauna (Silver, Dec 23): energy full at once; the costs are mine */ \
+    X(sauna_pine,          8, "Bunker", "Digging the smoke sauna (left of the bone altar): pine logs") \
+    X(sauna_birch,         8, "Bunker", "Digging the smoke sauna: birch logs") \
+    X(sauna_logs,          3, "Bunker", "Birch logs for one heating of the sauna (energy full at once)") \
+    X(sauna_water,         1, "Bunker", "Water one sauna takes from the home bucket, in quarters") \
     X(altar_bones,         5, "Bunker", "Bones for one offering at the altar") \
     X(luck_min,           30, "Bunker", "One offering brings fish luck for (game min; Silver: 30)") \
     X(luck_max_min,      120, "Bunker", "Offerings add up to at most (game min) of fish luck") \

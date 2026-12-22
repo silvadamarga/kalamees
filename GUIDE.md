@@ -40,7 +40,7 @@ food and never goes bad. Cooked fish goes bad after 2 days. Raw fish keeps. **Ri
 be eaten raw**, right on the ice, for 80% of the cooked food. So can salmon roe: 1 roe is about 45 min of food (TIME, pick the roe, A). Raw lake fish you can't eat yourself: only the stay-at-home upkeep (below) eats it, as a last resort.
 
 **Energy.** A full bar lasts 2 h outside and 6 h in the bunker. Below 20 you walk slower. It only comes
-back sitting on the bench by a lit stove (empty to full in 2 h), sleeping (1 h), from food (+15 a meal)
+back sitting on the bench by a lit stove (empty to full in 2 h), sleeping (1 h), from food (+15 a meal), in the smoke sauna (full at once)
 and from puskar (+40). While the game is off at home you count as sitting by the fire.
 
 **Hearts.** You have 5. Only starving, the wolf and the bear take them. **One comes back every 2 hours** while you rest (in bed, or on the bench by the lit stove; the game off at home counts) and have food. Puskar gives +2 at once.
@@ -227,7 +227,7 @@ The bunker can go one floor deeper. Stand at the ladder in the bunker: a dashed 
 shows the **ladder room** and what it costs (6 spruce, 6 pine). DOWN shows the cost, DOWN again digs it.
 After that DOWN at the ladder climbs down to it and UP climbs back.
 
-The lower floor has two side rooms. Walk to the wall and press A: it shows the cost, A again digs.
+The lower floor has three side rooms. Walk to the wall and press A: it shows the cost, A again digs.
 
 - **Aquarium** (right wall, 8 spruce, 8 pine). While jigging with the kirp, about one catch in 50 is a small
   **legendary fish** in a colour of its own; in harsh weather (clear frost, blizzard) one in 30. There are six:
@@ -240,6 +240,8 @@ The lower floor has two side rooms. Walk to the wall and press A: it shows the c
   to 2 h. With luck on, half of your catches, by kirp or und, get a second try at their size and keep the
   bigger one. The biggest fish can be caught without it too, they just come about half again as often.
   Fish luck also makes a legendary fish likelier: one in 25, or one in 20 in harsh weather.
+- **Smoke sauna** (left of the altar once that is dug, 8 pine, 8 birch). A heats it with 3 birch logs and a quarter of
+  the home bucket, and your energy is full at once. With full energy it takes nothing.
 
 **Trophy fish.** About one catch in 40 to 50 (a high Fishing level helps only a little) outgrows its kind's usual
 size. Every bit longer is rarer still, so a record can always be beaten, but the top ones take luck and many fish.
