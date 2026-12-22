@@ -24,7 +24,8 @@ as an app on Android).
 - Easy, normal and harsh winters
 - English and Estonian
 
-How the game's systems fit together, with the numbers behind them: **[GUIDE.md](GUIDE.md)**.
+How the game's systems fit together, with the numbers behind them: **[GUIDE.md](GUIDE.md)**. Players get the same in Estonian on the
+**[wiki page](https://silvadamarga.github.io/kalamees/wiki.html)**, linked under the game.
 
 ## Controls
 

@@ -39,7 +39,8 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 .dev button:active,.dev button.on{filter:brightness(1.8)}
 button:focus-visible{outline:3px solid #e2c063;outline-offset:2px}
 .dbg{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
-.dbg button{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font:600 14px system-ui}
+.dbg a{display:inline-flex;align-items:center;text-decoration:none}
+.dbg button,.dbg a{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font:600 14px system-ui}
 .dbg button[aria-pressed=true]{background:#1d2a4f;color:#f2c46a;border-color:#1d2a4f}
 .keys{max-width:900px;color:var(--mute);font-size:14px;text-align:center;margin:0}
 kbd{font:600 12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--chip);color:var(--ink)}
@@ -98,6 +99,7 @@ textarea{-webkit-user-select:text;user-select:text}
 </div>
 <div class="dbg">
   <button id="snd" aria-pressed="true">Sound on</button>
+  <a href="wiki.html">Wiki</a>
 </div>
 <p class="keys"><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> or <kbd>WASD</kbd> move · <kbd>X</kbd>/<kbd>K</kbd> A · <kbd>Z</kbd>/<kbd>J</kbd> B · <kbd>T</kbd> TIME · <kbd>G</kbd> GAME menu. Time runs on the real clock, as on the Game &amp; Watch, and your winter is saved in this browser.</p>
 </main>

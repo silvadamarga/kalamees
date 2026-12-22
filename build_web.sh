@@ -12,5 +12,6 @@ clang --target=wasm32 -O2 -nostdlib -ffreestanding -fno-builtin -Wall -Wextra -W
   -Wl,--no-entry -Wl,--export-dynamic -Wl,--strip-all -Wl,-z,stack-size=65536 -Wl,--initial-memory=2097152 \
   -o build/kalamees.wasm src/game.c src/gfx.c src/assets.c web/platform_web.c
 python3 tools/inline_html.py web/shell.html build/kalamees.wasm build/index.html
+python3 tools/wiki.py build/wiki.html   # the wiki linked under the game
 cp web/manifest.webmanifest web/sw.js web/icon-192.png web/icon-512.png build/   # Android install (fullscreen landscape app)
 ls -l build

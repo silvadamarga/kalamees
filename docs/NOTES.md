@@ -3,6 +3,9 @@
 The running design and code log: every system, its numbers and why. For an overview start with the [README](../README.md).
 
 How to play: [GUIDE.md](../GUIDE.md).
+Wiki for players (Silver, Dec 22; Estonian, linked under the game): text in web/wiki.html, built by tools/wiki.py into
+build/wiki.html. Numbers, tables and pictures in {{...}} come from src/tune.h, src/game.c and art/png at build time, so only
+new systems and changed rules need a text edit there.
 Play in the browser: https://silvadamarga.github.io/kalamees/ (built from main by .github/workflows/pages.yml).
 
 One game core in portable C, two thin platform layers.

@@ -60,7 +60,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 - Each tree gives 3 logs, and its stump grows back in an hour.
 - **Spruce**: from Woodcutting 1, about 18 min of heat a log in normal weather. **Pine**: from Woodcutting 10, 26 min.
   **Birch**: from Woodcutting 15, 35 min and slower to chop. **Maple**: from Woodcutting 20, 47 min, the
-  slowest; three maples stand where the dark forest begins, past the far ice. Every level above a tree's own
+  slowest; two maples stand where the dark forest begins, past the far ice. Every level above a tree's own
   makes chopping it 4% faster, down to 40% of the time.
 - **Tap A twice** while chopping for an extra swing at once (one per swing), so tapping along chops up to
   about twice as fast. B or walking stops chopping.
@@ -127,8 +127,8 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
 | Room | Logs | What it is for |
 |---|---|---|
 | Workshop | 6 spruce | crafting |
-| Fish cellar | 8 spruce, 2 pine | 60 fish that never go bad (up to 120 with upgrades); standing there shows what is in it |
 | Woodshed | 4 spruce, 6 pine | log box 15 → 60 (up to 120 with upgrades) |
+| Fish cellar | 8 spruce, 2 pine | 60 fish that never go bad (up to 120 with upgrades); standing there shows what is in it |
 | Smokehouse | 4 pine, 6 birch | smoke a fish for 1 log: +25% food, never goes bad |
 | Puskar room | 4 pine, 8 birch | 3 potatoes + 1 log → a bottle in 1 h |
 
@@ -191,10 +191,10 @@ doesn't shoot. Arrows land in the snow; walk over them to pick them up.
 
 | Game | Arrows | Bones | Comes back |
 |---|---|---|---|
-| Hare (3 around the woods) | 1 | 2 | 2 h |
-| Fox (deep woods, runs from you) | 2 | 4 | 6 h |
-| Wolf (dark forest) | 3 | 8 | 1 day |
-| Cave bear | 10 | 10 | 3 days |
+| Hare (3 around the woods) | 1 | 2 | 1 h |
+| Fox (deep woods, runs from you) | 2 | 4 | 1 h |
+| Wolf (dark forest) | 3 | 8 | 1 h |
+| Cave bear (maple bow only) | 10 | 10 | 4 h |
 
 The **wolf** stares at you until you shoot it. Then it charges (faster than you walk) and bites a heart
 every 0.8 s, so have 3 arrows ready and don't stop. Going underground or getting 250 px away makes it give
