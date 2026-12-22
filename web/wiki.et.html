@@ -1,0 +1,244 @@
+<header>
+<a class="lang" href="wiki-en.html" hreflang="en" lang="en">In English</a>
+<h1>Kalameehe wiki</h1>
+<p>Talv maa-aluses punkris, metsa ja jäätunud järve vahel. Hoia ahi soe ja kõht täis. Siin on kirjas, kuidas mäng töötab.</p>
+<a class="play" href="./">Mängi</a>
+</header>
+<nav aria-label="Sisukord">
+<a href="#algus">Algus</a><a href="#nupud">Nupud</a><a href="#maailm">Maailm</a><a href="#elus">Elus püsimine</a><a href="#kalad">Kalad</a><a href="#puud">Puud</a><a href="#punker">Punker</a><a href="#varustus">Varustus</a><a href="#kaubad">Kartul ja naabrid</a><a href="#jaht">Jaht</a><a href="#ilm">Ilm ja külm</a><a href="#raadio">Raadio</a>
+</nav>
+<main>
+
+<section id="algus">
+<h2>Esimene päev</h2>
+<ol>
+<li><b>Raiu puid.</b> Mets on läänes. Vajuta puu juures A. Kelgule mahub {{sled_base}} palki.</li>
+<li><b>Küta ahju.</b> Roni luugist alla, seisa ahju juurde ja vajuta ↑. Soojas püsib kõht kauem täis.</li>
+<li><b>Mine järvele.</b> A puurib augu, ↓ kirbutab. Esimene ahven või särg tuleb umbes {{dur(jig_wait_s / 60)}} pärast.</li>
+<li><b>Pane und.</b> ↑ augu juures, söödaks toores särg, kiisk või ahven. Umbes {{dur(pike_wait_s / 60)}} pärast on lipp püsti ja otsas haug, luts või koha.</li>
+<li><b>Küpseta ja söö.</b> A ahju juures küpsetab. Söömiseks ava TIME-nupuga kott, vali kala ja vajuta A.</li>
+<li><b>Kaeva tubasid.</b> Esimene on töökoda. Edasi püüa ja raiu iga päev natuke varuks.</li>
+</ol>
+<p><b>Aeg jookseb päris kella järgi ka siis, kui mäng on kinni:</b> kalad võtavad, puud põlevad ja kõht läheb tühjaks. Kõik ajad siin wikis on päris ajad.</p>
+</section>
+
+<section id="nupud">
+<h2>Nupud</h2>
+<div class="scroll"><table>
+<thead><tr><th>Mängus</th><th>Klaviatuuril</th><th>Mida teeb</th></tr></thead>
+<tbody>
+<tr><td><b>◀ ▶</b></td><td>nooled, A ja D</td><td>Kõnni. Kaks korda järjest: kõnnib ise edasi.</td></tr>
+<tr><td><b>▲ ▼</b></td><td>nooled, W ja S</td><td>Und (▲) ja kirp (▼) augu juures, puu ahju, redelist üles ja alla.</td></tr>
+<tr><td><b>A</b></td><td>X, K, tühik</td><td>Tegutse: raiu, puuri, küpseta, kaeva. Klõpsi raiudes või kirbutades, siis käib töö kaks korda kiiremini.</td></tr>
+<tr><td><b>B</b></td><td>Z, J</td><td>Peata töö. Õues hoia all ja lase lahti: vibulask. Kodus: milleks see tuba on.</td></tr>
+<tr><td><b>TIME</b></td><td>T</td><td>Kott, varud ja oskused.</td></tr>
+<tr><td><b>GAME</b></td><td>G, Enter</td><td>Menüü: talve raskus, keel, õpetus, uus talv.</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="maailm">
+<h2>Maailm läänest itta</h2>
+<p>Vasakult paremale, rida rea järel, nii nagu mängus kõnnid.</p>
+<ul class="map">
+<li><b>Raba</b>Lund pole. Metsik kartul, kased.</li>
+<li><b>Segamets</b>Kuusk, kask, mänd. Metskass.</li>
+<li><b>Jõgi</b>Forell, harjus, lõhe. Jõenaaber.</li>
+<li><b>Vana mets</b>Suured kuused, männid.</li>
+<li><b>Sügav mets</b>Mänd, kask, rebane.</li>
+<li class="home"><b>Punker</b>Kodu, selle kõrval kodumets.</li>
+<li><b>Järv</b>Kirp ja und.</li>
+<li><b>Kauge jää</b>Suuremad kalad. Naabri pood.</li>
+<li class="dark"><b>Pime mets</b>Vahtrad ja hunt.</li>
+<li class="dark"><b>Koobas</b>Koopakaru.</li>
+</ul>
+</section>
+
+<section id="elus">
+<h2>Elus püsimine</h2>
+<h3>Toit</h3>
+<p>Täis kõht kestab sooja ahjuga umbes {{dur(drain_warm_min * 100 / hunger_pct)}}, külma ahjuga {{dur(drain_cold_min * 100 / hunger_pct)}} (tavaline talv, 1. päev). Õues läheb see tühjaks kaks korda kiiremini, magades {{100 - sleep_pct}}% aeglasemalt. Kui toit on otsas, kaob iga {{dur(starve_heart_min)}} järel üks süda.</p>
+<ul>
+<li>Küps kala rikneb {{spoil_min // 1440}} päevaga. Toores kala, suitsukala ja keldrisse pandud küps kala ei rikne.</li>
+<li>Jõekala (forell, harjus, lõhe) ja kalamarja võib süüa toorelt. Toores jõekala annab {{raw_river_pct}}% küpse toidust.</li>
+<li>Järvekala tuleb enne küpsetada. Algaja kõrvetab umbes iga kolmanda, sest Kokkamine 1 tähendab {{burn_start_pct10 // 10}}% riski.</li>
+<li><b>Kalasupp ei kõrbe kunagi.</b> Kui kodus on vett, keedab A ahju juures suppi. Pangetäiest saab 4 suppi.</li>
+<li>Iga söödud kala annab luid. Nendega maksad varustuse, noolte ja landide eest.</li>
+</ul>
+<h3>Energia</h3>
+<p>Täis energia kestab õues {{dur(energy_out_min)}} ja punkris {{dur(energy_in_min)}}. Kui seda on alla {{energy_tired}}, kõnnid aeglasemalt. Tagasi tuleb see ahju ees pingil ({{dur(energy_rest_min)}} täis), voodis ({{dur(energy_sleep_min)}}), söögist (+{{energy_eat}}) ja puskarist (+{{puskar_energy}}).</p>
+<h3>Südamed</h3>
+<p>Südameid on 5, karmil talvel {{hard_hearts}}. Neid võtavad nälg, hunt ja karu. Kui kõht pole tühi ja puhkad voodis või sooja ahju ees, tuleb iga {{dur(heart_regen_min)}} järel üks tagasi. Pudel puskarit annab kohe {{puskar_hearts}}. Nälga surres saab talv läbi.</p>
+<h3>Kui mäng on kinni</h3>
+<p>Jäta kalamees koju. Siis paneb ta ise puid ahju ja sööb kotist ja keldrist kala, kuni varu jätkub. Kotis näitavad TOIDUVARU ja PUUVARU, kui kauaks.</p>
+</section>
+
+<section id="kalad">
+<h2>Kalad</h2>
+<p>„Täidab“ on keskmise suurusega küps kala tavalisel talvel, 1. päeval, sooja ahjuga. Mida pikem kala, seda rohkem ta täidab.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Kala</th><th>Kus</th><th>Millega</th><th>Tavaline pikkus</th><th>Täidab</th><th>Luid</th></tr></thead>
+<tbody>
+{{fish_table()}}
+</tbody></table></div>
+<h3>Kirp ja und</h3>
+<ul>
+<li><b>Kirp (▼)</b> on kiire: kala umbes iga {{dur(jig_wait_s / 60)}} järel, kõrgema tasemega kiiremini. Seisa paigal, kuni kott on täis. Töötab ainult siis, kui mäng on lahti.</li>
+<li><b>Und (▲)</b> püüab sinu eest ka siis, kui mäng on kinni. Tule {{dur(escape_s / 60)}} jooksul välja võtma, muidu kala pääseb.</li>
+<li>Alguses on sul 1 und. Juurde saad Kalapüügi tasemetel {{line2_lv}}, {{line3_lv}}, {{line4_lv}} ja {{line5_lv}}.</li>
+<li>Auk annab {{hole_catches}} kala, siis puhkab {{dur(hole_rest_min)}}. {{dur(hole_life_min)}} pärast jäätub auk kinni.</li>
+<li>Kaugel jääl võtab kala {{100 - far_wait_pct}}% varem ja on suurem.</li>
+</ul>
+<h3>Jõgi ja lõhe</h3>
+<ul>
+<li>Forell ja harjus vajavad Kalapüügi taset {{trout_lv}}, lõhe taset {{salmon_lv}}. Sööta pole vaja. Tasemel {{trout_lv}} võtab unnaga umbes {{dur(trout_wait_s / 60 * (100 - wait_lvl_pct * (trout_lv - 1)) / 100)}}, kirbuga {{dur(trout_jig_s / 60 * (100 - jig_lvl_pct * (trout_lv - 1)) / 100)}}.</li>
+<li>Lõhe käib jões umbes iga {{salmon_one_in}}. tund. Sa näed teda jää all ja raadio ütleb, millal ta tuleb. Siis on {{salmon_pct}}% jõesaagist lõhe.</li>
+<li>Lõhest saad kalamarja: 1, alates 80 cm 2 ja alates 100 cm 3.</li>
+<li>Jõekala võib väljatõmbamisel pääseda: forell ja harjus {{river_esc_pct}}%, lõhe {{salmon_esc_pct}}%. Iga unna parandus võtab sellest {{rod_hold_pct}} protsendipunkti maha.</li>
+</ul>
+<h3>Legendaarsed kalad</h3>
+<div class="scroll"><table class="stack"><tbody>
+{{rows((f'<span class="ic">{pic("legend", 16, 4, 32 * i)}</span><b>{word(n)}</b>', 'järv' if i < 4 else 'jõgi') for i, n in enumerate(LEGENDS))}}
+</tbody></table></div>
+<p>Neid saab ainult kirbuga. Umbes üks saak {{leg_one_in}}-st on legend, karmi ilmaga üks {{leg_harsh_in}}-st, kalaõnnega üks {{leg_luck_in}}-st ja mõlemaga üks {{leg_both_in}}-st. Igaüht saad pidada ühe. Nad elavad akvaariumis.</p>
+</section>
+
+<section id="puud">
+<h2>Puud</h2>
+<div class="scroll"><table class="stack trees">
+<thead><tr><th>Puu</th><th>Puuraie tase</th><th>Palk kütab</th><th>Raiumine</th><th>Kus</th></tr></thead>
+<tbody>
+{{tree_table()}}
+</tbody></table></div>
+<ul>
+<li>Iga puu annab {{tree_logs}} palki. Uus puu kasvab {{dur(tree_regrow_min)}} pärast.</li>
+<li>Iga tase üle nõutava teeb raiumise {{chop_lvl_pct}}% kiiremaks.</li>
+<li>Ahju mahub {{dur(stove_max_min)}} jagu sooja. Esimesena põleb kuusk, viimasena vaher. Hoia vaher varustuse jaoks.</li>
+</ul>
+</section>
+
+<section id="punker">
+<h2>Punkri toad</h2>
+<p>Toad kaevad punkri vasakust otsast selles järjekorras. Tuba on kohe valmis.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Tuba</th><th>Hind</th><th>Milleks</th></tr></thead>
+<tbody>
+{{room_table()}}
+</tbody></table></div>
+<h3>Mujal punkris</h3>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Tuba</th><th>Hind</th><th>Milleks</th></tr></thead>
+<tbody>
+{{rows([
+('<b>Raadiotuba</b><br>voodist paremal', cost(radio_spruce, radio_pine), 'Ilm, uudised, rekordid ja lõhe kellaajad.'),
+('<b>Redelituba</b><br>redeli all, ▼', cost(low_spruce, low_pine, low_birch), 'Alumine korrus. Siin vahetad riideid ja nime.'),
+('<b>Akvaarium</b><br>alumisel korrusel paremal', cost(aqua_spruce, aqua_pine), 'Kodu legendaarsetele kaladele.'),
+('<b>Luualtar</b><br>alumisel korrusel vasakul', cost(altar_spruce, 0, 0, altar_maple), f'{altar_bones} luud annavad {dur(luck_min)} kalaõnne, kokku kuni {dur(luck_max_min)}. Suured ja legendaarsed kalad tulevad sagedamini.'),
+])}}
+</tbody></table></div>
+<h3>Kass ja hiired</h3>
+<div class="game">{{pic('cat_sit', 16, 4)}}</div>
+<p>Segametsas elab metskass. Anna talle {{cat_offers}} kala, kõige rohkem üks tunnis, ja ta kolib punkrisse. Kass sööb ühe kala päevas ja läheb ära, kui ta {{cat_leave_days}} päeva süüa ei saa. Kassita viivad hiired keldrist iga {{dur(mice_min)}} järel ühe kala.</p>
+</section>
+
+<section id="varustus">
+<h2>Varustus</h2>
+<p>Kõike teed töökoja tööpingi juures palkidest ja luudest. Teine leht avaneb nupuga ◀ või ▶.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Asi</th><th>Meisterdamise tase</th><th>Hind</th><th>Mida annab</th></tr></thead>
+<tbody>
+{{gear_table()}}
+</tbody></table></div>
+<h3>Oskused</h3>
+<p>Kalapüük, Kokkamine, Puuraie ja Meisterdamine tõusevad tasemeni {{max_lvl}}. Tase 10 vajab {{lvl_xp * 81}} XP, tase 20 {{lvl_xp * 361}} ja tase 30 {{lvl_xp * 841}}.</p>
+<ul>
+<li><b>Kalapüük:</b> und võtab iga tasemega {{wait_lvl_pct}}% ja kirp {{jig_lvl_pct}}% varem, rohkem unda, jõekalad.</li>
+<li><b>Kokkamine:</b> kala kõrbeb harvem ja iga tase annab {{eat_lvl_pct}}% rohkem toitu.</li>
+<li><b>Puuraie:</b> uued puud ja kiirem raiumine.</li>
+<li><b>Meisterdamine:</b> parem varustus.</li>
+</ul>
+</section>
+
+<section id="kaubad">
+<h2>Kartul, puskar ja naabrid</h2>
+<div class="game">{{pic('potato', 16, 4, 64)}} {{pic('i_puskar', 0, 4)}} {{pic('river_npc', 26, 4)}}</div>
+<p><b>Kartul on raha, mitte toit.</b> Rabas kasvab 4 metsikut taime, mis valmivad {{dur(potato_grow_min)}} pärast. Taim annab {{potato_yield}} kartulit. Kui väetad seda kasvu ajal {{meal_per_feed}} luuga, saad {{potato_fed_yield}}.</p>
+<p><b>Puskar</b> ravib kohe {{puskar_hearts}} südant ja on raha jõenaabri juures. Enne jahti tasub paar pudelit varuda.</p>
+<h3>Naaber kaugel jääl</h3>
+<p>Iga päev ostab ta ühte liiki toorest kala ja maksab {{ORDERS[0][2]}} kartulit. Mida ta täna tahab, ütleb raadio: {{order_list()}}. Landid ostad korra ja need kehtivad talve lõpuni.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Lant</th><th>Hind</th><th>Mida annab</th></tr></thead>
+<tbody>
+{{rows((f'<b>{word(n)}</b>', f'{p} kartulit' + (f', {b} luud' if b else ''), word(e)) for n, e, p, b, _ in SHOP)}}
+</tbody></table></div>
+<h3>Jõenaaber idakaldal</h3>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Kaup</th><th>Hind</th><th>Mida annab</th></tr></thead>
+<tbody>
+{{rows((f'<b>{word(n)}</b>', f'{p} puskarit', word(e)) for n, e, p, _ in RSHOP)}}
+</tbody></table></div>
+</section>
+
+<section id="jaht">
+<h2>Jaht</h2>
+<p>Hoia B all ja lase lahti. Täis tõmme võtab {{dec(draw_ms)}} sekundi, vahtravibuga {{dec(bow2_draw_ms)}}. Nooled jäävad lumme, kõnni üle ja korja need üles.</p>
+<div class="game">{{pic('hare_sit', 18)}} {{pic('wolf_stand', 44)}} {{pic('bear_stand', 96)}}</div>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Loom</th><th>Kus</th><th>Nooli</th><th>Luid</th><th>Tuleb tagasi</th></tr></thead>
+<tbody>
+{{rows([
+('<b>Jänes</b>', 'raba, segamets, sügav mets', 1, bones_hare, dur(hare_respawn_min)),
+('<b>Rebane</b>', 'sügav mets', fox_arrows, bones_fox, dur(fox_respawn_min)),
+('<b>Hunt</b>', 'pime mets', wolf_arrows, bones_wolf, dur(wolf_respawn_min)),
+('<b>Koopakaru</b>', 'koobas, pimeda metsa lõpus', bear_arrows, bones_bear, dur(bear_respawn_min)),
+])}}
+</tbody></table></div>
+<ul>
+<li><b>Hunt</b> ründab pärast esimest noolt, on sinust kiirem ja iga hammustus võtab ühe südame. Hoia {{wolf_arrows}} noolt valmis või põgene maa alla. Esimene hunt annab naha voodile (uni kosutab rohkem) ja pea peakatteks.</li>
+<li><b>Koopakarule on vaja vahtravibu,</b> tavalise vibu nooled põrkavad tagasi. Ta on sinust aeglasem ja haavad jäävad alles, nii et lase, tagane ja tule tagasi. Esimene karu annab karukostüümi.</li>
+<li><b>Kui hunt või karu su maha murrab,</b> talv ei lõpe. Ärkad voodis 1 südamega, aga kaotad kõik, mis kaasas oli: koti, palgid, nooled, kartulid, luud, puskari ja suusad. Vii varud enne jahti koju.</li>
+</ul>
+</section>
+
+<section id="ilm">
+<h2>Ilm ja talve külm</h2>
+<p><b>Iga päev on eelmisest külmem. Kõige raskemad on päevad {{peak_day}}–{{peak_end_day}}:</b> siis kulub kala ja puid {{day_cold_pct}}% rohkem kui 1. päeval ja pakane ulatub kuni {{str(WEATHER[0][2] - day_cold_drop).replace('-', '−')}} kraadini. Täida puukuur ja kelder kahe esimese nädalaga. Pärast läheb tasapisi kergemaks.</p>
+<div class="cold" role="img" aria-label="Külma lisakulu päevade kaupa: tõuseb {{peak_day}}. päevani, püsib {{peak_end_day}}. päevani ja langeb siis {{spring_day}}. päevaks nulli">{{cold_chart()}}</div>
+<p class="ax"><span>1. päev</span><span>{{spring_day}}. päev</span></p>
+<div class="scroll"><table>
+<thead><tr><th>Päev</th><th>Külm</th><th>Kerge</th><th>Tavaline</th><th>Karm</th><th>Selge pakane</th></tr></thead>
+<tbody>
+{{day_table()}}
+</tbody></table></div>
+<p>Kerge, Tavaline ja Karm näitavad, kui kiiresti toit ja puud selles talves kuluvad. Ilm tuleb puude kulule veel otsa.</p>
+<h3>Kolm talve</h3>
+<p>Raskust saad GAME-menüüst muuta igal ajal.</p>
+<ul>
+<li><b>Kerge talv:</b> kulu {{easy_pct}}%. Naaber toob igal hommikul kell {{gift_hour}} puid või suitsuahvena.</li>
+<li><b>Tavaline talv:</b> kulu 100%.</li>
+<li><b>Karm talv:</b> kulu {{hard_pct}}%, ainult {{hard_hearts}} südant ja oma rekorditabel. Esimene mäng algab karmina.</li>
+</ul>
+<h3>Ilmad</h3>
+<p>Ilm vahetub iga {{dur(wx_period_min)}} järel ja käib {{wx_wave}}-tunniste lainetena. Iga ilmaga võtab üks kala eriti hästi.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Ilm</th><th>Tüüp</th><th>Hästi võtab</th><th>Puude kulu</th><th>Väsimine õues</th></tr></thead>
+<tbody>
+{{weather_table()}}
+</tbody></table></div>
+<p>Tavalisel talvel tuleb külm ilm alates {{wx_cold_day}}. päevast ja karm alates {{wx_harsh_day}}. päevast. Kergel talvel on see {{easy_wx_days}} päeva hiljem, karmil {{hard_wx_days}} päeva varem.</p>
+</section>
+
+<section id="raadio">
+<h2>Raadio ja rekordid</h2>
+<p>Raadiol on viis lehte, neid keerad nuppudega ◀ ja ▶:</p>
+<ul>
+<li>ilm, uudised ja nõuanded</li>
+<li>rekordkalad: iga liigi suurim sellel talvel ja kõigi mängijate seas</li>
+<li>pikim talv</li>
+<li>pikim karm talv</li>
+<li>karu kiirjooks: kes sai talve algusest kõige kiiremini koopakaru kätte</li>
+</ul>
+<p><b>Varukood.</b> Mäng annab sulle kuuetähelise koodi, mida näed redelitoa riidenurgas. Kui telefon mängu kaotab, vajuta nimeekraanil GAME, sisesta kood ja talv tuleb tagasi.</p>
+</section>
+
+</main>
+<footer><p>Arvud tulevad otse mängu koodist.</p><a class="play" href="./">Mängi</a></footer>

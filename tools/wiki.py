@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Build the player's wiki: web/wiki.html (text) + the game's own numbers and pictures -> one page.
+"""Build the player's wiki: the text + the game's own numbers and pictures -> one page per language.
 
-    python3 tools/wiki.py [out]        (default build/wiki.html; build_web.sh runs it)
+    python3 tools/wiki.py [dir]        (default build; build_web.sh runs it)
 
-The text is Estonian and lives in web/wiki.html. Whatever stands in {{...}} there is a Python
+web/wiki.et.html -> wiki.html, web/wiki.en.html -> wiki-en.html, both inside the page web/wiki.html
+(style and script). A change to one text belongs in the other too. Whatever stands in {{...}} is a Python
 expression over what this script reads: every number of src/tune.h by its name (pike_wait_s), the
 tables of src/game.c (TREE, ROOM, SHOP...) and the functions below. So the wiki follows the balance
 by itself, and an unknown name stops the build."""
@@ -35,21 +36,36 @@ def table(name):
              for v in re.findall(r'"[^"]*"|[\w-]+', r)] for r in rows]
 
 
-def et(text):
-    """The game's own Estonian word, in sentence case (its short FOREL is spelled out)."""
+LANG = 'et'     # the page being built; main() sets it
+
+
+def tx(estonian, english):
+    return english if LANG == 'en' else estonian
+
+
+def word(text):
+    """The game's own word, in sentence case (Estonian: its short FOREL is spelled out)."""
+    if LANG == 'en':
+        return text.capitalize()
     return re.sub(r"\bforel\b", "forell", ET[text].capitalize(), flags=re.I).capitalize()
 
 
 def dur(minutes):
-    """90 -> 1 t 30 min"""
+    """90 -> 1 t 30 min, in English 1 h 30 min"""
     h, m = divmod(round(minutes), 60)
-    return ' '.join(p for p in (h and f'{h} t', m and f'{m} min') if p) or '0 min'
+    return ' '.join(p for p in (h and f"{h} {tx('t', 'h')}", m and f'{m} min') if p) or '0 min'
+
+
+def dec(ms):
+    """Milliseconds as seconds: 600 -> 0,6 (English 0.6)"""
+    return f'{ms / 1000:g}'.replace('.', tx(',', '.'))
 
 
 def cost(spruce=0, pine=0, birch=0, maple=0, bones=0):
-    names = (spruce, 'kuusk', 'kuuske'), (pine, 'mänd', 'mändi'), (birch, 'kask', 'kaske'), \
-            (maple, 'vaher', 'vahtrat'), (bones, 'luu', 'luud')
-    return ', '.join(f'{n} {one if n == 1 else many}' for n, one, many in names if n)
+    names = tx((('kuusk', 'kuuske'), ('mänd', 'mändi'), ('kask', 'kaske'), ('vaher', 'vahtrat'), ('luu', 'luud')),
+               (('spruce',) * 2, ('pine',) * 2, ('birch',) * 2, ('maple',) * 2, ('bone', 'bones')))
+    return ', '.join(f'{n} {one if n == 1 else many}'
+                     for n, (one, many) in zip((spruce, pine, birch, maple, bones), names) if n)
 
 
 def data(blob, mime):
@@ -122,9 +138,9 @@ def day_table():
 
 
 FISH = [  # name in tune.h, where, how
-    ('perch', 'järv', 'kirp'), ('roach', 'järv', 'kirp'), ('ruff', 'järv', 'kirp'), ('bream', 'järv, eriti kauge jää', 'kirp'),
-    ('pike', 'järv', 'und'), ('burbot', 'järv', 'und'), ('zander', 'järv, eriti kauge jää', 'und'),
-    ('trout', 'jõgi', 'kirp või und'), ('grayling', 'jõgi', 'kirp või und'), ('salmon', 'jõgi', 'kirp või und')]
+    ('perch', 'lake', 'jig'), ('roach', 'lake', 'jig'), ('ruff', 'lake', 'jig'), ('bream', 'far', 'jig'),
+    ('pike', 'lake', 'line'), ('burbot', 'lake', 'line'), ('zander', 'far', 'line'),
+    ('trout', 'river', 'both'), ('grayling', 'river', 'both'), ('salmon', 'river', 'both')]
 
 
 def food(minutes):
@@ -133,34 +149,49 @@ def food(minutes):
 
 
 def fish_table():
-    return rows((f'<span class="ic">{fish_pic(f)}</span><b>{et(f.upper())}</b>', where, how,
+    place = {'lake': tx('järv', 'lake'), 'far': tx('järv, eriti kauge jää', 'lake, above all the far ice'), 'river': tx('jõgi', 'river')}
+    way = {'jig': tx('kirp', 'jig'), 'line': tx('und', 'baited line'), 'both': tx('kirp või und', 'jig or line')}
+    return rows((f'<span class="ic">{fish_pic(f)}</span><b>{word(f.upper())}</b>', place[where], way[how],
                  f"{TUNE[f + '_cm_lo']}–{TUNE[f + '_cm_hi']} cm", food(TUNE[f + '_food_min']), TUNE['bones_' + f])
                 for f, where, how in FISH)
 
 
 def tree_table():
-    where = {'SPRUCE': 'kodumets, segamets, vana mets', 'PINE': 'kodumets, segamets, sügav ja vana mets',
-             'BIRCH': 'raba, segamets, sügav mets', 'MAPLE': 'pimeda metsa serv'}
-    return rows((f'<span class="ic">{pic("tree_" + n.lower(), scale=1)}</span><b>{et(n)}</b>', req,
+    where = {'SPRUCE': tx('kodumets, segamets, vana mets', 'home woods, mixed woods, old forest'),
+             'PINE': tx('kodumets, segamets, sügav ja vana mets', 'home woods, mixed woods, deep woods, old forest'),
+             'BIRCH': tx('raba, segamets, sügav mets', 'bog, mixed woods, deep woods'),
+             'MAPLE': tx('pimeda metsa serv', 'edge of the dark forest')}
+    return rows((f'<span class="ic">{pic("tree_" + n.lower(), scale=1)}</span><b>{word(n)}</b>', req,
                  dur(heat * 100 / TUNE['wood_burn_pct']), f'{lo // 1000}–{hi // 1000} s', where[n])
                 for req, xp, heat, lo, hi, n in sorted(TREE))
 
 
 def room_table():
-    use = {'WORKSHOP': 'Varustuse meisterdamine ja parandamine.',
-           'WOODSHED': f"Puukasti mahub {TUNE['box_cap']} asemel {TUNE['shed_cap']} palki.",
-           'FISH CELLAR': f"{TUNE['cellar_cap']} küpset või suitsutatud kala, mis ei rikne kunagi. Toores ja kõrbenud kala jääb kotti.",
-           'SMOKEHOUSE': f"Ühe palgiga suitsukala: {TUNE['smoke_food_pct'] - 100}% rohkem toitu, ei rikne.",
-           'PUSKAR ROOM': f"{TUNE['still_spuds']} kartulit, 1 palk ja pangetäis vett: {dur(TUNE['still_min'])} pärast pudel puskarit."}
-    return rows((f'<b>{et(n)}</b>', cost(s, p, b, m), use[n]) for n, s, p, b, _, m in ROOM)
+    box, shed, cellar = TUNE['box_cap'], TUNE['shed_cap'], TUNE['cellar_cap']
+    more, spuds, still = TUNE['smoke_food_pct'] - 100, TUNE['still_spuds'], dur(TUNE['still_min'])
+    use = {'WORKSHOP': tx('Varustuse meisterdamine ja parandamine.', 'Making and upgrading gear.'),
+           'WOODSHED': tx(f'Puukasti mahub {box} asemel {shed} palki.', f'The log box holds {shed} logs instead of {box}.'),
+           'FISH CELLAR': tx(f'{cellar} küpset või suitsutatud kala, mis ei rikne kunagi. Toores ja kõrbenud kala jääb kotti.',
+                             f'{cellar} cooked or smoked fish that never go bad. Raw and burnt fish stay in the pack.'),
+           'SMOKEHOUSE': tx(f'Ühe palgiga suitsukala: {more}% rohkem toitu, ei rikne.',
+                            f'Smoked fish for one log: {more}% more food, never goes bad.'),
+           'PUSKAR ROOM': tx(f'{spuds} kartulit, 1 palk ja pangetäis vett: {still} pärast pudel puskarit.',
+                             f'{spuds} potatoes, 1 log and a bucket of water: a bottle of puskar in {still}.')}
+    return rows((f'<b>{word(n)}</b>', cost(s, p, b, m), use[n]) for n, s, p, b, _, m in ROOM)
 
 
-GEAR = {  # RECIPE's order (the UP_ enum in game.c): name and what each step gives
-    'ROD': ['kala võtab {rod_pct}% varem, jõekala pääseb harvem'] * 3, 'SLED': ['+{sled_tier} palki kelgule'] * 3,
-    'BOW': ['jaht', 'vahtravibu: kiirem, kaugemale, ainus, mis karu läbistab'], 'ARROWS': ['{arrows_made} noolt korraga'],
-    'SKIS': ['lumel ja jääl {skis_pct}% kõndimise kiirusest'], 'BUCKET': ['vesi jääaugust', 'suur pang: kaks korda rohkem vett'],
-    'FISH CELLAR': ['+{cellar_step} kohta'] * 2, 'WOODSHED': ['+{shed_step} palki'] * 2, 'PACK': ['+{pack_step} kohta'] * 2,
-    'SMOKEHOUSE': ['+1 kala ühe palgiga'] * 2, 'PUSKAR STILL': ['+1 pudel korraga'] * 2}
+GEAR = {  # RECIPE's order (the UP_ enum in game.c): what each step gives, in Estonian and English
+    'ROD': [('kala võtab {rod_pct}% varem, jõekala pääseb harvem', 'fish bite {rod_pct}% sooner, river fish get away less')] * 3,
+    'SLED': [('+{sled_tier} palki kelgule', '+{sled_tier} logs on the sled')] * 3,
+    'BOW': [('jaht', 'hunting'), ('vahtravibu: kiirem, kaugemale, ainus, mis karu läbistab',
+                                  'maple bow: faster, shoots farther, the only one that pierces the bear')],
+    'ARROWS': [('{arrows_made} noolt korraga', '{arrows_made} arrows at a time')],
+    'SKIS': [('lumel ja jääl {skis_pct}% kõndimise kiirusest', '{skis_pct}% of walking speed on snow and ice')],
+    'BUCKET': [('vesi jääaugust', 'water from an ice hole'), ('suur pang: kaks korda rohkem vett', 'big bucket: twice as much water')],
+    'FISH CELLAR': [('+{cellar_step} kohta', '+{cellar_step} places')] * 2, 'WOODSHED': [('+{shed_step} palki', '+{shed_step} logs')] * 2,
+    'PACK': [('+{pack_step} kohta', '+{pack_step} places')] * 2,
+    'SMOKEHOUSE': [('+1 kala ühe palgiga', '+1 fish per log')] * 2,
+    'PUSKAR STILL': [('+1 pudel korraga', '+1 bottle at a time')] * 2}
 
 
 def gear_table():
@@ -171,19 +202,19 @@ def gear_table():
     for i, (name, gives) in enumerate(GEAR.items()):
         for t, g in enumerate(gives):
             lv, spruce, pine, birch, bones, _, maple = steps[3 * i + t]
-            out.append((f'<b>{et(name)}</b>' + (f' {t + 1}' if len(gives) > 1 else ''), lv,
-                        cost(spruce, pine, birch, maple, bones), g.format(**TUNE)))
+            out.append((f'<b>{word(name)}</b>' + (f' {t + 1}' if len(gives) > 1 else ''), lv,
+                        cost(spruce, pine, birch, maple, bones), tx(*g).format(**TUNE)))
     return rows(out)
 
 
 def weather_table():
-    kinds = ['leebe', 'tavaline', 'külm', 'karm']
-    return rows((f'<b>{et(n)}</b>', kinds[h], et(f[2:]), f"{TUNE[f'wx_wood{h}']}%", f"{TUNE[f'wx_out{h}']}%")
+    kinds = tx(['leebe', 'tavaline', 'külm', 'karm'], ['mild', 'normal', 'cold', 'harsh'])
+    return rows((f'<b>{word(n)}</b>', kinds[h], word(f[2:]), f"{TUNE[f'wx_wood{h}']}%", f"{TUNE[f'wx_out{h}']}%")
                 for n, f, lo, hi, h in sorted(WEATHER, key=lambda w: w[4]))
 
 
 def order_list():
-    return ', '.join(f'{n} × {et(f[2:]).lower()}' for f, n, _ in ORDERS)
+    return ', '.join(f'{n} × {word(f[2:]).lower()}' for f, n, _ in ORDERS)
 
 
 TREE, ROOM, SHOP, RSHOP, WEATHER = (table(n) for n in ('TREE', 'ROOM', 'SHOP', 'RSHOP', 'WEATHER'))
@@ -191,8 +222,17 @@ ORDERS = table('O')
 LEGENDS = re.findall(r'"([^"]+)"', re.search(r'LEG_NAME\[NLEG\] = \{(.*?)\}', GAME)[1])
 
 
+PAGES = {  # language: file, title, what the page is (for search)
+    'et': ('wiki.html', 'Kalameehe wiki', 'Eestikeelne wiki talvise ellujäämismängu Kalamees kohta: kalad, puud, punkri toad, '
+           'varustus, jaht, ilm ja talve külm, koos mängu enda arvude ja piltidega.'),
+    'en': ('wiki-en.html', 'Kalamees wiki', 'English wiki for the winter survival game Kalamees: fish, trees, bunker rooms, '
+           "gear, hunting, weather and the winter's cold, with the game's own numbers and pictures.")}
+
+
 def main():
-    out = sys.argv[1] if len(sys.argv) > 1 else 'build/wiki.html'
+    global LANG
+    out = sys.argv[1] if len(sys.argv) > 1 else 'build'
+    os.makedirs(out, exist_ok=True)
     font = data(open('web/wiki-font.woff2', 'rb').read(), 'font/woff2')
     pict = Image.open(PNG + 'world_v8.png').convert('RGB')
     cut, gone = TUNE['view_cut_y'], TUNE['view_cut_h']      # the game leaves these rows out too
@@ -200,12 +240,12 @@ def main():
     view.paste(pict.crop((250, 0, pict.width, cut)), (0, 0))
     view.paste(pict.crop((250, cut + gone, pict.width, 176)), (0, cut))
     world = png(view)
-    names = {**globals(), **TUNE, 'font': font, 'world': world}
-    text = open('web/wiki.html').read()
-    text = re.sub(r'\{\{(.+?)\}\}', lambda m: str(eval(html.unescape(m[1].strip()), names)), text, flags=re.S)
-    os.makedirs(os.path.dirname(out) or '.', exist_ok=True)
-    open(out, 'w').write(text)
-    print(f'{out}: {len(text) // 1024} KB')
+    for LANG, (name, title, about) in PAGES.items():
+        names = {**globals(), **TUNE, 'font': font, 'world': world, 'TITLE': title, 'ABOUT': about}
+        text = open('web/wiki.html').read().replace('{{BODY}}', open(f'web/wiki.{LANG}.html').read())
+        text = re.sub(r'\{\{(.+?)\}\}', lambda m: str(eval(html.unescape(m[1].strip()), names)), text, flags=re.S)
+        open(f'{out}/{name}', 'w').write(text)
+        print(f'{out}/{name}: {len(text) // 1024} KB')
 
 
 if __name__ == '__main__':

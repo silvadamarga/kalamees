@@ -99,7 +99,7 @@ textarea{-webkit-user-select:text;user-select:text}
 </div>
 <div class="dbg">
   <button id="snd" aria-pressed="true">Sound on</button>
-  <a href="wiki.html">Wiki</a>
+  <a id="wiki" href="wiki.html">Wiki</a>
 </div>
 <p class="keys"><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> or <kbd>WASD</kbd> move · <kbd>X</kbd>/<kbd>K</kbd> A · <kbd>Z</kbd>/<kbd>J</kbd> B · <kbd>T</kbd> TIME · <kbd>G</kbd> GAME menu. Time runs on the real clock, as on the Game &amp; Watch, and your winter is saved in this browser.</p>
 </main>
@@ -506,6 +506,8 @@ if (STAGING) {   /* a red tag so the staging page is never mistaken for the real
 WebAssembly.instantiate(b64.dec(WASM_B64), { env }).then(({ instance }) => {
   ex = instance.exports; mem = ex.memory;
   ex.web_init();
+  const wiki = document.getElementById('wiki');   /* the wiki opens in the game's language */
+  wiki.addEventListener('click', () => { wiki.href = ex.web_lang() ? 'wiki.html' : 'wiki-en.html'; });
   const loop = () => { ex.web_frame(); requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
 }).catch((e) => { ctx.fillStyle = '#fff'; ctx.fillText('Could not start: ' + e.message, 8, 20); });

@@ -1025,6 +1025,7 @@ static void save_now(void)
 }
 
 void game_suspend(void) { save_now(); }
+int game_lang(void) { return S.lang; }
 
 /* ------------------------------------------------------------------ simulation */
 typedef struct { int flags, lost, spoiled, went_out, cat, ate, logs, mice; } SimOut;

@@ -1,0 +1,244 @@
+<header>
+<a class="lang" href="wiki.html" hreflang="et" lang="et">Eesti keeles</a>
+<h1>Kalamees wiki</h1>
+<p>A winter in an underground bunker, between the woods and a frozen lake. Keep the stove warm and your stomach full. This page explains how the game works.</p>
+<a class="play" href="./">Play</a>
+</header>
+<nav aria-label="Contents">
+<a href="#algus">First day</a><a href="#nupud">Buttons</a><a href="#maailm">World</a><a href="#elus">Survival</a><a href="#kalad">Fish</a><a href="#puud">Trees</a><a href="#punker">Bunker</a><a href="#varustus">Gear</a><a href="#kaubad">Trade</a><a href="#jaht">Hunting</a><a href="#ilm">Weather and cold</a><a href="#raadio">Radio</a>
+</nav>
+<main>
+
+<section id="algus">
+<h2>The first day</h2>
+<ol>
+<li><b>Chop wood.</b> The woods are to the west. Press A at a tree. The sled holds {{sled_base}} logs.</li>
+<li><b>Light the stove.</b> Climb down the hatch, stand at the stove and press ↑. In the warmth your food lasts longer.</li>
+<li><b>Go to the lake.</b> A drills a hole, ↓ jigs. The first perch or roach comes in about {{dur(jig_wait_s / 60)}}.</li>
+<li><b>Set a line.</b> Press ↑ at the hole, with a raw roach, ruff or perch as bait. In about {{dur(pike_wait_s / 60)}} the flag is up and a pike, burbot or zander is on the line.</li>
+<li><b>Cook and eat.</b> A at the stove cooks. To eat, open the pack with TIME, pick a fish and press A.</li>
+<li><b>Dig rooms.</b> The workshop comes first. After that, fish and chop a little extra every day.</li>
+</ol>
+<p><b>Time follows the real clock, even when the game is closed:</b> fish bite, logs burn and your stomach empties. All times in this wiki are real time.</p>
+</section>
+
+<section id="nupud">
+<h2>Buttons</h2>
+<div class="scroll"><table>
+<thead><tr><th>In the game</th><th>Keyboard</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><b>◀ ▶</b></td><td>arrows, A and D</td><td>Walk. Tap twice to keep walking.</td></tr>
+<tr><td><b>▲ ▼</b></td><td>arrows, W and S</td><td>Set a line (▲) or jig (▼) at a hole, put wood in the stove, climb up and down the ladder.</td></tr>
+<tr><td><b>A</b></td><td>X, K, space</td><td>Act: chop, drill, cook, dig. Keep tapping while you chop or jig to work twice as fast.</td></tr>
+<tr><td><b>B</b></td><td>Z, J</td><td>Stop working. Outside, hold and let go to shoot the bow. At home, it tells what the room is for.</td></tr>
+<tr><td><b>TIME</b></td><td>T</td><td>Pack, supplies and skills.</td></tr>
+<tr><td><b>GAME</b></td><td>G, Enter</td><td>Menu: difficulty, language, how to play, new winter.</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="maailm">
+<h2>The world from west to east</h2>
+<p>Read left to right, row by row, in the order you walk through it.</p>
+<ul class="map">
+<li><b>Bog</b>No snow. Wild potatoes, birches.</li>
+<li><b>Mixed woods</b>Spruce, birch, pine. The wild cat.</li>
+<li><b>River</b>Trout, grayling, salmon. The river neighbour.</li>
+<li><b>Old forest</b>Big spruces, pines.</li>
+<li><b>Deep woods</b>Pine, birch, the fox.</li>
+<li class="home"><b>Bunker</b>Home, with the home woods beside it.</li>
+<li><b>Lake</b>Jigging and baited lines.</li>
+<li><b>Far ice</b>Bigger fish. The neighbour's shop.</li>
+<li class="dark"><b>Dark forest</b>Maples and the wolf.</li>
+<li class="dark"><b>Cave</b>The cave bear.</li>
+</ul>
+</section>
+
+<section id="elus">
+<h2>Staying alive</h2>
+<h3>Food</h3>
+<p>A full stomach lasts about {{dur(drain_warm_min * 100 / hunger_pct)}} with a warm stove and {{dur(drain_cold_min * 100 / hunger_pct)}} with a cold one (normal winter, day 1). It empties twice as fast outside and {{100 - sleep_pct}}% slower while you sleep. When you run out of food, you lose a heart every {{dur(starve_heart_min)}}.</p>
+<ul>
+<li>Cooked fish goes bad in {{spoil_min // 1440}} days. Raw fish, smoked fish and cooked fish in the cellar keep.</li>
+<li>River fish (trout, grayling, salmon) and roe can be eaten raw. Raw river fish gives {{raw_river_pct}}% of the food of a cooked one.</li>
+<li>Lake fish must be cooked first. A beginner burns about one in three, because Cooking 1 means a {{burn_start_pct10 // 10}}% risk.</li>
+<li><b>Fish soup never burns.</b> With water at home, A at the stove makes soup. One full bucket makes 4 soups.</li>
+<li>Every fish you eat gives bones. They pay for gear, arrows and lures.</li>
+</ul>
+<h3>Energy</h3>
+<p>Full energy lasts {{dur(energy_out_min)}} outside and {{dur(energy_in_min)}} in the bunker. Below {{energy_tired}} you walk slower. You get it back on the bench by the stove (full in {{dur(energy_rest_min)}}), in bed ({{dur(energy_sleep_min)}}), from food (+{{energy_eat}}) and from puskar, the home-made moonshine (+{{puskar_energy}}).</p>
+<h3>Hearts</h3>
+<p>You have 5 hearts, or {{hard_hearts}} in a harsh winter. Hunger, the wolf and the bear take them. If your stomach is not empty and you rest in bed or by a warm stove, one comes back every {{dur(heart_regen_min)}}. A bottle of puskar gives {{puskar_hearts}} at once. If you starve to death, the winter is over.</p>
+<h3>When the game is closed</h3>
+<p>Leave the fisherman at home. He then feeds the stove and eats fish from the pack and the cellar by himself for as long as supplies last. FOOD STOCK and WOOD STOCK in the pack show how long that is.</p>
+</section>
+
+<section id="kalad">
+<h2>Fish</h2>
+<p>“Feeds for” is a cooked fish of average size in a normal winter on day 1, with a warm stove. The longer the fish, the more it feeds you.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Fish</th><th>Where</th><th>How</th><th>Usual length</th><th>Feeds for</th><th>Bones</th></tr></thead>
+<tbody>
+{{fish_table()}}
+</tbody></table></div>
+<h3>Jigging and baited lines</h3>
+<ul>
+<li><b>Jigging (▼)</b> is quick: a fish about every {{dur(jig_wait_s / 60)}}, faster at higher levels. Stand still until the pack is full. It works only while the game is open.</li>
+<li><b>A baited line (▲)</b>, called “und” in the game, fishes for you even when the game is closed. Come and land the fish within {{dur(escape_s / 60)}}, or it gets away.</li>
+<li>You start with 1 line. You get more at Fishing levels {{line2_lv}}, {{line3_lv}}, {{line4_lv}} and {{line5_lv}}.</li>
+<li>A hole gives {{hole_catches}} fish, then rests for {{dur(hole_rest_min)}}. After {{dur(hole_life_min)}} the hole freezes over.</li>
+<li>On the far ice fish bite {{100 - far_wait_pct}}% sooner and are bigger.</li>
+</ul>
+<h3>The river and salmon</h3>
+<ul>
+<li>Trout and grayling need Fishing {{trout_lv}}, salmon needs {{salmon_lv}}. No bait is needed. At level {{trout_lv}} a line takes about {{dur(trout_wait_s / 60 * (100 - wait_lvl_pct * (trout_lv - 1)) / 100)}} and jigging {{dur(trout_jig_s / 60 * (100 - jig_lvl_pct * (trout_lv - 1)) / 100)}}.</li>
+<li>A salmon visits the river in about one hour out of {{salmon_one_in}}. You can see it under the ice, and the radio says when it is coming. While it is there, {{salmon_pct}}% of river catches are salmon.</li>
+<li>A salmon gives roe: 1, or 2 from 80 cm and 3 from 100 cm.</li>
+<li>River fish can get away as you pull them up: trout and grayling {{river_esc_pct}}%, salmon {{salmon_esc_pct}}%. Each rod upgrade takes {{rod_hold_pct}} percentage points off that.</li>
+</ul>
+<h3>Legendary fish</h3>
+<div class="scroll"><table class="stack"><tbody>
+{{rows((f'<span class="ic">{pic("legend", 16, 4, 32 * i)}</span><b>{word(n)}</b>', 'lake' if i < 4 else 'river') for i, n in enumerate(LEGENDS))}}
+</tbody></table></div>
+<p>You catch them only by jigging. About one catch in {{leg_one_in}} is a legend, one in {{leg_harsh_in}} in harsh weather, one in {{leg_luck_in}} with fish luck and one in {{leg_both_in}} with both. You can keep one of each. They live in the aquarium.</p>
+</section>
+
+<section id="puud">
+<h2>Trees</h2>
+<div class="scroll"><table class="stack trees">
+<thead><tr><th>Tree</th><th>Woodcutting level</th><th>A log burns for</th><th>Chopping</th><th>Where</th></tr></thead>
+<tbody>
+{{tree_table()}}
+</tbody></table></div>
+<ul>
+<li>Every tree gives {{tree_logs}} logs. A new one grows in {{dur(tree_regrow_min)}}.</li>
+<li>Every level above the required one makes chopping {{chop_lvl_pct}}% faster.</li>
+<li>The stove holds up to {{dur(stove_max_min)}} of heat. Spruce burns first and maple last. Save maple for gear.</li>
+</ul>
+</section>
+
+<section id="punker">
+<h2>Bunker rooms</h2>
+<p>You dig rooms at the left end of the bunker, in this order. A room is ready at once.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Room</th><th>Cost (logs)</th><th>What for</th></tr></thead>
+<tbody>
+{{room_table()}}
+</tbody></table></div>
+<h3>Elsewhere in the bunker</h3>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Room</th><th>Cost (logs)</th><th>What for</th></tr></thead>
+<tbody>
+{{rows([
+('<b>Radio room</b><br>to the right of the bed', cost(radio_spruce, radio_pine), 'Weather, news, records and salmon times.'),
+('<b>Ladder room</b><br>below the ladder, ▼', cost(low_spruce, low_pine, low_birch), 'The lower floor. Change your clothes and name here.'),
+('<b>Aquarium</b><br>lower floor, on the right', cost(aqua_spruce, aqua_pine), 'A home for legendary fish.'),
+('<b>Bone altar</b><br>lower floor, on the left', cost(altar_spruce, 0, 0, altar_maple), f'{altar_bones} bones give {dur(luck_min)} of fish luck, up to {dur(luck_max_min)} in all. Big and legendary fish come more often.'),
+])}}
+</tbody></table></div>
+<h3>The cat and the mice</h3>
+<div class="game">{{pic('cat_sit', 16, 4)}}</div>
+<p>A wild cat lives in the mixed woods. Give it {{cat_offers}} fish, at most one an hour, and it moves into the bunker. The cat eats one fish a day and leaves if it gets no food for {{cat_leave_days}} days. Without a cat, mice take a fish from the cellar every {{dur(mice_min)}}.</p>
+</section>
+
+<section id="varustus">
+<h2>Gear</h2>
+<p>You make everything from logs and bones at the workbench in the workshop. ◀ or ▶ turns to the second page.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Item</th><th>Crafting level</th><th>Cost</th><th>What it gives</th></tr></thead>
+<tbody>
+{{gear_table()}}
+</tbody></table></div>
+<h3>Skills</h3>
+<p>Fishing, Cooking, Woodcutting and Crafting go up to level {{max_lvl}}. Level 10 needs {{lvl_xp * 81}} XP, level 20 {{lvl_xp * 361}} and level 30 {{lvl_xp * 841}}.</p>
+<ul>
+<li><b>Fishing:</b> with each level lines bite {{wait_lvl_pct}}% and the jig {{jig_lvl_pct}}% sooner. Also more lines and river fish.</li>
+<li><b>Cooking:</b> fish burn less often, and each level gives {{eat_lvl_pct}}% more food.</li>
+<li><b>Woodcutting:</b> new trees and faster chopping.</li>
+<li><b>Crafting:</b> better gear.</li>
+</ul>
+</section>
+
+<section id="kaubad">
+<h2>Potatoes, puskar and neighbours</h2>
+<div class="game">{{pic('potato', 16, 4, 64)}} {{pic('i_puskar', 0, 4)}} {{pic('river_npc', 26, 4)}}</div>
+<p><b>Potatoes are money, not food.</b> 4 wild plants grow in the bog and ripen in {{dur(potato_grow_min)}}. A plant gives {{potato_yield}} potatoes. Feed it {{meal_per_feed}} bones while it grows and you get {{potato_fed_yield}}.</p>
+<p><b>Puskar</b>, the home-made moonshine, heals {{puskar_hearts}} hearts at once and is money at the river neighbour's. Keep a couple of bottles ready before you go hunting.</p>
+<h3>The neighbour on the far ice</h3>
+<p>Every day he buys one kind of raw fish and pays {{ORDERS[0][2]}} potatoes. The radio says what he wants today: {{order_list()}}. You buy a lure once and it works until the end of the winter.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Lure</th><th>Price</th><th>What it gives</th></tr></thead>
+<tbody>
+{{rows((f'<b>{word(n)}</b>', f'{p} potatoes' + (f', {b} bones' if b else ''), word(e)) for n, e, p, b, _ in SHOP)}}
+</tbody></table></div>
+<h3>The river neighbour on the east bank</h3>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Item</th><th>Price</th><th>What it gives</th></tr></thead>
+<tbody>
+{{rows((f'<b>{word(n)}</b>', f'{p} puskar', word(e)) for n, e, p, _ in RSHOP)}}
+</tbody></table></div>
+</section>
+
+<section id="jaht">
+<h2>Hunting</h2>
+<p>Hold B and let go. A full draw takes {{dec(draw_ms)}} s, or {{dec(bow2_draw_ms)}} s with the maple bow. Arrows stay in the snow. Walk over them to pick them up.</p>
+<div class="game">{{pic('hare_sit', 18)}} {{pic('wolf_stand', 44)}} {{pic('bear_stand', 96)}}</div>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Animal</th><th>Where</th><th>Arrows</th><th>Bones</th><th>Comes back in</th></tr></thead>
+<tbody>
+{{rows([
+('<b>Hare</b>', 'bog, mixed woods, deep woods', 1, bones_hare, dur(hare_respawn_min)),
+('<b>Fox</b>', 'deep woods', fox_arrows, bones_fox, dur(fox_respawn_min)),
+('<b>Wolf</b>', 'dark forest', wolf_arrows, bones_wolf, dur(wolf_respawn_min)),
+('<b>Cave bear</b>', 'the cave at the end of the dark forest', bear_arrows, bones_bear, dur(bear_respawn_min)),
+])}}
+</tbody></table></div>
+<ul>
+<li><b>The wolf</b> attacks after the first arrow, is faster than you, and every bite takes a heart. Have {{wolf_arrows}} arrows ready or escape underground. The first wolf gives a fur for the bed (sleep restores more) and a head to wear as a hat.</li>
+<li><b>The cave bear needs the maple bow.</b> Arrows from the plain bow bounce off. It is slower than you and its wounds stay, so shoot, back off and return. The first bear gives you the bear suit.</li>
+<li><b>If the wolf or the bear brings you down,</b> the winter does not end. You wake up in bed with 1 heart, but lose everything you carried: the pack, logs, arrows, potatoes, bones, puskar and skis. Take your supplies home before you hunt.</li>
+</ul>
+</section>
+
+<section id="ilm">
+<h2>Weather and the winter's cold</h2>
+<p><b>Every day is colder than the last. Days {{peak_day}}–{{peak_end_day}} are the hardest:</b> you use {{day_cold_pct}}% more fish and wood than on day 1, and the frost reaches {{str(WEATHER[0][2] - day_cold_drop).replace('-', '−')}} °C. Fill the woodshed and the cellar in the first two weeks. After that it slowly gets easier.</p>
+<div class="cold" role="img" aria-label="Extra use from the cold by day: rises until day {{peak_day}}, stays there until day {{peak_end_day}} and falls to zero by day {{spring_day}}">{{cold_chart()}}</div>
+<p class="ax"><span>Day 1</span><span>Day {{spring_day}}</span></p>
+<div class="scroll"><table>
+<thead><tr><th>Day</th><th>Cold</th><th>Easy</th><th>Normal</th><th>Harsh</th><th>Clear and frosty</th></tr></thead>
+<tbody>
+{{day_table()}}
+</tbody></table></div>
+<p>Easy, Normal and Harsh show how fast food and wood run out in that winter. The weather adds to the wood use on top.</p>
+<h3>Three winters</h3>
+<p>You can change the difficulty in the GAME menu at any time.</p>
+<ul>
+<li><b>Easy winter:</b> {{easy_pct}}% use. Every morning at {{gift_hour}} the neighbour brings logs or a smoked perch.</li>
+<li><b>Normal winter:</b> 100% use.</li>
+<li><b>Harsh winter:</b> {{hard_pct}}% use, only {{hard_hearts}} hearts and its own record table. Your first game starts as a harsh winter.</li>
+</ul>
+<h3>Weather</h3>
+<p>The weather changes every {{dur(wx_period_min)}} and moves in waves of {{wx_wave}} changes. In each kind of weather one fish bites especially well.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Weather</th><th>Type</th><th>Bites well</th><th>Wood use</th><th>Tiring outside</th></tr></thead>
+<tbody>
+{{weather_table()}}
+</tbody></table></div>
+<p>In a normal winter cold weather comes from day {{wx_cold_day}} and harsh weather from day {{wx_harsh_day}}. In an easy winter this is {{easy_wx_days}} days later, in a harsh one {{hard_wx_days}} days sooner.</p>
+</section>
+
+<section id="raadio">
+<h2>Radio and records</h2>
+<p>The radio has five pages. Turn them with ◀ and ▶:</p>
+<ul>
+<li>weather, news and tips</li>
+<li>record fish: the biggest of each kind this winter and among all players</li>
+<li>longest winter</li>
+<li>longest harsh winter</li>
+<li>bear speedrun: who got the cave bear soonest after the start of the winter</li>
+</ul>
+<p><b>Backup code.</b> The game gives you a six-letter code, shown in the clothes corner of the ladder room. If your phone loses the game, press GAME on the name screen, enter the code and your winter comes back.</p>
+</section>
+
+</main>
+<footer><p>The numbers come straight from the game's code.</p><a class="play" href="./">Play</a></footer>
