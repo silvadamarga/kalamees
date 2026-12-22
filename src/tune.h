@@ -72,7 +72,7 @@
     X(wx_harsh_day,        5, "Weather", "From this day harsh weather (3) can come, at the peak of every other wave") \
     X(wx_full_day,         8, "Weather", "From this day every wave peaks at 3 and the calm gaps are never milder than 1") \
     /* Silver (Dec 22): every day harder than the last, weeks 3 and 4 the hardest, down to -50C, then easing; for a few keen players on harsh to last until spring */ \
-    X(day_cold_pct,      250, "Weather", "At the peak food and stove logs go this % faster than on day 1 (every mode); it rises slowly first, then faster") \
+    X(day_cold_pct,       90, "Weather", "At the peak food and stove logs go this % faster than on day 1 (every mode); it rises slowly first, then faster") \
     X(peak_day,           15, "Weather", "The peak begins on this day (Silver: weeks 3 and 4 are the hardest)") \
     X(peak_end_day,       28, "Weather", "...and this is its last day; then it eases a little every day") \
     X(spring_day,         99, "Weather", "...back to the first day's cold by this day (spring itself comes later)") \
