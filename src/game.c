@@ -1036,7 +1036,21 @@ static int out_pct(void);
 /* Silver: one number, the COLD of the winter (easy_pct / 100 / hard_pct), wears on everything:
  * food, energy and the stove's logs */
 static int mode_pct(void);
-static int stove_pct(void) { return imax(10, wood_pct() * mode_pct() / 100 * TUN.wood_burn_pct / 100); }
+static int gt(void);
+/* Silver (Dec 22): the winter gets harder every day, the 3rd and 4th week are the hardest, then it
+ * eases towards spring. cold_pm: 0 on day 1, 1000 at the peak. Food and stove logs go up to
+ * day_cold_pct % faster than on day 1 and the temperature sinks along (wx_temp). Energy keeps to
+ * the mode and the weather. From the clock: nothing saved. */
+__attribute__((noinline)) static int cold_pm(int day)
+{
+    int a = imax(2, TUN.peak_day), b = imax(a, TUN.peak_end_day), c = imax(b + 1, TUN.spring_day);
+    if (day < a) { int k = imax(0, day - 1); return 1000 * k * k / ((a - 1) * (a - 1)); }   /* gently at first: the first days are hard enough */
+    return day <= b ? 1000 : 1000 * imax(0, c - day) / (c - b);
+}
+__attribute__((noinline)) static int day_pct(int day) { return 100 + TUN.day_cold_pct * cold_pm(day) / 1000; }
+static int day_now(void) { return gt() / DAY + 1; }
+__attribute__((noinline)) static int stove_pct_on(int day) { return imax(10, wood_pct() * mode_pct() / 100 * TUN.wood_burn_pct / 100 * day_pct(day) / 100); }
+static int stove_pct(void) { return stove_pct_on(day_now()); }
 /* Game mode (Silver): food and energy drain this % of medium. */
 static int mode_pct(void) { return S.mode == 1 ? TUN.easy_pct : S.mode == 2 ? TUN.hard_pct : 100; }
 
@@ -1045,7 +1059,7 @@ static int food_rate(void)
 {
     int r = S.stove > 0 ? DRAIN_WARM : DRAIN_COLD;
     if (!S.under) r = r * TUN.outside_pct / 100;    /* Silver: out in the cold you get hungry 2x faster */
-    r = r * mode_pct() / 100 * TUN.hunger_pct / 100;
+    r = r * mode_pct() / 100 * TUN.hunger_pct / 100 * day_pct(day_now()) / 100;
     return S.asleep ? r * (S.bed_fur ? TUN.fur_sleep_pct : TUN.sleep_pct) / 100 : r;   /* the wolf fur keeps you warmer */
 }
 
@@ -1106,7 +1120,7 @@ static int eat_choose(const Item *p, int np, const Item *c, int nc, int baked, i
 static void home_upkeep(SimOut *o)
 {
     if (!S.under || S.px >= DARK_X) return;      /* at home, not down in the cave */
-    if (S.stove <= 1 && box_total() > 0) {
+    if (S.stove <= stove_pct() / 100 + 1 && box_total() > 0) {   /* before the next minute burns it out: no heat lost */
         int k = burn_kind();
         (*box_of(k))--;
         S.stove = imin(STOVE_MAX, S.stove + log_heat(k));
@@ -1142,6 +1156,12 @@ static void sim_minute(SimOut *o)
 {
     S.t++;
     neighbour_gift();
+    if (gt() % DAY == 0 && TUN.day_cold_pct > 0) {             /* midnight: a colder day (Silver) */
+        int d = day_now();
+        if (d == TUN.peak_day) say("THE HARDEST WEEKS OF THE WINTER BEGIN");
+        else if (d == TUN.peak_end_day + 1) say("THE WORST COLD IS OVER");
+        else if (d < TUN.peak_day) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "DAY "); si(&b, d); ss(&b, ": COLD +"); si(&b, day_pct(d) - 100); ss(&b, "%"); }
+    }
     home_upkeep(o);
     if (S.stove > 0) {               /* cold weather burns faster (Silver): wood_pct % of a minute, no fraction kept */
         int w = stove_pct(), m = (int)(S.t % 100), burn = w / 100 + ((m + 1) * (w % 100) / 100 - m * (w % 100) / 100);
@@ -2150,7 +2170,10 @@ static int wx_h(int p) { return WEATHER[wx_kind(p)].harsh; }
 __attribute__((noinline)) static int wx_temp(int p)
 {
     const Weather *w = &WEATHER[wx_kind(p)];
-    return w->lo + (int)(wx_hash(S.wx_seed ^ (uint32_t)p * 7919u) % (uint32_t)(w->hi - w->lo + 1));
+    /* Silver (Dec 22): down to -50 at the peak. The harsher the weather the further it sinks; a thaw stays a thaw. */
+    int day = p * imax(30, TUN.wx_period_min) / DAY + 1;
+    int drop = TUN.day_cold_drop * cold_pm(day) * w->harsh / 3000;
+    return w->lo - drop + (int)(wx_hash(S.wx_seed ^ (uint32_t)p * 7919u) % (uint32_t)(w->hi - w->lo + 1));
 }
 static int wx_now(void) { return wx_period(S.t + S.t_ofs); }
 /* Say when the weather turns (Silver: you see it on the radio; the bar tells you too). */
@@ -2212,7 +2235,7 @@ static const char *const NEWS[] = {
 /* Silver: tips that fit our game, and little-known facts, between the news. */
 static const char *const TIPS[] = {
     "COLD WEATHER BURNS LOGS FASTER. FILL THE LOG BOX BEFORE A BLIZZARD.",
-    "THE FIRST DAYS OF A WINTER ARE MILD. THE COLD COMES IN WAVES LATER.",
+    "EVERY DAY IS COLDER THAN THE LAST. WEEKS 3 AND 4 ARE THE HARDEST: STOCK UP.",
     "SMOKED FISH NEVER GOES BAD AND FILLS A QUARTER MORE.",
     "FISH IN THE CELLAR DON'T GO BAD. STORE THEM BEFORE YOU GO HUNTING.",
     "FED AND RESTING IN BED OR BY THE STOVE, A HEART COMES BACK EVERY 2 HOURS.",
@@ -2252,7 +2275,7 @@ static const char *const FACTS[] = {
 enum { NK_NEWS, NK_TIP, NK_FACT };
 static int news_text(SB *b, int k, int *kind)
 {
-    int ids[NNEWS + NTIPS + NFACTS + 6], n = 0;
+    int ids[NNEWS + NTIPS + NFACTS + 7], n = 0;
     for (int i = 0; i < NNEWS || i < NTIPS || i < NFACTS; i++) {   /* a story, a tip, a fact, in turn */
         if (i < NNEWS) ids[n++] = i;
         if (i < NTIPS) ids[n++] = 200 + i;
@@ -2260,6 +2283,7 @@ static int news_text(SB *b, int k, int *kind)
     }
     if (S.best_pike_cm) ids[n++] = 100;
     if (S.t - S.born >= DAY) ids[n++] = 101;
+    if (day_now() > 1) ids[n++] = 106;
     if (S.wolf_dead) ids[n++] = 102;
     if (S.bear_suit == 2) ids[n++] = 103;
     if (S.cat_home) ids[n++] = 104;
@@ -2267,7 +2291,7 @@ static int news_text(SB *b, int k, int *kind)
                  S.caught_bream + S.caught_zander + S.caught_grayling + S.caught_salmon;
     if (caught >= 10) ids[n++] = 105;
     int id = ids[(int)((wx_hash(S.wx_seed ^ (uint32_t)wx_period(S.t + S.t_ofs) * 31u) + (uint32_t)k) % (uint32_t)n)];
-    *kind = id >= 300 ? NK_FACT : id >= 200 ? NK_TIP : NK_NEWS;
+    *kind = id >= 300 ? NK_FACT : id >= 200 || id == 106 ? NK_TIP : NK_NEWS;
     if (id >= 300) { ss(b, FACTS[id - 300]); return n; }
     if (id >= 200) { ss(b, TIPS[id - 200]); return n; }
     switch (id) {
@@ -2277,6 +2301,7 @@ static int news_text(SB *b, int k, int *kind)
     case 103: ss(b, "BEAR SEEN FISHING ON TWO LEGS. EXPERTS PUZZLED."); break;
     case 104: ss(b, "CAT MOVES INTO A BUNKER. SAYS IT WAS HER IDEA."); break;
     case 105: ss(b, "ANGLER HAS CAUGHT "); si(b, caught); ss(b, " FISH. THE FISH UNION CALLS A MEETING."); break;
+    case 106: ss(b, "THE COLD TODAY: FISH AND LOGS GO "); si(b, day_pct(day_now()) - 100); ss(b, "% FASTER THAN ON DAY 1. FROST DOWN TO "); si(b, WEATHER[WX_FROST].lo - TUN.day_cold_drop * cold_pm(day_now()) / 1000); ss(b, "C."); break;
     default: ss(b, NEWS[id]); break;
     }
     return n;
@@ -3121,11 +3146,14 @@ static int food_value(int k, int cm)
  * Wood: stove heat + every log in the box. Food: the bar + every fish in pack and cellar
  * (raw counted as cooked) + baked potatoes, eaten at the warm rate while the wood lasts,
  * then at the cold rate. Both in game minutes. */
-static int wood_idle_min(void)        /* at the burn rate of the weather now */
+__attribute__((noinline)) static int wood_idle_min(void)        /* in the weather now, each day at its own cold */
 {
     int h = S.stove;
     for (int k = 0; k < NTR; k++) h += *box_of(k) * log_heat(k);
-    return h * 100 / stove_pct();
+    int t = 0, day = day_now(), left = DAY - gt() % DAY;      /* day by day: tomorrow burns more */
+    h *= 100;
+    while (t < 100 * DAY && h > left * stove_pct_on(day)) { h -= left * stove_pct_on(day); t += left; left = DAY; day++; }
+    return t + h / stove_pct_on(day);
 }
 static int food_idle_min(void)
 {
@@ -3134,7 +3162,9 @@ static int food_idle_min(void)
     static Item p[MAX_PACK], c[MAX_CELLAR];
     int np = S.npack, nc = S.ncellar, baked = S.baked;
     mcpy(p, S.pack, sizeof p); mcpy(c, S.cellar, sizeof c);
-    int f = imax(0, S.food), w = imax(1, DRAIN_WARM * mode_pct() / 100 * TUN.hunger_pct / 100), cr = imax(1, DRAIN_COLD * mode_pct() / 100 * TUN.hunger_pct / 100);
+    int f = imax(0, S.food), w1 = DRAIN_WARM * mode_pct() / 100 * TUN.hunger_pct / 100, cr1 = DRAIN_COLD * mode_pct() / 100 * TUN.hunger_pct / 100;
+    int day = day_now(), night = DAY - gt() % DAY;            /* each day at its own cold */
+    int w = imax(1, w1 * day_pct(day) / 100), cr = imax(1, cr1 * day_pct(day) / 100);
     int heat = wood_idle_min(), t = 0, far = 1 << 30;
     int cat = S.cat_home ? imax(1, TUN.cat_meal_min - (int)(S.t - S.cat_ate)) : far;
     int mice = !S.cat_home && TUN.mice_min > 0 && S.rooms > RM_CELLAR ? TUN.mice_min - (int)(S.t % TUN.mice_min) : far;
@@ -3150,11 +3180,14 @@ static int food_idle_min(void)
             (*n)--;
             continue;
         }
-        int end = t + f / rate, ev = imin(cat, mice);
+        int end = t + f / rate, ev = imin(night, imin(cat, mice));
         if (t < heat && end > heat) end = heat;   /* the fire goes out: colder from then on */
         if (end < ev) { f -= (end - t) * rate; t = end; continue; }
         f -= (ev - t) * rate; t = ev;
-        if (ev == cat) {                          /* the cat: cellar first, the small ones */
+        if (ev == night) {
+            day++; night += DAY;
+            w = imax(1, w1 * day_pct(day) / 100); cr = imax(1, cr1 * day_pct(day) / 100);
+        } else if (ev == cat) {                   /* the cat: cellar first, the small ones */
             int i = cat_pick(c, nc);
             if (i >= 0) { for (int j = i; j < nc - 1; j++) c[j] = c[j + 1]; nc--; }
             else if ((i = cat_pick(p, np)) >= 0) { for (int j = i; j < np - 1; j++) p[j] = p[j + 1]; np--; }
@@ -5303,7 +5336,7 @@ static void draw_hud(void)
     gfx_text_right(314, y, buf, C_W);
     int dw = gfx_text_w(buf);
     b = sb(buf, sizeof buf); si(&b, wx_temp(wx_now())); ss(&b, "C");   /* Silver: the temperature, just the number */
-    gfx_text_right(314 - dw - 6, y, buf, C_I);
+    gfx_text_right(314 - dw - 3, y, buf, C_I);   /* -50C and a two-digit day just fit */
 }
 
 /* "SPRUCE 12  PINE 4  BIRCH 0": the woodshed's logs by kind (Silver, Dec 17) */
