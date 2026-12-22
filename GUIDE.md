@@ -82,6 +82,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 - **Salmon** (from Fishing 15): about one hour in 4 a salmon swims through the river. You can see it under the ice, and the bar says so
   when you come to the river. While it is there, 3 river catches in 10 (jig or line) are the salmon. There is only one
   at a time. It is 65-110 cm, feeds twice as much as a pike and gives 1 roe, 2 from 80 cm, 3 from 100 cm.
+  All your roe together takes one place in the pack.
 - **River fish can get away** while you pull them up: trout and grayling 25%, salmon 40%, and 5 points less for each
   rod tier. A salmon that got away stays in the river and can bite again. Legendary fish never get away.
 - **Far ice** (east of the lake): the fish bite as well as by the shore, but the very biggest keep to the deep

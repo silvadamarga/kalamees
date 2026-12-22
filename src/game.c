@@ -1413,7 +1413,7 @@ static void remove_item(int i) { for (int j = i; j < S.npack - 1; j++) S.pack[j]
 /* Silver (Dec 22): puskar is counted like the bones and potatoes and takes no place in the pack */
 static int pack_size(void) { return iclamp(OLD_PACK + TUN.pack_step * S.pack_tier, 1, MAX_PACK); }   
 static int jars(void);
-static int pack_cap(void) { return imax(0, pack_size() - jars()); }   /* room for fish: a legend's jar takes a place (Silver, Dec 22: an item in the pack) */
+static int pack_cap(void) { return imax(0, pack_size() - jars() - (S.roe > 0)); }   /* room for fish: a legend's jar takes a place, and so does the roe, all of it one (Silver, Dec 22: items in the pack) */
 static void add_item(uint8_t k) { if (S.npack < pack_cap()) { Item *it = &S.pack[S.npack++]; it->k = k; it->cm = 0; it->g[0] = it->g[1] = 0; it->made = S.t; } }
 /* The cat likes small fish: raw roach and perch first, pike last. Index into arr or -1. */
 static int cat_pick(const Item *arr, int n)
@@ -3548,12 +3548,12 @@ static const char *item_name(int k)
     default: return "BURNT FISH";
     }
 }
-/* The cards: the fish and the legends' jars in the grid, then the puskar and the roe on the stuff list (UP from the
+/* The cards: the fish, the legends' jars and the roe in the grid, then the puskar on the stuff list (UP from the
  * top row or on past the last one). */
-static int pack_grid(void) { return S.npack + jars(); }
-static int pack_cards(void) { return pack_grid() + (S.puskar > 0) + (S.roe > 0); }
+static int pack_grid(void) { return S.npack + jars() + (S.roe > 0); }
+static int pack_cards(void) { return pack_grid() + (S.puskar > 0); }
 static int sel_bottle(void) { return S.puskar && R.pack_sel == pack_grid(); }
-static int sel_roe(void) { return S.roe && R.pack_sel == pack_grid() + (S.puskar > 0); }
+static int sel_roe(void) { return S.roe && R.pack_sel == pack_grid() - 1; }
 __attribute__((noinline)) static int jar_at(int i)                            /* the legend (LEG_FISH index) in the grid's place i, or -1 */
 {
     i -= S.npack;
@@ -3585,7 +3585,7 @@ static void pack_input(uint32_t pr)
     if (pr & BTN_UP) pack_pick(i >= n ? i - 1 : i - PACK_COLS >= 0 ? i - PACK_COLS : pack_cards() > n ? n : i);
     if (pr & BTN_DOWN) pack_pick(i >= n ? (i + 1) % pack_cards() : i + PACK_COLS < n ? i + PACK_COLS : pack_cards() > n ? n : i);
     if ((pr & BTN_A) && jar_at(R.pack_sel) >= 0) { say(S.aqua == 1 ? "A AT THE AQUARIUM LETS IT SWIM" : "IT NEEDS AN AQUARIUM"); return; }
-    if ((pr & BTN_A) && i >= n) {             /* A on the bottle: drink one; on the roe: eat one */
+    if ((pr & BTN_A) && (sel_bottle() || sel_roe())) {             /* A on the bottle: drink one; on the roe: eat one */
         if (busy()) return;
         if (sel_bottle()) drink(); else eat_roe();
         if (!pack_cards()) R.pack_card = 0;
@@ -5688,6 +5688,10 @@ static void draw_pack(void)
         draw_box(cx, cy, 40, pitch - 1, sel ? (C_B1) : C_B2, sel ? C_Y : C_B1);
         if (i < S.npack) draw_fish_item(S.pack[i].k, cx + 20, cy + (pitch - 1) / 2, 1);
         else if (j >= 0) draw_jar(j, cx + 20, cy + (pitch - 1) / 2, 1);
+        else if (S.roe && i == pack_grid() - 1) {    /* the roe: all of it in one place, with its count */
+            gfx_sprite(&SPR_i_roe, 0, cx + 4, cy + (pitch - 1 - SPR_i_roe.h) / 2, 0);
+            b = sb(buf, sizeof buf); si(&b, S.roe); gfx_text_right(cx + 37, cy + (pitch - 1 - 7) / 2, buf, C_O);
+        }
     }
     /* Silver (Dec 20): skills under the pack, the stuff list on the right where there is more room */
     {
@@ -5704,7 +5708,7 @@ static void draw_pack(void)
 
     int x = 152, xr = 306;
     if (R.pack_card && jar_at(R.pack_sel) >= 0) { draw_jar_card(x, xr); return; }
-    if (R.pack_card && R.pack_sel >= pack_grid() && pack_cards() > pack_grid()) { draw_bottle_card(x, xr); return; }
+    if (R.pack_card && (sel_bottle() || sel_roe())) { draw_bottle_card(x, xr); return; }
     if (R.pack_card && R.pack_sel < S.npack) { draw_item_card(x, xr); return; }
     /* One row under another, as far apart as this many rows allow (9..11 px); the log box is shown in the
      * woodshed. FOOD STOCK / WOOD STOCK = idle time the stores give (Silver). */
@@ -5712,7 +5716,7 @@ static void draw_pack(void)
     const uint16_t caught[10] = {S.caught_perch, S.caught_roach, S.caught_ruff, S.caught_bream,
                                  S.caught_pike, S.caught_zander, S.caught_burbot, S.caught_trout, S.caught_grayling, S.caught_salmon};
     int kinds = S.caught_salmon ? 10 : 9, water = S.water || S.sled_water;
-    int nrows = 15 + (kinds > 9) + (S.roe > 0) + water + luck_on(), step = iclamp(188 / nrows, 9, 11), y = 30;
+    int nrows = 15 + (kinds > 9) + water + luck_on(), step = iclamp(188 / nrows, 9, 11), y = 30;
     b = sb(buf, sizeof buf); si(&b, S.nsled); ss(&b, "/"); si(&b, sled_cap()); row(x, xr, y, "SLED", buf, C_W); y += step;
     {   /* the logs on the sled by kind (Silver): a log each in its bark colour and how many */
         static const uint8_t ORDER[NTR] = {TR_SPRUCE, TR_PINE, TR_BIRCH, TR_MAPLE};
@@ -5742,7 +5746,6 @@ static void draw_pack(void)
     }
     y += step;
     b = sb(buf, sizeof buf); si(&b, S.puskar); row(x, xr, y, "PUSKAR", buf, C_W); y += step;   /* Silver, Dec 22: counted like the bones and potatoes */
-    if (S.roe) { b = sb(buf, sizeof buf); si(&b, S.roe); row(x, xr, y, "ROE", buf, C_O); gfx_sprite(&SPR_i_roe, 0, xr - gfx_text_w(buf) - 12, y - 1, 0); y += step; }
     if (water) {                                 /* Silver: no water at all, no WATER row */
         b = sb(buf, sizeof buf); si(&b, S.water * 100 / WATER_FULL); ss(&b, "%"); if (S.sled_water) ss(&b, "+SLED");   /* the bucket at home, and the sled's */
         row(x, xr, y, "WATER", buf, C_W); y += step;

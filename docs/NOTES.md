@@ -429,14 +429,14 @@ one grayling. The radio's first page tells the next salmon
 hours (Silver; salmon_hour() looks ahead). salmon_here(): from the weather period and the winter's seed, one hour in salmon_one_in (4, Silver); gone once caught
 (S.salmon_p) or while on a line. It swims visibly in the river then, and river_fish() gives it salmon_pct (30) of the
 time. S.ever_cm / ever_g hold 10 kinds and cannot grow, so the salmon's record is at the save's end: always go through
-ever_cm(f) / ever_g(f). Roe (S.roe) is a counter, only for eating.
+ever_cm(f) / ever_g(f). Roe (S.roe) is a counter, only for eating; it shows with its count in one place of the pack grid, after the jars (Silver, Dec 22).
 The river neighbour is just an NPC (Silver: no house): art/scripts/river_npc.py (plus i_roe.png), RNPC_X; shop_open 2,
 RSHOP table priced in puskar (Silver: puskar only), bought goods are S.lures bits 4-7 (all 8 bits are used now); salmon bait makes it one hour in 3 (Silver). Puskar takes no pack place any more
 (Silver); its card comes after the fish. What he sells, prices and chances are mine.
 River fish can get away (Silver): land() rolls R.esc (river_esc_pct 25, salmon_esc_pct 40, minus rod_hold_pct 5 a rod
 tier; not legendary fish). ACT_LAND then shows the fish dart off instead of the flop and the pose; no catch is counted
 and jigging goes on by itself. River fish can be eaten raw (Silver): food_value(), raw_river_pct 80 of cooked; trout
-180 and grayling 140 food minutes (were 90 and 70). Roe too (Silver): a card after the puskar's
+180 and grayling 140 food minutes (were 90 and 70). Roe too (Silver): a card (before the puskar's)
 in the pack, eat_roe(), roe_food_min 60. The river neighbour's shop shows his advice to eat both raw.
 The server's fish_ok must know fish 10 (docs/fish_ok.sql) before salmon records count online.
 
