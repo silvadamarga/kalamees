@@ -2981,7 +2981,7 @@ static void land(int hi)
             mm = hi2 * 10 + hi2 * (k * 1000 + rndn(1000)) / 1000 * TUN.trophy_step_pct / 10;
         }
         R.fish_cm = mm / 10;
-        static const uint8_t GK[NFISH] = {125, 125, 55, 95, 140, 60, 120, 156, 93, 105, 100};   /* g = cm^3 * GK / 10000, +-5% */
+        static const uint8_t GK[NFISH] = {135, 135, 63, 95, 140, 60, 120, 156, 93, 105, 100};   /* g = cm^3 * GK / 10000, +-5% */
         R.fish_g = (int)((int64_t)mm * mm * mm * GK[fish_ok(f)] / 10000 * (950 + rndn(101)) / 1000000);
         R.leg = R.land_jig ? R.jig_leg : 0;
         if (R.leg) { R.fish_cm = 5 + rndn(5); R.fish_g = imax(1, R.fish_cm * R.fish_cm * R.fish_cm * GK[fish_ok(f)] / 10000); }   /* small (Silver) */

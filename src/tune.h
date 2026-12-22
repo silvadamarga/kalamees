@@ -60,10 +60,10 @@
     X(luck_pct,           50, "Bunker", "Fish luck: this % of catches roll their size twice and keep the bigger; trophy fish come half again as often") \
     X(trophy_one_in,      40, "Fishing", "One catch in this many (at the top Fishing level, twice that at level 1) outgrows its kind's usual biggest") \
     X(trophy_step_pct,     3, "Fishing", "Trophy fish: each step this % longer is half as likely again (15 steps at most; the server's fish_ok allows +46%)") \
-    X(leg_one_in,         80, "Fishing", "Kirp: one catch in this many is a small legendary fish for the aquarium") \
-    X(leg_harsh_in,       50, "Fishing", "Legendary fish in harsh weather (frost, blizzard): one kirp catch in this many (Silver)") \
-    X(leg_luck_in,        40, "Fishing", "Legendary fish with the altar's fish luck: one kirp catch in this many (Silver)") \
-    X(leg_both_in,        30, "Fishing", "Legendary fish with harsh weather and fish luck together: one kirp catch in this many (Silver)") \
+    X(leg_one_in,         50, "Fishing", "Kirp: one catch in this many is a small legendary fish for the aquarium") \
+    X(leg_harsh_in,       30, "Fishing", "Legendary fish in harsh weather (frost, blizzard): one kirp catch in this many (Silver)") \
+    X(leg_luck_in,        25, "Fishing", "Legendary fish with the altar's fish luck: one kirp catch in this many (Silver)") \
+    X(leg_both_in,        20, "Fishing", "Legendary fish with harsh weather and fish luck together: one kirp catch in this many (Silver)") \
     X(leg_xp,             60, "Fishing", "Fishing XP for a legendary fish") \
     X(wx_period_min,      60, "Radio", "Weather changes every (game min; Silver: 1 h); each kind of weather has its own good fish") \
     /* weather v2 (Silver, Dec 20): mild at first, harsher later, in waves; cold weather burns wood faster and tires you outside */ \
@@ -113,8 +113,8 @@
     X(bream_xp,           25, "Fishing", "Fishing XP for a bream") \
     X(zander_xp,          35, "Fishing", "Fishing XP for a zander") \
     X(grayling_xp,        28, "Fishing", "Fishing XP for a grayling") \
-    X(perch_cm_lo,        14, "Fishing", "Smallest perch (cm, shore, no lure)") \
-    X(perch_cm_hi,        34, "Fishing", "Biggest perch (cm, shore, no lure)") \
+    X(perch_cm_lo,        15, "Fishing", "Smallest perch (cm, shore, no lure)") \
+    X(perch_cm_hi,        40, "Fishing", "Biggest perch (cm, shore, no lure)") \
     X(pike_cm_lo,         45, "Fishing", "Smallest pike (cm, shore, no lure)") \
     X(pike_cm_hi,         95, "Fishing", "Biggest pike (cm, shore, no lure)") \
     X(roach_cm_lo,        14, "Fishing", "Smallest roach (cm)") \
@@ -158,7 +158,7 @@
     X(sleep_pct,          75, "Food", "Food drain asleep in bed (% of normal)") \
     X(fur_sleep_pct,      50, "Food", "Food drain asleep under the wolf fur (% of normal; Silver: a killed wolf's fur goes on the bed)") \
     X(outside_pct,       200, "Food", "Food drain outside the bunker (% of normal)") \
-    X(perch_food_min,     30, "Food", "Cooked perch = this many minutes of warm drain") \
+    X(perch_food_min,     34, "Food", "Cooked perch = this many minutes of warm drain (was 30: longer perch, same food per cm)") \
     X(pike_food_min,     180, "Food", "Cooked pike = this many minutes of warm drain (Silver, Dec 20: big fish a bit less, was 240)") \
     X(roach_food_min,     20, "Food", "Cooked roach = this many minutes of warm drain") \
     X(burbot_food_min,   180, "Food", "Cooked burbot = this many minutes of warm drain") \
