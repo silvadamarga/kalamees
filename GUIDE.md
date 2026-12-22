@@ -110,8 +110,8 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 
 ## Skills
 
-Fishing, Cooking, Woodcutting and Crafting go up to level 30. Level L needs 12 × (L−1)² XP: level 10 is
-972 XP, level 15 is 2352, level 30 is 10092. What each one gives:
+Fishing, Cooking, Woodcutting and Crafting go up to level 33. Level L needs 12 × (L−1)² XP: level 10 is
+972 XP, level 15 is 2352, level 30 is 10092, level 33 is 12288. What each one gives:
 
 - **Fishing**: faster bites, more lines, trout at 10.
 - **Cooking**: less burning (35% at level 1, down to 5%), and 2% more food from every meal per level.

@@ -137,9 +137,9 @@ pad bytes, so no save version bump. LROOM has each side room's place and picture
 plays SPR_a_sit on the upper bench and the smokehouse's smoke (Silver) fills the room: smoke_room takes the room now, and
 R.steam_at sends up a big billow.
 Trophy fish (Silver, Dec 21: the hiscores' top fish must be rare, not shared by everyone): sizes used to stop at a fixed
-cm with a weight set by the cm, so players tied at the top. Now one catch in trophy_one_in (40 at level 30, ~50 at
+cm with a weight set by the cm, so players tied at the top. Now one catch in trophy_one_in (40 at the top level, ~50 at
 level 1; size_lvl_pct 25, Silver, Dec 22: the level "shouldn't matter so much" for size) outgrows its kind's range; each further trophy_step_pct (3%) is half as likely, 15 steps at most. Weight comes
-from the length in mm and varies +-5%. Level 30 perch of 750 g or more: 0.07% by the shore,
+from the length in mm and varies +-5%. Top level perch of 750 g or more: 0.07% by the shore,
 0.15% on far ice (a million catches each); only trophy fish get there. Far ice (Silver, Dec 22: "the fish like the shore
 actually but the biggest deeper"): bites as fast as the shore (was 25% sooner), smallest the same, biggest a tenth of the range longer.
 Real sizes (Silver, Dec 22: perch should reach 750 g at least, but "should be really rare"; checked against FishBase, the
@@ -425,8 +425,11 @@ The river pays for the walk: trout 90 min of food and 35 XP (was 60 and 20), gra
 trout_jig_s 240 (was 300). River jigging uses the SILVER MINNOW, as its text always said, and the BLOODWORM JIG is for
 the lake only. Numbers mine, plan okayed by Silver.
 Dec 23 (Silver: it is a fishing game, make the level 1 kirp faster at the start): the lake jig takes jig_wait_s 60 at
-level 1 (was 120) and goes in even steps to jig_top_s 50 at the top level, the same as before there. jig_lvl_pct is now
+level 1 (was 120) and goes in even steps to jig_top_s 49 at the top level (50 at level 30, the same as before there). jig_lvl_pct is now
 for the river only. Rod, lure, forecast and jig_floor_s work as before. Numbers mine.
+
+Dec 23 (Silver): every skill goes to level 33 (max_lvl, was 30) on the same XP curve, 12288 XP. The sixth line stays at
+Fishing 30. XP was always counted past the top, so an old save with enough of it is at its new level at once.
 
 ## Salmon and the river neighbour
 

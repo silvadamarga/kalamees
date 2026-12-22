@@ -24,7 +24,7 @@
     X(grayling_pct,       45, "Fishing", "River kirp (jig): % grayling (harjus), the rest trout; mine") \
     X(grayling_line_pct,  20, "Fishing", "River und (line): % grayling, the rest trout; mine") \
     X(jig_wait_s,         60, "Fishing", "Lake jigging: a bite after (real s, fishing lv 1; Silver: faster at the start, was 120)") \
-    X(jig_top_s,          50, "Fishing", "Lake jigging: a bite after (real s, top fishing level), even steps between; as it was") \
+    X(jig_top_s,          49, "Fishing", "Lake jigging: a bite after (real s, top fishing level), even steps between; 50 at level 30, as it was") \
     X(trout_wait_s,     1500, "Fishing", "River line: trout bites after (real s, fishing lv 1; Silver: 25 min)") \
     X(trout_jig_s,       240, "Fishing", "River jigging: trout bites after (real s, fishing lv 1; Silver: worth the walk, was 300)") \
     X(salmon_one_in,       4, "Fishing", "A salmon swims in the river in one hour of this many (Silver; with the salmon bait one in 3)") \
@@ -283,7 +283,7 @@
     X(cook_burnt_xp,      2, "Cooking", "Cooking XP for burning one") \
     /* skills and player */ \
     X(lvl_xp,             12, "Skills", "Level curve: XP for level L is lvl_xp * (L-1)^2") \
-    X(max_lvl,            30, "Skills", "Highest skill level (Silver, Dec 20: 30)") \
+    X(max_lvl,            33, "Skills", "Highest skill level (Silver, Dec 23: 33, was 30)") \
     X(walk_speed,         23, "Skills", "Walk speed (1/256 px per ms; 23 = ~90 px/s; the walk animation keeps step)") \
     X(skis_pct,          150, "Skills", "Skis (Silver: of maple): walking speed on snow and ice, % of walking") \
     X(double_tap_ms,     300, "Skills", "Two taps within this many ms: left/right walk on by itself") \
