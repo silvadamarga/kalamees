@@ -808,7 +808,7 @@ function buildBalance() {
   const farF = far ? T('far_wait_pct') / 100 : 1, rodF = (100 - T('rod_pct') * tier('rod')) / 100, lureF = (100 - T('lure_pct') * tier('lures')) / 100;
   const perchW = Math.max(5, T('perch_wait_s') * waitPct / 100 * farF * rodF);
   const pikeW = Math.max(5, T('pike_wait_s') * waitPct / 100 * farF * rodF * lureF);
-  const jigWait = (l) => Math.max(5, T('jig_floor_s'), T('jig_wait_s') * Math.max(0, 100 - T('jig_lvl_pct') * (l - 1)) / 100 * farF * rodF);
+  const jigWait = (l) => Math.max(5, T('jig_floor_s'), (T('jig_wait_s') - (T('jig_wait_s') - T('jig_top_s')) * (l - 1) / Math.max(1, T('max_lvl') - 1)) * farF * rodF);
   const jigW = jigWait(lf);
   const lines = linesAt(lf);
   const burn = Math.max(T('burn_floor_pct'), Math.floor((T('burn_start_pct10') - (lc - 1) * T('burn_lvl_pct10') + 5) / 10));

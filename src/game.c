@@ -117,7 +117,7 @@ static const int16_t PLOT_X[NPLOTS] = {158, 174, 190, 206};
 /* ---- pace: the numbers that decide how the game feels on the device ----
  * They live in tune.h (perch/pike/jig waits, food values, drain, chop times...) as TUN.name.
  * Silver (Dec 17): "check-in pace" for set lines (perch 20 min, pike 40 min), jigging for a
- * quick perch (~2 min), a cooked perch = 1 hour of food, burnt fish = 15 min. */
+ * quick perch (~1 min), a cooked perch = 1 hour of food, burnt fish = 15 min. */
 static TUNE_CONST Tune TUN = {
 #define TUNE_DEF(n, d, g, h) d,
     TUNE_LIST(TUNE_DEF)
@@ -3055,7 +3055,7 @@ static void land(int hi)
 }
 
 /* Jigging: stay at an empty hole working the lure; a perch takes it in about
- * TUN.jig_wait_s (faster with Fishing level, the rod and on far ice). Moving or any
+ * TUN.jig_wait_s (a little faster with Fishing level, and with the rod). Moving or any
  * button stops it. Not saved: closing the game stops jigging. */
 static void jig_start(int hi)
 {
@@ -3064,7 +3064,9 @@ static void jig_start(int hi)
     if (on_river(h->x) && !trout_ok()) return;
     if (S.npack >= pack_cap()) { say("PACK FULL"); return; }   /* Silver: no jigging with a full pack */
     int river = on_river(h->x), lu = river ? LU_MINNOW : LU_JIG;   /* each water its own lure */
-    int wait = (river ? TUN.trout_jig_s : TUN.jig_wait_s) * jitter_pct() / 100 * imax(0, 100 - TUN.jig_lvl_pct * (lv(S.fish_xp) - 1)) / 100;
+    int l = lv(S.fish_xp) - 1, top = imax(1, TUN.max_lvl - 1);
+    int wait = river ? TUN.trout_jig_s * jitter_pct() / 100 * imax(0, 100 - TUN.jig_lvl_pct * l) / 100
+                     : (TUN.jig_wait_s * top - (TUN.jig_wait_s - TUN.jig_top_s) * l) * jitter_pct() / (100 * top);
     if (S.lures & (1 << lu)) wait = wait * (100 - SHOP[lu].pct) / 100;
     if (h->x >= FAR_X) wait = wait * TUN.far_wait_pct / 100;
     wait = imax(5, wait * (100 - TUN.rod_pct * S.tier[UP_ROD]) / 100);

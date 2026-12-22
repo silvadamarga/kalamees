@@ -33,7 +33,7 @@ Rules the core follows so the port stays easy: no malloc, no libc, integer maths
 fixed-size state, one save struct (~490 bytes). Time: one game minute = 60 s of the
 device clock; everything keeps running while the game is off and fast-forwards on start.
 Fishing (Silver's check-in pace): set lines are timed in real seconds, perch 20 min, pike 40 min at level 1
-(-4% per level). Jigging: DOWN at an empty hole, stay there, a perch in ~2 min; any button or moving stops it
+(-4% per level). Jigging: DOWN at an empty hole, stay there, a perch in ~1 min; any button or moving stops it
 (not saved). All pace and balance numbers are in src/tune.h (one line each); trees and recipes are the
 TREE and RECIPE tables in src/game.c. The dev dashboard (below) changes them live.
 A hole gives 8 fish, then is fished out for 1 h. Cooked perch = 1 h of food (pike 80 points, burnt 15 min).
@@ -424,6 +424,9 @@ jig_lvl_pct 2 a level (the und keeps wait_lvl_pct 4), never under jig_floor_s 20
 The river pays for the walk: trout 90 min of food and 35 XP (was 60 and 20), grayling 70 and 28 (was 50 and 16),
 trout_jig_s 240 (was 300). River jigging uses the SILVER MINNOW, as its text always said, and the BLOODWORM JIG is for
 the lake only. Numbers mine, plan okayed by Silver.
+Dec 23 (Silver: it is a fishing game, make the level 1 kirp faster at the start): the lake jig takes jig_wait_s 60 at
+level 1 (was 120) and goes in even steps to jig_top_s 50 at the top level, the same as before there. jig_lvl_pct is now
+for the river only. Rod, lure, forecast and jig_floor_s work as before. Numbers mine.
 
 ## Salmon and the river neighbour
 

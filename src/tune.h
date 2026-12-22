@@ -23,7 +23,8 @@
     X(zander_far_pct,     30, "Fishing", "Und on the far ice: % zander; mine") \
     X(grayling_pct,       45, "Fishing", "River kirp (jig): % grayling (harjus), the rest trout; mine") \
     X(grayling_line_pct,  20, "Fishing", "River und (line): % grayling, the rest trout; mine") \
-    X(jig_wait_s,        120, "Fishing", "Jigging: perch bites after (real s, fishing lv 1)") \
+    X(jig_wait_s,         60, "Fishing", "Lake jigging: a bite after (real s, fishing lv 1; Silver: faster at the start, was 120)") \
+    X(jig_top_s,          50, "Fishing", "Lake jigging: a bite after (real s, top fishing level), even steps between; as it was") \
     X(trout_wait_s,     1500, "Fishing", "River line: trout bites after (real s, fishing lv 1; Silver: 25 min)") \
     X(trout_jig_s,       240, "Fishing", "River jigging: trout bites after (real s, fishing lv 1; Silver: worth the walk, was 300)") \
     X(salmon_one_in,       4, "Fishing", "A salmon swims in the river in one hour of this many (Silver; with the salmon bait one in 3)") \
@@ -39,7 +40,7 @@
     X(wait_jitter_pct,    10, "Fishing", "Bite waits vary by +- this %") \
     X(wait_lvl_pct,        4, "Fishing", "Und: bite wait -% per fishing level") \
     X(wait_floor_pct,     20, "Fishing", "Und: bite wait never below this % of base") \
-    X(jig_lvl_pct,         2, "Fishing", "Jigging: bite wait -% per fishing level (Silver, Dec 22: a bit too fast after the upgrades, was 4)") \
+    X(jig_lvl_pct,         2, "Fishing", "River jigging: bite wait -% per fishing level (the lake goes from jig_wait_s to jig_top_s)") \
     X(jig_floor_s,        20, "Fishing", "Jigging: a bite never comes sooner than this (s) with every bonus together, before tapping A") \
     X(far_wait_pct,      100, "Fishing", "Far ice: bite wait is this % of normal (Silver, Dec 22: the fish like the shore too; was 75)") \
     X(rod_pct,            10, "Fishing", "Rod upgrade: bite wait -% per tier") \
