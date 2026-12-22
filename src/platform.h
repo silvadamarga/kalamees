@@ -56,7 +56,6 @@ int plat_top_info(int list, int i, int32_t v[5]);
  * on success the page reloads with it; restore_status: 0 idle, 1 asking, 2 no such code / offline,
  * 3 no backups on this device. */
 int plat_backup_code(char *code);
-int plat_backup_new(void);            /* 1 once per new code, when the game should show it (then it counts as seen) */
 void plat_restore(const char *code);
 int plat_restore_status(void);
 /* 0 when the save plat_load gave back was edited outside the game (the web signs its saves). */

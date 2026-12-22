@@ -247,10 +247,6 @@ const env = {
     return 1;
   },
   js_restore: (p) => backup.restore(cstr(p)),
-  js_backup_new: () => {   /* the game shows a new code once */
-    if (!backup.ok() || store.get('kalamees.codeseen.v1') === backup.code()) return 0;
-    store.set('kalamees.codeseen.v1', backup.code()); return 1;
-  },
   js_restore_status: () => backup.state,
   js_send_record: (f, p, cm, g) => online.send(f, cstr(p), cm, g >>> 0),
   js_world_record: (f, p, v) => {
@@ -338,8 +334,8 @@ const online = {
 };
 /* Online save backup (Silver, Dec 21: iOS wiped the home screen app's storage). Every player's
  * save goes to Supabase (submit_save) at most once a minute and when the app is put away. A random
- * 6-letter restore code (shown in the character menu once the server has it) brings it back on a
- * wiped or new phone: GAME on the first name screen (restore_save). The server keeps only its hash. */
+ * 6-letter restore code (under BACKUP CODE in the GAME menu and in the clothes corner once the server
+ * has it) brings it back on a wiped or new phone: GAME in that box (restore_save). The server keeps only its hash. */
 let restoring = false;
 const backup = {
   data: null, last: 0, busy: false, state: 0, timer: 0,
@@ -380,7 +376,7 @@ const backup = {
       if (!r || !r.save) { this.state = 2; return; }
       restoring = true;
       store.set(SAVE_KEY, r.save); store.set(BAK_KEY, r.save);
-      store.set('kalamees.player.v1', r.player); store.set('kalamees.code.v1', c); store.set('kalamees.codeok.v1', c); store.set('kalamees.codeseen.v1', c);
+      store.set('kalamees.player.v1', r.player); store.set('kalamees.code.v1', c); store.set('kalamees.codeok.v1', c);
       location.reload();
     });
   },
