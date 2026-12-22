@@ -240,7 +240,7 @@ The lower floor has two side rooms. Walk to the wall and press A: it shows the c
   bigger one. The biggest fish can be caught without it too, they just come about half again as often.
   Fish luck also makes a legendary fish likelier: one in 25, or one in 20 in harsh weather.
 
-**Trophy fish.** About one catch in 40 to 80 (the higher your Fishing level, the more often) outgrows its kind's usual
+**Trophy fish.** About one catch in 40 to 50 (a high Fishing level helps only a little) outgrows its kind's usual
 size. Every bit longer is rarer still, so a record can always be beaten, but the top ones take luck and many fish.
 A catch bigger than anyone's in the online records says so on its card: TOP OF THE HISCORES!
 

@@ -132,8 +132,8 @@ no records, and A at the tank moves them to S.tank (draw_tank shows one a kind).
 (30, Silver) up to luck_max_min; luck_pct (50) of catches roll their size twice in land() and keep the bigger, and trophy fish
 (below) come 1.5x as often. Size: art +10 KB, wasm +22 KB.
 Trophy fish (Silver, Dec 21: the hiscores' top fish must be rare, not shared by everyone): sizes used to stop at a fixed
-cm with a weight set by the cm, so players tied at the top. Now one catch in trophy_one_in (40 at level 30, ~80 at
-level 1) outgrows its kind's range; each further trophy_step_pct (3%) is half as likely, 15 steps at most. Weight comes
+cm with a weight set by the cm, so players tied at the top. Now one catch in trophy_one_in (40 at level 30, ~50 at
+level 1; size_lvl_pct 25, Silver, Dec 22: the level "shouldn't matter so much" for size) outgrows its kind's range; each further trophy_step_pct (3%) is half as likely, 15 steps at most. Weight comes
 from the length in mm and varies +-5%. Level 30 perch of 750 g or more: 0.07% by the shore,
 0.15% on far ice (a million catches each); only trophy fish get there. Far ice (Silver, Dec 22: "the fish like the shore
 actually but the biggest deeper"): bites as fast as the shore (was 25% sooner), smallest the same, biggest a tenth of the range longer.

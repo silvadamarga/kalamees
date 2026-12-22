@@ -2966,13 +2966,14 @@ static void land(int hi)
         hi2 += far * (hi2 - lo) / 10;               /* Silver, Dec 22: the fish like the shore too, only the biggest keep to the deep */
         int r = rndn(1000);
         if (luck_on() && rndn(100) < TUN.luck_pct) r = imax(r, rndn(1000));   /* the altar (Silver): big ones a bit likelier */
-        int top = imax(1, TUN.max_lvl), skew = (r * r / 1000 * imax(0, top - l) + r * imin(top, l)) / top;   /* bigger fish with level */
+        int top = imax(1, TUN.max_lvl) * 100, miss = imax(0, TUN.max_lvl - l) * TUN.size_lvl_pct;   /* Silver, Dec 22: the level matters only a little */
+        int skew = (r * r / 1000 * miss + r * (top - miss)) / top;
         int mm = lo * 10 + skew * (hi2 - lo) / 100;
         /* Trophy fish (Silver, Dec 21: "all players must not share the top of the hiscores"): a rare fish
          * outgrows its kind's usual range; every trophy_step_pct longer is half as likely again, so a
          * record can always be beaten but each one is rarer. Weights vary, so two never tie. The server's
          * fish_ok mirrors this. */
-        int one = imax(1, TUN.trophy_one_in) * (2 * top - imin(top, l)) / top;
+        int one = imax(1, TUN.trophy_one_in) * (top + miss) / top;
         if (luck_on()) one = imax(1, one * 2 / 3);
         if (rndn(one) == 0) {
             int k = 0;
