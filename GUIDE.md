@@ -39,7 +39,7 @@ To eat, open the pack (TIME), select the fish and press A. B is the bow. So smal
 food and never goes bad. Cooked fish goes bad after 2 days. Raw fish keeps. **River fish (trout, grayling, salmon) can
 be eaten raw**, right on the ice, for 80% of the cooked food. So can salmon roe: 1 roe is about 45 min of food (TIME, pick the roe, A). Raw lake fish you can't eat yourself: only the stay-at-home upkeep (below) eats it, as a last resort.
 
-**Energy.** A full bar lasts 2 h outside and 6 h in the bunker. Below 20 you walk slower. It only comes
+**Energy.** A full bar lasts 1 h outside and 6 h in the bunker. Below 20 you walk slower. It only comes
 back sitting on the bench by a lit stove (empty to full in 2 h), sleeping (1 h), from food (+15 a meal), in the smoke sauna (full at once)
 and from puskar (+40). While the game is off at home you count as sitting by the fire.
 
