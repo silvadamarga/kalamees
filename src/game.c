@@ -1098,7 +1098,7 @@ static void dev_sample(void);
 static void remove_item(int i);
 static int cat_pick(const Item *arr, int n);
 static int stored_food(int k, int cm);
-static int fish_bones(int k);
+static void got_bones(int k);
 /* Staying home (Silver: idle must use up the stores, as FOOD STOCK / WOOD STOCK promise): when the
  * stove is about to go out a log from the box goes in, and when the food bar is empty you eat the
  * next fish from the pack, then the cellar: cooked first (it goes bad), then smoked, baked
@@ -1143,7 +1143,7 @@ static void home_upkeep(SimOut *o)
     if (!k) return;
     S.food = imin(FOOD_MAX, S.food + stored_food(k, cm));
     S.energy = imin(ENERGY_MAX, S.energy + TUN.energy_eat * ENERGY_ONE);
-    if (k != IT_B) S.bones = (uint16_t)imin(9999, S.bones + fish_bones(k));
+    got_bones(k);      /* Silver (Dec 23): the same bones as eating by hand, burnt fish too, and it says so */
     o->ate++;
 }
 /* The easy winter (Silver, Dec 20): every morning at 6 the neighbour leaves something at the
@@ -3253,6 +3253,16 @@ static int fish_bones(int k)
     }
 }
 
+/* A fish was eaten: its bones (Silver: bones come from eating fish) and the message. */
+static void got_bones(int k)
+{
+    int bn = fish_bones(k);
+    S.bones = (uint16_t)imin(9999, S.bones + bn);
+    SB b = sb(R.msg, sizeof R.msg);
+    if (k == IT_B) ss(&b, "ATE BURNT FISH"); else { ss(&b, is_smoked(k) ? "ATE SMOKED " : "ATE "); ss(&b, FISH_NAME[item_fish(k)]); }
+    ss(&b, " +"); si(&b, bn); ss(&b, " BONES");
+}
+
 static void eat_item(int i);
 /* Which ROOM_TEXT row B shows here (-1: not at home), and whether that room is still to be dug. */
 static int info_at(int x, int *undug)
@@ -3299,11 +3309,7 @@ static void eat_item(int i)
     remove_item(i);
     S.food = imin(FOOD_MAX, S.food + val);
     S.energy = imin(ENERGY_MAX, S.energy + TUN.energy_eat * ENERGY_ONE);   /* Silver: eating gives energy */
-    int bn = fish_bones(k);                         /* Silver: bones come from eating fish */
-    S.bones = (uint16_t)imin(9999, S.bones + bn);
-    { SB b = sb(R.msg, sizeof R.msg);
-      if (k == IT_B) ss(&b, "ATE BURNT FISH"); else { ss(&b, is_smoked(k) ? "ATE SMOKED " : "ATE "); ss(&b, FISH_NAME[item_fish(k)]); }
-      ss(&b, " +"); si(&b, bn); ss(&b, " BONES"); }
+    got_bones(k);
     sfx(SFX_EAT, 5);
     start_act(ACT_EAT, &SPR_a_eat, 960);
 }
