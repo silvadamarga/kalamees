@@ -164,9 +164,9 @@ Potatoes are not food. They are money and the base for puskar.
 
 - The 4 wild plants in the bog ripen in 6 h, also while the game is off, then grow again. Dug up, a plant
   gives 2 potatoes, or 5 if you fed it 2 bones while it was growing.
-- **Puskar** heals 2 hearts at once, so keep a bottle or two before going hunting. Bottles are counted
-  like bones and potatoes and take no place in the pack. To drink one, open the pack, press UP from the top row (or go
-  on past the last fish) and press A. DOWN also drinks one where DOWN does nothing else.
+- **Puskar** heals 2 hearts at once, so keep a bottle or two before going hunting. Potatoes, puskar
+  and roe have their own row at the bottom of the pack and take no place in it. To drink a bottle, open the pack, go
+  down past the last fish (or UP from the top row), pick it and press A. DOWN also drinks one where DOWN does nothing else.
   You can drink only with a heart missing: with full hearts you keep the bottle.
 - The **neighbour** on the far ice sells lures. Each is bought once a winter and is paid in potatoes and
   bones: red spoon (burbot and zander on the und −20%), bloodworm jig (lake jigging −25%), silver minnow (trout and
@@ -232,8 +232,9 @@ The lower floor has two side rooms. Walk to the wall and press A: it shows the c
 - **Aquarium** (right wall, 8 spruce, 8 pine). While jigging with the kirp, about one catch in 50 is a small
   **legendary fish** in a colour of its own; in harsh weather (clear frost, blizzard) one in 30. There are six:
   golden perch, emerald roach, fire ruff and moon bream in the lake, aurora trout and ice grayling in the river.
-  You can have one of each: a kind you already have doesn't bite again. It goes into a jar, not the pack
-  (a wolf or bear takes the jars too, and then that kind can be caught again). A at the tank lets them in to swim;
+  You can have one of each: a kind you already have doesn't bite again. It goes home in a jar, which takes
+  one place in the pack until you let the fish into the tank; pick it in the pack to have a look (a wolf or bear takes
+  the jars too, and then that kind can be caught again). A at the tank lets them in to swim;
   with no jars, A goes through the six and shows which you still miss.
 - **Bone altar** (left wall, 8 spruce, 4 maple). A offers 5 bones for 30 min of **fish luck**; offerings add up
   to 2 h. With luck on, half of your catches, by kirp or und, get a second try at their size and keep the
