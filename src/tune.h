@@ -113,8 +113,8 @@
     X(bream_xp,           25, "Fishing", "Fishing XP for a bream") \
     X(zander_xp,          35, "Fishing", "Fishing XP for a zander") \
     X(grayling_xp,        28, "Fishing", "Fishing XP for a grayling") \
-    X(perch_cm_lo,        15, "Fishing", "Smallest perch (cm, shore, no lure)") \
-    X(perch_cm_hi,        40, "Fishing", "Biggest perch (cm, shore, no lure)") \
+    X(perch_cm_lo,        14, "Fishing", "Smallest perch (cm, shore, no lure)") \
+    X(perch_cm_hi,        33, "Fishing", "Biggest perch (cm, shore, no lure)") \
     X(pike_cm_lo,         45, "Fishing", "Smallest pike (cm, shore, no lure)") \
     X(pike_cm_hi,         95, "Fishing", "Biggest pike (cm, shore, no lure)") \
     X(roach_cm_lo,        14, "Fishing", "Smallest roach (cm)") \
@@ -158,7 +158,7 @@
     X(sleep_pct,          75, "Food", "Food drain asleep in bed (% of normal)") \
     X(fur_sleep_pct,      50, "Food", "Food drain asleep under the wolf fur (% of normal; Silver: a killed wolf's fur goes on the bed)") \
     X(outside_pct,       200, "Food", "Food drain outside the bunker (% of normal)") \
-    X(perch_food_min,     34, "Food", "Cooked perch = this many minutes of warm drain (was 30: longer perch, same food per cm)") \
+    X(perch_food_min,     30, "Food", "Cooked perch = this many minutes of warm drain") \
     X(pike_food_min,     180, "Food", "Cooked pike = this many minutes of warm drain (Silver, Dec 20: big fish a bit less, was 240)") \
     X(roach_food_min,     20, "Food", "Cooked roach = this many minutes of warm drain") \
     X(burbot_food_min,   180, "Food", "Cooked burbot = this many minutes of warm drain") \
