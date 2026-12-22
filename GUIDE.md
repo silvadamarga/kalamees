@@ -239,7 +239,7 @@ The lower floor has three side rooms. Walk to the wall and press A: it shows the
 - **Bone altar** (left wall, 8 spruce, 4 maple). A offers 5 bones for 30 min of **fish luck**; offerings add up
   to 2 h. With luck on, half of your catches, by kirp or und, get a second try at their size and keep the
   bigger one. The biggest fish can be caught without it too, they just come about half again as often.
-  Fish luck also makes a legendary fish likelier: one in 40, the same as harsh weather, or one in 25 with both.
+  Fish luck also makes a legendary fish likelier: one in 40, the same as harsh weather, or one in 30 with both.
 - **Smoke sauna** (left of the altar once that is dug, 8 pine, 8 birch). A heats it with 3 birch logs and a quarter of
   the home bucket, and your energy is full at once. With full energy it takes nothing.
 
