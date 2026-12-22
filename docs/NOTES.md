@@ -471,8 +471,8 @@ The daily cold (tables and reasons in WINTER.md, kept ready for a wiki; Silver, 
 should last until spring; spring itself comes later): cold_pm(day) is 0 on day 1, rises as a square to 1000 on peak_day
 (15), stays there to peak_end_day (28) and falls in a line to 0 on spring_day (99). day_pct() = 100 + day_cold_pct (90) of
 it scales food_rate and stove_pct in every mode; energy is left out. wx_temp sinks day_cold_drop (26) degrees at harshness
-3, a third and two thirds of that at 1 and 2, a thaw not at all. All from the clock, no save field. wood_idle_min and
-food_idle_min step through the coming days. 250 was too much of a grind
+3, a third and two thirds of that at 1 and 2, a thaw not at all. All from the clock, no save field. food_idle_min
+steps through the coming days, wood_idle_min through every coming hour of weather too (Silver, Dec 23), so it matches what the stove will burn. 250 was too much of a grind
 (Silver: play steadily every day and stock up, no grinding), so 90. Tuned with a scripted player (real game rates, rough
 walking times, 30 runs each): at the peak on harsh three visits of 12 minutes a day last; with 3 x 15 one missed day is
 fine and two are not; two visits of 25 minutes last with full stores on day 15 and fail with empty ones.
