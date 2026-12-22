@@ -33,7 +33,7 @@ How the game's systems fit together, with the numbers behind them: **[GUIDE.md](
 | D-pad left / right | Arrows or A / D | Walk (tap twice to keep walking) |
 | D-pad up / down | Arrows or W / S | Set a line, jig, climb ladders |
 | A | X, K or Space | Act: chop, drill, cook, dig (tap twice to work faster) |
-| B | Z or J | Stop, hold to shoot the bow |
+| B | Z or J | Stop, hold to shoot the bow, at home: what this room is for |
 | TIME | T | Open the pack |
 | GAME | G or Enter | Menu |
 
