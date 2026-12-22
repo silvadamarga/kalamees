@@ -54,6 +54,11 @@
     X(aqua_pine,           8, "Bunker", "Digging the aquarium: pine logs") \
     X(altar_spruce,        8, "Bunker", "Digging the bone altar (left of the ladder room): spruce logs") \
     X(altar_maple,         4, "Bunker", "Digging the bone altar: maple logs (Silver)") \
+    /* the smoke sauna (Silver, Dec 23): energy full at once; the costs are mine */ \
+    X(sauna_pine,          8, "Bunker", "Digging the smoke sauna (left of the bone altar): pine logs") \
+    X(sauna_birch,         8, "Bunker", "Digging the smoke sauna: birch logs") \
+    X(sauna_logs,          3, "Bunker", "Birch logs for one heating of the sauna (energy full at once)") \
+    X(sauna_water,         1, "Bunker", "Water one sauna takes from the home bucket, in quarters") \
     X(altar_bones,         5, "Bunker", "Bones for one offering at the altar") \
     X(luck_min,           30, "Bunker", "One offering brings fish luck for (game min; Silver: 30)") \
     X(luck_max_min,      120, "Bunker", "Offerings add up to at most (game min) of fish luck") \
@@ -157,7 +162,7 @@
     X(gift_hour,           6, "Mode", "Easy winter: the neighbour leaves logs or a smoked perch at the hatch at this hour every morning") \
     X(energy_tired,      20, "Energy", "Below this you walk slower (half speed at 0)") \
     X(hunger_pct,        130, "Food", "Food drains this % (all modes, fish worth the same); Silver Dec 20: eat more, 130 mine") \
-    X(wood_burn_pct,      85, "Food", "Stove logs burn this % (all modes and weather); Silver Dec 20: a bit less wood, 85 mine") \
+    X(wood_burn_pct,      43, "Food", "Stove logs burn this % (all modes and weather); Silver Dec 22: half of the old 85, it is a fishing game") \
     X(sleep_pct,          75, "Food", "Food drain asleep in bed (% of normal)") \
     X(fur_sleep_pct,      50, "Food", "Food drain asleep under the wolf fur (% of normal; Silver: a killed wolf's fur goes on the bed)") \
     X(outside_pct,       200, "Food", "Food drain outside the bunker (% of normal)") \

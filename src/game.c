@@ -95,6 +95,11 @@ static const int16_t PLOT_X[NPLOTS] = {158, 174, 190, 206};
 #define ALTAR_X (OFS + 320)
 #define ALTAR_W 80
 #define ALTAR_CX (OFS + 352)
+#define SAUNA_X (OFS + 240)       /* the smoke sauna (Silver, Dec 23), left of the altar once that is dug */
+#define SAUNA_W 80
+#define SAUNA_SEAT (OFS + 298)    /* the upper bench; its seat is as high as the radio stool's */
+#define SAUNA_CX (OFS + 257)      /* the hot stones */
+#define SAUNA_STONES_Y 187
 #define BOWL_Y 186                /* the bowl on the altar: its rim's row */
 #define WATER_X (OFS + 350)       /* v29: the bucket stands on the bunker floor here (Silver), at the stove's left corner */
 #define WATER_FULL 4              /* a bucket holds 4 quarters: 4 soups (Silver: 1 soup = 1/4 bucket); a puskar takes this much */
@@ -424,7 +429,8 @@ typedef struct {
     Item pack[MAX_PACK];                    /* the pack moved here (pack12 is only read to move it) */
     /* v37: the aquarium and the bone altar (Silver): each 0 not dug, 1 dug, 2 being dug; legendary fish
      * carried in jars and swimming in the tank; the game minute the altar's fish luck ends, 0 = none */
-    uint8_t aqua, altar, jar[NLEG], tank[NLEG], pad37[2];
+    uint8_t aqua, altar, jar[NLEG], tank[NLEG];
+    uint8_t sauna, pad37;                   /* the smoke sauna (Silver, Dec 23), 0/1/2 like aqua, in v37's two pad bytes (zero in every older save) */
     int32_t luck_until;
     /* v38: the river's salmon (Silver): caught this winter, the biggest this winter and ever, the roe
      * carried, and the weather period + 1 the last one was caught in (it was the only one there) */
@@ -467,7 +473,7 @@ _Static_assert(PIC_STARVED_W == SCREEN_W && PIC_STARVED_H == SCREEN_H, "starved 
 /* An animal in the woods: x in 1/256 px, facing, 1 = hopping/trotting, until = next change (ms) */
 typedef struct { int32_t xf; int8_t dir; uint8_t moving, seen, pad; int16_t target; uint32_t until; } Beast;
 enum { ACT_NONE, ACT_DRILL, ACT_SETLINE, ACT_LAND, ACT_COOK, ACT_ADDLOG, ACT_EAT, ACT_CLIMB_DOWN, ACT_CLIMB_UP, ACT_CRAFT,
-       ACT_DIG, ACT_SMOKE, ACT_FARM, ACT_BAKE, ACT_STILL, ACT_SHOOT, ACT_WATER, ACT_OFFER, ACT_RELEASE };
+       ACT_DIG, ACT_SMOKE, ACT_FARM, ACT_BAKE, ACT_STILL, ACT_SHOOT, ACT_WATER, ACT_OFFER, ACT_RELEASE, ACT_SAUNA };
 
 static struct {
     uint32_t now, last_ms;
@@ -497,6 +503,7 @@ static struct {
     uint8_t esc;                  /* a river fish that gets away while it is pulled up: its kind, else 0 */
     uint8_t flop_kind, land_jig, jig_fish;   /* land_jig: this landing came from jigging (kirp) */
     uint8_t jig_leg, leg, catch_leg, leg_show;   /* legendary fish, LEG_FISH index + 1: nibbling, being landed, on the catch card; leg_show: the one the tank's sign names */
+    uint32_t steam_at;                    /* R.now of the last water on the sauna's stones */
     uint32_t offer_at, splash_at;         /* R.now of the last offering (the fire leaps) and of the last fish let into the tank */
     int flop_x;
     int fish_cm, fish_g;
@@ -603,7 +610,7 @@ static const char *tr(const char *s)
         if (str_eq(LANG_ET[lang_hash[h] - 1][0], s)) return LANG_ET[lang_hash[h] - 1][1];
     return s;
 }
-_Static_assert(LANG_ET_N < 800, "lang_hash must stay well under full");
+_Static_assert(LANG_ET_N < 900, "lang_hash must stay well under full");
 
 static void ss(SB *b, const char *s)
 {
@@ -1295,7 +1302,7 @@ static const char *const INTRO[][6] = {
 #define NINTRO ((int)(sizeof INTRO / sizeof INTRO[0]))
 /* Room info (Silver, Dec 22): B in the bunker says in a few words what the room you stand in is for;
  * at a dig face, the room to come. The first rows are in ROOM order. */
-enum { RT_RADIO = NROOMS, RT_LADDER, RT_AQUA, RT_ALTAR, RT_STOVE, RT_BED, RT_HOME, NRT };
+enum { RT_RADIO = NROOMS, RT_LADDER, RT_AQUA, RT_ALTAR, RT_SAUNA, RT_STOVE, RT_BED, RT_HOME, NRT };
 static const char *const ROOM_TEXT[NRT][4] = {
     {"WORKSHOP", "MAKE AND UPGRADE YOUR GEAR:", "ROD, SLED, BOW, BUCKET, SKIS.", "IT TAKES LOGS AND BONES."},
     {"WOODSHED", "HOLDS 60 LOGS INSTEAD OF 30.", "THE STOVE'S LOGS COME FROM HERE.", "THE WORKSHOP CAN MAKE IT BIGGER."},
@@ -1306,6 +1313,7 @@ static const char *const ROOM_TEXT[NRT][4] = {
     {"LADDER ROOM", "THE LOWER FLOOR STARTS HERE.", "CHANGE CLOTHES BY THE LADDER.", "DIG AN AQUARIUM AND AN ALTAR."},
     {"AQUARIUM", "RARE LEGENDARY FISH LIVE HERE.", "YOU CATCH THEM ONLY BY JIGGING.", "SIX KINDS, ONE OF EACH."},
     {"BONE ALTAR", "5 BONES: 30 MIN OF FISH LUCK.", "BIG AND LEGENDARY FISH", "COME MORE OFTEN."},
+    {"SMOKE SAUNA", "FILLS YOUR ENERGY AT ONCE.", "HEATING IT TAKES 3 BIRCH LOGS", "AND SOME WATER FROM THE BUCKET."},
     {"STOVE", "COOK YOUR FISH HERE.", "WITH NO FIRE YOU GET HUNGRY", "FASTER. THE BENCH GIVES ENERGY."},
     {"BED", "SLEEP GIVES ENERGY, SAVES FOOD.", "WHEN FED, RESTING HEALS", "A HEART EVERY 2 HOURS."},
     {"BUNKER", "YOUR HOME: A STOVE AND A BED.", "DIG MORE ROOMS WITH LOGS.", "B TELLS WHAT A ROOM IS FOR."},
@@ -1461,29 +1469,35 @@ static int spot(int x)
     for (int k = 0; k < S.rooms && k < NROOMS; k++) if (x >= room_x(k)) return SP_SHOP + k;
     return SP_NONE;
 }
-/* The lower floor's side rooms: 0 the aquarium (dug to the right), 1 the altar (to the left). */
-enum { LR_AQUA, LR_ALTAR };
-static uint8_t *lroom(int k) { return k == LR_AQUA ? &S.aqua : &S.altar; }
+/* The lower floor's side rooms: 0 the aquarium (dug to the right), 1 the altar (to the left), 2 the smoke
+ * sauna (left of the altar). */
+enum { LR_AQUA, LR_ALTAR, LR_SAUNA, NLR };
+static const struct { int16_t x, w; const Sprite *spr; } LROOM[NLR] = {
+    {AQUA_X, AQUA_W, &SPR_room_aqua}, {ALTAR_X, ALTAR_W, &SPR_room_altar}, {SAUNA_X, SAUNA_W, &SPR_room_sauna},
+};
+static uint8_t *lroom(int k) { return k == LR_AQUA ? &S.aqua : k == LR_ALTAR ? &S.altar : &S.sauna; }
 __attribute__((noinline)) static RoomInfo lroom_info(int k)
 {
     RoomInfo a = {"AQUARIUM", (uint8_t)TUN.aqua_spruce, (uint8_t)TUN.aqua_pine, 0, 0, 0};
     RoomInfo b = {"BONE ALTAR", (uint8_t)TUN.altar_spruce, 0, 0, 0, (uint8_t)TUN.altar_maple};
-    return k == LR_AQUA ? a : b;
+    RoomInfo c = {"SMOKE SAUNA", 0, (uint8_t)TUN.sauna_pine, (uint8_t)TUN.sauna_birch, 0, 0};
+    return k == LR_AQUA ? a : k == LR_ALTAR ? b : c;
 }
-static int lroom_digging(void) { return R.act != ACT_DIG ? -1 : S.aqua == 2 ? LR_AQUA : S.altar == 2 ? LR_ALTAR : -1; }
+static int lroom_digging(void) { return R.act != ACT_DIG ? -1 : S.aqua == 2 ? LR_AQUA : S.altar == 2 ? LR_ALTAR : S.sauna == 2 ? LR_SAUNA : -1; }
 static int lroom_face(int k)                    /* world x of the moving dig face */
 {
     int T = imax(1, (int)R.phase_ms), t = imin((int)(R.now - R.act_start), T);
-    return k == LR_AQUA ? AQUA_X + AQUA_W * t / T : LOW_X - ALTAR_W * t / T;
+    return k == LR_AQUA ? AQUA_X + AQUA_W * t / T : LROOM[k].x + LROOM[k].w - LROOM[k].w * t / T;
 }
-static int low_left(void) { return (S.altar == 1 ? ALTAR_X : LOW_X) + 8; }          /* how far you can walk down there */
+static int low_left(void) { return (S.sauna == 1 ? SAUNA_X : S.altar == 1 ? ALTAR_X : LOW_X) + 8; }          /* how far you can walk down there */
 static int low_right(void) { return S.aqua == 1 ? AQUA_X + AQUA_W - 8 : LOW_X + LOW_W - 6; }
 static int lroom_dig_at(int x)                  /* the side room whose dig face you stand at, -1 none */
 {
-    return S.aqua != 1 && x >= HATCH_X + 5 ? LR_AQUA : S.altar != 1 && x <= LOW_X + 14 ? LR_ALTAR : -1;
+    return S.aqua != 1 && x >= HATCH_X + 5 ? LR_AQUA : S.altar != 1 && x <= LOW_X + 14 ? LR_ALTAR : S.altar == 1 && S.sauna != 1 && x <= ALTAR_X + 14 ? LR_SAUNA : -1;
 }
 static int at_tank(int x) { return S.aqua == 1 && x >= AQUA_X + 2; }
-static int at_altar(int x) { return S.altar == 1 && x <= ALTAR_CX + 36; }
+static int at_altar(int x) { return S.altar == 1 && x <= ALTAR_CX + 36 && x > ALTAR_X; }
+static int at_sauna(int x) { return S.sauna == 1 && x <= ALTAR_X; }
 __attribute__((noinline)) static int jars(void) { int n = 0; for (int i = 0; i < NLEG; i++) n += S.jar[i] > 0; return n; }   /* legendary fish carried */
 static int leg_have(int k) { return S.tank[k] || S.jar[k]; }   /* one of each kind at most (Silver) */
 static int luck_on(void) { return S.t < S.luck_until; }
@@ -1582,9 +1596,9 @@ static void rooms_update(void)
         sfx(SFX_CATCH, 4);
         R.dirty = 1;
     }
-    for (int k = 0; k < 2; k++)
+    for (int k = 0; k < NLR; k++)
         if (*lroom(k) == 2 && R.act != ACT_DIG) {
-            *lroom(k) = 1; say(k == LR_AQUA ? "THE AQUARIUM IS READY" : "THE BONE ALTAR IS READY");
+            *lroom(k) = 1; say(k == LR_AQUA ? "THE AQUARIUM IS READY" : k == LR_ALTAR ? "THE BONE ALTAR IS READY" : "THE SMOKE SAUNA IS READY");
             sfx(SFX_CATCH, 4);
             R.dirty = 1;
         }
@@ -1657,7 +1671,7 @@ __attribute__((noinline)) static void lroom_dig(int k)
         return;
     }
     R.dig_ask = 0;
-    S.box[TR_SPRUCE] -= r.spruce; S.box[TR_PINE] -= r.pine; S.box_maple -= r.maple;
+    S.box[TR_SPRUCE] -= r.spruce; S.box[TR_PINE] -= r.pine; S.box[TR_BIRCH] -= r.birch; S.box_maple -= r.maple;
     *lroom(k) = 2;
     ss(&b, "DIGGING THE "); ss(&b, r.name); ss(&b, "...");
     sfx(SFX_CHOP, 1);
@@ -1677,6 +1691,22 @@ __attribute__((noinline)) static void altar_a(void)
     ss(&b, "OFFERING BONES...");
     R.offer_at = R.now | 1;
     start_act(ACT_OFFER, &SPR_a_addlog, 900);
+}
+/* The smoke sauna (Silver, Dec 23): birch logs and a ladle of water, and your energy is full at once.
+ * It counts from the moment you sit down; the smoke is for show. */
+__attribute__((noinline)) static void sauna_a(void)
+{
+    SB b = sb(R.msg, sizeof R.msg);
+    if (S.energy >= ENERGY_MAX) { ss(&b, "YOU ARE NOT WEARY"); return; }
+    if (S.box[TR_BIRCH] < TUN.sauna_logs) { ss(&b, "THE SAUNA NEEDS "); si(&b, TUN.sauna_logs); ss(&b, " "); ss(&b, TREE[TR_BIRCH].name); sfx(SFX_BAD, 2); return; }
+    if (S.water < TUN.sauna_water) { ss(&b, "NO WATER FOR THE STONES"); sfx(SFX_BAD, 2); return; }
+    S.box[TR_BIRCH] = (uint16_t)(S.box[TR_BIRCH] - TUN.sauna_logs);
+    S.water = (uint8_t)(S.water - TUN.sauna_water);
+    S.energy = ENERGY_MAX;
+    set_px(SAUNA_SEAT); S.face = -1;
+    R.steam_at = R.now | 1;
+    ss(&b, "WATER ON THE STONES...");
+    start_act(ACT_SAUNA, &SPR_a_sit, 4800);
 }
 /* The aquarium (Silver): A lets the jars' fish into the tank; with none, its sign names the next kind. */
 __attribute__((noinline)) static void tank_a(void)
@@ -1826,7 +1856,7 @@ static void start_act(int act, const Sprite *anim, uint32_t ms)
     switch (act) {                   /* the actions with no sound of their own where they start */
     case ACT_SETLINE: SFX(SFX_PLOP); break;
     case ACT_LAND: SFX(SFX_REEL); break;
-    case ACT_COOK: SFX(SFX_SIZZLE); break;
+    case ACT_COOK: case ACT_SAUNA: SFX(SFX_SIZZLE); break;
     case ACT_ADDLOG: SFX(SFX_FIRE); break;
     case ACT_CLIMB_UP: case ACT_CLIMB_DOWN: SFX(SFX_RUNGS); break;
     case ACT_WATER: SFX(SFX_GLUG); break;
@@ -2110,6 +2140,7 @@ static void act_update(void)
         SFX(SFX_GIFT);
         break;
     }
+    case ACT_SAUNA: say("YOU FEEL FULL OF VIGOUR"); SFX(SFX_DONE); break;
     case ACT_RELEASE: {
         int n = 0;
         for (int i = 0; i < NLEG; i++) n += S.tank[i] > 0;
@@ -2306,6 +2337,7 @@ static const char *const TIPS[] = {
     "OFFER 5 BONES AT THE BONE ALTAR AND BIG FISH COME A BIT MORE OFTEN FOR HALF AN HOUR.",
     "NOW AND THEN A SMALL FISH OF A STRANGE COLOUR TAKES THE KIRP. AN AQUARIUM KEEPS IT ALIVE.",
     "IN HARD FROST AND BLIZZARDS THE LEGENDARY FISH TAKE THE KIRP TWICE AS OFTEN.",
+    "WEARY? A SMOKE SAUNA BRINGS ALL YOUR STRENGTH BACK AT ONCE.",
     "A HOOKED FISH WAITS 3 HOURS FOR YOU, THEN IT IS GONE. MIND YOUR FLAGS.",
 };
 #define NTIPS ((int)(sizeof TIPS / sizeof TIPS[0]))
@@ -2882,6 +2914,7 @@ static void press_a(void)
         if (lk >= 0) lroom_dig(lk);
         else if (at_tank(x)) tank_a();
         else if (at_altar(x)) altar_a();
+        else if (at_sauna(x)) sauna_a();
         else if (iabs(x - HATCH_X) <= 8) say("↑:CLIMB UP");
         else if (at_clothes(x)) { R.char_open = 1; R.char_sel = 0; R.walking = 0; R.auto_dir = 0; }   /* Silver: the coat and boots left of the ladder */
         else say("THE LADDER ROOM");
@@ -3277,7 +3310,7 @@ static int info_at(int x, int *undug)
     if (z == Z_LOW) {
         int k = lroom_dig_at(x);
         *undug = k >= 0;
-        return k == LR_AQUA || at_tank(x) ? RT_AQUA : k == LR_ALTAR || at_altar(x) ? RT_ALTAR : RT_LADDER;
+        return k == LR_AQUA || at_tank(x) ? RT_AQUA : k == LR_ALTAR || at_altar(x) ? RT_ALTAR : k == LR_SAUNA || at_sauna(x) ? RT_SAUNA : RT_LADDER;
     }
     if (z != Z_BUNKER) return -1;
     int sp = spot(x);
@@ -4092,6 +4125,7 @@ enum { L_LAMP, L_CANDLE, L_STOVE, L_EMBER };
 #define RM_RADIO_L 99                 /* a light of the radio room (S.radio, not S.rooms) */
 #define RM_AQUA_L 97
 #define RM_ALTAR_L 96
+#define RM_SAUNA_L 95
 #define RM_LOW_L 98                   /* a light of the lower floor's ladder room (S.low) */
 static const struct { int16_t x, y; uint8_t r, kind; int8_t room; } LIGHTS[] = {
     {377, 140, 84, L_STOVE, -1}, {424, 82, 60, L_LAMP, -1}, {502, 94, 46, L_CANDLE, -1},
@@ -4101,6 +4135,7 @@ static const struct { int16_t x, y; uint8_t r, kind; int8_t room; } LIGHTS[] = {
     {522, 79, 56, L_LAMP, RM_RADIO_L},
     {427, 171, 56, L_LAMP, RM_LOW_L},
     {479, 171, 50, L_LAMP, RM_AQUA_L}, {338, 183, 46, L_CANDLE, RM_ALTAR_L}, {366, 182, 46, L_CANDLE, RM_ALTAR_L},
+    {307, 171, 46, L_LAMP, RM_SAUNA_L}, {257, 203, 56, L_EMBER, RM_SAUNA_L},
 };
 static int nhash(uint32_t x)
 {
@@ -4176,19 +4211,19 @@ __attribute__((noinline)) static void draw_altar_fire(void)
             gfx_rect(x, y, 3, 1, C_W); gfx_rect(x - 1 + (t / 60 & 1) * 4, y - 1, 1, 3, C_S);
         }
 }
-/* The aquarium and the altar, over the ground (see AQUA_X), opening column by column while dug. */
+/* The side rooms, over the ground (see AQUA_X), opening column by column while dug. */
 __attribute__((noinline)) static void draw_lower_rooms(void)
 {
-    for (int k = 0; k < 2; k++) {
+    for (int k = 0; k < NLR; k++) {
         int digging = lroom_digging() == k;
         if (*lroom(k) != 1 && !digging) continue;
-        int x = (k == LR_AQUA ? AQUA_X : ALTAR_X) - cam;
+        int x = LROOM[k].x - cam;
         if (digging && k == LR_AQUA) gfx_clip_x1 = lroom_face(k) - cam;
-        if (digging && k == LR_ALTAR) gfx_clip_x0 = lroom_face(k) - cam;
-        gfx_sprite(k == LR_AQUA ? &SPR_room_aqua : &SPR_room_altar, 0, x, vy(LOW_CEIL), 0);
+        if (digging && k != LR_AQUA) gfx_clip_x0 = lroom_face(k) - cam;
+        gfx_sprite(LROOM[k].spr, 0, x, vy(LOW_CEIL), 0);
         gfx_clip_x0 = 0; gfx_clip_x1 = 0x7fff;
         if (digging) continue;
-        if (k == LR_AQUA) draw_tank(); else draw_altar_fire();
+        if (k == LR_AQUA) draw_tank(); else if (k == LR_ALTAR) draw_altar_fire();
     }
 }
 /* Clods fly from both sides while the ladder room is dug out. */
@@ -4197,7 +4232,7 @@ static void low_clods(void)
     uint32_t el = R.now - R.act_start;
     int T = imax(1, (int)R.phase_ms), t0 = imin((int)el, T);
     int k = lroom_digging();
-    int e[2] = {dig_face_x(), HATCH_X + 8 + (LOW_X + LOW_W - HATCH_X - 8) * t0 / T};
+    int e[2] = {k >= 0 ? 0 : dig_face_x(), HATCH_X + 8 + (LOW_X + LOW_W - HATCH_X - 8) * t0 / T};
     if (k >= 0) e[0] = e[1] = lroom_face(k);
     for (int i = 0; i < 8; i++) {
         uint32_t u = el + (uint32_t)i * 173u, t = u % 640u, h = hash32(u / 640u * 7u + (uint32_t)i);
@@ -4247,21 +4282,22 @@ static __attribute__((noinline)) int vnoise2(int x, int y)
     int top = a + ((b - a) * fx >> 8), bot = c + ((d - c) * fx >> 8);
     return top + ((bot - top) * fy >> 8);
 }
-static void smoke_room(void)
+/* 256..0: a fresh billow, fading over ms */
+static int smoke_puff_at(uint32_t at, uint32_t ms) { return at && R.now - at < ms ? 256 - (int)((R.now - at) * 256u / ms) : 0; }
+/* rx, w: the room; spill: px past its right post; top..bottom: under the ceiling beam .. floor; hearth: its x in
+ * the room; thick: more smoke everywhere, 256 = twice as much. */
+__attribute__((noinline)) static void smoke_room(int rx, int w_, int spill, int top, int bottom, int hearth, int thick)
 {
     static const uint8_t B[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
-    if (S.rooms <= RM_SMOKE || TUN.smoke_room_pct <= 0) return;
-    const int rx = room_x(RM_SMOKE), spill = 14;
-    int xa = imax(0, rx + 4 - cam), xb = imin(SCREEN_W, rx + ROOM_W + spill - cam);
+    if (TUN.smoke_room_pct <= 0) return;
+    int xa = imax(0, rx + 4 - cam), xb = imin(SCREEN_W, rx + w_ + spill - cam);
     if (xa >= xb) return;
     static int ready;
     if (!ready) { smoke_lut_init(); ready = 1; }
-    const int top = 74, bottom = 152, hx = rx + 21;      /* under the ceiling beam .. floor; the hearth */
+    const int hx = rx + hearth;
     const int lift = TUN.view_lift, cut_y = TUN.view_cut_y, cut_h = view_cut_h();
     uint32_t t = R.now;
-    int puff = 0;                                          /* 0..256: a fresh billow, fading over 6 s */
-    if (R.smoke_puff && t - R.smoke_puff < 6000u) puff = 256 - (int)((t - R.smoke_puff) * 256u / 6000u);
-    int amt = TUN.smoke_room_pct * (256 + puff / 4) / 256;
+    int amt = TUN.smoke_room_pct * (256 + thick) / 256, puff = imin(256, thick * 4);
     int ty1 = (int)(t / 9u), ty2 = (int)(t / 4u), tx1 = (int)(t / 14u), tx2 = (int)(t / 6u);
     for (int sy = imax(0, vy(top)); sy < imin(SCREEN_H, vy(bottom)); sy++) {
         int y = sy - lift;
@@ -4278,7 +4314,7 @@ static void smoke_room(void)
             int c = iclamp((n - 64) * 2 + w / 2, 0, 300);      /* wisps and clear pockets */
             d = base * c / 256;
             /* the plume over the hearth: a wavering column that widens as it rises */
-            int ph = 140 - y;
+            int ph = bottom - 12 - y;
             if (ph > -6) {
                 int cx = hx + (vnoise2(y * 256 / 10 + ty2 * 4, 77 * 256) - 128) * (6 + ph / 6) / 128;
                 int wid = 5 + imax(0, ph) / 3, dx = x - cx; if (dx < 0) dx = -dx;
@@ -4290,9 +4326,10 @@ static void smoke_room(void)
             /* soft, ragged walls: thin at the beam and the left post, spills thin past the right one */
             int ragged = (n >> 6);                                 /* 0..3 */
             if (y < top + 4) d = d * (1 + y - top + ragged) / 8;
-            int fl = x - (rx + 4) - ragged, fr = rx + ROOM_W + spill - x;
+            int fl = x - (rx + 4) - ragged, fr = rx + w_ + spill - x;
             if (fl < 8) d = fl <= 0 ? 0 : d * fl / 8;
-            if (fr <= spill) d = y < top + 24 ? d * fr * (top + 24 - y) / (spill * 24) : 0;
+            if (!spill && fr < 8) d = d * fr / 8;
+            if (spill && fr <= spill) d = y < top + 24 ? d * fr * (top + 24 - y) / (spill * 24) : 0;
             d = d * amt / 100;
             int l = d * SMOKE_N, li = l >> 8;                  /* dithered into SMOKE_N steps */
             if (((l & 255) >> 4) > B[sy & 3][sx & 3]) li++;
@@ -4301,21 +4338,28 @@ static void smoke_room(void)
         }
     }
 }
+/* The smokehouse, and the smoke sauna (Silver, Dec 23: the same smoke), where water on the stones sends up a big billow. */
+static void smoke_rooms(void)
+{
+    if (S.rooms > RM_SMOKE) smoke_room(room_x(RM_SMOKE), ROOM_W, 14, 74, 152, 21, smoke_puff_at(R.smoke_puff, 6000) / 4);
+    if (S.sauna == 1) smoke_room(SAUNA_X, SAUNA_W, 0, LOW_CEIL + 8, LOW_FLOOR, SAUNA_CX - SAUNA_X, smoke_puff_at(R.steam_at, 9000) * 5 / 2);
+}
 static void bunker_lights(void)
 {
     int x0 = bunker_left() - 12 - cam, x1 = (S.radio == 1 ? RADIO_X + RADIO_W : CORE_X + 168) - cam, y0 = vy(66), y1 = vy(158);
     for (int i = 0; i < (int)(sizeof LIGHTS / sizeof LIGHTS[0]); i++) {
         int k = LIGHTS[i].kind, r = LIGHTS[i].r, cx = OFS + LIGHTS[i].x - cam;
-        int rm = LIGHTS[i].room, lw = rm >= RM_ALTAR_L && rm <= RM_LOW_L;
-        int lx0 = rm == RM_AQUA_L ? AQUA_X : rm == RM_ALTAR_L ? ALTAR_X : LOW_X, lx1 = lx0 + (rm == RM_AQUA_L ? AQUA_W : rm == RM_ALTAR_L ? ALTAR_W : LOW_W);
-        if (lw ? (rm == RM_AQUA_L ? S.aqua : rm == RM_ALTAR_L ? S.altar : S.low) != 1 : LIGHTS[i].room == RM_RADIO_L ? S.radio != 1 : LIGHTS[i].room >= S.rooms) continue;
+        int rm = LIGHTS[i].room, lw = rm >= RM_SAUNA_L && rm <= RM_LOW_L;
+        int lk = rm == RM_AQUA_L ? LR_AQUA : rm == RM_ALTAR_L ? LR_ALTAR : rm == RM_SAUNA_L ? LR_SAUNA : -1;
+        int lx0 = lk >= 0 ? LROOM[lk].x : LOW_X, lx1 = lx0 + (lk >= 0 ? LROOM[lk].w : LOW_W);
+        if (lw ? (lk >= 0 ? *lroom(lk) : S.low) != 1 : LIGHTS[i].room == RM_RADIO_L ? S.radio != 1 : LIGHTS[i].room >= S.rooms) continue;
         if (cx + r < 0 || cx - r >= SCREEN_W) continue;
         uint32_t t = R.now + (uint32_t)i * 7919u;
         int n = (3 * vnoise(t, k == L_LAMP ? 420 : 240, (uint32_t)i) + vnoise(t, 130, (uint32_t)i + 99)) / 4;
         n = n * TUN.flicker_pct / 100;
         int lvl;
         if (k == L_STOVE) lvl = S.stove > 0 ? 12 + n * 28 / 64 : -110;
-        else if (k == L_EMBER) lvl = (LIGHTS[i].room == RM_STILL ? still_on() : R.act == ACT_SMOKE) ? 40 + n * 26 / 64 : n * 10 / 64;
+        else if (k == L_EMBER) lvl = (rm == RM_SAUNA_L ? 1 : LIGHTS[i].room == RM_STILL ? still_on() : R.act == ACT_SMOKE) ? 40 + n * 26 / 64 : n * 10 / 64;
         else lvl = n * (k == L_CANDLE ? 22 : 16) / 64;
         if (lw) gfx_light(cx, vy(LIGHTS[i].y), r, lvl, lx0 - cam, vy(LOW_CEIL), lx1 - cam, vy(LOW_FLOOR + 6));
         else gfx_light(cx, vy(LIGHTS[i].y), r, lvl, x0, y0, x1, y1);
@@ -5351,6 +5395,7 @@ static void draw_world(void)
     int low = S.px >= DARK_X ? CAVE_FLOOR - 40 : S.under == 2 ? LOW_TOP : 112;   /* top row when down: the cave is deeper than the bunker */
     int top = S.under ? low : 11;
     if (R.sitting && S.under && S.px == STOOL_X) top -= STOOL_UP;   /* the stool is taller than the bench */
+    if (R.act == ACT_SAUNA) top -= STOOL_UP;                        /* the sauna's upper bench too */
     if (R.act == ACT_CLIMB_DOWN || R.act == ACT_CLIMB_UP) {
         int n = !R.climb_low && low > 112 ? 24 : 12;
         int k = imin(n, (int)((R.now - R.act_start) * n / imax(1, (int)R.phase_ms)));
@@ -5410,7 +5455,7 @@ static void draw_world(void)
         if (R.leg) draw_legend(R.leg - 1, R.flop_x - 8 - cam, vy(52) - 8 - 6 * hop * (300 - hop) / 22500, S.face < 0, 3);
         else spr_world(s, anim_at(s, R.phase_start, TUN.act_speed_pct), R.flop_x - s->fw / 2, 52 - s->h + 1, S.face < 0);
     }
-    smoke_room();
+    smoke_rooms();
     bunker_lights();
     if (S.under && S.px < DARK_X) radio_fx();
     if (R.act == ACT_DIG && (S.low == 2 || lroom_digging() >= 0)) low_clods();
@@ -5436,6 +5481,7 @@ static void draw_world(void)
         if (S.under == 2) {                               /* its side rooms, once you are down there */
             RoomInfo qa = lroom_info(LR_AQUA), qb = lroom_info(LR_ALTAR);
             if (!S.aqua) dig_hint(AQUA_X + 2, AQUA_X + AQUA_W, LOW_CEIL + 2, LOW_FLOOR + 5, 174, &qa);
+            if (S.altar == 1 && !S.sauna) { RoomInfo qs = lroom_info(LR_SAUNA); dig_hint(SAUNA_X, ALTAR_X - 2, LOW_CEIL + 2, LOW_FLOOR + 5, 174, &qs); }
             if (!S.altar) dig_hint(ALTAR_X, LOW_X - 2, LOW_CEIL + 2, LOW_FLOOR + 5, 174, &qb);
         }
     }
@@ -6449,7 +6495,7 @@ static const char *hint(void)
         if (R.chop < 0 && game_ahead()) return tree_at(x) >= 0 ? "A:CHOP B:SHOOT" : "B:SHOOT";
         return tree_at(x) >= 0 ? "A:CHOP" : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
     }
-    if (z == Z_LOW) return lroom_dig_at(x) >= 0 ? "A:DIG" : iabs(x - HATCH_X) <= 8 ? "↑:CLIMB" : at_tank(x) ? (jars() ? "A:LET IN" : "A:LOOK") : at_altar(x) ? "A:OFFER BONES" : at_clothes(x) ? "A:CLOTHES" : "";
+    if (z == Z_LOW) return lroom_dig_at(x) >= 0 ? "A:DIG" : iabs(x - HATCH_X) <= 8 ? "↑:CLIMB" : at_tank(x) ? (jars() ? "A:LET IN" : "A:LOOK") : at_altar(x) ? "A:OFFER BONES" : at_sauna(x) ? "A:SAUNA" : at_clothes(x) ? "A:CLOTHES" : "";
     if (z == Z_HOME) return iabs(x - HATCH_X) <= 8 ? "↓:ENTER" : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
     if (z == Z_BUNKER) {
         switch (spot(x)) {
@@ -6554,7 +6600,7 @@ static void draw(void)
         int z = zone();
         int x = px();
         if (SPR_a_neighbour_jig.frames && !S.under && iabs(x - NEIGH_X) < 28) m = "NEIGHBOUR: SLOW DAY, EH?";
-        else m = z == Z_WOODS ? (x < BOG_W ? "THE BOG" : x < RIVER_X ? "MIXED WOODS" : near_rshop(x) ? "RIVER NEIGHBOUR" : x < OLD_X ? "THE RIVER" : x < WEST ? "OLD FOREST" : x < OFS ? "DEEP WOODS" : x >= DARK_X ? "DARK FOREST" : "THE WOODS") : z == Z_ICE && x >= FAR_X ? "FAR ICE" : z == Z_ICE && on_river(x) ? "THE RIVER" : z == Z_HOME ? "HOME" : z == Z_BUNKER ? bunker_name(x) : z == Z_CAVE ? "THE CAVE" : z == Z_LOW ? (at_tank(x) ? "THE AQUARIUM" : at_altar(x) ? "THE BONE ALTAR" : "LADDER ROOM") : "THE LAKE";
+        else m = z == Z_WOODS ? (x < BOG_W ? "THE BOG" : x < RIVER_X ? "MIXED WOODS" : near_rshop(x) ? "RIVER NEIGHBOUR" : x < OLD_X ? "THE RIVER" : x < WEST ? "OLD FOREST" : x < OFS ? "DEEP WOODS" : x >= DARK_X ? "DARK FOREST" : "THE WOODS") : z == Z_ICE && x >= FAR_X ? "FAR ICE" : z == Z_ICE && on_river(x) ? "THE RIVER" : z == Z_HOME ? "HOME" : z == Z_BUNKER ? bunker_name(x) : z == Z_CAVE ? "THE CAVE" : z == Z_LOW ? (at_tank(x) ? "THE AQUARIUM" : at_altar(x) ? "THE BONE ALTAR" : at_sauna(x) ? "SMOKE SAUNA" : "LADDER ROOM") : "THE LAKE";
     }
     int hw = gfx_text_w(h);
     /* keep the message clear of the hint */
