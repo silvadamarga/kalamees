@@ -138,8 +138,8 @@ line. It has its gear ready by day 11. Take the minutes as a guess.
 - Bottom bar at midnight: `DAY 7: COLD +16%`; day 15 `THE HARDEST WEEKS OF THE WINTER BEGIN`; day 29 `THE WORST COLD
   IS OVER`.
 - Radio: WOOD (everything together), and among the tips today's daily cold and the coldest frost it can bring.
-- Pack: FOOD STOCK and WOOD STOCK, how long the stores last at home. They count the coming days' cold, but take the
-  weather as it is now.
+- Pack: FOOD STOCK and WOOD STOCK, how long the stores last at home. They count the coming days' cold and
+  the coming weather, hour by hour.
 
 ## Numbers to tune
 

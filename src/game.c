@@ -1044,7 +1044,7 @@ typedef struct { int flags, lost, spoiled, went_out, cat, ate, logs, mice; } Sim
 
 /* Hearts you can have: the harsh winter (Silver, Dec 20) gives only 3 */
 static int hp_max(void) { return S.mode == 2 ? iclamp(TUN.hard_hearts, 1, 5) : 5; }
-static int wood_pct(void);   /* the weather (Silver, Dec 20): stove burn % and energy drain outside % now */
+static int wood_pct(int t);   /* the weather (Silver, Dec 20): stove burn % at clock time t, energy drain outside % now */
 static int out_pct(void);
 /* Silver: one number, the COLD of the winter (easy_pct / 100 / hard_pct), wears on everything:
  * food, energy and the stove's logs */
@@ -1062,8 +1062,8 @@ __attribute__((noinline)) static int cold_pm(int day)
 }
 __attribute__((noinline)) static int day_pct(int day) { return 100 + TUN.day_cold_pct * cold_pm(day) / 1000; }
 static int day_now(void) { return gt() / DAY + 1; }
-__attribute__((noinline)) static int stove_pct_on(int day) { return imax(10, wood_pct() * mode_pct() / 100 * TUN.wood_burn_pct / 100 * day_pct(day) / 100); }
-static int stove_pct(void) { return stove_pct_on(day_now()); }
+__attribute__((noinline)) static int stove_pct_at(int t) { return imax(10, wood_pct(t) * mode_pct() / 100 * TUN.wood_burn_pct / 100 * day_pct(t / DAY + 1) / 100); }   /* t like gt(), later is fine: the weather is known ahead */
+static int stove_pct(void) { return stove_pct_at(gt()); }
 /* Game mode (Silver): food and energy drain this % of medium. */
 static int mode_pct(void) { return S.mode == 1 ? TUN.easy_pct : S.mode == 2 ? TUN.hard_pct : 100; }
 
@@ -2285,7 +2285,7 @@ static void wx_update(void)
     if (h != h0) { if (h > h0) SFX(SFX_COLDER); else SFX(SFX_EASES); }
 }
 static int harsh_pct(int h, int a0, int a1, int a2, int a3) { return imax(10, h == 0 ? a0 : h == 1 ? a1 : h == 2 ? a2 : a3); }
-__attribute__((noinline)) static int wood_pct(void) { return harsh_pct(wx_h(wx_now()), TUN.wx_wood0, TUN.wx_wood1, TUN.wx_wood2, TUN.wx_wood3); }
+__attribute__((noinline)) static int wood_pct(int t) { return harsh_pct(wx_h(wx_period(t)), TUN.wx_wood0, TUN.wx_wood1, TUN.wx_wood2, TUN.wx_wood3); }
 __attribute__((noinline)) static int out_pct(void) { return harsh_pct(wx_h(wx_now()), TUN.wx_out0, TUN.wx_out1, TUN.wx_out2, TUN.wx_out3); }
 static int hot_fish(void) { return WEATHER[wx_kind(wx_now())].fish; }
 /* The forecast's fish, when it lives in this pool (pool: its fish, ending with F_NONE). */
@@ -3239,14 +3239,16 @@ static int food_value(int k, int cm)
  * Wood: stove heat + every log in the box. Food: the bar + every fish in pack and cellar
  * (raw counted as cooked) + baked potatoes, eaten at the warm rate while the wood lasts,
  * then at the cold rate. Both in game minutes. */
-__attribute__((noinline)) static int wood_idle_min(void)        /* in the weather now, each day at its own cold */
+__attribute__((noinline)) static int wood_idle_min(void)        /* Silver (Dec 23): in the weather that is coming, hour by hour */
 {
-    int h = S.stove;
+    int h = S.stove, t = gt(), end = t + 100 * DAY, per = imax(30, TUN.wx_period_min);
     for (int k = 0; k < NTR; k++) h += *box_of(k) * log_heat(k);
-    int t = 0, day = day_now(), left = DAY - gt() % DAY;      /* day by day: tomorrow burns more */
     h *= 100;
-    while (t < 100 * DAY && h > left * stove_pct_on(day)) { h -= left * stove_pct_on(day); t += left; left = DAY; day++; }
-    return t + h / stove_pct_on(day);
+    for (;;) {
+        int w = stove_pct_at(t), left = imin(per - t % per, DAY - t % DAY);   /* to the next weather or midnight */
+        if (h <= left * w || t >= end) return t - gt() + h / w;
+        h -= left * w; t += left;
+    }
 }
 static int food_idle_min(void)
 {
