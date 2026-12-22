@@ -349,6 +349,10 @@ row. The page reads all the lists at start, every 5 minutes, 3 s after sending s
 comes back to the game (Dec 22: phones freeze the 5 minute timer, so short visits kept an old list).
 Bear speedrun (Silver, Dec 20): Save.bear_min (v33) = minutes from S.born to the winter's first bear; table bear_runs,
 submit_bear (first value kept), top_bears(p_player) (fastest first); the radio's 5th page (list 2 of plat_top_winter).
+Scrolling and facts (Silver, Dec 22): hiscores(p_player), docs/hiscores.sql, gives every list in one call: the best 50
+plus your own row, with the hours since the winter began and the player was seen, and their biggest fish
+(plat_top_info). The page falls back to best_fish / top_winters / top_bears (top tens, no facts) when hiscores fails.
+UP/DOWN moves R.radio_sel, the picked row's facts are drawn under the list (winter_info).
 Cheating (Silver, Dec 20: "as safe as possible with only this Supabase"): web/platform_web.c signs the save
 (8-byte keyed hash after it; an unsigned save counts as edited since Dec 21). An edited save sets
 Save.tampered for the rest of that winter and sends nothing (a new winter clears it; v36 cleared it once). Save export/import was removed Dec 21.

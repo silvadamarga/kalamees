@@ -35,14 +35,19 @@ void plat_voice(int ch, uint16_t freq_hz, uint16_t ms, uint8_t vol);
 void plat_send_record(int fish, const char *name, int cm, uint32_t g);
 int plat_world_record(int fish, char *name, int *cm, uint32_t *g);
 /* Longest winters (Silver): send this winter (id = its weather seed) now and then while it lasts and
- * when it ends; harsh = played harsh all the way. Read row i (0..10) of list 0 (every winter) or
+ * when it ends; harsh = played harsh all the way. Read row i of list 0 (every winter) or
  * 1 (harsh): returns its place (1..), 0 = no row; flags 1 = still going, 2 = this player's.
- * Rows 0..9 are the top ten, a row past them is this player's own place. No network: 0. */
+ * The first rows are the best 50, a row past them is this player's own place. No network: 0. */
+#define TOP_MAX 51
 void plat_send_winter(uint32_t id, const char *name, int mode, int harsh, int32_t minutes, int alive);
 int plat_top_winter(int list, int i, char *name, int32_t *minutes, int *mode, int *flags);
 /* Bear speedrun (Silver): minutes from a winter's start to its first bear. Read it as list 2 of
  * plat_top_winter (fastest first). */
 void plat_send_bear(uint32_t id, const char *name, int mode, int32_t minutes);
+/* More about row i of those lists, or list 3 row = fish kind for the record fish (Silver, Dec 22).
+ * v: hours since the winter began, hours since the player was last seen (bear: killed, fish: caught),
+ * the player's biggest fish: kind, cm, g; -1 = unknown. Returns 0 when nothing is known. */
+int plat_top_info(int list, int i, int32_t v[5]);
 /* Online save backup (Silver, Dec 21: iOS wiped the home screen app). The web uploads every save
  * itself; backup_code fills this player's 6-letter restore code (+ 0) once the server has it and
  * returns 1, else 0 (the G&W: always 0). restore asks the server for the winter with that code:

@@ -536,6 +536,8 @@ static struct {
     int built_radio, built_low;
     uint8_t climb_low;            /* this climb is between the bunker and the lower floor */   /* S.radio, S.low when world_pix was built */
     uint8_t radio_open, news_k;   /* the radio's panel; news_k: how many times A turned to the next news */
+    uint8_t radio_sel;            /* the picked row on the radio's record pages (Silver); UP/DOWN */
+    uint32_t radio_rep;           /* when a held UP/DOWN next moves it */
     uint8_t radio_rec;            /* the radio's page (Silver): 0 news, 1 record fish, 2 longest winters, 3 longest harsh winters; <> turns */
     uint8_t winter_dead_sent;     /* this ended winter went to the online table */
     int32_t winter_sent;          /* S.t when this winter was last sent (every 15 game minutes) */
@@ -2865,7 +2867,7 @@ static void press_a(void)
         case SP_STILL: still_a(); return;
         case SP_RDIG: radio_dig(); return;
         case SP_RADIO:
-            R.radio_open = 1; R.radio_rec = 0; R.walking = 0; R.auto_dir = 0; R.news_k = 0;
+            R.radio_open = 1; R.radio_rec = 0; R.radio_sel = 0; R.walking = 0; R.auto_dir = 0; R.news_k = 0;
             if (!R.radio_on_ms) R.radio_on_ms = R.now | 1;
             set_px(STOOL_X); S.face = -1;                   /* on the stool, facing the radio */
             say("RADIO ON");
@@ -3562,6 +3564,7 @@ static void pack_input(uint32_t pr)
 }
 
 /* ------------------------------------------------------------------ input */
+static int radio_rows(void);
 static void input(uint32_t dt)
 {
     uint32_t b = plat_buttons();
@@ -3707,7 +3710,14 @@ static void input(uint32_t dt)
     if (R.radio_open) {
         /* Silver: B shows the record fish; B again (or any way out) closes, A goes back to the news */
         /* Silver: four pages, <> turns them round, A the next news, B closes (it keeps playing) */
-        if (pr & (BTN_LEFT | BTN_RIGHT)) { R.radio_rec = (uint8_t)((R.radio_rec + ((pr & BTN_LEFT) ? 4 : 1)) % 5); sfx(SFX_LOG, 1); }
+        if (pr & (BTN_LEFT | BTN_RIGHT)) { R.radio_rec = (uint8_t)((R.radio_rec + ((pr & BTN_LEFT) ? 4 : 1)) % 5); R.radio_sel = 0; sfx(SFX_LOG, 1); }
+        if (b & (BTN_UP | BTN_DOWN)) {   /* Silver (Dec 22): scroll the records; held, it keeps going */
+            int n = radio_rows();
+            if (n && ((pr & (BTN_UP | BTN_DOWN)) || (int32_t)(R.now - R.radio_rep) >= 0)) {
+                R.radio_rep = R.now + ((pr & (BTN_UP | BTN_DOWN)) ? 400 : 90);
+                R.radio_sel = (uint8_t)((imin(R.radio_sel, n - 1) + ((b & BTN_UP) ? n - 1 : 1)) % n);
+            }
+        }
         if ((pr & BTN_A) && !R.radio_rec) { R.news_k++; sfx(SFX_LOG, 1); }
         if (pr & (BTN_B | BTN_TIME)) { R.radio_open = 0; R.radio_rec = 0; R.msg[0] = 0; }
         return;
@@ -5773,18 +5783,28 @@ static void draw_wrapped(int x, int y, int cols, int rows, const char *t, uint8_
 /* The radio's record page (Silver, Dec 20): every kind, this winter's biggest and the biggest
  * ever; yellow when this winter's is the record. */
 static void fish_best(int f, int *cm, uint32_t *g);
+/* The picked row's facts (Silver, Dec 22), under the lists: how long ago, in hours. */
+static void ago(SB *b, int h)
+{
+    if (h < 1) { ss(b, "JUST NOW"); return; }
+    if (h < 48) { si(b, h); ss(b, " H AGO"); }
+    else { si(b, h / 24); ss(b, " D AGO"); }
+}
+#define REC_ROWS 10
 static void draw_records(void)
 {
-    static const uint8_t K[10] = {F_PERCH, F_ROACH, F_RUFF, F_BREAM, F_PIKE, F_ZANDER, F_BURBOT, F_TROUT, F_GRAYLING, F_SALMON};
-    char buf[24];
+    static const uint8_t K[REC_ROWS] = {F_PERCH, F_ROACH, F_RUFF, F_BREAM, F_PIKE, F_ZANDER, F_BURBOT, F_TROUT, F_GRAYLING, F_SALMON};
+    char buf[64];
     gfx_text(14, 30, "RECORD FISH", C_Y);
     gfx_text_right(306, 30, "KALAMEES FM", C_L);
     gfx_rect(14, 41, 292, 1, C_B1);
     gfx_text(96, 47, "THIS WINTER", C_L);
     gfx_text_right(306, 47, "EVER", C_L);
-    for (int i = 0; i < 10; i++) {
-        int f = K[i], y = 60 + i * 13, cm = 0; uint32_t g = 0;
+    gfx_rect(14, 181, 292, 1, C_B1);
+    for (int i = 0; i < REC_ROWS; i++) {
+        int f = K[i], y = 60 + i * 12, cm = 0, sel = i == R.radio_sel; uint32_t g = 0;
         fish_best(f, &cm, &g);
+        if (sel) gfx_rect(11, y - 2, 298, 12, C_B2);
         gfx_text(14, y, FISH_NAME[f], C_W);
         SB b = sb(buf, sizeof buf);
         if (g) { si(&b, cm); ss(&b, "CM "); weight(&b, (int)g); } else ss(&b, "-");
@@ -5792,35 +5812,91 @@ static void draw_records(void)
         /* EVER (Silver): who caught the biggest one anywhere, and its weight; offline, your own */
         char nm[6] = {0}; int wcm = 0; uint32_t wg = 0;
         int w = plat_world_record(f, nm, &wcm, &wg);
-        if (!w || wg < *ever_g(f)) { name_str(nm); wg = *ever_g(f); w = 2; }   /* yours, until the server has it */
+        if (!w || wg < *ever_g(f)) { name_str(nm); wg = *ever_g(f); w = 2; wcm = 0; }   /* yours, until the server has it */
         b = sb(buf, sizeof buf);
         if (wg) { ss_raw(&b, nm); ss_raw(&b, " "); weight_fine(&b, (int)wg); } else ss(&b, "-");
         const char *(*keep)(const char *) = gfx_tr; gfx_tr = 0;
         gfx_text_right(306, y, buf, w == 2 && wg ? C_Y : C_I);
         gfx_tr = keep;
+        if (!sel) continue;
+        int32_t v[5];
+        b = sb(buf, sizeof buf);
+        if (!wg) ss(&b, "NOBODY HAS CAUGHT ONE YET");
+        else {
+            ss(&b, "CAUGHT BY "); ss_raw(&b, nm);
+            if (wcm) { ss_raw(&b, ", "); si(&b, wcm); ss(&b, "CM"); }
+            if (wcm && plat_top_info(3, f, v) && v[1] >= 0) { ss_raw(&b, ", "); ago(&b, v[1]); }
+        }
+        gfx_text(14, 186, buf, C_W);
+        b = sb(buf, sizeof buf); ss(&b, "YOUR BIGGEST EVER: ");
+        if (*ever_g(f)) weight_fine(&b, (int)*ever_g(f)); else ss(&b, "-");
+        gfx_text(14, 198, buf, C_L);
     }
 }
-/* Which of the radio's four pages is on: four dots at the top (Silver). */
+/* Which of the radio's five pages is on: five dots at the top (Silver). */
 static void radio_dots(void)
 {
     for (int i = 0; i < 5; i++) gfx_rect(160 + i * 8, 32, 4, 4, i == R.radio_rec ? C_Y : C_B1);
 }
-/* The longest winters (Silver, Dec 20): the top ten of everyone, and your own place under it when
- * you are not in it. Still going = green, yours = yellow. list 0 every winter (with E/N/H), 1 harsh. */
+/* The longest winters (Silver, Dec 20): everyone's best, UP/DOWN scrolls (Dec 22) and the picked row's
+ * facts are under the list; your own place is in the corner. Still going = green, yours = yellow.
+ * list 0 every winter (with E/N/H), 1 harsh, 2 bear speedrun. */
+#define WIN_ROWS 9
+static int winters_n(int list, int *own)
+{
+    char nm[6]; int32_t min; int mode, fl, n = 0;
+    *own = 0;
+    for (int r; n < TOP_MAX && (r = plat_top_winter(list, n, nm, &min, &mode, &fl)); n++) if (fl & 2) *own = r;
+    return n;
+}
+/* What UP/DOWN moves through on the radio's page. */
+static int radio_rows(void)
+{
+    int own;
+    return R.radio_rec == 1 ? REC_ROWS : R.radio_rec ? winters_n(R.radio_rec - 2, &own) : 0;
+}
+static void winter_info(int list, int i, int mode, int fl)
+{
+    static const char *const MODE[3] = {"NORMAL WINTER", "EASY WINTER", "HARSH WINTER"};
+    char buf[64];
+    int32_t v[5];
+    int known = plat_top_info(list, i, v);
+    SB b = sb(buf, sizeof buf);
+    ss(&b, MODE[list == 1 ? 2 : mode % 3]);
+    if (list != 2) { ss_raw(&b, ", "); ss(&b, (fl & 1) ? "STILL GOING" : "ENDED"); }
+    gfx_text(14, 170, buf, (fl & 1) ? C_G1 : C_W);
+    if (!known) return;                          /* the server's older lists have no more to tell */
+    b = sb(buf, sizeof buf);
+    if (list == 2) { ss(&b, "BEAR KILLED "); ago(&b, v[1]); }
+    else { ss(&b, "BEGAN "); ago(&b, v[0]); ss_raw(&b, ", "); ss(&b, "SEEN "); ago(&b, v[1]); }
+    gfx_text(14, 183, buf, C_L);
+    if (S.tampered || v[2] < 0) return;
+    b = sb(buf, sizeof buf); ss(&b, "BIGGEST FISH: "); ss(&b, FISH_NAME[fish_ok(v[2])]); ss_raw(&b, " ");
+    si(&b, v[3]); ss(&b, "CM "); weight_fine(&b, v[4]);
+    gfx_text(14, 196, buf, C_L);
+}
 static void draw_winters(int list)
 {
     static const char MODE_C[3] = {'N', 'E', 'H'};
     char buf[24], nm[6];
     gfx_text(14, 30, list == 2 ? "BEAR SPEEDRUN" : list ? "LONGEST HARSH" : "LONGEST WINTER", C_Y);
-    gfx_text_right(306, 30, "KALAMEES FM", C_L);
+    int own, n = winters_n(list, &own);
+    SB h = sb(buf, sizeof buf); ss(&h, "YOU: "); si(&h, own);
+    gfx_text_right(306, 30, own ? buf : "KALAMEES FM", own ? C_Y : C_L);
     gfx_rect(14, 41, 292, 1, C_B1);
-    int n = 0;
-    for (int i = 0; i < 11; i++) {
+    int sel = imin(R.radio_sel, n - 1), top = imax(0, imin(sel - WIN_ROWS / 2, n - WIN_ROWS));
+    if (n > WIN_ROWS) {                          /* how far down the list you are */
+        int hh = 116 * WIN_ROWS / n;
+        gfx_rect(306, 47, 2, 116, C_B1);
+        gfx_rect(306, 47 + (116 - hh) * top / (n - WIN_ROWS), 2, hh, C_L);
+    }
+    for (int i = top; i < imin(n, top + WIN_ROWS); i++) {
         int32_t min = 0; int mode = 0, fl = 0;
         mset(nm, 0, sizeof nm);
         int rank = plat_top_winter(list, i, nm, &min, &mode, &fl);
         if (!rank) break;
-        int y = 49 + i * 13 + (i == 10 ? 4 : 0);
+        int y = 49 + (i - top) * 13;
+        if (i == sel) { gfx_rect(11, y - 2, 292, 12, C_B2); winter_info(list, i, mode, fl); }
         uint8_t c = (fl & 2) ? C_Y : (fl & 1) ? C_G1 : C_W;
         const char *(*keep)(const char *) = gfx_tr; gfx_tr = 0;   /* names and E/N/H are never translated */
         SB b = sb(buf, sizeof buf); si(&b, rank); ss_raw(&b, ".");
@@ -5830,10 +5906,10 @@ static void draw_winters(int list)
         gfx_tr = keep;
         b = sb(buf, sizeof buf); dur(&b, min);
         gfx_text_right(list == 1 ? 298 : 274, y, buf, c);
-        n++;
     }
-    if (!n) gfx_text_center(160, 100, "NO SIGNAL. TRY LATER.", C_L);
-    if (S.tampered) gfx_text_center(160, 188, "YOUR SAVE WAS CHANGED: OFF THE AIR", C_R);
+    if (n) gfx_rect(14, 165, 292, 1, C_B1);
+    else gfx_text_center(160, 100, "NO SIGNAL. TRY LATER.", C_L);
+    if (S.tampered) gfx_text_center(160, 196, "YOUR SAVE WAS CHANGED: OFF THE AIR", C_R);
 }
 static void draw_radio(void)
 {
@@ -5841,7 +5917,7 @@ static void draw_radio(void)
     SB b;
     int p = wx_period(gt()), per = imax(30, TUN.wx_period_min), h = wx_h(p);
     const Weather *w = &WEATHER[wx_kind(p)], *nw = &WEATHER[wx_kind(p + 1)];
-    draw_box(6, 22, 308, R.radio_rec ? 176 : 190, C_K, C_B1);
+    draw_box(6, 22, 308, 190, C_K, C_B1);
     radio_dots();
     if (R.radio_rec == 1) { draw_records(); return; }
     if (R.radio_rec) { draw_winters(R.radio_rec - 2); return; }
@@ -5998,7 +6074,7 @@ static void draw_dead(void)
     else fish_row(154, "BIG TROUT", S.best_trout_cm, S.best_trout_g, S.rec_trout_g);
     for (int l = 0; l < 2; l++) {   /* your place in the longest-winter tables (Silver); the radio shows them */
         char nm[6]; int32_t min; int mode, fl, rank = 0;
-        for (int i = 0; i < 11 && !rank; i++) { int r = plat_top_winter(l, i, nm, &min, &mode, &fl); if (!r) break; if (fl & 2) rank = r; }
+        for (int i = 0; i < TOP_MAX && !rank; i++) { int r = plat_top_winter(l, i, nm, &min, &mode, &fl); if (!r) break; if (fl & 2) rank = r; }
         b = sb(buf, sizeof buf); if (rank) { si(&b, rank); ss_raw(&b, "."); } else ss(&b, "-");
         row(44, 276, 166 + l * 11, l ? "PLACE, HARSH WINTERS" : "PLACE, ALL WINTERS", buf, C_I);
     }
@@ -6192,7 +6268,7 @@ static const char *hint(void)
     if (R.char_open) return "<>:COLOUR B:BACK";
     if (R.craft_open) return "A:MAKE <>:PAGE B:BACK";
     if (R.shop_open) return R.shop_sel || R.shop_open == 2 ? "A:BUY B:BACK" : "A:SELL B:BACK";
-    if (R.radio_open) return R.radio_rec ? "<>:PAGE B:CLOSE" : "<>:PAGE A:NEXT B:CLOSE";
+    if (R.radio_open) return R.radio_rec ? "↑↓:PICK <>:PAGE B:CLOSE" : "<>:PAGE A:NEXT B:CLOSE";
     if (R.show_pack) return !R.pack_card ? (pack_cards() ? "D-PAD:PICK B:BACK" : "B:BACK") : sel_bottle() ? "A:DRINK B:BACK" : sel_roe() || (R.pack_sel < S.npack && food_value(S.pack[R.pack_sel].k, 0)) ? "A:EAT B:BACK" : "B:BACK";
     if (R.away) return "A:OK";
     if (R.info) return "B:CLOSE";
