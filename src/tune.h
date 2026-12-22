@@ -111,9 +111,8 @@
     X(lines_start,         2, "Fishing", "Baited lines (und) you can have out from level 1; each level below adds one (Silver, Dec 23: more; was 1)") \
     X(hole_gap,           48, "Fishing", "Holes must be at least this far apart (px; Silver, Dec 23: further; was 24)") \
     X(line2_lv,            5, "Fishing", "Fishing level for one more und (Silver)") \
-    X(line3_lv,           10, "Fishing", "Fishing level for one more und, step 2 (Silver)") \
-    X(line4_lv,           20, "Fishing", "Fishing level for one more und, step 3 (Silver)") \
-    X(line5_lv,           30, "Fishing", "Fishing level for one more und, step 4 (Silver)") \
+    X(line3_lv,           20, "Fishing", "Fishing level for one more und, step 2 (Silver)") \
+    X(line4_lv,           30, "Fishing", "Fishing level for one more und, step 3 (Silver, Dec 23: the fifth and last)") \
     X(perch_xp,           10, "Fishing", "Fishing XP for a perch") \
     X(pike_xp,            40, "Fishing", "Fishing XP for a pike") \
     X(roach_xp,            8, "Fishing", "Fishing XP for a roach") \

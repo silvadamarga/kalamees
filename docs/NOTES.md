@@ -59,7 +59,7 @@ SILVER MINNOW trout -20% (6 + 3 meal), GOLD SPINNER pike -20% (8 + 6 meal). Boug
 are mine, in tune.h's Potatoes group.
 The river (v12, Silver): a frozen river between the mixed woods and the old forest. Its picture is the lake shore
 (strip 560-719 of the picture, then mirrored) with band_river on top; ice from RIVER_X+58 to +262. Fish there:
-TROUT only (set line A, or jig DOWN; Silver: line 25 min, jig 5 min, tune.h trout_wait_s / trout_jig_s; no tip-ups), needs Fishing 10 (tune.h trout_lv; Silver). Lines: lines_start (2) + one at Fishing 5, 10, 20, 30; holes at least hole_gap (48 px) apart (Silver, Dec 23: more lines, wider gap; the numbers are Claude's). Open holes are limited to your lines + holes_extra (1); drilling one more freezes the oldest hole without a line (Silver). No "fish left" box. Light shafts in the water: water_light() + gfx_shaft (tune.h water_light, 0 = off).
+TROUT only (set line A, or jig DOWN; Silver: line 25 min, jig 5 min, tune.h trout_wait_s / trout_jig_s; no tip-ups), needs Fishing 10 (tune.h trout_lv; Silver). Lines: lines_start (2) + one at Fishing 5, 20, 30 (5 at most; Silver, Dec 23); holes at least hole_gap (48 px) apart (Silver, Dec 23: more lines, wider gap; the numbers are Claude's). Open holes are limited to your lines + holes_extra (1); drilling one more freezes the oldest hole without a line (Silver). No "fish left" box. Light shafts in the water: water_light() + gfx_shaft (tune.h water_light, 0 = off).
 Trout numbers (mine, all in tune.h): bite 30 min at lv 1, 25-55 cm, 20 XP, cooked = 2 h of food, 18 cooking XP,
 1 bone, 2 bone meal. Items IT_TR/TC/TS cook, smoke, spoil, store and grind like the others; anim.py draws
 hold_trout, trout_swim/hooked/flop, pile_trout and the i_tr/i_tc icons (art/scripts/trout_icons.py makes i_ts).
@@ -428,8 +428,8 @@ Dec 23 (Silver: it is a fishing game, make the level 1 kirp faster at the start)
 level 1 (was 120) and goes in even steps to jig_top_s 49 at the top level (50 at level 30, the same as before there). jig_lvl_pct is now
 for the river only. Rod, lure, forecast and jig_floor_s work as before. Numbers mine.
 
-Dec 23 (Silver): every skill goes to level 33 (max_lvl, was 30) on the same XP curve, 12288 XP. The sixth line stays at
-Fishing 30. XP was always counted past the top, so an old save with enough of it is at its new level at once.
+Dec 23 (Silver): every skill goes to level 33 (max_lvl, was 30) on the same XP curve, 12288 XP. The fifth and last line
+comes at Fishing 30 (Silver: 5, not 6; the step at 10 went, Claude's pick). XP was always counted past the top, so an old save with enough of it is at its new level at once.
 
 ## Salmon and the river neighbour
 

@@ -647,7 +647,7 @@ function refreshState() {
       el('td', {}, `${ex.dev_hole(i, 4)}/${T('hole_catches')}`), el('td', {}, out ? fmtMin(out) : '-')));
   }
 }
-const linesAt = (l) => T('lines_start') + ['line2_lv', 'line3_lv', 'line4_lv', 'line5_lv'].filter((k) => l >= T(k)).length;
+const linesAt = (l) => T('lines_start') + ['line2_lv', 'line3_lv', 'line4_lv'].filter((k) => l >= T(k)).length;
 const lvOf = (xp) => Math.min(T('max_lvl'), Math.floor(Math.sqrt(Math.floor(xp / Math.max(1, T('lvl_xp'))))) + 1);
 
 /* ---------------------------------------------------------------- HUD */
