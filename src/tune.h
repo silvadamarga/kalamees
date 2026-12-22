@@ -41,7 +41,7 @@
     X(wait_floor_pct,     20, "Fishing", "Und: bite wait never below this % of base") \
     X(jig_lvl_pct,         2, "Fishing", "Jigging: bite wait -% per fishing level (Silver, Dec 22: a bit too fast after the upgrades, was 4)") \
     X(jig_floor_s,        20, "Fishing", "Jigging: a bite never comes sooner than this (s) with every bonus together, before tapping A") \
-    X(far_wait_pct,       75, "Fishing", "Far ice: bite wait is this % of normal") \
+    X(far_wait_pct,      100, "Fishing", "Far ice: bite wait is this % of normal (Silver, Dec 22: the fish like the shore too; was 75)") \
     X(rod_pct,            10, "Fishing", "Rod upgrade: bite wait -% per tier") \
     /* the radio room (Silver, Dec 18): its forecast names the fish that bites well now; numbers mine */ \
     X(radio_spruce,        6, "Radio", "Digging the radio room: spruce logs") \
@@ -58,12 +58,13 @@
     X(luck_min,           30, "Bunker", "One offering brings fish luck for (game min; Silver: 30)") \
     X(luck_max_min,      120, "Bunker", "Offerings add up to at most (game min) of fish luck") \
     X(luck_pct,           50, "Bunker", "Fish luck: this % of catches roll their size twice and keep the bigger; trophy fish come half again as often") \
-    X(trophy_one_in,      40, "Fishing", "One catch in this many (at the top Fishing level, twice that at level 1) outgrows its kind's usual biggest") \
+    X(trophy_one_in,      40, "Fishing", "One catch in this many (at the top Fishing level, a quarter more at level 1) outgrows its kind's usual biggest") \
+    X(size_lvl_pct,       25, "Fishing", "How much the Fishing level matters for fish size (100: as before Dec 22, 0: not at all; Silver: not so much)") \
     X(trophy_step_pct,     3, "Fishing", "Trophy fish: each step this % longer is half as likely again (15 steps at most; the server's fish_ok allows +46%)") \
-    X(leg_one_in,         80, "Fishing", "Kirp: one catch in this many is a small legendary fish for the aquarium") \
-    X(leg_harsh_in,       50, "Fishing", "Legendary fish in harsh weather (frost, blizzard): one kirp catch in this many (Silver)") \
-    X(leg_luck_in,        40, "Fishing", "Legendary fish with the altar's fish luck: one kirp catch in this many (Silver)") \
-    X(leg_both_in,        30, "Fishing", "Legendary fish with harsh weather and fish luck together: one kirp catch in this many (Silver)") \
+    X(leg_one_in,         50, "Fishing", "Kirp: one catch in this many is a small legendary fish for the aquarium") \
+    X(leg_harsh_in,       30, "Fishing", "Legendary fish in harsh weather (frost, blizzard): one kirp catch in this many (Silver)") \
+    X(leg_luck_in,        25, "Fishing", "Legendary fish with the altar's fish luck: one kirp catch in this many (Silver)") \
+    X(leg_both_in,        20, "Fishing", "Legendary fish with harsh weather and fish luck together: one kirp catch in this many (Silver)") \
     X(leg_xp,             60, "Fishing", "Fishing XP for a legendary fish") \
     X(wx_period_min,      60, "Radio", "Weather changes every (game min; Silver: 1 h); each kind of weather has its own good fish") \
     /* weather v2 (Silver, Dec 20): mild at first, harsher later, in waves; cold weather burns wood faster and tires you outside */ \
@@ -114,7 +115,7 @@
     X(zander_xp,          35, "Fishing", "Fishing XP for a zander") \
     X(grayling_xp,        28, "Fishing", "Fishing XP for a grayling") \
     X(perch_cm_lo,        14, "Fishing", "Smallest perch (cm, shore, no lure)") \
-    X(perch_cm_hi,        34, "Fishing", "Biggest perch (cm, shore, no lure)") \
+    X(perch_cm_hi,        33, "Fishing", "Biggest perch (cm, shore, no lure)") \
     X(pike_cm_lo,         45, "Fishing", "Smallest pike (cm, shore, no lure)") \
     X(pike_cm_hi,         95, "Fishing", "Biggest pike (cm, shore, no lure)") \
     X(roach_cm_lo,        14, "Fishing", "Smallest roach (cm)") \

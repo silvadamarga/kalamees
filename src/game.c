@@ -56,7 +56,7 @@ static const int16_t PLOT_X[NPLOTS] = {158, 174, 190, 206};
 #define OLD_X (RIVER_X + RIVER_W)
 #define WEST (OLD_X + 640)        /* the western areas (v9 added 960 px, v10 320, v12 the river 320) */
 #define OFS (WEST + 640)
-#define FAR_X (OFS + 1356)        /* far ice: lines bite 25% faster, pike run bigger */
+#define FAR_X (OFS + 1356)        /* far ice: the biggest fish, more bream and zander */
 #define HATCH_X (OFS + 456)
 #define STOVE_X (OFS + 410)
 #define BENCH_X (OFS + 386)       /* the little bench in front of the fireplace (Silver) */
@@ -2245,7 +2245,6 @@ static int hot_wait(int fish, int wait)   /* plan Silver okayed: in harsh weathe
 /* News (Silver: interesting and funny). The plain ones, then a few about your own winter. */
 static const char *const NEWS[] = {
     "PIKE ELECTED MAYOR OF THE LAKE. PROMISES FEWER HOOKS.",
-    "SCIENTISTS: ICE IS COLD. MORE STUDY NEEDED.",
     "NEIGHBOUR SELLS THE SAME LURE FOR THE 40TH YEAR. 'IT WORKS, EH.'",
     "BURBOT SEEN DANCING UNDER THE ICE AT MIDNIGHT.",
     "MAN TALKS TO HIS STOVE FOR 3 HOURS. THE STOVE DOES NOT REPLY.",
@@ -2253,30 +2252,28 @@ static const char *const NEWS[] = {
     "HARE OUTRUNS AN ARROW, ASKS FOR A REMATCH.",
     "WOLF COMPLAINS ABOUT NOISE FROM THE BUNKER.",
     "BEAR WAKES UP IN WINTER, GOES BACK TO BED. 'NOT WORTH IT.'",
-    "BREAM: 'I AM NOT FLAT, I AM SLIM.'",
     "GRAYLING WINS RIVER FASHION SHOW WITH ITS BIG FIN.",
     "PUSKAR SHORTAGE IN THE VILLAGE. POTATO PRICES SOAR.",
     "MAN DRILLS 40 HOLES, CATCHES ONE ROACH. 'A GOOD DAY.'",
     "SPRING POSTPONED AGAIN. NEW DATE NOT KNOWN.",
-    "SNOWMAN ARRESTED FOR STANDING IN THE ROAD.",
     "ZANDER TEETH: DENTISTS WORRIED.",
     "FROG IN THE BOG SLEEPS THROUGH THE WHOLE WINTER. AGAIN.",
-    "RECORD: NEIGHBOUR SAYS 'EH' 400 TIMES IN ONE DAY.",
     "TROUT REFUSES TO SWIM IN THE LAKE. 'TOO MUDDY.'",
     "OLD SOCK FOUND IN A SMOKEHOUSE. SMELLS OF SMOKED PERCH.",
-    "SPRUCES PLAN TO GROW BACK FASTER. THE AXE IS NERVOUS.",
     "WEATHERMAN LOOKS OUT OF THE WINDOW. 'STILL WINTER.'",
+    "RIVER NEIGHBOUR TAKES NO COIN, ONLY PUSKAR. HIS BOOKS ARE IN FINE ORDER, HE SAYS.",
+    "ANGLER SWEARS THE SALMON THAT GOT AWAY WAS THIS LONG. LISTENERS CANNOT SEE HIS HANDS.",
+    "OLDEST ANGLER BY THE LAKE SHARES HIS SECRET: 'SIT. WAIT. THEN SIT SOME MORE.'",
 };
 #define NNEWS ((int)(sizeof NEWS / sizeof NEWS[0]))
 /* Silver: tips that fit our game, and little-known facts, between the news. */
 static const char *const TIPS[] = {
     "COLD WEATHER BURNS LOGS FASTER. FILL THE LOG BOX BEFORE A BLIZZARD.",
-    "EVERY DAY IS COLDER THAN THE LAST. WEEKS 3 AND 4 ARE THE HARDEST: STOCK UP.",
     "SMOKED FISH NEVER GOES BAD AND FILLS A QUARTER MORE.",
     "COOKED FISH DON'T GO BAD IN THE CELLAR. STORE THEM BEFORE YOU GO HUNTING.",
     "FED AND RESTING IN BED OR BY THE STOVE, A HEART COMES BACK EVERY 2 HOURS.",
     "A RAW RUFF MAKES GOOD BAIT TOO.",
-    "ON THE FAR ICE FISH BITE SOONER AND RUN BIGGER. BREAM LIKE IT THERE.",
+    "THE FISH LIKE THE SHORE WELL, BUT THE BIGGEST KEEP TO THE DEEP UNDER THE FAR ICE. SO DO THE BREAM.",
     "TIRED? SIT ON THE BENCH BY A LIT STOVE, OR SLEEP.",
     "OUT IN THE COLD YOU GET HUNGRY TWICE AS FAST.",
     "FEED A WILD POTATO 2 BONES AND IT GIVES 5 POTATOES, NOT 2.",
@@ -2284,7 +2281,6 @@ static const char *const TIPS[] = {
     "A HOLE GIVES 8 FISH, THEN NEEDS AN HOUR OF REST.",
     "THE WOLF TAKES 3 ARROWS. GO UNDERGROUND AND IT GIVES UP.",
     "THE CAVE BEAR'S HIDE STOPS A SPRUCE ARROW. BRING A MAPLE BOW.",
-    "HOLD B FOR A FULL SECOND: THE ARROW FLIES FURTHEST.",
     "GIVE THE WILD CAT 3 FISH AND IT MOVES IN WITH YOU.",
     "NO CAT AT HOME? MICE TAKE A FISH FROM THE CELLAR EVERY 8 HOURS.",
     "THE LONGER THE FISH, THE MORE IT FILLS YOU.",
@@ -2293,6 +2289,7 @@ static const char *const TIPS[] = {
     "OFFER 5 BONES AT THE BONE ALTAR AND BIG FISH COME A BIT MORE OFTEN FOR HALF AN HOUR.",
     "NOW AND THEN A SMALL FISH OF A STRANGE COLOUR TAKES THE KIRP. AN AQUARIUM KEEPS IT ALIVE.",
     "IN HARD FROST AND BLIZZARDS THE LEGENDARY FISH TAKE THE KIRP TWICE AS OFTEN.",
+    "A HOOKED FISH WAITS 3 HOURS FOR YOU, THEN IT IS GONE. MIND YOUR FLAGS.",
 };
 #define NTIPS ((int)(sizeof TIPS / sizeof TIPS[0]))
 static const char *const FACTS[] = {
@@ -2965,18 +2962,18 @@ static void land(int hi)
         if (S.npack >= pack_cap()) { say("PACK FULL"); return; }
         int f = h->fish, l = lv(S.fish_xp);
         int far = h->x >= FAR_X && !on_river(h->x), lo, hi2;
-        fish_cm_range(f, &lo, &hi2);                /* far ice: bigger fish (the old per-kind bonuses, about a sixth more) */
-        lo += far * (f == F_PIKE ? 10 : f == F_BURBOT ? 8 : (hi2 - lo) / 6);
-        hi2 += far * (f == F_PIKE ? 15 : f == F_BURBOT ? 10 : (hi2 - lo) / 5);
+        fish_cm_range(f, &lo, &hi2);
+        hi2 += far * (hi2 - lo) / 10;               /* Silver, Dec 22: the fish like the shore too, only the biggest keep to the deep */
         int r = rndn(1000);
         if (luck_on() && rndn(100) < TUN.luck_pct) r = imax(r, rndn(1000));   /* the altar (Silver): big ones a bit likelier */
-        int top = imax(1, TUN.max_lvl), skew = (r * r / 1000 * imax(0, top - l) + r * imin(top, l)) / top;   /* bigger fish with level */
+        int top = imax(1, TUN.max_lvl) * 100, miss = imax(0, TUN.max_lvl - l) * TUN.size_lvl_pct;   /* Silver, Dec 22: the level matters only a little */
+        int skew = (r * r / 1000 * miss + r * (top - miss)) / top;
         int mm = lo * 10 + skew * (hi2 - lo) / 100;
         /* Trophy fish (Silver, Dec 21: "all players must not share the top of the hiscores"): a rare fish
          * outgrows its kind's usual range; every trophy_step_pct longer is half as likely again, so a
          * record can always be beaten but each one is rarer. Weights vary, so two never tie. The server's
          * fish_ok mirrors this. */
-        int one = imax(1, TUN.trophy_one_in) * (2 * top - imin(top, l)) / top;
+        int one = imax(1, TUN.trophy_one_in) * (top + miss) / top;
         if (luck_on()) one = imax(1, one * 2 / 3);
         if (rndn(one) == 0) {
             int k = 0;
@@ -2984,7 +2981,7 @@ static void land(int hi)
             mm = hi2 * 10 + hi2 * (k * 1000 + rndn(1000)) / 1000 * TUN.trophy_step_pct / 10;
         }
         R.fish_cm = mm / 10;
-        static const uint8_t GK[NFISH] = {125, 125, 55, 95, 140, 60, 120, 156, 93, 105, 100};   /* g = cm^3 * GK / 10000, +-5% */
+        static const uint8_t GK[NFISH] = {135, 135, 63, 95, 140, 60, 120, 156, 93, 105, 100};   /* g = cm^3 * GK / 10000, +-5% */
         R.fish_g = (int)((int64_t)mm * mm * mm * GK[fish_ok(f)] / 10000 * (950 + rndn(101)) / 1000000);
         R.leg = R.land_jig ? R.jig_leg : 0;
         if (R.leg) { R.fish_cm = 5 + rndn(5); R.fish_g = imax(1, R.fish_cm * R.fish_cm * R.fish_cm * GK[fish_ok(f)] / 10000); }   /* small (Silver) */

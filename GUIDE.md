@@ -84,7 +84,8 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   at a time. It is 65-110 cm, feeds twice as much as a pike and gives 1 roe, 2 from 80 cm, 3 from 100 cm.
 - **River fish can get away** while you pull them up: trout and grayling 25%, salmon 40%, and 5 points less for each
   rod tier. A salmon that got away stays in the river and can bite again. Legendary fish never get away.
-- **Far ice** (east of the lake): every bite comes 25% sooner, and the fish run bigger.
+- **Far ice** (east of the lake): the fish bite as well as by the shore, but the very biggest keep to the deep
+  here, and there are more bream and zander.
 - Each hole gives 8 fish, then it is fished out for an hour. Holes freeze over after a day.
 - You get one line, 2 at Fishing 5, 3 at 10, 4 at 20 and 5 at 30. You can have one hole more than your lines
   open (for jigging); drilling another freezes your oldest empty one.
@@ -228,8 +229,8 @@ After that DOWN at the ladder climbs down to it and UP climbs back.
 
 The lower floor has two side rooms. Walk to the wall and press A: it shows the cost, A again digs.
 
-- **Aquarium** (right wall, 8 spruce, 8 pine). While jigging with the kirp, about one catch in 80 is a small
-  **legendary fish** in a colour of its own; in harsh weather (clear frost, blizzard) one in 50. There are six:
+- **Aquarium** (right wall, 8 spruce, 8 pine). While jigging with the kirp, about one catch in 50 is a small
+  **legendary fish** in a colour of its own; in harsh weather (clear frost, blizzard) one in 30. There are six:
   golden perch, emerald roach, fire ruff and moon bream in the lake, aurora trout and ice grayling in the river.
   You can have one of each: a kind you already have doesn't bite again. It goes into a jar, not the pack
   (a wolf or bear takes the jars too, and then that kind can be caught again). A at the tank lets them in to swim;
@@ -237,9 +238,9 @@ The lower floor has two side rooms. Walk to the wall and press A: it shows the c
 - **Bone altar** (left wall, 8 spruce, 4 maple). A offers 5 bones for 30 min of **fish luck**; offerings add up
   to 2 h. With luck on, half of your catches, by kirp or und, get a second try at their size and keep the
   bigger one. The biggest fish can be caught without it too, they just come about half again as often.
-  Fish luck also makes a legendary fish likelier: one in 40, or one in 30 in harsh weather.
+  Fish luck also makes a legendary fish likelier: one in 25, or one in 20 in harsh weather.
 
-**Trophy fish.** About one catch in 40 to 80 (the higher your Fishing level, the more often) outgrows its kind's usual
+**Trophy fish.** About one catch in 40 to 50 (a high Fishing level helps only a little) outgrows its kind's usual
 size. Every bit longer is rarer still, so a record can always be beaten, but the top ones take luck and many fish.
 A catch bigger than anyone's in the online records says so on its card: TOP OF THE HISCORES!
 

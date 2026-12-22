@@ -39,7 +39,7 @@ TREE and RECIPE tables in src/game.c. The dev dashboard (below) changes them liv
 A hole gives 8 fish, then is fished out for 1 h. Cooked perch = 1 h of food (pike 80 points, burnt 15 min).
 Trees give 3 logs: spruce (WC 1) 10-20 s, 45 min heat; pine (WC 10) 10-20 s, 66 min; birch (WC 15) ~30 s, 90 min (Dec 18: 15/22/30 min a log).
 World is 4236 px: the bog (0-320) | mixed woods (320-640) | the river (640-960) | old forest (960-1600) |
-deep woods (1600-2240) | the picture (2240-3596) | far ice (3596-4236, faster bites, bigger fish). The western ones are the
+deep woods (1600-2240) | the picture (2240-3596) | far ice (3596-4236, the biggest fish). The western ones are the
 deep-woods soil with their own 320x56 sky-and-treeline band on top (band_bog/mix/old/river.png from art/scripts/west.py,
 about 30 KB together): old forest = giant snowy spruces in front of a moonlit blue forest, spruce and pine to chop;
 mixed woods = white birches among dark spruces, spruce and birch to chop; the bog = open raised bog with stunted
@@ -126,15 +126,20 @@ Aquarium and bone altar (Silver, Dec 21, save v37): side rooms of the lower floo
 (lroom_*, S.aqua / S.altar 0/1/2 like S.low; tune aqua_*, altar_*). `python3 art/bunker.py aqua` draws room_aqua.png,
 room_altar.png (rows 158..215, snapped to the bunker's colours; the palette is nearly full) and legend.png. Their picture
 columns also show under the river and the woods, so they are not stamped into world_pix: draw_lower_rooms draws them over
-the ground each frame. Legendary fish (LEG_FISH, LEG_NAME): jig_start rolls leg_one_in (80), leg_harsh_in (50) in harsh
-weather, leg_luck_in (40) with fish luck, leg_both_in (30) with both (Silver), only kinds of that water you don't have yet (Silver: one of each at most; none left, none bite). They go to S.jar, not the pack, count for
+the ground each frame. Legendary fish (LEG_FISH, LEG_NAME): jig_start rolls leg_one_in (50), leg_harsh_in (30) in harsh
+weather, leg_luck_in (25) with fish luck, leg_both_in (20) with both (Silver), only kinds of that water you don't have yet (Silver: one of each at most; none left, none bite). They go to S.jar, not the pack, count for
 no records, and A at the tank moves them to S.tank (draw_tank shows one a kind). Altar: dug with 8 spruce and 4 maple (Silver: maple; RoomInfo.maple), altar_bones (5) for luck_min
 (30, Silver) up to luck_max_min; luck_pct (50) of catches roll their size twice in land() and keep the bigger, and trophy fish
 (below) come 1.5x as often. Size: art +10 KB, wasm +22 KB.
 Trophy fish (Silver, Dec 21: the hiscores' top fish must be rare, not shared by everyone): sizes used to stop at a fixed
-cm with a weight set by the cm, so players tied at the top. Now one catch in trophy_one_in (40 at level 30, ~80 at
-level 1) outgrows its kind's range; each further trophy_step_pct (3%) is half as likely, 15 steps at most. Weight comes
-from the length in mm and varies +-5%. Level 30 perch per 1000 catches: 34+ cm 25, 37+ cm 3, 40+ cm 0.4.
+cm with a weight set by the cm, so players tied at the top. Now one catch in trophy_one_in (40 at level 30, ~50 at
+level 1; size_lvl_pct 25, Silver, Dec 22: the level "shouldn't matter so much" for size) outgrows its kind's range; each further trophy_step_pct (3%) is half as likely, 15 steps at most. Weight comes
+from the length in mm and varies +-5%. Level 30 perch of 750 g or more: 0.07% by the shore,
+0.15% on far ice (a million catches each); only trophy fish get there. Far ice (Silver, Dec 22: "the fish like the shore
+actually but the biggest deeper"): bites as fast as the shore (was 25% sooner), smallest the same, biggest a tenth of the range longer.
+Real sizes (Silver, Dec 22: perch should reach 750 g at least, but "should be really rare"; checked against FishBase, the
+Finnish record list and Estonian catch reports): perch GK 125 -> 135, pike GK 55 -> 63, perch 14-33 cm (was 34); the
+other eight kinds already sat inside the real ranges. fish_ok takes old and new weights.
 The server's fish_ok must allow this (docs/fish_ok.sql) before the game goes live, or it drops these records.
 Radio room (Silver, Dec 18, save v26): a second dig face at the core's right wall (RADIO_X = OFS+512, 56 px,
 art/bunker.py radio -> room_radio.png has the aerial wire; the mast is drawn at run time over the sky, draw_mast, tune mast_h 64,
