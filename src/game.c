@@ -1764,8 +1764,8 @@ static int drink(void)
     return 1;
 }
 /* Fish cellar: A stores every fish in the pack that is cooked or smoked; the raw ones stay in
- * the pack for the stove, burnt ones too (Silver, Dec 22). UP takes one out (cooked first, then
- * smoked, burnt, raw). Food does not go bad in the cellar. */
+ * the pack for the stove, burnt ones too (Silver, Dec 22). UP takes one out (raw first, then burnt,
+ * cooked, smoked). Food does not go bad in the cellar. */
 static int first_raw(void);
 static void cellar_store(void)
 {
@@ -1785,8 +1785,9 @@ static void cellar_store(void)
 }
 static void cellar_take(void)
 {
-    static const uint8_t ORDER[] = {IT_AC, IT_KC, IT_ZC, IT_LC, IT_EC, IT_TC, IT_GC, IT_PC, IT_RC, IT_UC, IT_AS, IT_KS, IT_ZS, IT_LS, IT_ES, IT_TS, IT_GS, IT_PS, IT_RS, IT_US,
-                                    IT_B, IT_AR, IT_KR, IT_ZR, IT_LR, IT_ER, IT_TR, IT_GR, IT_PR, IT_RR, IT_UR};
+    /* Silver (Dec 22): the raw and burnt fish left from before the cellar refused them come out first */
+    static const uint8_t ORDER[] = {IT_AR, IT_KR, IT_ZR, IT_LR, IT_ER, IT_TR, IT_GR, IT_PR, IT_RR, IT_UR, IT_B,
+                                    IT_AC, IT_KC, IT_ZC, IT_LC, IT_EC, IT_TC, IT_GC, IT_PC, IT_RC, IT_UC, IT_AS, IT_KS, IT_ZS, IT_LS, IT_ES, IT_TS, IT_GS, IT_PS, IT_RS, IT_US};
     if (!S.ncellar) { say("THE CELLAR IS EMPTY"); return; }
     if (S.npack >= pack_cap()) { say("PACK FULL"); return; }
     for (int o = 0; o < (int)sizeof ORDER; o++)
