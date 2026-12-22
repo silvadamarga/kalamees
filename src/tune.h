@@ -71,6 +71,12 @@
     X(wx_cold_day,         3, "Weather", "From this day (as the calendar shows it) cold weather (2) can come; before it at worst normal (1)") \
     X(wx_harsh_day,        5, "Weather", "From this day harsh weather (3) can come, at the peak of every other wave") \
     X(wx_full_day,         8, "Weather", "From this day every wave peaks at 3 and the calm gaps are never milder than 1") \
+    /* Silver (Dec 22): every day harder than the last, weeks 3 and 4 the hardest, down to -50C, then easing; for a few keen players on harsh to last until spring */ \
+    X(day_cold_pct,       90, "Weather", "At the peak food and stove logs go this % faster than on day 1 (every mode); it rises slowly first, then faster") \
+    X(peak_day,           15, "Weather", "The peak begins on this day (Silver: weeks 3 and 4 are the hardest)") \
+    X(peak_end_day,       28, "Weather", "...and this is its last day; then it eases a little every day") \
+    X(spring_day,         99, "Weather", "...back to the first day's cold by this day (spring itself comes later)") \
+    X(day_cold_drop,      26, "Weather", "At the peak hard frost is this many degrees colder (-24 -> -50C); milder weather sinks less, a thaw not at all") \
     X(wx_wood0,           80, "Weather", "Mild weather (thaw, fog): stove burns this % of normal") \
     X(wx_wood1,          100, "Weather", "Normal weather (snowfall, low pressure, sun): stove burn %") \
     X(wx_wood2,          130, "Weather", "Cold weather (north wind, full moon): stove burn %") \
@@ -287,11 +293,11 @@
     X(hud_line,            2, "View: top bar", "Line under the top bar (px thick)") \
     X(hud_y,               5, "View: top bar", "Hearts, icons and bars: top row") \
     X(hud_hearts_x,        6, "View: top bar", "First heart x (hearts are 9 px apart)") \
-    X(hud_food_x,         55, "View: top bar", "Food icon x (its bar starts 11 px right)") \
+    X(hud_food_x,         52, "View: top bar", "Food icon x (its bar starts 11 px right)") \
     X(hud_food_w,         28, "View: top bar", "Food bar width") \
-    X(hud_stove_x,        98, "View: top bar", "Flame icon x (its bar starts 10 px right)") \
+    X(hud_stove_x,        94, "View: top bar", "Flame icon x (its bar starts 10 px right)") \
     X(hud_stove_w,        28, "View: top bar", "Stove bar width") \
-    X(hud_energy_x,     140, "View: top bar", "Energy bolt x (its bar starts 8 px right)") \
+    X(hud_energy_x,     135, "View: top bar", "Energy bolt x (its bar starts 8 px right)") \
     X(hud_energy_w,      28, "View: top bar", "Energy bar width") \
     X(hud_bar_h,           7, "View: top bar", "Food and stove bar height") \
     /* land panel: woods only (screen px) */ \

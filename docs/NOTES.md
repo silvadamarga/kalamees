@@ -426,3 +426,15 @@ B in the bunker and on the lower floor opens a small box over the snow (`draw_in
 the room to come, marked NOT DUG YET. Any button closes it; A and B do nothing more, the others also do their own job.
 B no longer draws the bow on the lower floor. Lines are at most 32 letters in both languages. When a room's rule
 changes in tune.h, change its text too. +3.8 KB wasm.
+
+The daily cold (Silver, Dec 22: every day harder, weeks 3 and 4 the hardest, down to -50C, a few keen players on harsh
+should last until spring; spring itself comes later): cold_pm(day) is 0 on day 1, rises as a square to 1000 on peak_day
+(15), stays there to peak_end_day (28) and falls in a line to 0 on spring_day (99). day_pct() = 100 + day_cold_pct (90) of
+it scales food_rate and stove_pct in every mode; energy is left out. wx_temp sinks day_cold_drop (26) degrees at harshness
+3, a third and two thirds of that at 1 and 2, a thaw not at all. All from the clock, no save field. wood_idle_min and
+food_idle_min step through the coming days. 250 was too much of a grind
+(Silver: play steadily every day and stock up, no grinding), so 90. Tuned with a scripted player (real game rates, rough
+walking times, 30 runs each): at the peak on harsh three visits of 12 minutes a day last; with 3 x 15 one missed day is
+fine and two are not; two visits of 25 minutes last with full stores on day 15 and fail with empty ones.
+home_upkeep adds the next log before the stove would burn out within a minute: at several minutes of heat per minute the
+rest of each log was lost.

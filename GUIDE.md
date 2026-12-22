@@ -291,6 +291,13 @@ at the bottom says when it turns. Outside you can see it, quietly: snow falling,
 along the ground, the full moon, glints on the frost, your breath in the cold. Under cloud, snow and fog
 the stars are gone.
 
+**Every day is colder than the last.** On top of the weather, food and stove logs go faster day by day, slowly
+at first: +7% on day 5, +37% on day 10, +90% on day 15. **Days 15 to 28, the 3rd and 4th week, are the hardest**:
+hard frost reaches -50 °C. A few short visits every day and full stores get you through; fill the woodshed and the
+cellar in the first two weeks. After day 28 it eases a little every day until day 99. It is the same in all three
+winters, on top of their 60% / 100% / 150%. Energy does not change with the days. A midnight message and the radio's
+tips tell today's number.
+
 The weather works whether you have the radio or not; the radio is how you find out.
 
 ## A new winter
