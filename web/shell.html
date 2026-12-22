@@ -278,7 +278,7 @@ const cstr = (p) => { const u = new Uint8Array(mem.buffer, p, 8); let s = ''; fo
 const online = {
   url: 'https://sojgudqwywecoctevxzs.supabase.co/rest/v1/rpc/',
   key: 'sb_publishable_xwYDPKYv9xqsc8UQzX4P6g_3c3oR-lm',
-  best: {}, top: [[], [], []], timer: 0,
+  best: {}, top: [[], [], []], timer: 0, last: 0,
   player() {
     let id = store.get('kalamees.player.v1');
     if (!id) {
@@ -294,6 +294,7 @@ const online = {
       .then((r) => r.ok ? r.json().catch(() => null) : null).catch(() => null);
   },
   load() {
+    this.last = Date.now();
     this.call('best_fish', { p_player: this.player() }).then((rows) => {
       if (Array.isArray(rows)) { const b = {}; for (const r of rows) b[r.fish] = r; this.best = b; }
     });
@@ -371,6 +372,11 @@ const backup = {
 };
 online.load();
 setInterval(() => { if (!document.hidden) online.load(); }, 5 * 60 * 1000);
+/* A phone freezes that timer while the app is away, so short visits never got a new list (Silver, Dec 22):
+ * coming back to the game reads it again. */
+const back = () => { if (!document.hidden && Date.now() - online.last > 30000) online.load(); };
+document.addEventListener('visibilitychange', back);
+addEventListener('pageshow', back);
 
 /* keyboard */
 const KEYS = { ArrowLeft: 1, KeyA: 1, ArrowRight: 2, KeyD: 2, ArrowUp: 4, KeyW: 4, ArrowDown: 8, KeyS: 8,

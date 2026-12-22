@@ -538,7 +538,7 @@ static struct {
     uint8_t radio_open, news_k;   /* the radio's panel; news_k: how many times A turned to the next news */
     uint8_t radio_rec;            /* the radio's page (Silver): 0 news, 1 record fish, 2 longest winters, 3 longest harsh winters; <> turns */
     uint8_t winter_dead_sent;     /* this ended winter went to the online table */
-    int32_t winter_sent;          /* S.t when this winter was last sent (once a game hour) */
+    int32_t winter_sent;          /* S.t when this winter was last sent (every 15 game minutes) */
     uint32_t radio_on_ms;         /* R.now the radio was switched on (the dial warms up) */
     int wx_seen;                  /* the weather period last seen (its change says so in the bar) */
     uint8_t cloudy;               /* this frame's weather hides the stars (snow, blizzard, low pressure, fog) */
@@ -1908,7 +1908,7 @@ static void send_bear(void)
     if (nm[0] && S.bear_min) plat_send_bear(S.wx_seed, nm, S.mode % 3, S.bear_min);
 }
 static void online_sync(void) { for (int f = F_PERCH; f < NFISH; f++) send_record(f); send_bear(); R.winter_sent = -100000; }
-/* This winter to the longest-winter tables (Silver): once a game hour while it lasts, once when it ends. */
+/* This winter to the longest-winter tables (Silver): every 15 game minutes while it lasts, once when it ends. */
 static void send_winter(void)
 {
     char nm[6];
@@ -1921,7 +1921,7 @@ static void send_winter(void)
 static void winter_online(void)
 {
     if (S.dead) { if (!R.winter_dead_sent) { send_winter(); R.winter_dead_sent = 1; } }
-    else if (S.t - R.winter_sent >= 60) send_winter();
+    else if (S.t - R.winter_sent >= 15) send_winter();
 }   /* records from before the name, and a new name */
 static const Sprite *swim_spr(int f)
 {
