@@ -1759,21 +1759,22 @@ static int drink(void)
     R.dirty = 1;
     return 1;
 }
-/* Fish cellar: A stores every fish in the pack that is ready to eat; the raw ones stay in the pack for
- * the stove (Silver, Dec 22). UP takes one out (cooked first, then
+/* Fish cellar: A stores every fish in the pack that is cooked or smoked; the raw ones stay in
+ * the pack for the stove, burnt ones too (Silver, Dec 22). UP takes one out (cooked first, then
  * smoked, burnt, raw). Food does not go bad in the cellar. */
+static int first_raw(void);
 static void cellar_store(void)
 {
     int n = 0;
     for (int i = S.npack - 1; i >= 0 && S.ncellar < cellar_cap(); i--) {
         Item it = S.pack[i];
-        if (is_raw(it.k)) continue;
+        if (is_raw(it.k) || it.k == IT_B) continue;
         it.made = S.t - it.made;
         S.cellar[S.ncellar++] = it;
         remove_item(i); n++;
     }
     SB b = sb(R.msg, sizeof R.msg);
-    if (!n) { ss(&b, !S.npack ? "NOTHING TO STORE" : S.ncellar >= cellar_cap() ? "THE CELLAR IS FULL" : "COOK IT FIRST"); return; }
+    if (!n) { ss(&b, !S.npack ? "NOTHING TO STORE" : S.ncellar >= cellar_cap() ? "THE CELLAR IS FULL" : first_raw() >= 0 ? "COOK IT FIRST" : "NOTHING TO STORE"); return; }
     ss(&b, "STORED "); si(&b, n); ss(&b, " FISH. "); si(&b, S.ncellar); ss(&b, "/"); si(&b, cellar_cap());
     sfx(SFX_LOG, 2);
     R.dirty = 1;

@@ -159,7 +159,7 @@ picture (room_*.png) that bunker_build() stamps into the unpacked world, with th
 - Workshop: the workbench (crafting needs it). Saves from before v8 get it, since they had the workbench.
 - Woodshed: the log box holds 60 logs instead of 20 (tune.h box_cap, shed_cap); logs fill its racks. Sled
   logs that do not fit stay on the sled.
-- Fish cellar: A stores every fish in the pack but the raw ones (Silver, Dec 22: they stay for the stove), UP takes one out (cooked first; raw fish from older saves last). Up to 60 (120 with upgrades); nothing goes bad there.
+- Fish cellar: A stores every fish in the pack but the raw ones (Silver, Dec 22: they stay for the stove) and the burnt ones, UP takes one out (cooked first; burnt and raw fish from older saves last). Up to 60 (120 with upgrades); nothing goes bad there.
 - Smokehouse: A smokes a raw fish for 1 log. Smoked fish never goes bad and gives 25% more food (smoke_food_pct).
 Item card: in the pack (TIME) the first D-pad or A press picks an item and shows it 4x big with its size
 (fish caught from now on remember cm and weight in the item's spare bytes, no save change), food, bone meal
