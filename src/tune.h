@@ -41,7 +41,7 @@
     X(wait_floor_pct,     20, "Fishing", "Und: bite wait never below this % of base") \
     X(jig_lvl_pct,         2, "Fishing", "Jigging: bite wait -% per fishing level (Silver, Dec 22: a bit too fast after the upgrades, was 4)") \
     X(jig_floor_s,        20, "Fishing", "Jigging: a bite never comes sooner than this (s) with every bonus together, before tapping A") \
-    X(far_wait_pct,       75, "Fishing", "Far ice: bite wait is this % of normal") \
+    X(far_wait_pct,      100, "Fishing", "Far ice: bite wait is this % of normal (Silver, Dec 22: the fish like the shore too; was 75)") \
     X(rod_pct,            10, "Fishing", "Rod upgrade: bite wait -% per tier") \
     /* the radio room (Silver, Dec 18): its forecast names the fish that bites well now; numbers mine */ \
     X(radio_spruce,        6, "Radio", "Digging the radio room: spruce logs") \

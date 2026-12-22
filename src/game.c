@@ -56,7 +56,7 @@ static const int16_t PLOT_X[NPLOTS] = {158, 174, 190, 206};
 #define OLD_X (RIVER_X + RIVER_W)
 #define WEST (OLD_X + 640)        /* the western areas (v9 added 960 px, v10 320, v12 the river 320) */
 #define OFS (WEST + 640)
-#define FAR_X (OFS + 1356)        /* far ice: lines bite 25% faster, pike run bigger */
+#define FAR_X (OFS + 1356)        /* far ice: the biggest fish, more bream and zander */
 #define HATCH_X (OFS + 456)
 #define STOVE_X (OFS + 410)
 #define BENCH_X (OFS + 386)       /* the little bench in front of the fireplace (Silver) */
@@ -2273,7 +2273,7 @@ static const char *const TIPS[] = {
     "COOKED FISH DON'T GO BAD IN THE CELLAR. STORE THEM BEFORE YOU GO HUNTING.",
     "FED AND RESTING IN BED OR BY THE STOVE, A HEART COMES BACK EVERY 2 HOURS.",
     "A RAW RUFF MAKES GOOD BAIT TOO.",
-    "ON THE FAR ICE FISH BITE SOONER AND RUN BIGGER. BREAM LIKE IT THERE.",
+    "THE FISH LIKE THE SHORE WELL, BUT THE BIGGEST KEEP TO THE DEEP UNDER THE FAR ICE. SO DO THE BREAM.",
     "TIRED? SIT ON THE BENCH BY A LIT STOVE, OR SLEEP.",
     "OUT IN THE COLD YOU GET HUNGRY TWICE AS FAST.",
     "FEED A WILD POTATO 2 BONES AND IT GIVES 5 POTATOES, NOT 2.",
@@ -2962,9 +2962,8 @@ static void land(int hi)
         if (S.npack >= pack_cap()) { say("PACK FULL"); return; }
         int f = h->fish, l = lv(S.fish_xp);
         int far = h->x >= FAR_X && !on_river(h->x), lo, hi2;
-        fish_cm_range(f, &lo, &hi2);                /* far ice: bigger fish (the old per-kind bonuses, about a sixth more) */
-        lo += far * (f == F_PIKE ? 10 : f == F_BURBOT ? 8 : (hi2 - lo) / 6);
-        hi2 += far * (f == F_PIKE ? 15 : f == F_BURBOT ? 10 : (hi2 - lo) / 5);
+        fish_cm_range(f, &lo, &hi2);
+        hi2 += far * (hi2 - lo) / 10;               /* Silver, Dec 22: the fish like the shore too, only the biggest keep to the deep */
         int r = rndn(1000);
         if (luck_on() && rndn(100) < TUN.luck_pct) r = imax(r, rndn(1000));   /* the altar (Silver): big ones a bit likelier */
         int top = imax(1, TUN.max_lvl), skew = (r * r / 1000 * imax(0, top - l) + r * imin(top, l)) / top;   /* bigger fish with level */

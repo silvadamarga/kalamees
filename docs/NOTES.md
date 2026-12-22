@@ -39,7 +39,7 @@ TREE and RECIPE tables in src/game.c. The dev dashboard (below) changes them liv
 A hole gives 8 fish, then is fished out for 1 h. Cooked perch = 1 h of food (pike 80 points, burnt 15 min).
 Trees give 3 logs: spruce (WC 1) 10-20 s, 45 min heat; pine (WC 10) 10-20 s, 66 min; birch (WC 15) ~30 s, 90 min (Dec 18: 15/22/30 min a log).
 World is 4236 px: the bog (0-320) | mixed woods (320-640) | the river (640-960) | old forest (960-1600) |
-deep woods (1600-2240) | the picture (2240-3596) | far ice (3596-4236, faster bites, bigger fish). The western ones are the
+deep woods (1600-2240) | the picture (2240-3596) | far ice (3596-4236, the biggest fish). The western ones are the
 deep-woods soil with their own 320x56 sky-and-treeline band on top (band_bog/mix/old/river.png from art/scripts/west.py,
 about 30 KB together): old forest = giant snowy spruces in front of a moonlit blue forest, spruce and pine to chop;
 mixed woods = white birches among dark spruces, spruce and birch to chop; the bog = open raised bog with stunted
@@ -135,7 +135,8 @@ Trophy fish (Silver, Dec 21: the hiscores' top fish must be rare, not shared by 
 cm with a weight set by the cm, so players tied at the top. Now one catch in trophy_one_in (40 at level 30, ~80 at
 level 1) outgrows its kind's range; each further trophy_step_pct (3%) is half as likely, 15 steps at most. Weight comes
 from the length in mm and varies +-5%. Level 30 perch of 750 g or more: 0.07% by the shore,
-0.65% on far ice (a million catches each); only trophy fish get there.
+0.15% on far ice (a million catches each); only trophy fish get there. Far ice (Silver, Dec 22: "the fish like the shore
+actually but the biggest deeper"): bites as fast as the shore (was 25% sooner), smallest the same, biggest a tenth of the range longer.
 Real sizes (Silver, Dec 22: perch should reach 750 g at least, but "should be really rare"; checked against FishBase, the
 Finnish record list and Estonian catch reports): perch GK 125 -> 135, pike GK 55 -> 63, perch 14-33 cm (was 34); the
 other eight kinds already sat inside the real ranges. fish_ok takes old and new weights.
