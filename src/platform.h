@@ -58,6 +58,7 @@ int plat_save_trusted(void);
 /* Provided by the core. */
 void game_init(void);
 void game_frame(void);
+int game_lang(void);                  /* 0 English, 1 Estonian: the page around the game follows it */
 void game_suspend(void);              /* about to power off / tab hidden: save now */
 
 #endif

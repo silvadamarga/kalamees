@@ -26,7 +26,7 @@ as an app on Android).
 
 How the game's systems fit together, with the numbers behind them: **[GUIDE.md](GUIDE.md)**.
 The cold day by day, weather, temperatures and balance: **[docs/WINTER.md](docs/WINTER.md)**.
-Players get it in Estonian on the **[wiki page](https://silvadamarga.github.io/kalamees/wiki.html)**, linked under the game.
+Players get it on the wiki page, in **[Estonian](https://silvadamarga.github.io/kalamees/wiki.html)** and **[English](https://silvadamarga.github.io/kalamees/wiki-en.html)**, linked under the game.
 
 ## Controls
 

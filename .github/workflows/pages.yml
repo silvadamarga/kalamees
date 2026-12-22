@@ -40,7 +40,7 @@ jobs:
       - name: Build main
         run: ./build_web.sh
       - name: Page
-        run: mkdir _site && cp build/index.html build/wiki.html build/manifest.webmanifest build/sw.js build/icon-*.png _site/
+        run: mkdir _site && cp build/index.html build/wiki*.html build/manifest.webmanifest build/sw.js build/icon-*.png _site/
       - name: Pick the staging PR
         id: pick
         env:
@@ -61,7 +61,7 @@ jobs:
         run: |
           mkdir -p _site/staging
           if [ -d stg ]; then (cd stg && ./build_web.sh) && B=stg/build; LABEL="Kalamees staging: PR #$NUM"; else B=build; LABEL="Kalamees staging: same as live"; fi
-          if [ -f $B/wiki.html ]; then cp $B/wiki.html _site/staging/; fi   # a PR branch from before the wiki has none
+          if [ -f $B/wiki.html ]; then cp $B/wiki*.html _site/staging/; fi   # a PR branch from before the wiki has none
           cp $B/index.html $B/manifest.webmanifest $B/sw.js $B/icon-*.png _site/staging/
           sed -i "s|<title>[^<]*</title>|<title>$LABEL</title>|" _site/staging/index.html
           sed -i 's|"name": "Kalamees"|"name": "Kalamees staging"|; s|"short_name": "Kalamees"|"short_name": "Staging"|' _site/staging/manifest.webmanifest
