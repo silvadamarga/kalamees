@@ -87,8 +87,8 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 - **Far ice** (east of the lake): the fish bite as well as by the shore, but the very biggest keep to the deep
   here, and there are more bream and zander.
 - Each hole gives 8 fish, then it is fished out for an hour. Holes freeze over after a day.
-- You get one line, 2 at Fishing 5, 3 at 10, 4 at 20 and 5 at 30. You can have one hole more than your lines
-  open (for jigging); drilling another freezes your oldest empty one.
+- You get 2 lines, 3 at Fishing 5, 4 at 10, 5 at 20 and 6 at 30. You can have one hole more than your lines
+  open (for jigging); drilling another freezes your oldest empty one. Holes must be a good way apart (about half a second's walk).
 - Every Fishing level makes lines bite 4% faster (down to 20% of the wait) and the jig 2%. The rod upgrade takes another 10%
   per tier, and the neighbour's lures another 20-25% each. All together the jig never gets a bite sooner than 20 s,
   before tapping A.
@@ -198,7 +198,7 @@ doesn't shoot. Arrows land in the snow; walk over them to pick them up.
 | Cave bear (maple bow only) | 10 | 10 | 4 h |
 
 The **wolf** stares at you until you shoot it. Then it charges (faster than you walk) and bites a heart
-every 0.8 s, so have 3 arrows ready and don't stop. Going underground or getting 250 px away makes it give
+every 1 s, so have 3 arrows ready and don't stop. Going underground or getting 250 px away makes it give
 up.
 
 The first wolf you kill gives its **fur** and its **head**. The fur goes on your bed: asleep under it, food

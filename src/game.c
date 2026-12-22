@@ -814,7 +814,7 @@ static int lv_pct(int xp)
     int a = LVL_XP * (l - 1) * (l - 1), b = LVL_XP * l * l;
     return 100 * (xp - a) / (b - a);
 }
-static int lines_at(int l) { return 1 + (l >= TUN.line2_lv) + (l >= TUN.line3_lv) + (l >= TUN.line4_lv) + (l >= TUN.line5_lv); }   /* Silver: 2nd und at 5, 3rd 10, 4th 20, 5th 30 */
+static int lines_at(int l) { return TUN.lines_start + (l >= TUN.line2_lv) + (l >= TUN.line3_lv) + (l >= TUN.line4_lv) + (l >= TUN.line5_lv); }   /* Silver: one more und at 5, 10, 20 and 30 */
 static int max_lines(void) { return lines_at(lv(S.fish_xp)); }
 /* Holes you may have open at once: your lines plus holes_extra (one for jigging); they freeze over after hole_life_min */
 static int max_holes(void) { return imax(1, imin(MAX_HOLES, max_lines() + TUN.holes_extra)); }
@@ -1390,7 +1390,7 @@ static int zone(void)
     return Z_HOME;
 }
 static int tree_at(int x) { for (int i = 0; i < NTREES_ALL; i++) if (iabs(TREE_POS[i].x - x) <= 14) return i; return -1; }
-static int hole_at(int x) { for (int i = 0; i < S.nholes; i++) if (iabs(S.holes[i].x - x) <= 12) return i; return -1; }   /* holes are 24+ apart */
+static int hole_at(int x) { for (int i = 0; i < S.nholes; i++) if (iabs(S.holes[i].x - x) <= 12) return i; return -1; }   /* holes are hole_gap apart, 24+ in older saves */
 static int busy(void) { return R.act != ACT_NONE; }
 static int plot_at(int x) { for (int i = 0; i < NPLOTS; i++) if (iabs(PLOT_X[i] - x) <= 7) return i; return -1; }
 /* Potatoes grow wild in the bog (Silver): 1 sprout, 2 leafy, 3 flowering, 4 ripe; dug up, they start again. */
@@ -2942,8 +2942,8 @@ static void press_a(void)
     int hi = hole_at(x);
     if (hi < 0 && near_shop(x)) { R.shop_open = 1; say("NEIGHBOUR: LURES, EH?"); return; }
     if (hi < 0) {
-        for (int i = 0; i < S.nholes; i++) if (iabs(S.holes[i].x - x) < 24) { say("TOO CLOSE"); return; }
-        if (SPR_a_neighbour_jig.frames && iabs(x - NEIGH_HOLE) < 24) { say("THAT IS HIS SPOT"); return; }
+        for (int i = 0; i < S.nholes; i++) if (iabs(S.holes[i].x - x) < TUN.hole_gap) { say("TOO CLOSE"); return; }
+        if (SPR_a_neighbour_jig.frames && iabs(x - NEIGH_HOLE) < TUN.hole_gap) { say("THAT IS HIS SPOT"); return; }
         if (!on_river(x) && x < OFS + 628) { say("FURTHER OUT"); return; }   /* before the limit: no hole freezes for nothing */
         if (S.nholes >= max_holes()) {   /* Silver: at the limit the oldest hole without a line freezes over */
             int old = -1;
@@ -3913,12 +3913,15 @@ static void water_lut_init(void)
     for (int m = 0; m < 2; m++)                            /* toward the lake's middle teal */
         for (int c = 0; c < 256; c++) water_lut[m][c] = c < PAL_COLOURS ? pal_mix(c, 0x174554, m ? TUN.fish_tint_deep : TUN.fish_tint) : (uint8_t)c;
 }
-static void spr_water(const Sprite *s, int f, int wx, int wy, int flip)
+static const uint8_t *water_map(int row)   /* how a sprite's colours look at this row of the water */
 {
     static int ready, a0 = -1, a1 = -1;
     if (!ready || a0 != TUN.fish_tint || a1 != TUN.fish_tint_deep) { water_lut_init(); ready = 1; a0 = TUN.fish_tint; a1 = TUN.fish_tint_deep; }
-    int deep = wy + s->h / 2 >= TUN.fish_deep_row;
-    gfx_sprite_parts(s, 0, (const uint8_t (*)[256])water_lut[deep], f, wx - cam, vy(wy + s->h) - s->h, flip, 1);
+    return water_lut[row >= TUN.fish_deep_row];
+}
+static void spr_water(const Sprite *s, int f, int wx, int wy, int flip)
+{
+    gfx_sprite_parts(s, 0, (const uint8_t (*)[256])water_map(wy + s->h / 2), f, wx - cam, vy(wy + s->h) - s->h, flip, 1);
 }
 /* Draw with the sprite's anchor (ax, ay) at world point wx, wy; empty sprites draw nothing. */
 static void spr_anchor(const Sprite *s, int f, int wx, int wy, int flip)
@@ -3993,6 +3996,22 @@ static void water_life(void)
 /* A fish going to and fro over d px (Silver: "not all the same direction", "speed as well"):
  * each on its own clock and speed (seed), every leg glides, darts or dashes, resting a moment, and drifting up and down a little.
  * A school shares a seed so it turns together. */
+/* A fish in the water like spr_water, at pct % of its size */
+static void draw_small_fish(const Sprite *s, int f, int x, int y, int flip, int pct)
+{
+    static uint8_t px_[32 * 32];
+    if (s->fw > 32 || s->h > 32) return;
+    mset(px_, GFX_KEY, sizeof px_);
+    gfx_sprite_into(px_, 32, 32, s, f, 0, 0, flip);
+    int w = s->fw * pct / 100, h = s->h * pct / 100, top = vy(y + h) - h;
+    const uint8_t *map = water_map(y + h / 2);
+    for (int j = 0; j < h; j++)
+        for (int i = 0; i < w; i++) {
+            uint8_t c = px_[(2 * j + 1) * s->h / (2 * h) * 32 + (2 * i + 1) * s->fw / (2 * w)];
+            int sx = x + i - cam, sy = top + j;
+            if (c != GFX_KEY && sx >= 0 && sx < SCREEN_W && sy >= 0 && sy < SCREEN_H) g_fb[sy * SCREEN_W + sx] = map[c];
+        }
+}
 /* The live bait on an und (Silver: the actual small fish): hooked through the back, it swims to and
  * fro as far as the line lets it and tugs now and then. With a big fish near (scared) it pulls away
  * from it and trembles. Draws the line down from the tip-up too, its end leaning after the fish; returns its x. */
@@ -4008,7 +4027,8 @@ static int draw_bait_fish(int kind, int hx, int end, uint32_t seed, int scared)
     int dy = (int)(t / 650u & 1);
     if (scared) { back = 0; dx = 4 + (int)(R.now / 90 & 1); dy = (int)(R.now / 130 & 1); }
     for (int y = 65; y < end; y++) gfx_rect(hx + dx * imax(0, y - (end - 14)) / 14 - cam, vy(y), 1, 1, C_I);
-    spr_water(s, anim_frame(s, scared || tug ? 0u - R.now : seed * 137u), hx + dx - (back ? s->fw - 1 - px_ : px_), end + dy - py_, back);
+    int pct = iclamp(TUN.bait_fish_pct, 20, 100);          /* Silver (Dec 23): a bit smaller than its own kind swimming free */
+    draw_small_fish(s, anim_frame(s, scared || tug ? 0u - R.now : seed * 137u), hx + dx - (back ? s->fw - 1 - px_ : px_) * pct / 100, end + dy - py_ * pct / 100, back, pct);
     return hx + dx;
 }
 static void swim(const Sprite *s, int x, int y, int d, int dur_s, uint32_t seed)
