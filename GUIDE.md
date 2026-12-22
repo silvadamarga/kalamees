@@ -65,7 +65,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 - **Tap A twice** while chopping for an extra swing at once (one per swing), so tapping along chops up to
   about twice as fast. B or walking stops chopping.
 - The stove, smoker and still burn spruce first, then pine, birch and maple last (keep maple for gear).
-- The stove holds at most 24 h of heat. The log box holds 15 logs, or 60 with the woodshed.
+- The stove holds at most 24 h of heat. The log box holds 20 logs, or 60 with the woodshed.
 - The sled holds 10 logs, and each sled upgrade adds 5. Logs that don't fit in the box stay on the sled.
 
 ## Fishing
@@ -127,8 +127,8 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
 | Room | Logs | What it is for |
 |---|---|---|
 | Workshop | 6 spruce | crafting |
-| Woodshed | 4 spruce, 6 pine | log box 15 → 60 (up to 120 with upgrades) |
-| Fish cellar | 8 spruce, 2 pine | 60 fish that never go bad (up to 120 with upgrades); standing there shows what is in it |
+| Woodshed | 4 spruce, 6 pine | log box 20 → 60 (up to 120 with upgrades) |
+| Fish cellar | 8 spruce, 2 pine | 60 cooked or smoked fish that never go bad (up to 120 with upgrades); raw and burnt fish stay in the pack; standing there shows what is in it |
 | Smokehouse | 4 pine, 6 birch | smoke a fish for 1 log: +25% food, never goes bad |
 | Puskar room | 4 pine, 8 birch | 3 potatoes + 1 log → a bottle in 1 h |
 

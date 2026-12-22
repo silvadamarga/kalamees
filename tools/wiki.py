@@ -149,7 +149,7 @@ def tree_table():
 def room_table():
     use = {'WORKSHOP': 'Varustuse meisterdamine ja parandamine.',
            'WOODSHED': f"Puukasti mahub {TUNE['box_cap']} asemel {TUNE['shed_cap']} palki.",
-           'FISH CELLAR': f"{TUNE['cellar_cap']} kala, mis ei rikne kunagi.",
+           'FISH CELLAR': f"{TUNE['cellar_cap']} küpset või suitsutatud kala, mis ei rikne kunagi. Toores ja kõrbenud kala jääb kotti.",
            'SMOKEHOUSE': f"Ühe palgiga suitsukala: {TUNE['smoke_food_pct'] - 100}% rohkem toitu, ei rikne.",
            'PUSKAR ROOM': f"{TUNE['still_spuds']} kartulit, 1 palk ja pangetäis vett: {dur(TUNE['still_min'])} pärast pudel puskarit."}
     return rows((f'<b>{et(n)}</b>', cost(s, p, b, m), use[n]) for n, s, p, b, _, m in ROOM)
