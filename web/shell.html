@@ -511,7 +511,36 @@ function setCol(i) {
 }
 let colI = setCol(+store.get(COL_KEY) || 0);
 $('col').onclick = () => { colI = setCol(colI + 1); };
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+/* Newer build out (Silver, Dec 22: players kept an old one open for days): sw.js names the newest. An open
+ * page looks every 5 minutes and on coming back, and loads it when you come back to the game or haven't
+ * pressed anything for 10 minutes, never in the middle of play. The save is written on the way out. */
+const update = {
+  build: '__BUILD__', next: '', seen: 0, used: Date.now(),
+  look() {
+    if (!/^https?:$/.test(location.protocol) || Date.now() - this.seen < 30000) return Promise.resolve();
+    this.seen = Date.now();
+    return fetch('sw.js', { cache: 'no-cache' }).then((r) => r.ok ? r.text() : '').then((t) => {
+      const m = /BUILD = '(\w+)'/.exec(t); this.next = m && m[1] !== this.build ? m[1] : '';
+    }).catch(() => {});
+  },
+  go() {
+    if (!this.next || document.hidden || restoring) return;
+    try {   /* once per build in 10 minutes, should the page itself still come out old */
+      const [b, t] = (sessionStorage.getItem('kalamees.update') || '').split(' ');
+      if (b === this.next && Date.now() - t < 600000) return;
+      sessionStorage.setItem('kalamees.update', this.next + ' ' + Date.now());
+    } catch (e) { return; }
+    location.reload();
+  },
+};
+for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { update.used = Date.now(); }, true);
+const updateBack = () => { if (!document.hidden) { const t = Date.now(); update.look().then(() => { if (update.used <= t) update.go(); }); } };
+document.addEventListener('visibilitychange', updateBack);
+setInterval(() => { if (!document.hidden) update.look().then(() => { if (Date.now() - update.used > 600000) update.go(); }); }, 5 * 60 * 1000);
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.addEventListener('message', (e) => { if (e.data === 'build?' && e.ports[0]) e.ports[0].postMessage(update.build); });
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
 if (STAGING) {   /* a red tag so the staging page is never mistaken for the real one; the title names the PR */
   const t = document.createElement('div'); t.textContent = document.title.replace(/^Kalamees\s*/, '').toUpperCase() || 'STAGING';
   t.style.cssText = 'position:fixed;top:max(4px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:9;background:#ffd23f;color:#000;font:700 11px system-ui;letter-spacing:.06em;padding:2px 8px;border-radius:6px;pointer-events:none';
