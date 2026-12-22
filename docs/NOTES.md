@@ -431,6 +431,10 @@ the room to come, marked NOT DUG YET. Any button closes it; A and B do nothing m
 B no longer draws the bow on the lower floor. Lines are at most 32 letters in both languages. When a room's rule
 changes in tune.h, change its text too. +3.8 KB wasm.
 
+Live bait (Silver, Dec 22): an und shows the small fish that baits it, hooked through the back and swimming on the line (draw_bait_fish).
+Hole.bait remembers its kind (a former pad byte, so no new save version; 0 = an older line, drawn as a roach). In the last 30 s it pulls
+away from the big fish; once the flag is up it is gone.
+
 The daily cold (tables and reasons in WINTER.md, kept ready for a wiki; Silver, Dec 22: every day harder, weeks 3 and 4 the hardest, down to -50C, a few keen players on harsh
 should last until spring; spring itself comes later): cold_pm(day) is 0 on day 1, rises as a square to 1000 on peak_day
 (15), stays there to peak_end_day (28) and falls in a line to 0 on spring_day (99). day_pct() = 100 + day_cold_pct (90) of

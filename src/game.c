@@ -309,7 +309,7 @@ static const Seg SEGS[] = {
 typedef struct { uint8_t k, cm; uint8_t g[2]; int32_t made; } Item;   /* cm/g: size when caught, 0 = unknown */
 typedef struct { int8_t left; uint8_t kind; uint8_t pad[2]; int32_t back; } Tree;
 /* ready_s: device time (s) when the fish bites. Line waits are in real seconds. */
-typedef struct { int16_t x; uint8_t fish, flag; int32_t made, empty; uint8_t catches, pad[3]; int64_t ready_s; } Hole;
+typedef struct { int16_t x; uint8_t fish, flag; int32_t made, empty; uint8_t catches, bait, pad[2]; int64_t ready_s; } Hole;   /* bait: F_ kind on the und's hook, 0 = unknown (lines set before Dec 22) */
 typedef struct { int32_t planted; uint8_t on, fed, pad[2]; } Plot;   /* planted: game minute the plant started growing; on: unused since potatoes grow wild */
 
 typedef struct {
@@ -2369,6 +2369,7 @@ static void set_line(int hi, int fish)
         if (i < 0) i = find_item(IT_UR);
         if (i < 0) i = find_item(IT_PR);
         if (i < 0) { say("BAIT: RAW ROACH/PERCH"); return; }
+        h->bait = (uint8_t)item_fish(S.pack[i].k);
         remove_item(i);
     }
     int bait = fish == F_PIKE;
@@ -3915,6 +3916,24 @@ static void water_life(void)
 /* A fish going to and fro over d px (Silver: "not all the same direction", "speed as well"):
  * each on its own clock and speed (seed), every leg glides, darts or dashes, resting a moment, and drifting up and down a little.
  * A school shares a seed so it turns together. */
+/* The live bait on an und (Silver: the actual small fish): hooked through the back, it swims to and
+ * fro as far as the line lets it and tugs now and then. With a big fish near (scared) it pulls away
+ * from it and trembles. Draws the line down from the tip-up too, its end leaning after the fish; returns its x. */
+static int draw_bait_fish(int kind, int hx, int end, uint32_t seed, int scared)
+{
+    const Sprite *s = swim_spr(kind);
+    int px_ = kind == F_PERCH ? 12 : kind == F_RUFF ? 10 : 8, py_ = kind == F_PERCH ? 5 : kind == F_RUFF ? 4 : 1;   /* where the hook sits in the picture */
+    uint32_t t = R.now + seed * 1733u, leg = t / 2600u;
+    int in = (int)(t % 2600u), back = (int)(leg & 1), tug = hash32(leg + seed) % 3 == 0 && in > 1400 && in < 2000;
+    int dx = -4 + imin(8, in / 160);                       /* turns, then swims across to the other side */
+    if (tug) dx += (in / 100) & 1 ? 2 : 1;
+    if (back) dx = -dx;
+    int dy = (int)(t / 650u & 1);
+    if (scared) { back = 0; dx = 4 + (int)(R.now / 90 & 1); dy = (int)(R.now / 130 & 1); }
+    for (int y = 65; y < end; y++) gfx_rect(hx + dx * imax(0, y - (end - 14)) / 14 - cam, vy(y), 1, 1, C_I);
+    spr_water(s, anim_frame(s, scared || tug ? 0u - R.now : seed * 137u), hx + dx - (back ? s->fw - 1 - px_ : px_), end + dy - py_, back);
+    return hx + dx;
+}
 static void swim(const Sprite *s, int x, int y, int d, int dur_s, uint32_t seed)
 {
     if (!s->frames) return;
@@ -5120,14 +5139,16 @@ static void draw_world(void)
             int flap = h->flag && ((R.now / 250) & 1) ? -1 : 0;
             int jl = R.act == ACT_LAND && R.land_jig && R.act_hole == i;   /* a kirp catch: no tip-up, no box */
             if (!jl) spr_world(h->flag ? &SPR_tipup_up : &SPR_tipup_down, 0, hx - 11, 22 + flap, 0);
-            gfx_rect(hx - cam, vy(65), 1, vy(end) - vy(65), C_I);
             int left = (int)(h->ready_s - R.now_s);    /* seconds */
+            int live = bait && !h->flag, mouth = hx - 2;    /* the small fish is still on the hook; where the big one's mouth comes */
+            if (!live) gfx_rect(hx - cam, vy(65), 1, vy(end) - vy(65), C_I);
             if (!h->flag) {
-                spr_world(&SPR_a_bait, anim_frame(&SPR_a_bait, 0), hx - 2, end, 0);
+                if (live) mouth = draw_bait_fish(h->bait == F_PERCH || h->bait == F_RUFF ? h->bait : F_ROACH, hx, end - 10, (uint32_t)i, left <= 30) - 10;   /* above its box */
+                else spr_world(&SPR_a_bait, anim_frame(&SPR_a_bait, 0), hx - 2, end, 0);
                 if (left <= 30) {
                     const Sprite *s = swim_spr(f);
                     int nib = (R.now % 1400) * 3 / 700; nib = nib > 3 ? 6 - nib : nib;
-                    spr_water(s, anim_frame(s, 0), hx - s->fw - 2 + nib, end - 8, 0);
+                    spr_water(s, anim_frame(s, 0), mouth - s->fw + nib, end - (live ? 13 : 8), 0);
                 }
             } else {
                 const Sprite *s = hooked_spr(f);
