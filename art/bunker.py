@@ -8,6 +8,7 @@ Writes into art/png/:
                     smokehouse); game.c stamps each into the unpacked world picture
   room_ladder.png   the lower floor's ladder room (python3 art/bunker.py ladder)
   room_aqua.png, room_altar.png   its aquarium and bone altar, legend.png the fish (python3 art/bunker.py aqua)
+  (python3 art/bunker.py woodbox: only the log rack by the stove, into world_v7 and v8)
   room_face.png     the dig face: bare earth at the bunker's left end
   i_ps.png, i_ks.png  smoked perch and pike for the pack
 
@@ -505,17 +506,13 @@ def draw_core(a):
     a.rect(366, 147, 388, 148, 'flame', 0.55, True)        # embers
     a.light(377, 140, 84, 0.85, 'stove')
 
-    # log box by the stove
-    bx = 405
-    a.rect(bx, 141, bx + 26, FLOOR, 'beam', 0.45)
-    for x in range(bx, bx + 26):
-        a.put(x, 141, 'beam', 0.7)
-        a.put(x, 146, 'beam', 0.3)
-    for y in range(141, FLOOR):
-        a.put(bx, y, 'beam', 0.2)
-        a.put(bx + 25, y, 'beam', 0.2)
-    for i, (lx, ly) in enumerate(((bx + 2, 135), (bx + 8, 135), (bx + 14, 135), (bx + 5, 129), (bx + 11, 129))):
-        round_log(a, lx, ly)
+    # log rack by the stove: empty here, the game stacks the logs that are really there (Silver, Dec 22)
+    bx = 404
+    a.rect(bx, 129, bx + 27, FLOOR, 'beam', 0.2)           # its shadowed back
+    for px in (bx, bx + 26):
+        a.rect(px, 128, px + 1, FLOOR, 'beam', 0.62)
+    a.rect(bx, FLOOR - 1, bx + 27, FLOOR, 'beam', 0.5)
+    a.rect(bx, 128, bx + 27, 129, 'beam', 0.6)
 
     # dried fish on a string over the stove, jars on a shelf, a lantern
     for x in range(352, 404):
@@ -1247,6 +1244,21 @@ def snap_map(im, keep):
     return out
 
 
+def woodbox_only():
+    """Put the log rack by the stove into world_v7/v8 and touch nothing else: colours the core already uses."""
+    c = Art(CORE_X0 - 2, 46, CORE_X1 - CORE_X0 + 4, ROOM_Y1 - 46, seed=7)
+    draw_core(c)
+    im = c.render()
+    for wname in ('world_v7.png', 'world_v8.png'):
+        wp = os.path.join(PNG, wname)
+        pic = Image.open(wp)
+        wi = np.array(pic.convert('RGBA'))
+        old = np.unique(wi[46:ROOM_Y1, CORE_X0 - 2:CORE_X1 + 2, :3].reshape(-1, 3), axis=0).astype(float) / 255
+        y0, y1, xa, xb = 126, FLOOR, 402, 432
+        wi[y0:y1, xa:xb] = snap_map(im, old)[y0 - 46:y1 - 46, xa - (CORE_X0 - 2):xb - (CORE_X0 - 2)]
+        Image.fromarray(wi).convert(pic.mode).save(wp)
+
+
 def rooms_only():
     """Redraw the room pictures (and the core's fish string) without re-running main(), which
     would re-quantize world_v7 and with it the ground art: colours snap to those the core in
@@ -1407,6 +1419,8 @@ if __name__ == '__main__':
         rooms_only()
     elif sys.argv[1:2] == ['room']:
         room_only(sys.argv[2])          # python3 art/bunker.py room smoke
+    elif sys.argv[1:] == ['woodbox']:
+        woodbox_only()
     elif sys.argv[1:] == ['radio']:
         radio_only()
     elif sys.argv[1:] == ['ladder']:
