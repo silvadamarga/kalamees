@@ -157,7 +157,7 @@
     X(gift_hour,           6, "Mode", "Easy winter: the neighbour leaves logs or a smoked perch at the hatch at this hour every morning") \
     X(energy_tired,      20, "Energy", "Below this you walk slower (half speed at 0)") \
     X(hunger_pct,        130, "Food", "Food drains this % (all modes, fish worth the same); Silver Dec 20: eat more, 130 mine") \
-    X(wood_burn_pct,      85, "Food", "Stove logs burn this % (all modes and weather); Silver Dec 20: a bit less wood, 85 mine") \
+    X(wood_burn_pct,      43, "Food", "Stove logs burn this % (all modes and weather); Silver Dec 22: half of the old 85, it is a fishing game") \
     X(sleep_pct,          75, "Food", "Food drain asleep in bed (% of normal)") \
     X(fur_sleep_pct,      50, "Food", "Food drain asleep under the wolf fur (% of normal; Silver: a killed wolf's fur goes on the bed)") \
     X(outside_pct,       200, "Food", "Food drain outside the bunker (% of normal)") \

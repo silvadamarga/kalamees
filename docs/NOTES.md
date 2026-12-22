@@ -465,5 +465,7 @@ food_idle_min step through the coming days. 250 was too much of a grind
 (Silver: play steadily every day and stock up, no grinding), so 90. Tuned with a scripted player (real game rates, rough
 walking times, 30 runs each): at the peak on harsh three visits of 12 minutes a day last; with 3 x 15 one missed day is
 fine and two are not; two visits of 25 minutes last with full stores on day 15 and fail with empty ones.
+Later on Dec 22 (Silver: a fishing game, not woodcutting) wood_burn_pct went from 85 to 43, half the logs in every winter. The
+play times above are from before that; WINTER.md has the new ones.
 home_upkeep adds the next log before the stove would burn out within a minute: at several minutes of heat per minute the
 rest of each log was lost.

@@ -58,8 +58,8 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 ## Wood
 
 - Each tree gives 3 logs, and its stump grows back in an hour.
-- **Spruce**: from Woodcutting 1, about 18 min of heat a log in normal weather. **Pine**: from Woodcutting 10, 26 min.
-  **Birch**: from Woodcutting 15, 35 min and slower to chop. **Maple**: from Woodcutting 20, 47 min, the
+- **Spruce**: from Woodcutting 1, about 35 min of heat a log in normal weather. **Pine**: from Woodcutting 10, 51 min.
+  **Birch**: from Woodcutting 15, 1 h 10 min and slower to chop. **Maple**: from Woodcutting 20, 1 h 33 min, the
   slowest; two maples stand where the dark forest begins, past the far ice. Every level above a tree's own
   makes chopping it 4% faster, down to 40% of the time.
 - **Tap A twice** while chopping for an extra swing at once (one per swing), so tapping along chops up to

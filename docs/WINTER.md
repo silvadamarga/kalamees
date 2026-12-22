@@ -19,8 +19,8 @@ developer's log [NOTES.md](NOTES.md).
 | The day of the winter | 100 to 190% | 100 to 190% | no |
 | The weather right now | no | 80 / 100 / 130 / 170% | 80 / 100 / 130 / 160%, outside only |
 
-They multiply. A harsh winter on day 20 in a blizzard: logs burn at 150% x 190% x 170%, times the general 85% of
-`wood_burn_pct`, so about 410%. The radio shows this number as WOOD.
+They multiply. A harsh winter on day 20 in a blizzard: logs burn at 150% x 190% x 170%, times the general 43% of
+`wood_burn_pct`, so about 210%. The radio shows this number as WOOD.
 
 Other things that change how fast you get hungry: outside x2, a cold stove x1.5, asleep x0.75, asleep under the wolf
 fur x0.5, and a general 130% (`hunger_pct`).
@@ -102,18 +102,18 @@ third fewer) and birch logs. "Fire lasts" is a full stove and a woodshed with bo
 
 | Winter | Day | Pike | Birch logs | Fire lasts |
 |---|---|---|---|---|
-| Easy | 1 | 7 | 24 | 161 h |
-| Easy | 10 | 10 | 39 | 94 h |
-| Easy | 15 | 13 | 55 | 74 h |
-| Easy | 45 | 11 | 49 | 84 h |
-| Normal | 1 | 11 | 38 | 97 h |
-| Normal | 10 | 15 | 66 | 58 h |
-| Normal | 15 | 21 | 92 | 43 h |
-| Normal | 45 | 18 | 81 | 50 h |
-| Harsh | 1 | 16 | 65 | 61 h |
-| Harsh | 10 | 22 | 99 | 39 h |
-| Harsh | 15 | 31 | 137 | 28 h |
-| Harsh | 45 | 27 | 121 | 33 h |
+| Easy | 1 | 7 | 12 | 274 h |
+| Easy | 10 | 10 | 19 | 171 h |
+| Easy | 15 | 13 | 28 | 150 h |
+| Easy | 45 | 11 | 25 | 174 h |
+| Normal | 1 | 11 | 19 | 175 h |
+| Normal | 10 | 15 | 33 | 108 h |
+| Normal | 15 | 21 | 46 | 87 h |
+| Normal | 45 | 18 | 40 | 99 h |
+| Harsh | 1 | 16 | 33 | 117 h |
+| Harsh | 10 | 22 | 49 | 75 h |
+| Harsh | 15 | 31 | 69 | 58 h |
+| Harsh | 45 | 27 | 61 | 65 h |
 
 ## How much play it takes
 
@@ -122,14 +122,15 @@ line. It has its gear ready by day 11. Take the minutes as a guess.
 
 | Winter | Lasts through days 15 to 28 | Does not |
 |---|---|---|
-| Easy | 2 x 10 min a day | 1 x 10 min |
-| Normal | 2 x 15 min a day | 1 x 20 min |
-| Harsh | 3 x 12 min a day | 3 x 10 min |
+| Easy | 1 x 10 min a day | 1 x 7 min |
+| Normal | 2 x 8 min a day, 1 x 20 mostly | 1 x 15 min |
+| Harsh | 2 x 12 min a day | 2 x 10 min |
 
-- Harsh, 3 x 15 min a day: one missed day is fine, two in a row almost never.
-- Harsh, 2 x 25 min a day: lasts with full stores on day 15, fails with empty ones.
-- The first three days of a harsh winter take more play than the peak: 3 x 25 min a day was not enough, 4 x 25 was.
-  That was so before the daily cold too.
+- Harsh, 3 x 15 min a day: three missed days in a row are fine, four are a coin toss, five never.
+- Harsh, 2 x 12 min a day: no room for a missed day.
+- Harsh, 2 x 25 min a day: lasts even with empty stores on day 15.
+- The first three days of a harsh winter take more play than the peak: 3 x 25 min a day lasts half the time, 4 x 25
+  always.
 
 ## Where the player sees it
 
@@ -150,6 +151,7 @@ line. It has its gear ready by day 11. Take the minutes as a guess.
 | `spring_day` | 99 | Back to day 1's cold by this day |
 | `day_cold_drop` | 26 | Degrees that harsh weather sinks at the peak (cold weather two thirds, normal a third) |
 | `easy_pct`, `hard_pct` | 60, 150 | The easy and the harsh winter |
+| `wood_burn_pct` | 43 | Logs in every winter and weather, % |
 | `wx_wood0` to `wx_wood3` | 80, 100, 130, 170 | Logs in mild, normal, cold and harsh weather |
 | `wx_out0` to `wx_out3` | 80, 100, 130, 160 | Energy outside in the same |
 
@@ -162,6 +164,8 @@ saved; it comes from the clock.
   the hardest, down to -50 °C. A few keen players should last a harsh winter until spring.
 - The first version peaked at +250%. That took about 75 minutes a day on harsh, a grind. Silver: be steady every day
   and stock up ahead instead. So it became +90%.
+- 2026-12-22, Silver: this is a fishing game, not a woodcutting one, so the stove burns half as many logs as before in
+  every winter (`wood_burn_pct` 85 to 43). Food stays the same.
 
 ## Not built yet
 
