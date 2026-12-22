@@ -542,6 +542,7 @@ static struct {
     uint8_t radio_rec;            /* the radio's page (Silver): 0 news, 1 record fish, 2 longest winters, 3 longest harsh winters; <> turns */
     uint8_t winter_dead_sent;     /* this ended winter went to the online table */
     int32_t winter_sent;          /* S.t when this winter was last sent (every 15 game minutes) */
+    int32_t winter_dies;              /* the death forecast sent with it (winter_dies()) */
     uint32_t radio_on_ms;         /* R.now the radio was switched on (the dial warms up) */
     int wx_seen;                  /* the weather period last seen (its change says so in the bar) */
     uint8_t cloudy;               /* this frame's weather hides the stars (snow, blizzard, low pressure, fog) */
@@ -1027,7 +1028,8 @@ static void save_now(void)
     R.last_save = R.now;
 }
 
-void game_suspend(void) { save_now(); }
+static void winter_away(void);
+void game_suspend(void) { save_now(); winter_away(); }
 int game_lang(void) { return S.lang; }
 
 /* ------------------------------------------------------------------ simulation */
@@ -1913,15 +1915,41 @@ static void send_bear(void)
     if (nm[0] && S.bear_min) plat_send_bear(S.wx_seed, nm, S.mode % 3, S.bear_min);
 }
 static void online_sync(void) { for (int f = F_PERCH; f < NFISH; f++) send_record(f); send_bear(); R.winter_sent = -100000; }
+/* When this winter ends if you don't come back (Silver, Dec 22: the hiscores should know a player who died
+ * with the game closed): the same minutes catch_up() would run, on a copy. No chance in sim_minute(), so
+ * it is what you will find when you open the game. Winter minutes at the death, 0 = not within MAX_CATCHUP. */
+static int32_t winter_dies(void)
+{
+    int32_t at = 0;
+#ifndef KALAMEES_DEV                             /* the dashboard samples every sim_minute */
+    Save s0;
+    uint8_t r0[sizeof R];
+    SimOut o = {0, 0, 0, 0, 0, 0, 0, 0};
+    mcpy(&s0, &S, sizeof S); mcpy(r0, &R, sizeof R);
+    S.px = (int16_t)(R.pxf >> 8);
+    R.catching = 1;
+    for (int32_t i = 0; i < MAX_CATCHUP && !S.dead; i++) { S.clock += SEC_PER_MIN; sim_minute(&o); }
+    if (S.dead) at = S.t - S.born;
+    mcpy(&S, &s0, sizeof S); mcpy(&R, r0, sizeof R);
+#endif
+    return at;
+}
 /* This winter to the longest-winter tables (Silver): every 15 game minutes while it lasts, once when it ends. */
 static void send_winter(void)
 {
     char nm[6];
     name_str(nm);
     if (S.tampered) return;   /* an edited save stays off the air */
-    if (!nm[0]) return;
-    plat_send_winter(S.wx_seed, nm, S.mode % 3, S.hard_all, S.t - S.born, !S.dead);
+    if (!nm[0] || !plat_online()) return;
+    R.winter_dies = S.dead ? 0 : winter_dies();
+    plat_send_winter(S.wx_seed, nm, S.mode % 3, S.hard_all, S.t - S.born, !S.dead, R.winter_dies);
     R.winter_sent = S.t;
+}
+/* The game is put away: the lists get the newest forecast. Phones say so twice, one is enough. */
+static void winter_away(void)
+{
+    if (S.dead || !plat_online() || (R.winter_sent == S.t && R.winter_dies == winter_dies())) return;
+    send_winter();
 }
 static void winter_online(void)
 {
