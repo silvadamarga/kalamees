@@ -1,28 +1,49 @@
+alter table public.winters add column if not exists dies integer;
+
+-- submit_winter with the forecast; the one without p_dies stays for old pages
+create or replace function public.submit_winter(p_player uuid, p_winter bigint, p_name text, p_mode integer,
+  p_harsh boolean, p_minutes integer, p_alive boolean, p_dies integer)
+returns void language plpgsql security definer set search_path to 'public'
+as $function$
+begin
+  perform submit_winter(p_player, p_winter, p_name, p_mode, p_harsh, p_minutes, p_alive);
+  update winters set dies = case when p_alive and p_dies >= p_minutes and p_dies <= p_minutes + 43200
+      then minutes + p_dies - p_minutes end     -- 43200: MAX_CATCHUP; 0 = the game does not know
+    where player = p_player and winter = p_winter;
+end $function$;
+revoke all on function public.submit_winter(uuid, bigint, text, integer, boolean, integer, boolean, integer) from public;
+grant execute on function public.submit_winter(uuid, bigint, text, integer, boolean, integer, boolean, integer) to anon, authenticated;
+
 -- The radio's online lists in one call (Silver, Dec 22): list 0 longest winters, 1 longest harsh, 2 bear
 -- speedrun (the best 50 of each, each player once, plus the caller's own row), 3 the record fish (rank = fish).
 -- began_h / seen_h: hours since the winter began / the player was last seen (bear: killed, fish: caught).
+-- winters.dies: the minutes a winter will last if its player stays away, worked out by the game when it is put
+-- away (winter_dies() in src/game.c). It is only a forecast: until then the time grows with the clock, after it
+-- the winter shows as ended, and nothing is stored, so a player who comes back alive (or kept playing offline)
+-- is alive again with the time the game sends.
 -- fish, cm, g: that player's biggest fish. Replaces top_winters, top_bears and best_fish, which stay for old pages.
 create or replace function public.hiscores(p_player uuid default null)
 returns table(list smallint, rank integer, name text, minutes integer, mode smallint, alive boolean, mine boolean,
   began_h integer, seen_h integer, fish smallint, cm smallint, g integer)
 language sql stable security definer set search_path to 'public'
 as $function$
-  with w as (
-    select x.*, coalesce(x.first_at - make_interval(mins => coalesce(x.first_min, 0)), x.at - make_interval(mins => x.minutes)) as began
-    from winters x where x.minutes > 0
-  ), best as (
-    select 0 as list, a.player, a.name, a.minutes, a.mode, a.at, a.began,
+  with x as (
+    select v.*, coalesce(v.first_at - make_interval(mins => coalesce(v.first_min, 0)), v.at - make_interval(mins => v.minutes)) as began,
       -- a winter its player left behind for a newer one is over, also when its end was never sent
-      a.alive and not exists (select 1 from winters n where n.player = a.player and n.winter <> a.winter
-        and coalesce(n.first_at, n.at - make_interval(mins => n.minutes)) > coalesce(a.first_at, a.at - make_interval(mins => a.minutes))) as alive,
-      a.minutes as score
-    from (select distinct on (w.player) * from w order by w.player, w.minutes desc, w.at) a
+      v.alive and not exists (select 1 from winters n where n.player = v.player and n.winter <> v.winter
+        and coalesce(n.first_at, n.at - make_interval(mins => n.minutes)) > coalesce(v.first_at, v.at - make_interval(mins => v.minutes))) as going,
+      v.minutes + floor(extract(epoch from now() - v.at) / 60)::int as by_now   -- a game minute is a real one
+    from winters v
+  ), w as (
+    select x.player, x.name, x.mode, x.harsh, x.at, x.began, x.going and (x.dies is null or x.by_now < x.dies) as alive,
+      case when x.going and x.dies is not null then least(x.by_now, x.dies) else x.minutes end as minutes
+    from x
+  ), best as (
+    select 0 as list, a.player, a.name, a.minutes, a.mode, a.at, a.began, a.alive, a.minutes as score
+    from (select distinct on (w.player) * from w where w.minutes > 0 order by w.player, w.minutes desc, w.at) a
     union all
-    select 1, a.player, a.name, a.minutes, a.mode, a.at, a.began,
-      a.alive and not exists (select 1 from winters n where n.player = a.player and n.winter <> a.winter
-        and coalesce(n.first_at, n.at - make_interval(mins => n.minutes)) > coalesce(a.first_at, a.at - make_interval(mins => a.minutes))),
-      a.minutes
-    from (select distinct on (w.player) * from w where w.harsh order by w.player, w.minutes desc, w.at) a
+    select 1, a.player, a.name, a.minutes, a.mode, a.at, a.began, a.alive, a.minutes
+    from (select distinct on (w.player) * from w where w.harsh and w.minutes > 0 order by w.player, w.minutes desc, w.at) a
     union all
     select 2, a.player, a.name, a.minutes, a.mode, a.at, null, false, -a.minutes
     from (select distinct on (b.player) * from bear_runs b order by b.player, b.minutes, b.at) a

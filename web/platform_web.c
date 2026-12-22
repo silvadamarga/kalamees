@@ -18,7 +18,7 @@ IMPORT(js_load) uint32_t js_load(void *data, uint32_t max);
 IMPORT(js_tone) void js_tone(uint32_t freq, uint32_t ms);
 IMPORT(js_voice) void js_voice(int32_t ch, uint32_t freq, uint32_t ms, uint32_t vol);
 IMPORT(js_send_record) void js_send_record(int32_t fish, const char *name, int32_t cm, uint32_t g);
-IMPORT(js_send_winter) void js_send_winter(uint32_t id, const char *name, int32_t mode, int32_t harsh, int32_t minutes, int32_t alive);
+IMPORT(js_send_winter) void js_send_winter(uint32_t id, const char *name, int32_t mode, int32_t harsh, int32_t minutes, int32_t alive, int32_t dies);
 IMPORT(js_top_winter) int32_t js_top_winter(int32_t list, int32_t i, char *name, int32_t *out);   /* out: minutes, mode, flags */
 IMPORT(js_top_info) int32_t js_top_info(int32_t list, int32_t i, int32_t *v);   /* v: 5 numbers, see platform.h */
 IMPORT(js_send_bear) void js_send_bear(uint32_t id, const char *name, int32_t mode, int32_t minutes);
@@ -79,7 +79,8 @@ int plat_save_trusted(void) { return trusted; }
 void plat_tone(uint16_t f, uint16_t ms) { js_tone(f, ms); }
 void plat_voice(int ch, uint16_t f, uint16_t ms, uint8_t vol) { js_voice(ch, f, ms, vol); }
 void plat_send_record(int fish, const char *name, int cm, uint32_t g) { js_send_record(fish, name, cm, g); }
-void plat_send_winter(uint32_t id, const char *name, int mode, int harsh, int32_t minutes, int alive) { js_send_winter(id, name, mode, harsh, minutes, alive); }
+void plat_send_winter(uint32_t id, const char *name, int mode, int harsh, int32_t minutes, int alive, int32_t dies) { js_send_winter(id, name, mode, harsh, minutes, alive, dies); }
+int plat_online(void) { return 1; }
 int plat_top_winter(int list, int i, char *name, int32_t *minutes, int *mode, int *flags)
 {
     int32_t v[3] = {0, 0, 0};

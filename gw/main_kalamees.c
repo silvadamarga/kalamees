@@ -191,9 +191,10 @@ void plat_voice(int ch, uint16_t freq_hz, uint16_t ms, uint8_t vol)
 void plat_send_record(int fish, const char *name, int cm, uint32_t g) { (void)fish; (void)name; (void)cm; (void)g; }
 int plat_world_record(int fish, char *name, int *cm, uint32_t *g) { (void)fish; (void)name; (void)cm; (void)g; return 0; }
 
-void plat_send_winter(uint32_t id, const char *name, int mode, int harsh, int32_t minutes, int alive) { (void)id; (void)name; (void)mode; (void)harsh; (void)minutes; (void)alive; }
+void plat_send_winter(uint32_t id, const char *name, int mode, int harsh, int32_t minutes, int alive, int32_t dies) { (void)dies; (void)id; (void)name; (void)mode; (void)harsh; (void)minutes; (void)alive; }
 int plat_top_winter(int list, int i, char *name, int32_t *minutes, int *mode, int *flags) { (void)list; (void)i; (void)name; (void)minutes; (void)mode; (void)flags; return 0; }
 
+int plat_online(void) { return 0; }
 int plat_top_info(int list, int i, int32_t v[5]) { (void)list; (void)i; (void)v; return 0; }
 
 void plat_send_bear(uint32_t id, const char *name, int mode, int32_t minutes) { (void)id; (void)name; (void)mode; (void)minutes; }

@@ -267,7 +267,8 @@ of everyone, every winter, with E/N/H for easy, normal and harsh) and LONGEST HA
 all the way). Each player is there once, with their best winter. Winters still going are green, yours is
 yellow, and your own place is in the top corner. UP/DOWN picks a row (hold to scroll), and under the list you see
 about it: the kind of winter, still going or ended, when it began, when the player was last seen and their
-biggest fish. On the record fish page it tells who caught the fish, how long it was and when. B closes the radio. Winters where the
+biggest fish. On the record fish page it tells who caught the fish, how long it was and when. A player who stays away is shown as ended
+when their food and hearts would have run out, and is back at once if they turn out to be alive. B closes the radio. Winters where the
 old testing tools sped up, skipped or paused time are not sent. The starved screen shows your place in both.
 The fifth page, BEAR SPEEDRUN, is the 50 fastest from a winter's start to its first cave bear (each player
 once, their best, with E/N/H). The bear's message shows your time. B again closes the radio (it keeps playing until you climb out).

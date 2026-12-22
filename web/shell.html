@@ -260,7 +260,7 @@ const env = {
     const w = new Int32Array(mem.buffer, v, 2); w[0] = r.cm; w[1] = r.g;
     return r.mine ? 2 : 1;
   },
-  js_send_winter: (id, p, mode, harsh, min, alive) => online.winter(id >>> 0, cstr(p), mode, !!harsh, min, !!alive),
+  js_send_winter: (id, p, mode, harsh, min, alive, dies) => online.winter(id >>> 0, cstr(p), mode, !!harsh, min, !!alive, dies),
   js_send_bear: (id, p, mode, min) => online.bear(id >>> 0, cstr(p), mode, min),
   js_top_winter: (list, i, p, v) => {
     const r = (online.top[list] || [])[i]; if (!r) return 0;
@@ -296,7 +296,7 @@ const online = {
   },
   call(fn, body) {
     if (STAGING && fn.startsWith('submit')) return Promise.resolve(null);   /* staging: read the tables, never write */
-    return fetch(this.url + fn, { method: 'POST', headers: { apikey: this.key, 'content-type': 'application/json' }, body: JSON.stringify(body) })
+    return fetch(this.url + fn, { method: 'POST', keepalive: fn === 'submit_winter', headers: { apikey: this.key, 'content-type': 'application/json' }, body: JSON.stringify(body) })
       .then((r) => r.ok ? r.json().catch(() => null) : null).catch(() => null);
   },
   load() {
@@ -325,9 +325,9 @@ const online = {
     this.call('submit_bear', { p_player: this.player(), p_winter: id, p_name: name, p_mode: mode, p_minutes: min });
     clearTimeout(this.timer); this.timer = setTimeout(() => this.load(), 3000);
   },
-  winter(id, name, mode, harsh, min, alive) {
+  winter(id, name, mode, harsh, min, alive, dies) {
     if (!/^[A-Z0-9 ]{1,5}$/.test(name)) return;
-    this.call('submit_winter', { p_player: this.player(), p_winter: id, p_name: name, p_mode: mode, p_harsh: harsh, p_minutes: min, p_alive: alive });
+    this.call('submit_winter', { p_player: this.player(), p_winter: id, p_name: name, p_mode: mode, p_harsh: harsh, p_minutes: min, p_alive: alive, p_dies: dies });
     clearTimeout(this.timer); this.timer = setTimeout(() => this.load(), 3000);
   },
   send(f, name, cm, g) {

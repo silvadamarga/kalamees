@@ -353,6 +353,10 @@ submit_bear (first value kept), top_bears(p_player) (fastest first); the radio's
 Scrolling and facts (Silver, Dec 22): hiscores(p_player), docs/hiscores.sql, gives every list in one call: the best 50
 plus your own row, with the hours since the winter began and the player was seen, and their biggest fish
 (plat_top_info). The page falls back to best_fish / top_winters / top_bears (top tens, no facts) when hiscores fails.
+Deaths while away (Silver, Dec 22): submit_winter also gets p_dies = winter_dies(), sim_minute run ahead on a copy until
+the death, sent every 15 minutes and when the game is put away (winter_away in game_suspend). sim_minute must stay
+free of rnd(), or the forecast is wrong. hiscores() lets the time grow until then and shows the winter as ended after;
+it stores nothing, so a player who comes back alive, or played on offline, is alive again with the next send.
 UP/DOWN moves R.radio_sel, the picked row's facts are drawn under the list (winter_info).
 Cheating (Silver, Dec 20: "as safe as possible with only this Supabase"): web/platform_web.c signs the save
 (8-byte keyed hash after it; an unsigned save counts as edited since Dec 21). An edited save sets
