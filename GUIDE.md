@@ -104,7 +104,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   doesn't fit is spilt).
 - **Fish soup**: with water at home, A at the stove makes soup instead of frying. It takes a quarter of
   the bucket (4 soups per bucket) and the fish never burns. Without water it fries as before.
-- **Puskar** needs a full bucket of water, as well as 3 potatoes and a log.
+- **Puskar** needs a full bucket of water and a log a run, as well as 3 potatoes for each bottle.
 - The bucket at home starts every winter full. The pack screen shows WATER: the home bucket in %, and
   +SLED when the sled bucket has water.
 
@@ -131,7 +131,7 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
 | Woodshed | 4 spruce, 6 pine | log box 30 → 60 (up to 120 with upgrades) |
 | Fish cellar | 8 spruce, 2 pine | 60 cooked or smoked fish that never go bad (up to 120 with upgrades); raw and burnt fish stay in the pack (old ones still in the cellar come out first); standing there shows what is in it |
 | Smokehouse | 4 pine, 6 birch | smoke a fish for 1 log: +25% food, never goes bad |
-| Puskar room | 4 pine, 8 birch | 3 potatoes + 1 log → a bottle in 1 h |
+| Puskar room | 4 pine, 8 birch | 3 potatoes a bottle + 1 log a run → ready in 1 h; an upgraded still makes 2 or 3 at once |
 
 **Gear** at the workshop bench:
 

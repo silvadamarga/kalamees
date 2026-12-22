@@ -209,8 +209,8 @@
     X(bones_grayling,      1, "Bunker", "Bones from eating a grayling") \
     X(bones_salmon,        4, "Bunker", "Bones from eating a salmon") \
     X(bones_trout,         2, "Bunker", "Bones from eating a trout") \
-    X(still_spuds,         3, "Bunker", "Puskar: potatoes for one bottle (plus 1 log for the still's stove and a full bucket of water)") \
-    X(still_min,          60, "Bunker", "Puskar: game minutes the still runs for one bottle (keeps going while closed)") \
+    X(still_spuds,         3, "Bunker", "Puskar: potatoes for each bottle, upgraded still too (a run also takes 1 log and a full bucket of water)") \
+    X(still_min,          60, "Bunker", "Puskar: game minutes one run of the still takes, however many bottles (keeps going while closed)") \
     X(puskar_energy,      40, "Bunker", "Puskar: energy points from drinking a bottle (DOWN)") \
     X(puskar_hearts,       2, "Bunker", "Puskar: hearts a bottle gives back (nothing else heals)") \
     X(puskar_auto_hp,      4, "Bunker", "Unused since Dec 20 (B is the bow now; it was: B drinks a bottle under this many hearts)") \

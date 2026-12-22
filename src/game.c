@@ -374,7 +374,7 @@ typedef struct {
     int32_t cat_offer, cat_ate;             /* game minute of the last offer / the last daily meal */
     /* v21: the puskar room (Silver): its still makes a bottle from potatoes and a log */
     int32_t still_until;                    /* game minute the bottle is ready, 0 = the still is cold */
-    uint8_t puskar, pad21[3];               /* bottles carried */
+    uint8_t puskar, still_n, pad21[2];      /* bottles carried; bottles the running still makes (was a pad byte: 0 in older saves = as many as the still can) */
     /* v22: the bow (Silver): tier[UP_BOW] 1 = made; arrows carried; game shot in the woods
      * (game minute each died, 0 = alive; they come back after hare/wolf_respawn_min) */
     uint8_t arrows, wolf_hits, bed_fur, fox_hits;   /* bed_fur (Silver, Dec 21): 1 = a wolf's fur on the bed; was v22's pad byte, zero in older saves */
@@ -1301,7 +1301,7 @@ static const char *const ROOM_TEXT[NRT][4] = {
     {"WOODSHED", "HOLDS 60 LOGS INSTEAD OF 30.", "THE STOVE'S LOGS COME FROM HERE.", "THE WORKSHOP CAN MAKE IT BIGGER."},
     {"FISH CELLAR", "60 COOKED FISH FIT, NONE SPOIL.", "WITH NO CAT AT HOME, MICE EAT", "A FISH EVERY 8 HOURS."},
     {"SMOKEHOUSE", "A LOG SMOKES RAW FISH.", "SMOKED FISH NEVER GOES BAD", "AND GIVES 25% MORE FOOD."},
-    {"PUSKAR ROOM", "3 POTATOES, A LOG AND A BUCKET", "OF WATER: A BOTTLE IN AN HOUR.", "A BOTTLE HEALS 2 HEARTS."},
+    {"PUSKAR ROOM", "3 POTATOES A BOTTLE. ONE RUN:", "LOG, BUCKET OF WATER, AN HOUR.", "A BOTTLE HEALS 2 HEARTS."},
     {"RADIO ROOM", "WEATHER, NEWS AND RECORDS.", "HEAR WHICH FISH BITES WELL", "AND WHEN THE SALMON COMES."},
     {"LADDER ROOM", "THE LOWER FLOOR STARTS HERE.", "CHANGE CLOTHES BY THE LADDER.", "DIG AN AQUARIUM AND AN ALTAR."},
     {"AQUARIUM", "RARE LEGENDARY FISH LIVE HERE.", "YOU CATCH THEM ONLY BY JIGGING.", "SIX KINDS, ONE OF EACH."},
@@ -1730,8 +1730,10 @@ static void still_a(void)
     if (still_on()) { ss(&b, "PUSKAR READY IN "); hm(&b, S.still_until - S.t); return; }
     if (S.still_until) {
         S.still_until = 0;
-        S.puskar = (uint8_t)imin(99, S.puskar + 1 + S.still_tier);   /* Silver: the upgraded still gives more */
-        if (S.still_tier) { ss(&b, "GOT "); si(&b, 1 + S.still_tier); ss(&b, " BOTTLES OF PUSKAR!"); }
+        int n = S.still_n ? S.still_n : 1 + S.still_tier;
+        S.still_n = 0;
+        S.puskar = (uint8_t)imin(99, S.puskar + n);
+        if (n > 1) { ss(&b, "GOT "); si(&b, n); ss(&b, " BOTTLES OF PUSKAR!"); }
         else ss(&b, "GOT A BOTTLE OF PUSKAR!");
         sfx(SFX_CATCH, 4);
         R.dirty = 1;
@@ -1740,13 +1742,18 @@ static void still_a(void)
     if (S.potatoes < TUN.still_spuds || box_total() <= 0 || S.water < WATER_FULL) {   /* Silver: and a full bucket of water */
         ss(&b, "NEED "); si(&b, TUN.still_spuds); ss(&b, " SPUDS, LOG, WATER"); sfx(SFX_BAD, 2); return;
     }
-    S.potatoes = (uint16_t)(S.potatoes - TUN.still_spuds);
+    /* Silver: a bottle always takes still_spuds potatoes; the upgraded still makes more at once, as far as they last */
+    int n = 1;
+    while (n < 1 + S.still_tier && S.potatoes >= (n + 1) * TUN.still_spuds) n++;
+    S.still_n = (uint8_t)n;
+    S.potatoes = (uint16_t)(S.potatoes - n * TUN.still_spuds);
     S.water = (uint8_t)(S.water - WATER_FULL);    /* a big bucket keeps the rest */
     int k = burn_kind();
     (*box_of(k))--;
     S.still_until = S.t + imax(1, TUN.still_min);
     set_px(room_x(RM_STILL) + 30); S.face = -1;
-    say("DISTILLING PUSKAR...");
+    if (n > 1) { ss(&b, "DISTILLING "); si(&b, n); ss(&b, " BOTTLES"); }
+    else ss(&b, "DISTILLING PUSKAR...");
     sfx(SFX_LOG, 2);
     start_act(ACT_STILL, &SPR_a_still, 1600);      /* Silver: its own animation */
     R.dirty = 1;
