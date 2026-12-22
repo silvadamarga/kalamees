@@ -1292,8 +1292,8 @@ static const char *const INTRO[][6] = {
 enum { RT_RADIO = NROOMS, RT_LADDER, RT_AQUA, RT_ALTAR, RT_STOVE, RT_BED, RT_HOME, NRT };
 static const char *const ROOM_TEXT[NRT][4] = {
     {"WORKSHOP", "MAKE AND UPGRADE YOUR GEAR:", "ROD, SLED, BOW, BUCKET, SKIS.", "IT TAKES LOGS AND BONES."},
-    {"WOODSHED", "HOLDS 60 LOGS INSTEAD OF 15.", "THE STOVE'S LOGS COME FROM HERE.", "THE WORKSHOP CAN MAKE IT BIGGER."},
-    {"FISH CELLAR", "60 FISH FIT, NONE GO BAD.", "WITH NO CAT AT HOME, MICE EAT", "A FISH EVERY 8 HOURS."},
+    {"WOODSHED", "HOLDS 60 LOGS INSTEAD OF 20.", "THE STOVE'S LOGS COME FROM HERE.", "THE WORKSHOP CAN MAKE IT BIGGER."},
+    {"FISH CELLAR", "60 COOKED FISH FIT, NONE SPOIL.", "WITH NO CAT AT HOME, MICE EAT", "A FISH EVERY 8 HOURS."},
     {"SMOKEHOUSE", "A LOG SMOKES RAW FISH.", "SMOKED FISH NEVER GOES BAD", "AND GIVES 25% MORE FOOD."},
     {"PUSKAR ROOM", "3 POTATOES, A LOG AND A BUCKET", "OF WATER: A BOTTLE IN AN HOUR.", "A BOTTLE HEALS 2 HEARTS."},
     {"RADIO ROOM", "WEATHER, NEWS AND RECORDS.", "HEAR WHICH FISH BITES WELL", "AND WHEN THE SALMON COMES."},
@@ -1759,19 +1759,21 @@ static int drink(void)
     R.dirty = 1;
     return 1;
 }
-/* Fish cellar: A stores every fish in the pack, UP takes one out (cooked first, then
+/* Fish cellar: A stores every fish in the pack that is ready to eat; the raw ones stay in the pack for
+ * the stove (Silver, Dec 22). UP takes one out (cooked first, then
  * smoked, burnt, raw). Food does not go bad in the cellar. */
 static void cellar_store(void)
 {
     int n = 0;
-    while (S.npack && S.ncellar < cellar_cap()) {
-        Item it = S.pack[S.npack - 1];
+    for (int i = S.npack - 1; i >= 0 && S.ncellar < cellar_cap(); i--) {
+        Item it = S.pack[i];
+        if (is_raw(it.k)) continue;
         it.made = S.t - it.made;
         S.cellar[S.ncellar++] = it;
-        S.npack--; n++;
+        remove_item(i); n++;
     }
     SB b = sb(R.msg, sizeof R.msg);
-    if (!n) { ss(&b, S.npack ? "THE CELLAR IS FULL" : "NOTHING TO STORE"); return; }
+    if (!n) { ss(&b, !S.npack ? "NOTHING TO STORE" : S.ncellar >= cellar_cap() ? "THE CELLAR IS FULL" : "COOK IT FIRST"); return; }
     ss(&b, "STORED "); si(&b, n); ss(&b, " FISH. "); si(&b, S.ncellar); ss(&b, "/"); si(&b, cellar_cap());
     sfx(SFX_LOG, 2);
     R.dirty = 1;
@@ -2237,7 +2239,7 @@ static const char *const TIPS[] = {
     "COLD WEATHER BURNS LOGS FASTER. FILL THE LOG BOX BEFORE A BLIZZARD.",
     "EVERY DAY IS COLDER THAN THE LAST. WEEKS 3 AND 4 ARE THE HARDEST: STOCK UP.",
     "SMOKED FISH NEVER GOES BAD AND FILLS A QUARTER MORE.",
-    "FISH IN THE CELLAR DON'T GO BAD. STORE THEM BEFORE YOU GO HUNTING.",
+    "COOKED FISH DON'T GO BAD IN THE CELLAR. STORE THEM BEFORE YOU GO HUNTING.",
     "FED AND RESTING IN BED OR BY THE STOVE, A HEART COMES BACK EVERY 2 HOURS.",
     "A RAW RUFF MAKES GOOD BAIT TOO.",
     "ON THE FAR ICE FISH BITE SOONER AND RUN BIGGER. BREAM LIKE IT THERE.",

@@ -157,9 +157,9 @@ art/sleep.py -> sleep.png. More rooms are dug to the left, one at a time, in a f
 woodshed): workshop 6 spruce, fish cellar 8 spruce 2 pine, woodshed 4 spruce 6 pine, smokehouse 4 pine 6 birch, puskar room 4 pine 8 birch. A dig_min above 0 brings back a wait. Each room is a 72 px
 picture (room_*.png) that bunker_build() stamps into the unpacked world, with the dig face left of the last one.
 - Workshop: the workbench (crafting needs it). Saves from before v8 get it, since they had the workbench.
-- Woodshed: the log box holds 60 logs instead of 15 (tune.h box_cap, shed_cap); logs fill its racks. Sled
+- Woodshed: the log box holds 60 logs instead of 20 (tune.h box_cap, shed_cap); logs fill its racks. Sled
   logs that do not fit stay on the sled.
-- Fish cellar: A stores every fish in the pack, UP takes one out (cooked first). Up to 12; nothing goes bad there.
+- Fish cellar: A stores every fish in the pack but the raw ones (Silver, Dec 22: they stay for the stove), UP takes one out (cooked first; raw fish from older saves last). Up to 60 (120 with upgrades); nothing goes bad there.
 - Smokehouse: A smokes a raw fish for 1 log. Smoked fish never goes bad and gives 25% more food (smoke_food_pct).
 Item card: in the pack (TIME) the first D-pad or A press picks an item and shows it 4x big with its size
 (fish caught from now on remember cm and weight in the item's spare bytes, no save change), food, bone meal
