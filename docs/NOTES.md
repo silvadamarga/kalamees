@@ -392,6 +392,9 @@ Dec 21: iOS wiped a home screen app's storage (name asked again). The web page n
 - keeps the save as it was at start under `kalamees.save.bak` and loads it if the main copy is missing;
 - never writes an older save version over a newer one (a stale cached build would otherwise start a new winter
   over it); it reloads once for the newest build instead. `sw.js` fetches with `cache: 'no-cache'` for the same reason.
+- updates itself (Dec 22): build_web.sh puts one build id into index.html and sw.js; an open page reads sw.js every
+  5 minutes and on coming back, and reloads for a newer id on coming back or after 10 minutes without a button.
+  A new sw.js also reloads open game pages from before this (they don't answer its message).
 - The death screen ignores presses for its first 1.5 s, so the tap that opens the app can't skip it.
 None of this survives iOS clearing all of the site's data; that needs a copy off the phone.
 
