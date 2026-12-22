@@ -297,31 +297,6 @@ def plank_wall(a, x0, x1, mat='plank', base=0.55):
     a.layer = PROP
 
 
-def stone_wall(a, x0, x1):
-    """Fieldstone and frost for the fish cellar."""
-    rng = a.rng
-    a.layer = WALL
-    a.rect(x0, CEIL + 8, x1, FLOOR, 'stone', 0.18)
-    y = CEIL + 8
-    while y < FLOOR:
-        hgt = rng.randint(6, 9)
-        x = x0 - rng.randint(0, 8)
-        while x < x1:
-            wdt = rng.randint(9, 16)
-            tone = 0.5 + rng.uniform(-0.1, 0.1)
-            for yy in range(y + 1, min(y + hgt, FLOOR)):
-                for xx in range(max(x + 1, x0), min(x + wdt, x1)):
-                    edge = yy == y + 1 or xx == x + 1
-                    a.put(xx, yy, 'stone', tone + (0.15 if edge else 0) - 0.1 * ((yy - y) / hgt))
-            if rng.random() < 0.45:                       # frost on the top edge
-                for xx in range(max(x + 2, x0), min(x + wdt - 1, x1)):
-                    if rng.random() < 0.7:
-                        a.put(xx, y + 1, 'ice', 0.85)
-            x += wdt
-        y += hgt
-    a.layer = PROP
-
-
 def ceiling(a, x0, x1, mat='beam'):
     """The beam across the front (FRONT layer) and the underside of the roof going back,
     its boards converging on the room's middle."""
@@ -588,11 +563,8 @@ def draw_core(a):
 
 
 # ------------------------------------------------------------------ rooms
-def room_frame(a, x0, cellar=False, w=ROOM_W):
-    if cellar:
-        stone_wall(a, x0 + 4, x0 + w)
-    else:
-        plank_wall(a, x0 + 4, x0 + w)
+def room_frame(a, x0, w=ROOM_W):
+    plank_wall(a, x0 + 4, x0 + w)                         # every room has wooden walls (Silver, Dec 23)
     ceiling(a, x0, x0 + w)
     floor(a, x0, x0 + w)
     post(a, x0)
@@ -700,7 +672,7 @@ def draw_shed(a, x0):
 
 
 def draw_cellar(a, x0):
-    room_frame(a, x0, cellar=True)
+    room_frame(a, x0)
     # ice blocks and two shelves; the game lays the stored fish on them (rows 130 and 141)
     I = {'I': ('ice', 0.45), 'i': ('ice', 0.7), 'h': ('ice', 0.95), 'W': ('beam', 0.6), 'w': ('beam', 0.35)}
     for bx in (x0 + 6, x0 + 26, x0 + 46):
@@ -1133,11 +1105,11 @@ def tank_water(im):
 
 
 def draw_altar(a, x0):
-    """A dug-out shrine: fieldstone walls, a stone altar with a bowl, a pike's skeleton over it."""
+    """A dug-out shrine: plank walls dark with candle smoke, a stone altar with a bowl, a pike's skeleton over it."""
     x1 = x0 + ALTAR_W
     cx, sy = ALTAR_CX, SLAB_Y
-    stone_wall(a, x0 + 4, x1)
-    for y in range(CEIL + 8, FLOOR):                                     # old candle smoke: darker than the cellar
+    plank_wall(a, x0 + 4, x1)
+    for y in range(CEIL + 8, FLOOR):                                     # old candle smoke
         for x in range(x0 + 4, x1):
             a.shade(x, y, -0.12)
     ceiling(a, x0, x1)
