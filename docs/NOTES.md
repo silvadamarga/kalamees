@@ -430,7 +430,7 @@ the room to come, marked NOT DUG YET. Any button closes it; A and B do nothing m
 B no longer draws the bow on the lower floor. Lines are at most 32 letters in both languages. When a room's rule
 changes in tune.h, change its text too. +3.8 KB wasm.
 
-The daily cold (Silver, Dec 22: every day harder, weeks 3 and 4 the hardest, down to -50C, a few keen players on harsh
+The daily cold (tables and reasons in WINTER.md, kept ready for a wiki; Silver, Dec 22: every day harder, weeks 3 and 4 the hardest, down to -50C, a few keen players on harsh
 should last until spring; spring itself comes later): cold_pm(day) is 0 on day 1, rises as a square to 1000 on peak_day
 (15), stays there to peak_end_day (28) and falls in a line to 0 on spring_day (99). day_pct() = 100 + day_cold_pct (90) of
 it scales food_rate and stove_pct in every mode; energy is left out. wx_temp sinks day_cold_drop (26) degrees at harshness
