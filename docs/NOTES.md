@@ -343,9 +343,10 @@ player id lives in localStorage (kalamees.player.v1).
 A catch heavier than your own best and the list's best sets R.catch_rec = 2 (land_finish): the catch card says
 TOP OF THE HISCORES! for 6 s with the level-up sound. No list (offline) or an edited save: only NEW RECORD!.
 Longest winters (Silver, Dec 20): table winters (player, winter = S.wx_seed, name, mode, harsh = hard_all,
-minutes, alive), submit_winter(...) once a game hour and when a winter ends (winter_online in game_frame),
+minutes, alive), submit_winter(...) every 15 game minutes (Dec 22; was an hour) and when a winter ends (winter_online in game_frame),
 top_winters(p_player) gives list 0 (all) and 1 (harsh) top 10, each player's best once, plus the caller's
-row.
+row. The page reads all the lists at start, every 5 minutes, 3 s after sending something, and when the player
+comes back to the game (Dec 22: phones freeze the 5 minute timer, so short visits kept an old list).
 Bear speedrun (Silver, Dec 20): Save.bear_min (v33) = minutes from S.born to the winter's first bear; table bear_runs,
 submit_bear (first value kept), top_bears(p_player) (fastest first); the radio's 5th page (list 2 of plat_top_winter).
 Cheating (Silver, Dec 20: "as safe as possible with only this Supabase"): web/platform_web.c signs the save
