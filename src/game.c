@@ -1378,7 +1378,7 @@ static const char *const ROOM_TEXT[NRT][4] = {
     {"AQUARIUM", "RARE LEGENDARY FISH LIVE HERE.", "YOU CATCH THEM ONLY BY JIGGING.", "SIX KINDS, ONE OF EACH."},
     {"BONE ALTAR", "5 BONES: 30 MIN OF FISH LUCK.", "BIG AND LEGENDARY FISH", "COME MORE OFTEN."},
     {"SMOKE SAUNA", "FULL ENERGY, AND SMELTS SILVER.", "HEATING IT TAKES 3 BIRCH LOGS", "AND SOME WATER FROM THE BUCKET."},
-    {"WORM ROOM", "3 BONES GROW 5 WORMS IN AN HOUR.", "THE BED HOLDS 10. NO BONES,", "NO NEW WORMS."},
+    {"WORM ROOM", "5 BONES GROW 5 WORMS IN AN HOUR.", "THE BED HOLDS 25. NO BONES,", "NO NEW WORMS."},
     {"STOVE", "COOK YOUR FISH HERE.", "WITH NO FIRE YOU GET HUNGRY", "FASTER. THE BENCH GIVES ENERGY."},
     {"BED", "SLEEP GIVES ENERGY, SAVES FOOD.", "WHEN FED, RESTING HEALS", "A HEART EVERY 2 HOURS."},
     {"BUNKER", "YOUR HOME: A STOVE AND A BED.", "DIG MORE ROOMS WITH LOGS.", "B TELLS WHAT A ROOM IS FOR."},
@@ -1815,7 +1815,8 @@ __attribute__((noinline)) static void sauna_a(void)
 }
 /* The worm room (Silver, Dec 23: "a worm growing room that needs bones to feed the worms"): a feeding of
  * wroom_bones bones grows wroom_worms worms, one every wroom_min minutes, also while the game is off
- * (sim_minute). A takes the grown ones, and with none to take it feeds the bed. Without bones nothing grows,
+ * (sim_minute). A takes the grown ones, and with none to take it feeds the bed, tap after tap until
+ * wroom_cap are in it. Without bones nothing grows,
  * but nothing dies either. */
 static int wbed_room(void) { return S.wbed + S.wgrow + TUN.wroom_worms <= imax(TUN.wroom_worms, TUN.wroom_cap); }   /* room for one more feeding */
 static int wbed_wait(void) { return imax(0, S.wgrow * TUN.wroom_min - S.wgrow_min); }   /* minutes till all the fed ones have grown */
@@ -4600,12 +4601,12 @@ __attribute__((noinline)) static void draw_altar_fire(void)
             gfx_rect(x, y, 3, 1, C_W); gfx_rect(x - 1 + (t / 60 & 1) * 4, y - 1, 1, 3, C_S);
         }
 }
-/* The worm bed: the bones not eaten yet, and the grown worms wriggling in the earth, each in its own time. */
+/* The worm bed: the bones not eaten yet (one drawn for every 5), and the grown worms wriggling in the earth, each in its own time. */
 __attribute__((noinline)) static void draw_wbed(void)
 {
     static const int8_t AT[10][2] = {{21, 5}, {5, 9}, {37, 4}, {30, 10}, {12, 12}, {43, 11}, {13, 4}, {21, 9}, {36, 13}, {3, 4}};
     if (WBED_X >= cam + SCREEN_W || WBED_X + 50 <= cam) return;
-    int feed = (S.wgrow + 1) / 2, show = S.wbed <= 10 ? S.wbed : 10;
+    int feed = (S.wgrow + 4) / 5, show = S.wbed <= 10 ? S.wbed : 10;
     for (int i = 0; i < feed && i < 5; i++) {
         int x = WBED_X + 6 + i * 23 % 40 - cam, y = vy(WBED_Y - 2 + (i & 1));
         gfx_rect(x, y, 4, 1, C_W); gfx_rect(x - 1 + (i & 1) * 5, y - 1, 1, 3, C_S);
