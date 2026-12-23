@@ -252,7 +252,7 @@
     X(bones_bear,         10, "Hunting", "Bones from the cave bear (Silver: 10)") \
     X(bear_speed,         18, "Hunting", "The cave bear pads about at (px/s)") \
     X(bear_charge,        50, "Hunting", "An angry bear comes at you at (px/s; you walk ~86) (Silver, Dec 23: a little faster, was 40)") \
-    X(run_pct,           120, "Hunting", "Keep tapping left or right: you run (or ski) at this % of walking speed (Silver, Dec 23)") \
+    X(run_pct,           120, "Hunting", "Three quick taps left or right: you run (or ski) at this % of walking speed (Silver, Dec 23)") \
     X(run_energy,          6, "Hunting", "Running takes this many energy points a second (Silver, Dec 23: fast, but 8 was a bit much)") \
     X(bear_swipe_ms,    1400, "Hunting", "A bear at your side swipes every ms (each swipe -1 heart)") \
     X(bear_notice_px,    120, "Hunting", "The bear smells you in the cave this close and comes (px)") \

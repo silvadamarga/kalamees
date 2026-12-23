@@ -578,8 +578,8 @@ function cheats() {
     const top = box.scrollTop; box.textContent = '';
     button(rowOf('Cheats, staging only'), 'Close', () => { box.hidden = true; });
     const lv = gridOf('Skill levels');
-    let top = 30; for (let i = 0, n = ex.dev_count(0); i < n; i++) if (str(ex.dev_name(0, i)) === 'max_lvl') top = ex.dev_get(0, i);
-    ['Fishing', 'Cooking', 'Woodcutting', 'Crafting'].forEach((n, k) => number(lv, n, '', 1, top, () => ex.dev_info(2 + k), (v) => act(18, k, v)));
+    let maxLv = 30; for (let i = 0, n = ex.dev_count(0); i < n; i++) if (str(ex.dev_name(0, i)) === 'max_lvl') maxLv = ex.dev_get(0, i);
+    ['Fishing', 'Cooking', 'Woodcutting', 'Crafting'].forEach((n, k) => number(lv, n, '', 1, maxLv, () => ex.dev_info(2 + k), (v) => act(18, k, v)));
     const go = rowOf('Go to');
     PLACES.forEach((n, i) => button(go, n, () => { if (act(19, i)) box.hidden = true; }));
     const t = rowOf('Skip time');

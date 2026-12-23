@@ -43,8 +43,8 @@ be eaten raw**, right on the ice, for 80% of the cooked food. So can salmon roe:
 back sitting on the bench by a lit stove (empty to full in 2 h), sleeping (1 h), from food (+15 a meal), in the smoke sauna (full at once)
 and from puskar (+40). While the game is off at home you count as sitting by the fire.
 
-**Running.** Keep tapping left or right and you run, 20% faster than walking (on skis too). It eats energy fast, 6% a second, and with none
-left you can't run. A plain double tap still just walks on by itself.
+**Running.** Tap left or right twice and you walk on by yourself; three times and you run on, 20% faster (on skis too). It eats energy fast, 6% a second, and with none
+left you slow to a walk. Another tap, B or the other direction stops you.
 
 **Hearts.** You have 5. Only starving, the wolf and the bear take them. **One comes back every 2 hours** while you rest (in bed, or on the bench by the lit stove; the game off at home counts) and have food. Puskar gives +2 at once.
 When the last heart goes the winter ends, unless the wolf or the bear took it

@@ -136,9 +136,8 @@ Smoke sauna (Silver, Dec 23: "replenishes your energy instantly"; costs mine): L
 pad bytes, so no save version bump. LROOM has each side room's place and picture. sauna_a fills the energy as he sits down; ACT_SAUNA
 plays SPR_a_sit on the upper bench and the smokehouse's smoke (Silver) fills the room: smoke_room takes the room now, and
 R.steam_at sends up a big billow.
-Running (Silver, Dec 23), everywhere: tapping left or right over and over (R.run_ms, each tap lasts spam_ms, auto_dir carries you between
-taps). The third quick tap starts it, so the double tap that walks on by itself stays free. run_energy 6 points a second (8 was a bit much, Silver), none left = no
-running. Art: anim.py 'run' (row appended to the committed atlas),
+Running (Silver, Dec 23), everywhere: double tap left or right walks on by itself, triple tap runs on by itself (R.run with auto_dir, taps
+within spam_ms), stopped the same way. run_energy 6 points a second (8 was a bit much, Silver), none left = back to a walk. Art: anim.py 'run' (row appended to the committed atlas),
 run_pct 120 of the walk. bear_charge went from 40 to 50. Both numbers Claude's.
 Silver (Silver, Dec 23: "silver rock in the bear cave that you can mine and smelt at the smoke sauna to craft silver arrow tips that 1hit a
 wolf and can be smelted into kirp lures"; the numbers are Claude's). Save v39: ore, silver, sil_arrows, sil_kirp, ore_used, ore_out; all zero in

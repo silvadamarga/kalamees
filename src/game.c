@@ -492,8 +492,8 @@ static struct {
     uint8_t walking;
     int8_t auto_dir, tap_dir;           /* double tap left/right: walk on by itself (Silver) */
     uint32_t boost_ms, work_last;       /* last A tap while chopping or jigging (keep tapping: work faster, Silver) */
-    uint32_t tap_ms, run_ms;            /* run_ms: last tap that kept you running */
-    uint8_t tap_n;                      /* quick taps the same way in a row */
+    uint32_t tap_ms;
+    uint8_t tap_n, run;                 /* quick taps the same way in a row; the third set you running */
     uint32_t walk_start;
     /* action */
     uint8_t act, phase, act_flag;
@@ -2653,10 +2653,9 @@ static void land(int hi);
  * snow, so not there): you walk skis_pct as fast. */
 static int on_skis(void) { return S.skis && !S.under && px() >= BOG_W; }
 static int ski_pct(void) { return on_skis() ? TUN.skis_pct * (river_good(RG_WAX) ? RSHOP[RG_WAX].pct : 100) / 100 : 100; }
-/* Running (Silver, Dec 23), anywhere: keep tapping left or right, a little faster than walking, each tap for
- * spam_ms. The third quick tap starts it: two are the double tap that walks on by itself, which is free.
- * It takes a lot of energy, and with none left you can't. */
-static int running(void) { return S.energy > 0 && R.run_ms && R.now - R.run_ms < (uint32_t)imax(1, TUN.spam_ms); }
+/* Running (Silver, Dec 23), anywhere: two quick taps left or right walk on by themselves (free), three run on
+ * by themselves, a little faster, until you stop like the walk. It takes a lot of energy; with none left you walk. */
+static int running(void) { return R.run && R.auto_dir && S.energy > 0; }
 static int maple_bow(void) { return S.tier[UP_BOW] > 1; }
 static int draw_full_ms(void) { return imax(100, maple_bow() ? TUN.bow2_draw_ms : TUN.draw_ms); }
 static int arrow_speed(void) { return maple_bow() ? TUN.bow2_speed : TUN.arrow_speed; }
@@ -3943,13 +3942,13 @@ static void input(uint32_t dt)
     if (pr & (BTN_LEFT | BTN_RIGHT)) {
         int d = (pr & BTN_LEFT) ? -1 : 1;
         R.tap_n = d == R.tap_dir && R.now - R.tap_ms < (uint32_t)TUN.spam_ms ? (uint8_t)imin(9, R.tap_n + 1) : 1;
-        if (R.tap_n >= 3 && S.energy > 0 && !busy()) { R.run_ms = R.now | 1; R.auto_dir = (int8_t)d; }   /* on between the taps too */
+        if (R.tap_n >= 3 && S.energy > 0 && !busy()) { R.run = 1; R.auto_dir = (int8_t)d; }
         else if (R.auto_dir) R.auto_dir = 0;
         else if (d == R.tap_dir && R.now - R.tap_ms < (uint32_t)TUN.double_tap_ms) R.auto_dir = (int8_t)d;
-        if (d != R.tap_dir) R.run_ms = 0;
         R.tap_dir = (int8_t)d; R.tap_ms = R.now;
     }
     if ((pr & ~(BTN_LEFT | BTN_RIGHT)) || busy()) R.auto_dir = 0;
+    if (!R.auto_dir || S.energy <= 0) R.run = 0;
     int dir = (b & BTN_LEFT) ? -1 : (b & BTN_RIGHT) ? 1 : R.auto_dir;
     if (dir && !busy()) {
         int lo = S.under ? (S.px >= DARK_X ? CAVE_L + 24 : S.under == 2 ? low_left() : bunker_left() + 8) : 12, hi = S.under ? (S.px >= DARK_X ? CAVE_R - 24 : S.under == 2 ? low_right() : S.radio == 1 ? RADIO_X + RADIO_W - 6 : RADIO_X - 3) : WORLD_W - 12;
