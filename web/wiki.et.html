@@ -83,7 +83,7 @@
 <h3>Kirp ja und</h3>
 <ul>
 <li><b>Kirp (▼)</b> on kiire: kala umbes iga {{dur(jig_wait_s / 60)}} järel, kõrgema tasemega kiiremini. Seisa paigal, kuni kott on täis. Töötab ainult siis, kui mäng on lahti.</li>
-<li><b>Ussiga</b> {{pic('i_worm')}} võtab kirp {{worm_pct}}% varem. Kaeva raba kompostihunnikust {{worm_dig}} ussi, uued tulevad {{dur(worm_back_min)}} pärast. Iga näkk võtab ühe ussi. Kui usse pole, kirbutad landiga.</li>
+<li><b>Ussiga</b> {{pic('i_worm')}} võtab kirp {{worm_pct}}% varem. Kaeva raba kompostihunnikust {{worm_dig}} ussi, uued tulevad {{dur(worm_back_min)}} pärast, või kasvata neid ussitoas. Iga näkk võtab ühe ussi. Kui usse pole, kirbutad landiga.</li>
 <li><b>Und (▲)</b> püüab sinu eest ka siis, kui mäng on kinni. Tule {{dur(escape_s / 60)}} jooksul välja võtma, muidu kala pääseb.</li>
 <li>Alguses on sul {{lines_start}} unda. Ühe saad juurde Kalapüügi tasemetel {{line2_lv}}, {{line3_lv}} ja {{line4_lv}}.</li>
 <li>Auk annab {{hole_catches}} kala, siis puhkab {{dur(hole_rest_min)}}. {{dur(hole_life_min)}} pärast jäätub auk kinni. Uus auk peab vanadest parajalt kaugel olema.</li>
@@ -135,6 +135,7 @@
 ('<b>Akvaarium</b><br>alumisel korrusel paremal', cost(aqua_spruce, aqua_pine), 'Kodu legendaarsetele kaladele.'),
 ('<b>Luualtar</b><br>alumisel korrusel vasakul', cost(altar_spruce, 0, 0, altar_maple), f'{altar_bones} luud annavad {dur(luck_min)} kalaõnne, kokku kuni {dur(luck_max_min)}. Suured ja legendaarsed kalad tulevad sagedamini.'),
 ('<b>Suitsusaun</b><br>alumisel korrusel altarist vasakul', cost(0, sauna_pine, sauna_birch), f'Täidab energia kohe. Üks kütmine võtab {sauna_logs} kasepalki ja {sauna_water * 25}% pangetäiest vett. Sulatab ka hõbemaagi. Enne kaeva altar.'),
+('<b>Ussituba</b><br>alumisel korrusel saunast vasakul', cost(wroom_spruce, 0, wroom_birch), f'{wroom_bones} konti annavad {dur(wroom_worms * wroom_min)} jooksul {wroom_worms} ussi. Kasti mahub {wroom_cap}. Ilma kontideta uusi usse ei tule. Enne kaeva saun.'),
 ])}}
 </tbody></table></div>
 <h3>Kass ja hiired</h3>

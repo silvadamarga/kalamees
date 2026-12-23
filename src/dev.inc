@@ -147,6 +147,9 @@ static void dev_build(void)
     DEV_FIELD(1, "bunker.aquarium", "Winter", "Aquarium room (1 = dug)", S.aqua, 0, 0, 1);
     DEV_FIELD(1, "bunker.altar", "Winter", "Bone altar (1 = dug)", S.altar, 0, 0, 1);
     DEV_FIELD(1, "bunker.sauna", "Winter", "Smoke sauna (1 = dug, needs the altar)", S.sauna, 0, 0, 1);
+    DEV_FIELD(1, "bunker.worms", "Winter", "Worm room (1 = dug, needs the sauna)", S.wroom, 0, 0, 1);
+    DEV_FIELD(1, "worm_bed", "Winter", "Worms grown in the worm bed", S.wbed, 0, 0, 99);
+    DEV_FIELD(1, "worm_feed", "Winter", "Worms still to grow from the bones in the bed", S.wgrow, 0, 0, 99);
     for (int i = 0; i < NLEG; i++) DEV_FIELD(1, dev_str2("tank.", LEG_NAME[i]), "Winter", "Legendary fish in the aquarium", S.tank[i], 0, 0, 99);
     DEV_FIELD(1, "holes", "Winter", "Holes in the ice", S.nholes, 0, 0, MAX_HOLES)->ro = 1;
     DEV_FIELD(1, "tips", "Winter", "First-run hints seen (bits; 0 = show all again)", S.tips, 0, 0, 65535);
@@ -275,8 +278,8 @@ DEV_EXPORT(dev_action) int dev_action(int a, int arg, int arg2)
     case DA_UNFISH_HOLES: for (int i = 0; i < S.nholes; i++) { S.holes[i].empty = 0; S.holes[i].catches = 0; } return 1;
     case DA_PLACE: {                   /* the staging page's teleports, in the order of its PLACES list */
         static const struct { int16_t x; uint8_t under; } P[] = {
-            {HATCH_X, 1}, {OFS + 700, 0}, {FAR_X + 120, 0}, {RIVER_X + 160, 0}, {WOLF_HOME - 170, 0}, {CAVE_X, 1}, {SAUNA_CX + 25, 2}, {PLOT_X[0] - 20, 0}};
-        if (arg < 0 || arg >= (int)(sizeof P / sizeof P[0]) || (P[arg].under == 2 && S.sauna != 1)) return 0;
+            {HATCH_X, 1}, {OFS + 700, 0}, {FAR_X + 120, 0}, {RIVER_X + 160, 0}, {WOLF_HOME - 170, 0}, {CAVE_X, 1}, {SAUNA_CX + 25, 2}, {PLOT_X[0] - 20, 0}, {WBED_X + 59, 2}};
+        if (arg < 0 || arg >= (int)(sizeof P / sizeof P[0]) || (P[arg].under == 2 && (S.sauna != 1 || (P[arg].x < SAUNA_X && S.wroom != 1)))) return 0;
         dev_teleport(P[arg].x, 0);
         S.under = P[arg].under; set_px(P[arg].x);
         return 1;

@@ -80,7 +80,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   (only while the game is open).
 - **Worms** make the jig twice as fast, on the lake and in the river. Dig them from the compost pile in the bog, just east of
   the potatoes: A digs out one after another, 5 in a full pile, and it is full again 1 hour after the last dig. The jig uses a worm by itself if you have one, one for each bite, and
-  otherwise your lure. A worm replaces the lure's bonus. The wolf and the bear take your worms too.
+  otherwise your lure. A worm replaces the lure's bonus. You can also grow them at home in the worm room (see The lower floor). The wolf and the bear take your worms too.
 - **Baited line** (UP at a hole) on the lake: it takes a raw roach or perch from your pack as bait. A pike or burbot
   bites in about 40 min of real time. Then go and land it: a hooked fish gets away after 3 h.
 - **River**: trout and grayling, from Fishing 10. A line takes 25 min and jigging 4 min at Fishing 1 pace. No bait
@@ -247,7 +247,7 @@ The bunker can go one floor deeper. Stand at the ladder in the bunker: a dashed 
 shows the **ladder room** and what it costs (6 spruce, 6 pine). DOWN shows the cost, DOWN again digs it.
 After that DOWN at the ladder climbs down to it and UP climbs back.
 
-The lower floor has three side rooms. Walk to the wall and press A: it shows the cost, A again digs.
+The lower floor has four side rooms. Walk to the wall and press A: it shows the cost, A again digs.
 
 - **Aquarium** (right wall, 8 spruce, 8 pine). While jigging with the kirp, about one catch in 70 is a small
   **legendary fish** in a colour of its own; in harsh weather (clear frost, blizzard) one in 40. There are six:
@@ -262,6 +262,9 @@ The lower floor has three side rooms. Walk to the wall and press A: it shows the
   Fish luck also makes a legendary fish likelier: one in 40, the same as harsh weather, or one in 30 with both.
 - **Smoke sauna** (left of the altar once that is dug, 8 pine, 8 birch). A heats it with 3 birch logs and a quarter of
   the home bucket, and your energy is full at once. It also smelts the silver ore you carry. With full energy and no ore it takes nothing.
+- **Worm room** (left of the sauna once that is dug, 8 spruce, 8 birch). Grow your own worms for the jig: A feeds the bed
+  3 bones, and 5 worms grow from them, one every 12 min, also while the game is off. The bed holds 10, so you can feed it twice
+  in a row. A takes the grown ones. Without bones no new worms come, but the ones in the bed stay, and the wolf and the bear can't take them.
 
 **Trophy fish.** About one catch in 40 to 50 (a high Fishing level helps only a little) outgrows its kind's usual
 size. Every bit longer is rarer still, so a record can always be beaten, but the top ones take luck and many fish.

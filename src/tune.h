@@ -59,6 +59,13 @@
     X(sauna_birch,         8, "Bunker", "Digging the smoke sauna: birch logs") \
     X(sauna_logs,          3, "Bunker", "Birch logs for one heating of the sauna (energy full at once)") \
     X(sauna_water,         1, "Bunker", "Water one sauna takes from the home bucket, in quarters") \
+    /* the worm room (Silver, Dec 23: "needs bones to feed the worms"); the numbers are mine */ \
+    X(wroom_spruce,        8, "Bunker", "Digging the worm room (left of the smoke sauna): spruce logs") \
+    X(wroom_birch,         8, "Bunker", "Digging the worm room: birch logs") \
+    X(wroom_bones,         3, "Bunker", "Bones for one feeding of the worm bed") \
+    X(wroom_worms,         5, "Bunker", "Worms that grow from one feeding") \
+    X(wroom_min,          12, "Bunker", "A worm grows in this long while there is feed (game min)") \
+    X(wroom_cap,          10, "Bunker", "Worms the bed holds, grown and growing together") \
     X(altar_bones,         5, "Bunker", "Bones for one offering at the altar") \
     X(luck_min,           30, "Bunker", "One offering brings fish luck for (game min; Silver: 30)") \
     X(luck_max_min,      120, "Bunker", "Offerings add up to at most (game min) of fish luck") \

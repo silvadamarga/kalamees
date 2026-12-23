@@ -83,7 +83,7 @@
 <h3>Jigging and baited lines</h3>
 <ul>
 <li><b>Jigging (▼)</b> is quick: a fish about every {{dur(jig_wait_s / 60)}}, faster at higher levels. Stand still until the pack is full. It works only while the game is open.</li>
-<li><b>Worms</b> {{pic('i_worm')}} make jigging {{worm_pct}}% quicker. Dig {{worm_dig}} from the compost pile in the bog, more after {{dur(worm_back_min)}}. Each bite takes one worm. Without worms you jig with your lure.</li>
+<li><b>Worms</b> {{pic('i_worm')}} make jigging {{worm_pct}}% quicker. Dig {{worm_dig}} from the compost pile in the bog, more after {{dur(worm_back_min)}}, or grow them in the worm room. Each bite takes one worm. Without worms you jig with your lure.</li>
 <li><b>A baited line (▲)</b>, called “und” in the game, fishes for you even when the game is closed. Come and land the fish within {{dur(escape_s / 60)}}, or it gets away.</li>
 <li>You start with {{lines_start}} lines. You get one more at Fishing levels {{line2_lv}}, {{line3_lv}} and {{line4_lv}}.</li>
 <li>A hole gives {{hole_catches}} fish, then rests for {{dur(hole_rest_min)}}. After {{dur(hole_life_min)}} the hole freezes over. New holes must be a good way from the old ones.</li>
@@ -135,6 +135,7 @@
 ('<b>Aquarium</b><br>lower floor, on the right', cost(aqua_spruce, aqua_pine), 'A home for legendary fish.'),
 ('<b>Bone altar</b><br>lower floor, on the left', cost(altar_spruce, 0, 0, altar_maple), f'{altar_bones} bones give {dur(luck_min)} of fish luck, up to {dur(luck_max_min)} in all. Big and legendary fish come more often.'),
 ('<b>Smoke sauna</b><br>lower floor, left of the altar', cost(0, sauna_pine, sauna_birch), f'Fills your energy at once. One heating takes {sauna_logs} birch logs and {sauna_water * 25}% of a bucket of water. It also smelts silver ore. Dig the altar first.'),
+('<b>Worm room</b><br>lower floor, left of the sauna', cost(wroom_spruce, 0, wroom_birch), f'{wroom_bones} bones grow {wroom_worms} worms in {dur(wroom_worms * wroom_min)}. The bed holds {wroom_cap}. Without bones no new worms come. Dig the sauna first.'),
 ])}}
 </tbody></table></div>
 <h3>The cat and the mice</h3>
