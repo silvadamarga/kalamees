@@ -416,6 +416,12 @@ Deaths while away (Silver, Dec 22): submit_winter also gets p_dies = winter_dies
 the death, sent every 15 minutes and when the game is put away (winter_away in game_suspend). sim_minute must stay
 free of rnd(), or the forecast is wrong. hiscores() lets the time grow until then and shows the winter as ended after;
 it stores nothing, so a player who comes back alive, or played on offline, is alive again with the next send.
+Second chance (Silver, Dec 23): once a winter (Save.second), the starved screen offers A:SECOND CHANCE. It is like being
+killed by the bear (second_chance calls beast_got_you): in bed, 1 heart, what you carried is gone, food stays at 0, the
+mode stays. The winter goes on but is not harsh any more (hard_all 0). Time while dead doesn't count. Once a winter and
+not once a player: Claude's reading. Online it is a new winter (winter_id: wx_seed is odd, the second one even), so the
+harsh result up to the death stays in LONGEST HARSH. List 0 no longer has the winters played harsh all the way (Silver
+picked it the same day). Only hiscores() changed; the fallback top_winters still has them all.
 UP/DOWN moves R.radio_sel, the picked row's facts are drawn under the list (winter_info).
 Cheating (Silver, Dec 20: "as safe as possible with only this Supabase"): web/platform_web.c signs the save
 (8-byte keyed hash after it; an unsigned save counts as edited since Dec 21). An edited save sets

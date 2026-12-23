@@ -37,7 +37,7 @@ void plat_send_record(int fish, const char *name, int cm, uint32_t g);
 int plat_world_record(int fish, char *name, int *cm, uint32_t *g);
 /* Longest winters (Silver): send this winter (id = its weather seed) now and then while it lasts and
  * when it ends; harsh = played harsh all the way; dies = the minutes it will last if the player stays away
- * (0 = unknown), so the lists know a death before the game is opened again (Dec 22). Read row i of list 0 (every winter) or
+ * (0 = unknown), so the lists know a death before the game is opened again (Dec 22). Read row i of list 0 (not harsh all the way) or
  * 1 (harsh): returns its place (1..), 0 = no row; flags 1 = still going, 2 = this player's.
  * The first rows are the best 50, a row past them is this player's own place. No network: 0. */
 #define TOP_MAX 51

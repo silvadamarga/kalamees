@@ -20,7 +20,9 @@ back when the flags are up.
 ## The bars
 
 **Food.** A full bar lasts about 9 h with the stove lit, 6 h with it cold (normal winter). Outside it drains twice as fast,
-and asleep in bed at 75% (50% under the wolf fur). With food at 0 you lose a heart every 12 h. You start a winter at 80 of 100.
+and asleep in bed at 75% (50% under the wolf fur). With food at 0 you lose a heart every 12 h.
+If you starve, you get **one second chance each winter** (A on the last screen; B starts a new winter): you wake up in bed with 1 heart and
+without what you carried, as after the bear, and still hungry. The winter goes on, but the hiscores no longer count it as harsh. You start a winter at 80 of 100.
 
 What a cooked, middle-sized fish is worth, in time with the stove lit (normal winter):
 
@@ -295,8 +297,9 @@ B shows the record fish: every kind's biggest this winter, and in the EVER colum
 has caught online, with the angler's name (yellow when it is yours; offline, your own biggest).
 You start with a random 5-letter name; change it under NAME in the clothes corner of the ladder room.
 The radio has five pages, < and > turn them: the news (A: next), the record fish, LONGEST WINTER (the best 50
-of everyone, every winter, with E/N/H for easy, normal and harsh) and LONGEST HARSH (only winters played harsh
-all the way). Each player is there once, with their best winter. Winters still going are green, yours is
+of everyone, with E/N/H for easy, normal and harsh) and LONGEST HARSH (only winters played harsh
+all the way; those are not in LONGEST WINTER). Each player is once in each, with their best winter there. After a second
+chance (see Food) a harsh winter goes on in LONGEST WINTER, and its harsh part keeps its place. Winters still going are green, yours is
 yellow, and your own place is in the top corner. UP/DOWN picks a row (hold to scroll), and under the list you see
 about it: the kind of winter, still going or ended, when it began, when the player was last seen and their
 biggest fish. On the record fish page it tells who caught the fish, how long it was and when. A player who stays away is shown as ended

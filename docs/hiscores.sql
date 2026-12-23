@@ -14,8 +14,9 @@ end $function$;
 revoke all on function public.submit_winter(uuid, bigint, text, integer, boolean, integer, boolean, integer) from public;
 grant execute on function public.submit_winter(uuid, bigint, text, integer, boolean, integer, boolean, integer) to anon, authenticated;
 
--- The radio's online lists in one call (Silver, Dec 22): list 0 longest winters, 1 longest harsh, 2 bear
--- speedrun (the best 50 of each, each player once, plus the caller's own row), 3 the record fish (rank = fish).
+-- The radio's online lists in one call (Silver, Dec 22): list 0 longest winters that were not harsh
+-- all the way, 1 longest harsh (Silver, Dec 23: split, so that a player who died in a harsh winter gets a second
+-- chance with a normal one; before, list 0 had every winter), 2 bear speedrun (the best 50 of each, each player once, plus the caller's own row), 3 the record fish (rank = fish).
 -- began_h / seen_h: hours since the winter began / the player was last seen (bear: killed, fish: caught).
 -- winters.dies: the minutes a winter will last if its player stays away, worked out by the game when it is put
 -- away (winter_dies() in src/game.c). It is only a forecast: until then the time grows with the clock, after it
@@ -40,7 +41,7 @@ as $function$
     from x
   ), best as (
     select 0 as list, a.player, a.name, a.minutes, a.mode, a.at, a.began, a.alive, a.minutes as score
-    from (select distinct on (w.player) * from w where w.minutes > 0 order by w.player, w.minutes desc, w.at) a
+    from (select distinct on (w.player) * from w where not w.harsh and w.minutes > 0 order by w.player, w.minutes desc, w.at) a
     union all
     select 1, a.player, a.name, a.minutes, a.mode, a.at, a.began, a.alive, a.minutes
     from (select distinct on (w.player) * from w where w.harsh and w.minutes > 0 order by w.player, w.minutes desc, w.at) a
