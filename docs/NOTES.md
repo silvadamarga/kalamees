@@ -494,6 +494,13 @@ for the river only. Rod, lure, and forecast work as before. Numbers mine.
 Dec 23 (Silver): every skill goes to level 33 (max_lvl, was 30) on the same XP curve, 12288 XP. The fifth and last line
 comes at Fishing 30 (Silver: 5, not 6; the step at 10 went, Claude's pick). XP was always counted past the top, so an old save with enough of it is at its new level at once.
 
+## Touch buttons on the page
+
+Dec 23 (a friend's iPhone 11: A and B did nothing in landscape; not confirmed on the phone yet): web/shell.html keeps every press for
+at least one frame (tapped), as a tap shorter than a frame was lost. A and B take touches a bit outside the button (.ab button::before),
+like the D-pad's zone, and turning the phone scrolls the page back to the top: Safari has had bugs where touches on position:fixed
+land beside it (WebKit 235684, 235171). fit() also counts the height, so B stays on a low screen.
+
 ## Bottom bar
 
 Dec 23 (Silver): a message too long for the room beside the button hint scrolls slowly to its end, rests and starts over
