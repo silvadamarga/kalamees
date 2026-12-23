@@ -144,9 +144,9 @@
     X(drain_cold_min,    480, "Food", "Full food bar lasts (game min) with the stove cold") \
     X(energy_out_min,    60, "Energy", "Outside: a full energy bar lasts (game min); Silver: drain fast; 120 until Dec 23") \
     X(energy_in_min,    360, "Energy", "In the bunker, up and about: a full energy bar lasts (game min)") \
-    X(energy_rest_min,  120, "Energy", "Sitting on the bench by the lit stove: empty to full (game min); also while the game is off at home") \
-    X(energy_sleep_min,  60, "Energy", "Asleep in bed: empty to full energy (game min); Silver: sleeping restores") \
-    X(fur_energy_min,    40, "Energy", "Asleep under the wolf fur: empty to full energy (game min)") \
+    X(energy_rest_min,   60, "Energy", "Sitting on the bench by the lit stove: empty to full (game min); 120 until Dec 23 (Silver: faster); also while the game is off at home") \
+    X(energy_sleep_min,  30, "Energy", "Asleep in bed: empty to full energy (game min); 60 until Dec 23; Silver: sleeping restores") \
+    X(fur_energy_min,    20, "Energy", "Asleep under the wolf fur: empty to full energy (game min)") \
     X(energy_eat,        15, "Energy", "Energy points from eating anything") \
     X(cat_offers,         3, "Cat", "Fish to give the wild cat before it moves into the bunker") \
     X(cat_offer_gap_min, 60, "Cat", "The wild cat takes a fish at most this often (game min)") \
@@ -217,7 +217,8 @@
     X(bones_trout,         2, "Bunker", "Bones from eating a trout") \
     X(still_spuds,         3, "Bunker", "Puskar: potatoes for each bottle, upgraded still too (a run also takes 1 log and a full bucket of water)") \
     X(still_min,          60, "Bunker", "Puskar: game minutes one run of the still takes, however many bottles (keeps going while closed)") \
-    X(puskar_energy,      40, "Bunker", "Puskar: energy points from drinking a bottle (DOWN)") \
+    X(puskar_energy,     100, "Bunker", "Puskar: energy points from drinking a bottle (Silver, Dec 23: all of it; was 40)") \
+    X(puskar_below,       90, "Bunker", "Puskar: with full hearts you can drink only below this much energy (so DOWN wastes none)") \
     X(puskar_hearts,       2, "Bunker", "Puskar: hearts a bottle gives back (nothing else heals)") \
     X(puskar_auto_hp,      4, "Bunker", "Unused since Dec 20 (B is the bow now; it was: B drinks a bottle under this many hearts)") \
     X(sit_ms,           2000, "Bunker", "Stand still this long (ms) near the fire and you sit on the bench") \
@@ -255,6 +256,7 @@
     X(run_pct,           120, "Hunting", "Three quick taps left or right: you run at this % of walking speed (Silver, Dec 23)") \
     X(run_ski_pct,       125, "Hunting", "The same on skis: at this % of skiing speed (Silver, Dec 23)") \
     X(run_energy,          6, "Hunting", "Running takes this many energy points a second (Silver, Dec 23: fast, but 8 was a bit much)") \
+    X(run_stop,           20, "Hunting", "Running stops at this much energy, you walk on (Silver, Dec 23); below energy_tired the walk is slower too") \
     X(bear_swipe_ms,    1400, "Hunting", "A bear at your side swipes every ms (each swipe -1 heart)") \
     X(bear_notice_px,    120, "Hunting", "The bear smells you in the cave this close and comes (px)") \
     X(bear_give_px,      300, "Hunting", "The angry bear gives up when you are this far or out of the cave (px)") \
@@ -274,6 +276,12 @@
     X(meal_per_feed,       2, "Potatoes", "Bones to feed one plant") \
     X(potato_food_min,    45, "Potatoes", "Baked potato = this many minutes of warm drain") \
     X(cook_potato_xp,      4, "Potatoes", "Cooking XP for baking a potato") \
+    /* the compost pile in the bog (Silver, Dec 23: worms that make the kirp fast; 5 a pile and 1 h are Silver's numbers) */ \
+    X(lava_glow,          75, "View", "Light the lava under the bog throws on the soil, % (0 = none)") \
+    X(worm_dig,            5, "Fishing", "Worms in the compost pile each time") \
+    X(worm_back_min,      60, "Fishing", "The compost pile is full again this long after the last dig (game min)") \
+    X(worm_ms,           630, "Fishing", "Digging out one worm (ms)") \
+    X(worm_pct,           50, "Fishing", "Kirp with a worm: bites come this % sooner, instead of the lure's bonus") \
     /* cooking */ \
     X(burn_start_pct10, 350, "Cooking", "Burn chance at cooking lv 1 (tenths of %)") \
     X(burn_lvl_pct10,    34, "Cooking", "Burn chance -tenths of % per cooking level") \

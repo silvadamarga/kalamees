@@ -38,13 +38,28 @@ Fishing (Silver's check-in pace): set lines are timed in real seconds, perch 20 
 TREE and RECIPE tables in src/game.c. The dev dashboard (below) changes them live.
 A hole gives 8 fish, then is fished out for 1 h. Cooked perch = 1 h of food (pike 80 points, burnt 15 min).
 Trees give 3 logs: spruce (WC 1) 10-20 s, 45 min heat; pine (WC 10) 10-20 s, 66 min; birch (WC 15) ~30 s, 90 min (Dec 18: 15/22/30 min a log).
-World is 4236 px: the bog (0-320) | mixed woods (320-640) | the river (640-960) | old forest (960-1600) |
-deep woods (1600-2240) | the picture (2240-3596) | far ice (3596-4236, the biggest fish). The western ones are the
+World: the bog (0-480) | mixed woods (480-800) | the river (800-1120) | old forest (1120-1760) |
+deep woods (1760-2400) | the picture (2400-3756) | far ice (3756-4396, then the dark forest to 5356; the biggest fish). The western ones are the
 deep-woods soil with their own 320x56 sky-and-treeline band on top (band_bog/mix/old/river.png from art/scripts/west.py,
 about 30 KB together): old forest = giant snowy spruces in front of a moonlit blue forest, spruce and pine to chop;
 mixed woods = white birches among dark spruces, spruce and birch to chop; the bog = open raised bog with stunted
-pines and dwarf birches, a watchtower, open steaming pools, a boardwalk and a tilled patch, only birch to chop (Silver).
+pines and dwarf birches, a watchtower, open steaming pools and a tilled patch, only birch to chop (Silver).
 Since v12 the bog has NO SNOW (Silver: for growing potatoes later): green moss, birches with leaves (tree_birch_bog.png).
+Larger bog, lava, worms (Silver, Dec 23, save v40): 160 px went in at BOG_CUT 216, right after the potato field (which
+stays as it was), in the old bog's own style (west.py); everything east moved, migrate() shifts px and holes. The numbers in
+the older migration steps are the layout of their time, so they are literals. Why no snow: thin veins of ember in the soil
+under the whole bog, still, drawn once (art/scripts/lava.py -> u_lava.png: the soil's own pixels warmed round the cracks, so
+run it again when world_v8.png changes there), with a steady light round them on soil, stones and buried things
+(draw_lava_light, tune lava_glow; the script prints the light spots), nothing of it on the surface (Silver: subtle, natural, not animated; a flowing
+stream, a big lava pocket, a vent and a repainted bog were tried and dropped). The ground is one mossy, uneven surface with
+the pools set into it (Silver: no planks; the boardwalk is gone).
+A frog (Silver, Dec 23; art/scripts/frog.py) sits at FROG_X by the third pool, croaks, leaps in when you come within 34 px and
+climbs out once you are 64 px away. Only to look at, not saved. The one asleep in the soil (u_frog) stays.
+Compost pile, 54 px, middle at COMPOST_X 246: A digs worm after worm (ACT_WORM, anim 'dig', worm_ms 630 each) until the pile is
+empty; B or walking stops it. worm_dig 5 a pile, full again worm_back_min 60 after the last dig (Silver's numbers); it shrinks a
+step per worm (compost.png, draw_compost; WORM_AT is in lava.py and game.c). Save.worms, worm_out, worm_used. The kirp
+takes a worm by itself when you have one (R.jig_worm): bites come worm_pct (50) % sooner, instead of the lure's bonus, not on
+top of it; without worms it is the lure as before. The bite takes the worm, stopping early keeps it. The 50 % is Claude's.
 Potatoes (v13, Silver: they grow wild in the bog, no seeds; bone meal for more): 4 wild plants on the bog field at
 x 158/174/190/206 (art/scripts/potato.py: mound, sprout, leafy, flowering, ripe + a bone-meal overlay). They grow by
 themselves to ripe in 6 h of game time (also while the game is off) and start again after you dig them up.
@@ -64,7 +79,7 @@ Trout numbers (mine, all in tune.h): bite 30 min at lv 1, 25-55 cm, 20 XP, cooke
 1 bone, 2 bone meal. Items IT_TR/TC/TS cook, smoke, spoil, store and grind like the others; anim.py draws
 hold_trout, trout_swim/hooked/flop, pile_trout and the i_tr/i_tc icons (art/scripts/trout_icons.py makes i_ts).
 Under the ground there (UNDER table, art/scripts/under.py, 2.4 KB): a bear asleep in its den (snoring), a fox in
-its earth, giant spruce roots, a shed elk antler, a bog oak trunk, a pot of old coins, an iron sword and a frog
+its earth, giant spruce roots, a shed elk antler, a pot of old coins, an iron sword and a frog
 sleeping in the mud. Scenery only, kept in rows 56-101 (the view cut and the wood panel hide the rest).
 Trees: the first 17 in Save.trees, bog + old forest in Save.trees_w (v9), mixed woods in Save.trees_w2 (v10);
 tree(i) finds any of them. Old saves move east (v8: +1280, v9: +320 for everything east of the bog, v11: +320 for
@@ -87,11 +102,11 @@ the angler too; a cold stove darkens its corner. gfx_light() remaps colours thro
 colour 1-3 steps darker or warmer-brighter) with ordered dither for the fractions.
 Bunker (warm lamp-lit 8-bit art): a winter starts with the core only, left to right stove, ladder, bed.
 Outside the bunker food drains 2x as fast (tune.h outside_pct 200; also while the game is closed outside).
-Energy (Silver, Dec 18, save v17; faster Dec 18, twice as fast outside again Dec 23): outside a full bar lasts 1 h, inside the bunker 6 h; it only comes back sitting on the bench by the lit stove (2 h to full; while the game is off at home you count as sitting there) or sleeping (1 h); each meal +15; below 20 you walk slower. Food now lasts 12 h warm / 8 h cold (2x faster outside).
+Energy (Silver, Dec 18, save v17; faster Dec 18, twice as fast outside again Dec 23): outside a full bar lasts 1 h, inside the bunker 6 h; it only comes back sitting on the bench by the lit stove (1 h to full, 2 h until Dec 23; while the game is off at home you count as sitting there) or sleeping (30 min, 1 h until Dec 23); each meal +15; puskar fills it (puskar_energy 100, was 40), also with full hearts below puskar_below 90 (drink); below 20 you walk slower. Food now lasts 12 h warm / 8 h cold (2x faster outside).
 Game modes (Silver, Dec 18, save v18): GAME menu MODE: MEDIUM / HARD / EASY, kept across winters. Easy drains food and energy at 60%, hard at 150% (tune easy_pct, hard_pct).
 Pack screen FOOD STOCK / WOOD STOCK (Silver, Dec 18): idle time if you stay home. Wood = stove heat + all logs in the box. Food = bar + every fish in pack and cellar (raw counted as cooked), eaten at the warm rate while wood lasts, then cold.
 Bones (Silver, Dec 18, save v19): bones and bone meal are one resource, BONES. You get them by EATING a fish (perch/roach/burnt 1, burbot/trout 2, pike 3: tune bones_*), not by cooking; grinding is gone. Bones pay for crafting, potato feeding and lures. Eating always works, even with full food and energy. Older notes below that say bone meal or grind are out of date.
-Cat (Silver, Dec 18, save v20): a wild cat sits in the mixed woods (CAT_X). A with a fish in the pack gives it one (small raw fish first), at most once an hour; after 3 fish it moves into the bunker and sleeps in front of the stove (sits when the stove is cold). It eats one fish a day, cellar first; after 2 days with no fish it goes back to the woods. tune.h Cat group; art/scripts/cat.py.
+Cat (Silver, Dec 18, save v20): a wild cat sits in the mixed woods (CAT_X). A with a fish in the pack gives it one (small raw fish first), at most once an hour; after 3 fish it moves into the bunker and sleeps in front of the stove (sits when the stove is cold). It eats one fish a day, cellar first; after 2 days with no fish it goes back to the woods. tune.h Cat group; art/scripts/cat.py. On your lap (Silver, Dec 23): 0.9 s after you sit on the bench it hops up and you stroke it (cat_update, R.lap; anim.py 'pet', the cat drawn in the strip between his arms), it purrs, and hops down when you stand up. For show.
 Dec 18 (Silver): the western woods reuse picture columns 0..319 where dug rooms are stamped; woods_keep holds the untouched pixels so rooms no longer show under the forest. Pack grid is 3 wide (40x22 cells) and shows each fish as its swim sprite (raw animated, cooked/smoked/burnt recoloured); the old i_* fish icons are no longer exported.
 Puskar room (Silver, Dec 18, save v21): the 5th and last room, 56 px wide (ROOM_WS; all the picture has left, x 0..55). A at the still: 3 spuds a bottle + 1 log a run (tune still_spuds; Silver, Dec 22: the upgraded still pays 3 for each of its 2 or 3 bottles, with too few spuds it makes as many as they last for, S.still_n), ready after still_min (60) game minutes, also while the game is off; A again takes it (S.puskar). DOWN where it does nothing else drinks a bottle: +puskar_energy (40). While it runs the still's stove flickers, it drips and its own chimney smokes. Old saves with exactly 2 rooms (workshop + woodshed) get the cellar too.
 Room art (Dec 18, Silver: more character, cosy, a bit of humour): art/bunker.py rooms redraws only the room pictures plus the core's fish string and calendar (pasted into world_v7/world_v8), snapping colours to the core's, so the ground art is not re-quantized. Smoked fish hang sideways (hang_fish; the upright ones looked like chickens). Every room has a rag rug and a lantern; boot trophy, mittens, mouse, frozen fish, sock in the smokehouse, XXX jug. The paper calendar by the ladder gets a mark per day survived at run time (fives crossed in red, 20 per page).
@@ -137,7 +152,7 @@ pad bytes, so no save version bump. LROOM has each side room's place and picture
 plays SPR_a_sit on the upper bench and the smokehouse's smoke (Silver) fills the room: smoke_room takes the room now, and
 R.steam_at sends up a big billow.
 Running (Silver, Dec 23), everywhere: double tap left or right walks on by itself, triple tap runs on by itself (R.run with auto_dir, taps
-within spam_ms), stopped the same way. run_energy 6 points a second (8 was a bit much, Silver), none left = back to a walk. Art: anim.py 'run' (row appended to the committed atlas),
+within spam_ms), stopped the same way. run_energy 6 points a second (8 was a bit much, Silver), at run_stop 20 (Silver, Dec 23; was 0) back to a walk, which goes on. Art: anim.py 'run' (row appended to the committed atlas),
 run_pct 120 of the walk, on skis run_ski_pct 125 of skiing (Silver). bear_charge went from 40 to 50, then 70 (faster still, now that you can run). Both numbers Claude's.
 Silver (Silver, Dec 23: "silver rock in the bear cave that you can mine and smelt at the smoke sauna to craft silver arrow tips that 1hit a
 wolf and can be smelted into kirp lures"; the numbers are Claude's). Save v39: ore, silver, sil_arrows, sil_kirp, ore_used, ore_out; all zero in
@@ -399,7 +414,7 @@ ladder in the ladder room (at_clothes, hint A:CLOTHES / A:RIIDED) opens it, so i
 moves almost every frame at first.
 Wolf fur bed and wolf headdress (Silver, Dec 21): the first wolf killed in a winter sets S.bed_fur and S.wolf_head = 2
 (both in former pad bytes, zero in older saves, so no SAVE_VERSION bump). Fur bed: asleep, food drains fur_sleep_pct 50
-(was sleep_pct 75) and energy fills in fur_energy_min 40 (was 60); draw_bed_fur() draws the pelt pixel by pixel (no sprite),
+(was sleep_pct 75) and energy fills in fur_energy_min 20 (30 without); draw_bed_fur() draws the pelt pixel by pixel (no sprite),
 before the angler when awake and over the sleeper's legs when asleep. Wolf head: art/scripts/wolf_head.py (19x12, same
 anchor as the bear's suit_head), worn over a grey hat; it replaces the bear's head if both are on. Character menu row WOLF
 ON/OFF (8 rows max now, step 18). Numbers mine.

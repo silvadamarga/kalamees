@@ -27,7 +27,7 @@
 <div class="scroll"><table>
 <thead><tr><th>In the game</th><th>Keyboard</th><th>What it does</th></tr></thead>
 <tbody>
-<tr><td><b>◀ ▶</b></td><td>arrows, A and D</td><td>Walk. Tap twice to keep walking. Tap three times to run: {{run_pct - 100}}% faster ({{run_ski_pct - 100}}% on skis), but it takes {{run_energy}}% of your energy a second.</td></tr>
+<tr><td><b>◀ ▶</b></td><td>arrows, A and D</td><td>Walk. Tap twice to keep walking. Tap three times to run: {{run_pct - 100}}% faster ({{run_ski_pct - 100}}% on skis), but it takes {{run_energy}}% of your energy a second and stops at {{run_stop}}%.</td></tr>
 <tr><td><b>▲ ▼</b></td><td>arrows, W and S</td><td>Set a line (▲) or jig (▼) at a hole, put wood in the stove, climb up and down the ladder.</td></tr>
 <tr><td><b>A</b></td><td>X, K, space</td><td>Act: chop, drill, cook, dig. Keep tapping while you chop or jig to work twice as fast.</td></tr>
 <tr><td><b>B</b></td><td>Z, J</td><td>Stop working. Outside, hold and let go to shoot the bow. At home, it tells what the room is for.</td></tr>
@@ -65,7 +65,7 @@
 <li>Every fish you eat gives bones. A fish eaten by itself at home gives only 1. Bones pay for gear, arrows and lures.</li>
 </ul>
 <h3>Energy</h3>
-<p>Full energy lasts {{dur(energy_out_min)}} outside and {{dur(energy_in_min)}} in the bunker. Below {{energy_tired}} you walk slower. You get it back on the bench by the stove (full in {{dur(energy_rest_min)}}), in bed ({{dur(energy_sleep_min)}}), from food (+{{energy_eat}}) and from puskar, the home-made moonshine (+{{puskar_energy}}).</p>
+<p>Full energy lasts {{dur(energy_out_min)}} outside and {{dur(energy_in_min)}} in the bunker. Below {{energy_tired}} you walk slower. You get it back on the bench by the stove (full in {{dur(energy_rest_min)}}), in bed ({{dur(energy_sleep_min)}}), from food (+{{energy_eat}}) and from puskar, the home-made moonshine (full at once).</p>
 <h3>Hearts</h3>
 <p>You have 5 hearts, or {{hard_hearts}} in a harsh winter. Hunger, the wolf and the bear take them. If your stomach is not empty and you rest in bed or by a warm stove, one comes back every {{dur(heart_regen_min)}}. A bottle of puskar gives {{puskar_hearts}} at once. If you starve to death, the winter is over.</p>
 <h3>When the game is closed</h3>
@@ -83,6 +83,7 @@
 <h3>Jigging and baited lines</h3>
 <ul>
 <li><b>Jigging (▼)</b> is quick: a fish about every {{dur(jig_wait_s / 60)}}, faster at higher levels. Stand still until the pack is full. It works only while the game is open.</li>
+<li><b>Worms</b> {{pic('i_worm')}} make jigging {{worm_pct}}% quicker. Dig {{worm_dig}} from the compost pile in the bog, more after {{dur(worm_back_min)}}. Each bite takes one worm. Without worms you jig with your lure.</li>
 <li><b>A baited line (▲)</b>, called “und” in the game, fishes for you even when the game is closed. Come and land the fish within {{dur(escape_s / 60)}}, or it gets away.</li>
 <li>You start with {{lines_start}} lines. You get one more at Fishing levels {{line2_lv}}, {{line3_lv}} and {{line4_lv}}.</li>
 <li>A hole gives {{hole_catches}} fish, then rests for {{dur(hole_rest_min)}}. After {{dur(hole_life_min)}} the hole freezes over. New holes must be a good way from the old ones.</li>
@@ -138,7 +139,7 @@
 </tbody></table></div>
 <h3>The cat and the mice</h3>
 <div class="game">{{pic('cat_sit', 16, 4)}}</div>
-<p>A wild cat lives in the mixed woods. Give it {{cat_offers}} fish, at most one an hour, and it moves into the bunker. The cat eats one fish a day and leaves if it gets no food for {{cat_leave_days}} days. Without a cat, mice take a fish from the cellar every {{dur(mice_min)}}.</p>
+<p>A wild cat lives in the mixed woods. Give it {{cat_offers}} fish, at most one an hour, and it moves into the bunker. The cat eats one fish a day and leaves if it gets no food for {{cat_leave_days}} days. When you sit on the bench by the stove, it hops onto your lap to be petted. Without a cat, mice take a fish from the cellar every {{dur(mice_min)}}.</p>
 </section>
 
 <section id="varustus">
@@ -162,8 +163,8 @@
 <section id="kaubad">
 <h2>Potatoes, puskar and neighbours</h2>
 <div class="game">{{pic('potato', 16, 4, 64)}} {{pic('i_puskar', 0, 4)}} {{pic('river_npc', 26, 4)}}</div>
-<p><b>Potatoes are money, not food.</b> 4 wild plants grow in the bog and ripen in {{dur(potato_grow_min)}}. A plant gives {{potato_yield}} potatoes. Feed it {{meal_per_feed}} bones while it grows and you get {{potato_fed_yield}}.</p>
-<p><b>Puskar</b>, the home-made moonshine, heals {{puskar_hearts}} hearts at once and is money at the river neighbour's. Keep a couple of bottles ready before you go hunting.</p>
+<p><b>Potatoes are money, not food.</b> 4 wild plants grow in the bog, where lava below keeps the snow away, and ripen in {{dur(potato_grow_min)}}. A plant gives {{potato_yield}} potatoes. Feed it {{meal_per_feed}} bones while it grows and you get {{potato_fed_yield}}.</p>
+<p><b>Puskar</b>, the home-made moonshine, heals {{puskar_hearts}} hearts, fills your energy at once and is money at the river neighbour's. Keep a couple of bottles ready before you go hunting.</p>
 <h3>The neighbour on the far ice</h3>
 <p>Every day he buys one kind of raw fish and pays {{ORDERS[0][2]}} potatoes. The radio says what he wants today: {{order_list()}}. You buy a lure once and it works until the end of the winter.</p>
 <div class="scroll"><table class="stack">

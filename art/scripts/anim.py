@@ -312,6 +312,25 @@ def line_tool(to=(CX + 13, FY + 7), extra=None):
     return f
 
 
+def spade_tool(ang, length=13, clod=False):
+    """A short garden spade held in both hands: ang is where the blade points, clod = earth on it."""
+    def f(c, hb, hf):
+        a = math.radians(ang)
+        ux, uy = math.cos(a), math.sin(a)
+        x0, y0 = hb[0] - ux * 3, hb[1] - uy * 3
+        x1, y1 = hb[0] + ux * length, hb[1] + uy * length
+        c.thick([(x0, y0), (x1, y1)], 3, 'K')
+        c.thick([(x1, y1), (x1 + ux * 4, y1 + uy * 4)], 5, 'K')
+        c.thick([(x0, y0), (x1, y1)], 1, 'O')
+        c.thick([(x1, y1), (x1 + ux * 4, y1 + uy * 4)], 3, 'S')
+        c.line(x1, y1, x1 + ux * 4, y1 + uy * 4, 'I')
+        if clod:
+            c.disc(x1 + ux * 2, y1 - 3, 3.3, 'K')
+            c.disc(x1 + ux * 2, y1 - 3, 2.3, 'M')
+            c.put(x1 + ux * 2 - 1, y1 - 5, 'G1')
+    return f
+
+
 # ------------------------------------------------------------------ fish
 def fish_img(kind, bend=None, flip=False, scale=1.0, cooked=None):
     """Side view fish facing right. bend(x_norm)->dy (pixels). Returns RGBA."""
@@ -705,6 +724,42 @@ for k in range(4):
 add('pull', pull, 130, anchor=ANG['anchor'])
 
 
+# dig: one worm out of the compost pile (Silver, Dec 23: "a quick dig animation for each worm"). Stab the
+# spade in, press, lever up a clod, toss it, and there it is, held up. 7 frames, one-shot (tune worm_ms).
+RGB.setdefault('P', (0xc4, 0x78, 0x80))      # the worms' pink, as in the soil (ground_rich.py)
+
+
+def dig_bits(bits, worm=0):
+    def f(c):
+        for x, y, col in bits:
+            c.put(CX + x, FY + y, col)
+        if worm:                             # the spade stands in the heap, the worm dangles from the front mitt
+            c.thick([(CX + 14, FY - 17), (CX + 16, FY - 5)], 3, 'K')
+            c.thick([(CX + 14, FY - 17), (CX + 16, FY - 5)], 1, 'O')
+            x, y = round(c.hf[0]) + 1, round(c.hf[1]) + 2
+            pts = [((0, 0), (1, 1), (1, 2), (0, 3), (0, 4), (1, 5)), ((0, 0), (0, 1), (-1, 2), (-1, 3), (0, 4), (1, 4))][worm - 1]
+            for col, off in (('K', ((-1, 0), (1, 0), (0, 1))), ('P', ((0, 0),))):
+                for dx, dy in pts:
+                    for ox, oy in off:
+                        c.put(x + dx + ox, y + dy + oy, col)
+    return f
+
+
+dig = []
+for hb, hf, ang, cr, ln, clod, bits, worm in (
+        ((-1, -13), (6, -11), 20, 0, 0, False, (), 0),
+        ((2, -11), (8, -8), 34, 1, 2, False, ((17, -5, 'M'), (13, -4, 'M')), 0),
+        ((4, -9), (9, -5), 36, 2, 3, False, ((19, -6, 'M'), (12, -5, 'O'), (15, -8, 'M'), (21, -3, 'G1')), 0),
+        ((2, -9), (9, -10), 6, 2, 1, True, ((14, -3, 'M'), (19, -4, 'M')), 0),
+        ((2, -12), (8, -15), -22, 1, 0, False, ((19, -24, 'M'), (20, -24, 'M'), (22, -21, 'M'), (17, -27, 'G1'), (24, -25, 'O'), (20, -23, 'M')), 0),
+        ((-4, -6), (8, -20), 0, 0, 0, False, ((24, -12, 'M'), (21, -9, 'M')), 1),
+        ((-4, -6), (8, -21), 0, 0, 0, False, (), 2)):
+    at = lambda q: (CX + q[0], FY + q[1])
+    dig.append(angler(dict(hand_b=at(hb), hand_f=at(hf), crouch=cr, lean=ln, foot_f=(CX + 4, FY - 1), foot_b=(CX - 4, FY - 1),
+                           tool=None if worm else spade_tool(ang, 13, clod), post=dig_bits(bits, worm))))
+add('dig', dig, 90, loop=False, anchor=ANG['anchor'])
+
+
 # jig: sitting on the sled (game.c draws it under him) facing the hole, a short rod held out, the tip
 # jigs (4 frames; the game steps them every 350 ms in time with the lure: low, mid, high, mid). The line
 # drops to the hole at CX + 12 (game.c jig_start puts the angler 12 px from the hole).
@@ -1060,6 +1115,41 @@ for k in range(8):
     sit.append(angler(p))
 add('sit', sit, 260, anchor=ANG['anchor'])
 
+# pet (Silver, Dec 23: "petting the cat when sitting", "cat on the lap"): the same seat, the cat curled up
+# on his knees, facing the fire. The front mitt goes from its head down its back, lifts and comes round again.
+RGB.update(cK=(0x1a, 0x1c, 0x2c), cD=(0x4a, 0x4e, 0x5e), cG=(0x7a, 0x80, 0x90), cL=(0xb4, 0xba, 0xc4), cP=(0xe8, 0x9a, 0xa0))   # cat.py's
+CAT_LEG = dict(K='cK', D='cD', G='cG', L='cL', P='cP')
+LAP_CAT = [rows_to_rgba(r, CAT_LEG) for r in ([
+    ".........K..K..",
+    "........KGKKGK.",
+    "..KKKKKKKGGGGK.",
+    ".KGDGDGDGKGKGGK",
+    "KGDGDGDGDGLPLK.",
+    "KDGDGDGDGGKKK..",
+    ".KDDDDDDLLKGK..",
+    "..KKKKKKKKKDK..",
+    "..........KGK..",
+    "..........KK...",
+], [
+    "...............",
+    ".........K..K..",
+    "..KKKKKKKGKKGK.",
+    ".KGDGDGDGGGGGK.",
+    "KGDGDGDGDKGKGGK",
+    "KDGDGDGDGGLPLK.",
+    ".KDDDDDDLLKKK..",
+    "..KKKKKKKKKDK..",
+    "..........KKGK.",
+    "...........KK..",
+])]
+pet = []
+for k, (hx, hy, low, blink) in enumerate((
+        (12, -12, 1, 0), (10, -11, 1, 0), (8, -10, 1, 0), (6, -10, 0, 0), (5, -9, 0, 0), (7, -11, 0, 0), (9, -13, 0, 1), (11, -13, 0, 0))):
+    pet.append(angler(dict(crouch=3, lean=2, bob=1 if k in (3, 4, 5) else 0, blink=bool(blink),
+                           foot_f=(CX + 6, FY - 1), foot_b=(CX + 4, FY - 1), hand_b=(CX + 7, FY - 5), hand_f=(CX + hx, FY + hy),
+                           tool=lambda c, hb, hf, im=LAP_CAT[low]: c.paste(im, CX + 1, FY - 12), tool_mid=True)))
+add('pet', pet, 210, anchor=ANG['anchor'])
+
 # ski (Silver, Dec 18: skis of maple get their own animation): kick and glide, side-on. Body low and
 # leaning in, the legs slide fore and aft on their skis (the back heel comes up on the kick), the
 # arms swing with the poles: the forward one plants its pole, the back one pushes off and trails.
@@ -1327,7 +1417,9 @@ ORDER = ['idle', 'walk', 'chop', 'climb', 'drill', 'setline', 'pull', 'jig', 'co
          'grayling_swim', 'grayling_hooked', 'grayling_flop', 'pile_grayling'] + ['hang_' + k for k in HANG_KINDS[:9]] + \
         ['soup', 'still', 'smoke_hang',   # Dec 20 (Silver): own animations for soup, puskar, smoking
          'salmon_swim', 'salmon_hooked', 'salmon_flop', 'pile_salmon', 'hang_salmon', 'salmon_pack',   # Dec 22 (Silver): lohe
-         'run']   # Dec 23 (Silver)
+         'run',   # Dec 23 (Silver)
+         'dig',   # Dec 23 (Silver): a worm from the compost pile
+         'pet']   # Dec 23 (Silver): the cat on his lap
 y = 0
 W = 0
 meta = {}

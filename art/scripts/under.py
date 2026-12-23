@@ -6,7 +6,7 @@ u_bear   a brown bear asleep in its den among roots (old forest)
 u_fox    a fox curled up in its earth (mixed woods)
 u_roots  the roots of a giant spruce
 u_antler a shed elk antler
-u_oak    a black bog oak trunk, thousands of years in the peat (bog)
+u_oak    a black bog oak trunk, thousands of years in the peat (not in the game any more: it read as a black box)
 u_hoard  a clay pot of silver coins, buried long ago (bog)
 u_sword  an old iron sword (bog)
 u_frog   a frog sleeping the winter in the mud (bog)

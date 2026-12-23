@@ -111,6 +111,7 @@ static void dev_build(void)
     DEV_FIELD(1, "box_maple", "Stuff", "Maple logs in the box", S.box_maple, 0, 0, 999);
     DEV_FIELD(1, "water", "Stuff", "Water in the bucket at home (quarters)", S.water, 0, 0, 8);
     DEV_FIELD(1, "bones", "Stuff", "Bones", S.bones, 0, 0, 9999);
+    DEV_FIELD(1, "worms", "Stuff", "Worms for the kirp", S.worms, 0, 0, 99);
     DEV_FIELD(1, "cat_fed", "Stuff", "Fish given to the wild cat", S.cat_fed, 0, 0, 9);
     DEV_FIELD(1, "cat_home", "Stuff", "Cat lives in the bunker (0/1)", S.cat_home, 0, 0, 1);
     DEV_FIELD(1, "rooms", "Stuff", "Bunker rooms dug: 0 none, 1 workshop, 2 +fish cellar, 3 +woodshed, 4 +smokehouse, 5 +puskar room", S.rooms, 0, 0, NROOMS);
@@ -283,7 +284,7 @@ DEV_EXPORT(dev_action) int dev_action(int a, int arg, int arg2)
     case DA_GAME_BACK:                 /* hares, fox, wolf, bear and the silver veins are back */
         for (int i = 0; i < NHARES; i++) S.hare_dead[i] = imin(S.hare_dead[i], S.t - 100000);
         S.fox_dead = S.wolf_dead = S.bear_dead = S.t - 100000;
-        S.ore_out = 0; S.ore_used = 0;
+        S.ore_out = 0; S.ore_used = 0; S.worm_out = 0; S.worm_used = 0;
         return 1;
     default: return 0;
     }

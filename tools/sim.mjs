@@ -4,6 +4,7 @@ const wasm = fs.readFileSync(process.argv[2]);
 const script = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
 const outDir = process.argv[4];
 let ms = 1000, unix = 1797500000, btn = 0, mem, ex, last = null, save = null, tones = 0, sent = [];
+if (process.env.SAVE_IN) { const d = fs.readFileSync(process.env.SAVE_IN); const n = d.readUInt32LE(4); save = new Uint8Array(d.subarray(8, 8 + n)); }
 const env = {
   js_buttons: () => btn, js_millis: () => ms >>> 0, js_time: () => unix, js_tz: () => 7200,
   js_present: (p) => { last = new Uint8Array(mem.buffer, p, 320 * 240 * 4).slice(); },
@@ -30,4 +31,5 @@ for (const s of script.steps) {
   if (s.v5) { const v = save.slice(0, 592); new DataView(v.buffer).setUint16(4, 5, true); new DataView(v.buffer).setUint16(6, 592, true); save = v; }
   if (s.shot) fs.writeFileSync(`${outDir}/${s.shot}.rgba`, last);
 }
+if (process.env.SAVE_OUT && save) fs.writeFileSync(process.env.SAVE_OUT, save);
 console.log('ok tones', tones, 'sent', JSON.stringify(sent), 'save bytes', save ? save.length : 0);
