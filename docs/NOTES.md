@@ -435,6 +435,10 @@ removed by hand. So the server only caps a winter's growth to its own clock afte
 the first report, trusted), caps a bear time to the winter it saw, and checks fish against land()'s formula and
 top sizes (fish_ok mirrors GK and tune.h: change both together).
 
+IP addresses (Silver, Dec 23, to tell bots from players): docs/player_ips.sql. Triggers on winters, bear_runs, fish_records and
+save_backups write (player, ip) into the private table player_ips, and a nightly pg_cron job deletes an address 30 days after that
+player last used it. The page sends nothing new and no function returns it. src says cf (Cloudflare's header) or xff (a client can fake it).
+
 Staging page (Silver, Dec 21): https://silvadamarga.github.io/kalamees/staging/ is the newest open PR from this repo
 (main when none), rebuilt by .github/workflows/pages.yml on every PR push and on main. It has its own save, player id
 and settings (localStorage keys start with staging.) and never submits online records; a yellow tag names the PR.
