@@ -113,9 +113,14 @@ static const FlashSave *save_slot(void)
     return (const FlashSave *)ACTIVE_FILE->save_address;
 }
 
+static uint16_t save_version(const uint8_t *d) { return (uint16_t)(d[4] | d[5] << 8); }   /* Save.version, after its magic */
+
 void plat_save(const void *data, uint32_t len)
 {
     if (len > SAVE_MAX) return;
+    /* An older build can't read a newer save and starts a new winter: never write that over it. */
+    const FlashSave *f = save_slot();
+    if (f && f->magic == SAVE_MAGIC_GW && save_version(f->data) > save_version(data)) return;
     save_ram.magic = SAVE_MAGIC_GW;
     save_ram.len = len;
     memcpy(save_ram.data, data, len);
@@ -125,7 +130,8 @@ void plat_save(const void *data, uint32_t len)
 uint32_t plat_load(void *data, uint32_t max)
 {
     const FlashSave *f = save_slot();
-    if (!f || f->magic != SAVE_MAGIC_GW || f->len == 0 || f->len > max || f->len > SAVE_MAX) return 0;
+    if (!f || f->magic != SAVE_MAGIC_GW || f->len == 0 || f->len > SAVE_MAX) return 0;
+    if (f->len > max) { memcpy(data, f->data, max); return max; }   /* a newer build's, too long for this one: the core sees its version */
     memcpy(data, f->data, f->len);
     memcpy(&save_ram, f, 8 + f->len);           /* so an unchanged save is not rewritten */
     return f->len;

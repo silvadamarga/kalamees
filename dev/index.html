@@ -626,7 +626,7 @@ function buildState() {
     box.append(d);
   }
 }
-const ITEM = { 1: 'raw perch', 2: 'cooked perch', 3: 'raw pike', 4: 'cooked pike', 5: 'burnt', 6: 'smoked perch', 7: 'smoked pike', 8: 'raw trout', 9: 'cooked trout', 10: 'smoked trout', 11: 'raw roach', 12: 'cooked roach', 13: 'smoked roach', 14: 'raw burbot', 15: 'cooked burbot', 16: 'smoked burbot', 17: 'raw ruff', 18: 'cooked ruff', 19: 'smoked ruff', 20: 'raw bream', 21: 'cooked bream', 22: 'smoked bream', 23: 'raw zander', 24: 'cooked zander', 25: 'smoked zander', 26: 'raw grayling', 27: 'cooked grayling', 28: 'smoked grayling', 29: 'raw salmon', 30: 'cooked salmon', 31: 'smoked salmon' };
+const ITEM = { 1: 'raw perch', 2: 'cooked perch', 3: 'raw pike', 4: 'cooked pike', 5: 'burnt', 6: 'smoked perch', 7: 'smoked pike', 8: 'raw trout', 9: 'cooked trout', 10: 'smoked trout', 11: 'raw roach', 12: 'cooked roach', 13: 'smoked roach', 14: 'raw burbot', 15: 'cooked burbot', 16: 'smoked burbot', 17: 'raw ruff', 18: 'cooked ruff', 19: 'smoked ruff', 20: 'raw bream', 21: 'cooked bream', 22: 'smoked bream', 23: 'raw zander', 24: 'cooked zander', 25: 'smoked zander', 26: 'raw grayling', 27: 'cooked grayling', 28: 'smoked grayling', 29: 'raw salmon', 30: 'cooked salmon', 31: 'smoked salmon', 32: 'raw whitefish', 33: 'cooked whitefish', 34: 'smoked whitefish' };
 function refreshState() {
   for (const [n, r] of Object.entries(stateRows)) {
     const v = ex.dev_get(1, r.k.i);
@@ -804,10 +804,11 @@ function buildBalance() {
   const L = (cur) => lvSel === 'cur' ? cur : Math.min(+lvSel, T('max_lvl'));
   const tier = (u) => tierSel === 'cur' ? ST('tier_' + u) : +tierSel;
   const lf = L(info('lvFish')), lc = L(info('lvCook')), lw = L(info('lvWood')), lcr = L(info('lvCraft'));
-  const waitPct = Math.max(T('wait_floor_pct'), 100 - T('wait_lvl_pct') * (lf - 1));
-  const farF = far ? T('far_wait_pct') / 100 : 1, rodF = (100 - T('rod_pct') * tier('rod')) / 100, lureF = (100 - T('lure_pct') * tier('lures')) / 100;
-  const perchW = Math.max(5, T('perch_wait_s') * waitPct / 100 * farF * rodF);
-  const pikeW = Math.max(5, T('pike_wait_s') * waitPct / 100 * farF * rodF * lureF);
+  const undPct = (l) => { const k = Math.max(0, T('wait_knee_lv') - 1); return Math.max(T('wait_floor_pct'), 100 - T('wait_lvl_pct') * Math.min(l - 1, k) - T('wait_late_pct') * Math.max(0, l - 1 - k)); };
+  const waitPct = undPct(lf);
+  const farF = far ? T('far_wait_pct') / 100 : 1, rodF = (100 - T('rod_pct') * tier('rod')) / 100, rodUndF = (100 - [1, 2, 3].reduce((a, t) => a + (t <= tier('rod') ? T(`rod_und${t}_pct`) : 0), 0)) / 100, lureF = (100 - T('lure_pct') * tier('lures')) / 100;
+  const perchW = Math.max(5, T('perch_wait_s') * waitPct / 100 * farF * rodUndF);
+  const pikeW = Math.max(5, T('pike_wait_s') * waitPct / 100 * farF * rodUndF * lureF);
   const jigWait = (l) => Math.max(5, (T('jig_wait_s') - (T('jig_wait_s') - T('jig_top_s')) * (l - 1) / Math.max(1, T('max_lvl') - 1)) * farF * rodF);
   const jigW = jigWait(lf);
   const lines = linesAt(lf);
@@ -873,9 +874,9 @@ function buildBalance() {
   /* per-level table */
   const lt = el('table', { class: 'grid' }, el('tr', {}, ...['lv', 'xp', 'lines', 'perch wait', 'pike wait', 'jig', 'burn'].map((h) => el('th', {}, h))));
   for (let l = 1; l <= T('max_lvl'); l++) {
-    const wp = Math.max(T('wait_floor_pct'), 100 - T('wait_lvl_pct') * (l - 1));
+    const wp = undPct(l);
     lt.append(el('tr', {}, el('td', {}, l), el('td', {}, lvXp(l)), el('td', {}, linesAt(l)),
-      el('td', {}, fmtSec(Math.max(5, T('perch_wait_s') * wp / 100 * farF * rodF))), el('td', {}, fmtSec(Math.max(5, T('pike_wait_s') * wp / 100 * farF * rodF * lureF))),
+      el('td', {}, fmtSec(Math.max(5, T('perch_wait_s') * wp / 100 * farF * rodUndF))), el('td', {}, fmtSec(Math.max(5, T('pike_wait_s') * wp / 100 * farF * rodUndF * lureF))),
       el('td', {}, fmtSec(jigWait(l))),
       el('td', {}, Math.max(T('burn_floor_pct'), Math.floor((T('burn_start_pct10') - (l - 1) * T('burn_lvl_pct10') + 5) / 10)) + '%')));
   }

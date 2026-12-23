@@ -27,7 +27,7 @@
 <div class="scroll"><table>
 <thead><tr><th>In the game</th><th>Keyboard</th><th>What it does</th></tr></thead>
 <tbody>
-<tr><td><b>◀ ▶</b></td><td>arrows, A and D</td><td>Walk. Tap twice to keep walking. Tap three times to run: {{run_pct - 100}}% faster ({{run_ski_pct - 100}}% on skis), but it takes {{run_energy}}% of your energy a second and stops at {{run_stop}}%.</td></tr>
+<tr><td><b>◀ ▶</b></td><td>arrows, A and D</td><td>Walk. Tap twice to keep walking; any other button stops you. Tap three times to run: {{run_pct - 100}}% faster ({{run_ski_pct - 100}}% on skis), but it takes {{run_energy}}% of your energy a second and stops at {{run_stop}}%.</td></tr>
 <tr><td><b>▲ ▼</b></td><td>arrows, W and S</td><td>Set a line (▲) or jig (▼) at a hole, put wood in the stove, climb up and down the ladder.</td></tr>
 <tr><td><b>A</b></td><td>X, K, space</td><td>Act: chop, drill, cook, dig. Keep tapping while you chop or jig to work twice as fast.</td></tr>
 <tr><td><b>B</b></td><td>Z, J</td><td>Stop working. Outside, hold and let go to shoot the bow. At home, it tells what the room is for.</td></tr>
@@ -86,7 +86,8 @@
 <li><b>Worms</b> {{pic('i_worm')}} make jigging {{worm_pct}}% quicker. Dig {{worm_dig}} from the compost pile in the bog, more after {{dur(worm_back_min)}}, or grow them in the worm room. Each bite takes one worm. Without worms you jig with your lure.</li>
 <li><b>A baited line (▲)</b>, called “und” in the game, fishes for you even when the game is closed. Come and land the fish within {{dur(escape_s / 60)}}, or it gets away.</li>
 <li>You start with {{lines_start}} lines. You get one more at Fishing levels {{line2_lv}}, {{line3_lv}} and {{line4_lv}}.</li>
-<li>A hole gives {{hole_catches}} fish, then rests for {{dur(hole_rest_min)}}. After {{dur(hole_life_min)}} the hole freezes over. New holes must be a good way from the old ones.</li>
+<li><b>Whitefish</b> are shy and like a calm jig in the lake: {{whitefish_pct}}% of catches when you don't tap A, only {{whitefish_tap_pct}}% when you do. Even one tap usually scares it off.</li>
+<li>A hole gives {{hole_catches}} fish, then rests for {{dur(hole_rest_min)}}. After {{dur(hole_life_min)}} the hole freezes over, but not while a line or a hooked fish is in it. New holes must be a good way from the old ones.</li>
 <li>Fish bite just as well by the shore, but the biggest are in the deep under the far ice.</li>
 </ul>
 <h3>The river and salmon</h3>
@@ -154,7 +155,7 @@
 <h3>Skills</h3>
 <p>Fishing, Cooking, Woodcutting and Crafting go up to level {{max_lvl}}. Level 10 needs {{lvl_xp * 81}} XP, level 20 {{lvl_xp * 361}} and level {{max_lvl}} {{lvl_xp * (max_lvl - 1) ** 2}}.</p>
 <ul>
-<li><b>Fishing:</b> with each level lines bite {{wait_lvl_pct}}% sooner and the river jig {{jig_lvl_pct}}%. The lake jig speeds up a little too, from {{jig_wait_s}} s to {{jig_top_s}} s at level {{max_lvl}}. Also more lines and river fish.</li>
+<li><b>Fishing:</b> with each level lines bite {{wait_lvl_pct}}% sooner, after level {{wait_knee_lv}} only {{wait_late_pct}}% a level. The river jig bites {{jig_lvl_pct}}% sooner with each level. The lake jig speeds up a little too, from {{jig_wait_s}} s to {{jig_top_s}} s at level {{max_lvl}}. Also more lines and river fish.</li>
 <li><b>Cooking:</b> fish burn less often, and each level gives {{eat_lvl_pct}}% more food.</li>
 <li><b>Woodcutting:</b> new trees and faster chopping.</li>
 <li><b>Crafting:</b> better gear.</li>
@@ -184,7 +185,6 @@
 <section id="jaht">
 <h2>Hunting</h2>
 <p>Hold B and let go. A full draw takes {{dec(draw_ms)}} s, or {{dec(bow2_draw_ms)}} s with the maple bow. Arrows stay in the snow. Walk over them to pick them up.</p>
-<div class="game">{{pic('hare_sit', 18)}} {{pic('wolf_stand', 44)}} {{pic('bear_stand', 96)}}</div>
 <div class="scroll"><table class="stack">
 <thead><tr><th>Animal</th><th>Where</th><th>Arrows</th><th>Bones</th><th>Comes back in</th></tr></thead>
 <tbody>
@@ -215,7 +215,7 @@
 </tbody></table></div>
 <p>Easy, Normal and Harsh show how fast food and wood run out in that winter. The weather adds to the wood use on top.</p>
 <h3>Three winters</h3>
-<p>You can change the difficulty in the GAME menu at any time.</p>
+<p>You can change the difficulty in the GAME menu at any time. If you pick a harsh winter, the extra hearts go when you close the menu.</p>
 <ul>
 <li><b>Easy winter:</b> {{easy_pct}}% use. Every morning at {{gift_hour}} the neighbour brings logs or a smoked perch.</li>
 <li><b>Normal winter:</b> 100% use.</li>

@@ -19,6 +19,8 @@
     X(ruff_pct,           15, "Fishing", "Kirp (jig) on the lake: % ruff (kiisk); mine") \
     X(bream_pct,           3, "Fishing", "Kirp on the lake: % bream (latikas); Silver: too many, was 6") \
     X(bream_far_pct,      10, "Fishing", "Kirp on the far ice: % bream; Silver: too many, was 25") \
+    X(whitefish_pct,      15, "Fishing", "Kirp on the lake: % whitefish (siig) when you don't tap A during that jig (Silver, Dec 23; number Claude's)") \
+    X(whitefish_tap_pct,   3, "Fishing", "...and when you do tap A (Silver, Dec 23: more often without tapping; number Claude's)") \
     X(zander_pct,         15, "Fishing", "Und (baited line): % zander (koha), the rest pike/burbot; mine") \
     X(zander_far_pct,     30, "Fishing", "Und on the far ice: % zander; mine") \
     X(grayling_pct,       90, "Fishing", "River kirp (jig): % grayling (harjus), the rest trout, in any weather (Silver, Dec 23: trout a lot rarer; was 45)") \
@@ -38,11 +40,16 @@
     X(salmon_lv,          15, "Fishing", "Fishing level needed for the river's salmon (Silver)") \
     X(trout_lv,           10, "Fishing", "Fishing level needed for river trout") \
     X(wait_jitter_pct,    10, "Fishing", "Bite waits vary by +- this %") \
-    X(wait_lvl_pct,        4, "Fishing", "Und: bite wait -% per fishing level") \
+    X(wait_lvl_pct,        4, "Fishing", "Und: bite wait -% per fishing level, up to level wait_knee_lv") \
+    X(wait_knee_lv,       10, "Fishing", "Und: from this fishing level on each level gives only wait_late_pct (Silver, Dec 23: too fast in the end game)") \
+    X(wait_late_pct,       1, "Fishing", "Und: bite wait -% per fishing level after wait_knee_lv (was 4 all the way)") \
     X(wait_floor_pct,     20, "Fishing", "Und: bite wait never below this % of base") \
     X(jig_lvl_pct,         2, "Fishing", "River jigging: bite wait -% per fishing level (the lake goes from jig_wait_s to jig_top_s)") \
     X(far_wait_pct,      100, "Fishing", "Far ice: bite wait is this % of normal (Silver, Dec 22: the fish like the shore too; was 75)") \
-    X(rod_pct,            10, "Fishing", "Rod upgrade: bite wait -% per tier") \
+    X(rod_pct,            10, "Fishing", "Rod upgrade: kirp bite wait -% per tier") \
+    X(rod_und1_pct,       10, "Fishing", "Rod upgrade 1: und bite wait -%") \
+    X(rod_und2_pct,        6, "Fishing", "Rod upgrade 2: und bite wait another -% (Silver, Dec 23: the later ones weaker; was 10 each)") \
+    X(rod_und3_pct,        3, "Fishing", "Rod upgrade 3: und bite wait another -%") \
     /* the radio room (Silver, Dec 18): its forecast names the fish that bites well now; numbers mine */ \
     X(radio_spruce,        6, "Radio", "Digging the radio room: spruce logs") \
     X(radio_pine,          4, "Radio", "Digging the radio room: pine logs") \
@@ -113,7 +120,7 @@
     X(fish_tint_deep,     38, "View: world", "The same for fish deeper than fish_deep_row") \
     X(fish_deep_row,     110, "View: world", "Picture row below which fish count as deep") \
     X(star_rows,          19, "View: world", "Stars reach this many picture rows down into the sky (below is the treeline)") \
-    X(hole_life_min,    1440, "Fishing", "Hole freezes over after (game min)") \
+    X(hole_life_min,    1440, "Fishing", "Hole freezes over after (game min); one with a line in it once that is out") \
     X(lines_start,         2, "Fishing", "Baited lines (und) you can have out from level 1; each level below adds one (Silver, Dec 23: more; was 1)") \
     X(hole_gap,           48, "Fishing", "Holes must be at least this far apart (px; Silver, Dec 23: further; was 24)") \
     X(line2_lv,            5, "Fishing", "Fishing level for one more und (Silver)") \
@@ -125,6 +132,7 @@
     X(burbot_xp,          30, "Fishing", "Fishing XP for a burbot") \
     X(ruff_xp,             6, "Fishing", "Fishing XP for a ruff") \
     X(bream_xp,           25, "Fishing", "Fishing XP for a bream") \
+    X(whitefish_xp,       26, "Fishing", "Fishing XP for a whitefish (Claude's)") \
     X(zander_xp,          35, "Fishing", "Fishing XP for a zander") \
     X(grayling_xp,        28, "Fishing", "Fishing XP for a grayling") \
     X(perch_cm_lo,        14, "Fishing", "Smallest perch (cm, shore, no lure)") \
@@ -139,6 +147,8 @@
     X(ruff_cm_hi,         18, "Fishing", "Biggest ruff (cm)") \
     X(bream_cm_lo,        30, "Fishing", "Smallest bream (cm)") \
     X(bream_cm_hi,        55, "Fishing", "Biggest bream (cm)") \
+    X(whitefish_cm_lo,    25, "Fishing", "Smallest whitefish (cm; Claude's)") \
+    X(whitefish_cm_hi,    52, "Fishing", "Biggest whitefish (cm; Claude's)") \
     X(zander_cm_lo,       35, "Fishing", "Smallest zander (cm)") \
     X(zander_cm_hi,       80, "Fishing", "Biggest zander (cm)") \
     X(grayling_cm_lo,     25, "Fishing", "Smallest grayling (cm)") \
@@ -178,6 +188,7 @@
     X(burbot_food_min,   180, "Food", "Cooked burbot = this many minutes of warm drain") \
     X(ruff_food_min,      15, "Food", "Cooked ruff = this many minutes of warm drain") \
     X(bream_food_min,     90, "Food", "Cooked bream = this many minutes of warm drain") \
+    X(whitefish_food_min, 110, "Food", "Cooked whitefish = this many minutes of warm drain (Claude's)") \
     X(zander_food_min,   180, "Food", "Cooked zander = this many minutes of warm drain") \
     X(grayling_food_min, 140, "Food", "Cooked grayling = this many minutes of warm drain (Silver, Dec 22: river fish feed a lot)") \
     X(food_by_cm,          1, "Food", "1: a fish's length sets its food (the kind's food at the middle of its size range; Silver)") \
@@ -218,6 +229,7 @@
     X(bones_burbot,        2, "Bunker", "Bones from eating a burbot") \
     X(bones_ruff,          1, "Bunker", "Bones from eating a ruff") \
     X(bones_bream,         2, "Bunker", "Bones from eating a bream") \
+    X(bones_whitefish,     1, "Bunker", "Bones from eating a whitefish (Claude's)") \
     X(bones_zander,        3, "Bunker", "Bones from eating a zander") \
     X(bones_grayling,      1, "Bunker", "Bones from eating a grayling") \
     X(bones_salmon,        4, "Bunker", "Bones from eating a salmon") \
@@ -300,6 +312,7 @@
     X(cook_burbot_xp,     24, "Cooking", "Cooking XP for a burbot") \
     X(cook_ruff_xp,        8, "Cooking", "Cooking XP for a ruff") \
     X(cook_bream_xp,      20, "Cooking", "Cooking XP for a bream") \
+    X(cook_whitefish_xp,  16, "Cooking", "Cooking XP for a whitefish (Claude's)") \
     X(cook_zander_xp,     26, "Cooking", "Cooking XP for a zander") \
     X(cook_grayling_xp,   14, "Cooking", "Cooking XP for a grayling") \
     X(cook_salmon_xp,     40, "Cooking", "Cooking XP for a salmon") \

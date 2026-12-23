@@ -107,6 +107,7 @@ Bunker (warm lamp-lit 8-bit art): a winter starts with the core only, left to ri
 Outside the bunker food drains 2x as fast (tune.h outside_pct 200; also while the game is closed outside).
 Energy (Silver, Dec 18, save v17; faster Dec 18, twice as fast outside again Dec 23): outside a full bar lasts 1 h, inside the bunker 6 h; it only comes back sitting on the bench by the lit stove (1 h to full, 2 h until Dec 23; while the game is off at home you count as sitting there) or sleeping (30 min, 1 h until Dec 23); each meal +15; puskar fills it (puskar_energy 100, was 40), also with full hearts below puskar_below 90 (drink); below 20 you walk slower. Food now lasts 12 h warm / 8 h cold (2x faster outside).
 Game modes (Silver, Dec 18, save v18): GAME menu MODE: MEDIUM / HARD / EASY, kept across winters. Easy drains food and energy at 60%, hard at 150% (tune easy_pct, hard_pct).
+The menu goes normal, harsh, easy. The hearts are cut to a harsh winter's 3 in input(), once the menu is shut (Dec 23), so passing harsh costs none.
 Pack screen FOOD STOCK / WOOD STOCK (Silver, Dec 18): idle time if you stay home. Wood = stove heat + all logs in the box. Food = bar + every fish in pack and cellar (raw counted as cooked), eaten at the warm rate while wood lasts, then cold.
 Bones (Silver, Dec 18, save v19): bones and bone meal are one resource, BONES. You get them by EATING a fish (perch/roach/burnt 1, burbot/trout 2, pike 3: tune bones_*), not by cooking; grinding is gone. Bones pay for crafting, potato feeding and lures. Eating always works, even with full food and energy. Older notes below that say bone meal or grind are out of date.
 Cat (Silver, Dec 18, save v20): a wild cat sits in the mixed woods (CAT_X). A with a fish in the pack gives it one (small raw fish first), at most once an hour; after 3 fish it moves into the bunker and sleeps in front of the stove (sits when the stove is cold). It eats one fish a day, cellar first; after 2 days with no fish it goes back to the woods. tune.h Cat group; art/scripts/cat.py. On your lap (Silver, Dec 23): 0.9 s after you sit on the bench it hops up and you stroke it (cat_update, R.lap; anim.py 'pet', the cat drawn in the strip between his arms), it purrs, and hops down when you stand up. For show.
@@ -245,9 +246,21 @@ Headless check: `node tools/sim.mjs build/kalamees.wasm script.json outdir && py
 Keys in the browser: arrows/WASD move, X/K = A, Z/J = B, T = TIME, G = GAME (menu: continue, character, new winter),
 F = fast time (60x) on/off, H = skip 1 h, N = skip 8 h, P = pause time.
 
+The und's end game (Silver, Dec 23: fish came too fast, make the upgrades weaker towards the end): wait_lvl_pct 4 a level only up to
+wait_knee_lv 10, then wait_late_pct 1; the rod takes 10, 6, 3 % (rod_und1..3_pct), was 10 each. Level 33, full rod and a lure: a lake
+und in about 12 min 45 s (was 5 min 20 s), a river one in 8 min (3 min 20 s). Lures, forecast and the kirp are as before. Numbers Claude's.
+
+Fixes from a code review of game.c (Dec 23): a dig face asks for itself (dig_sure, DF_*): the "A again" of one no longer digs
+another. A hole with a line or a hooked fish in it doesn't freeze over after hole_life_min; it does once that is out. The death
+screen's * compares with ever_g(), as the rec_* fields have been 0 since v30. The hint while chopping and jigging is A:FAST B:STOP.
+Found and left alone: reaching Fishing 10 can change the neighbour's order of the day; a maple bow arrow can pass a hare in a
+frame over ~40 ms; ready_s of the lines doesn't follow a clock set back; a salmon landed in a later hour uses up that hour's
+salmon; load_save doesn't check the counts in a damaged save.
+
 Save format: Save in src/game.c is append-only. Add new fields at the end, bump SAVE_VERSION and give
 them defaults in migrate(); saves from SAVE_OLDEST (5) upward load and upgrade. A save newer than the
-build, or older than SAVE_OLDEST, starts a new winter.
+build, or older than SAVE_OLDEST, starts a new winter. A newer one is not overwritten (R.save_newer shows NEWER SAVE: NOT SAVING;
+js_save on the web and plat_save on the Game & Watch, since Dec 23, refuse to write an older version over it).
 Character menu (GAME > CHARACTER): the player picks a body (man or woman) and a hat, coat and scarf colour
 (S.look, save v7, kept across winters). The woman is every angler animation drawn again by anim.py with
 the look's `female` head rows (art/ideas.py: fringe, braid, lips; SPR_f_* and part maps SPR_q_*, about
@@ -331,7 +344,8 @@ On the device:
 - PAUSE/SET opens retro-go's menu (volume, brightness, quit). POWER saves and sleeps.
   D-pad, A, B, GAME and TIME go to the game.
 - The save is kept in RAM and written to its 4 KB flash slot when PAUSE/SET is pressed, on power off,
-  from the menu's save entries, and every 5 minutes.
+  from the menu's save entries, and every 5 minutes. A build older than the save never writes over it: flash the newer build
+  again and the winter goes on. Builds from before Dec 23 don't have this check and do wipe it.
 - Game time follows the RTC, so set the clock in retro-go first.
 - Memory: the overlay area (RAM_EMU) is 724 KB, and the link fails with `KALAMEES BSS overflow`
   when the game outgrows it. Since Dec 18 (build of 6f80749 was 8 KB over) two things live outside it:
@@ -374,7 +388,7 @@ drawn when the line goes in but the hole only says BAIT until it is landed (no p
 Roach and burbot (F_ROACH, F_BURBOT; items IT_RR/RC/RS, IT_LR/LC/LS) cook, smoke, spoil, store
 and grind like the rest; art/scripts/new_fish.py makes their icons and flop frames from the picked roach / burbot
 ideas, and they hold / pile like perch / pike. Numbers are mine (tune.h roach_* / burbot_*).
-Double tap left or right (within tune.h double_tap_ms, 300) walks on by itself until any button, the other direction or the end of the area (Silver).
+Double tap left or right (within tune.h double_tap_ms, 300) walks on by itself until any button, the other direction or the end of the area (Silver). Opening the pack or the GAME menu and a new winter stop it too (since Dec 23).
 
 ## Online records
 
@@ -459,7 +473,7 @@ and reloads. Staging never uploads. The G&W has no backup (`plat_restore_status`
 
 Dec 22 (Silver: the kirp is a bit too fast after the upgrades, the river feels like a gimmick): level, rod, lure, far
 ice, forecast fish and tapping A all multiplied, 120 s down to 9 s (3 s tapped). The jig now has its own numbers:
-jig_lvl_pct 2 a level (the und keeps wait_lvl_pct 4), jig_spam_pct 200. The 20 s floor with every bonus (jig_floor_s) went on Dec 23 (Silver); only a 5 s safety minimum is left.
+jig_lvl_pct 2 a level (the und kept wait_lvl_pct 4 until Dec 23), jig_spam_pct 200. The 20 s floor with every bonus (jig_floor_s) went on Dec 23 (Silver); only a 5 s safety minimum is left.
 The river pays for the walk: trout 90 min of food and 35 XP (was 60 and 20), grayling 70 and 28 (was 50 and 16),
 trout_jig_s 240 (was 300). River jigging uses the SILVER MINNOW, as its text always said, and the BLOODWORM JIG is for
 the lake only. Numbers mine, plan okayed by Silver.
@@ -469,6 +483,21 @@ for the river only. Rod, lure, and forecast work as before. Numbers mine.
 
 Dec 23 (Silver): every skill goes to level 33 (max_lvl, was 30) on the same XP curve, 12288 XP. The fifth and last line
 comes at Fishing 30 (Silver: 5, not 6; the step at 10 went, Claude's pick). XP was always counted past the top, so an old save with enough of it is at its new level at once.
+
+## Whitefish (siig)
+
+Dec 23 (Silver), save v41: a whitefish bites only on the kirp, in the lake and the far ice, and a lot more often when
+the player does not tap A to work faster. F_WHITEFISH / IT_WR, IT_WC, IT_WS. jig_lake_fish() draws it at the start of a
+jig (whitefish_pct 15). The first A tap of that jig calls jig_scare(), which mostly swaps it for another lake fish, so
+whitefish_tap_pct (3) of the tapped jigs get one. If it was already in sight (the last JIG_SEEN_S seconds) the game says
+so. A jig that begins while the last tap still counts is a tapped one. (First it was never when tapping; Silver changed
+that the same day.) Worms, lures and the silver kirp don't matter to it. No weather forecast names it, the neighbour does not
+order it and it has no legendary one. Its record is at the save's end, like the salmon's: use ever_cm(f) / ever_g(f).
+The pack page and the death screen show it once one is caught.
+Claude's numbers: 15% and 3%, 26 XP, 25-52 cm (GK 90), 110 food minutes, 1 bone, 16 cooking XP.
+Art: anim.py 'whitefish'. Its rows were appended to the committed atlas; a full rerun of anim.py redraws the older
+hang_ rows differently, so copy only new rows over.
+The server's fish_ok must know fish 11 (docs/fish_ok.sql) before whitefish records count online.
 
 ## Salmon and the river neighbour
 

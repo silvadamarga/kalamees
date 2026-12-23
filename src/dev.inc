@@ -140,6 +140,7 @@ static void dev_build(void)
     DEV_FIELD(1, "caught_bream", "Winter", "Bream (latikas) caught this winter", S.caught_bream, 0, 0, 65535);
     DEV_FIELD(1, "caught_zander", "Winter", "Zander (koha) caught this winter", S.caught_zander, 0, 0, 65535);
     DEV_FIELD(1, "caught_grayling", "Winter", "Grayling (harjus) caught this winter", S.caught_grayling, 0, 0, 65535);
+    DEV_FIELD(1, "caught_whitefish", "Winter", "Whitefish (siig) caught this winter", S.caught_whitefish, 0, 0, 65535);
     DEV_FIELD(1, "potatoes", "Winter", "Raw (seed) potatoes", S.potatoes, 0, 0, 999);
     DEV_FIELD(1, "baked", "Winter", "Baked potatoes", S.baked, 0, 0, 999);
     DEV_FIELD(1, "puskar", "Winter", "Bottles of puskar carried (A on its card in the pack drinks one)", S.puskar, 0, 0, 99);
@@ -213,7 +214,7 @@ DEV_EXPORT(dev_hole) int32_t dev_hole(int i, int what)
     default: return 0;
     }
 }
-/* Pack contents: item kind (IT_PR 1, IT_PC 2, IT_KR 3, IT_KC 4, IT_B 5, IT_PS 6, IT_KS 7, IT_TR 8, IT_TC 9, IT_TS 10, IT_RR 11, IT_RC 12, IT_RS 13, IT_LR 14, IT_LC 15, IT_LS 16, IT_UR 17.. ruff, IT_ER 20.. bream, IT_ZR 23.. zander, IT_GR 26.. grayling) and age (game min). */
+/* Pack contents: item kind (IT_PR 1, IT_PC 2, IT_KR 3, IT_KC 4, IT_B 5, IT_PS 6, IT_KS 7, IT_TR 8, IT_TC 9, IT_TS 10, IT_RR 11, IT_RC 12, IT_RS 13, IT_LR 14, IT_LC 15, IT_LS 16, IT_UR 17.. ruff, IT_ER 20.. bream, IT_ZR 23.. zander, IT_GR 26.. grayling, IT_AR 29.. salmon, IT_WR 32.. whitefish) and age (game min). */
 DEV_EXPORT(dev_item) int32_t dev_item(int i, int what)
 {
     if (i < 0 || i >= S.npack) return 0;
