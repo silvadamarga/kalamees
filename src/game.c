@@ -522,6 +522,7 @@ static struct {
     uint8_t esc;                  /* a river fish that gets away while it is pulled up: its kind, else 0 */
     uint8_t flop_kind, land_jig, jig_fish;   /* land_jig: this landing came from jigging (kirp) */
     uint8_t jig_worm, jig_leg, leg, catch_leg, leg_show;   /* legendary fish, LEG_FISH index + 1: nibbling, being landed, on the catch card; leg_show: the one the tank's sign names */
+    uint8_t lap; uint32_t lap_t;          /* the cat: LAP_*, R.now when that began */
     uint8_t frog; uint32_t frog_t;        /* the bog's frog: FROG_*, R.now when that began */
     uint32_t steam_at;                    /* R.now of the last water on the sauna's stones */
     uint32_t offer_at, splash_at;         /* R.now of the last offering (the fire leaps) and of the last fish let into the tank */
@@ -2841,6 +2842,22 @@ static void frog_update(void)
     if (next == R.frog) return;
     R.frog = (uint8_t)next; R.frog_t = R.now;
     if (next == FROG_SWIMS && d < 160 && R.sfx_i >= R.sfx_n) SFX(SFX_PLOP);
+}
+/* The cat on your lap (Silver, Dec 23): sit on the bench by the stove with the cat at home and it hops up
+ * after a moment; you stroke it (SPR_a_pet has the cat in it) until you stand up. For show, not saved. */
+enum { LAP_FLOOR, LAP_UP, LAP_ON, LAP_DOWN };
+#define LAP_WAIT_MS 900
+#define LAP_LEAP_MS 340
+static void cat_update(void)
+{
+    int sat = S.cat_home && R.sitting && S.under == 1 && S.px != STOOL_X && !R.radio_open;
+    uint32_t t = R.now - R.lap_t;
+    int next = R.lap;
+    if (R.lap == LAP_FLOOR && sat && R.now - R.sit_start >= LAP_WAIT_MS) next = LAP_UP;
+    else if (R.lap == LAP_UP && t >= LAP_LEAP_MS) next = LAP_ON;
+    else if (R.lap == LAP_ON && !sat) next = LAP_DOWN;
+    else if (R.lap == LAP_DOWN && t >= LAP_LEAP_MS) next = LAP_FLOOR;
+    if (next != R.lap) { R.lap = (uint8_t)next; R.lap_t = R.now; }
 }
 static void beasts_update(uint32_t dt)
 {
@@ -5628,7 +5645,8 @@ static void draw_world(void)
     /* angler */
     const Sprite *a = &SPR_a_idle;
     uint32_t st = 0;
-    if (R.sitting) { a = &SPR_a_sit; st = R.sit_start; }
+    if (R.sitting && R.lap == LAP_ON) { a = &SPR_a_pet; st = R.lap_t; }
+    else if (R.sitting) { a = &SPR_a_sit; st = R.sit_start; }
     else if (R.act && R.act_anim) { a = R.act_anim; st = R.phase_start; }
     else if (R.act == ACT_LAND && R.phase == 1) { a = &SPR_a_idle; }
     else if (R.chop >= 0) { a = &SPR_a_chop; st = R.chop_start - CHOP_LEAD; }
@@ -5688,6 +5706,14 @@ static void draw_world(void)
     if (bear_front()) { draw_bear(); draw_bear_eyes(); }
     /* the cat (Silver), in front of you: wild in the mixed woods, then on the hearth; asleep while the stove is warm */
     if (!S.cat_home) spr_anchor(&SPR_a_cat_sit, anim_frame(&SPR_a_cat_sit, 0), CAT_X, GROUND_Y, x < CAT_X);
+    else if (R.lap == LAP_ON && R.sitting) {                      /* on your lap, drawn with you; it purrs */
+        int t = (int)((R.now - R.lap_t) % 4200);
+        if (t > 900 && t < 2700) gfx_text_shadow(CAT_HOME_X - 31 - (t - 900) / 450 - cam, vy(133 - (t - 900) / 200), "prr", C_I, C_K);
+    }
+    else if (R.lap == LAP_UP || R.lap == LAP_DOWN) {              /* the hop between the hearth and your lap */
+        int k = imin(LAP_LEAP_MS, (int)(R.now - R.lap_t)) * 100 / LAP_LEAP_MS, h = R.lap == LAP_UP ? k : 100 - k;
+        spr_anchor(&SPR_a_cat_sit, 1, CAT_HOME_X - 4, 152 - 5 * h / 100 - 3 * k * (100 - k) / 2500, 1);
+    }
     else if (S.stove > 0) spr_anchor(&SPR_a_cat_sleep, anim_frame(&SPR_a_cat_sleep, 0), CAT_HOME_X, 152, 0);
     else spr_anchor(&SPR_a_cat_sit, anim_frame(&SPR_a_cat_sit, 0), CAT_HOME_X, 152, 0);
 
@@ -6932,6 +6958,7 @@ void game_frame(void)
         rooms_update();
         beasts_update(dt);
         frog_update();
+        cat_update();
         arrow_update();
         work_fast_update();
         swing_update();

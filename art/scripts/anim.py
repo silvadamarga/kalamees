@@ -1115,6 +1115,41 @@ for k in range(8):
     sit.append(angler(p))
 add('sit', sit, 260, anchor=ANG['anchor'])
 
+# pet (Silver, Dec 23: "petting the cat when sitting", "cat on the lap"): the same seat, the cat curled up
+# on his knees, facing the fire. The front mitt goes from its head down its back, lifts and comes round again.
+RGB.update(cK=(0x1a, 0x1c, 0x2c), cD=(0x4a, 0x4e, 0x5e), cG=(0x7a, 0x80, 0x90), cL=(0xb4, 0xba, 0xc4), cP=(0xe8, 0x9a, 0xa0))   # cat.py's
+CAT_LEG = dict(K='cK', D='cD', G='cG', L='cL', P='cP')
+LAP_CAT = [rows_to_rgba(r, CAT_LEG) for r in ([
+    ".........K..K..",
+    "........KGKKGK.",
+    "..KKKKKKKGGGGK.",
+    ".KGDGDGDGKGKGGK",
+    "KGDGDGDGDGLPLK.",
+    "KDGDGDGDGGKKK..",
+    ".KDDDDDDLLKGK..",
+    "..KKKKKKKKKDK..",
+    "..........KGK..",
+    "..........KK...",
+], [
+    "...............",
+    ".........K..K..",
+    "..KKKKKKKGKKGK.",
+    ".KGDGDGDGGGGGK.",
+    "KGDGDGDGDKGKGGK",
+    "KDGDGDGDGGLPLK.",
+    ".KDDDDDDLLKKK..",
+    "..KKKKKKKKKDK..",
+    "..........KKGK.",
+    "...........KK..",
+])]
+pet = []
+for k, (hx, hy, low, blink) in enumerate((
+        (12, -12, 1, 0), (10, -11, 1, 0), (8, -10, 1, 0), (6, -10, 0, 0), (5, -9, 0, 0), (7, -11, 0, 0), (9, -13, 0, 1), (11, -13, 0, 0))):
+    pet.append(angler(dict(crouch=3, lean=2, bob=1 if k in (3, 4, 5) else 0, blink=bool(blink),
+                           foot_f=(CX + 6, FY - 1), foot_b=(CX + 4, FY - 1), hand_b=(CX + 7, FY - 5), hand_f=(CX + hx, FY + hy),
+                           tool=lambda c, hb, hf, im=LAP_CAT[low]: c.paste(im, CX + 1, FY - 12), tool_mid=True)))
+add('pet', pet, 210, anchor=ANG['anchor'])
+
 # ski (Silver, Dec 18: skis of maple get their own animation): kick and glide, side-on. Body low and
 # leaning in, the legs slide fore and aft on their skis (the back heel comes up on the kick), the
 # arms swing with the poles: the forward one plants its pole, the back one pushes off and trails.
@@ -1383,7 +1418,8 @@ ORDER = ['idle', 'walk', 'chop', 'climb', 'drill', 'setline', 'pull', 'jig', 'co
         ['soup', 'still', 'smoke_hang',   # Dec 20 (Silver): own animations for soup, puskar, smoking
          'salmon_swim', 'salmon_hooked', 'salmon_flop', 'pile_salmon', 'hang_salmon', 'salmon_pack',   # Dec 22 (Silver): lohe
          'run',   # Dec 23 (Silver)
-         'dig']   # Dec 23 (Silver): a worm from the compost pile
+         'dig',   # Dec 23 (Silver): a worm from the compost pile
+         'pet']   # Dec 23 (Silver): the cat on his lap
 y = 0
 W = 0
 meta = {}

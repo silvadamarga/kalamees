@@ -185,7 +185,7 @@ Potatoes are not food. They are money and the base for puskar. They grow in the 
 
 A wild cat sits in the mixed woods. Give it a fish at most once an hour, and after 3 fish it moves into
 the bunker. There it eats a fish a day, from the cellar first. After 2 days without one it goes back to
-the woods.
+the woods. Sit on the bench by the stove and it hops onto your lap to be petted.
 
 With no cat at home the fish cellar has mice: every 8 hours (on the clock, also while the game is off)
 they eat one fish from the cellar, the small ones first. The cellar panel shows MICE! while that is
