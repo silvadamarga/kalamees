@@ -141,6 +141,7 @@ static void dev_build(void)
     DEV_FIELD(1, "caught_zander", "Winter", "Zander (koha) caught this winter", S.caught_zander, 0, 0, 65535);
     DEV_FIELD(1, "caught_grayling", "Winter", "Grayling (harjus) caught this winter", S.caught_grayling, 0, 0, 65535);
     DEV_FIELD(1, "caught_whitefish", "Winter", "Whitefish (siig) caught this winter", S.caught_whitefish, 0, 0, 65535);
+    DEV_FIELD(1, "second", "Winter", "Second chance used this winter", S.second, 0, 0, 1);
     DEV_FIELD(1, "potatoes", "Winter", "Raw (seed) potatoes", S.potatoes, 0, 0, 999);
     DEV_FIELD(1, "baked", "Winter", "Baked potatoes", S.baked, 0, 0, 999);
     DEV_FIELD(1, "puskar", "Winter", "Bottles of puskar carried (A on its card in the pack drinks one)", S.puskar, 0, 0, 99);

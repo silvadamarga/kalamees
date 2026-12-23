@@ -465,7 +465,8 @@ typedef struct {
     uint8_t worms, worm_used;
     uint8_t wroom, pad40;                   /* the worm room, 0/1/2 like aqua, in v40's pad bytes */
     /* v41: whitefish (siig; Silver, Dec 23): caught this winter, the biggest this winter and ever */
-    uint16_t caught_whitefish, best_whitefish_cm, ever_whitefish_cm, pad41;
+    uint16_t caught_whitefish, best_whitefish_cm, ever_whitefish_cm;
+    uint8_t second, pad41;                  /* this winter's second chance was used (Silver, Dec 23), in v41's pad bytes */
     uint32_t best_whitefish_g, ever_whitefish_g;
 } Save;
 /* gw/main_kalamees.c keeps the save in a buffer of SAVE_MAX (3072) bytes in a 4 KB flash slot */
@@ -2076,12 +2077,15 @@ static void name_open(void)
     R.name_open = 1; R.name_pos = 0; R.walking = 0; R.code_mode = 0;
     mcpy(R.name_ed, S.name, sizeof S.name);
 }
+/* A winter's id in the online tables. wx_seed is always odd: after the second chance the winter is a new, even
+ * one there, so the harsh result up to the death stays and the server never has to revive an ended winter. */
+static uint32_t winter_id(void) { return S.second ? S.wx_seed ^ 1u : S.wx_seed; }
 static void send_bear(void)
 {
     char nm[6];
     name_str(nm);
     if (S.tampered) return;   /* an edited save stays off the air */
-    if (nm[0] && S.bear_min) plat_send_bear(S.wx_seed, nm, S.mode % 3, S.bear_min);
+    if (nm[0] && S.bear_min) plat_send_bear(winter_id(), nm, S.mode % 3, S.bear_min);
 }
 static void online_sync(void) { for (int f = F_PERCH; f < NFISH; f++) send_record(f); send_bear(); R.winter_sent = -100000; }
 /* When this winter ends if you don't come back (Silver, Dec 22: the hiscores should know a player who died
@@ -2111,7 +2115,7 @@ static void send_winter(void)
     if (S.tampered) return;   /* an edited save stays off the air */
     if (!nm[0] || !plat_online()) return;
     R.winter_dies = S.dead ? 0 : winter_dies();
-    plat_send_winter(S.wx_seed, nm, S.mode % 3, S.hard_all, S.t - S.born, !S.dead, R.winter_dies);
+    plat_send_winter(winter_id(), nm, S.mode % 3, S.hard_all, S.t - S.born, !S.dead, R.winter_dies);
     R.winter_sent = S.t;
 }
 /* The game is put away: the lists get the newest forecast. Phones say so twice, one is enough. */
@@ -2843,6 +2847,17 @@ static void beast_got_you(const char *msg)
     say(msg);
     sfx(SFX_BAD, 2);
     R.dirty = 1;
+}
+/* Second chance (Silver, Dec 23): once a winter, starving is like being killed by the bear: you wake up in bed with
+ * one heart and without what you carried, and the winter goes on. It no longer counts as harsh in the tables.
+ * Offered on the death screen, so nobody uses it up with the game closed. */
+static int second_ok(void) { return S.dead && !S.second; }
+static void second_chance(void)
+{
+    if (!R.winter_dead_sent) send_winter();              /* the result up to here, still harsh if it was */
+    S.dead = 0; S.second = 1; S.hard_all = 0; S.starve_acc = 0; S.regen_acc = 0;
+    R.winter_dead_sent = 0; R.winter_sent = -100000;     /* the winter that goes on is sent at once */
+    beast_got_you("YOU LOST ALL YOU CARRIED");
 }
 static void bear_update(uint32_t dt, int x)
 {
@@ -4054,12 +4069,13 @@ static void input(uint32_t dt)
         if (pr & (BTN_A | BTN_B)) return;
     }
     if (pr & BTN_GAME) {
-        if (S.dead) { new_winter(plat_unix_time()); return; }
+        if (S.dead) { if (!second_ok()) new_winter(plat_unix_time()); return; }
         R.menu_open = 1; R.menu_sel = 0; R.menu_sure = 0; R.walking = 0; R.auto_dir = 0; R.run = 0;
         return;
     }
     if (S.dead) {
-        if (pr & BTN_A) new_winter(plat_unix_time());
+        if (second_ok() && (pr & BTN_A)) second_chance();
+        else if (pr & (second_ok() ? BTN_B : BTN_A)) new_winter(plat_unix_time());
         return;
     }
     if (R.away) {
@@ -6461,7 +6477,7 @@ static void radio_dots(void)
 }
 /* The longest winters (Silver, Dec 20): everyone's best, UP/DOWN scrolls (Dec 22) and the picked row's
  * facts are under the list; your own place is in the corner. Still going = green, yours = yellow.
- * list 0 every winter (with E/N/H), 1 harsh, 2 bear speedrun. */
+ * list 0 winters not harsh all the way (with E/N/H; Silver, Dec 23), 1 harsh, 2 bear speedrun. */
 #define WIN_ROWS 9
 static int winters_n(int list, int *own)
 {
@@ -6700,10 +6716,10 @@ static void draw_dead(void)
         char nm[6]; int32_t min; int mode, fl, rank = 0;
         for (int i = 0; i < TOP_MAX && !rank; i++) { int r = plat_top_winter(l, i, nm, &min, &mode, &fl); if (!r) break; if (fl & 2) rank = r; }
         b = sb(buf, sizeof buf); if (rank) { si(&b, rank); ss_raw(&b, "."); } else ss(&b, "-");
-        row(44, 276, 166 + l * 11, l ? "PLACE, HARSH WINTERS" : "PLACE, ALL WINTERS", buf, C_I);
+        row(44, 276, 166 + l * 11, l ? "PLACE, HARSH WINTERS" : "PLACE, NORMAL WINTERS", buf, C_I);
     }
     if (S.hard_record) { b = sb(buf, sizeof buf); dur(&b, S.hard_record); row(44, 276, 188, "HARSH WINTER BEST", buf, C_R); }
-    gfx_text_center(160, S.hard_record ? 200 : 192, "A: NEW WINTER", C_Y);
+    gfx_text_center(160, S.hard_record ? 200 : 192, second_ok() ? "A:SECOND CHANCE B:NEW WINTER" : "A: NEW WINTER", C_Y);
 }
 
 /* The GAME button menu. Time keeps running behind it: the clock is the device's. */
@@ -6887,7 +6903,7 @@ static const char *bunker_name(int x)
 
 static const char *hint(void)
 {
-    if (S.dead) return "A:NEW WINTER";
+    if (S.dead) return second_ok() ? "A:SECOND CHANCE B:NEW WINTER" : "A:NEW WINTER";
     if (R.code_pop) return "A:OK";
     if (R.name_open) return "↑↓:LETTER <>:MOVE";
     if (R.menu_open) return "A:PICK B:BACK";
