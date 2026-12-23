@@ -108,6 +108,8 @@ static void dev_build(void)
     DEV_FIELD(1, "box_spruce", "Stuff", "Spruce logs in the box", S.box[TR_SPRUCE], 0, 0, 999);
     DEV_FIELD(1, "box_pine", "Stuff", "Pine logs in the box", S.box[TR_PINE], 0, 0, 999);
     DEV_FIELD(1, "box_birch", "Stuff", "Birch logs in the box", S.box[TR_BIRCH], 0, 0, 999);
+    DEV_FIELD(1, "box_maple", "Stuff", "Maple logs in the box", S.box_maple, 0, 0, 999);
+    DEV_FIELD(1, "water", "Stuff", "Water in the bucket at home (quarters)", S.water, 0, 0, 8);
     DEV_FIELD(1, "bones", "Stuff", "Bones", S.bones, 0, 0, 9999);
     DEV_FIELD(1, "cat_fed", "Stuff", "Fish given to the wild cat", S.cat_fed, 0, 0, 9);
     DEV_FIELD(1, "cat_home", "Stuff", "Cat lives in the bunker (0/1)", S.cat_home, 0, 0, 1);
@@ -118,8 +120,12 @@ static void dev_build(void)
     DEV_FIELD(1, "pack", "Stuff", "Items in the pack", S.npack, 0, 0, MAX_PACK)->ro = 1;
     DEV_FIELD(1, "tier_rod", "Gear", "Rod tier 0..3", S.tier[UP_ROD], 0, 0, 3);
     DEV_FIELD(1, "tier_sled", "Gear", "Sled tier 0..3", S.tier[UP_SLED], 0, 0, 3);
-    DEV_FIELD(1, "bow", "Gear", "Bow made (0/1)", S.tier[UP_BOW], 0, 0, 1);
+    DEV_FIELD(1, "bow", "Gear", "Bow: 1 spruce, 2 maple", S.tier[UP_BOW], 0, 0, 2);
     DEV_FIELD(1, "arrows", "Gear", "Arrows carried", S.arrows, 0, 0, 99);
+    DEV_FIELD(1, "silver_arrows", "Gear", "How many of the arrows have silver tips", S.sil_arrows, 0, 0, 99);
+    DEV_FIELD(1, "silver_kirp", "Gear", "Silver kirp made (0/1)", S.sil_kirp, 0, 0, 1);
+    DEV_FIELD(1, "ore", "Stuff", "Silver ore carried", S.ore, 0, 0, 99);
+    DEV_FIELD(1, "silver", "Stuff", "Smelted silver at home", S.silver, 0, 0, 99);
     DEV_FIELD(1, "game_min", "Winter", "Game minutes since the epoch (DAY = t/1440 + 1)", S.t, 1, 0, 0x7fffffff)->ro = 1;
     DEV_FIELD(1, "born", "Winter", "Game minute this winter started", S.born, 1, 0, 0x7fffffff)->ro = 1;
     DEV_FIELD(1, "record", "Winter", "Best winter (game min)", S.record, 1, 0, 0x7fffffff);
@@ -221,7 +227,7 @@ static void dev_teleport(int x, int under)
 enum {
     DA_GIVE, DA_BITE_NOW, DA_TREES_BACK, DA_NEW_WINTER, DA_KILL, DA_REVIVE, DA_FILL_STOVE, DA_GOTO, DA_GOTO_BUNKER,
     DA_MAX_SKILLS, DA_CLEAR_PACK, DA_RESET_TIPS, DA_FILL_SLED, DA_JIG_NOW, DA_ALL_GEAR, DA_STARVE, DA_CLEAR_HOLES,
-    DA_UNFISH_HOLES, DA_SET_LEVEL
+    DA_UNFISH_HOLES, DA_SET_LEVEL, DA_PLACE, DA_GAME_BACK
 };
 DEV_EXPORT(dev_action) int dev_action(int a, int arg, int arg2)
 {
@@ -265,6 +271,19 @@ DEV_EXPORT(dev_action) int dev_action(int a, int arg, int arg2)
     case DA_STARVE: S.food = 0; return 1;
     case DA_CLEAR_HOLES: S.nholes = 0; R.act_hole = -1; R.jig_x = 0; return 1;
     case DA_UNFISH_HOLES: for (int i = 0; i < S.nholes; i++) { S.holes[i].empty = 0; S.holes[i].catches = 0; } return 1;
+    case DA_PLACE: {                   /* the staging page's teleports, in the order of its PLACES list */
+        static const struct { int16_t x; uint8_t under; } P[] = {
+            {HATCH_X, 1}, {OFS + 700, 0}, {FAR_X + 120, 0}, {RIVER_X + 160, 0}, {WOLF_HOME - 170, 0}, {CAVE_X, 1}, {SAUNA_CX + 25, 2}, {PLOT_X[0] - 20, 0}};
+        if (arg < 0 || arg >= (int)(sizeof P / sizeof P[0]) || (P[arg].under == 2 && S.sauna != 1)) return 0;
+        dev_teleport(P[arg].x, 0);
+        S.under = P[arg].under; set_px(P[arg].x);
+        return 1;
+    }
+    case DA_GAME_BACK:                 /* hares, fox, wolf, bear and the silver veins are back */
+        for (int i = 0; i < NHARES; i++) S.hare_dead[i] = imin(S.hare_dead[i], S.t - 100000);
+        S.fox_dead = S.wolf_dead = S.bear_dead = S.t - 100000;
+        S.ore_out = 0; S.ore_used = 0;
+        return 1;
     default: return 0;
     }
 }

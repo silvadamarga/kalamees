@@ -67,6 +67,14 @@ textarea{-webkit-user-select:text;user-select:text}
   .dbg{display:none}
 }
 @media(max-width:640px) and (orientation:portrait){.dev{--u:48px;grid-template-columns:1fr 1fr;border-radius:24px;padding:14px}.scr{grid-column:1/-1;order:-1}}
+/* staging only: the cheats, opened from the yellow tag */
+#cheats{position:fixed;inset:0;z-index:8;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;background:var(--bg);padding:34px max(14px,env(safe-area-inset-right)) 24px max(14px,env(safe-area-inset-left))}
+#cheats h2{font-size:15px;margin:16px 0 6px}
+#cheats .row{display:flex;flex-wrap:wrap;gap:8px}
+#cheats button{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font:600 14px system-ui}
+#cheats .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px 14px}
+#cheats label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
+#cheats input{width:84px;min-height:36px;font:16px system-ui;text-align:right;border-radius:6px;border:1px solid var(--line);background:var(--chip);color:var(--ink);-webkit-user-select:text;user-select:text}
 </style>
 </head>
 <body>
@@ -127,7 +135,8 @@ function freshReload() {
   try { if (sessionStorage.getItem('kalamees.reloaded')) return; sessionStorage.setItem('kalamees.reloaded', '1'); } catch (e) { return; }
   location.reload();
 }
-try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
+/* not in Firefox: it shows a permission popup for this, the others decide silently */
+try { if (!/Firefox\//.test(navigator.userAgent) && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const img = ctx.createImageData(320, 240);
 let mem, ex, held = 0, padHeld = 0;
@@ -215,10 +224,12 @@ const b64 = {
   enc(u8) { let s = ''; for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return btoa(s); },
   dec(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
 };
+/* seconds skipped with the staging cheats; always 0 on the real page */
+let skew = STAGING ? +store.get('kalamees.skew.v1') || 0 : 0;
 const env = {
   js_buttons: () => held | padHeld,
   js_millis: () => Math.floor(performance.now()) >>> 0,
-  js_time: () => Date.now() / 1000,
+  js_time: () => Date.now() / 1000 + skew,
   js_tz: () => -new Date().getTimezoneOffset() * 60,
   js_present: (p) => { img.data.set(new Uint8Array(mem.buffer, p, 320 * 240 * 4)); ctx.putImageData(img, 0, 0); },
   js_save: (p, n) => {
@@ -543,13 +554,62 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 }
 if (STAGING) {   /* a red tag so the staging page is never mistaken for the real one; the title names the PR */
   const t = document.createElement('div'); t.textContent = document.title.replace(/^Kalamees\s*/, '').toUpperCase() || 'STAGING';
-  t.style.cssText = 'position:fixed;top:max(4px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:9;background:#ffd23f;color:#000;font:700 11px system-ui;letter-spacing:.06em;padding:2px 8px;border-radius:6px;pointer-events:none';
+  t.style.cssText = 'position:fixed;top:max(4px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:9;background:#ffd23f;color:#000;font:700 11px system-ui;letter-spacing:.06em;padding:2px 8px;border-radius:6px';
+  t.id = 'tag';
   document.body.appendChild(t);
+}
+/* Cheats (Silver, Dec 23), for testing on the staging page: levels, stuff, places, time. They call the dev build's
+ * hooks (src/dev.inc); the live build has none, so there this does nothing. */
+function cheats() {
+  if (!STAGING || !ex.dev_action) return;
+  const tag = $('tag'), box = document.createElement('div');
+  tag.textContent += ' · CHEATS'; tag.style.cursor = 'pointer'; tag.style.pointerEvents = 'auto'; tag.setAttribute('role', 'button'); tag.tabIndex = 0;
+  box.id = 'cheats'; box.hidden = true; document.body.appendChild(box);
+  const str = (p) => { const u = new Uint8Array(mem.buffer); let e = p; while (u[e]) e++; return new TextDecoder().decode(u.slice(p, e)); };
+  const el = (n, text, up) => { const e = document.createElement(n); if (text) e.textContent = text; if (up) up.appendChild(e); return e; };
+  const rowOf = (title) => { el('h2', title, box); const r = el('div', '', box); r.className = 'row'; return r; };
+  const gridOf = (title) => { el('h2', title, box); const g = el('div', '', box); g.className = 'grid'; return g; };
+  const button = (up, text, f) => { el('button', text, up).onclick = () => { f(); show(); }; };
+  const number = (up, name, help, lo, hi, get, set) => {
+    const l = el('label', name, up), i = el('input', '', l); l.title = help;
+    i.type = 'number'; i.inputMode = 'numeric'; i.min = lo; i.max = hi; i.value = get();
+    i.onchange = () => { if (i.value !== '') set(Math.max(lo, Math.min(hi, Math.round(+i.value)))); i.value = get(); };
+  };
+  const act = (a, x = 0, y = 0) => ex.dev_action(a, x, y);
+  const skip = (h) => { skew += h * 3600; store.set('kalamees.skew.v1', String(skew)); };
+  const PLACES = ['Bunker', 'Lake', 'Far ice', 'River', 'Wolf', 'Bear cave', 'Sauna', 'Bog'];   /* DA_PLACE's order */
+  function show() {
+    const top = box.scrollTop; box.textContent = '';
+    button(rowOf('Cheats, staging only'), 'Close', () => { box.hidden = true; });
+    const lv = gridOf('Skill levels');
+    ['Fishing', 'Cooking', 'Woodcutting', 'Crafting'].forEach((n, k) => number(lv, n, '', 1, 30, () => ex.dev_info(2 + k), (v) => act(18, k, v)));
+    const go = rowOf('Go to');
+    PLACES.forEach((n, i) => button(go, n, () => { if (act(19, i)) box.hidden = true; }));
+    const t = rowOf('Skip time');
+    [[1, '1 h'], [6, '6 h'], [24, '1 day'], [168, '1 week']].forEach(([h, n]) => button(t, n, () => skip(h)));
+    const q = rowOf('Quick');
+    button(q, 'Max skills', () => act(9)); button(q, 'All gear, 20 arrows', () => act(14)); button(q, 'Bite now', () => { act(1); act(13); });
+    button(q, 'Animals and silver back', () => act(20)); button(q, 'Trees back', () => act(2)); button(q, 'Holes fresh', () => act(17));
+    button(q, 'Full stove', () => act(6)); button(q, 'Revive', () => act(5)); button(q, 'New winter', () => act(3));
+    const groups = {};
+    for (let i = 0, n = ex.dev_count(1); i < n; i++) if (!ex.dev_ro(1, i)) (groups[str(ex.dev_group(1, i))] ||= []).push(i);
+    for (const g in groups) {
+      if (g === 'Skills') continue;                 /* XP: the levels above */
+      const grid = gridOf(g);
+      for (const i of groups[g]) number(grid, str(ex.dev_name(1, i)), str(ex.dev_help(1, i)), ex.dev_lo(1, i), ex.dev_hi(1, i), () => ex.dev_get(1, i), (v) => ex.dev_set(1, i, v));
+    }
+    box.scrollTop = top;
+  }
+  const flip = () => { box.hidden = !box.hidden; if (!box.hidden) { held = padHeld = 0; show(); } };
+  tag.addEventListener('click', flip);
+  tag.addEventListener('keydown', (e) => { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); e.stopPropagation(); flip(); } });
+  box.addEventListener('keydown', (e) => { if (e.code === 'Escape') box.hidden = true; e.stopPropagation(); });   /* typing is not playing */
 }
 
 WebAssembly.instantiate(b64.dec(WASM_B64), { env }).then(({ instance }) => {
   ex = instance.exports; mem = ex.memory;
   ex.web_init();
+  cheats();
   const wiki = document.getElementById('wiki');   /* the wiki opens in the game's language */
   wiki.addEventListener('click', () => { wiki.href = ex.web_lang() ? 'wiki.html' : 'wiki-en.html'; });
   const loop = () => { ex.web_frame(); requestAnimationFrame(loop); };

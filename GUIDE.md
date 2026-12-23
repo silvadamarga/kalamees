@@ -43,6 +43,9 @@ be eaten raw**, right on the ice, for 80% of the cooked food. So can salmon roe:
 back sitting on the bench by a lit stove (empty to full in 2 h), sleeping (1 h), from food (+15 a meal), in the smoke sauna (full at once)
 and from puskar (+40). While the game is off at home you count as sitting by the fire.
 
+**Running.** Keep tapping left or right and you run, 20% faster than walking (on skis too). It eats energy fast, 6% a second, and with none
+left you can't run. A plain double tap still just walks on by itself.
+
 **Hearts.** You have 5. Only starving, the wolf and the bear take them. **One comes back every 2 hours** while you rest (in bed, or on the bench by the lit stove; the game off at home counts) and have food. Puskar gives +2 at once.
 When the last heart goes the winter ends, unless the wolf or the bear took it
 (see Hunting).
@@ -90,8 +93,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 - You get 2 lines, 3 at Fishing 5, 4 at 10, 5 at 20 and 6 at 30. You can have one hole more than your lines
   open (for jigging); drilling another freezes your oldest empty one. Holes must be a good way apart (about half a second's walk).
 - Every Fishing level makes lines bite 4% faster (down to 20% of the wait) and the jig 2%. The rod upgrade takes another 10%
-  per tier, and the neighbour's lures another 20-25% each. All together the jig never gets a bite sooner than 20 s,
-  before tapping A.
+  per tier, and the neighbour's lures another 20-25% each. Tapping A speeds the jig up on top of that.
 
 ## Water
 
@@ -140,6 +142,7 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
 - **Bow**: 4 spruce. Then the **maple bow** (level 2): 3 maple + 6 bones. A full draw takes 0.6 s
   instead of 1 s and the arrow flies about 185 px instead of 134.
 - **Arrows**: 5 for 1 spruce + 2 bones, up to 99.
+- **Silver tips** (1 silver for 3 plain arrows) and the **silver kirp** (3 silver): see [Silver](#silver).
 - **Skis**: 4 maple + 4 bones, made once. Outside on snow and ice you go 1.5 times as fast (not in the bog,
   it has no snow, and not underground).
 - **Bucket**: 1 spruce. A wooden pail to fetch water from an ice hole (see Water). Then the **big bucket**: 4 pine + 4 bones
@@ -212,9 +215,23 @@ again: 4 maple, 4 bones). The bunker, cellar, log box, other gear and skills sta
 ## The cave bear
 
 The cave is at the far end of the dark forest. The bear pads about by its den at the cave's west end and
-notices you within 120 px. It rears up and roars, comes at you slower than you walk, and swipes a heart
+notices you within 120 px. It rears up and roars, comes at you slower than you walk (run and you are faster still), and swipes a heart
 every 1.4 s once it reaches you. Ten arrows bring it down, and its wounds stay if you leave. So you can
 shoot, back off, climb out to rest, and come back. The first kill gives the bear suit (GAME > CHARACTER).
+
+## Silver
+
+Bright veins of silver run in the wall of the bear's cave, just past where the bear pads about, so it will smell you there.
+A breaks off a piece of ore, which takes about 8 seconds; B or walking stops it. The veins give 3 pieces, then have silver again after a day.
+
+Take the ore to the **smoke sauna**: one heating (3 birch logs, a quarter of the home bucket) smelts all the ore you carry
+and fills your energy as usual. At the workshop bench the silver makes:
+
+- **Silver tips**: 1 silver tips 3 of your plain arrows. One hit fells the wolf. The bow takes a silver arrow by itself
+  when the wolf is in front of you, or when you have no others. The tip stays in the wolf; an arrow that missed can be picked up as it was.
+- **Silver kirp**: 3 silver, once a winter. Kirp bites come 20% sooner in the lake and the river, on top of the neighbour's lures.
+
+If the wolf or the bear gets you, you lose the ore and the silver arrows you carry. Smelted silver and the kirp stay.
 
 ## The clock
 
@@ -241,7 +258,7 @@ The lower floor has three side rooms. Walk to the wall and press A: it shows the
   bigger one. The biggest fish can be caught without it too, they just come about half again as often.
   Fish luck also makes a legendary fish likelier: one in 25, or one in 20 in harsh weather.
 - **Smoke sauna** (left of the altar once that is dug, 8 pine, 8 birch). A heats it with 3 birch logs and a quarter of
-  the home bucket, and your energy is full at once. With full energy it takes nothing.
+  the home bucket, and your energy is full at once. It also smelts the silver ore you carry. With full energy and no ore it takes nothing.
 
 **Trophy fish.** About one catch in 40 to 50 (a high Fishing level helps only a little) outgrows its kind's usual
 size. Every bit longer is rarer still, so a record can always be beaten, but the top ones take luck and many fish.

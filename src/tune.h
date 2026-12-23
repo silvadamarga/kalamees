@@ -40,7 +40,6 @@
     X(wait_lvl_pct,        4, "Fishing", "Und: bite wait -% per fishing level") \
     X(wait_floor_pct,     20, "Fishing", "Und: bite wait never below this % of base") \
     X(jig_lvl_pct,         2, "Fishing", "Jigging: bite wait -% per fishing level (Silver, Dec 22: a bit too fast after the upgrades, was 4)") \
-    X(jig_floor_s,        20, "Fishing", "Jigging: a bite never comes sooner than this (s) with every bonus together, before tapping A") \
     X(far_wait_pct,      100, "Fishing", "Far ice: bite wait is this % of normal (Silver, Dec 22: the fish like the shore too; was 75)") \
     X(rod_pct,            10, "Fishing", "Rod upgrade: bite wait -% per tier") \
     /* the radio room (Silver, Dec 18): its forecast names the fish that bites well now; numbers mine */ \
@@ -235,6 +234,13 @@
     X(fox_arrows,          2, "Hunting", "Arrows it takes to bring the fox down") \
     X(fox_flee_px,        70, "Hunting", "The fox runs off when you come this close (px)") \
     X(fox_respawn_min,    60, "Hunting", "A new fox turns up after (game min) (Silver, Dec 21: 1 h)") \
+    X(ore_pieces,          3, "Silver", "Pieces of ore in the silver veins in the bear's cave") \
+    X(ore_regrow_min,   1440, "Silver", "Mined out veins have silver again after (game min)") \
+    X(mine_ms,         10400, "Silver", "Breaking off one piece of ore takes (ms, before act_speed_pct) (Silver, Dec 23: longer, was 2400)") \
+    X(silver_per_tips,     1, "Silver", "Silver one batch of arrow tips takes") \
+    X(silver_tips,         3, "Silver", "Plain arrows one batch tips with silver (each fells a wolf)") \
+    X(silver_per_kirp,     3, "Silver", "Silver the silver kirp takes") \
+    X(silver_kirp_pct,    20, "Silver", "Silver kirp: jigging bites come this % sooner, lake and river") \
     X(wolf_arrows,         3, "Hunting", "Arrows it takes to bring the wolf down") \
     X(hare_flee_px,       56, "Hunting", "A hare bolts when you come this close (px)") \
     X(wolf_stare_px,     100, "Hunting", "The wolf stops and stares when you are this close (px)") \
@@ -245,7 +251,9 @@
     X(bear_arrows,        10, "Hunting", "Arrows it takes to bring the cave bear down (Silver: 10)") \
     X(bones_bear,         10, "Hunting", "Bones from the cave bear (Silver: 10)") \
     X(bear_speed,         18, "Hunting", "The cave bear pads about at (px/s)") \
-    X(bear_charge,        40, "Hunting", "An angry bear comes at you at (px/s; you walk ~86)") \
+    X(bear_charge,        50, "Hunting", "An angry bear comes at you at (px/s; you walk ~86) (Silver, Dec 23: a little faster, was 40)") \
+    X(run_pct,           120, "Hunting", "Keep tapping left or right: you run (or ski) at this % of walking speed (Silver, Dec 23)") \
+    X(run_energy,          6, "Hunting", "Running takes this many energy points a second (Silver, Dec 23: fast, but 8 was a bit much)") \
     X(bear_swipe_ms,    1400, "Hunting", "A bear at your side swipes every ms (each swipe -1 heart)") \
     X(bear_notice_px,    120, "Hunting", "The bear smells you in the cave this close and comes (px)") \
     X(bear_give_px,      300, "Hunting", "The angry bear gives up when you are this far or out of the cave (px)") \
