@@ -43,6 +43,7 @@ extern const Sprite SPR_room_ladder;
 extern const Sprite SPR_room_aqua;
 extern const Sprite SPR_room_altar;
 extern const Sprite SPR_room_sauna;
+extern const Sprite SPR_room_worms;
 extern const Sprite SPR_cave_end_top;
 extern const Sprite SPR_cave_end_bot;
 extern const Sprite SPR_cave_mid_top;

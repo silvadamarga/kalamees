@@ -7,7 +7,8 @@ Writes into art/png/:
   room_*.png        the rooms the player digs, in order (workshop, woodshed, fish cellar,
                     smokehouse); game.c stamps each into the unpacked world picture
   room_ladder.png   the lower floor's ladder room (python3 art/bunker.py ladder)
-  room_aqua.png, room_altar.png, room_sauna.png   its aquarium, bone altar and smoke sauna, legend.png the fish (python3 art/bunker.py aqua)
+  room_aqua.png, room_altar.png, room_sauna.png, room_worms.png   its aquarium, bone altar, smoke sauna and worm room,
+                    legend.png the fish (python3 art/bunker.py aqua)
   (python3 art/bunker.py woodbox: only the log rack, jar shelf and calendar, into world_v7 and v8)
   room_face.png     the dig face: bare earth at the bunker's left end
   i_ps.png, i_ks.png  smoked perch and pike for the pack
@@ -1037,6 +1038,8 @@ ALTAR_X0, ALTAR_W = 320, 80          # left of it, sharing its left post
 TANK = (486, 169, 554, 199)          # the water: x0, y0, x1, y1 (game.c TANK_*: the fish swim in it)
 ALTAR_CX, SLAB_Y = 352, 190          # the altar's middle, its slab's top row (game.c draws the fire in the bowl on it)
 SAUNA_X0, SAUNA_W = 240, 80          # left of the altar, sharing its left post (Silver, Dec 23)
+WORMS_X0, WORMS_W = 568, 80          # right of the aquarium, sharing its right post (Silver, Dec 23)
+BED = (590, 191, 640, 207)           # the soil behind the worm bed's glass: x0, y0, x1, y1 (game.c WBED_*: the worms lie in it)
 PAL16 = dict(K='#0b1020', B2='#1d2a4f', B1='#3b4f80', L='#8a88b4', I='#7d9ac4', S='#c3d4ea', W='#f4f8fd', O='#eba06a',
              Q3='#0a232e', Q2='#174554', Q1='#2b6e7e', G2='#2f421c', G1='#6f8a3a', M='#4a2f22', R='#d9573a', Y='#f2c46a')
 
@@ -1232,6 +1235,61 @@ def draw_sauna(a, x0):
     a.light(mx, 189, 46, 0.4, 'ember')
 
 
+def draw_worms(a, x0):
+    """The worm room: a long timber bed of black earth with a glass front, a sack of bones to feed it, a shelf
+    over it. game.c draws the worms and the bones in the earth."""
+    x1 = x0 + WORMS_W
+    rng = a.rng
+    bx0, by0, bx1, by1 = BED
+    plank_wall(a, x0, x1 - 4)
+    ceiling(a, x0, x1)
+    floor(a, x0, x1)
+    post(a, x1 - 4, CEIL, FLOOR + 6)
+    a.layer = PROP
+    a.rect(bx0 - 3, by0 - 2, bx1 + 2, FLOOR, 'beam', 0.42)                # the box: boards, lit rim, corner irons
+    a.rect(bx0 - 3, by0 - 2, bx0 - 2, FLOOR, 'beam', 0.8)
+    a.rect(bx0 - 3, by1 + 1, bx1 + 2, by1 + 2, 'beam', 0.7)
+    a.rect(bx1 + 1, by0 - 2, bx1 + 2, FLOOR, 'beam', 0.2)
+    for y in range(by0, by1):                                             # black earth, darker below, with crumbs in it
+        for x in range(bx0, bx1):
+            a.put(x, y, 'dirt', 0.36 - 0.012 * (y - by0) + (rng.random() - 0.5) * 0.1)
+    for _ in range(16):
+        x, y = rng.randrange(bx0 + 1, bx1 - 2), rng.randrange(by0 + 2, by1 - 1)
+        a.put(x, y, 'dirt', 0.78)
+        a.put(x + 1, y, 'dirt', 0.6)
+    for sx, sy, n in ((bx0 + 3, by0 + 6, 11), (bx0 + 19, by0 + 11, 13), (bx0 + 35, by0 + 5, 10)):     # the worms' runs
+        y = sy
+        for x in range(sx, sx + n):
+            a.put(x, y, 'dirt', 0.04)
+            a.put(x, y + 1, 'dirt', 0.14)
+            if rng.random() < 0.35:
+                y = min(by1 - 3, max(by0 + 3, y + rng.choice((-1, 1))))
+    for x in range(bx0 - 1, bx1):                                         # straw and moss on top, heaped a little over the rim
+        h = 1 + (1 if (x * 5 // 7) % 4 < 2 else 0)
+        for k in range(h):
+            a.put(x, by0 - 1 - k, 'straw' if rng.random() < 0.6 else 'green', 0.5 + 0.25 * rng.random())
+    for cx in (bx0 - 3, bx1 - 1):
+        for y in (by0 - 1, by1 + 1):
+            a.rect(cx, y, cx + 3, y + 1, 'iron', 0.65)
+    for k in range(6):                                                    # the glass catches the lamp
+        a.put(bx0 + 2 + k // 2, by0 + 8 - k, 'glass', 0.55)
+    bone = {'w': ('wool', 0.95), 'v': ('wool', 0.72), 's': ('straw', 0.55), 'S': ('straw', 0.38), 'K': ('beam', 0.15), 'r': ('red', 0.55)}
+    a.rows(x0 + 3, FLOOR - 13, ['..w....w...', '.wvw..wvw..', '..v.w.v....', '..vwvwv.w..', '.sssssssss.', '.SsssssssS.', '..rrrrrrr..',
+                                '.sssssssss.', 'sssssssssSS', 'sssSsssssSS', 'ssssssSssSS', 'SssssssssSS', '.SSSSSSSSS.'], bone)   # a sack of bones
+    sy = 181                                                              # the shelf: a jar of worms, a scoop, bone meal
+    a.rect(bx0 + 4, sy, bx1 - 6, sy + 2, 'beam', 0.62)
+    a.rect(bx0 + 4, sy + 1, bx1 - 6, sy + 2, 'beam', 0.3)
+    for lx in (bx0 + 7, bx1 - 10):
+        a.rect(lx, sy + 2, lx + 1, sy + 4, 'iron', 0.5)
+    jar = {'c': ('copper', 0.7), 'g': ('glass', 0.62), 'G': ('glass', 0.85), 'd': ('dirt', 0.4), 'p': ('red', 0.85), 'w': ('wool', 0.85), 'v': ('wool', 0.65)}
+    a.rows(bx0 + 8, sy - 9, ['.ccccc.', 'gG...gg', 'gGpp..g', 'gddppdg', 'gdpdddg', 'gddpppg', 'gdddddg', 'ggggggg', '.ggggg.'], jar)
+    a.rows(bx0 + 18, sy - 7, ['.cccc.', 'gG..gg', 'gwwvwg', 'gvwwwg', 'gwwvwg', 'gwvwwg', 'gggggg'], jar)
+    a.rows(bx0 + 27, sy - 4, ['....iii', 'ss.iIIi', 'sssiIIi', '....iii'], {'i': ('iron', 0.7), 'I': ('iron', 0.4), 's': ('straw', 0.6)})
+    herbs(a, bx1 - 4, CEIL + 9)
+    lantern(a, x0 + 13, 0, chain=1)
+    a.light((bx0 + bx1) // 2 + 4, by0 - 6, 50, 0.7, 'lamp')
+
+
 # The small legendary fish of the kirp (Silver), 16x9, heads right, two tail beats each; game.c LEGEND order:
 # golden perch, emerald roach, fire ruff, moon bream, aurora trout, ice grayling.
 LEGENDS = [
@@ -1264,7 +1322,7 @@ def legend_strip():
 
 
 def lower_rooms_only():
-    """Draw room_aqua.png, room_altar.png, room_sauna.png (rows LOW_CEIL..LOW_FLOOR+5) and legend.png alone, the rooms'
+    """Draw room_aqua.png, room_altar.png, room_sauna.png, room_worms.png (rows LOW_CEIL..LOW_FLOOR+5) and legend.png alone, the rooms'
     colours all snapped to ones the bunker already uses: the palette is nearly full."""
     global CEIL, FLOOR
     src = [np.array(Image.open(os.path.join(PNG, 'world_v7.png')).convert('RGBA'))[46:ROOM_Y1, CORE_X0 - 2:CORE_X1 + 2]]
@@ -1275,7 +1333,7 @@ def lower_rooms_only():
     CEIL, FLOOR = LOW_CEIL, LOW_FLOOR
     try:
         for name, x0, w, seed, fn in (('aqua', AQUA_X0, AQUA_W, 52, draw_aquarium), ('altar', ALTAR_X0, ALTAR_W, 53, draw_altar),
-                                     ('sauna', SAUNA_X0, SAUNA_W, 54, draw_sauna)):
+                                     ('sauna', SAUNA_X0, SAUNA_W, 54, draw_sauna), ('worms', WORMS_X0, WORMS_W, 55, draw_worms)):
             a = Art(x0, LOW_CEIL, w, LOW_FLOOR + 6 - LOW_CEIL, seed=seed)
             fn(a, x0)
             im = snap_map(a.render(), old)

@@ -154,6 +154,12 @@ Smoke sauna (Silver, Dec 23: "replenishes your energy instantly"; costs mine): L
 pad bytes, so no save version bump. LROOM has each side room's place and picture. sauna_a fills the energy as he sits down; ACT_SAUNA
 plays SPR_a_sit on the upper bench and the smokehouse's smoke (Silver) fills the room: smoke_room takes the room now, and
 R.steam_at sends up a big billow.
+Worm room (Silver, Dec 23: "a worm growing room that needs bones to feed the worms"; place, costs and numbers are Claude's): LR_WORMS,
+right of the aquarium and dug after it (lroom_right: the rooms dug to the right). wbed_a takes the grown worms, or with none feeds the bed
+wroom_bones (3) for wroom_worms (5), one every wroom_min (12), at most wroom_cap (10) grown and growing; sim_minute grows them, so also
+while away. Unfed worms don't die. S.wroom is in v40's pad bytes and S.wbed, wgrow, wgrow_min in v39's, so no save version bump. Room art:
+bunker.py draw_worms (room_worms.png); draw_wbed puts the worms and the uneaten bones in the earth. `bunker.py aqua` redraws the other
+three rooms with a few pixels changed: git checkout those.
 Running (Silver, Dec 23), everywhere: double tap left or right walks on by itself, triple tap runs on by itself (R.run with auto_dir, taps
 within spam_ms), stopped the same way. run_energy 6 points a second (8 was a bit much, Silver), at run_stop 20 (Silver, Dec 23; was 0) back to a walk, which goes on. Art: anim.py 'run' (row appended to the committed atlas),
 run_pct 120 of the walk, on skis run_ski_pct 125 of skiing (Silver). bear_charge went from 40 to 50, then 70 (faster still, now that you can run). Both numbers Claude's.
