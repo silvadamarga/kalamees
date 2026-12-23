@@ -257,6 +257,36 @@ for bx, by in ((14, 5), (40, 3), (50, 7)):
     put(bx - 1, by - 1, 'W', m); put(bx - 1, by + 1, 'W', m); put(bx + 5, by - 1, 'W', m); put(bx + 5, by + 1, 'W', m)
 D['c_den'] = save('c_den', m)
 
+# silver veins in the cave's back wall (Silver, Dec 23), and the same cracks mined out. game.c places them (ORE_X).
+def veins(silver):
+    m = img(44, 30)
+    lines = [[(1, 22), (7, 18), (12, 17), (18, 11), (25, 9), (31, 4), (36, 3)], [(12, 17), (17, 20), (23, 19), (29, 23), (35, 22), (42, 26)],
+             [(25, 9), (29, 13), (35, 13), (40, 10)], [(7, 18), (9, 24), (14, 27)]]
+    pts = []
+    for k, ln in enumerate(lines):
+        for (x0, y0), (x1, y1) in zip(ln, ln[1:]):
+            n = max(abs(x1 - x0), abs(y1 - y0))
+            pts += [(round(x0 + (x1 - x0) * i / n), round(y0 + (y1 - y0) * i / n), k) for i in range(n)]
+    for x, y, k in pts:                       # the crack: dark rock round the vein
+        for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1), (0, 2), (1, 1)):
+            if 0 <= x + dx < 44 and 0 <= y + dy < 30:
+                put(x + dx, y + dy, 'r0', m)
+    for i, (x, y, k) in enumerate(pts):
+        if silver:
+            put(x, y, 'W' if i % 5 < 2 else 'S', m)
+            if k < 2 or i % 2:
+                put(x, y + 1, 'S' if i % 7 == 0 else 'L', m)
+        else:
+            put(x, y, 'r1' if i % 3 else 'r0', m)
+    for x, y in ((12, 17), (25, 9), (29, 22)):   # nuggets where the veins meet; mined out, holes
+        for dy, w in ((-1, 1), (0, 2), (1, 2), (2, 1)):
+            for dx in range(-w, w + 1):
+                put(x + dx, y + dy, ('W' if dx + dy < 0 else 'S' if dx + dy < 2 else 'L') if silver else 'r0', m)
+    return m
+
+
+save('c_ore', veins(1)); save('c_ore_e', veins(0))
+
 # where game.c puts them: (sprite, cave x, bottom row in the 106-row cave picture)
 F2 = FLOOR - 2
 PLACE = [('c_den', 22, FLOOR), ('c_bones', 96, F2), ('c_bones', 300, F2), ('c_bones', 470, F2),

@@ -72,6 +72,7 @@ SPRITES = [
     ('cave_mid_bot', 'cave_mid_bot.png'), ('cave_shaft', 'cave_shaft.png'), ('cave_mouth', 'cave_mouth.png'),
     ('c_den', 'c_den.png'), ('c_bones', 'c_bones.png'), ('c_mush', 'c_mush.png'), ('c_mush_ledge', 'c_mush_ledge.png'),
     ('c_crystal', 'c_crystal.png'), ('c_pool', 'c_pool.png'),
+    ('c_ore', 'c_ore.png'), ('c_ore_e', 'c_ore_e.png'),   # the silver veins in the wall, full and mined out (Silver)
     ('suit_head', 'suit_head.png'),   # art/scripts/bear_suit.py
     ('wolf_head', 'wolf_head.png'),   # art/scripts/wolf_head.py (Silver: a wolf headdress)
     ('band_old', 'band_old.png'), ('band_mix', 'band_mix.png'), ('band_bog', 'band_bog.png'), ('band_river', 'band_river.png'), ('tree_birch_bog', 'tree_birch_bog.png'),

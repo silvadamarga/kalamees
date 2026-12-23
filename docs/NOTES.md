@@ -136,6 +136,15 @@ Smoke sauna (Silver, Dec 23: "replenishes your energy instantly"; costs mine): L
 pad bytes, so no save version bump. LROOM has each side room's place and picture. sauna_a fills the energy as he sits down; ACT_SAUNA
 plays SPR_a_sit on the upper bench and the smokehouse's smoke (Silver) fills the room: smoke_room takes the room now, and
 R.steam_at sends up a big billow.
+Running (Silver, Dec 23), everywhere: double tap left or right walks on by itself, triple tap runs on by itself (R.run with auto_dir, taps
+within spam_ms), stopped the same way. run_energy 6 points a second (8 was a bit much, Silver), none left = back to a walk. Art: anim.py 'run' (row appended to the committed atlas),
+run_pct 120 of the walk, on skis run_ski_pct 125 of skiing (Silver). bear_charge went from 40 to 50, then 70 (faster still, now that you can run). Both numbers Claude's.
+Silver (Silver, Dec 23: "silver rock in the bear cave that you can mine and smelt at the smoke sauna to craft silver arrow tips that 1hit a
+wolf and can be smelted into kirp lures"; the numbers are Claude's). Save v39: ore, silver, sil_arrows, sil_kirp, ore_used, ore_out; all zero in
+older saves, which means full veins. They are in the cave's back wall (Silver: not a boulder). ORE_X, mine_a / mine_finish (ACT_MINE, mine_ms 10400 a piece; any button but A stops it, as the bear is near), art c_ore and c_ore_e in art/scripts/cave.py. sauna_a smelts
+all the ore in one heating. Workbench rows UP_TIPS and UP_KIRP; the silver they take is silver_cost(), not in RECIPE. S.sil_arrows counts
+how many of S.arrows have tips; bow_update nocks one only with the wolf ahead (wolf_ahead) or no plain ones left, so there is no
+button for it. A tip that hits the wolf is used up (R.arr_sil), the arrow lands as a plain one.
 Trophy fish (Silver, Dec 21: the hiscores' top fish must be rare, not shared by everyone): sizes used to stop at a fixed
 cm with a weight set by the cm, so players tied at the top. Now one catch in trophy_one_in (40 at the top level, ~50 at
 level 1; size_lvl_pct 25, Silver, Dec 22: the level "shouldn't matter so much" for size) outgrows its kind's range; each further trophy_step_pct (3%) is half as likely, 15 steps at most. Weight comes
@@ -379,6 +388,10 @@ top sizes (fish_ok mirrors GK and tune.h: change both together).
 Staging page (Silver, Dec 21): https://silvadamarga.github.io/kalamees/staging/ is the newest open PR from this repo
 (main when none), rebuilt by .github/workflows/pages.yml on every PR push and on main. It has its own save, player id
 and settings (localStorage keys start with staging.) and never submits online records; a yellow tag names the PR.
+Cheats (Silver, Dec 23): a tap on the yellow tag opens them: skill levels, every live save field, teleports, time skips. They are the
+dev build's hooks (src/dev.inc), so only the staging build has them: build_web.sh with STAGING=1, or in the workflow's stg folder, adds
+-DKALAMEES_DEV; the live game is built without. Skipped time is kept (kalamees.skew.v1) so the clock never runs backwards.
+Try it locally: STAGING=1 ./build_web.sh, then open build/staging/index.html.
 Dec 21 (Silver): smoking a fish takes tune smoke_ms 900 (was 2720; ~0.7 s at act_speed_pct 130). One fish an animation: the upgraded smokehouse's one A hangs its 2 or 3 fish one after the other on one log (Silver, Dec 23). One-shot action strips
 now always play whole within their phase. CHARACTER left the GAME menu: A at the coat peg and boots left of the
 ladder in the ladder room (at_clothes, hint A:CLOTHES / A:RIIDED) opens it, so it needs the ladder room dug.
@@ -398,7 +411,7 @@ Dec 21 (Silver): the woodshed is dug before the fish cellar again (RM_SHED 1, RM
 ## Keeping the save safe on the web
 
 Dec 21: iOS wiped a home screen app's storage (name asked again). The web page now:
-- asks for persistent storage (`navigator.storage.persist()`), so the browser keeps it when space runs low;
+- asks for persistent storage (`navigator.storage.persist()`), so the browser keeps it when space runs low (not in Firefox, which shows a permission popup for it);
 - keeps the save as it was at start under `kalamees.save.bak` and loads it if the main copy is missing;
 - never writes an older save version over a newer one (a stale cached build would otherwise start a new winter
   over it); it reloads once for the newest build instead. `sw.js` fetches with `cache: 'no-cache'` for the same reason.
@@ -420,13 +433,13 @@ and reloads. Staging never uploads. The G&W has no backup (`plat_restore_status`
 
 Dec 22 (Silver: the kirp is a bit too fast after the upgrades, the river feels like a gimmick): level, rod, lure, far
 ice, forecast fish and tapping A all multiplied, 120 s down to 9 s (3 s tapped). The jig now has its own numbers:
-jig_lvl_pct 2 a level (the und keeps wait_lvl_pct 4), never under jig_floor_s 20 with every bonus, jig_spam_pct 200.
+jig_lvl_pct 2 a level (the und keeps wait_lvl_pct 4), jig_spam_pct 200. The 20 s floor with every bonus (jig_floor_s) went on Dec 23 (Silver); only a 5 s safety minimum is left.
 The river pays for the walk: trout 90 min of food and 35 XP (was 60 and 20), grayling 70 and 28 (was 50 and 16),
 trout_jig_s 240 (was 300). River jigging uses the SILVER MINNOW, as its text always said, and the BLOODWORM JIG is for
 the lake only. Numbers mine, plan okayed by Silver.
 Dec 23 (Silver: it is a fishing game, make the level 1 kirp faster at the start): the lake jig takes jig_wait_s 60 at
 level 1 (was 120) and goes in even steps to jig_top_s 49 at the top level (50 at level 30, the same as before there). jig_lvl_pct is now
-for the river only. Rod, lure, forecast and jig_floor_s work as before. Numbers mine.
+for the river only. Rod, lure, and forecast work as before. Numbers mine.
 
 Dec 23 (Silver): every skill goes to level 33 (max_lvl, was 30) on the same XP curve, 12288 XP. The fifth and last line
 comes at Fishing 30 (Silver: 5, not 6; the step at 10 went, Claude's pick). XP was always counted past the top, so an old save with enough of it is at its new level at once.

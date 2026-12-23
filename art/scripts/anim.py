@@ -620,6 +620,22 @@ for k in range(8):
     walk.append(angler(p))
 add('walk', walk, 90, anchor=ANG['anchor'])
 
+# run (Silver, Dec 23): from the angry bear. Leaning in, long strides with both feet off the ground
+# between them, heels kicked up behind, bent arms pumping, the scarf streaming
+run = []
+for k in range(8):
+    ph = 2 * math.pi * k / 8
+    air = 1 if k % 4 in (1, 2) else 0           # the leap between two steps
+    def foot(a):                                # a: this leg's phase; 0 = reaching ahead, pi = pushed off behind
+        lift = max(0, -math.sin(a)) * 4.5 + max(0, -math.cos(a)) * 2   # swings through high, heel up behind
+        return math.cos(a) * 6.5, lift + air
+    (xf, lf), (xb, lb) = foot(ph), foot(ph + math.pi)
+    sw = math.cos(ph) * 5
+    run.append(angler(dict(bob=-air, lean=3, foot_f=(CX + 1 + xf, FY - 1 - lf), foot_b=(CX - 1 + xb, FY - 1 - lb),
+                           hand_f=(CX + 6 - sw, FY - 11 - air - max(0, -sw) * 0.6), hand_b=(CX + 2 + sw, FY - 11 - air - max(0, sw) * 0.6),
+                           bend_f=1, bend_b=1, tail=2 + k // 2 % 2)))
+add('run', run, 70, anchor=ANG['anchor'])
+
 # chop: 6 frames, 200 ms; impact on frame 4
 CH_POSES = [
     dict(hand_b=(CX + 3, FY - 17), hand_f=(CX + 6, FY - 17), axe=-35, lean=0),
@@ -1310,7 +1326,8 @@ ORDER = ['idle', 'walk', 'chop', 'climb', 'drill', 'setline', 'pull', 'jig', 'co
          'zander_swim', 'zander_hooked', 'zander_flop', 'pile_zander', 'pile_roach', 'pile_burbot', 'jig_hook', 'hold',
          'grayling_swim', 'grayling_hooked', 'grayling_flop', 'pile_grayling'] + ['hang_' + k for k in HANG_KINDS[:9]] + \
         ['soup', 'still', 'smoke_hang',   # Dec 20 (Silver): own animations for soup, puskar, smoking
-         'salmon_swim', 'salmon_hooked', 'salmon_flop', 'pile_salmon', 'hang_salmon', 'salmon_pack']   # Dec 22 (Silver): lohe
+         'salmon_swim', 'salmon_hooked', 'salmon_flop', 'pile_salmon', 'hang_salmon', 'salmon_pack',   # Dec 22 (Silver): lohe
+         'run']   # Dec 23 (Silver)
 y = 0
 W = 0
 meta = {}

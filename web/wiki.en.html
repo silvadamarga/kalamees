@@ -27,7 +27,7 @@
 <div class="scroll"><table>
 <thead><tr><th>In the game</th><th>Keyboard</th><th>What it does</th></tr></thead>
 <tbody>
-<tr><td><b>◀ ▶</b></td><td>arrows, A and D</td><td>Walk. Tap twice to keep walking.</td></tr>
+<tr><td><b>◀ ▶</b></td><td>arrows, A and D</td><td>Walk. Tap twice to keep walking. Tap three times to run: {{run_pct - 100}}% faster ({{run_ski_pct - 100}}% on skis), but it takes {{run_energy}}% of your energy a second.</td></tr>
 <tr><td><b>▲ ▼</b></td><td>arrows, W and S</td><td>Set a line (▲) or jig (▼) at a hole, put wood in the stove, climb up and down the ladder.</td></tr>
 <tr><td><b>A</b></td><td>X, K, space</td><td>Act: chop, drill, cook, dig. Keep tapping while you chop or jig to work twice as fast.</td></tr>
 <tr><td><b>B</b></td><td>Z, J</td><td>Stop working. Outside, hold and let go to shoot the bow. At home, it tells what the room is for.</td></tr>
@@ -133,7 +133,7 @@
 ('<b>Ladder room</b><br>below the ladder, ▼', cost(low_spruce, low_pine, low_birch), 'The lower floor. Change your clothes and name here.'),
 ('<b>Aquarium</b><br>lower floor, on the right', cost(aqua_spruce, aqua_pine), 'A home for legendary fish.'),
 ('<b>Bone altar</b><br>lower floor, on the left', cost(altar_spruce, 0, 0, altar_maple), f'{altar_bones} bones give {dur(luck_min)} of fish luck, up to {dur(luck_max_min)} in all. Big and legendary fish come more often.'),
-('<b>Smoke sauna</b><br>lower floor, left of the altar', cost(0, sauna_pine, sauna_birch), f'Fills your energy at once. One heating takes {sauna_logs} birch logs and {sauna_water * 25}% of a bucket of water. Dig the altar first.'),
+('<b>Smoke sauna</b><br>lower floor, left of the altar', cost(0, sauna_pine, sauna_birch), f'Fills your energy at once. One heating takes {sauna_logs} birch logs and {sauna_water * 25}% of a bucket of water. It also smelts silver ore. Dig the altar first.'),
 ])}}
 </tbody></table></div>
 <h3>The cat and the mice</h3>
@@ -196,6 +196,7 @@
 <ul>
 <li><b>The wolf</b> attacks after the first arrow, is faster than you, and every bite takes a heart. Have {{wolf_arrows}} arrows ready or escape underground. The first wolf gives a fur for the bed (sleep restores more) and a head to wear as a hat.</li>
 <li><b>The cave bear needs the maple bow.</b> Arrows from the plain bow bounce off. It is slower than you and its wounds stay, so shoot, back off and return. The first bear gives you the bear suit.</li>
+<li><b>Silver.</b> {{pic('c_ore')}} The veins in the wall of the bear's cave give {{ore_pieces}} pieces of ore, then have more after {{dur(ore_regrow_min)}}. Smelt the ore in the smoke sauna and use the silver at the workbench. One arrow with a silver tip fells the wolf; the bow picks it by itself when the wolf is in front of you.</li>
 <li><b>If the wolf or the bear brings you down,</b> the winter does not end. You wake up in bed with 1 heart, but lose everything you carried: the pack, logs, arrows, potatoes, bones, puskar and skis. Take your supplies home before you hunt.</li>
 </ul>
 </section>
