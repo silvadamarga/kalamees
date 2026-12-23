@@ -13,7 +13,7 @@
 #define TUNE_LIST(X) \
     /* fishing: set lines are timed in real seconds */ \
     X(perch_wait_s,     1200, "Fishing", "Set line: perch bites after (real s, fishing lv 1)") \
-    X(pike_wait_s,      2400, "Fishing", "Tip-up: pike bites after (real s, fishing lv 1)") \
+    X(pike_wait_s,      2880, "Fishing", "Tip-up: pike bites after (real s, fishing lv 1; Silver, Dec 23: a bit slower, was 2400)") \
     X(roach_pct,          40, "Fishing", "Lake jig: % roach (the rest perch); Silver: mostly perch or roach") \
     X(burbot_pct,         35, "Fishing", "Baited tip-up: % burbot (the rest pike)") \
     X(ruff_pct,           15, "Fishing", "Kirp (jig) on the lake: % ruff (kiisk); mine") \
@@ -21,12 +21,12 @@
     X(bream_far_pct,      10, "Fishing", "Kirp on the far ice: % bream; Silver: too many, was 25") \
     X(zander_pct,         15, "Fishing", "Und (baited line): % zander (koha), the rest pike/burbot; mine") \
     X(zander_far_pct,     30, "Fishing", "Und on the far ice: % zander; mine") \
-    X(grayling_pct,       45, "Fishing", "River kirp (jig): % grayling (harjus), the rest trout; mine") \
-    X(grayling_line_pct,  20, "Fishing", "River und (line): % grayling, the rest trout; mine") \
+    X(grayling_pct,       90, "Fishing", "River kirp (jig): % grayling (harjus), the rest trout, in any weather (Silver, Dec 23: trout a lot rarer; was 45)") \
+    X(grayling_line_pct,  20, "Fishing", "River und (line): % grayling (harjus), the rest trout; mine") \
     X(jig_wait_s,         60, "Fishing", "Lake jigging: a bite after (real s, fishing lv 1; Silver: faster at the start, was 120)") \
     X(jig_top_s,          49, "Fishing", "Lake jigging: a bite after (real s, top fishing level), even steps between; 50 at level 30, as it was") \
-    X(trout_wait_s,     1500, "Fishing", "River line: trout bites after (real s, fishing lv 1; Silver: 25 min)") \
-    X(trout_jig_s,       240, "Fishing", "River jigging: trout bites after (real s, fishing lv 1; Silver: worth the walk, was 300)") \
+    X(trout_wait_s,     1800, "Fishing", "River line: trout bites after (real s, fishing lv 1; Silver, Dec 23: a bit slower, was 1500)") \
+    X(trout_jig_s,       240, "Fishing", "River jigging: grayling bites after (real s, fishing lv 1; Silver: worth the walk, was 300)") \
     X(salmon_one_in,       4, "Fishing", "A salmon swims in the river in one hour of this many (Silver; with the salmon bait one in 3)") \
     X(salmon_pct,         30, "Fishing", "While it is there: this % of river catches, kirp or und, are the salmon") \
     X(salmon_xp,          90, "Fishing", "Fishing XP for a salmon") \
@@ -225,7 +225,7 @@
     X(still_spuds,         3, "Bunker", "Puskar: potatoes for each bottle, upgraded still too (a run also takes 1 log and a full bucket of water)") \
     X(still_min,          60, "Bunker", "Puskar: game minutes one run of the still takes, however many bottles (keeps going while closed)") \
     X(puskar_energy,     100, "Bunker", "Puskar: energy points from drinking a bottle (Silver, Dec 23: all of it; was 40)") \
-    X(puskar_below,       90, "Bunker", "Puskar: with full hearts you can drink only below this much energy (so DOWN wastes none)") \
+    X(puskar_below,       90, "Bunker", "Puskar: with full hearts you can drink only below this much energy (so none is wasted)") \
     X(puskar_hearts,       2, "Bunker", "Puskar: hearts a bottle gives back (nothing else heals)") \
     X(puskar_auto_hp,      4, "Bunker", "Unused since Dec 20 (B is the bow now; it was: B drinks a bottle under this many hearts)") \
     X(sit_ms,           2000, "Bunker", "Stand still this long (ms) near the fire and you sit on the bench") \
@@ -247,8 +247,9 @@
     X(mine_ms,         10400, "Silver", "Breaking off one piece of ore takes (ms, before act_speed_pct) (Silver, Dec 23: longer, was 2400)") \
     X(silver_per_tips,     1, "Silver", "Silver one batch of arrow tips takes") \
     X(silver_tips,        10, "Silver", "Plain arrows one batch tips with silver, fewer if you have fewer (each fells a wolf; Silver, Dec 23: 10, was 3)") \
-    X(silver_per_kirp,     3, "Silver", "Silver the silver kirp takes") \
-    X(silver_kirp_pct,    20, "Silver", "Silver kirp: jigging bites come this % sooner, lake and river") \
+    X(silver_per_kirp,     3, "Silver", "Silver each star of the silver kirp takes") \
+    X(silver_kirp_pct,    20, "Silver", "Silver kirp: jigging bites come this % sooner with 1 star, lake and river") \
+    X(silver_kirp_step_pct, 10, "Silver", "Silver kirp: % sooner still for each star after the first (3 stars)") \
     X(wolf_arrows,         3, "Hunting", "Arrows it takes to bring the wolf down") \
     X(hare_flee_px,       56, "Hunting", "A hare bolts when you come this close (px)") \
     X(wolf_stare_px,     100, "Hunting", "The wolf stops and stares when you are this close (px)") \

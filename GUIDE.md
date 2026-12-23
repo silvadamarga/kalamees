@@ -82,9 +82,9 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   the potatoes: A digs out one after another, 5 in a full pile, and it is full again 1 hour after the last dig. The jig uses a worm by itself if you have one, one for each bite, and
   otherwise your lure. A worm replaces the lure's bonus. You can also grow them at home in the worm room (see The lower floor). The wolf and the bear take your worms too.
 - **Baited line** (UP at a hole) on the lake: it takes a raw roach or perch from your pack as bait. A pike or burbot
-  bites in about 40 min of real time. Then go and land it: a hooked fish gets away after 3 h.
-- **River**: trout and grayling, from Fishing 10. A line takes 25 min and jigging 4 min at Fishing 1 pace. No bait
-  needed, and they are worth more food and XP than the small lake fish.
+  bites in about 48 min of real time. Then go and land it: a hooked fish gets away after 3 h.
+- **River**: trout and grayling, from Fishing 10. A line gets mostly trout, the jig mostly grayling (1 trout in 10). A line takes 30 min and
+  jigging 4 min at Fishing 1 pace. No bait needed, and they are worth more food and XP than the small lake fish.
 - **Salmon** (from Fishing 15): about one hour in 4 a salmon swims through the river. You can see it under the ice, and the bar says so
   when you come to the river. While it is there, 3 river catches in 10 (jig or line) are the salmon. There is only one
   at a time. It is 65-110 cm, feeds twice as much as a pike and gives 1 roe, 2 from 80 cm, 3 from 100 cm.
@@ -145,7 +145,7 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
 - **Bow**: 4 spruce. Then the **maple bow** (level 2): 3 maple + 6 bones. A full draw takes 0.6 s
   instead of 1 s and the arrow flies about 185 px instead of 134.
 - **Arrows**: 5 for 1 spruce + 2 bones, up to 99.
-- **Silver tips** (1 silver for 10 plain arrows) and the **silver kirp** (3 silver): see [Silver](#silver).
+- **Silver tips** (1 silver for 10 plain arrows) and the **silver kirp** (3 stars, 3 silver each): see [Silver](#silver).
 - **Skis**: 4 maple + 4 bones, made once. Outside on snow and ice you go 1.5 times as fast (not in the bog,
   it has no snow, and not underground).
 - **Bucket**: 1 spruce. A wooden pail to fetch water from an ice hole (see Water). Then the **big bucket**: 4 pine + 4 bones
@@ -172,7 +172,7 @@ Potatoes are not food. They are money and the base for puskar. They grow in the 
   gives 2 potatoes, or 5 if you fed it 2 bones while it was growing.
 - **Puskar** heals 2 hearts and fills your energy at once, so keep a bottle or two before going hunting. Potatoes, puskar
   and roe have their own row at the bottom of the pack and take no place in it. To drink a bottle, open the pack, go
-  down past the last fish (or UP from the top row), pick it and press A. DOWN also drinks one where DOWN does nothing else.
+  down past the last fish (or UP from the top row), pick it and press A.
   You can drink with a heart missing or with energy below 90; otherwise you keep the bottle.
 - The **neighbour** on the far ice sells lures. Each is bought once a winter and is paid in potatoes and
   bones: red spoon (burbot and zander on the und −20%), bloodworm jig (lake jigging −25%), silver minnow (trout and
@@ -232,7 +232,8 @@ and fills your energy as usual. At the workshop bench the silver makes:
 
 - **Silver tips**: 1 silver tips 10 of your plain arrows, or all of them if you have fewer. One hit fells the wolf. The bow takes a silver arrow by itself
   when the wolf is in front of you, or when you have no others. The tip stays in the wolf; an arrow that missed can be picked up as it was.
-- **Silver kirp**: 3 silver, once a winter. Kirp bites come 20% sooner in the lake and the river, on top of the neighbour's lures.
+- **Silver kirp**: 3 silver a star, up to 3 stars (the 2nd needs Crafting 3, the 3rd Crafting 6). Kirp bites come 20%, 30%, then 40% sooner
+  in the lake and the river, on top of the neighbour's lures.
 
 If the wolf or the bear gets you, you lose the ore and the silver arrows you carry. Smelted silver and the kirp stay.
 

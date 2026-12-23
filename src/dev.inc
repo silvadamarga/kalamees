@@ -124,7 +124,7 @@ static void dev_build(void)
     DEV_FIELD(1, "bow", "Gear", "Bow: 1 spruce, 2 maple", S.tier[UP_BOW], 0, 0, 2);
     DEV_FIELD(1, "arrows", "Gear", "Arrows carried", S.arrows, 0, 0, 99);
     DEV_FIELD(1, "silver_arrows", "Gear", "How many of the arrows have silver tips", S.sil_arrows, 0, 0, 99);
-    DEV_FIELD(1, "silver_kirp", "Gear", "Silver kirp made (0/1)", S.sil_kirp, 0, 0, 1);
+    DEV_FIELD(1, "silver_kirp", "Gear", "Silver kirp tier 0..3", S.sil_kirp, 0, 0, 3);
     DEV_FIELD(1, "skis", "Gear", "Skis made (0/1)", S.skis, 0, 0, 1);
     DEV_FIELD(1, "ore", "Stuff", "Silver ore carried", S.ore, 0, 0, 99);
     DEV_FIELD(1, "silver", "Stuff", "Smelted silver at home", S.silver, 0, 0, 99);
@@ -142,7 +142,7 @@ static void dev_build(void)
     DEV_FIELD(1, "caught_grayling", "Winter", "Grayling (harjus) caught this winter", S.caught_grayling, 0, 0, 65535);
     DEV_FIELD(1, "potatoes", "Winter", "Raw (seed) potatoes", S.potatoes, 0, 0, 999);
     DEV_FIELD(1, "baked", "Winter", "Baked potatoes", S.baked, 0, 0, 999);
-    DEV_FIELD(1, "puskar", "Winter", "Bottles of puskar carried (DOWN drinks one)", S.puskar, 0, 0, 99);
+    DEV_FIELD(1, "puskar", "Winter", "Bottles of puskar carried (A on its card in the pack drinks one)", S.puskar, 0, 0, 99);
     DEV_FIELD(1, "bunker.low", "Winter", "Lower floor's ladder room (1 = dug)", S.low, 0, 0, 1);
     DEV_FIELD(1, "bunker.aquarium", "Winter", "Aquarium room (1 = dug)", S.aqua, 0, 0, 1);
     DEV_FIELD(1, "bunker.altar", "Winter", "Bone altar (1 = dug)", S.altar, 0, 0, 1);
