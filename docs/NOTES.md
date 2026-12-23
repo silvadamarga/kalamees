@@ -36,7 +36,7 @@ Fishing (Silver's check-in pace): set lines are timed in real seconds, perch 20 
 (-4% per level). Jigging: DOWN at an empty hole, stay there, a perch in ~1 min; any button or moving stops it
 (not saved). All pace and balance numbers are in src/tune.h (one line each); trees and recipes are the
 TREE and RECIPE tables in src/game.c. The dev dashboard (below) changes them live.
-A hole gives 8 fish, then is fished out for 1 h. Cooked perch = 1 h of food (pike 80 points, burnt 15 min).
+A hole gives 10 fish (8 until Dec 23, Silver), then is fished out for 1 h. Cooked perch = 1 h of food (pike 80 points, burnt 15 min).
 Trees give 3 logs: spruce (WC 1) 10-20 s, 45 min heat; pine (WC 10) 10-20 s, 66 min; birch (WC 15) ~30 s, 90 min (Dec 18: 15/22/30 min a log).
 World: the bog (0-480) | mixed woods (480-800) | the river (800-1120) | old forest (1120-1760) |
 deep woods (1760-2400) | the picture (2400-3756) | far ice (3756-4396, then the dark forest to 5356; the biggest fish). The western ones are the
@@ -164,7 +164,7 @@ Ice fishing tent (Silver, Dec 23: "a small stove you need to heat up to not use 
 are Claude's): TENT_X on the far ice, made once at the workbench for birch (Silver; UP_TENT, 4 birch, Crafting 1: the numbers are Claude's; S.tent is v41's pad byte), gone with a new winter, art/scripts/tent.py (tent.png, cut open; game.c's tent_px and TSTOVE_X follow it).
 energy_rate is 0 in it while S.tent_heat > 0, also in catch_up; food is as outside. S.tent_heat is v42's pad byte, so no save version bump; tent_heat_max 60 (4 spruce),
 burning at the home stove's rate (burn_min), a log gives tent_log_pct 90 % of its heat at home (Silver: just a little lower). Both stoves say the real minutes a log adds in the weather of now (burn_time); it used to be the bare heat, 15 for spruce. tent_log takes logs off the sled, the best wood that fits first (Silver). The sled is unloaded only by climbing
-down the hatch (Silver, Dec 23): walking past no longer does it, and the small wood pile there is gone from the picture (art/scripts/no_pile.py). A hole in the tent is moved to its open ice, so you sit inside when jigging; none right by the walls. No snow or breath in the warm tent.
+down the hatch (Silver, Dec 23): walking past no longer does it, and the small wood pile there is gone from the picture (art/scripts/no_pile.py). A hole in the tent is moved to its open ice, so you sit inside when jigging (tent_hole_x: 25 px from any older hole is enough there, not hole_gap). Round the tent is a perimeter with no drilling (Silver; tent_round), as far out as hole_gap from the tent's hole. No snow, wind-blown snow or glints get in (Silver; tent_px in wx_px), and no breath shows in the warm tent.
 The stove at home takes the best wood first when it feeds itself (Silver, Dec 23; auto_kind in home_upkeep): maple, birch, pine, spruce. A log you add by hand (UP) is the lowest kind first (Silver; burn_kind), as in the smoker and still.
 Worm room (Silver, Dec 23: "a worm growing room that needs bones to feed the worms"; left of the sauna: Silver; costs and numbers Claude's): LR_WORMS,
 left of the sauna and dug after it (for one commit, 8d40c80, it was right of the aquarium). wbed_a takes the grown worms, or with none feeds the bed

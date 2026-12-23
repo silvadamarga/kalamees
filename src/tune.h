@@ -111,7 +111,7 @@
     X(hot_wait_pct,       70, "Radio", "The fish the forecast names bites after this % of the usual wait") \
     X(mast_h,             64, "Radio", "The radio aerial's mast: px above the snow (Silver: up into the sky)") \
     X(escape_s,        10800, "Fishing", "Hooked fish gets away after (real s)") \
-    X(hole_catches,        8, "Fishing", "Fish per hole before it is fished out") \
+    X(hole_catches,       10, "Fishing", "Fish per hole before it is fished out (Silver, Dec 23; was 8)") \
     X(hole_rest_min,      60, "Fishing", "Fished-out hole recovers after (game min)") \
     X(holes_extra,         1, "Fishing", "Open holes allowed = lines you can set + this (Silver: holes need a limit)") \
     X(water_light,        50, "Fishing", "Light shafts in the water: brightness (64 = one shade step, 0 = off); holes get 1.5x") \

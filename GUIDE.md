@@ -49,7 +49,7 @@ and from puskar (full at once). While the game is off at home you count as sitti
 **The ice fishing tent** is made once at the workbench from 4 birch logs. It then stands on the far ice, at the deep end of the lake, past the neighbour. While its small stove burns you use no energy
 in the tent, also with the game off. It gives none back, and food goes as fast as anywhere outside. The stove burns logs from your sled:
 A (or UP) at it burns one, the best wood first: maple, birch, pine, spruce. The sled is emptied only when you climb down the hatch, so bring the logs straight from
-the woods past it. A log lasts a little shorter than at home (90%). The stove holds 4 spruce logs, about 2 h 10 min in normal weather, and burns faster in the cold like the stove at home. The box under it shows the time left. There is room for one hole in the tent.
+the woods past it. A log lasts a little shorter than at home (90%). The stove holds 4 spruce logs, about 2 h 10 min in normal weather, and burns faster in the cold like the stove at home. The box under it shows the time left. There is room for one hole in the tent. You can't drill close round it from outside, and holes that were there before don't get in its way.
 
 **Running.** Tap left or right twice and you walk on by yourself; three times and you run on, 20% faster (25% on skis). It eats energy fast, 6% a second, and at
 20% you slow to a walk. Another tap, any other button or the other direction stops you, and so does opening the pack or the GAME menu.
@@ -104,7 +104,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   rod tier. A salmon that got away stays in the river and can bite again. Legendary fish never get away.
 - **Far ice** (east of the lake): the fish bite as well as by the shore, but the very biggest keep to the deep
   here, and there are more bream and zander.
-- Each hole gives 8 fish, then it is fished out for an hour. Holes freeze over after a day, but one with a line or a hooked fish in it
+- Each hole gives 10 fish, then it is fished out for an hour. Holes freeze over after a day, but one with a line or a hooked fish in it
   stays open until you take the line out or the fish gets away.
 - You get 2 lines, 3 at Fishing 5, 4 at 20 and 5 at 30. You can have one hole more than your lines
   open (for jigging); drilling another freezes your oldest empty one. Holes must be a good way apart (about half a second's walk).
