@@ -110,7 +110,6 @@ static const int16_t PLOT_X[NPLOTS] = {158, 174, 190, 206};
 #define BOWL_Y 186                /* the bowl on the altar: its rim's row */
 #define WATER_X (OFS + 350)       /* v29: the bucket stands on the bunker floor here (Silver), at the stove's left corner */
 #define WATER_FULL 4              /* a bucket holds 4 quarters: 4 soups (Silver: 1 soup = 1/4 bucket); a puskar takes this much */
-#define PILE_X (OFS + 483)        /* the wood pile by the hatch: walking past it unloads the sled */
 /* The ice fishing tent at the deep end of the lake (Silver, Dec 23), on the far ice past the neighbour: a small stove in it burns logs off the sled, and while
  * it is lit you use no energy in there. The places are art/scripts/tent.py's. */
 #define TENT_X (FAR_X + 480)
@@ -596,7 +595,6 @@ static struct {
     uint32_t last_save;
     uint32_t dig_ask;             /* R.now when a dig face asked "A again", 0 = not asked */
     uint8_t dig_face;             /* which one asked (dig_sure) */
-    uint8_t sled_keep;            /* logs were just taken from the pile: they stay on the sled until you leave it */
     uint8_t save_newer;           /* the save is from a newer build: this one starts a new winter and the platform keeps the old save */
     int built_rooms;              /* rooms stamped into world_pix, -1 = none yet */
     int built_radio, built_low;
@@ -1531,7 +1529,7 @@ static int cat_pick(const Item *arr, int n)
 static int box_cap(void) { return imax(1, S.rooms > RM_SHED ? TUN.shed_cap + TUN.shed_step * S.shed_tier : TUN.box_cap); }
 static int water_cap(void) { return S.bucket > 1 ? 2 * WATER_FULL : WATER_FULL; }   /* the big bucket (Silver) holds two */
 static int cellar_cap(void) { return iclamp(TUN.cellar_cap + TUN.cellar_step * S.cellar_tier, 1, MAX_CELLAR); }
-/* Sled logs go into the log box (the pile by the hatch and the box by the stove are one store),
+/* Sled logs go into the log box when you climb down the hatch (Silver, Dec 23: only then, not on walking past it),
  * as many as fit; the rest stay on the sled. */
 /* The sled bucket's water is poured into the bucket at home (Silver), as much as fits. */
 static int unload_sled(void)
@@ -1549,38 +1547,22 @@ static int unload_sled(void)
     return n + w;
 }
 
-/* A at the pile by the hatch (Silver, Dec 23): a log from the box onto the sled, for the tent's stove. The kind the
- * stove at home would burn next. */
-static int at_pile(int x) { return iabs(x - PILE_X) <= 10; }
-static int can_take_log(int x) { return S.tent && at_pile(x); }   /* only the tent needs logs carried out */
-static void take_log(void)
-{
-    if (S.nsled >= sled_cap()) { say("THE SLED IS FULL"); return; }
-    if (box_total() <= 0) { say("NO LOGS IN THE BOX"); return; }
-    int k = burn_kind();
-    (*box_of(k))--;
-    S.sled[S.nsled++] = (uint8_t)k;
-    R.sled_keep = 1;
-    SB b = sb(R.msg, sizeof R.msg); ss(&b, "LOGS ON THE SLED: "); si(&b, S.nsled); ss(&b, "/"); si(&b, sled_cap());
-    sfx(SFX_LOG, 2);
-    R.dirty = 1;
-}
-
 /* ------------------------------------------------------------------ bunker rooms */
 static void start_act(int act, const Sprite *anim, uint32_t ms);
-/* The tent's stove: a log off the sled, the plain woods first like at home. Small, so it holds tent_heat_max at most. */
+/* The tent's stove: a log off the sled, the best wood first (Silver, Dec 23; at home it is the plain woods first). Small, so it
+ * holds tent_heat_max at most: a log too big for the room left gives way to the best one that fits. */
 static int at_tent_stove(int x) { return S.tent && !S.under && x >= TSTOVE_X - 16 && x <= TSTOVE_X + 23; }
 static int tent_heat_max(void) { return iclamp(TUN.tent_heat_max, 1, 255); }
 static int tent_left(void) { return S.tent_heat * 100 / stove_pct(); }   /* game minutes, in the weather of now */
 static void tent_log(void)
 {
-    static const uint8_t ORDER[NTR] = {TR_SPRUCE, TR_PINE, TR_BIRCH, TR_MAPLE};
-    int at = -1;
-    for (int o = 0; o < NTR && at < 0; o++)
-        for (int i = 0; i < S.nsled && at < 0; i++) if (S.sled[i] == ORDER[o]) at = i;
-    if (at < 0) { say("NO LOGS ON THE SLED. A AT THE PILE BY THE HATCH TAKES SOME"); return; }
-    int h = log_heat(S.sled[at]);
-    if (S.tent_heat && S.tent_heat + h > tent_heat_max()) { say("THE STOVE IS FULL"); return; }
+    int at = -1, h = 0;
+    if (!S.nsled) { say("NO LOGS ON THE SLED"); return; }
+    for (int i = 0; i < S.nsled; i++) {
+        int k = log_heat(S.sled[i]);
+        if (k > h && (!S.tent_heat || S.tent_heat + k <= tent_heat_max())) { h = k; at = i; }
+    }
+    if (at < 0) { say("THE STOVE IS FULL"); return; }
     if (S.tent_heat) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "ADDED A LOG +"); si(&b, h); ss(&b, "M"); }
     else say("THE TENT WARMS UP. NO ENERGY USED HERE");
     S.tent_heat = (uint8_t)imin(tent_heat_max(), S.tent_heat + h);
@@ -3290,7 +3272,7 @@ static void press_a(void)
         SB b = sb(R.msg, sizeof R.msg); ss(&b, "CHOPPING "); ss(&b, info->name); ss(&b, "...");
         return;
     }
-    if (z == Z_HOME) { if (iabs(x - HATCH_X) <= 8) say("↓:CLIMB IN"); else if (can_take_log(x)) take_log(); else say("THE HATCH >"); return; }
+    if (z == Z_HOME) { if (iabs(x - HATCH_X) <= 8) say("↓:CLIMB IN"); else say("THE HATCH >"); return; }
     if (z == Z_CAVE) { if (iabs(x - CAVE_X) <= 8) say("↑:CLIMB OUT"); else if (at_ore(x)) mine_a(); else say("COLD, DARK AND QUIET"); return; }
     if (z == Z_LOW) {
         int lk = lroom_dig_at(x);
@@ -4324,8 +4306,6 @@ static void input(uint32_t dt)
         if (R.pxf <= lo << 8 || R.pxf >= hi << 8) R.auto_dir = 0;
         R.pxf = iclamp(R.pxf, lo << 8, hi << 8);
         S.px = (int16_t)(R.pxf >> 8);
-        if (S.under || !at_pile(S.px)) R.sled_keep = 0;
-        else if (S.nsled && !R.sled_keep) unload_sled();
         int area = S.under ? 0 : S.px < BOG_W ? 4 : S.px < RIVER_X ? 5 : S.px < OLD_X ? 6 : S.px < WEST ? 3 : S.px < OFS ? 1 : S.px >= DARK_X + 70 ? 7 : S.px >= FAR_X ? 2 : 0;
         if (area != R.area) {
             if (area == 1) say("DEEP WOODS: PINE AND BIRCH");
@@ -7162,7 +7142,7 @@ static const char *hint(void)
         return tree_at(x) >= 0 ? "A:CHOP" : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
     }
     if (z == Z_LOW) return lroom_dig_at(x) >= 0 ? "A:DIG" : iabs(x - HATCH_X) <= 8 ? "↑:CLIMB" : at_tank(x) ? (jars() ? "A:LET IN" : "A:LOOK") : at_altar(x) ? "A:OFFER BONES" : at_sauna(x) ? (S.ore ? "A:SMELT ORE" : "A:SAUNA") : at_wbed(x) ? (S.wbed ? "A:TAKE WORMS" : wbed_room() ? "A:FEED BONES" : "GROWING") : at_clothes(x) ? "A:CLOTHES" : "";
-    if (z == Z_HOME) return iabs(x - HATCH_X) <= 8 ? "↓:ENTER" : can_take_log(x) ? "A:TAKE LOG" : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
+    if (z == Z_HOME) return iabs(x - HATCH_X) <= 8 ? "↓:ENTER" : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
     if (z == Z_BUNKER) {
         switch (spot(x)) {
         case SP_LADDER: return S.low == 1 ? "↑↓:CLIMB" : S.low ? "DIGGING" : "↓:DIG";
