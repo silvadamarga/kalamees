@@ -18,7 +18,7 @@
 #define SAVE_MAGIC 0x4B4C4D31u /* "KLM1" */
 /* Save format rule: never move or resize a field; add new ones at the END of Save and
  * bump SAVE_VERSION, then give them defaults in migrate(). Saves from SAVE_OLDEST on load. */
-#define SAVE_VERSION 41
+#define SAVE_VERSION 42
 #define SAVE_OLDEST 5
 #define SEC_PER_MIN 60
 #define DAY 1440
@@ -330,9 +330,17 @@ static const Seg SEGS[] = {
 typedef struct { uint8_t k, cm; uint8_t g[2]; int32_t made; } Item;   /* cm/g: size when caught, 0 = unknown */
 typedef struct { int8_t left; uint8_t kind; uint8_t pad[2]; int32_t back; } Tree;
 /* ready_s: device time (s) when the fish bites. Line waits are in real seconds. */
-typedef struct { int16_t x; uint8_t fish, flag; int32_t made, empty; uint8_t catches, bait, pad[2]; int64_t ready_s; } Hole;   /* bait: F_ kind on the und's hook, 0 = unknown (lines set before Dec 22) */
+typedef struct { int16_t x; uint8_t fish, flag; int32_t made, empty; uint8_t catches, bait, kfish, kleg; int64_t ready_s; } Hole;   /* bait: F_ kind on the und's hook, 0 = unknown (lines set before Dec 22);
+ * kfish, kleg: the F_ kind (and LEG_FISH index + 1) waiting here for the kirp, 0 = none yet (Silver, Dec 23; were pad bytes, 0) */
 typedef struct { int32_t planted; uint8_t on, fed, pad[2]; } Plot;   /* planted: game minute the plant started growing; on: unused since potatoes grow wild */
 
+/* Arrows lying in one place (v42): at = world x and flags, n of them, sil with silver tips. */
+#define NLYING 24
+#define LIE_X 0x3fff
+#define LIE_UG 0x4000                 /* on the cave's floor */
+#define LIE_LEFT 0x8000               /* flew left */
+typedef struct { uint16_t at; uint8_t n, sil; } Bundle;
+enum { ST_BEAR, ST_WOLF, ST_FOX };    /* Save.stuck */
 typedef struct {
     uint32_t magic;
     uint16_t version, size;
@@ -468,6 +476,10 @@ typedef struct {
     uint16_t caught_whitefish, best_whitefish_cm, ever_whitefish_cm;
     uint8_t second, pad41;                  /* this winter's second chance was used (Silver, Dec 23), in v41's pad bytes */
     uint32_t best_whitefish_g, ever_whitefish_g;
+    /* v42: arrows to pick up (Silver, Dec 23): bundles on the ground, and how many (and how many of them silver) are
+     * stuck in the bear, the wolf and the fox (ST_*) */
+    Bundle lying[NLYING];
+    uint8_t nlying, stuck[3], stuck_sil[3], pad42;
 } Save;
 /* gw/main_kalamees.c keeps the save in a buffer of SAVE_MAX (3072) bytes in a 4 KB flash slot */
 _Static_assert(sizeof(Save) <= 3072, "the save no longer fits the Game & Watch save buffer");
@@ -542,7 +554,8 @@ static struct {
     int flop_x;
     int fish_cm, fish_g;
     /* ui */
-    char msg[48];
+    char msg[96];                 /* the bottom bar; a long one scrolls */
+    uint32_t foot_seen, foot_t0;  /* which text the bar shows, and since when */
     char pop[16];
     uint32_t pop_until, tip_at, jig_start, jig_end;
     int16_t jig_x;                /* hole being jigged (x), 0 = not jigging */
@@ -553,8 +566,8 @@ static struct {
     uint8_t catch_f, catch_rec;   /* the card's fish, and 1 a new record of yours, 2 the biggest anyone has caught */
     uint32_t craft_rep;           /* when a held UP/DOWN next moves the workbench list */
     uint8_t show_pack, craft_open, craft_sel, pack_sel, pad_r0, pack_card, shop_open, shop_sel;
-    /* the arrow (not saved): 1 flying from arr_x0 since arr_t0 (leaves at the loose frame), 2 lying in the snow at arr_x */
-    uint8_t arr_state; int8_t arr_dir; int16_t arr_x0, arr_x; uint32_t arr_t0; uint16_t arr_fly;   /* arr_fly: ms in the air */
+    /* the arrow in the air (not saved): arr_state 1 = flying from arr_x0 since arr_t0; arr_px: where you were last frame, to pick up what you pass */
+    uint8_t arr_state; int8_t arr_dir; int16_t arr_x0, arr_px; uint32_t arr_t0; uint16_t arr_fly;   /* arr_fly: ms in the air */
     /* game in the woods: x in 1/256 px, facing, 1 = hopping/trotting, until = next change (ms) */
     Beast hare[3], wolf, fox, bear;
     uint8_t beasts_ok, wolf_mad, sitting, catching;   /* sitting: on the bench by the fire; catching: catch_up runs */
@@ -1085,7 +1098,8 @@ static void save_now(void)
 }
 
 static void winter_away(void);
-void game_suspend(void) { save_now(); winter_away(); }
+static void arrow_drop(void);
+void game_suspend(void) { arrow_drop(); save_now(); winter_away(); }
 int game_lang(void) { return S.lang; }
 
 /* ------------------------------------------------------------------ simulation */
@@ -2763,7 +2777,7 @@ static void land(int hi);
 /* The bow (Silver, Dec 18; on B since Dec 20): B outside or in the cave. Hold B to draw (frames
  * 0-2 of the shoot strip over draw_ms), let go to loose (frames 3-4). A full draw flies arrow_ms,
  * a short one less far; it can't leave before draw_min_pct of a full draw. The arrow drops into
- * the snow; walk over it to pick it up (until you shoot the next one). */
+ * the snow; walk over it to pick it up (arrow_end). */
 #define ARROW_ROW 35                 /* picture row of the drawn arrow (angler's hands) */
 #define LOOSE_MS 400
 /* Skis (Silver, Dec 18): made of maple at the bench, worn outside on snow and ice (the bog has no
@@ -2791,6 +2805,7 @@ static int shoot(void)
  * in front of you, or when there are no plain ones left; other game gets the plain ones. */
 static int plain_arrows(void) { return imax(0, S.arrows - S.sil_arrows); }
 static int wolf_ahead(void);
+static void arrow_drop(void);
 static uint32_t draw_held(void) { return R.now - R.phase_start; }
 /* Called every frame while drawing: once B is up and the draw is long enough, the arrow goes. */
 static void bow_update(uint32_t b)
@@ -2799,6 +2814,7 @@ static void bow_update(uint32_t b)
     uint32_t full = (uint32_t)draw_full_ms(), held = draw_held();
     if ((b & BTN_B) || held < full * (uint32_t)TUN.draw_min_pct / 100) return;
     uint32_t pct = (uint32_t)imin(100, (int)(held * 100 / full));
+    arrow_drop();
     R.arr_sil = S.sil_arrows && (!plain_arrows() || wolf_ahead());
     S.sil_arrows = (uint8_t)(S.sil_arrows - R.arr_sil);
     S.arrows--;
@@ -2836,6 +2852,7 @@ static int in_cave(void) { return S.under && S.px >= DARK_X; }
  * the winter, skills, the other upgrades, rooms and what is stored at home (cellar, log box) stay. */
 static void beast_got_you(const char *msg)
 {
+    arrow_drop();
     S.npack = 0; S.nsled = 0; S.sled_water = 0; S.arrows = 0; S.sil_arrows = 0; S.ore = 0; S.potatoes = 0; S.bones = 0; S.puskar = 0; S.roe = 0; S.worms = 0; S.skis = 0;   /* the skis too: make them again */
     mset(S.jar, 0, sizeof S.jar); R.leg = 0;             /* and the jars; the aquarium's fish are safe at home */
     S.hp = 1; S.wolf_hits = 0;
@@ -3036,7 +3053,9 @@ static int game_ahead(void)
     d = ((R.wolf.xf >> 8) - x) * f;
     return wolf_alive() && !S.wolf_dead && d > 8 && d < reach;
 }
-/* An arrow in flight at world x ax: does it hit something? 1 = it stops there. */
+/* An arrow in flight at world x ax: does it hit something? 0 no, AH_FALLS it drops there,
+ * AH_STUCK + ST_* it sticks in that one. */
+enum { AH_FALLS = 1, AH_STUCK };
 static int arrow_hits(int ax)
 {
     if (R.arr_ug) {                           /* shot in the cave: only the bear is down there */
@@ -3046,7 +3065,7 @@ static int arrow_hits(int ax)
             ss(&b, "BOUNCED OFF! THE BEAR NEEDS A MAPLE BOW");
             if (!R.bear_mad) R.bear_mad = 1;
             sfx(SFX_GROWL, 3);
-            return 1;
+            return AH_FALLS;
         }
         if (++S.bear_hits >= TUN.bear_arrows) {
             S.bear_dead = S.t | 1; R.bear_mad = 0;
@@ -3067,7 +3086,7 @@ static int arrow_hits(int ax)
             R.bear.until = R.now + 250; R.bear.moving = 0;   /* it flinches, then keeps coming */
             sfx(SFX_GROWL, 3);
         }
-        return 1;
+        return AH_STUCK + ST_BEAR;
     }
     for (int i = 0; i < NHARES; i++) {
         if (!hare_alive(i) || S.hare_dead[i] || iabs((R.hare[i].xf >> 8) - ax) > 6) continue;
@@ -3075,7 +3094,7 @@ static int arrow_hits(int ax)
         S.bones = (uint16_t)imin(9999, S.bones + TUN.bones_hare);
         SB b = sb(R.msg, sizeof R.msg); ss(&b, "GOT A HARE! +"); si(&b, TUN.bones_hare); ss(&b, " BONES");
         sfx(SFX_CATCH, 4);
-        return 1;
+        return AH_FALLS;
     }
     if (fox_alive() && !S.fox_dead && iabs((R.fox.xf >> 8) - ax) <= 8) {
         SB b = sb(R.msg, sizeof R.msg);
@@ -3089,7 +3108,7 @@ static int arrow_hits(int ax)
             R.fox.dir = R.arr_dir; R.fox.until = R.now + 2500;
             sfx(SFX_BAD, 2);
         }
-        return 1;
+        return AH_STUCK + ST_FOX;
     }
     if (wolf_alive() && !S.wolf_dead && iabs((R.wolf.xf >> 8) - ax) <= 14) {
         SB b = sb(R.msg, sizeof R.msg);
@@ -3106,25 +3125,77 @@ static int arrow_hits(int ax)
             R.wolf_mad = 1; R.wolf.until = R.now + 200; R.wolf.moving = 0;   /* a short flinch, then at you */
             sfx(SFX_GROWL, 3);
         }
-        return 1;
+        return AH_STUCK + ST_WOLF;
     }
     return 0;
+}
+/* Arrows that landed (Silver, Dec 23): arrow_loss_pct of them break, every other one stays until you pick it up,
+ * with the game closed too: on the ground (S.lying, a few px apart they are one bundle) or stuck in the bear, the
+ * wolf or the fox (S.stuck), which drops them all where it falls. */
+static void lying_remove(int i) { S.nlying--; for (; i < S.nlying; i++) S.lying[i] = S.lying[i + 1]; }
+static void arrow_lie(int x, int ug, int left, int n, int sil)
+{
+    if (!n) return;
+    x = iclamp(x, ug ? CAVE_L + 24 : 12, ug ? CAVE_R - 24 : WORLD_W - 12);   /* as far as you can walk */
+    for (int i = 0; i < S.nlying; i++) {
+        Bundle *q = &S.lying[i];
+        if (!(q->at & LIE_UG) == !!ug || iabs((q->at & LIE_X) - x) > 3 || q->n + n > 255) continue;
+        q->n = (uint8_t)(q->n + n); q->sil = (uint8_t)(q->sil + sil);
+        return;
+    }
+    if (S.nlying >= NLYING) {                 /* no room: the two bundles nearest each other become one, so none is lost */
+        int bi = -1, bj = 0, best = 1 << 30;
+        for (int i = 0; i < S.nlying; i++)
+            for (int j = i + 1; j < S.nlying; j++) {
+                int d = iabs((S.lying[i].at & LIE_X) - (S.lying[j].at & LIE_X));
+                if (((S.lying[i].at ^ S.lying[j].at) & LIE_UG) || S.lying[i].n + S.lying[j].n > 255 || d >= best) continue;
+                best = d; bi = i; bj = j;
+            }
+        if (bi < 0) return;
+        S.lying[bi].n = (uint8_t)(S.lying[bi].n + S.lying[bj].n); S.lying[bi].sil = (uint8_t)(S.lying[bi].sil + S.lying[bj].sil);
+        lying_remove(bj);
+    }
+    Bundle *q = &S.lying[S.nlying++];
+    q->at = (uint16_t)(x | (ug ? LIE_UG : 0) | (left ? LIE_LEFT : 0)); q->n = (uint8_t)n; q->sil = (uint8_t)sil;
+}
+/* The flying arrow stops at x: hit is what arrow_hits said, 0 = the ground. */
+static void arrow_end(int x, int hit)
+{
+    int k = hit - AH_STUCK;
+    R.arr_state = 0; R.dirty = 1;
+    if (rndn(100) < TUN.arrow_loss_pct) { if (!hit) say("THE ARROW BROKE"); }
+    else if (k < 0) arrow_lie(x, R.arr_ug, R.arr_dir < 0, 1, R.arr_sil);
+    else { S.stuck[k]++; S.stuck_sil[k] = (uint8_t)(S.stuck_sil[k] + R.arr_sil); }
+    R.arr_sil = 0;
+    if (k < 0 || !(k == ST_BEAR ? S.bear_dead : k == ST_WOLF ? S.wolf_dead : S.fox_dead)) return;
+    arrow_lie((k == ST_BEAR ? R.bear.xf : k == ST_WOLF ? R.wolf.xf : R.fox.xf) >> 8, k == ST_BEAR, R.arr_dir < 0, S.stuck[k], S.stuck_sil[k]);
+    S.stuck[k] = S.stuck_sil[k] = 0;
+}
+/* Whatever is still in the air comes down now: before the next shot, a knock-out or the game closing. */
+static void arrow_drop(void)
+{
+    if (R.arr_state == 1) arrow_end(R.arr_x0 + R.arr_dir * R.arr_fly * arrow_speed() / 1000, 0);
 }
 static void arrow_update(void)
 {
     if (R.arr_state == 1 && (int32_t)(R.now - R.arr_t0) >= 0) {
-        int ax = R.arr_x0 + R.arr_dir * (int)(R.now - R.arr_t0) * arrow_speed() / 1000;
-        if (arrow_hits(ax)) { R.arr_state = 2; R.arr_x = (int16_t)ax; }
+        int ax = R.arr_x0 + R.arr_dir * (int)(R.now - R.arr_t0) * arrow_speed() / 1000, hit = arrow_hits(ax);
+        if (hit) arrow_end(ax, hit);
+        else if ((int32_t)(R.now - R.arr_t0) >= R.arr_fly) arrow_drop();
     }
-    if (R.arr_state == 1 && (int32_t)(R.now - R.arr_t0) >= R.arr_fly) {
-        R.arr_state = 2;
-        R.arr_x = (int16_t)iclamp(R.arr_x0 + R.arr_dir * R.arr_fly * arrow_speed() / 1000, R.arr_ug ? CAVE_L + 14 : 4, R.arr_ug ? CAVE_R - 14 : WORLD_W - 4);
-    }
-    if (R.arr_state == 2 && !S.under == !R.arr_ug && iabs(px() - R.arr_x) <= 4) {
-        R.arr_state = 0;
-        S.arrows = (uint8_t)imin(99, S.arrows + 1);
-        S.sil_arrows = (uint8_t)imin(S.arrows, S.sil_arrows + R.arr_sil); R.arr_sil = 0;
-        say("PICKED UP THE ARROW");
+    int x = px(), x0 = iabs(x - R.arr_px) > 40 ? x : R.arr_px;     /* all you passed since the last frame */
+    R.arr_px = (int16_t)x;
+    for (int i = S.nlying - 1; i >= 0; i--) {
+        Bundle *q = &S.lying[i];
+        int lx = q->at & LIE_X, n = imin(q->n, 99 - S.arrows);      /* a full quiver leaves the rest */
+        if (!(q->at & LIE_UG) != !S.under || lx < imin(x, x0) - 4 || lx > imax(x, x0) + 4 || n <= 0) continue;
+        int sil = imin(q->sil, n);
+        S.arrows = (uint8_t)(S.arrows + n); S.sil_arrows = (uint8_t)(S.sil_arrows + sil);
+        q->n = (uint8_t)(q->n - n); q->sil = (uint8_t)(q->sil - sil);
+        if (!q->n) lying_remove(i);
+        if (n == 1) say("PICKED UP THE ARROW");
+        else { SB b = sb(R.msg, sizeof R.msg); ss(&b, "PICKED UP "); si(&b, n); ss(&b, " ARROWS"); }
+        R.dirty = 1;
     }
 }
 static void dip_water(int hi, int x);
@@ -3291,12 +3362,12 @@ static void land(int hi)
     }
 }
 
-/* Which kirp is on the line, the frame of kirp.png (Silver, Dec 23: each looks different): the
- * neighbour's lure in its own water, else the silver kirp, else the one you start with. */
+/* Which kirp is on the line, the frame of kirp.png (Silver, Dec 23: each looks different): the silver
+ * kirp, its own look for each star, else the neighbour's lure in its own water, else the one you start with. */
 static int kirp_look(int river)
 {
-    if (S.lures & (1 << (river ? LU_MINNOW : LU_JIG))) return river ? 3 : 2;
-    return S.sil_kirp ? 1 : 0;
+    if (S.sil_kirp) return S.sil_kirp == 1 ? 1 : imin(S.sil_kirp, 3) + 2;
+    return S.lures & (1 << (river ? LU_MINNOW : LU_JIG)) ? (river ? 3 : 2) : 0;
 }
 
 /* How much sooner (%) bites come with the silver kirp at tier t (Silver, Dec 23: 3 tiers) */
@@ -3311,6 +3382,14 @@ static int kirp_pct(int t) { return t ? imin(100, TUN.silver_kirp_pct + TUN.silv
  * off and another lake fish comes instead (jig_scare), so that whitefish_tap_pct of the tapped jigs get one. */
 static int working_fast(void) { return R.boost_ms && R.now - R.boost_ms < (uint32_t)imax(1, TUN.spam_ms); }
 static int jig_lake_fish(int far) { return rndn(100) < (R.jig_tapped ? TUN.whitefish_tap_pct : TUN.whitefish_pct) ? F_WHITEFISH : lake_small(far); }
+/* The first jig at a hole draws its fish, and that one waits there until it bites (Silver, Dec 23), also with the game
+ * closed. A new draw only when it can't be there any more: the salmon swam on, or you have that legendary one by now. */
+static int jig_kept(const Hole *h)
+{
+    if (!h->kfish || h->kfish >= NFISH || h->kleg > NLEG) return 0;
+    if (h->kleg && leg_have(h->kleg - 1)) return 0;
+    return h->kfish != F_SALMON || salmon_here();
+}
 static void jig_start(int hi)
 {
     Hole *h = &S.holes[hi];
@@ -3327,18 +3406,20 @@ static void jig_start(int hi)
     wait = wait * (100 - kirp_pct(S.sil_kirp)) / 100;   /* Silver, Dec 23: in the lake and the river */
     if (h->x >= FAR_X) wait = wait * TUN.far_wait_pct / 100;
     wait = imax(5, wait * (100 - TUN.rod_pct * S.tier[UP_ROD]) / 100);
-    R.jig_tapped = (uint8_t)working_fast();   /* the last tap still counts */
-    R.jig_fish = (uint8_t)(on_river(h->x) ? river_fish(0) : jig_lake_fish(h->x >= FAR_X));   /* the one nibbling at the end */
-    R.jig_leg = 0;
+    int kept = jig_kept(h);                 /* stopping and starting again is no new draw */
+    R.jig_tapped = !kept && working_fast();   /* the last tap still counts */
+    R.jig_fish = kept ? h->kfish : (uint8_t)(on_river(h->x) ? river_fish(0) : jig_lake_fish(h->x >= FAR_X));   /* the one nibbling at the end */
+    R.jig_leg = kept ? h->kleg : 0;
     int harsh = wx_h(wx_now()) == 3;        /* Silver: harsh weather and the altar's fish luck bring them out */
     int one_in = harsh && luck_on() ? TUN.leg_both_in : harsh ? TUN.leg_harsh_in : luck_on() ? TUN.leg_luck_in : TUN.leg_one_in;
     int k0 = on_river(h->x) ? NLEG_LAKE : 0, k1 = on_river(h->x) ? NLEG : NLEG_LAKE, left = 0;
     for (int k = k0; k < k1; k++) left += !leg_have(k);
-    if (left && rndn(imax(1, one_in)) == 0) {   /* a legendary one: a kind of this water you don't have yet (Silver: one of each) */
+    if (!kept && left && rndn(imax(1, one_in)) == 0) {   /* a legendary one: a kind of this water you don't have yet (Silver: one of each) */
         int k = k0;
         for (int n = rndn(left); leg_have(k) || n--; k++) { }
         R.jig_leg = (uint8_t)(k + 1); R.jig_fish = LEG_FISH[k];
     }
+    if (!kept) { h->kfish = R.jig_fish; h->kleg = R.jig_leg; R.dirty = 1; }
     wait = imax(5, hot_wait(R.jig_fish, wait));   /* Silver, Dec 23: no 20 s floor any more, the bonuses count in full */
     R.jig_x = h->x; R.jig_start = R.now; R.jig_end = R.now + (uint32_t)wait * 1000;
     R.walking = 0; set_px(h->x - 12 * S.face);  /* sit on the sled: the jig pose's line drops 12 px in front */
@@ -3369,6 +3450,8 @@ static void jig_scare(void)              /* A was tapped: a whitefish seldom sta
     if (!first || R.jig_fish != F_WHITEFISH || rndn(imax(1, TUN.whitefish_pct)) < TUN.whitefish_tap_pct) return;
     if ((int32_t)(R.jig_end - R.now) / 1000 <= JIG_SEEN_S) say("WHITEFISH SCARED OFF");   /* you saw it */
     R.jig_fish = (uint8_t)lake_small(R.jig_x >= FAR_X);
+    int hi = hole_at(R.jig_x);
+    if (hi >= 0) { S.holes[hi].kfish = R.jig_fish; R.dirty = 1; }
 }
 static void jig_stop(const char *why) { if (R.jig_x) { R.jig_x = 0; if (why) say(why); } }
 static void jig_update(void)
@@ -3383,6 +3466,7 @@ static void jig_update(void)
     sfx(SFX_FLAG, 5);
     R.land_jig = 1;
     land(hi);
+    h->kfish = h->kleg = 0;                 /* the next jig here draws a new one */
     R.land_jig = R.act == ACT_LAND;
     if (R.land_jig && R.jig_worm && S.worms) S.worms--;            /* the bite takes the worm; stopping early keeps it */
     if (R.act != ACT_LAND) { h->fish = F_NONE; h->flag = 0; }   /* pack full: it gets away */
@@ -4844,10 +4928,27 @@ static void draw_arrow(void)
         int y = vy(dy + ARROW_ROW + (GROUND_Y - 1 - ARROW_ROW) * t / fly * t / fly);
         int tilt = t * 3 > fly * 2;                       /* nose down at the end */
         for (int k = 0; k < 8; k++) gfx_rect(x - d * k, y - (tilt ? k / 3 : 0), 1, 1, k <= R.arr_sil ? (R.arr_sil ? C_W : C_S) : k >= 6 ? C_R : C_O);
-    } else if (R.arr_state == 2) {
-        int x = R.arr_x - cam, y = vy(R.arr_ug ? CAVE_FLOOR : GROUND_Y), d = R.arr_dir;  /* stuck in the snow, tail up and back */
-        for (int k = 1; k < 7; k++) gfx_rect(x - d * k, y - k / 2 - 1, 1, 1, k >= 5 ? C_R : C_O);
     }
+}
+static void draw_lying(void)              /* stuck in the snow, tail up and back; a bundle shows up to five */
+{
+    static const int8_t OX[5] = {0, 3, -3, 6, -6};
+    for (int i = 0; i < S.nlying; i++) {
+        const Bundle *q = &S.lying[i];
+        if (!(q->at & LIE_UG) != !S.under) continue;
+        int x = (q->at & LIE_X) - cam, y = vy(S.under ? CAVE_FLOOR : GROUND_Y), d = (q->at & LIE_LEFT) ? -1 : 1;
+        if (x < -16 || x > SCREEN_W + 16) continue;
+        for (int j = 0; j < imin(5, q->n); j++)
+            for (int k = 1; k < 7; k++) gfx_rect(x + OX[j] - d * k, y - k / 2 - 1, 1, 1, k >= 5 ? C_R : C_O);
+    }
+}
+/* The arrows stuck in the bear, wolf or fox (Silver, Dec 23): up to six shafts along its back round x, y. */
+static void draw_stuck(int k, int x, int y, int step, int flip)
+{
+    static const int8_t OX[6] = {0, 2, -2, 1, -1, 3}, OY[6] = {0, 1, 1, 3, 4, 3};
+    int d = flip ? -1 : 1;
+    for (int j = 0; j < imin(6, S.stuck[k]); j++)
+        for (int i = 0; i < 9; i++) gfx_rect(x + d * (OX[j] * step - i / 2) - cam, vy(y + OY[j]) - i, 1, 1, i >= 7 ? C_R : C_Y);
 }
 /* The wolf's eyes burn (Silver): two ember pixels drawn over everything, so they glow even
  * through the trees it slinks behind, with a faint warm halo that flickers. */
@@ -4903,6 +5004,7 @@ static void draw_wolf(void)
     int wx = R.wolf.xf >> 8, dead = !wolf_alive(), flip = R.wolf.dir < 0;
     const Sprite *s = dead ? &SPR_a_wolf_dead : wolf_sprite();
     spr_anchor(s, anim_frame(s, R.wolf_mad && s == &SPR_a_wolf_trot ? 0u - R.now : 0), wx, GROUND_Y, flip);   /* charging: legs twice as fast */
+    draw_stuck(ST_WOLF, wx, GROUND_Y - 17, 3, flip);
 }
 /* The cave bear: on all fours, or reared up to swipe when it is at you; ember eyes like the
  * wolf's. In front of you when it comes for you. */
@@ -4933,6 +5035,7 @@ static void draw_bear(void)
     if (bx < cam - 60 || bx > cam + SCREEN_W + 60) return;
     const Sprite *s = bear_sprite(&f);
     spr_anchor(s, f, bx, BEAR_FLOOR, R.bear.dir < 0);
+    draw_stuck(ST_BEAR, bx, BEAR_FLOOR - 46, 5, R.bear.dir < 0);
 }
 /* its eye (column, row) in each 96x72 frame of art/scripts/bear.py (anchor 48, 71): walk 6, run 6, stand 2, swipe 3 */
 static const uint8_t BEAR_EYE[17][2] = {{86, 35}, {86, 36}, {86, 35}, {86, 35}, {86, 34}, {86, 33}, {86, 35}, {88, 33}, {89, 28},
@@ -5611,6 +5714,7 @@ static void draw_world(void)
     if (R.beasts_ok && (fox_alive() || S.t - S.fox_dead <= TUN.body_min)) {
         const Sprite *f = fox_alive() ? &SPR_a_fox_trot : &SPR_a_fox_dead;
         if (f->frames) spr_anchor(f, anim_frame(f, (int32_t)(R.now - R.fox.until) < 0 ? 0u - R.now : 0), R.fox.xf >> 8, GROUND_Y, R.fox.dir < 0);
+        draw_stuck(ST_FOX, R.fox.xf >> 8, GROUND_Y - 11, 2, R.fox.dir < 0);
     }
     if (SPR_a_raven_hop.frames) {
         int off, back = pingpong(23000, 34, &off);
@@ -5821,6 +5925,7 @@ static void draw_world(void)
     }
     if (on_skis() && a != &SPR_a_ski && R.act != ACT_CLIMB_DOWN && R.act != ACT_CLIMB_UP) draw_skis(x - cam, flip ? -1 : 1);
     }
+    draw_lying();
     if (!S.under == !R.arr_ug) draw_arrow();
     if (!S.under && wolf_front()) { draw_wolf(); draw_wolf_eyes(); }
     if (bear_front()) { draw_bear(); draw_bear_eyes(); }
@@ -6229,10 +6334,10 @@ static void draw_pack(void)
     uint8_t KIND[11] = {F_PERCH, F_ROACH, F_RUFF, F_BREAM, F_PIKE, F_ZANDER, F_BURBOT, F_TROUT, F_GRAYLING};
     uint16_t caught[11] = {S.caught_perch, S.caught_roach, S.caught_ruff, S.caught_bream,
                                  S.caught_pike, S.caught_zander, S.caught_burbot, S.caught_trout, S.caught_grayling};
-    int kinds = 9, water = S.water || S.sled_water;
+    int kinds = 9, water = S.water || S.sled_water, bow = S.tier[UP_BOW] || S.arrows;
     if (S.caught_salmon) { KIND[kinds] = F_SALMON; caught[kinds++] = S.caught_salmon; }
     if (S.caught_whitefish) { KIND[kinds] = F_WHITEFISH; caught[kinds++] = S.caught_whitefish; }
-    int nrows = 13 + (kinds > 9) + (S.baked > 0) + (S.worms > 0) + water + luck_on() + (S.silver || S.ore), step = iclamp(188 / nrows, 9, 11), y = 30;
+    int nrows = 13 + (kinds > 9) + (S.baked > 0) + (S.worms > 0) + bow + water + luck_on() + (S.silver || S.ore), step = iclamp(188 / nrows, 9, 11), y = 30;
     b = sb(buf, sizeof buf); si(&b, S.nsled); ss(&b, "/"); si(&b, sled_cap()); row(x, xr, y, "SLED", buf, C_W); y += step;
     {   /* the logs on the sled by kind (Silver): a log each in its bark colour and how many */
         static const uint8_t ORDER[NTR] = {TR_SPRUCE, TR_PINE, TR_BIRCH, TR_MAPLE};
@@ -6256,6 +6361,11 @@ static void draw_pack(void)
     if (S.worms) {
         b = sb(buf, sizeof buf); si(&b, S.worms); row(x, xr, y, "WORMS", buf, C_W);
         gfx_sprite(&SPR_i_worm, 0, xr - gfx_text_w(buf) - 14, y, 0); y += step;
+    }
+    if (bow) {                                       /* arrows carried, and how many of them have silver tips (Silver, Dec 23) */
+        b = sb(buf, sizeof buf); if (plain_arrows() || !S.sil_arrows) si(&b, plain_arrows());
+        if (S.sil_arrows) { if (plain_arrows()) ss_raw(&b, "+"); si(&b, S.sil_arrows); ss(&b, " SILVER"); }
+        row(x, xr, y, "ARROWS", buf, C_W); y += step;
     }
     if (S.silver || S.ore) {                         /* smelted at home, ore on you */
         b = sb(buf, sizeof buf); si(&b, S.silver); if (S.ore) { ss(&b, " +"); si(&b, S.ore); ss(&b, " ORE"); }
@@ -7041,18 +7151,19 @@ static void draw(void)
         else m = z == Z_WOODS ? (x < BOG_W ? "THE BOG" : x < RIVER_X ? "MIXED WOODS" : near_rshop(x) ? "RIVER NEIGHBOUR" : x < OLD_X ? "THE RIVER" : x < WEST ? "OLD FOREST" : x < OFS ? "DEEP WOODS" : x >= DARK_X ? "DARK FOREST" : "THE WOODS") : z == Z_ICE && x >= FAR_X ? "FAR ICE" : z == Z_ICE && on_river(x) ? "THE RIVER" : z == Z_HOME ? "HOME" : z == Z_BUNKER ? bunker_name(x) : z == Z_CAVE ? "THE CAVE" : z == Z_LOW ? (at_tank(x) ? "THE AQUARIUM" : at_altar(x) ? "THE BONE ALTAR" : at_sauna(x) ? "SMOKE SAUNA" : at_wbed(x) ? "WORM ROOM" : "LADDER ROOM") : "THE LAKE";
     }
     int hw = gfx_text_w(h);
-    /* keep the message clear of the hint */
-    char mb[48];
-    int maxc = (SCREEN_W - 16 - hw - 8) / 8;
-    int n = 0, glyphs = 0;
+    /* keep the message clear of the hint; one too long for its place scrolls slowly to its end and starts over (Silver, Dec 23) */
+    int room = imax(0, SCREEN_W - 16 - hw - 8), over = gfx_text_w(m) - room, off = 0;
     m = tr(m);
-    while (m[n] && glyphs < maxc && n < 46) {
-        mb[n] = m[n]; n++;
-        if ((uint8_t)m[n - 1] >= 0xC0) { mb[n] = m[n]; n++; }   /* Õ Ä Ö Ü Š Ž: two bytes */
-        glyphs++;
-    }
-    mb[n] = 0;
-    gfx_text(6, foot + 4, mb, C_W);
+    if (over > 0) {
+        uint32_t id = str_hash(m) + (uint32_t)room;
+        if (id != R.foot_seen) { R.foot_seen = id; R.foot_t0 = R.now; }
+        uint32_t hold = (uint32_t)imax(0, TUN.foot_hold_ms), run = (uint32_t)over * 1000 / (uint32_t)imax(1, TUN.foot_scroll);
+        uint32_t t = (R.now - R.foot_t0) % (2 * hold + run + 1);
+        off = t < hold ? 0 : imin(over, (int)((t - hold) * (uint32_t)imax(1, TUN.foot_scroll) / 1000));
+    } else R.foot_seen = 0;
+    gfx_text(6 - off, foot + 4, m, C_W);
+    if (off) gfx_rect(0, foot, 6, TUN.foot_h, C_K);
+    if (over > 0) gfx_rect(6 + room, foot, SCREEN_W - 6 - room, TUN.foot_h, C_K);
     gfx_text_right(314, foot + 4, h, C_Y);
 }
 

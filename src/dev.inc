@@ -124,7 +124,12 @@ static void dev_build(void)
     DEV_FIELD(1, "bow", "Gear", "Bow: 1 spruce, 2 maple", S.tier[UP_BOW], 0, 0, 2);
     DEV_FIELD(1, "arrows", "Gear", "Arrows carried", S.arrows, 0, 0, 99);
     DEV_FIELD(1, "silver_arrows", "Gear", "How many of the arrows have silver tips", S.sil_arrows, 0, 0, 99);
+    DEV_FIELD(1, "arrow_bundles", "Gear", "Places where arrows lie to be picked up", S.nlying, 0, 0, 24);
+    DEV_FIELD(1, "stuck_bear", "Gear", "Arrows stuck in the bear", S.stuck[0], 0, 0, 99);
+    DEV_FIELD(1, "stuck_wolf", "Gear", "Arrows stuck in the wolf", S.stuck[1], 0, 0, 99);
+    DEV_FIELD(1, "stuck_fox", "Gear", "Arrows stuck in the fox", S.stuck[2], 0, 0, 99);
     DEV_FIELD(1, "silver_kirp", "Gear", "Silver kirp tier 0..3", S.sil_kirp, 0, 0, 3);
+    DEV_FIELD(1, "lures", "Gear", "Neighbours' goods, add up: 1 red spoon, 2 bloodworm jig, 4 silver minnow, 8 gold spinner, 16 salmon fly, 32 salmon bait, 64 ski wax, 128 wool socks", S.lures, 0, 0, 255);
     DEV_FIELD(1, "skis", "Gear", "Skis made (0/1)", S.skis, 0, 0, 1);
     DEV_FIELD(1, "ore", "Stuff", "Silver ore carried", S.ore, 0, 0, 99);
     DEV_FIELD(1, "silver", "Stuff", "Smelted silver at home", S.silver, 0, 0, 99);
@@ -212,6 +217,8 @@ DEV_EXPORT(dev_hole) int32_t dev_hole(int i, int what)
     case 3: return h->fish ? (int32_t)(h->ready_s - R.now_s) : 0;
     case 4: return h->catches;
     case 5: return h->empty && S.t < h->empty ? h->empty - S.t : 0;
+    case 6: return h->kfish;            /* the F_ kind waiting for the kirp, 0 none */
+    case 7: return h->kleg;
     default: return 0;
     }
 }
