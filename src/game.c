@@ -3213,6 +3213,14 @@ static void land(int hi)
     }
 }
 
+/* Which kirp is on the line, the frame of kirp.png (Silver, Dec 23: each looks different): the
+ * neighbour's lure in its own water, else the silver kirp, else the one you start with. */
+static int kirp_look(int river)
+{
+    if (S.lures & (1 << (river ? LU_MINNOW : LU_JIG))) return river ? 3 : 2;
+    return S.sil_kirp ? 1 : 0;
+}
+
 /* Jigging: stay at an empty hole working the lure; a perch takes it in about
  * TUN.jig_wait_s (a little faster with Fishing level, and with the rod). Moving or any
  * button stops it. Not saved: closing the game stops jigging. */
@@ -5584,10 +5592,7 @@ static void draw_world(void)
             int jend = end - 6 * bob;
             gfx_rect(hx - cam, vy(52), 1, vy(jend) - vy(52), C_I);
             if (R.jig_worm) spr_world(&SPR_a_bait, anim_frame(&SPR_a_bait, 0), hx - 2, jend, 0);
-            else {                                         /* the lure: a little spoon with a red eye */
-                gfx_rect(hx - 1 - cam, vy(jend), 3, 6, C_S); gfx_rect(hx - 1 - cam, vy(jend), 1, 6, C_W);
-                gfx_rect(hx - cam, vy(jend) + 1, 1, 1, C_R); gfx_rect(hx - cam, vy(jend) + 6, 1, 2, C_O);
-            }
+            else spr_world(&SPR_a_kirp, kirp_look(on_river(hx)), hx - SPR_a_kirp.ax, jend, 0);
             if (working_fast())                            /* tapping A: bubbles stream off the lure */
                 for (int i = 0; i < 3; i++) {
                     int t = (int)((R.now + i * 170) % 500);
