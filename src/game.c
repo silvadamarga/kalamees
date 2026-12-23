@@ -1563,7 +1563,6 @@ static int unload_sled(void)
 static void start_act(int act, const Sprite *anim, uint32_t ms);
 /* The tent's stove: a log off the sled, the best wood first (Silver, Dec 23). Small, so it
  * holds tent_heat_max at most: a log too big for the room left gives way to the best one that fits. */
-static int at_tent_stove(int x) { return S.tent && !S.under && x >= TSTOVE_X - 16 && x <= TSTOVE_X + 23; }
 static int tent_heat_max(void) { return iclamp(TUN.tent_heat_max, 1, 255); }
 static int tent_log_heat(int kind) { return imax(1, (log_heat(kind) * TUN.tent_log_pct + 50) / 100); }   /* a bit less than at home (Silver) */
 /* No holes are drilled round the tent (Silver, Dec 23): near enough and they would keep you from having one in it. */
@@ -3367,7 +3366,6 @@ static void press_a(void)
     /* ice */
     int hi = hole_at(x);
     if (hi < 0 && near_shop(x)) { R.shop_open = 1; say("NEIGHBOUR: LURES, EH?"); return; }
-    if (hi < 0 && at_tent_stove(x)) { tent_log(); return; }
     if (hi < 0) {
         if (tent_round(x)) { say("TOO CLOSE TO THE TENT"); return; }
         if (in_tent(x)) { x = tent_hole_x(x); if (x < 0) { say("TOO CLOSE"); return; } }   /* on the open ice, so you sit inside when you jig */
@@ -3592,7 +3590,7 @@ static void press_up(void)
     }
     if (z != Z_ICE) return;
     int hi = hole_at(x);
-    if (hi < 0 && at_tent_stove(x)) { tent_log(); return; }   /* UP adds a log at home, so here too */
+    if (hi < 0 && in_tent(x)) { tent_log(); return; }   /* UP adds a log, as at home: anywhere in the tent but at its hole (Silver, Dec 23: A is for drilling) */
     if (hi < 0) { say("STAND AT A HOLE"); return; }
     /* Silver (Dec 20): UP sets the und, DOWN jigs (kirp), A draws water */
     Hole *h = &S.holes[hi];
@@ -7191,7 +7189,7 @@ static const char *hint(void)
     }
     int hi = hole_at(x);
     if (hi < 0 && near_shop(x)) return "A:LURE SHOP";
-    if (hi < 0) return at_tent_stove(x) ? "A:ADD LOG" : tent_round(x) ? "" : "A:DRILL";
+    if (hi < 0) return in_tent(x) ? (tent_hole_x(x) >= 0 ? "A:DRILL ↑:LOG" : "↑:LOG") : tent_round(x) ? "" : "A:DRILL";
     Hole *h = &S.holes[hi];
     if (h->flag) return "A:LAND";
     if (h->fish) return "WAITING...";
