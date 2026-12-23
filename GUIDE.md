@@ -48,8 +48,8 @@ and from puskar (full at once). While the game is off at home you count as sitti
 
 **The ice fishing tent** is made once at the workbench from 4 birch logs. It then stands on the far ice, at the deep end of the lake, past the neighbour. While its small stove burns you use no energy
 in the tent, also with the game off. It gives none back, and food goes as fast as anywhere outside. The stove burns logs from your sled:
-A at the wood pile by the hatch puts a log from the box on the sled, and A (or UP) at the tent's stove burns one, spruce first. It holds 4 spruce
-logs, about 2 h 20 min in normal weather, and burns faster in the cold like the stove at home. The box under it shows the time left. There is room for one hole in the tent.
+A (or UP) at it burns one, the best wood first: maple, birch, pine, spruce. The sled is emptied only when you climb down the hatch, so bring the logs straight from
+the woods past it. The stove holds 4 spruce logs' worth, about 2 h 20 min in normal weather, and burns faster in the cold like the stove at home. The box under it shows the time left. There is room for one hole in the tent.
 
 **Running.** Tap left or right twice and you walk on by yourself; three times and you run on, 20% faster (25% on skis). It eats energy fast, 6% a second, and at
 20% you slow to a walk. Another tap, any other button or the other direction stops you, and so does opening the pack or the GAME menu.
