@@ -142,7 +142,7 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
 - **Bow**: 4 spruce. Then the **maple bow** (level 2): 3 maple + 6 bones. A full draw takes 0.6 s
   instead of 1 s and the arrow flies about 185 px instead of 134.
 - **Arrows**: 5 for 1 spruce + 2 bones, up to 99.
-- **Silver tips** (1 silver for 3 plain arrows) and the **silver kirp** (3 silver): see [Silver](#silver).
+- **Silver tips** (1 silver for 10 plain arrows) and the **silver kirp** (3 silver): see [Silver](#silver).
 - **Skis**: 4 maple + 4 bones, made once. Outside on snow and ice you go 1.5 times as fast (not in the bog,
   it has no snow, and not underground).
 - **Bucket**: 1 spruce. A wooden pail to fetch water from an ice hole (see Water). Then the **big bucket**: 4 pine + 4 bones
@@ -227,7 +227,7 @@ A breaks off a piece of ore, which takes about 8 seconds; B or walking stops it.
 Take the ore to the **smoke sauna**: one heating (3 birch logs, a quarter of the home bucket) smelts all the ore you carry
 and fills your energy as usual. At the workshop bench the silver makes:
 
-- **Silver tips**: 1 silver tips 3 of your plain arrows. One hit fells the wolf. The bow takes a silver arrow by itself
+- **Silver tips**: 1 silver tips 10 of your plain arrows, or all of them if you have fewer. One hit fells the wolf. The bow takes a silver arrow by itself
   when the wolf is in front of you, or when you have no others. The tip stays in the wolf; an arrow that missed can be picked up as it was.
 - **Silver kirp**: 3 silver, once a winter. Kirp bites come 20% sooner in the lake and the river, on top of the neighbour's lures.
 

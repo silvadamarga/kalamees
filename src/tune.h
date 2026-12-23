@@ -238,7 +238,7 @@
     X(ore_regrow_min,    120, "Silver", "Mined out veins have silver again after (game min; Silver, Dec 23: 2 h, was a day)") \
     X(mine_ms,         10400, "Silver", "Breaking off one piece of ore takes (ms, before act_speed_pct) (Silver, Dec 23: longer, was 2400)") \
     X(silver_per_tips,     1, "Silver", "Silver one batch of arrow tips takes") \
-    X(silver_tips,         3, "Silver", "Plain arrows one batch tips with silver (each fells a wolf)") \
+    X(silver_tips,        10, "Silver", "Plain arrows one batch tips with silver, fewer if you have fewer (each fells a wolf; Silver, Dec 23: 10, was 3)") \
     X(silver_per_kirp,     3, "Silver", "Silver the silver kirp takes") \
     X(silver_kirp_pct,    20, "Silver", "Silver kirp: jigging bites come this % sooner, lake and river") \
     X(wolf_arrows,         3, "Hunting", "Arrows it takes to bring the wolf down") \

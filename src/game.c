@@ -3457,7 +3457,7 @@ static int can_craft(int u, int report)
     if (S.box_maple < r->maple) { if (report) say("NOT ENOUGH MAPLE"); return 0; }
     if (S.bones < r->bones) { if (report) say("NOT ENOUGH BONES"); return 0; }
     if (S.silver < silver_cost(u)) { if (report) say(S.ore ? "SMELT THE ORE IN THE SAUNA" : "SILVER IS IN THE BEAR'S CAVE"); return 0; }
-    if (u == UP_TIPS && plain_arrows() < TUN.silver_tips) { if (report) say("MAKE PLAIN ARROWS FIRST"); return 0; }
+    if (u == UP_TIPS && !plain_arrows()) { if (report) say("MAKE PLAIN ARROWS FIRST"); return 0; }
     return 1;
 }
 
@@ -3482,7 +3482,7 @@ static void craft_finish(int u)
     S.craft_xp += r->xp;
     SB b = sb(R.msg, sizeof R.msg);
     if (u == UP_ARROWS) { S.arrows = (uint8_t)(S.arrows + TUN.arrows_made); ss(&b, "ARROWS: "); si(&b, S.arrows); }
-    else if (u == UP_TIPS) { S.sil_arrows = (uint8_t)(S.sil_arrows + TUN.silver_tips); ss(&b, "SILVER ARROWS: "); si(&b, S.sil_arrows); }
+    else if (u == UP_TIPS) { S.sil_arrows = (uint8_t)(S.sil_arrows + imin(plain_arrows(), TUN.silver_tips)); ss(&b, "SILVER ARROWS: "); si(&b, S.sil_arrows); }
     else if (u == UP_KIRP) { S.sil_kirp = 1; ss(&b, "A SILVER KIRP! IT GLITTERS"); }
     else if (u == UP_BOW) { if (++S.tier[u] > 1) ss(&b, "MAPLE BOW: FAST, FLIES FAR"); else ss(&b, "A BOW! OUTSIDE HOLD B, LET GO"); }
     else if (u == UP_SKIS) { S.skis = 1; ss(&b, "SKIS! FASTER ON SNOW AND ICE"); }
