@@ -31,6 +31,8 @@ canvas{display:block;width:100%;aspect-ratio:4/3;image-rendering:pixelated;image
 .sm button span{width:calc(var(--u)*.9);height:calc(var(--u)*.3);border-radius:6px;background:#1c1c1e}
 .ab{position:relative;width:calc(var(--u)*2.95);height:calc(var(--u)*2.75)}
 .ab button{position:absolute;width:calc(var(--u)*1.4);height:calc(var(--u)*1.4);border-radius:50%;background:#1c1c1e;border:0;color:var(--lab,var(--acc));font:600 calc(var(--u)*.4) system-ui}
+/* the touch area is a bit bigger than the button, as on the D-pad: a near miss still presses */
+.ab button::before{content:"";position:absolute;inset:calc(var(--u)*-.25);border-radius:50%}
 .ab .b{left:0;top:calc(var(--u)*1.3)}.ab .a{left:calc(var(--u)*1.55);top:calc(var(--u)*.1)}
 .lbl{color:var(--acc);font:600 11px system-ui;letter-spacing:.1em;text-align:center;margin-top:8px}
 button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
@@ -140,6 +142,7 @@ try { if (!/Firefox\//.test(navigator.userAgent) && navigator.storage && navigat
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const img = ctx.createImageData(320, 240);
 let mem, ex, held = 0, padHeld = 0;
+let tapped = 0;   /* pressed since the last frame: a tap shorter than a frame still counts (iPhone at 30 fps lost quick A/B taps) */
 
 /* settings: sound on/off */
 let dbg = { sound: true };
@@ -227,7 +230,7 @@ const b64 = {
 /* seconds skipped with the staging cheats; always 0 on the real page */
 let skew = STAGING ? +store.get('kalamees.skew.v1') || 0 : 0;
 const env = {
-  js_buttons: () => held | padHeld,
+  js_buttons: () => held | padHeld | tapped,
   js_millis: () => Math.floor(performance.now()) >>> 0,
   js_time: () => Date.now() / 1000 + skew,
   js_tz: () => -new Date().getTimezoneOffset() * 60,
@@ -406,11 +409,11 @@ const KEYS = { ArrowLeft: 1, KeyA: 1, ArrowRight: 2, KeyD: 2, ArrowUp: 4, KeyW: 
 addEventListener('keydown', (e) => {
   if (e.target.closest && e.target.closest('.dbg button') && (e.code === 'Space' || e.code === 'Enter')) return;
   const b = KEYS[e.code];
-  if (b) { held |= b; e.preventDefault(); }
+  if (b) { held |= b; if (!e.repeat) tapped |= b; e.preventDefault(); }
 });
 addEventListener('keyup', (e) => { const b = KEYS[e.code]; if (b) held &= ~b; });
-addEventListener('blur', () => { held = 0; padHeld = 0; });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { held = 0; padHeld = 0; } });
+addEventListener('blur', () => { held = padHeld = tapped = 0; });
+document.addEventListener('visibilitychange', () => { if (document.hidden) held = padHeld = tapped = 0; });
 document.querySelector('.dev').addEventListener('selectstart', (e) => e.preventDefault());
 
 /* on-screen buttons: pointer down/up so holding the D-pad walks */
@@ -421,7 +424,7 @@ document.querySelectorAll('.dev [data-b]').forEach((el) => {
     el.addEventListener('keyup', (e) => { if (e.code === 'Space' || e.code === 'Enter') padHeld &= ~b; });
     return;
   }
-  const on = (e) => { e.preventDefault(); padHeld |= b; el.classList.add('on'); el.setPointerCapture && el.setPointerCapture(e.pointerId); };
+  const on = (e) => { e.preventDefault(); padHeld |= b; tapped |= b; el.classList.add('on'); el.setPointerCapture && el.setPointerCapture(e.pointerId); };
   const off = () => { padHeld &= ~b; el.classList.remove('on'); };
   el.addEventListener('pointerdown', on);
   /* iOS: a held finger would start text selection / the callout and then never send pointerup */
@@ -449,7 +452,7 @@ document.querySelectorAll('.dev [data-b]').forEach((el) => {
     if (Math.hypot(dx, dy) < r.width * 0.12) return fingers.get(e.pointerId) || 0;   /* dead centre: keep what was held */
     return Math.abs(dx) >= Math.abs(dy) * 0.75 ? (dx < 0 ? 1 : 2) : (dy < 0 ? 4 : 8);
   };
-  zone.addEventListener('pointerdown', (e) => { e.preventDefault(); zone.setPointerCapture && zone.setPointerCapture(e.pointerId); fingers.set(e.pointerId, dir(e)); show(); });
+  zone.addEventListener('pointerdown', (e) => { e.preventDefault(); zone.setPointerCapture && zone.setPointerCapture(e.pointerId); fingers.set(e.pointerId, dir(e)); show(); tapped |= padHeld & 15; });
   zone.addEventListener('pointermove', (e) => { if (fingers.has(e.pointerId)) { fingers.set(e.pointerId, dir(e)); show(); } });
   const up = (e) => { fingers.delete(e.pointerId); show(); };
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => zone.addEventListener(t, up));
@@ -493,11 +496,13 @@ const LAND = matchMedia('(orientation: landscape) and (max-height: 540px)');
 function fit() {
   const dev = document.querySelector('.dev');
   if (!LAND.matches) { dev.style.removeProperty('--u'); cv.style.removeProperty('--ch'); return; }
+  if (scrollX || scrollY) scrollTo(0, 0);   /* a page scrolled in portrait stays so when turned, and the console is fixed */
   const c = getComputedStyle(dev), px = (k) => parseFloat(c[k]) || 0;
   const W = dev.clientWidth - px('paddingLeft') - px('paddingRight') - 2 * px('columnGap');
   const H = dev.clientHeight - px('paddingTop') - px('paddingBottom') - 20;   /* screen frame: 8 px padding + 2 px border */
   const cw = Math.max(160, Math.min(H * 4 / 3, W - 2 * (3 * 38 + 6)));
-  const u = Math.max(30, Math.min(50, ((W - cw) / 2 - 6) / 3));
+  /* the right column is GAME/TIME/VÄRV over A/B, about 5.1 u + 34 px: on a low screen (Safari's bars) B must not hang off the bottom */
+  const u = Math.max(30, Math.min(50, ((W - cw) / 2 - 6) / 3, (H + 20 - 34) / 5.1));
   dev.style.setProperty('--u', u.toFixed(1) + 'px');
   cv.style.setProperty('--ch', (cw * 3 / 4).toFixed(1) + 'px');
 }
@@ -597,7 +602,7 @@ function cheats() {
     }
     box.scrollTop = top;
   }
-  const flip = () => { box.hidden = !box.hidden; if (!box.hidden) { held = padHeld = 0; show(); } };
+  const flip = () => { box.hidden = !box.hidden; if (!box.hidden) { held = padHeld = tapped = 0; show(); } };
   tag.addEventListener('click', flip);
   tag.addEventListener('keydown', (e) => { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); e.stopPropagation(); flip(); } });
   box.addEventListener('keydown', (e) => { if (e.code === 'Escape') box.hidden = true; e.stopPropagation(); });   /* typing is not playing */
@@ -609,7 +614,7 @@ WebAssembly.instantiate(b64.dec(WASM_B64), { env }).then(({ instance }) => {
   cheats();
   const wiki = document.getElementById('wiki');   /* the wiki opens in the game's language */
   wiki.addEventListener('click', () => { wiki.href = ex.web_lang() ? 'wiki.html' : 'wiki-en.html'; });
-  const loop = () => { ex.web_frame(); requestAnimationFrame(loop); };
+  const loop = () => { ex.web_frame(); tapped = 0; requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
 }).catch((e) => { ctx.fillStyle = '#fff'; ctx.fillText('Could not start: ' + e.message, 8, 20); });
 }
