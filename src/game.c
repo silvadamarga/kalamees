@@ -115,6 +115,8 @@ static const int16_t PLOT_X[NPLOTS] = {158, 174, 190, 206};
 #define TENT_X (FAR_X + 480)
 #define TENT_HALF 44              /* its walls on the ice are this far from the middle */
 #define TSTOVE_X (TENT_X - 28)
+#define TENT_HOLE0 (TENT_X + 10)  /* the open ice in it, where its one hole goes */
+#define TENT_HOLE1 (TENT_X + 26)
 /* Past the lake (Silver, Dec 18): THE DARK FOREST, darker than any other, where the wolf lives,
  * with a cave whose mouth leads down into a cavern. */
 #define DARK_X (FAR_X + 640)
@@ -504,7 +506,7 @@ static Tree *tree(int i)
            i < NTREES + NTREES_W + NTREES_W2 ? &S.trees_w2[i - NTREES - NTREES_W] : &S.trees_m[i - NTREES - NTREES_W - NTREES_W2 + 1];   /* +1: slot 0 is unused */
 }
 /* Logs of a kind in the log box (maple is kept in box_maple, v24), all of them, and the kind the
- * stove, smoker and still burn next: the plain woods first, maple last (it is for skis and bows). */
+ * smoker and still burn next, and the one you put in the stove yourself: the plain woods first, maple last. */
 static uint16_t *box_of(int k) { return k == TR_MAPLE ? &S.box_maple : &S.box[k]; }
 static int box_total(void) { return S.box[0] + S.box[1] + S.box[2] + S.box_maple; }
 static int burn_kind(void)
@@ -512,6 +514,15 @@ static int burn_kind(void)
     static const uint8_t ORDER[NTR] = {TR_SPRUCE, TR_PINE, TR_BIRCH, TR_MAPLE};
     for (int i = 0; i < NTR; i++) if (*box_of(ORDER[i])) return ORDER[i];
     return TR_SPRUCE;
+}
+
+/* The kind the stove at home takes by itself (home_upkeep): the best wood first (Silver, Dec 23). */
+static int log_heat(int kind);
+static int auto_kind(void)
+{
+    int k = burn_kind();
+    for (int i = 0; i < NTR; i++) if (*box_of(i) && log_heat(i) > log_heat(k)) k = i;
+    return k;
 }
 
 /* The world picture, unpacked once into RAM (one byte per pixel). The starved screen is
@@ -1134,6 +1145,7 @@ __attribute__((noinline)) static int day_pct(int day) { return 100 + TUN.day_col
 static int day_now(void) { return gt() / DAY + 1; }
 __attribute__((noinline)) static int stove_pct_at(int t) { return imax(10, wood_pct(t) * mode_pct() / 100 * TUN.wood_burn_pct / 100 * day_pct(t / DAY + 1) / 100); }   /* t like gt(), later is fine: the weather is known ahead */
 static int stove_pct(void) { return stove_pct_at(gt()); }
+static int burn_time(int heat) { return heat * 100 / stove_pct(); }   /* real minutes this much heat lasts in the weather of now */
 /* Game mode (Silver): food and energy drain this % of medium. */
 static int mode_pct(void) { return S.mode == 1 ? TUN.easy_pct : S.mode == 2 ? TUN.hard_pct : 100; }
 
@@ -1208,7 +1220,7 @@ static void home_upkeep(SimOut *o)
 {
     if (!S.under || S.px >= DARK_X) return;      /* at home, not down in the cave */
     if (S.stove <= stove_pct() / 100 + 1 && box_total() > 0) {   /* before the next minute burns it out: no heat lost */
-        int k = burn_kind();
+        int k = auto_kind();
         (*box_of(k))--;
         S.stove = imin(STOVE_MAX, S.stove + log_heat(k));
         o->logs++;
@@ -1549,21 +1561,35 @@ static int unload_sled(void)
 
 /* ------------------------------------------------------------------ bunker rooms */
 static void start_act(int act, const Sprite *anim, uint32_t ms);
-/* The tent's stove: a log off the sled, the best wood first (Silver, Dec 23; at home it is the plain woods first). Small, so it
+/* The tent's stove: a log off the sled, the best wood first (Silver, Dec 23). Small, so it
  * holds tent_heat_max at most: a log too big for the room left gives way to the best one that fits. */
 static int at_tent_stove(int x) { return S.tent && !S.under && x >= TSTOVE_X - 16 && x <= TSTOVE_X + 23; }
 static int tent_heat_max(void) { return iclamp(TUN.tent_heat_max, 1, 255); }
-static int tent_left(void) { return S.tent_heat * 100 / stove_pct(); }   /* game minutes, in the weather of now */
+static int tent_log_heat(int kind) { return imax(1, (log_heat(kind) * TUN.tent_log_pct + 50) / 100); }   /* a bit less than at home (Silver) */
+/* No holes are drilled round the tent (Silver, Dec 23): near enough and they would keep you from having one in it. */
+static int tent_round(int x) { return S.tent && !in_tent(x) && iabs(x - TENT_X) < TENT_HOLE1 - TENT_X + imax(TENT_HALF - 12, TUN.hole_gap); }
+/* Where the tent's hole goes when you stand at x: the nearest spot on its open ice that is clear of the holes there from
+ * before the tent or its perimeter; hole_gap doesn't count in here. -1 = no room, there is one already. */
+static int tent_hole_x(int x)
+{
+    int best = -1;
+    for (int c = TENT_HOLE0; c <= TENT_HOLE1; c++) {
+        int ok = 1;
+        for (int i = 0; i < S.nholes; i++) if (iabs(S.holes[i].x - c) < 25) ok = 0;   /* hole_at's reach, both sides */
+        if (ok && (best < 0 || iabs(c - x) < iabs(best - x))) best = c;
+    }
+    return best;
+}
 static void tent_log(void)
 {
     int at = -1, h = 0;
     if (!S.nsled) { say("NO LOGS ON THE SLED"); return; }
     for (int i = 0; i < S.nsled; i++) {
-        int k = log_heat(S.sled[i]);
+        int k = tent_log_heat(S.sled[i]);
         if (k > h && (!S.tent_heat || S.tent_heat + k <= tent_heat_max())) { h = k; at = i; }
     }
     if (at < 0) { say("THE STOVE IS FULL"); return; }
-    if (S.tent_heat) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "ADDED A LOG +"); si(&b, h); ss(&b, "M"); }
+    if (S.tent_heat) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "ADDED A LOG +"); si(&b, burn_time(h)); ss(&b, "M"); }
     else say("THE TENT WARMS UP. NO ENERGY USED HERE");
     S.tent_heat = (uint8_t)imin(tent_heat_max(), S.tent_heat + h);
     S.nsled--;
@@ -2539,7 +2565,7 @@ static const char *const TIPS[] = {
     "DIG WORMS FROM THE COMPOST PILE IN THE BOG. THE KIRP CATCHES TWICE AS FAST WITH ONE.",
     "WORMS EAT BONES. DIG A WORM ROOM BESIDE THE SAUNA AND GROW YOUR OWN.",
     "TROUT AND GRAYLING TAKE A FISHING LEVEL OF 10.",
-    "A HOLE GIVES 8 FISH, THEN NEEDS AN HOUR OF REST.",
+    "A HOLE GIVES 10 FISH, THEN NEEDS AN HOUR OF REST.",
     "THE WOLF TAKES 3 ARROWS. GO UNDERGROUND AND IT GIVES UP.",
     "THE CAVE BEAR'S HIDE STOPS A SPRUCE ARROW. BRING A MAPLE BOW.",
     "GIVE THE WILD CAT 3 FISH AND IT MOVES IN WITH YOU.",
@@ -3343,9 +3369,9 @@ static void press_a(void)
     if (hi < 0 && near_shop(x)) { R.shop_open = 1; say("NEIGHBOUR: LURES, EH?"); return; }
     if (hi < 0 && at_tent_stove(x)) { tent_log(); return; }
     if (hi < 0) {
-        if (in_tent(x)) x = iclamp(x, TENT_X + 10, TENT_X + 26);   /* on the open ice, so you sit inside when you jig */
-        else if (S.tent && iabs(x - TENT_X) < TENT_HALF + 14) { say("TOO CLOSE TO THE TENT"); return; }
-        for (int i = 0; i < S.nholes; i++) if (iabs(S.holes[i].x - x) < TUN.hole_gap) { say("TOO CLOSE"); return; }
+        if (tent_round(x)) { say("TOO CLOSE TO THE TENT"); return; }
+        if (in_tent(x)) { x = tent_hole_x(x); if (x < 0) { say("TOO CLOSE"); return; } }   /* on the open ice, so you sit inside when you jig */
+        else for (int i = 0; i < S.nholes; i++) if (iabs(S.holes[i].x - x) < TUN.hole_gap) { say("TOO CLOSE"); return; }
         if (SPR_a_neighbour_jig.frames && iabs(x - NEIGH_HOLE) < TUN.hole_gap) { say("THAT IS HIS SPOT"); return; }
         if (!on_river(x) && x < OFS + 628) { say("FURTHER OUT"); return; }   /* before the limit: no hole freezes for nothing */
         if (S.nholes >= max_holes()) {   /* Silver: at the limit the oldest hole without a line freezes over */
@@ -3475,7 +3501,8 @@ static void jig_start(int hi)
     if (!kept) { h->kfish = R.jig_fish; h->kleg = R.jig_leg; R.dirty = 1; }
     wait = imax(5, hot_wait(R.jig_fish, wait));   /* Silver, Dec 23: no 20 s floor any more, the bonuses count in full */
     R.jig_x = h->x; R.jig_start = R.now; R.jig_end = R.now + (uint32_t)wait * 1000;
-    R.walking = 0; set_px(h->x - 12 * S.face);  /* sit on the sled: the jig pose's line drops 12 px in front */
+    R.walking = 0; if (S.tent && iabs(h->x - TENT_X) <= TENT_HALF + 8 && !in_tent(h->x - 12 * S.face)) S.face = (int8_t)-S.face;   /* a hole by the tent's wall: sit inside */
+    set_px(h->x - 12 * S.face);  /* sit on the sled: the jig pose's line drops 12 px in front */
     if (R.jig_worm) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "WORM ON THE HOOK, "); si(&b, S.worms); ss(&b, " LEFT"); }
     else say("JIGGING WITH THE LURE");
     S.tips |= TIP_JIG | TIP_LINE | TIP_FLAG;
@@ -3558,7 +3585,7 @@ static void press_up(void)
             (*box_of(k))--;
             S.stove = imin(STOVE_MAX, S.stove + log_heat(k));
             set_px(OFS + 404); S.face = -1;
-            SB b = sb(R.msg, sizeof R.msg); ss(&b, "ADDED A LOG +"); si(&b, log_heat(k)); ss(&b, "M");
+            SB b = sb(R.msg, sizeof R.msg); ss(&b, "ADDED A LOG +"); si(&b, burn_time(log_heat(k))); ss(&b, "M");
             start_act(ACT_ADDLOG, &SPR_a_addlog, 660);
         }
         return;
@@ -5358,13 +5385,15 @@ static void draw_mast(void)
  * snow and grey haze, snow blown along the ground by the north wind, fog, glints on
  * the snow in frost and sun, and your breath in the cold. All from R.now: nothing saved. */
 static int wx_top(void) { return TUN.hud_h + TUN.hud_line; }
-/* Screen point x, y is inside the tent: its walls lean, art/scripts/tent.py half(). */
+/* Screen point x, y is inside the tent or on its walls, down to the lowest row of drifting snow: the walls lean, art/scripts/tent.py half(). */
 static int tent_px(int x, int y)
 {
     int r = y - vy(GROUND_Y - 51);
-    return S.tent && r >= 0 && r <= 51 && iabs(x + cam - TENT_X) <= 26 + r * 16 / 51;
+    return S.tent && r >= 0 && r <= 53 && iabs(x + cam - TENT_X) <= 27 + r * 16 / 51;
 }
-static void wx_px(int x, int y, uint8_t c) { if (x >= 0 && x < SCREEN_W && y >= wx_top() && y < SCREEN_H) g_fb[y * SCREEN_W + x] = c; }
+/* Every flake, grain and glint goes through here, and none of it gets into the tent (Silver, Dec 23); only your breath does. */
+static uint8_t wx_breathing;
+static void wx_px(int x, int y, uint8_t c) { if (tent_px(x, y) && !wx_breathing) return; if (x >= 0 && x < SCREEN_W && y >= wx_top() && y < SCREEN_H) g_fb[y * SCREEN_W + x] = c; }
 /* smooth 0..255 noise along a: hashes at every 'step', blended between them */
 static int wx_noise(int a, int step, uint32_t seed)
 {
@@ -5390,7 +5419,6 @@ __attribute__((noinline)) static void wx_snow(int n, int fall, int wind, int gus
         if (gust) x += sway(7000, gust, 0) * sc / 100 * (fx > 0 ? 1 : -1);
         x = ((x % 640) + 640) % 640 - 160;
         if (x < 0 || x >= SCREEN_W) continue;
-        if (tent_px(x, y)) continue;                                  /* no snow falls in the tent */
         if (gust && !near && wx_noise(x + y + (int)(R.now % 4000000u) / 6, 70, 21u) < 90) continue;
         uint8_t c = d == 3 ? C_S : d ? C_L : C_B1;
         wx_px(x, y, c);
@@ -5421,7 +5449,7 @@ __attribute__((noinline)) static void wx_drift(int n, int speed, int high)
         int wisp = wx_noise(x + cam + t * speed / 1200, 85, 77u);                   /* where the wind lifts snow just now */
         if (wisp < 80 + (int)(h >> 3 & 63)) continue;
         int y = y1 - up * high / 64 - (wx_noise(x + cam + t * speed / 1000, 34, 5u) - 90) * high / 512;
-        if (y > y1 || tent_px(x, y)) continue;
+        if (y > y1) continue;
         uint8_t u = g_fb[y * SCREEN_W + x];                                          /* over white snow a grain shows as its shadow */
         int white = u == C_W || u == C_S;
         wx_px(x, y, white ? C_I : up > 40 ? C_B1 : i % 3 ? C_L : C_S);
@@ -5481,7 +5509,9 @@ static void weather_fx(void)
     case WX_SUN: wx_glints(3); break;
     default: break;                   /* thaw: quiet */
     }
+    wx_breathing = 1;
     if (WEATHER[k].lo <= -10) wx_breath();
+    wx_breathing = 0;
 }
 
 /* Stars and the full moon (Silver, Dec 21: "stay in place"): fixed on the screen, so the woods and
@@ -5689,7 +5719,7 @@ static void draw_tent(void)
     const int bw = imax(8, TUN.hole_box_w) + 6, bh = imax(6, TUN.hole_box_h), lx = TSTOVE_X - bw / 2 - cam, ly = vy(TUN.hole_box_y);
     char buf[16];
     SB b = sb(buf, sizeof buf);
-    if (S.tent_heat) { int m = tent_left(); si(&b, m / 60); ss(&b, ":"); si2(&b, m % 60); } else ss(&b, "COLD");
+    if (S.tent_heat) { int m = burn_time(S.tent_heat); si(&b, m / 60); ss(&b, ":"); si2(&b, m % 60); } else ss(&b, "COLD");
     draw_box(lx, ly, bw, bh, C_K, S.tent_heat ? C_O : C_B2);
     gfx_text_center(lx + bw / 2, ly + 3, "STOVE", S.tent_heat ? C_Y : C_I);
     gfx_text_center(lx + bw / 2, ly + 12, buf, C_W);
@@ -5726,7 +5756,7 @@ static void draw_world(void)
     /* bunker stores: logs in the woodshed racks, fish on the cellar's ice and shelf */
     {   /* every log is shown once (Silver, Dec 22: the box shows the wood that is really there): the box by
          * the stove holds the ones that burn next, up to box_cap, the woodshed's racks the rest */
-        static const uint8_t ORDER[NTR] = {TR_MAPLE, TR_BIRCH, TR_PINE, TR_SPRUCE};   /* bottom first: burn_kind's from the top */
+        static const uint8_t ORDER[NTR] = {TR_SPRUCE, TR_PINE, TR_BIRCH, TR_MAPLE};   /* bottom first: auto_kind's from the top */
         int near[NTR], far[NTR], room = imin(BOX_SHOW, S.rooms > RM_SHED ? TUN.box_cap : BOX_SHOW), n = 0;
         for (int i = NTR - 1; i >= 0; i--) {
             int all = *box_of(ORDER[i]);
@@ -7161,7 +7191,7 @@ static const char *hint(void)
     }
     int hi = hole_at(x);
     if (hi < 0 && near_shop(x)) return "A:LURE SHOP";
-    if (hi < 0) return at_tent_stove(x) ? "A:ADD LOG" : "A:DRILL";
+    if (hi < 0) return at_tent_stove(x) ? "A:ADD LOG" : tent_round(x) ? "" : "A:DRILL";
     Hole *h = &S.holes[hi];
     if (h->flag) return "A:LAND";
     if (h->fish) return "WAITING...";

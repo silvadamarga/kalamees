@@ -66,7 +66,7 @@
 </ul>
 <h3>Energy</h3>
 <p>Full energy lasts {{dur(energy_out_min)}} outside and {{dur(energy_in_min)}} in the bunker. Below {{energy_tired}} you walk slower. You get it back on the bench by the stove (full in {{dur(energy_rest_min)}}), in bed ({{dur(energy_sleep_min)}}), from food (+{{energy_eat}}) and from puskar, the home-made moonshine (full at once).</p>
-<p><b>The tent</b> is made at the workbench from birch and then stands on the far ice, at the deep end of the lake. It has a small stove. While it burns, you use no energy in the tent, also when the game is closed. Bring logs on the sled straight from the woods, as climbing down the hatch puts them in the log box. A at the tent's stove burns one, the best wood first. It holds as much as {{tent_heat_max // 15}} spruce logs give. You still get hungry as fast as anywhere outside.</p>
+<p><b>The tent</b> is made at the workbench from birch and then stands on the far ice, at the deep end of the lake. It has a small stove. While it burns, you use no energy in the tent, also when the game is closed. Bring logs on the sled straight from the woods, as climbing down the hatch puts them in the log box. A at the tent's stove burns one, the best wood first, and it lasts {{tent_log_pct}}% as long as at home. {{tent_heat_max // 15}} spruce logs fit. You still get hungry as fast as anywhere outside.</p>
 <h3>Hearts</h3>
 <p>You have 5 hearts, or {{hard_hearts}} in a harsh winter. Hunger, the wolf and the bear take them. If your stomach is not empty and you rest in bed or by a warm stove, one comes back every {{dur(heart_regen_min)}}. A bottle of puskar gives {{puskar_hearts}} at once. If you starve to death, you get one second chance each winter: you wake up in bed with 1 heart and without the things you carried, still hungry. The winter goes on, but the hiscores no longer count it as harsh. Starve again and the winter is over.</p>
 <h3>When the game is closed</h3>
@@ -116,7 +116,7 @@
 <ul>
 <li>Every tree gives {{tree_logs}} logs. A new one grows in {{dur(tree_regrow_min)}}.</li>
 <li>Every level above the required one makes chopping {{chop_lvl_pct}}% faster.</li>
-<li>The stove holds up to {{dur(stove_max_min)}} of heat. Spruce burns first and maple last. Save maple for gear.</li>
+<li>The stove holds up to {{dur(stove_max_min)}} of heat. When it feeds itself it takes the best wood first, so maple goes before spruce: make your maple gear in time. A log you add yourself (▲) is the plainest one, spruce first.</li>
 </ul>
 </section>
 
