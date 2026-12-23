@@ -1725,7 +1725,7 @@ static void mine_finish(void)
     if (!ore_left()) return;
     if (S.ore_out) { S.ore_out = 0; S.ore_used = 0; }
     S.ore++; S.ore_used++;
-    if (S.ore_used >= TUN.ore_pieces) S.ore_out = S.t | 1;
+    if (S.ore_used >= TUN.ore_pieces) S.ore_out = S.t ? S.t : 1;
     SB b = sb(R.msg, sizeof R.msg); ss(&b, "SILVER ORE: "); si(&b, S.ore);
     if (S.ore == 1) ss(&b, ". SMELT IT IN THE SAUNA");
     sfx(SFX_CATCH, 3);
@@ -2656,6 +2656,7 @@ static int ski_pct(void) { return on_skis() ? TUN.skis_pct * (river_good(RG_WAX)
 /* Running (Silver, Dec 23), anywhere: two quick taps left or right walk on by themselves (free), three run on
  * by themselves, a little faster, until you stop like the walk. It takes a lot of energy; with none left you walk. */
 static int running(void) { return R.run && R.auto_dir && S.energy > 0; }
+static int run_pct(void) { return !running() ? 100 : on_skis() ? TUN.run_ski_pct : TUN.run_pct; }
 static int maple_bow(void) { return S.tier[UP_BOW] > 1; }
 static int draw_full_ms(void) { return imax(100, maple_bow() ? TUN.bow2_draw_ms : TUN.draw_ms); }
 static int arrow_speed(void) { return maple_bow() ? TUN.bow2_speed : TUN.arrow_speed; }
@@ -3955,7 +3956,7 @@ static void input(uint32_t dt)
         if (!R.walking) { R.walking = 1; R.walk_start = R.now; }
         R.chop = -1;
         S.face = (int8_t)dir;
-        R.pxf += dir * (int32_t)dt * TUN.walk_speed * tired_pct() / 100 * ski_pct() / 100 * (running() ? TUN.run_pct : 100) / 100;   /* 23: ~90 px per second; slower when tired */
+        R.pxf += dir * (int32_t)dt * TUN.walk_speed * tired_pct() / 100 * ski_pct() / 100 * run_pct() / 100;   /* 23: ~90 px per second; slower when tired */
         if (running() && R.pxf > lo << 8 && R.pxf < hi << 8) S.energy = imax(0, S.energy - (int32_t)dt * (TUN.run_energy * ENERGY_ONE / 1000));
         if (R.pxf <= lo << 8 || R.pxf >= hi << 8) R.auto_dir = 0;
         R.pxf = iclamp(R.pxf, lo << 8, hi << 8);
@@ -5516,7 +5517,7 @@ static void draw_world(void)
         }
     } else {
         int pct = R.act && a == R.act_anim ? (a->loop ? TUN.act_speed_pct   /* a one-shot strip plays whole in its phase */
-                                                     : (int)((uint32_t)a->ms * a->frames * 100 / imax(1, (int)R.phase_ms))) : a == &SPR_a_walk || a == &SPR_a_run ? TUN.walk_speed * 100 / 23 : a == &SPR_a_ski && running() ? TUN.run_pct :
+                                                     : (int)((uint32_t)a->ms * a->frames * 100 / imax(1, (int)R.phase_ms))) : a == &SPR_a_walk || a == &SPR_a_run ? TUN.walk_speed * 100 / 23 : a == &SPR_a_ski ? run_pct() :
                   a == &SPR_a_chop ? 1200 * 100 / SWING_MS : 100;   /* the chop strip is drawn for a 1.2 s swing */
         int fr = R.jig_x && !R.act ? (int)((R.now - R.jig_start) / 350 % 4) : anim_at(a, st, pct);
         if (R.act == ACT_SHOOT)            /* hold B: nock, half, full draw; let go: loose, follow through */
