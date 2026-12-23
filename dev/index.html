@@ -352,7 +352,7 @@ const env = {
   },
   js_tone: (f, ms) => tone(f, ms),
   js_voice: () => {},
-  js_send_record: () => {}, js_world_record: () => 0, js_send_winter: () => {}, js_top_winter: () => 0, js_top_info: () => 0, js_send_bear: () => {}, js_backup_code: () => 0, js_restore: () => {}, js_backup_new: () => 0, js_restore_status: () => 3,   /* the dashboard stays offline */
+  js_send_record: () => {}, js_world_record: () => 0, js_send_winter: () => {}, js_top_winter: () => 0, js_top_info: () => 0, js_send_bear: () => {}, js_backup_code: () => 0, js_restore: () => {}, js_restore_status: () => 3,   /* the dashboard stays offline */
 };
 const cstr = (p) => { const u = new Uint8Array(mem.buffer); let n = p; while (u[n]) n++; return new TextDecoder().decode(u.subarray(p, n)); };
 
@@ -647,7 +647,7 @@ function refreshState() {
       el('td', {}, `${ex.dev_hole(i, 4)}/${T('hole_catches')}`), el('td', {}, out ? fmtMin(out) : '-')));
   }
 }
-const linesAt = (l) => T('lines_start') + ['line2_lv', 'line3_lv', 'line4_lv', 'line5_lv'].filter((k) => l >= T(k)).length;
+const linesAt = (l) => T('lines_start') + ['line2_lv', 'line3_lv', 'line4_lv'].filter((k) => l >= T(k)).length;
 const lvOf = (xp) => Math.min(T('max_lvl'), Math.floor(Math.sqrt(Math.floor(xp / Math.max(1, T('lvl_xp'))))) + 1);
 
 /* ---------------------------------------------------------------- HUD */
@@ -808,7 +808,7 @@ function buildBalance() {
   const farF = far ? T('far_wait_pct') / 100 : 1, rodF = (100 - T('rod_pct') * tier('rod')) / 100, lureF = (100 - T('lure_pct') * tier('lures')) / 100;
   const perchW = Math.max(5, T('perch_wait_s') * waitPct / 100 * farF * rodF);
   const pikeW = Math.max(5, T('pike_wait_s') * waitPct / 100 * farF * rodF * lureF);
-  const jigWait = (l) => Math.max(5, T('jig_wait_s') * Math.max(0, 100 - T('jig_lvl_pct') * (l - 1)) / 100 * farF * rodF);
+  const jigWait = (l) => Math.max(5, (T('jig_wait_s') - (T('jig_wait_s') - T('jig_top_s')) * (l - 1) / Math.max(1, T('max_lvl') - 1)) * farF * rodF);
   const jigW = jigWait(lf);
   const lines = linesAt(lf);
   const burn = Math.max(T('burn_floor_pct'), Math.floor((T('burn_start_pct10') - (lc - 1) * T('burn_lvl_pct10') + 5) / 10));

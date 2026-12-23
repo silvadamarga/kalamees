@@ -84,7 +84,7 @@
 <ul>
 <li><b>Kirp (▼)</b> on kiire: kala umbes iga {{dur(jig_wait_s / 60)}} järel, kõrgema tasemega kiiremini. Seisa paigal, kuni kott on täis. Töötab ainult siis, kui mäng on lahti.</li>
 <li><b>Und (▲)</b> püüab sinu eest ka siis, kui mäng on kinni. Tule {{dur(escape_s / 60)}} jooksul välja võtma, muidu kala pääseb.</li>
-<li>Alguses on sul {{lines_start}} unda. Ühe saad juurde Kalapüügi tasemetel {{line2_lv}}, {{line3_lv}}, {{line4_lv}} ja {{line5_lv}}.</li>
+<li>Alguses on sul {{lines_start}} unda. Ühe saad juurde Kalapüügi tasemetel {{line2_lv}}, {{line3_lv}} ja {{line4_lv}}.</li>
 <li>Auk annab {{hole_catches}} kala, siis puhkab {{dur(hole_rest_min)}}. {{dur(hole_life_min)}} pärast jäätub auk kinni. Uus auk peab vanadest parajalt kaugel olema.</li>
 <li>Kalda ääres võtab kala sama hästi, aga suurimad on sügaval kauge jää all.</li>
 </ul>
@@ -99,7 +99,7 @@
 <div class="scroll"><table class="stack"><tbody>
 {{rows((f'<span class="ic">{pic("legend", 16, 4, 32 * i)}</span><b>{word(n)}</b>', 'järv' if i < 4 else 'jõgi') for i, n in enumerate(LEGENDS))}}
 </tbody></table></div>
-<p>Neid saab ainult kirbuga. Umbes üks saak {{leg_one_in}}-st on legend, karmi ilmaga üks {{leg_harsh_in}}-st, kalaõnnega üks {{leg_luck_in}}-st ja mõlemaga üks {{leg_both_in}}-st. Igaüht saad pidada ühe. Nad elavad akvaariumis.</p>
+<p>Neid saab ainult kirbuga. Umbes üks saak {{leg_one_in}}-st on legend, karmi ilmaga või kalaõnnega üks {{leg_harsh_in}}-st ja mõlemaga üks {{leg_both_in}}-st. Igaüht saad pidada ühe. Nad elavad akvaariumis.</p>
 </section>
 
 <section id="puud">
@@ -150,9 +150,9 @@
 {{gear_table()}}
 </tbody></table></div>
 <h3>Oskused</h3>
-<p>Kalapüük, Kokkamine, Puuraie ja Meisterdamine tõusevad tasemeni {{max_lvl}}. Tase 10 vajab {{lvl_xp * 81}} XP, tase 20 {{lvl_xp * 361}} ja tase 30 {{lvl_xp * 841}}.</p>
+<p>Kalapüük, Kokkamine, Puuraie ja Meisterdamine tõusevad tasemeni {{max_lvl}}. Tase 10 vajab {{lvl_xp * 81}} XP, tase 20 {{lvl_xp * 361}} ja tase {{max_lvl}} {{lvl_xp * (max_lvl - 1) ** 2}}.</p>
 <ul>
-<li><b>Kalapüük:</b> und võtab iga tasemega {{wait_lvl_pct}}% ja kirp {{jig_lvl_pct}}% varem, rohkem unda, jõekalad.</li>
+<li><b>Kalapüük:</b> und võtab iga tasemega {{wait_lvl_pct}}% ja jõel kirp {{jig_lvl_pct}}% varem, järvel läheb kirp samuti veidi kiiremaks ({{jig_wait_s}} sekundilt {{jig_top_s}} sekundile tasemel {{max_lvl}}), rohkem unda, jõekalad.</li>
 <li><b>Kokkamine:</b> kala kõrbeb harvem ja iga tase annab {{eat_lvl_pct}}% rohkem toitu.</li>
 <li><b>Puuraie:</b> uued puud ja kiirem raiumine.</li>
 <li><b>Meisterdamine:</b> parem varustus.</li>
@@ -240,7 +240,7 @@
 <li>karu kiirjooks: kes sai talve algusest kõige kiiremini koopakaru kätte</li>
 </ul>
 <p>Rekordite lehtedel valid nuppudega ▲ ja ▼ rea ja selle info on nimekirja all. Roheline talv alles kestab, kollane oled sina.</p>
-<p><b>Varukood.</b> Mäng annab sulle kuuetähelise koodi, mida näed redelitoa riidenurgas. Kui telefon mängu kaotab, vajuta nimeekraanil GAME, sisesta kood ja talv tuleb tagasi.</p>
+<p><b>Varukood.</b> Mäng annab sulle kuuetähelise koodi. Leiad selle GAME-menüüst VARUKOODI alt või redelitoa riidenurgast. Kui telefon mängu kaotab, ava menüüst VARUKOOD, vajuta GAME, sisesta vana kood ja talv tuleb tagasi.</p>
 </section>
 
 </main>

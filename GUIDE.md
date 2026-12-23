@@ -39,7 +39,7 @@ To eat, open the pack (TIME), select the fish and press A. B is the bow. So smal
 food and never goes bad. Cooked fish goes bad after 2 days. Raw fish keeps. **River fish (trout, grayling, salmon) can
 be eaten raw**, right on the ice, for 80% of the cooked food. So can salmon roe: 1 roe is about 45 min of food (TIME, pick the roe, A). Raw lake fish you can't eat yourself: only the stay-at-home upkeep (below) eats it, as a last resort.
 
-**Energy.** A full bar lasts 2 h outside and 6 h in the bunker. Below 20 you walk slower. It only comes
+**Energy.** A full bar lasts 1 h outside and 6 h in the bunker. Below 20 you walk slower. It only comes
 back sitting on the bench by a lit stove (empty to full in 2 h), sleeping (1 h), from food (+15 a meal), in the smoke sauna (full at once)
 and from puskar (+40). While the game is off at home you count as sitting by the fire.
 
@@ -74,7 +74,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 ## Fishing
 
 - With a full pack you can't jig or set a line (the bottom bar says PACK FULL).
-- **Jig** (DOWN at a hole, stand still): a roach or perch in about 2 min. It is quick, but it stops if
+- **Jig** (DOWN at a hole, stand still): a roach or perch in about 1 min. It is quick, but it stops if
   you move or press B or the arrows. **Keep tapping A** to work the jig
   about 2x as fast. After a catch it keeps jigging by itself until the pack is full
   (only while the game is open).
@@ -90,7 +90,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 - **Far ice** (east of the lake): the fish bite as well as by the shore, but the very biggest keep to the deep
   here, and there are more bream and zander.
 - Each hole gives 8 fish, then it is fished out for an hour. Holes freeze over after a day.
-- You get 2 lines, 3 at Fishing 5, 4 at 10, 5 at 20 and 6 at 30. You can have one hole more than your lines
+- You get 2 lines, 3 at Fishing 5, 4 at 20 and 5 at 30. You can have one hole more than your lines
   open (for jigging); drilling another freezes your oldest empty one. Holes must be a good way apart (about half a second's walk).
 - Every Fishing level makes lines bite 4% faster (down to 20% of the wait) and the jig 2%. The rod upgrade takes another 10%
   per tier, and the neighbour's lures another 20-25% each. Tapping A speeds the jig up on top of that.
@@ -112,8 +112,8 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 
 ## Skills
 
-Fishing, Cooking, Woodcutting and Crafting go up to level 30. Level L needs 12 × (L−1)² XP: level 10 is
-972 XP, level 15 is 2352, level 30 is 10092. What each one gives:
+Fishing, Cooking, Woodcutting and Crafting go up to level 33. Level L needs 12 × (L−1)² XP: level 10 is
+972 XP, level 15 is 2352, level 30 is 10092, level 33 is 12288. What each one gives:
 
 - **Fishing**: faster bites, more lines, trout at 10.
 - **Cooking**: less burning (35% at level 1, down to 5%), and 2% more food from every meal per level.
@@ -246,8 +246,8 @@ After that DOWN at the ladder climbs down to it and UP climbs back.
 
 The lower floor has three side rooms. Walk to the wall and press A: it shows the cost, A again digs.
 
-- **Aquarium** (right wall, 8 spruce, 8 pine). While jigging with the kirp, about one catch in 50 is a small
-  **legendary fish** in a colour of its own; in harsh weather (clear frost, blizzard) one in 30. There are six:
+- **Aquarium** (right wall, 8 spruce, 8 pine). While jigging with the kirp, about one catch in 70 is a small
+  **legendary fish** in a colour of its own; in harsh weather (clear frost, blizzard) one in 40. There are six:
   golden perch, emerald roach, fire ruff and moon bream in the lake, aurora trout and ice grayling in the river.
   You can have one of each: a kind you already have doesn't bite again. It goes home in a jar, which takes
   one place in the pack until you let the fish into the tank; pick it in the pack to have a look (a wolf or bear takes
@@ -256,7 +256,7 @@ The lower floor has three side rooms. Walk to the wall and press A: it shows the
 - **Bone altar** (left wall, 8 spruce, 4 maple). A offers 5 bones for 30 min of **fish luck**; offerings add up
   to 2 h. With luck on, half of your catches, by kirp or und, get a second try at their size and keep the
   bigger one. The biggest fish can be caught without it too, they just come about half again as often.
-  Fish luck also makes a legendary fish likelier: one in 25, or one in 20 in harsh weather.
+  Fish luck also makes a legendary fish likelier: one in 40, the same as harsh weather, or one in 30 with both.
 - **Smoke sauna** (left of the altar once that is dug, 8 pine, 8 birch). A heats it with 3 birch logs and a quarter of
   the home bucket, and your energy is full at once. It also smelts the silver ore you carry. With full energy and no ore it takes nothing.
 
@@ -282,7 +282,7 @@ The radio also says what the neighbour buys today: every day he wants some raw f
 sells, once a day. Trout and grayling orders come only once you can fish the river.
 B shows the record fish: every kind's biggest this winter, and in the EVER column the biggest anyone
 has caught online, with the angler's name (yellow when it is yours; offline, your own biggest).
-Your 5-letter name is asked on the first start; change it in GAME > CHARACTER > NAME.
+You start with a random 5-letter name; change it under NAME in the clothes corner of the ladder room.
 The radio has five pages, < and > turn them: the news (A: next), the record fish, LONGEST WINTER (the best 50
 of everyone, every winter, with E/N/H for easy, normal and harsh) and LONGEST HARSH (only winters played harsh
 all the way). Each player is there once, with their best winter. Winters still going are green, yours is

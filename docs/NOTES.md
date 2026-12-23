@@ -33,7 +33,7 @@ Rules the core follows so the port stays easy: no malloc, no libc, integer maths
 fixed-size state, one save struct (~490 bytes). Time: one game minute = 60 s of the
 device clock; everything keeps running while the game is off and fast-forwards on start.
 Fishing (Silver's check-in pace): set lines are timed in real seconds, perch 20 min, pike 40 min at level 1
-(-4% per level). Jigging: DOWN at an empty hole, stay there, a perch in ~2 min; any button or moving stops it
+(-4% per level). Jigging: DOWN at an empty hole, stay there, a perch in ~1 min; any button or moving stops it
 (not saved). All pace and balance numbers are in src/tune.h (one line each); trees and recipes are the
 TREE and RECIPE tables in src/game.c. The dev dashboard (below) changes them live.
 A hole gives 8 fish, then is fished out for 1 h. Cooked perch = 1 h of food (pike 80 points, burnt 15 min).
@@ -59,7 +59,7 @@ SILVER MINNOW trout -20% (6 + 3 meal), GOLD SPINNER pike -20% (8 + 6 meal). Boug
 are mine, in tune.h's Potatoes group.
 The river (v12, Silver): a frozen river between the mixed woods and the old forest. Its picture is the lake shore
 (strip 560-719 of the picture, then mirrored) with band_river on top; ice from RIVER_X+58 to +262. Fish there:
-TROUT only (set line A, or jig DOWN; Silver: line 25 min, jig 5 min, tune.h trout_wait_s / trout_jig_s; no tip-ups), needs Fishing 10 (tune.h trout_lv; Silver). Lines: lines_start (2) + one at Fishing 5, 10, 20, 30; holes at least hole_gap (48 px) apart (Silver, Dec 23: more lines, wider gap; the numbers are Claude's). Open holes are limited to your lines + holes_extra (1); drilling one more freezes the oldest hole without a line (Silver). No "fish left" box. Light shafts in the water: water_light() + gfx_shaft (tune.h water_light, 0 = off).
+TROUT only (set line A, or jig DOWN; Silver: line 25 min, jig 5 min, tune.h trout_wait_s / trout_jig_s; no tip-ups), needs Fishing 10 (tune.h trout_lv; Silver). Lines: lines_start (2) + one at Fishing 5, 20, 30 (5 at most; Silver, Dec 23); holes at least hole_gap (48 px) apart (Silver, Dec 23: more lines, wider gap; the numbers are Claude's). Open holes are limited to your lines + holes_extra (1); drilling one more freezes the oldest hole without a line (Silver). No "fish left" box. Light shafts in the water: water_light() + gfx_shaft (tune.h water_light, 0 = off).
 Trout numbers (mine, all in tune.h): bite 30 min at lv 1, 25-55 cm, 20 XP, cooked = 2 h of food, 18 cooking XP,
 1 bone, 2 bone meal. Items IT_TR/TC/TS cook, smoke, spoil, store and grind like the others; anim.py draws
 hold_trout, trout_swim/hooked/flop, pile_trout and the i_tr/i_tc icons (art/scripts/trout_icons.py makes i_ts).
@@ -87,7 +87,7 @@ the angler too; a cold stove darkens its corner. gfx_light() remaps colours thro
 colour 1-3 steps darker or warmer-brighter) with ordered dither for the fractions.
 Bunker (warm lamp-lit 8-bit art): a winter starts with the core only, left to right stove, ladder, bed.
 Outside the bunker food drains 2x as fast (tune.h outside_pct 200; also while the game is closed outside).
-Energy (Silver, Dec 18, save v17; faster Dec 18): outside a full bar lasts 2 h, inside the bunker 6 h; it only comes back sitting on the bench by the lit stove (2 h to full; while the game is off at home you count as sitting there) or sleeping (1 h); each meal +15; below 20 you walk slower. Food now lasts 12 h warm / 8 h cold (2x faster outside).
+Energy (Silver, Dec 18, save v17; faster Dec 18, twice as fast outside again Dec 23): outside a full bar lasts 1 h, inside the bunker 6 h; it only comes back sitting on the bench by the lit stove (2 h to full; while the game is off at home you count as sitting there) or sleeping (1 h); each meal +15; below 20 you walk slower. Food now lasts 12 h warm / 8 h cold (2x faster outside).
 Game modes (Silver, Dec 18, save v18): GAME menu MODE: MEDIUM / HARD / EASY, kept across winters. Easy drains food and energy at 60%, hard at 150% (tune easy_pct, hard_pct).
 Pack screen FOOD STOCK / WOOD STOCK (Silver, Dec 18): idle time if you stay home. Wood = stove heat + all logs in the box. Food = bar + every fish in pack and cellar (raw counted as cooked), eaten at the warm rate while wood lasts, then cold.
 Bones (Silver, Dec 18, save v19): bones and bone meal are one resource, BONES. You get them by EATING a fish (perch/roach/burnt 1, burbot/trout 2, pike 3: tune bones_*), not by cooking; grinding is gone. Bones pay for crafting, potato feeding and lures. Eating always works, even with full food and energy. Older notes below that say bone meal or grind are out of date.
@@ -126,8 +126,8 @@ Aquarium and bone altar (Silver, Dec 21, save v37): side rooms of the lower floo
 (lroom_*, S.aqua / S.altar 0/1/2 like S.low; tune aqua_*, altar_*). `python3 art/bunker.py aqua` draws room_aqua.png,
 room_altar.png (rows 158..215, snapped to the bunker's colours; the palette is nearly full) and legend.png. Their picture
 columns also show under the river and the woods, so they are not stamped into world_pix: draw_lower_rooms draws them over
-the ground each frame. Legendary fish (LEG_FISH, LEG_NAME): jig_start rolls leg_one_in (50), leg_harsh_in (30) in harsh
-weather, leg_luck_in (25) with fish luck, leg_both_in (20) with both (Silver), only kinds of that water you don't have yet (Silver: one of each at most; none left, none bite). They go to S.jar, shown as items after the fish in the pack grid (jar_at, draw_jar; Silver, Dec 22), each taking one of its places (pack_cap), count for
+the ground each frame. Legendary fish (LEG_FISH, LEG_NAME): jig_start rolls leg_one_in (70), leg_harsh_in (40) in harsh
+weather, leg_luck_in (40, Silver) with fish luck, leg_both_in (30) with both (Silver, Dec 23: harsh and luck the same, more with both; 50/30/25/20 was a bit too easy, 80/50/40/30 before that too rare; the 70 is mine), only kinds of that water you don't have yet (Silver: one of each at most; none left, none bite). They go to S.jar, shown as items after the fish in the pack grid (jar_at, draw_jar; Silver, Dec 22), each taking one of its places (pack_cap), count for
 no records, and A at the tank moves them to S.tank (draw_tank shows one a kind). Altar: dug with 8 spruce and 4 maple (Silver: maple; RoomInfo.maple), altar_bones (5) for luck_min
 (30, Silver) up to luck_max_min; luck_pct (50) of catches roll their size twice in land() and keep the bigger, and trophy fish
 (below) come 1.5x as often. Size: art +10 KB, wasm +22 KB.
@@ -147,9 +147,9 @@ all the ore in one heating. Workbench rows UP_TIPS and UP_KIRP; the silver they 
 how many of S.arrows have tips; bow_update nocks one only with the wolf ahead (wolf_ahead) or no plain ones left, so there is no
 button for it. A tip that hits the wolf is used up (R.arr_sil), the arrow lands as a plain one.
 Trophy fish (Silver, Dec 21: the hiscores' top fish must be rare, not shared by everyone): sizes used to stop at a fixed
-cm with a weight set by the cm, so players tied at the top. Now one catch in trophy_one_in (40 at level 30, ~50 at
+cm with a weight set by the cm, so players tied at the top. Now one catch in trophy_one_in (40 at the top level, ~50 at
 level 1; size_lvl_pct 25, Silver, Dec 22: the level "shouldn't matter so much" for size) outgrows its kind's range; each further trophy_step_pct (3%) is half as likely, 15 steps at most. Weight comes
-from the length in mm and varies +-5%. Level 30 perch of 750 g or more: 0.07% by the shore,
+from the length in mm and varies +-5%. Top level perch of 750 g or more: 0.07% by the shore,
 0.15% on far ice (a million catches each); only trophy fish get there. Far ice (Silver, Dec 22: "the fish like the shore
 actually but the biggest deeper"): bites as fast as the shore (was 25% sooner), smallest the same, biggest a tenth of the range longer.
 Real sizes (Silver, Dec 22: perch should reach 750 g at least, but "should be really rare"; checked against FishBase, the
@@ -353,7 +353,7 @@ Double tap left or right (within tune.h double_tap_ms, 300) walks on by itself u
 
 ## Online records
 
-Silver (Dec 20): players pick a 5-letter name (Save.name, v32); the radio's RECORD FISH page shows, in
+Silver (Dec 20): players have a 5-letter name (Save.name, v32), random at first since Dec 22 (name_random; nobody is asked), changed in the clothes corner; the radio's RECORD FISH page shows, in
 the EVER column, who caught the heaviest fish of each kind and its weight. Platform calls
 plat_send_record / plat_world_record (G&W: stubs, shows your own). The browser (web/shell.html, `online`)
 talks to the Supabase project "kalamees" (ref sojgudqwywecoctevxzs, eu-north-1) with the publishable key,
@@ -425,9 +425,9 @@ None of this survives iOS clearing all of the site's data; that needs a copy off
 ### Online save backup
 
 Every player's save is copied to Supabase (`save_backups`, one row per player id, via `submit_save`) at most once a
-minute and when the app is put away. Each player gets a random 6-letter restore code (no I/O), shown as BACKUP in the
-character menu once the server has stored it; the server keeps only its sha256. On a wiped or new phone the first
-name screen offers GAME: RESTORE A WINTER; `restore_save(code)` returns the player id and save, the page stores them
+minute and when the app is put away. Each player gets a random 6-letter restore code (no I/O), shown under BACKUP CODE
+in the GAME menu and BACKUP in the clothes corner (never by itself: Silver, Dec 22) once the server has stored it; the server keeps only its sha256. On a wiped or new phone GAME in that
+box types a code (RESTORE A WINTER); `restore_save(code)` returns the player id and save, the page stores them
 and reloads. Staging never uploads. The G&W has no backup (`plat_restore_status` 3 hides it).
 
 ## Jigging and river balance
@@ -438,6 +438,12 @@ jig_lvl_pct 2 a level (the und keeps wait_lvl_pct 4), jig_spam_pct 200. The 20 s
 The river pays for the walk: trout 90 min of food and 35 XP (was 60 and 20), grayling 70 and 28 (was 50 and 16),
 trout_jig_s 240 (was 300). River jigging uses the SILVER MINNOW, as its text always said, and the BLOODWORM JIG is for
 the lake only. Numbers mine, plan okayed by Silver.
+Dec 23 (Silver: it is a fishing game, make the level 1 kirp faster at the start): the lake jig takes jig_wait_s 60 at
+level 1 (was 120) and goes in even steps to jig_top_s 49 at the top level (50 at level 30, the same as before there). jig_lvl_pct is now
+for the river only. Rod, lure, and forecast work as before. Numbers mine.
+
+Dec 23 (Silver): every skill goes to level 33 (max_lvl, was 30) on the same XP curve, 12288 XP. The fifth and last line
+comes at Fishing 30 (Silver: 5, not 6; the step at 10 went, Claude's pick). XP was always counted past the top, so an old save with enough of it is at its new level at once.
 
 ## Salmon and the river neighbour
 
@@ -479,8 +485,8 @@ The daily cold (tables and reasons in WINTER.md, kept ready for a wiki; Silver, 
 should last until spring; spring itself comes later): cold_pm(day) is 0 on day 1, rises as a square to 1000 on peak_day
 (15), stays there to peak_end_day (28) and falls in a line to 0 on spring_day (99). day_pct() = 100 + day_cold_pct (90) of
 it scales food_rate and stove_pct in every mode; energy is left out. wx_temp sinks day_cold_drop (26) degrees at harshness
-3, a third and two thirds of that at 1 and 2, a thaw not at all. All from the clock, no save field. wood_idle_min and
-food_idle_min step through the coming days. 250 was too much of a grind
+3, a third and two thirds of that at 1 and 2, a thaw not at all. All from the clock, no save field. food_idle_min
+steps through the coming days, wood_idle_min through every coming hour of weather too (Silver, Dec 23), so it matches what the stove will burn. 250 was too much of a grind
 (Silver: play steadily every day and stock up, no grinding), so 90. Tuned with a scripted player (real game rates, rough
 walking times, 30 runs each): at the peak on harsh three visits of 12 minutes a day last; with 3 x 15 one missed day is
 fine and two are not; two visits of 25 minutes last with full stores on day 15 and fail with empty ones.

@@ -14,7 +14,7 @@ as an app on Android).
 
 ## Features
 
-- Woodcutting, fishing and cooking skills up to level 30
+- Woodcutting, fishing and cooking skills up to level 33
 - Nine kinds of fish on the lake and the river, caught by jigging or with baited lines
 - A bunker that grows room by room: workshop, fish cellar, woodshed, smokehouse, still, radio room and a
   lower floor

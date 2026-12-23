@@ -258,10 +258,6 @@ const env = {
     return 1;
   },
   js_restore: (p) => backup.restore(cstr(p)),
-  js_backup_new: () => {   /* the game shows a new code once */
-    if (!backup.ok() || store.get('kalamees.codeseen.v1') === backup.code()) return 0;
-    store.set('kalamees.codeseen.v1', backup.code()); return 1;
-  },
   js_restore_status: () => backup.state,
   js_send_record: (f, p, cm, g) => online.send(f, cstr(p), cm, g >>> 0),
   js_world_record: (f, p, v) => {
@@ -349,8 +345,8 @@ const online = {
 };
 /* Online save backup (Silver, Dec 21: iOS wiped the home screen app's storage). Every player's
  * save goes to Supabase (submit_save) at most once a minute and when the app is put away. A random
- * 6-letter restore code (shown in the character menu once the server has it) brings it back on a
- * wiped or new phone: GAME on the first name screen (restore_save). The server keeps only its hash. */
+ * 6-letter restore code (under BACKUP CODE in the GAME menu and in the clothes corner once the server
+ * has it) brings it back on a wiped or new phone: GAME in that box (restore_save). The server keeps only its hash. */
 let restoring = false;
 const backup = {
   data: null, last: 0, busy: false, state: 0, timer: 0,
@@ -391,7 +387,7 @@ const backup = {
       if (!r || !r.save) { this.state = 2; return; }
       restoring = true;
       store.set(SAVE_KEY, r.save); store.set(BAK_KEY, r.save);
-      store.set('kalamees.player.v1', r.player); store.set('kalamees.code.v1', c); store.set('kalamees.codeok.v1', c); store.set('kalamees.codeseen.v1', c);
+      store.set('kalamees.player.v1', r.player); store.set('kalamees.code.v1', c); store.set('kalamees.codeok.v1', c);
       location.reload();
     });
   },
@@ -582,7 +578,8 @@ function cheats() {
     const top = box.scrollTop; box.textContent = '';
     button(rowOf('Cheats, staging only'), 'Close', () => { box.hidden = true; });
     const lv = gridOf('Skill levels');
-    ['Fishing', 'Cooking', 'Woodcutting', 'Crafting'].forEach((n, k) => number(lv, n, '', 1, 30, () => ex.dev_info(2 + k), (v) => act(18, k, v)));
+    let top = 30; for (let i = 0, n = ex.dev_count(0); i < n; i++) if (str(ex.dev_name(0, i)) === 'max_lvl') top = ex.dev_get(0, i);
+    ['Fishing', 'Cooking', 'Woodcutting', 'Crafting'].forEach((n, k) => number(lv, n, '', 1, top, () => ex.dev_info(2 + k), (v) => act(18, k, v)));
     const go = rowOf('Go to');
     PLACES.forEach((n, i) => button(go, n, () => { if (act(19, i)) box.hidden = true; }));
     const t = rowOf('Skip time');
