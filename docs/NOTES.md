@@ -60,6 +60,9 @@ empty; B or walking stops it. worm_dig 5 a pile, full again worm_back_min 60 aft
 step per worm (compost.png, draw_compost; WORM_AT is in lava.py and game.c). Save.worms, worm_out, worm_used. The kirp
 takes a worm by itself when you have one (R.jig_worm): bites come worm_pct (50) % sooner, instead of the lure's bonus, not on
 top of it; without worms it is the lure as before. The bite takes the worm, stopping early keeps it. The 50 % is Claude's.
+How the kirps look (Silver, Dec 23; the old spoon is gone): kirp.png, a frame each (art/scripts/kirps.py, kirp_look): willow
+leaf to start with, silver kirp a crescent moon, BLOODWORM JIG a gold bead with red tails, SILVER MINNOW a small fish. The
+neighbour's lure shows in its own water, the silver kirp otherwise. A worm on the hook hides them: anim 'bait', the compost worm wriggling.
 Potatoes (v13, Silver: they grow wild in the bog, no seeds; bone meal for more): 4 wild plants on the bog field at
 x 158/174/190/206 (art/scripts/potato.py: mound, sprout, leafy, flowering, ripe + a bone-meal overlay). They grow by
 themselves to ripe in 6 h of game time (also while the game is off) and start again after you dig them up.

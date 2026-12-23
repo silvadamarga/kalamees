@@ -1326,14 +1326,20 @@ for k in range(16):
     smoke.append(c)
 add('smoke', smoke, 110, anchor=[8, SM_H - 2])
 
-# bait wiggle (bloodworm) + flag flap
+# the worm on the hook (Silver, Dec 23: "should look like the compost worms and jiggling"): the two
+# frames of the compost worm (lava.py worm.png) and both upside down, so the ends flip up and down
 bait = []
-for k in range(4):
+for rows in (('..I...', '.PP...', 'P..P.P', '....P.'),
+             ('..I...', '..I...', 'PPI.PP', '..PP..'),
+             ('..I...', '..I.P.', 'P.IP.P', '.PP...'),
+             ('..I...', '..PP..', 'PP..PP')):
     c = Cell(6, 6)
-    pts = [(2, 0), (2 + [0, 1, 0, -1][k], 2), (2 + [1, 0, -1, 0][k], 4)]
-    c.thick(pts, 1, 'R')
+    for y, r in enumerate(rows):
+        for x, ch in enumerate(r):
+            if ch != '.':
+                c.put(x, y, ch)
     bait.append(c)
-add('bait', bait, 160, anchor=[2, 0])
+add('bait', bait, 130, anchor=[2, 0])
 
 # small catch for the pile on the sled (game.c stacks up to 3 like the logs)
 PILE_LEG = {'k': 'K', 'd': 'G2', 'g': 'G1', 'y': 'Y', 'r': 'R', 'w': 'W', 's': 'S', 'm': 'M'}
