@@ -78,7 +78,7 @@ static void dev_build(void)
         DEV_FIELD(0, dev_str2(tn[i], ".hi_ms"), "Trees", "Whole-tree chop time, slowest (ms at the required level)", t->hi_ms, 0, 0, 65535);
     }
     /* tuning: recipes, item.tier.field */
-    static const char *const un[NUP] = {"rod", "sled", "bow", "arrows", "skis", "bucket"};
+    static const char *const un[NUP] = {"rod", "sled", "bow", "arrows", "skis", "bucket", [UP_TENT] = "tent"};
     static const char *const tiers[3] = {".1.", ".2.", ".3."};
     for (int u = 0; u < NUP; u++)
         for (int t = 0; t < 3; t++) {
@@ -98,6 +98,8 @@ static void dev_build(void)
     k = DEV_FIELD(1, "energy", "Player", "Energy, points of 100", S.energy, 1, 0, 100); k->scale = ENERGY_ONE;
     DEV_FIELD(1, "hearts", "Player", "Hearts, 0 = dead at the next minute", S.hp, 1, 0, 5);
     DEV_FIELD(1, "stove", "Player", "Stove heat left (game min)", S.stove, 1, 0, 1000000);
+    DEV_FIELD(1, "tent", "Stuff", "1 = the ice fishing tent is made", S.tent, 0, 0, 1);
+    DEV_FIELD(1, "tent_heat", "Player", "Heat left in the far ice tent's stove (min of log heat)", S.tent_heat, 0, 0, 255);
     DEV_FIELD(1, "asleep", "Player", "1 = asleep in bed", S.asleep, 0, 0, 1);
     DEV_FIELD(1, "under", "Player", "1 = in the bunker (use the teleport actions)", S.under, 0, 0, 1)->ro = 1;
     DEV_FIELD(1, "x", "Player", "World x (0..4236)", S.px, 1, 0, WORLD_W)->ro = 1;

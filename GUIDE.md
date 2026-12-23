@@ -46,6 +46,11 @@ be eaten raw**, right on the ice, for 80% of the cooked food. So can salmon roe:
 back sitting on the bench by a lit stove (empty to full in 1 h), sleeping (30 min), from food (+15 a meal), in the smoke sauna (full at once)
 and from puskar (full at once). While the game is off at home you count as sitting by the fire.
 
+**The ice fishing tent** is made once at the workbench from 4 birch logs. It then stands on the far ice, at the deep end of the lake, past the neighbour. While its small stove burns you use no energy
+in the tent, also with the game off. It gives none back, and food goes as fast as anywhere outside. The stove burns logs from your sled:
+A at the wood pile by the hatch puts a log from the box on the sled, and A (or UP) at the tent's stove burns one, spruce first. It holds 4 spruce
+logs, about 2 h 20 min in normal weather, and burns faster in the cold like the stove at home. The box under it shows the time left. There is room for one hole in the tent.
+
 **Running.** Tap left or right twice and you walk on by yourself; three times and you run on, 20% faster (25% on skis). It eats energy fast, 6% a second, and at
 20% you slow to a walk. Another tap, any other button or the other direction stops you, and so does opening the pack or the GAME menu.
 
@@ -155,6 +160,7 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
 - **Silver tips** (1 silver for 10 plain arrows) and the **silver kirp** (3 stars, 3 silver each): see [Silver](#silver).
 - **Skis**: 4 maple + 4 bones, made once. Outside on snow and ice you go 1.5 times as fast (not in the bog,
   it has no snow, and not underground).
+- **Tent**: 4 birch, made once. It stands on the far ice; with its stove lit you use no energy in it (see Energy).
 - **Bucket**: 1 spruce. A wooden pail to fetch water from an ice hole (see Water). Then the **big bucket**: 4 pine + 4 bones
   (Crafting 3), both buckets hold twice as much (8 soups; a puskar still takes one old bucketful).
 

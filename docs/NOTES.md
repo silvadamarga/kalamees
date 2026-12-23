@@ -160,6 +160,11 @@ Smoke sauna (Silver, Dec 23: "replenishes your energy instantly"; costs mine): L
 pad bytes, so no save version bump. LROOM has each side room's place and picture. sauna_a fills the energy as he sits down; ACT_SAUNA
 plays SPR_a_sit on the upper bench and the smokehouse's smoke (Silver) fills the room: smoke_room takes the room now, and
 R.steam_at sends up a big billow.
+Ice fishing tent (Silver, Dec 23: "a small stove you need to heat up to not use energy while on the lake", at the deep end of the lake; the numbers and
+the wood pile are Claude's): TENT_X on the far ice, made once at the workbench for birch (Silver; UP_TENT, 4 birch, Crafting 1: the numbers are Claude's; S.tent is v41's pad byte), gone with a new winter, art/scripts/tent.py (tent.png, cut open; game.c's tent_px and TSTOVE_X follow it).
+energy_rate is 0 in it while S.tent_heat > 0, also in catch_up; food is as outside. S.tent_heat is v42's pad byte, so no save version bump; tent_heat_max 60 (4 spruce),
+burning at the home stove's rate (burn_min). tent_log takes logs off the sled. Passing the pile unloads the sled, so A there (take_log) puts logs back on
+and R.sled_keep holds them until you walk away. A hole in the tent is moved to its open ice, so you sit inside when jigging; none right by the walls. No snow or breath in the warm tent.
 Worm room (Silver, Dec 23: "a worm growing room that needs bones to feed the worms"; left of the sauna: Silver; costs and numbers Claude's): LR_WORMS,
 left of the sauna and dug after it (for one commit, 8d40c80, it was right of the aquarium). wbed_a takes the grown worms, or with none feeds the bed
 wroom_bones (5, was 3) for wroom_worms (5), all grown wroom_min (60) after the last feeding, however many (Silver; S.wfed, a v40 pad byte, has how many), at most wroom_cap (25, was 10; Silver, Dec 23: 5 bones a tap, at most 25) grown and growing; sim_minute grows them, so also
