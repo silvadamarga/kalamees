@@ -78,6 +78,7 @@ extern const Sprite SPR_u_sword;
 extern const Sprite SPR_u_frog;
 extern const Sprite SPR_u_lava;
 extern const Sprite SPR_i_worm;
+extern const Sprite SPR_tent;
 extern const Sprite SPR_bucket;
 extern const Sprite SPR_bucket_e;
 extern const Sprite SPR_a_idle;

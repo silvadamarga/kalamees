@@ -111,6 +111,11 @@ static const int16_t PLOT_X[NPLOTS] = {158, 174, 190, 206};
 #define WATER_X (OFS + 350)       /* v29: the bucket stands on the bunker floor here (Silver), at the stove's left corner */
 #define WATER_FULL 4              /* a bucket holds 4 quarters: 4 soups (Silver: 1 soup = 1/4 bucket); a puskar takes this much */
 #define PILE_X (OFS + 483)        /* the wood pile by the hatch: walking past it unloads the sled */
+/* The ice fishing tent at the deep end of the lake (Silver, Dec 23), on the far ice past the neighbour: a small stove in it burns logs off the sled, and while
+ * it is lit you use no energy in there. The places are art/scripts/tent.py's. */
+#define TENT_X (FAR_X + 480)
+#define TENT_HALF 44              /* its walls on the ice are this far from the middle */
+#define TSTOVE_X (TENT_X - 28)
 /* Past the lake (Silver, Dec 18): THE DARK FOREST, darker than any other, where the wolf lives,
  * with a cave whose mouth leads down into a cavern. */
 #define DARK_X (FAR_X + 640)
@@ -261,13 +266,13 @@ static const struct { int16_t x, y, d; uint8_t fish, dur, school; } NEW_SWIM[] =
 /* Crafting (Silver, Dec 17) at the bunker workbench: rod and sled in 3 tiers (tier 2 needs pine,
  * tier 3 birch), paid in logs from the log box and bones. Dec 18 (Silver): the stove and lure
  * upgrades are gone; a bow (wood, made once) and arrows (wood + bones, 5 a time) instead. */
-enum { UP_ROD, UP_SLED, UP_BOW, UP_ARROWS, UP_SKIS, UP_BUCKET, UP_CELLAR, UP_SHED, UP_PACK, UP_SMOKE, UP_STILL, UP_TIPS, UP_KIRP, NUP };
+enum { UP_ROD, UP_SLED, UP_BOW, UP_ARROWS, UP_SKIS, UP_BUCKET, UP_CELLAR, UP_SHED, UP_PACK, UP_SMOKE, UP_STILL, UP_TIPS, UP_KIRP, UP_TENT, NUP };
 #define NUP_SAVED 4                       /* Save.tier holds the first four; skis are Save.skis (v24) */
 typedef struct { uint8_t lv, spruce, pine, birch, bones, xp, maple; } Recipe;
-static const char *const UP_NAME[NUP] = {"ROD", "SLED", "BOW", "ARROWS", "SKIS", "BUCKET", "FISH CELLAR", "WOODSHED", "PACK", "SMOKEHOUSE", "PUSKAR STILL", "SILVER TIPS", "SILVER KIRP"};
+static const char *const UP_NAME[NUP] = {"ROD", "SLED", "BOW", "ARROWS", "SKIS", "BUCKET", "FISH CELLAR", "WOODSHED", "PACK", "SMOKEHOUSE", "PUSKAR STILL", "SILVER TIPS", "SILVER KIRP", "TENT"};
 /* The workbench menu (Silver, Dec 20): the gear, the bucket first, then the stores. One scrolling list (Dec 22). */
 #define CRAFT_ROWS 6                      /* rows that fit the box */
-static const uint8_t CRAFT_ORDER[NUP] = {UP_BUCKET, UP_ROD, UP_SLED, UP_BOW, UP_ARROWS, UP_TIPS, UP_KIRP, UP_SKIS, UP_PACK, UP_CELLAR, UP_SHED, UP_SMOKE, UP_STILL};
+static const uint8_t CRAFT_ORDER[NUP] = {UP_BUCKET, UP_ROD, UP_SLED, UP_BOW, UP_ARROWS, UP_TIPS, UP_KIRP, UP_SKIS, UP_TENT, UP_PACK, UP_CELLAR, UP_SHED, UP_SMOKE, UP_STILL};
 static TUNE_CONST Recipe RECIPE[NUP][3] = {
     /* rod: the kirp 10% faster per tier, the und 10, 6, 3% (rod_und_pct) */
     {{1, 4, 0, 0, 2, 25, 0}, {3, 0, 4, 0, 6, 60, 0}, {6, 0, 0, 4, 12, 120, 0}},
@@ -295,6 +300,8 @@ static TUNE_CONST Recipe RECIPE[NUP][3] = {
      * in 3 tiers; the silver they take is silver_cost() */
     {{1, 0, 0, 0, 0, 20, 0}, {0}, {0}},
     {{1, 0, 0, 0, 0, 60, 0}, {3, 0, 0, 0, 0, 90, 0}, {6, 0, 0, 0, 0, 120, 0}},
+    /* the ice fishing tent (Silver, Dec 23): birch, made once; it then stands on the far ice (only [0] is used) */
+    {{1, 0, 0, 4, 0, 60, 0}, {0}, {0}},
 };
 
 /* Bunker rooms, dug in this order at the bunker's left end: logs for the beams, then
@@ -474,12 +481,13 @@ typedef struct {
     uint8_t wroom, wfed;                    /* the worm room, 0/1/2 like aqua; worms growing at the last feeding (0 = not known). In v40's pad bytes */
     /* v41: whitefish (siig; Silver, Dec 23): caught this winter, the biggest this winter and ever */
     uint16_t caught_whitefish, best_whitefish_cm, ever_whitefish_cm;
-    uint8_t second, pad41;                  /* this winter's second chance was used (Silver, Dec 23), in v41's pad bytes */
+    uint8_t second, tent;                   /* this winter's second chance was used; the ice fishing tent is made (Silver, Dec 23). In v41's pad bytes (zero in every older save) */
     uint32_t best_whitefish_g, ever_whitefish_g;
     /* v42: arrows to pick up (Silver, Dec 23): bundles on the ground, and how many (and how many of them silver) are
      * stuck in the bear, the wolf and the fox (ST_*) */
     Bundle lying[NLYING];
-    uint8_t nlying, stuck[3], stuck_sil[3], pad42;
+    uint8_t nlying, stuck[3], stuck_sil[3];
+    uint8_t tent_heat;                      /* heat left in the tent's stove, like stove (Silver, Dec 23), in v42's pad byte (zero in every older save) */
 } Save;
 /* gw/main_kalamees.c keeps the save in a buffer of SAVE_MAX (3072) bytes in a 4 KB flash slot */
 _Static_assert(sizeof(Save) <= 3072, "the save no longer fits the Game & Watch save buffer");
@@ -588,6 +596,7 @@ static struct {
     uint32_t last_save;
     uint32_t dig_ask;             /* R.now when a dig face asked "A again", 0 = not asked */
     uint8_t dig_face;             /* which one asked (dig_sure) */
+    uint8_t sled_keep;            /* logs were just taken from the pile: they stay on the sled until you leave it */
     uint8_t save_newer;           /* the save is from a newer build: this one starts a new winter and the platform keeps the old save */
     int built_rooms;              /* rooms stamped into world_pix, -1 = none yet */
     int built_radio, built_low;
@@ -1145,12 +1154,16 @@ static int resting(void)
 {
     return S.asleep || (S.under && (R.sitting || (R.catching && S.px < DARK_X)) && S.stove > 0);
 }
-/* Energy per game minute: drains outside, comes back by the lit stove or in bed. */
+/* In the ice fishing tent (Silver, Dec 23), and with its stove lit. */
+static int in_tent(int x) { return S.tent && !S.under && iabs(x - TENT_X) <= TENT_HALF; }
+static int tent_warm(void) { return S.tent_heat > 0 && in_tent(S.px); }
+/* Energy per game minute: drains outside (not in the warm tent), comes back by the lit stove or in bed. */
 static int energy_rate(void)
 {
     /* Silver: energy only comes back in bed or sitting on the bench by the lit stove (while the
      * game is off at home you count as sitting there); otherwise it drains, fastest outside */
     if (S.asleep) return ENERGY_MAX / imax(1, S.bed_fur ? TUN.fur_energy_min : TUN.energy_sleep_min);
+    if (tent_warm()) return 0;
     if (!S.under) return -(ENERGY_MAX / imax(1, TUN.energy_out_min) * mode_pct() / 100 * out_pct() / 100 * (river_good(RG_SOCKS) ? RSHOP[RG_SOCKS].pct : 100) / 100);
     if ((R.sitting || (R.catching && S.px < DARK_X)) && S.stove > 0) return ENERGY_MAX / imax(1, TUN.energy_rest_min);
     return -(ENERGY_MAX / imax(1, TUN.energy_in_min) * mode_pct() / 100);
@@ -1228,6 +1241,12 @@ static void neighbour_gift(void)
     if ((day & 1) && S.npack < pack_cap()) { add_item(IT_PS); say("THE NEIGHBOUR LEFT A SMOKED PERCH"); SFX(SFX_GIFT); }
     else if (box_total() < box_cap()) { S.box[TR_SPRUCE] = (uint16_t)(S.box[TR_SPRUCE] + imin(2, box_cap() - box_total())); say("THE NEIGHBOUR LEFT LOGS AT THE HATCH"); SFX(SFX_GIFT); }
 }
+/* Heat a fire uses up this minute: cold weather burns faster (Silver), stove_pct % of a minute, no fraction kept. */
+static int burn_min(void)
+{
+    int w = stove_pct(), m = (int)(S.t % 100);
+    return w / 100 + ((m + 1) * (w % 100) / 100 - m * (w % 100) / 100);
+}
 static void sim_minute(SimOut *o)
 {
     S.t++;
@@ -1239,9 +1258,8 @@ static void sim_minute(SimOut *o)
         else if (d < TUN.peak_day) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "DAY "); si(&b, d); ss(&b, ": COLD +"); si(&b, day_pct(d) - 100); ss(&b, "%"); }
     }
     home_upkeep(o);
-    if (S.stove > 0) {               /* cold weather burns faster (Silver): wood_pct % of a minute, no fraction kept */
-        int w = stove_pct(), m = (int)(S.t % 100), burn = w / 100 + ((m + 1) * (w % 100) / 100 - m * (w % 100) / 100);
-        S.stove = imax(0, S.stove - burn);
+    if (S.stove > 0) {
+        S.stove = imax(0, S.stove - burn_min());
         if (S.stove == 0) o->went_out = 1;
     }
     S.food -= food_rate();
@@ -1249,6 +1267,10 @@ static void sim_minute(SimOut *o)
     int e0 = S.energy;
     S.energy = iclamp(S.energy + energy_rate(), 0, ENERGY_MAX);
     if (e0 >= TUN.energy_tired * ENERGY_ONE && S.energy < TUN.energy_tired * ENERGY_ONE) say("TIRED: SIT BY THE STOVE OR SLEEP");
+    if (S.tent_heat) {               /* burns on whether you are in the tent or not */
+        S.tent_heat = (uint8_t)imax(0, S.tent_heat - burn_min());
+        if (!S.tent_heat && in_tent(S.px)) { say("THE TENT STOVE WENT OUT"); SFX(SFX_BAD); }
+    }
     if (S.cat_home && S.t - S.cat_ate >= TUN.cat_meal_min) {   /* the cat eats a fish a day: cellar first */
         S.cat_ate = S.t;
         int i = cat_pick(S.cellar, S.ncellar), k = 0;
@@ -1527,8 +1549,46 @@ static int unload_sled(void)
     return n + w;
 }
 
+/* A at the pile by the hatch (Silver, Dec 23): a log from the box onto the sled, for the tent's stove. The kind the
+ * stove at home would burn next. */
+static int at_pile(int x) { return iabs(x - PILE_X) <= 10; }
+static int can_take_log(int x) { return S.tent && at_pile(x); }   /* only the tent needs logs carried out */
+static void take_log(void)
+{
+    if (S.nsled >= sled_cap()) { say("THE SLED IS FULL"); return; }
+    if (box_total() <= 0) { say("NO LOGS IN THE BOX"); return; }
+    int k = burn_kind();
+    (*box_of(k))--;
+    S.sled[S.nsled++] = (uint8_t)k;
+    R.sled_keep = 1;
+    SB b = sb(R.msg, sizeof R.msg); ss(&b, "LOGS ON THE SLED: "); si(&b, S.nsled); ss(&b, "/"); si(&b, sled_cap());
+    sfx(SFX_LOG, 2);
+    R.dirty = 1;
+}
+
 /* ------------------------------------------------------------------ bunker rooms */
 static void start_act(int act, const Sprite *anim, uint32_t ms);
+/* The tent's stove: a log off the sled, the plain woods first like at home. Small, so it holds tent_heat_max at most. */
+static int at_tent_stove(int x) { return S.tent && !S.under && x >= TSTOVE_X - 16 && x <= TSTOVE_X + 23; }
+static int tent_heat_max(void) { return iclamp(TUN.tent_heat_max, 1, 255); }
+static int tent_left(void) { return S.tent_heat * 100 / stove_pct(); }   /* game minutes, in the weather of now */
+static void tent_log(void)
+{
+    static const uint8_t ORDER[NTR] = {TR_SPRUCE, TR_PINE, TR_BIRCH, TR_MAPLE};
+    int at = -1;
+    for (int o = 0; o < NTR && at < 0; o++)
+        for (int i = 0; i < S.nsled && at < 0; i++) if (S.sled[i] == ORDER[o]) at = i;
+    if (at < 0) { say("NO LOGS ON THE SLED. A AT THE PILE BY THE HATCH TAKES SOME"); return; }
+    int h = log_heat(S.sled[at]);
+    if (S.tent_heat && S.tent_heat + h > tent_heat_max()) { say("THE STOVE IS FULL"); return; }
+    if (S.tent_heat) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "ADDED A LOG +"); si(&b, h); ss(&b, "M"); }
+    else say("THE TENT WARMS UP. NO ENERGY USED HERE");
+    S.tent_heat = (uint8_t)imin(tent_heat_max(), S.tent_heat + h);
+    S.nsled--;
+    for (int i = at; i < S.nsled; i++) S.sled[i] = S.sled[i + 1];
+    set_px(TSTOVE_X + 22); S.face = -1;
+    start_act(ACT_ADDLOG, &SPR_a_addlog, 660);
+}
 static void dig_anim(void);
 static int rooms_w(int n) { int w = 0; for (int k = 0; k < n && k < NROOMS; k++) w += ROOM_WS[k]; return w; }
 static int room_x(int k) { return CORE_X - rooms_w(k + 1); }          /* world x of room k's left post */
@@ -2509,6 +2569,7 @@ static const char *const TIPS[] = {
     "NOW AND THEN A SMALL FISH OF A STRANGE COLOUR TAKES THE KIRP. AN AQUARIUM KEEPS IT ALIVE.",
     "IN HARD FROST AND BLIZZARDS THE LEGENDARY FISH TAKE THE KIRP TWICE AS OFTEN.",
     "WEARY? A SMOKE SAUNA BRINGS ALL YOUR STRENGTH BACK AT ONCE.",
+    "MAKE A BIRCH TENT FOR THE FAR ICE. WHILE ITS STOVE BURNS, FISHING THERE TAKES NO ENERGY.",
     "THERE IS SILVER IN THE WALL OF THE BEAR'S CAVE. SMELT IT IN THE SMOKE SAUNA. ONE SILVER ARROW FELLS A WOLF.",
     "A HOOKED FISH WAITS 3 HOURS FOR YOU, THEN IT IS GONE. MIND YOUR FLAGS.",
     "WHITEFISH ARE SHY. IN THE LAKE THEY LIKE A CALM KIRP: DON'T TAP A.",
@@ -3229,7 +3290,7 @@ static void press_a(void)
         SB b = sb(R.msg, sizeof R.msg); ss(&b, "CHOPPING "); ss(&b, info->name); ss(&b, "...");
         return;
     }
-    if (z == Z_HOME) { if (iabs(x - HATCH_X) <= 8) say("↓:CLIMB IN"); else say("THE HATCH >"); return; }
+    if (z == Z_HOME) { if (iabs(x - HATCH_X) <= 8) say("↓:CLIMB IN"); else if (can_take_log(x)) take_log(); else say("THE HATCH >"); return; }
     if (z == Z_CAVE) { if (iabs(x - CAVE_X) <= 8) say("↑:CLIMB OUT"); else if (at_ore(x)) mine_a(); else say("COLD, DARK AND QUIET"); return; }
     if (z == Z_LOW) {
         int lk = lroom_dig_at(x);
@@ -3298,7 +3359,10 @@ static void press_a(void)
     /* ice */
     int hi = hole_at(x);
     if (hi < 0 && near_shop(x)) { R.shop_open = 1; say("NEIGHBOUR: LURES, EH?"); return; }
+    if (hi < 0 && at_tent_stove(x)) { tent_log(); return; }
     if (hi < 0) {
+        if (in_tent(x)) x = iclamp(x, TENT_X + 10, TENT_X + 26);   /* on the open ice, so you sit inside when you jig */
+        else if (S.tent && iabs(x - TENT_X) < TENT_HALF + 14) { say("TOO CLOSE TO THE TENT"); return; }
         for (int i = 0; i < S.nholes; i++) if (iabs(S.holes[i].x - x) < TUN.hole_gap) { say("TOO CLOSE"); return; }
         if (SPR_a_neighbour_jig.frames && iabs(x - NEIGH_HOLE) < TUN.hole_gap) { say("THAT IS HIS SPOT"); return; }
         if (!on_river(x) && x < OFS + 628) { say("FURTHER OUT"); return; }   /* before the limit: no hole freezes for nothing */
@@ -3314,6 +3378,7 @@ static void press_a(void)
         Hole *h = &S.holes[S.nholes++];
         mset(h, 0, sizeof *h);
         h->x = (int16_t)x; h->made = S.t;
+        set_px(x);
         say("DRILLING...");
         S.tips |= TIP_ICE;                /* done it: skip the hint */
         sfx(SFX_DRILL, 7);
@@ -3518,6 +3583,7 @@ static void press_up(void)
     }
     if (z != Z_ICE) return;
     int hi = hole_at(x);
+    if (hi < 0 && at_tent_stove(x)) { tent_log(); return; }   /* UP adds a log at home, so here too */
     if (hi < 0) { say("STAND AT A HOLE"); return; }
     /* Silver (Dec 20): UP sets the und, DOWN jigs (kirp), A draws water */
     Hole *h = &S.holes[hi];
@@ -3726,8 +3792,8 @@ static void eat_item(int i)
 
 /* Rod, sled and silver kirp have 3 tiers, the bow 2 (the second of maple), arrows are made again and again,
  * skis once. */
-static int tier_max(int u) { return u == UP_TIPS ? 99 : u == UP_KIRP || u < UP_BOW ? 3 : u == UP_BOW || u >= UP_BUCKET ? 2 : u == UP_SKIS ? 1 : 99; }
-static int tier_of(int u) { return u == UP_SKIS ? S.skis : u == UP_BUCKET ? S.bucket : u == UP_CELLAR ? S.cellar_tier : u == UP_SHED ? S.shed_tier : u == UP_PACK ? S.pack_tier : u == UP_SMOKE ? S.smoke_tier : u == UP_STILL ? S.still_tier : u == UP_KIRP ? S.sil_kirp : u == UP_ARROWS || u == UP_TIPS ? 0 : S.tier[u]; }
+static int tier_max(int u) { return u == UP_TIPS ? 99 : u == UP_TENT ? 1 : u == UP_KIRP || u < UP_BOW ? 3 : u == UP_BOW || u >= UP_BUCKET ? 2 : u == UP_SKIS ? 1 : 99; }
+static int tier_of(int u) { return u == UP_SKIS ? S.skis : u == UP_TENT ? S.tent : u == UP_BUCKET ? S.bucket : u == UP_CELLAR ? S.cellar_tier : u == UP_SHED ? S.shed_tier : u == UP_PACK ? S.pack_tier : u == UP_SMOKE ? S.smoke_tier : u == UP_STILL ? S.still_tier : u == UP_KIRP ? S.sil_kirp : u == UP_ARROWS || u == UP_TIPS ? 0 : S.tier[u]; }
 static int silver_cost(int u) { return u == UP_TIPS ? TUN.silver_per_tips : u == UP_KIRP ? TUN.silver_per_kirp : 0; }
 /* the stores grow only once their room is dug */
 static int store_dug(int u) { return u == UP_CELLAR ? S.rooms > RM_CELLAR : u == UP_SHED ? S.rooms > RM_SHED : u == UP_SMOKE ? S.rooms > RM_SMOKE : u == UP_STILL ? S.rooms > RM_STILL : 1; }
@@ -3736,7 +3802,7 @@ static const Recipe *recipe(int u) { return &RECIPE[u][imin(tier_of(u), 2)]; }
 static int can_craft(int u, int report)
 {
     if (u == UP_ARROWS && S.arrows > 99 - TUN.arrows_made) { if (report) say("THE QUIVER IS FULL"); return 0; }
-    if (tier_of(u) >= tier_max(u)) { if (report) say(u == UP_BOW ? "YOU HAVE THE MAPLE BOW" : u == UP_SKIS ? "YOU HAVE SKIS" : "FULLY UPGRADED"); return 0; }
+    if (tier_of(u) >= tier_max(u)) { if (report) say(u == UP_BOW ? "YOU HAVE THE MAPLE BOW" : u == UP_SKIS ? "YOU HAVE SKIS" : u == UP_TENT ? "YOU HAVE THE TENT" : "FULLY UPGRADED"); return 0; }
     if (!store_dug(u)) { if (report) say(dig_first(u)); return 0; }
     const Recipe *r = recipe(u);
     if (lv(S.craft_xp) < r->lv) { if (report) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "NEED CRAFTING "); si(&b, r->lv); } return 0; }
@@ -3773,6 +3839,7 @@ static void craft_finish(int u)
     else if (u == UP_KIRP) { if (++S.sil_kirp > 1) { ss(&b, UP_NAME[u]); ss(&b, " UPGRADED TO "); si(&b, S.sil_kirp); } else ss(&b, "A SILVER KIRP! IT GLITTERS"); }
     else if (u == UP_BOW) { if (++S.tier[u] > 1) ss(&b, "MAPLE BOW: FAST, FLIES FAR"); else ss(&b, "A BOW! OUTSIDE HOLD B, LET GO"); }
     else if (u == UP_SKIS) { S.skis = 1; ss(&b, "SKIS! FASTER ON SNOW AND ICE"); }
+    else if (u == UP_TENT) { S.tent = 1; ss(&b, "THE TENT STANDS ON THE FAR ICE"); }
     else if (u == UP_BUCKET) { if (++S.bucket > 1) ss(&b, "BIG BUCKET: 2X WATER"); else ss(&b, "A BUCKET! A AT AN ICE HOLE"); }
     else if (u == UP_PACK) { S.pack_tier++; ss(&b, "THE PACK HOLDS "); si(&b, pack_size()); }
     else if (u == UP_SMOKE) { S.smoke_tier++; ss(&b, "ONE LOG SMOKES "); si(&b, 1 + S.smoke_tier); ss(&b, " FISH"); }
@@ -4257,7 +4324,8 @@ static void input(uint32_t dt)
         if (R.pxf <= lo << 8 || R.pxf >= hi << 8) R.auto_dir = 0;
         R.pxf = iclamp(R.pxf, lo << 8, hi << 8);
         S.px = (int16_t)(R.pxf >> 8);
-        if (!S.under && S.nsled && iabs(S.px - PILE_X) <= 10) unload_sled();
+        if (S.under || !at_pile(S.px)) R.sled_keep = 0;
+        else if (S.nsled && !R.sled_keep) unload_sled();
         int area = S.under ? 0 : S.px < BOG_W ? 4 : S.px < RIVER_X ? 5 : S.px < OLD_X ? 6 : S.px < WEST ? 3 : S.px < OFS ? 1 : S.px >= DARK_X + 70 ? 7 : S.px >= FAR_X ? 2 : 0;
         if (area != R.area) {
             if (area == 1) say("DEEP WOODS: PINE AND BIRCH");
@@ -5310,6 +5378,12 @@ static void draw_mast(void)
  * snow and grey haze, snow blown along the ground by the north wind, fog, glints on
  * the snow in frost and sun, and your breath in the cold. All from R.now: nothing saved. */
 static int wx_top(void) { return TUN.hud_h + TUN.hud_line; }
+/* Screen point x, y is inside the tent: its walls lean, art/scripts/tent.py half(). */
+static int tent_px(int x, int y)
+{
+    int r = y - vy(GROUND_Y - 51);
+    return S.tent && r >= 0 && r <= 51 && iabs(x + cam - TENT_X) <= 26 + r * 16 / 51;
+}
 static void wx_px(int x, int y, uint8_t c) { if (x >= 0 && x < SCREEN_W && y >= wx_top() && y < SCREEN_H) g_fb[y * SCREEN_W + x] = c; }
 /* smooth 0..255 noise along a: hashes at every 'step', blended between them */
 static int wx_noise(int a, int step, uint32_t seed)
@@ -5336,6 +5410,7 @@ __attribute__((noinline)) static void wx_snow(int n, int fall, int wind, int gus
         if (gust) x += sway(7000, gust, 0) * sc / 100 * (fx > 0 ? 1 : -1);
         x = ((x % 640) + 640) % 640 - 160;
         if (x < 0 || x >= SCREEN_W) continue;
+        if (tent_px(x, y)) continue;                                  /* no snow falls in the tent */
         if (gust && !near && wx_noise(x + y + (int)(R.now % 4000000u) / 6, 70, 21u) < 90) continue;
         uint8_t c = d == 3 ? C_S : d ? C_L : C_B1;
         wx_px(x, y, c);
@@ -5366,7 +5441,7 @@ __attribute__((noinline)) static void wx_drift(int n, int speed, int high)
         int wisp = wx_noise(x + cam + t * speed / 1200, 85, 77u);                   /* where the wind lifts snow just now */
         if (wisp < 80 + (int)(h >> 3 & 63)) continue;
         int y = y1 - up * high / 64 - (wx_noise(x + cam + t * speed / 1000, 34, 5u) - 90) * high / 512;
-        if (y > y1) continue;
+        if (y > y1 || tent_px(x, y)) continue;
         uint8_t u = g_fb[y * SCREEN_W + x];                                          /* over white snow a grain shows as its shadow */
         int white = u == C_W || u == C_S;
         wx_px(x, y, white ? C_I : up > 40 ? C_B1 : i % 3 ? C_L : C_S);
@@ -5387,7 +5462,7 @@ __attribute__((noinline)) static void wx_glints(int n)
 /* your breath in the cold, outside: a puff every 2 s from the mouth, drifting forward and up */
 __attribute__((noinline)) static void wx_breath(void)
 {
-    if (S.under || S.asleep || R.act == ACT_CLIMB_DOWN || R.act == ACT_CLIMB_UP) return;
+    if (S.under || S.asleep || tent_warm() || R.act == ACT_CLIMB_DOWN || R.act == ACT_CLIMB_UP) return;
     uint32_t t = R.now % 2000u;
     if (t > 900) return;
     int dir = R.chop >= 0 ? 1 : S.face > 0 ? 1 : -1, sit = R.jig_x && !R.act;
@@ -5614,6 +5689,41 @@ static void draw_frog(void)
     }
 }
 
+/* The ice fishing tent (Silver, Dec 23), cut open like the bunker: the fire in its stove, smoke from its pipe, and
+ * under the ice how long the stove lasts. */
+static void draw_tent(void)
+{
+    if (!S.tent || TENT_X + 60 < cam || TENT_X - 60 > cam + SCREEN_W) return;
+    spr_world(&SPR_tent, 0, TENT_X - 44, GROUND_Y - 59, 0);
+    if (S.tent_heat) {
+        static const uint8_t FIRE[4] = {C_R, C_O, C_Y, C_O};
+        int f = (int)(R.now / 110);
+        for (int x = 0; x < 7; x++)
+            for (int y = 0; y < 5; y++) {
+                int h = nhash((uint32_t)(f * 131 + x * 17 + y * 7)) + 64;   /* 0..127, as in the puskar still */
+                if (h < 30 + y * 22) gfx_rect(TSTOVE_X - 4 + x - cam, vy(GROUND_Y - 11 + y), 1, 1, FIRE[(h + y) & 3]);
+            }
+        spr_anchor(&SPR_a_smoke, anim_frame(&SPR_a_smoke, 0), TENT_X - 24, GROUND_Y - 59, 0);
+    }
+    if (!S.tent_heat && !in_tent(px())) return;
+    const int bw = imax(8, TUN.hole_box_w) + 6, bh = imax(6, TUN.hole_box_h), lx = TSTOVE_X - bw / 2 - cam, ly = vy(TUN.hole_box_y);
+    char buf[16];
+    SB b = sb(buf, sizeof buf);
+    if (S.tent_heat) { int m = tent_left(); si(&b, m / 60); ss(&b, ":"); si2(&b, m % 60); } else ss(&b, "COLD");
+    draw_box(lx, ly, bw, bh, C_K, S.tent_heat ? C_O : C_B2);
+    gfx_text_center(lx + bw / 2, ly + 3, "STOVE", S.tent_heat ? C_Y : C_I);
+    gfx_text_center(lx + bw / 2, ly + 12, buf, C_W);
+}
+/* Firelight on the tent's canvas and on you in it. */
+static void tent_light(void)
+{
+    if (!S.tent_heat) return;
+    int n = (3 * vnoise(R.now, 240, 41u) + vnoise(R.now, 130, 140u)) / 4 * TUN.flicker_pct / 100;
+    for (int r = 0; r <= 51; r++) {                /* row by row, so none of it falls outside the leaning walls */
+        int y = vy(GROUND_Y - 51) + r, w = 26 + r * 16 / 51;
+        gfx_light(TSTOVE_X - cam, vy(GROUND_Y - 9), 62, 80 + n * 28 / 64, TENT_X - w - cam, y, TENT_X + w + 1 - cam, y + 1);
+    }
+}
 static void draw_world(void)
 {
     int x = px();
@@ -5768,6 +5878,7 @@ static void draw_world(void)
     }
     draw_lava_light();
 
+    draw_tent();
     /* holes, lines, fish on the line */
     const int bw = imax(8, TUN.hole_box_w), bh = imax(6, TUN.hole_box_h);
     for (int i = 0; i < S.nholes; i++) {
@@ -5957,6 +6068,7 @@ static void draw_world(void)
     }
     smoke_rooms();
     bunker_lights();
+    tent_light();
     if (S.under && S.px < DARK_X) radio_fx();
     if (R.act == ACT_DIG && (S.low == 2 || lroom_digging() >= 0)) low_clods();
     else if (R.act == ACT_DIG && (S.radio == 2 || (S.dig_until && S.rooms < NROOMS))) {   /* clods of soil fly off the face */
@@ -6413,7 +6525,7 @@ static void draw_craft(void)
 {
     char buf[40];
     SB b;
-    static const char *const EFFECT[NUP] = {"", "+5 LOGS", "HOLD B", "+5 ARROWS", "FASTER WALK", "WATER", "+30 FISH", "+30 LOGS", "+3 PLACES", "+1 FISH A LOG", "+1 BOTTLE", "1 HIT FELLS A WOLF", ""};   /* the rod's and the silver kirp's come from tune.h */
+    static const char *const EFFECT[NUP] = {"", "+5 LOGS", "HOLD B", "+5 ARROWS", "FASTER WALK", "WATER", "+30 FISH", "+30 LOGS", "+3 PLACES", "+1 FISH A LOG", "+1 BOTTLE", "1 HIT FELLS A WOLF", "", "SAVES ENERGY"};   /* the rod's and the silver kirp's come from tune.h */
     int top = imax(0, imin(R.craft_sel - CRAFT_ROWS / 2, NUP - CRAFT_ROWS));
     draw_box(6, 22, 308, 198, C_K, C_B1);
     b = sb(buf, sizeof buf); ss(&b, "WORKBENCH  CRAFT LV "); si(&b, lv(S.craft_xp));
@@ -6434,11 +6546,11 @@ static void draw_craft(void)
         else if (u == UP_CELLAR) { si(&b, S.ncellar); ss(&b, "/"); si(&b, cellar_cap()); }
         else if (u == UP_SHED) { si(&b, box_total()); ss(&b, "/"); si(&b, TUN.shed_cap + TUN.shed_step * S.shed_tier); }
         else if (u == UP_PACK) { si(&b, pack_grid()); ss(&b, "/"); si(&b, pack_size()); }
-        if (u <= UP_BOW || (u >= UP_BUCKET && u != UP_TIPS)) { if (u >= UP_CELLAR && u <= UP_PACK) ss(&b, " "); for (int t = 0; t < tier_max(u); t++) ss(&b, t < tier_of(u) ? "*" : "-"); }
+        if (u <= UP_BOW || (u >= UP_BUCKET && u != UP_TIPS && u != UP_TENT)) { if (u >= UP_CELLAR && u <= UP_PACK) ss(&b, " "); for (int t = 0; t < tier_max(u); t++) ss(&b, t < tier_of(u) ? "*" : "-"); }
         gfx_text(20, y + 4, buf, C_W);
         if (tier_of(u) >= tier_max(u)) {
-            gfx_text_right(300, y + 4, u == UP_SKIS ? "MADE" : "MAX", C_Y);
-            gfx_text(20, y + 15, u == UP_BOW ? "MAPLE BOW: HOLD B, LET GO" : u == UP_SKIS ? "WORN ON SNOW AND ICE" : u == UP_BUCKET ? "BIG BUCKET: 8 SOUPS" : u == UP_KIRP ? "LAKE AND RIVER, ALL WINTER" : "FULLY UPGRADED", C_L);
+            gfx_text_right(300, y + 4, u == UP_SKIS || u == UP_TENT ? "MADE" : "MAX", C_Y);
+            gfx_text(20, y + 15, u == UP_BOW ? "MAPLE BOW: HOLD B, LET GO" : u == UP_SKIS ? "WORN ON SNOW AND ICE" : u == UP_BUCKET ? "BIG BUCKET: 8 SOUPS" : u == UP_KIRP ? "LAKE AND RIVER, ALL WINTER" : u == UP_TENT ? "FAR ICE. BRING LOGS FOR ITS STOVE" : "FULLY UPGRADED", C_L);
             continue;
         }
         if (u == UP_ROD) { char eb[32]; SB e = sb(eb, sizeof eb); ss(&e, "JIG -"); si(&e, TUN.rod_pct); ss(&e, "% LINE -"); si(&e, rod_und_pct(S.tier[u] + 1)); ss(&e, "%"); gfx_text_right(300, y + 4, eb, C_Y); }
@@ -7050,7 +7162,7 @@ static const char *hint(void)
         return tree_at(x) >= 0 ? "A:CHOP" : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
     }
     if (z == Z_LOW) return lroom_dig_at(x) >= 0 ? "A:DIG" : iabs(x - HATCH_X) <= 8 ? "↑:CLIMB" : at_tank(x) ? (jars() ? "A:LET IN" : "A:LOOK") : at_altar(x) ? "A:OFFER BONES" : at_sauna(x) ? (S.ore ? "A:SMELT ORE" : "A:SAUNA") : at_wbed(x) ? (S.wbed ? "A:TAKE WORMS" : wbed_room() ? "A:FEED BONES" : "GROWING") : at_clothes(x) ? "A:CLOTHES" : "";
-    if (z == Z_HOME) return iabs(x - HATCH_X) <= 8 ? "↓:ENTER" : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
+    if (z == Z_HOME) return iabs(x - HATCH_X) <= 8 ? "↓:ENTER" : can_take_log(x) ? "A:TAKE LOG" : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
     if (z == Z_BUNKER) {
         switch (spot(x)) {
         case SP_LADDER: return S.low == 1 ? "↑↓:CLIMB" : S.low ? "DIGGING" : "↓:DIG";
@@ -7069,7 +7181,7 @@ static const char *hint(void)
     }
     int hi = hole_at(x);
     if (hi < 0 && near_shop(x)) return "A:LURE SHOP";
-    if (hi < 0) return "A:DRILL";
+    if (hi < 0) return at_tent_stove(x) ? "A:ADD LOG" : "A:DRILL";
     Hole *h = &S.holes[hi];
     if (h->flag) return "A:LAND";
     if (h->fish) return "WAITING...";
@@ -7154,7 +7266,7 @@ static void draw(void)
         int z = zone();
         int x = px();
         if (SPR_a_neighbour_jig.frames && !S.under && iabs(x - NEIGH_X) < 28) m = "NEIGHBOUR: SLOW DAY, EH?";
-        else m = z == Z_WOODS ? (x < BOG_W ? "THE BOG" : x < RIVER_X ? "MIXED WOODS" : near_rshop(x) ? "RIVER NEIGHBOUR" : x < OLD_X ? "THE RIVER" : x < WEST ? "OLD FOREST" : x < OFS ? "DEEP WOODS" : x >= DARK_X ? "DARK FOREST" : "THE WOODS") : z == Z_ICE && x >= FAR_X ? "FAR ICE" : z == Z_ICE && on_river(x) ? "THE RIVER" : z == Z_HOME ? "HOME" : z == Z_BUNKER ? bunker_name(x) : z == Z_CAVE ? "THE CAVE" : z == Z_LOW ? (at_tank(x) ? "THE AQUARIUM" : at_altar(x) ? "THE BONE ALTAR" : at_sauna(x) ? "SMOKE SAUNA" : at_wbed(x) ? "WORM ROOM" : "LADDER ROOM") : "THE LAKE";
+        else m = z == Z_WOODS ? (x < BOG_W ? "THE BOG" : x < RIVER_X ? "MIXED WOODS" : near_rshop(x) ? "RIVER NEIGHBOUR" : x < OLD_X ? "THE RIVER" : x < WEST ? "OLD FOREST" : x < OFS ? "DEEP WOODS" : x >= DARK_X ? "DARK FOREST" : "THE WOODS") : z == Z_ICE && x >= FAR_X ? "FAR ICE" : z == Z_ICE && on_river(x) ? "THE RIVER" : z == Z_HOME ? "HOME" : z == Z_BUNKER ? bunker_name(x) : z == Z_CAVE ? "THE CAVE" : z == Z_LOW ? (at_tank(x) ? "THE AQUARIUM" : at_altar(x) ? "THE BONE ALTAR" : at_sauna(x) ? "SMOKE SAUNA" : at_wbed(x) ? "WORM ROOM" : "LADDER ROOM") : in_tent(x) ? (S.tent_heat ? "WARM TENT" : "COLD TENT") : "THE LAKE";
     }
     int hw = gfx_text_w(h);
     /* keep the message clear of the hint; one too long for its place scrolls slowly to its end and starts over (Silver, Dec 23) */

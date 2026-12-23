@@ -160,6 +160,7 @@
     X(drain_warm_min,    720, "Food", "Full food bar lasts (game min) with the stove lit") \
     X(drain_cold_min,    480, "Food", "Full food bar lasts (game min) with the stove cold") \
     X(energy_out_min,    60, "Energy", "Outside: a full energy bar lasts (game min); Silver: drain fast; 120 until Dec 23") \
+    X(tent_heat_max,     60, "Energy", "The far ice tent's stove holds at most (min of log heat, 255 at most: a spruce log is 15); lit, you use no energy in the tent (Silver, Dec 23; number Claude's)") \
     X(energy_in_min,    360, "Energy", "In the bunker, up and about: a full energy bar lasts (game min)") \
     X(energy_rest_min,   60, "Energy", "Sitting on the bench by the lit stove: empty to full (game min); 120 until Dec 23 (Silver: faster); also while the game is off at home") \
     X(energy_sleep_min,  30, "Energy", "Asleep in bed: empty to full energy (game min); 60 until Dec 23; Silver: sleeping restores") \

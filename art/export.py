@@ -81,6 +81,7 @@ SPRITES = [
     ('u_bear', 'u_bear.png'), ('u_fox', 'u_fox.png'), ('u_roots', 'u_roots.png'), ('u_antler', 'u_antler.png'),
     ('u_hoard', 'u_hoard.png'), ('u_sword', 'u_sword.png'), ('u_frog', 'u_frog.png'),
     ('u_lava', 'u_lava.png'), ('i_worm', 'i_worm.png'),   # art/scripts/lava.py (Silver: lava under the bog, worms)
+    ('tent', 'tent.png'),   # art/scripts/tent.py (Silver: the ice fishing tent)
     ('bucket', 'bucket.png'), ('bucket_e', 'bucket_e.png'),   # art/scripts/bucket.py (Silver: a tin bucket)
 ]
 # Extras the game draws only when a graphics idea for them is picked (art/ideas.py). Each is always
