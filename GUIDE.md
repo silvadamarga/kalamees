@@ -49,7 +49,7 @@ and from puskar (full at once). While the game is off at home you count as sitti
 **The ice fishing tent** is made once at the workbench from 4 birch logs. It then stands on the far ice, at the deep end of the lake, past the neighbour. While its small stove burns you use no energy
 in the tent, also with the game off. It gives none back, and food goes as fast as anywhere outside. The stove burns logs from your sled:
 A (or UP) at it burns one, the best wood first: maple, birch, pine, spruce. The sled is emptied only when you climb down the hatch, so bring the logs straight from
-the woods past it. The stove holds 4 spruce logs' worth, about 2 h 20 min in normal weather, and burns faster in the cold like the stove at home. The box under it shows the time left. There is room for one hole in the tent.
+the woods past it. A log lasts a little shorter than at home (90%). The stove holds 4 spruce logs, about 2 h 10 min in normal weather, and burns faster in the cold like the stove at home. The box under it shows the time left. There is room for one hole in the tent.
 
 **Running.** Tap left or right twice and you walk on by yourself; three times and you run on, 20% faster (25% on skis). It eats energy fast, 6% a second, and at
 20% you slow to a walk. Another tap, any other button or the other direction stops you, and so does opening the pack or the GAME menu.
@@ -75,7 +75,8 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   makes chopping it 4% faster, down to 40% of the time.
 - **Tap A twice** while chopping for an extra swing at once (one per swing), so tapping along chops up to
   about twice as fast. B or walking stops chopping.
-- The stove, smoker and still burn spruce first, then pine, birch and maple last (keep maple for gear).
+- When the fire is about to go out, the stove takes the best wood from the box by itself: maple, birch, pine, then spruce, also with the game off. So make your
+  maple gear in time, or add logs yourself: UP at the stove puts in the plainest wood first, spruce. The smoker and still burn spruce first too.
 - The stove holds at most 24 h of heat. The log box holds 30 logs, or 60 with the woodshed.
 - The sled holds 10 logs, and each sled upgrade adds 5. Logs that don't fit in the box stay on the sled.
 

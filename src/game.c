@@ -504,7 +504,7 @@ static Tree *tree(int i)
            i < NTREES + NTREES_W + NTREES_W2 ? &S.trees_w2[i - NTREES - NTREES_W] : &S.trees_m[i - NTREES - NTREES_W - NTREES_W2 + 1];   /* +1: slot 0 is unused */
 }
 /* Logs of a kind in the log box (maple is kept in box_maple, v24), all of them, and the kind the
- * stove, smoker and still burn next: the plain woods first, maple last (it is for skis and bows). */
+ * smoker and still burn next, and the one you put in the stove yourself: the plain woods first, maple last. */
 static uint16_t *box_of(int k) { return k == TR_MAPLE ? &S.box_maple : &S.box[k]; }
 static int box_total(void) { return S.box[0] + S.box[1] + S.box[2] + S.box_maple; }
 static int burn_kind(void)
@@ -512,6 +512,15 @@ static int burn_kind(void)
     static const uint8_t ORDER[NTR] = {TR_SPRUCE, TR_PINE, TR_BIRCH, TR_MAPLE};
     for (int i = 0; i < NTR; i++) if (*box_of(ORDER[i])) return ORDER[i];
     return TR_SPRUCE;
+}
+
+/* The kind the stove at home takes by itself (home_upkeep): the best wood first (Silver, Dec 23). */
+static int log_heat(int kind);
+static int auto_kind(void)
+{
+    int k = burn_kind();
+    for (int i = 0; i < NTR; i++) if (*box_of(i) && log_heat(i) > log_heat(k)) k = i;
+    return k;
 }
 
 /* The world picture, unpacked once into RAM (one byte per pixel). The starved screen is
@@ -1134,6 +1143,7 @@ __attribute__((noinline)) static int day_pct(int day) { return 100 + TUN.day_col
 static int day_now(void) { return gt() / DAY + 1; }
 __attribute__((noinline)) static int stove_pct_at(int t) { return imax(10, wood_pct(t) * mode_pct() / 100 * TUN.wood_burn_pct / 100 * day_pct(t / DAY + 1) / 100); }   /* t like gt(), later is fine: the weather is known ahead */
 static int stove_pct(void) { return stove_pct_at(gt()); }
+static int burn_time(int heat) { return heat * 100 / stove_pct(); }   /* real minutes this much heat lasts in the weather of now */
 /* Game mode (Silver): food and energy drain this % of medium. */
 static int mode_pct(void) { return S.mode == 1 ? TUN.easy_pct : S.mode == 2 ? TUN.hard_pct : 100; }
 
@@ -1208,7 +1218,7 @@ static void home_upkeep(SimOut *o)
 {
     if (!S.under || S.px >= DARK_X) return;      /* at home, not down in the cave */
     if (S.stove <= stove_pct() / 100 + 1 && box_total() > 0) {   /* before the next minute burns it out: no heat lost */
-        int k = burn_kind();
+        int k = auto_kind();
         (*box_of(k))--;
         S.stove = imin(STOVE_MAX, S.stove + log_heat(k));
         o->logs++;
@@ -1549,21 +1559,21 @@ static int unload_sled(void)
 
 /* ------------------------------------------------------------------ bunker rooms */
 static void start_act(int act, const Sprite *anim, uint32_t ms);
-/* The tent's stove: a log off the sled, the best wood first (Silver, Dec 23; at home it is the plain woods first). Small, so it
+/* The tent's stove: a log off the sled, the best wood first (Silver, Dec 23). Small, so it
  * holds tent_heat_max at most: a log too big for the room left gives way to the best one that fits. */
 static int at_tent_stove(int x) { return S.tent && !S.under && x >= TSTOVE_X - 16 && x <= TSTOVE_X + 23; }
 static int tent_heat_max(void) { return iclamp(TUN.tent_heat_max, 1, 255); }
-static int tent_left(void) { return S.tent_heat * 100 / stove_pct(); }   /* game minutes, in the weather of now */
+static int tent_log_heat(int kind) { return imax(1, (log_heat(kind) * TUN.tent_log_pct + 50) / 100); }   /* a bit less than at home (Silver) */
 static void tent_log(void)
 {
     int at = -1, h = 0;
     if (!S.nsled) { say("NO LOGS ON THE SLED"); return; }
     for (int i = 0; i < S.nsled; i++) {
-        int k = log_heat(S.sled[i]);
+        int k = tent_log_heat(S.sled[i]);
         if (k > h && (!S.tent_heat || S.tent_heat + k <= tent_heat_max())) { h = k; at = i; }
     }
     if (at < 0) { say("THE STOVE IS FULL"); return; }
-    if (S.tent_heat) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "ADDED A LOG +"); si(&b, h); ss(&b, "M"); }
+    if (S.tent_heat) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "ADDED A LOG +"); si(&b, burn_time(h)); ss(&b, "M"); }
     else say("THE TENT WARMS UP. NO ENERGY USED HERE");
     S.tent_heat = (uint8_t)imin(tent_heat_max(), S.tent_heat + h);
     S.nsled--;
@@ -3558,7 +3568,7 @@ static void press_up(void)
             (*box_of(k))--;
             S.stove = imin(STOVE_MAX, S.stove + log_heat(k));
             set_px(OFS + 404); S.face = -1;
-            SB b = sb(R.msg, sizeof R.msg); ss(&b, "ADDED A LOG +"); si(&b, log_heat(k)); ss(&b, "M");
+            SB b = sb(R.msg, sizeof R.msg); ss(&b, "ADDED A LOG +"); si(&b, burn_time(log_heat(k))); ss(&b, "M");
             start_act(ACT_ADDLOG, &SPR_a_addlog, 660);
         }
         return;
@@ -5689,7 +5699,7 @@ static void draw_tent(void)
     const int bw = imax(8, TUN.hole_box_w) + 6, bh = imax(6, TUN.hole_box_h), lx = TSTOVE_X - bw / 2 - cam, ly = vy(TUN.hole_box_y);
     char buf[16];
     SB b = sb(buf, sizeof buf);
-    if (S.tent_heat) { int m = tent_left(); si(&b, m / 60); ss(&b, ":"); si2(&b, m % 60); } else ss(&b, "COLD");
+    if (S.tent_heat) { int m = burn_time(S.tent_heat); si(&b, m / 60); ss(&b, ":"); si2(&b, m % 60); } else ss(&b, "COLD");
     draw_box(lx, ly, bw, bh, C_K, S.tent_heat ? C_O : C_B2);
     gfx_text_center(lx + bw / 2, ly + 3, "STOVE", S.tent_heat ? C_Y : C_I);
     gfx_text_center(lx + bw / 2, ly + 12, buf, C_W);
@@ -5726,7 +5736,7 @@ static void draw_world(void)
     /* bunker stores: logs in the woodshed racks, fish on the cellar's ice and shelf */
     {   /* every log is shown once (Silver, Dec 22: the box shows the wood that is really there): the box by
          * the stove holds the ones that burn next, up to box_cap, the woodshed's racks the rest */
-        static const uint8_t ORDER[NTR] = {TR_MAPLE, TR_BIRCH, TR_PINE, TR_SPRUCE};   /* bottom first: burn_kind's from the top */
+        static const uint8_t ORDER[NTR] = {TR_SPRUCE, TR_PINE, TR_BIRCH, TR_MAPLE};   /* bottom first: auto_kind's from the top */
         int near[NTR], far[NTR], room = imin(BOX_SHOW, S.rooms > RM_SHED ? TUN.box_cap : BOX_SHOW), n = 0;
         for (int i = NTR - 1; i >= 0; i--) {
             int all = *box_of(ORDER[i]);
