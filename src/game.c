@@ -288,10 +288,10 @@ static TUNE_CONST Recipe RECIPE[NUP][3] = {
     {{4, 0, 6, 0, 0, 60, 0}, {7, 0, 0, 6, 10, 120, 0}, {0}},
     /* puskar still (Silver, Dec 20): one more bottle a run per tier, 2 tiers */
     {{5, 0, 0, 6, 0, 80, 0}, {8, 0, 0, 4, 0, 150, 2}, {0}},
-    /* silver tips (Silver, Dec 23) for plain arrows, as often as you like, and a silver kirp, made
-     * once a winter; the silver they take is silver_cost() */
+    /* silver tips (Silver, Dec 23) for plain arrows, as often as you like, and a silver kirp
+     * in 3 tiers; the silver they take is silver_cost() */
     {{1, 0, 0, 0, 0, 20, 0}, {0}, {0}},
-    {{1, 0, 0, 0, 0, 60, 0}, {0}, {0}},
+    {{1, 0, 0, 0, 0, 60, 0}, {3, 0, 0, 0, 0, 90, 0}, {6, 0, 0, 0, 0, 120, 0}},
 };
 
 /* Bunker rooms, dug in this order at the bunker's left end: logs for the beams, then
@@ -451,7 +451,7 @@ typedef struct {
     uint32_t best_salmon_g, ever_salmon_g;
     int32_t salmon_p;
     /* v39: silver (Silver, Dec 23): game minute the veins in the cave were mined out (0 = they were not) and the
-     * pieces taken from them; ore carried, smelted silver at home, how many of S.arrows have silver tips, the silver kirp */
+     * pieces taken from them; ore carried, smelted silver at home, how many of S.arrows have silver tips, the silver kirp's tier (0 = none) */
     int32_t ore_out;
     uint8_t ore_used, ore, silver, sil_arrows, sil_kirp;
     uint8_t wbed, wgrow, wgrow_min;         /* the worm room's bed (Silver, Dec 23): worms grown, worms still to come from the bones, minutes the next one has grown; in v39's pad bytes (zero in every older save) */
@@ -1851,8 +1851,8 @@ static void radio_dig(void)
 }
 /* The puskar room (Silver: vodka from potatoes, its own stove and chimney). A with potatoes
  * and a log lights the still; it runs still_min game minutes (also while the game is off),
- * then A takes the bottle. A on its card in the pack (after the fish) drinks one, and so does DOWN
- * anywhere DOWN does nothing else. */
+ * then A takes the bottle. Only A on its card in the pack (after the fish) drinks one (Silver, Dec 23:
+ * DOWN no longer does). */
 static int still_on(void) { return S.still_until && S.t < S.still_until; }
 static void still_a(void)
 {
@@ -2324,11 +2324,11 @@ static void act_update(void)
     }
 }
 
-/* River trout need some Fishing first (RuneScape style). */
+/* River fish need some Fishing first (RuneScape style). */
 static int trout_ok(void)
 {
     if (lv(S.fish_xp) >= TUN.trout_lv) return 1;
-    SB b = sb(R.msg, sizeof R.msg); ss(&b, "TROUT NEED FISHING "); si(&b, TUN.trout_lv);
+    SB b = sb(R.msg, sizeof R.msg); ss(&b, "RIVER FISH NEED FISHING "); si(&b, TUN.trout_lv);
     return 0;
 }
 
@@ -2555,12 +2555,13 @@ static int salmon_here(void)
     for (int i = 0; i < S.nholes; i++) if (S.holes[i].fish == F_SALMON) return 0;
     return 1;
 }
-static int river_fish(int grayling_pct)  /* trout or grayling, or the salmon when it is about */
+static int river_fish(int und)  /* the und: mostly trout, the kirp: mostly grayling, whatever the forecast (Silver, Dec 23); or the salmon when it is about */
 {
     if (lv(S.fish_xp) >= TUN.salmon_lv && salmon_here() && rndn(100) < TUN.salmon_pct * (river_good(RG_FLY) ? RSHOP[RG_FLY].pct : 100) / 100) return F_SALMON;
+    if (!und) return rndn(100) < TUN.grayling_pct ? F_GRAYLING : F_TROUT;
     static const uint8_t POOL[] = {F_TROUT, F_GRAYLING, F_NONE};
     int h = hot_pick(POOL);
-    return h ? h : rndn(100) < grayling_pct ? F_GRAYLING : F_TROUT;
+    return h ? h : rndn(100) < TUN.grayling_line_pct ? F_GRAYLING : F_TROUT;
 }
 static void set_line(int hi, int fish)
 {
@@ -2588,7 +2589,7 @@ static void set_line(int hi, int fish)
     if (bait) fish = lake_big(h->x >= FAR_X);
     if (bait && fish != F_PIKE) lu = LU_SPOON;      /* the und's other fish (there are no plain perch lines any more) */
     else if (fish == F_PERCH) fish = lake_small(h->x >= FAR_X);
-    else if (fish == F_TROUT) fish = river_fish(TUN.grayling_line_pct);   /* Silver: grayling in the river too */
+    else if (fish == F_TROUT) fish = river_fish(1);   /* Silver: grayling in the river too */
     wait = hot_wait(fish, wait);                    /* the radio's fish bites sooner */
     if (S.lures & (1 << lu)) wait = wait * (100 - SHOP[lu].pct) / 100;
     wait = imax(5, wait);
@@ -3264,6 +3265,9 @@ static int kirp_look(int river)
     return S.sil_kirp ? 1 : 0;
 }
 
+/* How much sooner (%) bites come with the silver kirp at tier t (Silver, Dec 23: 3 tiers) */
+static int kirp_pct(int t) { return t ? imin(100, TUN.silver_kirp_pct + TUN.silver_kirp_step_pct * (t - 1)) : 0; }
+
 /* Jigging: stay at an empty hole working the lure; a perch takes it in about
  * TUN.jig_wait_s (a little faster with Fishing level, and with the rod). Moving or any
  * button stops it. Not saved: closing the game stops jigging. */
@@ -3280,10 +3284,10 @@ static void jig_start(int hi)
     R.jig_worm = S.worms > 0;               /* Silver, Dec 23: a worm on the hook if you have one, else the lure */
     if (R.jig_worm) wait = wait * imax(0, 100 - TUN.worm_pct) / 100;
     else if (S.lures & (1 << lu)) wait = wait * (100 - SHOP[lu].pct) / 100;
-    if (S.sil_kirp) wait = wait * imax(0, 100 - TUN.silver_kirp_pct) / 100;   /* Silver, Dec 23: in the lake and the river */
+    wait = wait * (100 - kirp_pct(S.sil_kirp)) / 100;   /* Silver, Dec 23: in the lake and the river */
     if (h->x >= FAR_X) wait = wait * TUN.far_wait_pct / 100;
     wait = imax(5, wait * (100 - TUN.rod_pct * S.tier[UP_ROD]) / 100);
-    R.jig_fish = (uint8_t)(on_river(h->x) ? river_fish(TUN.grayling_pct) : lake_small(h->x >= FAR_X));   /* the one nibbling at the end */
+    R.jig_fish = (uint8_t)(on_river(h->x) ? river_fish(0) : lake_small(h->x >= FAR_X));   /* the one nibbling at the end */
     R.jig_leg = 0;
     int harsh = wx_h(wx_now()) == 3;        /* Silver: harsh weather and the altar's fish luck bring them out */
     int one_in = harsh && luck_on() ? TUN.leg_both_in : harsh ? TUN.leg_harsh_in : luck_on() ? TUN.leg_luck_in : TUN.leg_one_in;
@@ -3419,9 +3423,9 @@ static void press_down(void)
         start_act(ACT_CLIMB_DOWN, &SPR_a_climb, 900); R.climb_low = 1;
         return;
     }
-    if (z != Z_ICE) { drink(); return; }
+    if (z != Z_ICE) return;
     int hi = hole_at(x);
-    if (hi < 0) { drink(); return; }
+    if (hi < 0) return;
     if (!S.holes[hi].fish) { jig_start(hi); return; }
     if (!S.holes[hi].flag) say("WAITING...");   /* Silver: DOWN no longer pulls a set line (the bait was lost) */
 }
@@ -3582,9 +3586,9 @@ static void eat_item(int i)
     start_act(ACT_EAT, &SPR_a_eat, 960);
 }
 
-/* Rod and sled have 3 tiers, the bow 2 (the second of maple), arrows are made again and again,
+/* Rod, sled and silver kirp have 3 tiers, the bow 2 (the second of maple), arrows are made again and again,
  * skis once. */
-static int tier_max(int u) { return u == UP_TIPS ? 99 : u == UP_KIRP ? 1 : u < UP_BOW ? 3 : u == UP_BOW || u >= UP_BUCKET ? 2 : u == UP_SKIS ? 1 : 99; }
+static int tier_max(int u) { return u == UP_TIPS ? 99 : u == UP_KIRP || u < UP_BOW ? 3 : u == UP_BOW || u >= UP_BUCKET ? 2 : u == UP_SKIS ? 1 : 99; }
 static int tier_of(int u) { return u == UP_SKIS ? S.skis : u == UP_BUCKET ? S.bucket : u == UP_CELLAR ? S.cellar_tier : u == UP_SHED ? S.shed_tier : u == UP_PACK ? S.pack_tier : u == UP_SMOKE ? S.smoke_tier : u == UP_STILL ? S.still_tier : u == UP_KIRP ? S.sil_kirp : u == UP_ARROWS || u == UP_TIPS ? 0 : S.tier[u]; }
 static int silver_cost(int u) { return u == UP_TIPS ? TUN.silver_per_tips : u == UP_KIRP ? TUN.silver_per_kirp : 0; }
 /* the stores grow only once their room is dug */
@@ -3594,7 +3598,7 @@ static const Recipe *recipe(int u) { return &RECIPE[u][imin(tier_of(u), 2)]; }
 static int can_craft(int u, int report)
 {
     if (u == UP_ARROWS && S.arrows > 99 - TUN.arrows_made) { if (report) say("THE QUIVER IS FULL"); return 0; }
-    if (tier_of(u) >= tier_max(u)) { if (report) say(u == UP_BOW ? "YOU HAVE THE MAPLE BOW" : u == UP_SKIS ? "YOU HAVE SKIS" : u == UP_KIRP ? "YOU HAVE THAT ONE" : "FULLY UPGRADED"); return 0; }
+    if (tier_of(u) >= tier_max(u)) { if (report) say(u == UP_BOW ? "YOU HAVE THE MAPLE BOW" : u == UP_SKIS ? "YOU HAVE SKIS" : "FULLY UPGRADED"); return 0; }
     if (!store_dug(u)) { if (report) say(dig_first(u)); return 0; }
     const Recipe *r = recipe(u);
     if (lv(S.craft_xp) < r->lv) { if (report) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "NEED CRAFTING "); si(&b, r->lv); } return 0; }
@@ -3628,7 +3632,7 @@ static void craft_finish(int u)
     SB b = sb(R.msg, sizeof R.msg);
     if (u == UP_ARROWS) { S.arrows = (uint8_t)(S.arrows + TUN.arrows_made); ss(&b, "ARROWS: "); si(&b, S.arrows); }
     else if (u == UP_TIPS) { S.sil_arrows = (uint8_t)(S.sil_arrows + imin(plain_arrows(), TUN.silver_tips)); ss(&b, "SILVER ARROWS: "); si(&b, S.sil_arrows); }
-    else if (u == UP_KIRP) { S.sil_kirp = 1; ss(&b, "A SILVER KIRP! IT GLITTERS"); }
+    else if (u == UP_KIRP) { if (++S.sil_kirp > 1) { ss(&b, UP_NAME[u]); ss(&b, " UPGRADED TO "); si(&b, S.sil_kirp); } else ss(&b, "A SILVER KIRP! IT GLITTERS"); }
     else if (u == UP_BOW) { if (++S.tier[u] > 1) ss(&b, "MAPLE BOW: FAST, FLIES FAR"); else ss(&b, "A BOW! OUTSIDE HOLD B, LET GO"); }
     else if (u == UP_SKIS) { S.skis = 1; ss(&b, "SKIS! FASTER ON SNOW AND ICE"); }
     else if (u == UP_BUCKET) { if (++S.bucket > 1) ss(&b, "BIG BUCKET: 2X WATER"); else ss(&b, "A BUCKET! A AT AN ICE HOLE"); }
@@ -6239,7 +6243,7 @@ static void draw_craft(void)
 {
     char buf[40];
     SB b;
-    static const char *const EFFECT[NUP] = {"BITES -10%", "+5 LOGS", "HOLD B", "+5 ARROWS", "FASTER WALK", "WATER", "+30 FISH", "+30 LOGS", "+3 PLACES", "+1 FISH A LOG", "+1 BOTTLE", "1 HIT FELLS A WOLF", "KIRP BITES -20%"};
+    static const char *const EFFECT[NUP] = {"BITES -10%", "+5 LOGS", "HOLD B", "+5 ARROWS", "FASTER WALK", "WATER", "+30 FISH", "+30 LOGS", "+3 PLACES", "+1 FISH A LOG", "+1 BOTTLE", "1 HIT FELLS A WOLF", ""};   /* the silver kirp's is kirp_pct */
     int top = imax(0, imin(R.craft_sel - CRAFT_ROWS / 2, NUP - CRAFT_ROWS));
     draw_box(6, 22, 308, 198, C_K, C_B1);
     b = sb(buf, sizeof buf); ss(&b, "WORKBENCH  CRAFT LV "); si(&b, lv(S.craft_xp));
@@ -6260,14 +6264,15 @@ static void draw_craft(void)
         else if (u == UP_CELLAR) { si(&b, S.ncellar); ss(&b, "/"); si(&b, cellar_cap()); }
         else if (u == UP_SHED) { si(&b, box_total()); ss(&b, "/"); si(&b, TUN.shed_cap + TUN.shed_step * S.shed_tier); }
         else if (u == UP_PACK) { si(&b, pack_grid()); ss(&b, "/"); si(&b, pack_size()); }
-        if (u <= UP_BOW || (u >= UP_BUCKET && u < UP_TIPS)) { if (u >= UP_CELLAR && u <= UP_PACK) ss(&b, " "); for (int t = 0; t < tier_max(u); t++) ss(&b, t < tier_of(u) ? "*" : "-"); }
+        if (u <= UP_BOW || (u >= UP_BUCKET && u != UP_TIPS)) { if (u >= UP_CELLAR && u <= UP_PACK) ss(&b, " "); for (int t = 0; t < tier_max(u); t++) ss(&b, t < tier_of(u) ? "*" : "-"); }
         gfx_text(20, y + 4, buf, C_W);
         if (tier_of(u) >= tier_max(u)) {
-            gfx_text_right(300, y + 4, u == UP_SKIS || u == UP_KIRP ? "MADE" : "MAX", C_Y);
+            gfx_text_right(300, y + 4, u == UP_SKIS ? "MADE" : "MAX", C_Y);
             gfx_text(20, y + 15, u == UP_BOW ? "MAPLE BOW: HOLD B, LET GO" : u == UP_SKIS ? "WORN ON SNOW AND ICE" : u == UP_BUCKET ? "BIG BUCKET: 8 SOUPS" : u == UP_KIRP ? "LAKE AND RIVER, ALL WINTER" : "FULLY UPGRADED", C_L);
             continue;
         }
-        gfx_text_right(300, y + 4, u == UP_BOW && S.tier[u] ? "FAR, TAKES BEAR" : u == UP_BUCKET && S.bucket ? "2X WATER" : EFFECT[u], C_Y);
+        if (u == UP_KIRP) { char eb[24]; SB e = sb(eb, sizeof eb); ss(&e, "KIRP -"); si(&e, kirp_pct(S.sil_kirp + 1)); ss(&e, "% WAIT"); gfx_text_right(300, y + 4, eb, C_Y); }
+        else gfx_text_right(300, y + 4, u == UP_BOW && S.tier[u] ? "FAR, TAKES BEAR" : u == UP_BUCKET && S.bucket ? "2X WATER" : EFFECT[u], C_Y);
         if (!store_dug(u)) { gfx_text(20, y + 15, dig_first(u), C_R); continue; }
         const Recipe *r = recipe(u);
         b = sb(buf, sizeof buf); ss(&b, "LV"); si(&b, r->lv); ss(&b, " "); cost_text(&b, r);

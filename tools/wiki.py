@@ -193,7 +193,8 @@ GEAR = {  # RECIPE's order (the UP_ enum in game.c): what each step gives, in Es
     'SMOKEHOUSE': [('+1 kala ühe palgiga', '+1 fish per log')] * 2,
     'PUSKAR STILL': [('+1 pudel korraga ({still_spuds} kartulit pudel)', '+1 bottle at a time ({still_spuds} potatoes each)')] * 2,
     'SILVER TIPS': [('üks tabamus tapab hundi', 'one hit fells a wolf')],
-    'SILVER KIRP': [('kirp võtab {silver_kirp_pct}% varem, järvel ja jõel', 'the jig bites {silver_kirp_pct}% sooner, lake and river')]}
+    'SILVER KIRP': [('kirp võtab {silver_kirp_pct}% varem, järvel ja jõel', 'the jig bites {silver_kirp_pct}% sooner, lake and river')]
+                   + [('kirp võtab veel {silver_kirp_step_pct}% varem', 'the jig bites another {silver_kirp_step_pct}% sooner')] * 2}
 
 
 def gear_table():
