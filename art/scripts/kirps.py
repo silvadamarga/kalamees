@@ -1,6 +1,7 @@
 """The kirps in the water (Silver, Dec 23), one 11x11 frame each; the line comes down to column 5.
-Frame order as in game.c draw_kirp: the one you start with (willow leaf), the silver kirp (crescent
-moon), BLOODWORM JIG (gold bead, red tails), SILVER MINNOW (a small fish hanging level).
+Frame order as in game.c kirp_look: the one you start with (willow leaf), the silver kirp (crescent
+moon), BLOODWORM JIG (gold bead, red tails), SILVER MINNOW (a small fish hanging level), then the
+silver kirp with 2 stars (a bigger moon with a gold star) and 3 stars (a full ring edged in gold, tails).
 
 png/kirp.png   Run: python3 art/scripts/kirps.py, then art/export.py
 """
@@ -15,6 +16,9 @@ KIRPS = [
     ['...I...', '..WWS..', '.WSI...', 'WSI....', 'WSI....', 'WSI....', '.WSI...', '..WWS..', '...R...'],
     ['....I....', '...YWO...', '...YYO...', '....O....', '...RRR...', '..R.R.R..', '..R.R.R..', '.R..R..R.', '.....R...'],
     ['.....I.....', 'B...BBB....', 'BI.BBIIBB..', '.IIIISSSKW.', 'II.SSWWWW..', 'I...WWW....', '......R....'],
+    ['....I....', '...WWWS..', '..WSI....', '.WSI..Y..', '.WSI.YYY.', '.WSI..Y..', '..WSI....', '...WWWS..', '....R....', '...R.R...'],
+    ['.....I.....', '...YWWWY...', '..WWSISSY..', '.WWI....SY.', '.WSI.Y...S.', '.WSIYYY..S.', '.WSI.Y...S.', '.WWI....SY.', '..WWSISSY..',
+     '...YRYRY...', '..R..R..R..'],
 ]
 N = 11
 out = np.zeros((N, N * len(KIRPS), 4), np.uint8)

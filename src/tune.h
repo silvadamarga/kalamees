@@ -246,6 +246,7 @@
     X(arrow_ms,          560, "Bunker", "Bow: ms an arrow flies before it drops into the snow") \
     X(draw_ms,          1000, "Bunker", "Bow: hold A this long (ms) for a full draw = full range") \
     X(bow2_draw_ms,      600, "Bunker", "Maple bow (level 2, Silver): ms for a full draw") \
+    X(arrow_loss_pct,     25, "Bunker", "Bow: % of shot arrows that break; the others stay to be picked up (Silver, Dec 23)") \
     X(bow2_speed,        330, "Bunker", "Maple bow: arrow speed (px/s); it flies as long, so further") \
     X(draw_min_pct,       60, "Bunker", "Bow: the arrow can't leave before this % of a full draw") \
     X(bones_hare,          2, "Hunting", "Bones from a hare shot with the bow") \
@@ -368,7 +369,9 @@
     X(pop_rise,          18, "View: boxes & text", "...and rises this many px, fast first then slowing (Silver: smoother)") \
     X(pop_y_under,       102, "View: boxes & text", "Floating +XP text start, bunker (picture row)") \
     X(banner_y,           26, "View: boxes & text", "Level-up banner top (screen px)") \
-    X(foot_h,             16, "View: boxes & text", "Bottom message bar height (screen px)")
+    X(foot_h,             16, "View: boxes & text", "Bottom message bar height (screen px)") \
+    X(foot_scroll,        24, "View: boxes & text", "A message too long for the bottom bar scrolls this many px a second (Silver, Dec 23: slowly; number Claude's)") \
+    X(foot_hold_ms,     1500, "View: boxes & text", "...and rests this long at its start and at its end (ms)")
 
 typedef struct {
 #define TUNE_FIELD(n, d, g, h) int32_t n;

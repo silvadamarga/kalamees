@@ -86,6 +86,7 @@
 <li><b>Ussiga</b> {{pic('i_worm')}} võtab kirp {{worm_pct}}% varem. Kaeva raba kompostihunnikust {{worm_dig}} ussi, uued tulevad {{dur(worm_back_min)}} pärast, või kasvata neid ussitoas. Iga näkk võtab ühe ussi. Kui usse pole, kirbutad landiga.</li>
 <li><b>Und (▲)</b> püüab sinu eest ka siis, kui mäng on kinni. Tule {{dur(escape_s / 60)}} jooksul välja võtma, muidu kala pääseb.</li>
 <li>Alguses on sul {{lines_start}} unda. Ühe saad juurde Kalapüügi tasemetel {{line2_lv}}, {{line3_lv}} ja {{line4_lv}}.</li>
+<li>Esimene kirbutamine augu juures otsustab, milline kala seal ootab. Kui lõpetad ja alustad uuesti, on kala sama, kuni saad ta kätte või ta pääseb.</li>
 <li><b>Siig</b> on arg ja eelistab järves rahulikku kirpu: {{whitefish_pct}}% saagist, kui sa A-d ei klõpsi, ja ainult {{whitefish_tap_pct}}%, kui klõpsid. Juba üks klõps peletab siia enamasti minema.</li>
 <li>Auk annab {{hole_catches}} kala, siis puhkab {{dur(hole_rest_min)}}. {{dur(hole_life_min)}} pärast jäätub auk kinni, aga mitte siis, kui selles on und või konksu otsas kala. Uus auk peab vanadest parajalt kaugel olema.</li>
 <li>Kalda ääres võtab kala sama hästi, aga suurimad on sügaval kauge jää all.</li>
@@ -184,7 +185,7 @@
 
 <section id="jaht">
 <h2>Jaht</h2>
-<p>Hoia B all ja lase lahti. Täis tõmme võtab {{dec(draw_ms)}} sekundi, vahtravibuga {{dec(bow2_draw_ms)}}. Nooled jäävad lumme, kõnni üle ja korja need üles.</p>
+<p>Hoia B all ja lase lahti. Täis tõmme võtab {{dec(draw_ms)}} sekundi, vahtravibuga {{dec(bow2_draw_ms)}}. Umbes {{arrow_loss_pct}}% nooltest läheb katki. Teised jäävad lumme või looma külge ja kukuvad maha, kui ta sureb. Kõnni neist üle ja korja need üles. Kotist näed, mitu noolt sul on.</p>
 <div class="scroll"><table class="stack">
 <thead><tr><th>Loom</th><th>Kus</th><th>Nooli</th><th>Luid</th><th>Tuleb tagasi</th></tr></thead>
 <tbody>

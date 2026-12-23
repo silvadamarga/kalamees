@@ -81,6 +81,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   you move or press B or the arrows. **Keep tapping A** to work the jig
   about 2x as fast. After a catch it keeps jigging by itself until the pack is full
   (only while the game is open).
+- The first jig at a hole decides which fish waits there. It stays the same if you stop and jig again, until you catch it or it gets away.
 - **Whitefish** are shy. In the lake about 1 jig in 7 brings a whitefish if you leave A alone, but only 3 in 100
   if you tap: even one tap during the jig usually scares it off and a commoner fish comes instead. They never take a baited line or live in the river.
 - **Worms** make the jig twice as fast, on the lake and in the river. Dig them from the compost pile in the bog, just east of
@@ -200,7 +201,8 @@ happening, and the welcome-back screen counts what they ate.
 ## Hunting
 
 Hunting turns arrows into bones. B shoots: hold B to draw and let go to loose. A full draw (hold for 1 s) flies furthest, and a short draw under 60%
-doesn't shoot. Arrows land in the snow; walk over them to pick them up.
+doesn't shoot. About 1 arrow in 4 breaks. Every other one stays where it landed, also while the game is closed: walk over it to
+pick it up. One that hits the fox, the wolf or the bear sticks in it, and you get them all back where it falls. The pack page shows how many arrows you have.
 
 | Game | Arrows | Bones | Comes back |
 |---|---|---|---|
@@ -237,9 +239,9 @@ Take the ore to the **smoke sauna**: one heating (3 birch logs, a quarter of the
 and fills your energy as usual. At the workshop bench the silver makes:
 
 - **Silver tips**: 1 silver tips 10 of your plain arrows, or all of them if you have fewer. One hit fells the wolf. The bow takes a silver arrow by itself
-  when the wolf is in front of you, or when you have no others. The tip stays in the wolf; an arrow that missed can be picked up as it was.
+  when the wolf is in front of you, or when you have no others. The tip stays in the wolf; an arrow that missed and didn't break can be picked up as it was.
 - **Silver kirp**: 3 silver a star, up to 3 stars (the 2nd needs Crafting 3, the 3rd Crafting 6). Kirp bites come 20%, 30%, then 40% sooner
-  in the lake and the river, on top of the neighbour's lures.
+  in the lake and the river, on top of the neighbour's lures. Each star looks different on the line, and it shows instead of the neighbour's lure. A worm on the hook hides it.
 
 If the wolf or the bear gets you, you lose the ore and the silver arrows you carry. Smelted silver and the kirp stay.
 

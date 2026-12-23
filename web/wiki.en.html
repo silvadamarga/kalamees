@@ -86,6 +86,7 @@
 <li><b>Worms</b> {{pic('i_worm')}} make jigging {{worm_pct}}% quicker. Dig {{worm_dig}} from the compost pile in the bog, more after {{dur(worm_back_min)}}, or grow them in the worm room. Each bite takes one worm. Without worms you jig with your lure.</li>
 <li><b>A baited line (▲)</b>, called “und” in the game, fishes for you even when the game is closed. Come and land the fish within {{dur(escape_s / 60)}}, or it gets away.</li>
 <li>You start with {{lines_start}} lines. You get one more at Fishing levels {{line2_lv}}, {{line3_lv}} and {{line4_lv}}.</li>
+<li>The first jig at a hole decides which fish waits there. It stays the same if you stop and jig again, until you catch it or it gets away.</li>
 <li><b>Whitefish</b> are shy and like a calm jig in the lake: {{whitefish_pct}}% of catches when you don't tap A, only {{whitefish_tap_pct}}% when you do. Even one tap usually scares it off.</li>
 <li>A hole gives {{hole_catches}} fish, then rests for {{dur(hole_rest_min)}}. After {{dur(hole_life_min)}} the hole freezes over, but not while a line or a hooked fish is in it. New holes must be a good way from the old ones.</li>
 <li>Fish bite just as well by the shore, but the biggest are in the deep under the far ice.</li>
@@ -184,7 +185,7 @@
 
 <section id="jaht">
 <h2>Hunting</h2>
-<p>Hold B and let go. A full draw takes {{dec(draw_ms)}} s, or {{dec(bow2_draw_ms)}} s with the maple bow. Arrows stay in the snow. Walk over them to pick them up.</p>
+<p>Hold B and let go. A full draw takes {{dec(draw_ms)}} s, or {{dec(bow2_draw_ms)}} s with the maple bow. About {{arrow_loss_pct}}% of arrows break. The others stay in the snow or stick in the animal and drop when it dies. Walk over them to pick them up. The pack shows how many you have.</p>
 <div class="scroll"><table class="stack">
 <thead><tr><th>Animal</th><th>Where</th><th>Arrows</th><th>Bones</th><th>Comes back in</th></tr></thead>
 <tbody>
