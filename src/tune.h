@@ -60,7 +60,7 @@
     X(sauna_logs,          3, "Bunker", "Birch logs for one heating of the sauna (energy full at once)") \
     X(sauna_water,         1, "Bunker", "Water one sauna takes from the home bucket, in quarters") \
     /* the worm room (Silver, Dec 23: "needs bones to feed the worms"); the numbers are mine */ \
-    X(wroom_spruce,        8, "Bunker", "Digging the worm room (right of the aquarium): spruce logs") \
+    X(wroom_spruce,        8, "Bunker", "Digging the worm room (left of the smoke sauna): spruce logs") \
     X(wroom_birch,         8, "Bunker", "Digging the worm room: birch logs") \
     X(wroom_bones,         3, "Bunker", "Bones for one feeding of the worm bed") \
     X(wroom_worms,         5, "Bunker", "Worms that grow from one feeding") \

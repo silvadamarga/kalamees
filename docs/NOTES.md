@@ -154,8 +154,8 @@ Smoke sauna (Silver, Dec 23: "replenishes your energy instantly"; costs mine): L
 pad bytes, so no save version bump. LROOM has each side room's place and picture. sauna_a fills the energy as he sits down; ACT_SAUNA
 plays SPR_a_sit on the upper bench and the smokehouse's smoke (Silver) fills the room: smoke_room takes the room now, and
 R.steam_at sends up a big billow.
-Worm room (Silver, Dec 23: "a worm growing room that needs bones to feed the worms"; place, costs and numbers are Claude's): LR_WORMS,
-right of the aquarium and dug after it (lroom_right: the rooms dug to the right). wbed_a takes the grown worms, or with none feeds the bed
+Worm room (Silver, Dec 23: "a worm growing room that needs bones to feed the worms"; left of the sauna: Silver; costs and numbers Claude's): LR_WORMS,
+left of the sauna and dug after it (for one commit, 8d40c80, it was right of the aquarium). wbed_a takes the grown worms, or with none feeds the bed
 wroom_bones (3) for wroom_worms (5), one every wroom_min (12), at most wroom_cap (10) grown and growing; sim_minute grows them, so also
 while away. Unfed worms don't die. S.wroom is in v40's pad bytes and S.wbed, wgrow, wgrow_min in v39's, so no save version bump. Room art:
 bunker.py draw_worms (room_worms.png); draw_wbed puts the worms and the uneaten bones in the earth. `bunker.py aqua` redraws the other

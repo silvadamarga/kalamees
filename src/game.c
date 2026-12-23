@@ -103,9 +103,9 @@ static const int16_t PLOT_X[NPLOTS] = {158, 174, 190, 206};
 #define SAUNA_SEAT (OFS + 298)    /* the upper bench; its seat is as high as the radio stool's */
 #define SAUNA_CX (OFS + 257)      /* the hot stones */
 #define SAUNA_STONES_Y 187
-#define WORMS_X (OFS + 568)       /* the worm room (Silver, Dec 23), right of the aquarium once that is dug */
+#define WORMS_X (OFS + 160)       /* the worm room (Silver, Dec 23), left of the sauna once that is dug */
 #define WORMS_W 80
-#define WBED_X (OFS + 590)        /* the earth behind the worm bed's glass: 50 x 16, art/bunker.py BED */
+#define WBED_X (OFS + 168)        /* the earth behind the worm bed's glass: 50 x 16, art/bunker.py BED */
 #define WBED_Y 191
 #define BOWL_Y 186                /* the bowl on the altar: its rim's row */
 #define WATER_X (OFS + 350)       /* v29: the bucket stands on the bunker floor here (Silver), at the stove's left corner */
@@ -1507,14 +1507,13 @@ static int spot(int x)
     return SP_NONE;
 }
 /* The lower floor's side rooms: 0 the aquarium (dug to the right), 1 the altar (to the left), 2 the smoke
- * sauna (left of the altar), 3 the worm room (right of the aquarium). */
+ * sauna (left of the altar), 3 the worm room (left of the sauna). */
 enum { LR_AQUA, LR_ALTAR, LR_SAUNA, LR_WORMS, NLR };
 static const struct { int16_t x, w; const Sprite *spr; } LROOM[NLR] = {
     {AQUA_X, AQUA_W, &SPR_room_aqua}, {ALTAR_X, ALTAR_W, &SPR_room_altar}, {SAUNA_X, SAUNA_W, &SPR_room_sauna},
     {WORMS_X, WORMS_W, &SPR_room_worms},
 };
 static uint8_t *lroom(int k) { return k == LR_AQUA ? &S.aqua : k == LR_ALTAR ? &S.altar : k == LR_SAUNA ? &S.sauna : &S.wroom; }
-static int lroom_right(int k) { return k == LR_AQUA || k == LR_WORMS; }   /* dug to the right of the ladder */
 __attribute__((noinline)) static RoomInfo lroom_info(int k)
 {
     RoomInfo a = {"AQUARIUM", (uint8_t)TUN.aqua_spruce, (uint8_t)TUN.aqua_pine, 0, 0, 0};
@@ -1527,19 +1526,19 @@ static int lroom_digging(void) { return R.act != ACT_DIG ? -1 : S.aqua == 2 ? LR
 static int lroom_face(int k)                    /* world x of the moving dig face */
 {
     int T = imax(1, (int)R.phase_ms), t = imin((int)(R.now - R.act_start), T);
-    return lroom_right(k) ? LROOM[k].x + LROOM[k].w * t / T : LROOM[k].x + LROOM[k].w - LROOM[k].w * t / T;
+    return k == LR_AQUA ? AQUA_X + AQUA_W * t / T : LROOM[k].x + LROOM[k].w - LROOM[k].w * t / T;
 }
-static int low_left(void) { return (S.sauna == 1 ? SAUNA_X : S.altar == 1 ? ALTAR_X : LOW_X) + 8; }          /* how far you can walk down there */
-static int low_right(void) { return S.wroom == 1 ? WORMS_X + WORMS_W - 8 : S.aqua == 1 ? AQUA_X + AQUA_W - 8 : LOW_X + LOW_W - 6; }
+static int low_left(void) { return (S.sauna == 1 && S.wroom == 1 ? WORMS_X : S.sauna == 1 ? SAUNA_X : S.altar == 1 ? ALTAR_X : LOW_X) + 8; }          /* how far you can walk down there */
+static int low_right(void) { return S.aqua == 1 ? AQUA_X + AQUA_W - 8 : LOW_X + LOW_W - 6; }
 static int lroom_dig_at(int x)                  /* the side room whose dig face you stand at, -1 none */
 {
     return S.aqua != 1 && x >= HATCH_X + 5 ? LR_AQUA : S.altar != 1 && x <= LOW_X + 14 ? LR_ALTAR : S.altar == 1 && S.sauna != 1 && x <= ALTAR_X + 14 ? LR_SAUNA :
-           S.aqua == 1 && S.wroom != 1 && x >= AQUA_X + AQUA_W - 14 ? LR_WORMS : -1;
+           S.sauna == 1 && S.wroom != 1 && x <= SAUNA_X + 14 ? LR_WORMS : -1;
 }
-static int at_tank(int x) { return S.aqua == 1 && x >= AQUA_X + 2 && x < WORMS_X; }
+static int at_tank(int x) { return S.aqua == 1 && x >= AQUA_X + 2; }
 static int at_altar(int x) { return S.altar == 1 && x <= ALTAR_CX + 36 && x > ALTAR_X; }
-static int at_sauna(int x) { return S.sauna == 1 && x <= ALTAR_X; }
-static int at_wbed(int x) { return S.wroom == 1 && x >= WORMS_X; }
+static int at_sauna(int x) { return S.sauna == 1 && x <= ALTAR_X && x > SAUNA_X; }
+static int at_wbed(int x) { return S.sauna == 1 && S.wroom == 1 && x <= SAUNA_X; }
 __attribute__((noinline)) static int jars(void) { int n = 0; for (int i = 0; i < NLEG; i++) n += S.jar[i] > 0; return n; }   /* legendary fish carried */
 static int leg_have(int k) { return S.tank[k] || S.jar[k]; }   /* one of each kind at most (Silver) */
 static int luck_on(void) { return S.t < S.luck_until; }
@@ -1595,7 +1594,7 @@ static void dig_anim(void)
 {
     int lk = lroom_digging();
     if (lk >= 0) {                             /* a side room: draw_lower_rooms shows it opening */
-        int d = lroom_right(lk) ? 1 : -1;
+        int d = lk == LR_AQUA ? 1 : -1;
         set_px(lroom_face(lk) - 10 * d); S.face = (int8_t)d;
         return;
     }
@@ -1793,7 +1792,7 @@ __attribute__((noinline)) static void wbed_a(void)
     if (S.wbed && n <= 0) { ss(&b, "YOU HAVE PLENTY OF WORMS"); return; }
     if (!n && !wbed_room()) { ss(&b, "THE WORMS HAVE ENOUGH TO EAT"); return; }
     if (!n && S.bones < TUN.wroom_bones) { ss(&b, "THE WORMS EAT "); si(&b, TUN.wroom_bones); ss(&b, " BONES"); sfx(SFX_BAD, 2); return; }
-    set_px(WBED_X - 9); S.face = 1;
+    set_px(WBED_X + 59); S.face = -1;
     R.dirty = 1;
     if (n) {
         S.wbed = (uint8_t)(S.wbed - n); S.worms = (uint8_t)(S.worms + n);
@@ -2454,7 +2453,7 @@ static const char *const TIPS[] = {
     "OUT IN THE COLD YOU GET HUNGRY TWICE AS FAST.",
     "FEED A WILD POTATO 2 BONES AND IT GIVES 5 POTATOES, NOT 2.",
     "DIG WORMS FROM THE COMPOST PILE IN THE BOG. THE KIRP CATCHES TWICE AS FAST WITH ONE.",
-    "WORMS EAT BONES. DIG A WORM ROOM BESIDE THE AQUARIUM AND GROW YOUR OWN.",
+    "WORMS EAT BONES. DIG A WORM ROOM BESIDE THE SAUNA AND GROW YOUR OWN.",
     "TROUT AND GRAYLING TAKE A FISHING LEVEL OF 10.",
     "A HOLE GIVES 8 FISH, THEN NEEDS AN HOUR OF REST.",
     "THE WOLF TAKES 3 ARROWS. GO UNDERGROUND AND IT GIVES UP.",
@@ -3540,7 +3539,8 @@ static int info_at(int x, int *undug)
     if (z == Z_LOW) {
         int k = lroom_dig_at(x);
         *undug = k >= 0;
-        return k == LR_AQUA || (k < 0 && at_tank(x)) ? RT_AQUA : k == LR_ALTAR || at_altar(x) ? RT_ALTAR : k == LR_SAUNA || at_sauna(x) ? RT_SAUNA : k == LR_WORMS || at_wbed(x) ? RT_WORMS : RT_LADDER;
+        if (k >= 0) return k == LR_AQUA ? RT_AQUA : k == LR_ALTAR ? RT_ALTAR : k == LR_SAUNA ? RT_SAUNA : RT_WORMS;   /* the room to come, not the one you stand in */
+        return at_tank(x) ? RT_AQUA : at_altar(x) ? RT_ALTAR : at_sauna(x) ? RT_SAUNA : at_wbed(x) ? RT_WORMS : RT_LADDER;
     }
     if (z != Z_BUNKER) return -1;
     int sp = spot(x);
@@ -4384,7 +4384,7 @@ static const struct { int16_t x, y; uint8_t r, kind; int8_t room; } LIGHTS[] = {
     {427, 171, 56, L_LAMP, RM_LOW_L},
     {479, 171, 50, L_LAMP, RM_AQUA_L}, {338, 183, 46, L_CANDLE, RM_ALTAR_L}, {366, 182, 46, L_CANDLE, RM_ALTAR_L},
     {307, 171, 46, L_LAMP, RM_SAUNA_L}, {257, 203, 56, L_EMBER, RM_SAUNA_L},
-    {581, 171, 50, L_LAMP, RM_WORMS_L},
+    {227, 171, 50, L_LAMP, RM_WORMS_L},
 };
 static int nhash(uint32_t x)
 {
@@ -4480,8 +4480,8 @@ __attribute__((noinline)) static void draw_lower_rooms(void)
         int digging = lroom_digging() == k;
         if (*lroom(k) != 1 && !digging) continue;
         int x = LROOM[k].x - cam;
-        if (digging && lroom_right(k)) gfx_clip_x1 = lroom_face(k) - cam;
-        if (digging && !lroom_right(k)) gfx_clip_x0 = lroom_face(k) - cam;
+        if (digging && k == LR_AQUA) gfx_clip_x1 = lroom_face(k) - cam;
+        if (digging && k != LR_AQUA) gfx_clip_x0 = lroom_face(k) - cam;
         gfx_sprite(LROOM[k].spr, 0, x, vy(LOW_CEIL), 0);
         gfx_clip_x0 = 0; gfx_clip_x1 = 0x7fff;
         if (digging) continue;
@@ -4498,7 +4498,7 @@ static void low_clods(void)
     if (k >= 0) e[0] = e[1] = lroom_face(k);
     for (int i = 0; i < 8; i++) {
         uint32_t u = el + (uint32_t)i * 173u, t = u % 640u, h = hash32(u / 640u * 7u + (uint32_t)i);
-        int side = k >= 0 ? lroom_right(k) : i & 1, dir = side ? -1 : 1, fx = e[side];
+        int side = k >= 0 ? k == LR_AQUA : i & 1, dir = side ? -1 : 1, fx = e[side];
         int x = fx + dir * (int)((10 + h % 30) * t / 1000), y = LOW_FLOOR - 30 + (int)(h >> 8 & 15) - (int)((40 + (h >> 16 & 31)) * t / 1000) + (int)(t * t / 6000);
         if (y > LOW_FLOOR - 1) y = LOW_FLOOR - 1;
         int sz = 1 + (int)(h >> 28 & 1);
@@ -5815,7 +5815,7 @@ static void draw_world(void)
             RoomInfo qa = lroom_info(LR_AQUA), qb = lroom_info(LR_ALTAR);
             if (!S.aqua) dig_hint(AQUA_X + 2, AQUA_X + AQUA_W, LOW_CEIL + 2, LOW_FLOOR + 5, 174, &qa);
             if (S.altar == 1 && !S.sauna) { RoomInfo qs = lroom_info(LR_SAUNA); dig_hint(SAUNA_X, ALTAR_X - 2, LOW_CEIL + 2, LOW_FLOOR + 5, 174, &qs); }
-            if (S.aqua == 1 && !S.wroom) { RoomInfo qw = lroom_info(LR_WORMS); dig_hint(WORMS_X + 2, WORMS_X + WORMS_W, LOW_CEIL + 2, LOW_FLOOR + 5, 174, &qw); }
+            if (S.sauna == 1 && !S.wroom) { RoomInfo qw = lroom_info(LR_WORMS); dig_hint(WORMS_X, SAUNA_X - 2, LOW_CEIL + 2, LOW_FLOOR + 5, 174, &qw); }
             if (!S.altar) dig_hint(ALTAR_X, LOW_X - 2, LOW_CEIL + 2, LOW_FLOOR + 5, 174, &qb);
         }
     }
@@ -5889,17 +5889,16 @@ static void draw_cellar_panel(void)
     if (!S.cat_home && TUN.mice_min > 0 && S.ncellar)   /* no cat: the mice get a fish every few hours */
         gfx_text_small_c(cx, vy(TAG_Y) + 8, "MICE!", C_R, C_K);
 }
-/* At the worm bed: the worms in it, and what is still growing or that it wants bones */
+/* At the worm bed: the worms in it, and what is still growing (Silver: no second line when nothing is) */
 static void draw_wbed_panel(void)
 {
     char a[32];
-    int cx = WORMS_X + WORMS_W / 2 + 6 - cam, y = vy(LOW_CEIL + 1);   /* on the ceiling beam, clear of the shelf */
+    int cx = WORMS_X + WORMS_W / 2 - 6 - cam, y = vy(LOW_CEIL + 1);   /* on the ceiling beam, clear of the shelf */
     SB b = sb(a, sizeof a); ss(&b, "WORMS "); si(&b, S.wbed); ss(&b, "/"); si(&b, TUN.wroom_cap);
     gfx_text_small_c(cx, y, a, S.wbed ? C_G1 : C_Y, C_K);
-    b = sb(a, sizeof a);
-    if (S.wgrow) { ss(&b, "+"); si(&b, S.wgrow); ss(&b, " IN "); dur(&b, wbed_wait()); }
-    else { ss(&b, "BONES "); si(&b, S.bones); }
-    gfx_text_small_c(cx, y + 8, a, !S.wgrow && S.bones < TUN.wroom_bones ? C_R : C_W, C_K);
+    if (!S.wgrow) return;
+    b = sb(a, sizeof a); ss(&b, "+"); si(&b, S.wgrow); ss(&b, " IN "); dur(&b, wbed_wait());
+    gfx_text_small_c(cx, y + 8, a, C_W, C_K);
 }
 static void draw_land_panel(void)
 {

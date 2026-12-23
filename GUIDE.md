@@ -262,7 +262,7 @@ The lower floor has four side rooms. Walk to the wall and press A: it shows the 
   Fish luck also makes a legendary fish likelier: one in 40, the same as harsh weather, or one in 30 with both.
 - **Smoke sauna** (left of the altar once that is dug, 8 pine, 8 birch). A heats it with 3 birch logs and a quarter of
   the home bucket, and your energy is full at once. It also smelts the silver ore you carry. With full energy and no ore it takes nothing.
-- **Worm room** (right of the aquarium once that is dug, 8 spruce, 8 birch). Grow your own worms for the jig: A feeds the bed
+- **Worm room** (left of the sauna once that is dug, 8 spruce, 8 birch). Grow your own worms for the jig: A feeds the bed
   3 bones, and 5 worms grow from them, one every 12 min, also while the game is off. The bed holds 10, so you can feed it twice
   in a row. A takes the grown ones. Without bones no new worms come, but the ones in the bed stay, and the wolf and the bear can't take them.
 

@@ -1038,8 +1038,8 @@ ALTAR_X0, ALTAR_W = 320, 80          # left of it, sharing its left post
 TANK = (486, 169, 554, 199)          # the water: x0, y0, x1, y1 (game.c TANK_*: the fish swim in it)
 ALTAR_CX, SLAB_Y = 352, 190          # the altar's middle, its slab's top row (game.c draws the fire in the bowl on it)
 SAUNA_X0, SAUNA_W = 240, 80          # left of the altar, sharing its left post (Silver, Dec 23)
-WORMS_X0, WORMS_W = 568, 80          # right of the aquarium, sharing its right post (Silver, Dec 23)
-BED = (590, 191, 640, 207)           # the soil behind the worm bed's glass: x0, y0, x1, y1 (game.c WBED_*: the worms lie in it)
+WORMS_X0, WORMS_W = 160, 80          # left of the sauna, sharing its left post (Silver, Dec 23)
+BED = (168, 191, 218, 207)           # the soil behind the worm bed's glass: x0, y0, x1, y1 (game.c WBED_*: the worms lie in it)
 PAL16 = dict(K='#0b1020', B2='#1d2a4f', B1='#3b4f80', L='#8a88b4', I='#7d9ac4', S='#c3d4ea', W='#f4f8fd', O='#eba06a',
              Q3='#0a232e', Q2='#174554', Q1='#2b6e7e', G2='#2f421c', G1='#6f8a3a', M='#4a2f22', R='#d9573a', Y='#f2c46a')
 
@@ -1241,10 +1241,10 @@ def draw_worms(a, x0):
     x1 = x0 + WORMS_W
     rng = a.rng
     bx0, by0, bx1, by1 = BED
-    plank_wall(a, x0, x1 - 4)
+    plank_wall(a, x0 + 4, x1)
     ceiling(a, x0, x1)
     floor(a, x0, x1)
-    post(a, x1 - 4, CEIL, FLOOR + 6)
+    post(a, x0, CEIL, FLOOR + 6)
     a.layer = PROP
     a.rect(bx0 - 3, by0 - 2, bx1 + 2, FLOOR, 'beam', 0.42)                # the box: boards, lit rim, corner irons
     a.rect(bx0 - 3, by0 - 2, bx0 - 2, FLOOR, 'beam', 0.8)
@@ -1274,7 +1274,7 @@ def draw_worms(a, x0):
     for k in range(6):                                                    # the glass catches the lamp
         a.put(bx0 + 2 + k // 2, by0 + 8 - k, 'glass', 0.55)
     bone = {'w': ('wool', 0.95), 'v': ('wool', 0.72), 's': ('straw', 0.55), 'S': ('straw', 0.38), 'K': ('beam', 0.15), 'r': ('red', 0.55)}
-    a.rows(x0 + 3, FLOOR - 13, ['..w....w...', '.wvw..wvw..', '..v.w.v....', '..vwvwv.w..', '.sssssssss.', '.SsssssssS.', '..rrrrrrr..',
+    a.rows(x1 - 13, FLOOR - 13, ['..w....w...', '.wvw..wvw..', '..v.w.v....', '..vwvwv.w..', '.sssssssss.', '.SsssssssS.', '..rrrrrrr..',
                                 '.sssssssss.', 'sssssssssSS', 'sssSsssssSS', 'ssssssSssSS', 'SssssssssSS', '.SSSSSSSSS.'], bone)   # a sack of bones
     sy = 181                                                              # the shelf: a jar of worms, a scoop, bone meal
     a.rect(bx0 + 4, sy, bx1 - 6, sy + 2, 'beam', 0.62)
@@ -1285,9 +1285,9 @@ def draw_worms(a, x0):
     a.rows(bx0 + 8, sy - 9, ['.ccccc.', 'gG...gg', 'gGpp..g', 'gddppdg', 'gdpdddg', 'gddpppg', 'gdddddg', 'ggggggg', '.ggggg.'], jar)
     a.rows(bx0 + 18, sy - 7, ['.cccc.', 'gG..gg', 'gwwvwg', 'gvwwwg', 'gwwvwg', 'gwvwwg', 'gggggg'], jar)
     a.rows(bx0 + 27, sy - 4, ['....iii', 'ss.iIIi', 'sssiIIi', '....iii'], {'i': ('iron', 0.7), 'I': ('iron', 0.4), 's': ('straw', 0.6)})
-    herbs(a, bx1 - 4, CEIL + 9)
-    lantern(a, x0 + 13, 0, chain=1)
-    a.light((bx0 + bx1) // 2 + 4, by0 - 6, 50, 0.7, 'lamp')
+    herbs(a, bx0 + 1, CEIL + 9)
+    lantern(a, x1 - 13, 0, chain=1)
+    a.light((bx0 + bx1) // 2 - 4, by0 - 6, 50, 0.7, 'lamp')
 
 
 # The small legendary fish of the kirp (Silver), 16x9, heads right, two tail beats each; game.c LEGEND order:
