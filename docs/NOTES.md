@@ -102,7 +102,7 @@ the angler too; a cold stove darkens its corner. gfx_light() remaps colours thro
 colour 1-3 steps darker or warmer-brighter) with ordered dither for the fractions.
 Bunker (warm lamp-lit 8-bit art): a winter starts with the core only, left to right stove, ladder, bed.
 Outside the bunker food drains 2x as fast (tune.h outside_pct 200; also while the game is closed outside).
-Energy (Silver, Dec 18, save v17; faster Dec 18, twice as fast outside again Dec 23): outside a full bar lasts 1 h, inside the bunker 6 h; it only comes back sitting on the bench by the lit stove (2 h to full; while the game is off at home you count as sitting there) or sleeping (1 h); each meal +15; below 20 you walk slower. Food now lasts 12 h warm / 8 h cold (2x faster outside).
+Energy (Silver, Dec 18, save v17; faster Dec 18, twice as fast outside again Dec 23): outside a full bar lasts 1 h, inside the bunker 6 h; it only comes back sitting on the bench by the lit stove (1 h to full, 2 h until Dec 23; while the game is off at home you count as sitting there) or sleeping (30 min, 1 h until Dec 23); each meal +15; puskar fills it (puskar_energy 100, was 40), also with full hearts below puskar_below 90 (drink); below 20 you walk slower. Food now lasts 12 h warm / 8 h cold (2x faster outside).
 Game modes (Silver, Dec 18, save v18): GAME menu MODE: MEDIUM / HARD / EASY, kept across winters. Easy drains food and energy at 60%, hard at 150% (tune easy_pct, hard_pct).
 Pack screen FOOD STOCK / WOOD STOCK (Silver, Dec 18): idle time if you stay home. Wood = stove heat + all logs in the box. Food = bar + every fish in pack and cellar (raw counted as cooked), eaten at the warm rate while wood lasts, then cold.
 Bones (Silver, Dec 18, save v19): bones and bone meal are one resource, BONES. You get them by EATING a fish (perch/roach/burnt 1, burbot/trout 2, pike 3: tune bones_*), not by cooking; grinding is gone. Bones pay for crafting, potato feeding and lures. Eating always works, even with full food and energy. Older notes below that say bone meal or grind are out of date.
@@ -152,7 +152,7 @@ pad bytes, so no save version bump. LROOM has each side room's place and picture
 plays SPR_a_sit on the upper bench and the smokehouse's smoke (Silver) fills the room: smoke_room takes the room now, and
 R.steam_at sends up a big billow.
 Running (Silver, Dec 23), everywhere: double tap left or right walks on by itself, triple tap runs on by itself (R.run with auto_dir, taps
-within spam_ms), stopped the same way. run_energy 6 points a second (8 was a bit much, Silver), none left = back to a walk. Art: anim.py 'run' (row appended to the committed atlas),
+within spam_ms), stopped the same way. run_energy 6 points a second (8 was a bit much, Silver), at run_stop 20 (Silver, Dec 23; was 0) back to a walk, which goes on. Art: anim.py 'run' (row appended to the committed atlas),
 run_pct 120 of the walk, on skis run_ski_pct 125 of skiing (Silver). bear_charge went from 40 to 50, then 70 (faster still, now that you can run). Both numbers Claude's.
 Silver (Silver, Dec 23: "silver rock in the bear cave that you can mine and smelt at the smoke sauna to craft silver arrow tips that 1hit a
 wolf and can be smelted into kirp lures"; the numbers are Claude's). Save v39: ore, silver, sil_arrows, sil_kirp, ore_used, ore_out; all zero in
@@ -414,7 +414,7 @@ ladder in the ladder room (at_clothes, hint A:CLOTHES / A:RIIDED) opens it, so i
 moves almost every frame at first.
 Wolf fur bed and wolf headdress (Silver, Dec 21): the first wolf killed in a winter sets S.bed_fur and S.wolf_head = 2
 (both in former pad bytes, zero in older saves, so no SAVE_VERSION bump). Fur bed: asleep, food drains fur_sleep_pct 50
-(was sleep_pct 75) and energy fills in fur_energy_min 40 (was 60); draw_bed_fur() draws the pelt pixel by pixel (no sprite),
+(was sleep_pct 75) and energy fills in fur_energy_min 20 (30 without); draw_bed_fur() draws the pelt pixel by pixel (no sprite),
 before the angler when awake and over the sleeper's legs when asleep. Wolf head: art/scripts/wolf_head.py (19x12, same
 anchor as the bear's suit_head), worn over a grey hat; it replaces the bear's head if both are on. Character menu row WOLF
 ON/OFF (8 rows max now, step 18). Numbers mine.

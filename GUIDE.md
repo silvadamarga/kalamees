@@ -40,11 +40,11 @@ food and never goes bad. Cooked fish goes bad after 2 days. Raw fish keeps. **Ri
 be eaten raw**, right on the ice, for 80% of the cooked food. So can salmon roe: 1 roe is about 45 min of food (TIME, pick the roe, A). Raw lake fish you can't eat yourself: only the stay-at-home upkeep (below) eats it, as a last resort.
 
 **Energy.** A full bar lasts 1 h outside and 6 h in the bunker. Below 20 you walk slower. It only comes
-back sitting on the bench by a lit stove (empty to full in 2 h), sleeping (1 h), from food (+15 a meal), in the smoke sauna (full at once)
-and from puskar (+40). While the game is off at home you count as sitting by the fire.
+back sitting on the bench by a lit stove (empty to full in 1 h), sleeping (30 min), from food (+15 a meal), in the smoke sauna (full at once)
+and from puskar (full at once). While the game is off at home you count as sitting by the fire.
 
-**Running.** Tap left or right twice and you walk on by yourself; three times and you run on, 20% faster (25% on skis). It eats energy fast, 6% a second, and with none
-left you slow to a walk. Another tap, B or the other direction stops you.
+**Running.** Tap left or right twice and you walk on by yourself; three times and you run on, 20% faster (25% on skis). It eats energy fast, 6% a second, and at
+20% you slow to a walk. Another tap, B or the other direction stops you.
 
 **Hearts.** You have 5. Only starving, the wolf and the bear take them. **One comes back every 2 hours** while you rest (in bed, or on the bench by the lit stove; the game off at home counts) and have food. Puskar gives +2 at once.
 When the last heart goes the winter ends, unless the wolf or the bear took it
@@ -170,10 +170,10 @@ Potatoes are not food. They are money and the base for puskar. They grow in the 
 
 - The 4 wild plants in the bog ripen in 6 h, also while the game is off, then grow again. Dug up, a plant
   gives 2 potatoes, or 5 if you fed it 2 bones while it was growing.
-- **Puskar** heals 2 hearts at once, so keep a bottle or two before going hunting. Potatoes, puskar
+- **Puskar** heals 2 hearts and fills your energy at once, so keep a bottle or two before going hunting. Potatoes, puskar
   and roe have their own row at the bottom of the pack and take no place in it. To drink a bottle, open the pack, go
   down past the last fish (or UP from the top row), pick it and press A. DOWN also drinks one where DOWN does nothing else.
-  You can drink only with a heart missing: with full hearts you keep the bottle.
+  You can drink with a heart missing or with energy below 90; otherwise you keep the bottle.
 - The **neighbour** on the far ice sells lures. Each is bought once a winter and is paid in potatoes and
   bones: red spoon (burbot and zander on the und −20%), bloodworm jig (lake jigging −25%), silver minnow (trout and
   grayling −20%), gold spinner (pike −20%).
@@ -208,7 +208,7 @@ every 1 s, so have 3 arrows ready and don't stop. Going underground or getting 2
 up.
 
 The first wolf you kill gives its **fur** and its **head**. The fur goes on your bed: asleep under it, food
-lasts longer (drains at 50% instead of 75%) and energy fills in 40 min instead of 1 h. The head is a
+lasts longer (drains at 50% instead of 75%) and energy fills in 20 min instead of 30. The head is a
 headdress you can wear (character menu, at the clothes in the ladder room: WOLF ON/OFF).
 
 If the wolf or the bear takes your last heart, the winter doesn't end. You wake in bed with 1 heart and

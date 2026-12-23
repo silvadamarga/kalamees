@@ -1333,7 +1333,7 @@ static const char *const ROOM_TEXT[NRT][4] = {
     {"WOODSHED", "HOLDS 60 LOGS INSTEAD OF 30.", "THE STOVE'S LOGS COME FROM HERE.", "THE WORKSHOP CAN MAKE IT BIGGER."},
     {"FISH CELLAR", "60 COOKED FISH FIT, NONE SPOIL.", "WITH NO CAT AT HOME, MICE EAT", "A FISH EVERY 8 HOURS."},
     {"SMOKEHOUSE", "A LOG SMOKES RAW FISH.", "SMOKED FISH NEVER GOES BAD", "AND GIVES 25% MORE FOOD."},
-    {"PUSKAR ROOM", "3 POTATOES A BOTTLE. ONE RUN:", "LOG, BUCKET OF WATER, AN HOUR.", "A BOTTLE HEALS 2 HEARTS."},
+    {"PUSKAR ROOM", "3 POTATOES A BOTTLE. ONE RUN:", "LOG, BUCKET OF WATER, AN HOUR.", "HEALS 2 HEARTS, FILLS ENERGY."},
     {"RADIO ROOM", "WEATHER, NEWS AND RECORDS.", "HEAR WHICH FISH BITES WELL", "AND WHEN THE SALMON COMES."},
     {"LADDER ROOM", "THE LOWER FLOOR STARTS HERE.", "CHANGE CLOTHES BY THE LADDER.", "DIG AN AQUARIUM AND AN ALTAR."},
     {"AQUARIUM", "RARE LEGENDARY FISH LIVE HERE.", "YOU CATCH THEM ONLY BY JIGGING.", "SIX KINDS, ONE OF EACH."},
@@ -1849,13 +1849,16 @@ static void still_a(void)
 static int drink(void)
 {
     if (!S.puskar) return 0;
-    if (S.hp >= hp_max()) { say("HEARTS FULL. KEEP THE PUSKAR"); return 1; }   /* Silver: only with a heart missing */
+    /* Silver: with a heart missing, or (Dec 23) tired: it fills the energy, so not wasted on a nearly full bar */
+    if (S.hp >= hp_max() && S.energy >= TUN.puskar_below * ENERGY_ONE) { say("NOT HURT OR TIRED. KEEP THE PUSKAR"); return 1; }
     S.puskar--;
+    int h0 = S.hp, e0 = S.energy / ENERGY_ONE;
     S.energy = imin(ENERGY_MAX, S.energy + TUN.puskar_energy * ENERGY_ONE);
-    int h0 = S.hp;
     S.hp = (int8_t)imin(hp_max(), S.hp + TUN.puskar_hearts);           /* 2 at once (resting also brings hearts back, slowly) */
-    if (S.hp > h0) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "DRANK PUSKAR. +"); si(&b, S.hp - h0); ss(&b, S.hp - h0 == 1 ? " HEART" : " HEARTS"); }
-    else say("DRANK PUSKAR. WARM INSIDE!");
+    SB b = sb(R.msg, sizeof R.msg);
+    ss(&b, "DRANK PUSKAR. +");
+    if (S.hp > h0) { si(&b, S.hp - h0); ss(&b, S.hp - h0 == 1 ? " HEART" : " HEARTS"); ss(&b, " +"); }
+    si(&b, S.energy / ENERGY_ONE - e0); ss(&b, " ENERGY");
     sfx(SFX_EAT, 5);
     start_act(ACT_EAT, &SPR_a_eat, 960);
     R.dirty = 1;
@@ -2702,7 +2705,8 @@ static int on_skis(void) { return S.skis && !S.under && px() >= BOG_W; }
 static int ski_pct(void) { return on_skis() ? TUN.skis_pct * (river_good(RG_WAX) ? RSHOP[RG_WAX].pct : 100) / 100 : 100; }
 /* Running (Silver, Dec 23), anywhere: two quick taps left or right walk on by themselves (free), three run on
  * by themselves, a little faster, until you stop like the walk. It takes a lot of energy; with none left you walk. */
-static int running(void) { return R.run && R.auto_dir && S.energy > 0; }
+static int can_run(void) { return S.energy > imax(0, TUN.run_stop) * ENERGY_ONE; }   /* Silver, Dec 23: no running on the last 20 */
+static int running(void) { return R.run && R.auto_dir && can_run(); }
 static int run_pct(void) { return !running() ? 100 : on_skis() ? TUN.run_ski_pct : TUN.run_pct; }
 static int maple_bow(void) { return S.tier[UP_BOW] > 1; }
 static int draw_full_ms(void) { return imax(100, maple_bow() ? TUN.bow2_draw_ms : TUN.draw_ms); }
@@ -4014,14 +4018,19 @@ static void input(uint32_t dt)
     /* Silver: double tap left or right to walk on by itself; any other press stops it */
     if (pr & (BTN_LEFT | BTN_RIGHT)) {
         int d = (pr & BTN_LEFT) ? -1 : 1;
+        if (!busy()) R.msg[0] = 0;
         R.tap_n = d == R.tap_dir && R.now - R.tap_ms < (uint32_t)TUN.spam_ms ? (uint8_t)imin(9, R.tap_n + 1) : 1;
-        if (R.tap_n >= 3 && S.energy > 0 && !busy()) { R.run = 1; R.auto_dir = (int8_t)d; }
+        if (R.tap_n >= 3 && !busy()) {         /* too tired: he walks on */
+            R.auto_dir = (int8_t)d;
+            R.run = 1;
+        }
         else if (R.auto_dir) R.auto_dir = 0;
         else if (d == R.tap_dir && R.now - R.tap_ms < (uint32_t)TUN.double_tap_ms) R.auto_dir = (int8_t)d;
         R.tap_dir = (int8_t)d; R.tap_ms = R.now;
     }
     if ((pr & ~(BTN_LEFT | BTN_RIGHT)) || busy()) R.auto_dir = 0;
-    if (!R.auto_dir || S.energy <= 0) R.run = 0;
+    if (R.run && R.auto_dir && !can_run()) say("TOO TIRED TO RUN");
+    if (!R.auto_dir || !can_run()) R.run = 0;
     int dir = (b & BTN_LEFT) ? -1 : (b & BTN_RIGHT) ? 1 : R.auto_dir;
     if (dir && !busy()) {
         int lo = S.under ? (S.px >= DARK_X ? CAVE_L + 24 : S.under == 2 ? low_left() : bunker_left() + 8) : 12, hi = S.under ? (S.px >= DARK_X ? CAVE_R - 24 : S.under == 2 ? low_right() : S.radio == 1 ? RADIO_X + RADIO_W - 6 : RADIO_X - 3) : WORLD_W - 12;
@@ -4029,11 +4038,10 @@ static void input(uint32_t dt)
         R.chop = -1;
         S.face = (int8_t)dir;
         R.pxf += dir * (int32_t)dt * TUN.walk_speed * tired_pct() / 100 * ski_pct() / 100 * run_pct() / 100;   /* 23: ~90 px per second; slower when tired */
-        if (running() && R.pxf > lo << 8 && R.pxf < hi << 8) S.energy = imax(0, S.energy - (int32_t)dt * (TUN.run_energy * ENERGY_ONE / 1000));
+        if (running() && R.pxf > lo << 8 && R.pxf < hi << 8) S.energy = imax(imax(0, TUN.run_stop) * ENERGY_ONE, S.energy - (int32_t)dt * (TUN.run_energy * ENERGY_ONE / 1000));
         if (R.pxf <= lo << 8 || R.pxf >= hi << 8) R.auto_dir = 0;
         R.pxf = iclamp(R.pxf, lo << 8, hi << 8);
         S.px = (int16_t)(R.pxf >> 8);
-        if (pr & (BTN_LEFT | BTN_RIGHT)) R.msg[0] = 0;
         if (!S.under && S.nsled && iabs(S.px - PILE_X) <= 10) unload_sled();
         int area = S.under ? 0 : S.px < BOG_W ? 4 : S.px < RIVER_X ? 5 : S.px < OLD_X ? 6 : S.px < WEST ? 3 : S.px < OFS ? 1 : S.px >= DARK_X + 70 ? 7 : S.px >= FAR_X ? 2 : 0;
         if (area != R.area) {
