@@ -28,6 +28,7 @@ What a cooked, middle-sized fish is worth, in time with the stove lit (normal wi
 |---|---|---|---|
 | Roach | 15 min | 1 | lake, jigging |
 | Perch | 23 min | 1 | lake, jigging |
+| Whitefish | 1 h 25 min | 1 | lake, jigging, mostly without tapping A |
 | Grayling | 1 h 48 min | 1 | river, from Fishing 10 |
 | Trout | 2 h 20 min | 2 | river, from Fishing 10 |
 | Pike | 2 h 20 min | 3 | lake, baited line |
@@ -44,13 +45,13 @@ back sitting on the bench by a lit stove (empty to full in 1 h), sleeping (30 mi
 and from puskar (full at once). While the game is off at home you count as sitting by the fire.
 
 **Running.** Tap left or right twice and you walk on by yourself; three times and you run on, 20% faster (25% on skis). It eats energy fast, 6% a second, and at
-20% you slow to a walk. Another tap, B or the other direction stops you.
+20% you slow to a walk. Another tap, any other button or the other direction stops you, and so does opening the pack or the GAME menu.
 
 **Hearts.** You have 5. Only starving, the wolf and the bear take them. **One comes back every 2 hours** while you rest (in bed, or on the bench by the lit stove; the game off at home counts) and have food. Puskar gives +2 at once.
 When the last heart goes the winter ends, unless the wolf or the bear took it
 (see Hunting).
 
-The winter (GAME menu, change it any time; it counts at once) is EASY, NORMAL or HARSH. A first game starts harsh (older saves on normal moved to harsh once). One number, the
+The winter (GAME menu, change it any time; it counts at once, but the 3 hearts of a harsh winter only when you close the menu) is EASY, NORMAL or HARSH. A first game starts harsh (older saves on normal moved to harsh once). One number, the
 cold, wears on food, energy and the stove's logs: 60% / 100% / 150%. Cold and harsh weather come 2 days later
 in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 - Easy winter: the neighbour helps out. Every morning at 6 he leaves 2 spruce logs in the log box, or on
@@ -78,6 +79,8 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   you move or press B or the arrows. **Keep tapping A** to work the jig
   about 2x as fast. After a catch it keeps jigging by itself until the pack is full
   (only while the game is open).
+- **Whitefish** are shy. In the lake about 1 jig in 7 brings a whitefish if you leave A alone, but only 3 in 100
+  if you tap: even one tap during the jig usually scares it off and a commoner fish comes instead. They never take a baited line or live in the river.
 - **Worms** make the jig twice as fast, on the lake and in the river. Dig them from the compost pile in the bog, just east of
   the potatoes: A digs out one after another, 5 in a full pile, and it is full again 1 hour after the last dig. The jig uses a worm by itself if you have one, one for each bite, and
   otherwise your lure. A worm replaces the lure's bonus. You can also grow them at home in the worm room (see The lower floor). The wolf and the bear take your worms too.
@@ -92,11 +95,12 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   rod tier. A salmon that got away stays in the river and can bite again. Legendary fish never get away.
 - **Far ice** (east of the lake): the fish bite as well as by the shore, but the very biggest keep to the deep
   here, and there are more bream and zander.
-- Each hole gives 8 fish, then it is fished out for an hour. Holes freeze over after a day.
+- Each hole gives 8 fish, then it is fished out for an hour. Holes freeze over after a day, but one with a line or a hooked fish in it
+  stays open until you take the line out or the fish gets away.
 - You get 2 lines, 3 at Fishing 5, 4 at 20 and 5 at 30. You can have one hole more than your lines
   open (for jigging); drilling another freezes your oldest empty one. Holes must be a good way apart (about half a second's walk).
-- Every Fishing level makes lines bite 4% faster (down to 20% of the wait) and the jig 2%. The rod upgrade takes another 10%
-  per tier, and the neighbour's lures another 20-25% each. Tapping A speeds the jig up on top of that.
+- Every Fishing level up to 10 makes lines bite 4% faster, every later one 1%, and the jig 2% all the way. The rod upgrades take
+  another 10% each off the jig's wait, and 10%, 6% and 3% off the line's, and the neighbour's lures another 20-25% each. Tapping A speeds the jig up on top of that.
 
 ## Water
 
@@ -140,7 +144,7 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
 
 **Gear** at the workshop bench:
 
-- **Rod** (bites 10% faster a tier): 4 spruce + 2 bones, then 4 pine + 6 bones, then 4 birch + 12 bones.
+- **Rod** (the jig bites 10% faster a tier, lines 10%, then 6%, then 3%): 4 spruce + 2 bones, then 4 pine + 6 bones, then 4 birch + 12 bones.
 - **Sled** (+5 logs a tier): 6 spruce, then 6 pine, then 6 birch.
 - **Bow**: 4 spruce. Then the **maple bow** (level 2): 3 maple + 6 bones. A full draw takes 0.6 s
   instead of 1 s and the arrow flies about 185 px instead of 134.

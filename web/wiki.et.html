@@ -27,7 +27,7 @@
 <div class="scroll"><table>
 <thead><tr><th>Mängus</th><th>Klaviatuuril</th><th>Mida teeb</th></tr></thead>
 <tbody>
-<tr><td><b>◀ ▶</b></td><td>nooled, A ja D</td><td>Kõnni. Kaks korda järjest: kõnnib ise edasi. Kolm korda järjest: jooksed, {{run_pct - 100}}% kiirem (suuskadel {{run_ski_pct - 100}}%), aga võtab {{run_energy}}% energiat sekundis ja lõpeb, kui alles on {{run_stop}}%.</td></tr>
+<tr><td><b>◀ ▶</b></td><td>nooled, A ja D</td><td>Kõnni. Kaks korda järjest: kõnnib ise edasi, iga muu nupp peatab. Kolm korda järjest: jooksed, {{run_pct - 100}}% kiirem (suuskadel {{run_ski_pct - 100}}%), aga võtab {{run_energy}}% energiat sekundis ja lõpeb, kui alles on {{run_stop}}%.</td></tr>
 <tr><td><b>▲ ▼</b></td><td>nooled, W ja S</td><td>Und (▲) ja kirp (▼) augu juures, puu ahju, redelist üles ja alla.</td></tr>
 <tr><td><b>A</b></td><td>X, K, tühik</td><td>Tegutse: raiu, puuri, küpseta, kaeva. Klõpsi raiudes või kirbutades, siis käib töö kaks korda kiiremini.</td></tr>
 <tr><td><b>B</b></td><td>Z, J</td><td>Peata töö. Õues hoia all ja lase lahti: vibulask. Kodus: milleks see tuba on.</td></tr>
@@ -86,7 +86,8 @@
 <li><b>Ussiga</b> {{pic('i_worm')}} võtab kirp {{worm_pct}}% varem. Kaeva raba kompostihunnikust {{worm_dig}} ussi, uued tulevad {{dur(worm_back_min)}} pärast, või kasvata neid ussitoas. Iga näkk võtab ühe ussi. Kui usse pole, kirbutad landiga.</li>
 <li><b>Und (▲)</b> püüab sinu eest ka siis, kui mäng on kinni. Tule {{dur(escape_s / 60)}} jooksul välja võtma, muidu kala pääseb.</li>
 <li>Alguses on sul {{lines_start}} unda. Ühe saad juurde Kalapüügi tasemetel {{line2_lv}}, {{line3_lv}} ja {{line4_lv}}.</li>
-<li>Auk annab {{hole_catches}} kala, siis puhkab {{dur(hole_rest_min)}}. {{dur(hole_life_min)}} pärast jäätub auk kinni. Uus auk peab vanadest parajalt kaugel olema.</li>
+<li><b>Siig</b> on arg ja eelistab järves rahulikku kirpu: {{whitefish_pct}}% saagist, kui sa A-d ei klõpsi, ja ainult {{whitefish_tap_pct}}%, kui klõpsid. Juba üks klõps peletab siia enamasti minema.</li>
+<li>Auk annab {{hole_catches}} kala, siis puhkab {{dur(hole_rest_min)}}. {{dur(hole_life_min)}} pärast jäätub auk kinni, aga mitte siis, kui selles on und või konksu otsas kala. Uus auk peab vanadest parajalt kaugel olema.</li>
 <li>Kalda ääres võtab kala sama hästi, aga suurimad on sügaval kauge jää all.</li>
 </ul>
 <h3>Jõgi ja lõhe</h3>
@@ -154,7 +155,7 @@
 <h3>Oskused</h3>
 <p>Kalapüük, Kokkamine, Puuraie ja Meisterdamine tõusevad tasemeni {{max_lvl}}. Tase 10 vajab {{lvl_xp * 81}} XP, tase 20 {{lvl_xp * 361}} ja tase {{max_lvl}} {{lvl_xp * (max_lvl - 1) ** 2}}.</p>
 <ul>
-<li><b>Kalapüük:</b> und võtab iga tasemega {{wait_lvl_pct}}% ja jõel kirp {{jig_lvl_pct}}% varem, järvel läheb kirp samuti veidi kiiremaks ({{jig_wait_s}} sekundilt {{jig_top_s}} sekundile tasemel {{max_lvl}}), rohkem unda, jõekalad.</li>
+<li><b>Kalapüük:</b> und võtab iga tasemega {{wait_lvl_pct}}% varem, pärast taset {{wait_knee_lv}} veel {{wait_late_pct}}% tasemega. Jõel võtab kirp iga tasemega {{jig_lvl_pct}}% varem, järvel läheb kirp samuti veidi kiiremaks ({{jig_wait_s}} sekundilt {{jig_top_s}} sekundile tasemel {{max_lvl}}), rohkem unda, jõekalad.</li>
 <li><b>Kokkamine:</b> kala kõrbeb harvem ja iga tase annab {{eat_lvl_pct}}% rohkem toitu.</li>
 <li><b>Puuraie:</b> uued puud ja kiirem raiumine.</li>
 <li><b>Meisterdamine:</b> parem varustus.</li>
@@ -184,7 +185,6 @@
 <section id="jaht">
 <h2>Jaht</h2>
 <p>Hoia B all ja lase lahti. Täis tõmme võtab {{dec(draw_ms)}} sekundi, vahtravibuga {{dec(bow2_draw_ms)}}. Nooled jäävad lumme, kõnni üle ja korja need üles.</p>
-<div class="game">{{pic('hare_sit', 18)}} {{pic('wolf_stand', 44)}} {{pic('bear_stand', 96)}}</div>
 <div class="scroll"><table class="stack">
 <thead><tr><th>Loom</th><th>Kus</th><th>Nooli</th><th>Luid</th><th>Tuleb tagasi</th></tr></thead>
 <tbody>
@@ -215,7 +215,7 @@
 </tbody></table></div>
 <p>Kerge, Tavaline ja Karm näitavad, kui kiiresti toit ja puud selles talves kuluvad. Ilm tuleb puude kulule veel otsa.</p>
 <h3>Kolm talve</h3>
-<p>Raskust saad GAME-menüüst muuta igal ajal.</p>
+<p>Raskust saad GAME-menüüst muuta igal ajal. Kui valid karmi talve, kaovad üleliigsed südamed menüüd sulgedes.</p>
 <ul>
 <li><b>Kerge talv:</b> kulu {{easy_pct}}%. Naaber toob igal hommikul kell {{gift_hour}} puid või suitsuahvena.</li>
 <li><b>Tavaline talv:</b> kulu 100%.</li>

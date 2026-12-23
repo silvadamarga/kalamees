@@ -20,7 +20,8 @@ int64_t plat_unix_time(void);         /* wall clock in seconds; G&W: GW_GetUnixT
 int32_t plat_utc_offset(void);        /* seconds to add to it for the local time of day (G&W: its RTC is local, 0) */
 /* Show g_fb (320x240 palette indices) using PALETTE_RGB from assets.h. */
 void plat_present(const uint8_t *fb);
-/* Persist / restore the save blob. load returns bytes read, 0 if none. */
+/* Persist / restore the save blob. load returns bytes read, 0 if none. save must not write an older
+ * version (uint16 at byte 4) over a newer one: the core starts a new winter when it can't read a save. */
 void plat_save(const void *data, uint32_t len);
 uint32_t plat_load(void *data, uint32_t max);
 /* A short square-wave tone; freq 0 = silence. Fire-and-forget. */

@@ -138,7 +138,7 @@ def day_table():
 
 
 FISH = [  # name in tune.h, where, how
-    ('perch', 'lake', 'jig'), ('roach', 'lake', 'jig'), ('ruff', 'lake', 'jig'), ('bream', 'far', 'jig'),
+    ('perch', 'lake', 'jig'), ('roach', 'lake', 'jig'), ('ruff', 'lake', 'jig'), ('bream', 'far', 'jig'), ('whitefish', 'lake', 'jig'),
     ('pike', 'lake', 'line'), ('burbot', 'lake', 'line'), ('zander', 'far', 'line'),
     ('trout', 'river', 'both'), ('grayling', 'river', 'both'), ('salmon', 'river', 'both')]
 
@@ -181,7 +181,8 @@ def room_table():
 
 
 GEAR = {  # RECIPE's order (the UP_ enum in game.c): what each step gives, in Estonian and English
-    'ROD': [('kala võtab {rod_pct}% varem, jõekala pääseb harvem', 'fish bite {rod_pct}% sooner, river fish get away less')] * 3,
+    'ROD': [(f'kirp võtab {{rod_pct}}% ja und {{rod_und{t}_pct}}% varem, jõekala pääseb harvem',
+             f'the jig bites {{rod_pct}}% and a line {{rod_und{t}_pct}}% sooner, river fish get away less') for t in (1, 2, 3)],
     'SLED': [('+{sled_tier} palki kelgule', '+{sled_tier} logs on the sled')] * 3,
     'BOW': [('jaht', 'hunting'), ('vahtravibu: kiirem, kaugemale, ainus, mis karu läbistab',
                                   'maple bow: faster, shoots farther, the only one that pierces the bear')],

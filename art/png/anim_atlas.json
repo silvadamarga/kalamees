@@ -1,6 +1,6 @@
 {
  "w": 1440,
- "h": 2276,
+ "h": 2374,
  "anims": {
   "idle": {
    "y": 0,
@@ -900,6 +900,66 @@
    "anchor": [
     20,
     40
+   ]
+  },
+  "whitefish_swim": {
+   "y": 2276,
+   "w": 33,
+   "h": 19,
+   "n": 6,
+   "ms": 120,
+   "loop": true,
+   "anchor": [
+    16,
+    9
+   ]
+  },
+  "whitefish_hooked": {
+   "y": 2296,
+   "w": 33,
+   "h": 19,
+   "n": 4,
+   "ms": 90,
+   "loop": true,
+   "anchor": [
+    16,
+    9
+   ]
+  },
+  "whitefish_flop": {
+   "y": 2316,
+   "w": 33,
+   "h": 23,
+   "n": 4,
+   "ms": 110,
+   "loop": true,
+   "anchor": [
+    16,
+    22
+   ]
+  },
+  "pile_whitefish": {
+   "y": 2340,
+   "w": 14,
+   "h": 4,
+   "n": 1,
+   "ms": 1000,
+   "loop": false,
+   "anchor": [
+    0,
+    0
+   ]
+  },
+  "hang_whitefish": {
+   "y": 2345,
+   "w": 15,
+   "h": 28,
+   "n": 4,
+   "ms": 160,
+   "loop": true,
+   "anchor": [
+    20,
+    19
    ]
   }
  }

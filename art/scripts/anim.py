@@ -350,6 +350,8 @@ def fish_img(kind, bend=None, flip=False, scale=1.0, cooked=None):
         L, T, H = int(18 * scale), max(3, int(4 * scale)), 2.5 * scale
     elif kind == 'salmon':   # lohe (Silver, Dec 22: the river's rare big fish): long and deep, bright silver, blue back
         L, T, H = int(44 * scale), max(3, int(8 * scale)), 5.8 * scale   # nearly twice a trout
+    elif kind == 'whitefish':   # siig (Silver, Dec 23): slim silver, a grey-green back, a small pointed head
+        L, T, H = int(20 * scale), max(3, int(5 * scale)), 2.9 * scale
     else:
         L, T, H = 7, 2, 1.6
     fc = lk(kind, {}) if kind in ('perch', 'pike') else {}
@@ -369,6 +371,8 @@ def fish_img(kind, bend=None, flip=False, scale=1.0, cooked=None):
         BACK, SIDE, BELLY, MARK, FIN = 'B1', 'S', 'W', 'K', 'L'
     elif kind == 'salmon':
         BACK, SIDE, BELLY, MARK, FIN = 'B1', 'S', 'W', 'K', 'B1'
+    elif kind == 'whitefish':
+        BACK, SIDE, BELLY, MARK, FIN = 'Q1', 'S', 'W', 'I', 'L'
     W = L + T + 6
     Hh = int(H * 2 + 12)
     c = Cell(W, Hh)
@@ -408,6 +412,11 @@ def fish_img(kind, bend=None, flip=False, scale=1.0, cooked=None):
             if t > 0.82:
                 v *= 1 - (t - 0.82) * 2.4
             return max(1.2, v)
+        if kind == 'whitefish':  # an even body, a small head that ends in a point
+            v = H * math.sin(math.pi * (0.09 + 0.78 * t)) ** 0.65
+            if t > 0.8:
+                v *= 1 - (t - 0.8) * 2.9
+            return max(0.7, v)
         if kind == 'zander':
             v = 0.9 + (H - 0.9) * min(1, t * 2.0) ** 0.6
             if t > 0.8:
@@ -467,11 +476,15 @@ def fish_img(kind, bend=None, flip=False, scale=1.0, cooked=None):
                     col = 'O'
                 if f < 0.42 and 0.2 < t < 0.9 and (i * 3 + yy * 5) % 11 == 0:
                     col = MARK
+            elif kind == 'whitefish':  # no spots: a green back over plain silver, big scales glint a little
+                col = BACK if f < 0.3 else (SIDE if f < 0.7 else BELLY)
+                if 0.3 <= f < 0.7 and t < 0.76 and (i + yy * 2) % 5 == 0:
+                    col = MARK
             else:
                 col = 'O'
             c.put(x, cy + yy + dy(x), col)
     # tail fork
-    tc = FIN if kind in ('perch', 'pike', 'trout', 'ruff', 'bream', 'zander', 'grayling', 'salmon') else 'O'
+    tc = FIN if kind in ('perch', 'pike', 'trout', 'ruff', 'bream', 'zander', 'grayling', 'salmon', 'whitefish') else 'O'
     if cooked:
         tc = 'M' if cooked != 'burnt' else 'K'
     for k in range(T):
@@ -494,7 +507,7 @@ def fish_img(kind, bend=None, flip=False, scale=1.0, cooked=None):
                 x = x0 + i
                 hh = prof(i / (L - 1))
                 c.put(x, cy + math.ceil(hh) + 1 + dy(x), FIN)
-        elif kind in ('trout', 'salmon'):
+        elif kind in ('trout', 'salmon', 'whitefish'):
             for i in range(int(L * .42), int(L * .6)):      # dorsal fin in the middle of the back
                 x = x0 + i
                 hh = prof(i / (L - 1))
@@ -869,7 +882,7 @@ def idea_fish(name):
     return [trim(np.rot90(a[m['y']:m['y'] + m['h'], k * m['w']:(k + 1) * m['w']], 1)) for k in range(4)]
 
 
-HANG_KINDS = ['perch', 'pike', 'trout', 'ruff', 'bream', 'zander', 'roach', 'burbot', 'grayling', 'salmon']
+HANG_KINDS = ['perch', 'pike', 'trout', 'ruff', 'bream', 'zander', 'roach', 'burbot', 'grayling', 'salmon', 'whitefish']
 
 
 def add_hangs():
@@ -1220,7 +1233,7 @@ def fish_cells(kind, mode, n):
     return out, w, h
 
 
-for kind in ('perch', 'pike', 'trout', 'ruff', 'bream', 'zander', 'grayling', 'salmon'):
+for kind in ('perch', 'pike', 'trout', 'ruff', 'bream', 'zander', 'grayling', 'salmon', 'whitefish'):
     cs, w, h = fish_cells(kind, 'swim', 6)
     add(kind + '_swim', cs, 120, anchor=[w // 2, h // 2])
     cs, w, h = fish_cells(kind, 'hooked', 4)
@@ -1404,6 +1417,12 @@ add('pile_salmon', [rows_to_rgba([
     "bbkssoossoosswk.",
     "b..kkwwwwwwkk...",
 ], dict(PILE_LEG, b='B1', i='I', o='O'))], 1000, loop=False, anchor=[0, 0])
+add('pile_whitefish', [rows_to_rgba([
+    ".....qq.......",
+    "l..kqqqqqqqk..",
+    "llkssississsk.",
+    "l..kwwwwwwkk..",
+], dict(PILE_LEG, l='L', i='I', q='Q1'))], 1000, loop=False, anchor=[0, 0])
 add('salmon_pack', [trim(fish_img('salmon', scale=.64))], 1000, loop=False, anchor=[0, 0])   # fits a place in the pack
 add_hangs()
 
@@ -1425,7 +1444,8 @@ ORDER = ['idle', 'walk', 'chop', 'climb', 'drill', 'setline', 'pull', 'jig', 'co
          'salmon_swim', 'salmon_hooked', 'salmon_flop', 'pile_salmon', 'hang_salmon', 'salmon_pack',   # Dec 22 (Silver): lohe
          'run',   # Dec 23 (Silver)
          'dig',   # Dec 23 (Silver): a worm from the compost pile
-         'pet']   # Dec 23 (Silver): the cat on his lap
+         'pet',   # Dec 23 (Silver): the cat on his lap
+         'whitefish_swim', 'whitefish_hooked', 'whitefish_flop', 'pile_whitefish', 'hang_whitefish']   # Dec 23 (Silver): siig
 y = 0
 W = 0
 meta = {}
