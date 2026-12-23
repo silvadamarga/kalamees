@@ -83,6 +83,7 @@
 <h3>Kirp ja und</h3>
 <ul>
 <li><b>Kirp (▼)</b> on kiire: kala umbes iga {{dur(jig_wait_s / 60)}} järel, kõrgema tasemega kiiremini. Seisa paigal, kuni kott on täis. Töötab ainult siis, kui mäng on lahti.</li>
+<li><b>Ussiga</b> {{pic('i_worm')}} võtab kirp {{worm_pct}}% varem. Kaeva raba kompostihunnikust {{worm_dig}} ussi, uued tulevad {{dur(worm_back_min)}} pärast. Iga näkk võtab ühe ussi. Kui usse pole, kirbutad landiga.</li>
 <li><b>Und (▲)</b> püüab sinu eest ka siis, kui mäng on kinni. Tule {{dur(escape_s / 60)}} jooksul välja võtma, muidu kala pääseb.</li>
 <li>Alguses on sul {{lines_start}} unda. Ühe saad juurde Kalapüügi tasemetel {{line2_lv}}, {{line3_lv}} ja {{line4_lv}}.</li>
 <li>Auk annab {{hole_catches}} kala, siis puhkab {{dur(hole_rest_min)}}. {{dur(hole_life_min)}} pärast jäätub auk kinni. Uus auk peab vanadest parajalt kaugel olema.</li>
@@ -162,7 +163,7 @@
 <section id="kaubad">
 <h2>Kartul, puskar ja naabrid</h2>
 <div class="game">{{pic('potato', 16, 4, 64)}} {{pic('i_puskar', 0, 4)}} {{pic('river_npc', 26, 4)}}</div>
-<p><b>Kartul on raha, mitte toit.</b> Rabas kasvab 4 metsikut taime, mis valmivad {{dur(potato_grow_min)}} pärast. Taim annab {{potato_yield}} kartulit. Kui väetad seda kasvu ajal {{meal_per_feed}} luuga, saad {{potato_fed_yield}}.</p>
+<p><b>Kartul on raha, mitte toit.</b> Rabas, kus maa all on laava ja lund pole, kasvab 4 metsikut taime, mis valmivad {{dur(potato_grow_min)}} pärast. Taim annab {{potato_yield}} kartulit. Kui väetad seda kasvu ajal {{meal_per_feed}} luuga, saad {{potato_fed_yield}}.</p>
 <p><b>Puskar</b> ravib kohe {{puskar_hearts}} südant ja on raha jõenaabri juures. Enne jahti tasub paar pudelit varuda.</p>
 <h3>Naaber kaugel jääl</h3>
 <p>Iga päev ostab ta ühte liiki toorest kala ja maksab {{ORDERS[0][2]}} kartulit. Mida ta täna tahab, ütleb raadio: {{order_list()}}. Landid ostad korra ja need kehtivad talve lõpuni.</p>

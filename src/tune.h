@@ -274,6 +274,12 @@
     X(meal_per_feed,       2, "Potatoes", "Bones to feed one plant") \
     X(potato_food_min,    45, "Potatoes", "Baked potato = this many minutes of warm drain") \
     X(cook_potato_xp,      4, "Potatoes", "Cooking XP for baking a potato") \
+    /* the compost pile in the bog (Silver, Dec 23: worms that make the kirp fast; 5 a pile and 1 h are Silver's numbers) */ \
+    X(lava_glow,          75, "View", "Light the lava under the bog throws on the soil, % (0 = none)") \
+    X(worm_dig,            5, "Fishing", "Worms in the compost pile each time") \
+    X(worm_back_min,      60, "Fishing", "The compost pile is full again this long after the last dig (game min)") \
+    X(worm_ms,           630, "Fishing", "Digging out one worm (ms)") \
+    X(worm_pct,           50, "Fishing", "Kirp with a worm: bites come this % sooner, instead of the lure's bonus") \
     /* cooking */ \
     X(burn_start_pct10, 350, "Cooking", "Burn chance at cooking lv 1 (tenths of %)") \
     X(burn_lvl_pct10,    34, "Cooking", "Burn chance -tenths of % per cooking level") \

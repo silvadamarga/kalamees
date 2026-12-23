@@ -78,6 +78,9 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   you move or press B or the arrows. **Keep tapping A** to work the jig
   about 2x as fast. After a catch it keeps jigging by itself until the pack is full
   (only while the game is open).
+- **Worms** make the jig twice as fast, on the lake and in the river. Dig them from the compost pile in the bog, just east of
+  the potatoes: A digs out one after another, 5 in a full pile, and it is full again 1 hour after the last dig. The jig uses a worm by itself if you have one, one for each bite, and
+  otherwise your lure. A worm replaces the lure's bonus. The wolf and the bear take your worms too.
 - **Baited line** (UP at a hole) on the lake: it takes a raw roach or perch from your pack as bait. A pike or burbot
   bites in about 40 min of real time. Then go and land it: a hooked fish gets away after 3 h.
 - **River**: trout and grayling, from Fishing 10. A line takes 25 min and jigging 4 min at Fishing 1 pace. No bait
@@ -163,7 +166,7 @@ night.
 
 ## Potatoes, puskar and the neighbour
 
-Potatoes are not food. They are money and the base for puskar.
+Potatoes are not food. They are money and the base for puskar. They grow in the bog, where veins of lava glowing underground keep the snow away.
 
 - The 4 wild plants in the bog ripen in 6 h, also while the game is off, then grow again. Dug up, a plant
   gives 2 potatoes, or 5 if you fed it 2 bones while it was growing.

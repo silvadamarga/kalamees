@@ -4,9 +4,9 @@
 band_old.png  OLD FOREST: giant old spruces close up, thick trunks, hanging lichen, deep snow.
 band_mix.png  MIXED WOODS: spruce and birch, white trunks among dark spruces.
 band_bog.png  THE BOG: open raised bog, low twilight sky, stunted bog pines, a watchtower,
-              frozen pools and a boardwalk; its right end thickens into forest.
+              mossy hummocks and warm open pools; its right end thickens into forest.
 
-Each is 320 x 56: picture rows 0..55 (sky, treeline, snow). The game draws it over the
+Each is 320 x 56 (the bog 480, Dec 23: 160 more columns after its potato field): picture rows 0..55 (sky, treeline, snow). The game draws it over the
 deep-woods strip, whose soil rows (56+) carry on below. Only the 16 base colours are used
 and dithering is kept to a few rows, so the sprites stay small.
 Run: python3 art/scripts/west.py   (writes art/png/band_old.png, band_bog.png)
@@ -19,7 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PNG = os.path.join(HERE, '..', 'png')
 W, H = 320, 56
 HEX = {'K': '0b1020', 'b': '1d2a4f', 'B': '3b4f80', 'L': '8a88b4', 'I': '7d9ac4', 'S': 'c3d4ea', 'W': 'f4f8fd',
-       'O': 'eba06a', 'g': '2f421c', 'G': '6f8a3a', 'M': '4a2f22', 'Y': 'f2c46a'}
+       'O': 'eba06a', 'g': '2f421c', 'G': '6f8a3a', 'M': '4a2f22', 'Y': 'f2c46a', 'R': 'd9573a'}
 C = {k: np.array([int(v[i:i + 2], 16) for i in (0, 2, 4)], np.uint8) for k, v in HEX.items()}
 rng = np.random.default_rng(7)
 world = np.array(Image.open(os.path.join(PNG, 'world_v7.png')).convert('RGB'))
@@ -30,7 +30,7 @@ def new():
 
 
 def put(a, x, y, ch):
-    if 0 <= x < W and 0 <= y < H:
+    if 0 <= x < a.shape[1] and 0 <= y < H:
         a[y, x] = C[ch]
 
 
@@ -189,48 +189,101 @@ for y in range(12, 20):
 for x in range(tx - 8, tx + 9):
     put(bog, x, 11, 'M' if x % 2 else 'O')        # plank roof, no snow
 put(bog, tx - 2, 15, 'Y'); put(bog, tx - 1, 15, 'O')   # a lit lantern up there
-for y in range(47, H):                                  # green moss over dark peat, no snow
-    for x in range(W):
-        c = 'G' if y < 49 else 'g' if y < 52 else 'M'
-        if y == 47 and (x * 7) % 5 == 0:
-            c = 'g'
-        if 49 <= y < 52 and (x + y) % 3 == 0:
-            c = 'G'
-        if y >= 52 and (x * 3 + y) % 5 == 0:
-            c = 'K'
-        put(bog, x, y, c)
-for x in range(0, W, 3):                               # grass tufts and cotton grass
-    h = 1 + (x * 5) % 3
-    for k in range(h):
-        put(bog, x, 46 - k, 'G' if k < h - 1 else 'g')
-    if x % 21 == 0:
-        put(bog, x, 45 - h, 'W')
-for px0, pw in ((30, 34), (112, 26), (222, 26)):         # open bog pools, steaming a little
-    for y in range(49, 55):
-        hw = pw // 2 - abs(y - 52) * 3
-        for x in range(px0 + pw // 2 - hw, px0 + pw // 2 + hw):
-            put(bog, x, y, 'b' if (y + x // 5) % 4 else 'B')
-    for x in range(px0 + 6, px0 + pw - 6, 5):
-        put(bog, x, 51, 'I')
-    for k in range(3):                                   # warm-spring steam
-        sx = px0 + pw // 2 - 6 + k * 6
+def steam(a, cx):                                        # warm-spring steam over a pool
+    for k in range(3):
         for y in range(40 - k * 2, 47, 2):
-            put(bog, sx + (y // 2) % 2, y, 'L' if y > 42 else 'B')
-for x in range(286, W):                                  # snow comes back toward the mixed woods
-    for y in range(47, 52):
-        if (x * 13 + y * 7) % 34 < (x - 286) + (51 - y) * 2:
-            put(bog, x, y, 'W' if y == 47 else 'S')
-for x in range(150, 216):                                # the potato field (plots at 158..206)
-    for y in (49, 51, 53):
-        put(bog, x, y, 'M' if x % 4 else 'O')
-        put(bog, x, y + 1, 'K' if x % 4 == 1 else 'M')
-for x in range(0, 250):                                  # boardwalk planks across the bog
-    y = 54
-    if x % 6 == 0:
-        put(bog, x, y - 1, 'K'); put(bog, x, y, 'K')
-    else:
-        put(bog, x, y - 1, 'O' if (x // 6) % 2 else 'Y')
-        put(bog, x, y, 'M')
+            put(a, cx - 6 + k * 6 + (y // 2) % 2, y, 'L' if y > 42 else 'B')
+
+
+for cx in (47, 125, 235):
+    steam(bog, cx)
+
+# Silver (Dec 23): the bog a bit larger, in the same style.
+# 160 columns set in at x 216, right after the potato field; what was east of there moved 160 px east.
+# The lava that keeps the snow away glows in the soil below: art/scripts/lava.py.
+CUT, NEW = 216, 160
+river_rng, rng = rng, np.random.default_rng(1223)        # its own dice: the river below stays as it was
+mid = new()
+sky(mid, glow=True)
+for x in range(W):
+    t = 42 + int(1.5 * np.sin((x + CUT) * 0.3) + np.sin((x + CUT) * 0.11))
+    mid[t:47, x] = C['b']
+for cx, h in ((52, 13), (104, 8), (150, 11)):
+    bog_pine(mid, cx, 47, h, top='G')
+for cx, t in ((8, 31), (64, 27), (138, 30)):
+    birch(mid, cx, t, 47, tip='G')
+steam(mid, 123)
+bog = np.concatenate([bog[:, :CUT], mid[:, :NEW], bog[:, CUT:]], 1)
+
+# The ground (Silver, Dec 23: "get rid of the planks", the original style and colours otherwise): one
+# mossy, uneven surface over the whole bog, the pools set into it, and peat that runs on into the soil below.
+BW = W + NEW
+soil = np.array(Image.open(os.path.join(PNG, 'world_v8.png')).convert('RGB'))
+soil = np.concatenate([soil[:, 160:320], soil[:, 0:320]], 1)     # the soil columns under the bog (game.c SEGS)
+CLOD = np.array([0x5c, 0x3c, 0x26], np.uint8)                    # a lit clod, from the soil's own colours
+for x in range(BW):
+    top = 47 - round(max(0, 1.1 * np.sin(x * .071 + 1) + .9 * np.sin(x * .163) + .5 * np.sin(x * .41)))   # hummocks
+    low = 52 + round(.9 * np.sin(x * .19 + 2) + .8 * np.sin(x * .53))                                     # moss hangs over the peat
+    bog[52:H, x] = soil[57:57 + H - 52, x]
+    for y in range(top, low + 1):
+        c = 'G' if y < top + 2 else 'g'
+        if (y == top and (x * 7) % 5 == 0) or (y == low and x % 3 == 0):
+            c = 'g'
+        elif top + 2 <= y < low and (x + y) % 3 == 0:
+            c = 'G'
+        put(bog, x, y, c)
+    put(bog, x, low + 1, 'K' if (x * 5) % 7 < 3 else 'M')
+
+
+def tussock(x, h, tip='G'):                              # a clump of sedge, blades bending outward
+    for d in (-3, -2, -1, 0, 1, 2, 3):
+        for k in range(h - abs(d) + (d % 2)):
+            put(bog, x + d + (d > 0) * (k > 2) - (d < 0) * (k > 2), 47 - k, tip if k >= h - abs(d) - 1 else 'g')
+
+
+def cotton(x, h):                                        # cotton grass
+    for k in range(h):
+        put(bog, x, 46 - k, 'g')
+    put(bog, x, 46 - h, 'W')
+    put(bog, x + 1, 46 - h, 'S')
+
+
+for x in range(1, BW, 3):                                # short grass
+    if (x * 11) % 7 < 4:
+        put(bog, x, 45, 'g')
+        put(bog, x, 46, 'G')
+for cx, hw in ((47, 19), (125, 14), (339, 19), (395, 15)):      # open pools, warm: they steam
+    for y, f in ((48, .5), (49, .85), (50, 1), (51, .95), (52, .7)):
+        x0, x1 = round(cx - hw * f + np.sin(y * 2.1 + cx)), round(cx + hw * f + np.sin(y * 1.7 + cx * 2))
+        for x in range(x0, x1 + 1):
+            put(bog, x, y, 'K' if x in (x0, x1) or y == 48 else 'b')
+        for x in range(x0 + 3 + y % 2 * 4, x1 - 3, 9):           # the evening sky on the water
+            for k in range(2 + (x + y) % 3):
+                put(bog, min(x1 - 1, x + k), y, 'B' if y != 50 or k else 'I')
+    tussock(cx - hw - 2, 5)
+    tussock(cx + hw + 1, 4)
+    for x, h in ((cx - hw - 7, 4), (cx - hw - 4, 6), (cx + hw + 5, 5)):
+        cotton(x, h)
+for x, h in ((8, 4), (82, 5), (102, 3), (222, 4), (284, 5), (300, 3), (368, 5), (424, 4)):
+    tussock(x, h)
+for x, h in ((12, 4), (79, 4), (87, 6), (288, 5), (296, 4), (305, 6), (364, 4), (428, 5)):
+    cotton(x, h)
+for cx in (18, 74, 104, 278, 312, 372, 418):             # cranberries in the moss
+    for x, y in ((0, 48), (3, 49), (-3, 50), (6, 48), (1, 51)):
+        put(bog, cx + x, y, 'R')
+for x in range(150, 216):                                # the potato field (plots at 158..206): earth ridges
+    edge = x in (150, 151, 214, 215)
+    for y in range(48 + edge, 54 - edge):
+        put(bog, x, y, 'K' if (x + 2 * y) % 8 == 0 else 'M')
+        if (x + 2 * y) % 8 in (2, 3) and (x * 3 + y) % 4 == 0:
+            bog[y, x] = CLOD
+patch = np.random.default_rng(5).random((9, BW // 5 + 2))        # snow comes back toward the mixed woods, in patches
+for x in range(424, BW):
+    for y in range(46, H):
+        n = .7 * patch[(y - 46) // 2, x // 5] + .3 * patch[8 - (y - 46) // 2, (x + 2) // 5]
+        if n < (x - 424) / 50 - max(0, y - 49) * .07:
+            put(bog, x, y, 'W' if y < 47 or (y > 50 and (x * 7 + y * 3) % 5 < 2) else 'S')
+rng = river_rng
 Image.fromarray(bog).save(os.path.join(PNG, 'band_bog.png'))
 
 # ---------------------------------------------------------------- THE RIVER (v12)

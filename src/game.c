@@ -18,7 +18,7 @@
 #define SAVE_MAGIC 0x4B4C4D31u /* "KLM1" */
 /* Save format rule: never move or resize a field; add new ones at the END of Save and
  * bump SAVE_VERSION, then give them defaults in migrate(). Saves from SAVE_OLDEST on load. */
-#define SAVE_VERSION 39
+#define SAVE_VERSION 40
 #define SAVE_OLDEST 5
 #define SEC_PER_MIN 60
 #define DAY 1440
@@ -36,17 +36,20 @@
 #define NTREES_M 2                /* v24: maples at the dark forest's edge, Save.trees_m (v27: two) */
 #define NTREES_M_SAVED 3          /* Save.trees_m keeps its 3 slots; slot 0 is the maple taken off the ice in v27 */
 #define NTREES_ALL (NTREES + NTREES_W + NTREES_W2 + NTREES_M)
-/* World, west to east: the bog (0..320) | mixed woods (320..640) | old forest (640..1280) |
- * deep woods (1280..1920) | the picture: woods, bunker, shore lake (1920..3276) |
- * far ice (3276..3916). Bog, mixed woods and old forest (Silver, Dec 17) are the deep
+/* World, west to east: the bog (0..480) | mixed woods (480..800) | the river (800..1120) |
+ * old forest (1120..1760) | deep woods (1760..2400) | the picture: woods, bunker, shore lake
+ * (2400..3756) | far ice (3756..4396) | the dark forest (4396..5356). Bog, mixed woods and old forest (Silver, Dec 17) are the deep
  * woods' soil with their own sky-and-treeline band on top (art/scripts/west.py) and
  * things buried under them (UNDER, art/scripts/under.py). The other new areas repeat and
  * mirror parts of the picture. OFS is where the picture starts. */
-#define BOG_W 320                 /* v12: the bog has no snow (Silver: for growing potatoes) */
-#define MIX_X 320
+#define BOG_W 480                 /* v12: the bog has no snow (Silver: for growing potatoes) */
+#define MIX_X BOG_W
+#define BOG_CUT 216               /* v40: BOG_NEW px went into the bog here, right after the potato field */
+#define BOG_NEW 160
+#define COMPOST_X 246             /* the middle of the compost pile with the worms (Silver, Dec 23) */
 #define NPLOTS 4                  /* v13: potato plots on the bog's field (Silver) */
 static const int16_t PLOT_X[NPLOTS] = {158, 174, 190, 206};
-#define RIVER_X 640               /* v12: frozen river for trout between the mixed woods and the old forest */
+#define RIVER_X (MIX_X + 320)               /* v12: frozen river for trout between the mixed woods and the old forest */
 #define RIVER_W 320
 #define PACK_COLS 3               /* pack grid columns (cells fit the 38 px pike) */
 #define CAT_X (MIX_X + 212)       /* v20: the wild cat sits between two trees in the mixed woods */
@@ -187,7 +190,7 @@ static const struct { int16_t x; uint8_t kind; } TREE_POS[NTREES_ALL] = {
     {OFS + 250, TR_SPRUCE}, {OFS + 290, TR_SPRUCE},
     /* v9: the bog, only birch (Silver; the watchtower is at 172). v27: the two birches by the potato
      * patch (140, 224) are gone; their two slots hold pines in the mixed woods, between the spruces. */
-    {40, TR_BIRCH}, {96, TR_BIRCH}, {MIX_X + 108, TR_PINE}, {MIX_X + 266, TR_PINE}, {282, TR_BIRCH},
+    {40, TR_BIRCH}, {96, TR_BIRCH}, {MIX_X + 108, TR_PINE}, {MIX_X + 266, TR_PINE}, {BOG_CUT + BOG_NEW + 66, TR_BIRCH},
     /* v9: old forest, mostly big spruce */
     {OLD_X + 32, TR_SPRUCE}, {OLD_X + 90, TR_PINE}, {OLD_X + 148, TR_SPRUCE}, {OLD_X + 206, TR_SPRUCE}, {OLD_X + 270, TR_PINE},
     {OLD_X + 330, TR_SPRUCE}, {OLD_X + 392, TR_SPRUCE}, {OLD_X + 454, TR_PINE}, {OLD_X + 516, TR_SPRUCE}, {OLD_X + 580, TR_SPRUCE},
@@ -307,7 +310,8 @@ _Static_assert(ROOMS_TOTAL <= CORE_X - OFS, "the rooms must fit in the picture w
 typedef struct { int16_t x, w, src; uint8_t mirror, band; } Seg;
 enum { BAND_NONE, BAND_OLD, BAND_OLD_FLIP, BAND_BOG, BAND_MIX, BAND_RIVER };   /* band drawn over the strip's rows 0..55 */
 static const Seg SEGS[] = {
-    {0, 320, 0, 0, BAND_BOG}, {MIX_X, 320, 0, 1, BAND_MIX},
+    {0, BOG_NEW, 160, 0, BAND_BOG}, {BOG_NEW, 320, 0, 0, 0},   /* the bog's band is as wide as both */
+    {MIX_X, 320, 0, 1, BAND_MIX},
     {RIVER_X, 160, 560, 0, BAND_RIVER}, {RIVER_X + 160, 160, 560, 1, 0},   /* the lake shore, then mirrored */
     {OLD_X, 320, 0, 0, BAND_OLD}, {OLD_X + 320, 320, 0, 1, BAND_OLD_FLIP},
     {WEST, 320, 0, 0, 0}, {WEST + 320, 320, 0, 1, 0}, {OFS, 1356, 0, 0, 0},
@@ -446,6 +450,11 @@ typedef struct {
      * pieces taken from them; ore carried, smelted silver at home, how many of S.arrows have silver tips, the silver kirp */
     int32_t ore_out;
     uint8_t ore_used, ore, silver, sil_arrows, sil_kirp, pad39[3];
+    /* v40: worms from the compost pile (Silver, Dec 23): game minute of the last dig (0 = never), worms
+     * carried, worms dug from the pile since it was last full. The bog also grew by BOG_NEW px at BOG_CUT: world
+     * x east of that moved east */
+    int32_t worm_out;
+    uint8_t worms, worm_used, pad40[2];
 } Save;
 /* gw/main_kalamees.c keeps the save in a buffer of SAVE_MAX (3072) bytes in a 4 KB flash slot */
 _Static_assert(sizeof(Save) <= 3072, "the save no longer fits the Game & Watch save buffer");
@@ -482,7 +491,7 @@ _Static_assert(PIC_STARVED_W == SCREEN_W && PIC_STARVED_H == SCREEN_H, "starved 
 /* An animal in the woods: x in 1/256 px, facing, 1 = hopping/trotting, until = next change (ms) */
 typedef struct { int32_t xf; int8_t dir; uint8_t moving, seen, pad; int16_t target; uint32_t until; } Beast;
 enum { ACT_NONE, ACT_DRILL, ACT_SETLINE, ACT_LAND, ACT_COOK, ACT_ADDLOG, ACT_EAT, ACT_CLIMB_DOWN, ACT_CLIMB_UP, ACT_CRAFT,
-       ACT_DIG, ACT_SMOKE, ACT_FARM, ACT_BAKE, ACT_STILL, ACT_SHOOT, ACT_WATER, ACT_OFFER, ACT_RELEASE, ACT_SAUNA, ACT_MINE };
+       ACT_DIG, ACT_SMOKE, ACT_FARM, ACT_BAKE, ACT_STILL, ACT_SHOOT, ACT_WATER, ACT_OFFER, ACT_RELEASE, ACT_SAUNA, ACT_MINE, ACT_WORM };
 
 static struct {
     uint32_t now, last_ms;
@@ -512,7 +521,8 @@ static struct {
     /* landing */
     uint8_t esc;                  /* a river fish that gets away while it is pulled up: its kind, else 0 */
     uint8_t flop_kind, land_jig, jig_fish;   /* land_jig: this landing came from jigging (kirp) */
-    uint8_t jig_leg, leg, catch_leg, leg_show;   /* legendary fish, LEG_FISH index + 1: nibbling, being landed, on the catch card; leg_show: the one the tank's sign names */
+    uint8_t jig_worm, jig_leg, leg, catch_leg, leg_show;   /* legendary fish, LEG_FISH index + 1: nibbling, being landed, on the catch card; leg_show: the one the tank's sign names */
+    uint8_t frog; uint32_t frog_t;        /* the bog's frog: FROG_*, R.now when that began */
     uint32_t steam_at;                    /* R.now of the last water on the sauna's stones */
     uint32_t offer_at, splash_at;         /* R.now of the last offering (the fire leaps) and of the last fish let into the tank */
     int flop_x;
@@ -910,7 +920,7 @@ static void new_winter(int64_t clock)
     S.pack[4].k = IT_RR; S.pack[4].made = 480; S.pack[4].cm = 22; S.npack = 5;   /* + a raw roach (bait) */
     S.pack[3].cm = 64; S.pack[3].g[0] = 0xB8; S.pack[3].g[1] = 0x0B;   /* a 64 cm, 3 kg pike */
     S.fish_xp = 200;                                       /* fishing 5: river trout */
-    S.potatoes = 20;
+    S.potatoes = 20; S.worms = 2;
     if (!S.ever_g[F_PIKE]) { S.ever_cm[F_PIKE] = 64; S.ever_g[F_PIKE] = 3000; S.ever_cm[F_BREAM] = 41; S.ever_g[F_BREAM] = 1100; }   /* records for the wall picture */
 #endif
     for (int i = 0; i < NTREES_ALL; i++) { tree(i)->kind = TREE_POS[i].kind; tree(i)->left = (int8_t)tree_logs(tree(i)->kind); }
@@ -956,7 +966,7 @@ static void migrate(int from)
     if (from < 6) S.tips = 0xffff;          /* players from before the hints know the game */
     if (from < 8) S.rooms = 1;              /* they had a workbench: keep it as the workshop */
     if (from < 10) {                        /* western areas were added: everything moved east */
-        int shift = from < 9 ? 1280 : 320, from_x = from < 9 ? 0 : BOG_W;   /* v9: the bog stayed put */
+        int shift = from < 9 ? 1280 : 320, from_x = from < 9 ? 0 : 320;   /* v9: the bog stayed put */
         if (S.px >= from_x) S.px = (int16_t)(S.px + shift);
         for (int i = 0; i < S.nholes; i++) if (S.holes[i].x >= from_x) S.holes[i].x = (int16_t)(S.holes[i].x + shift);
         int first = from < 9 ? NTREES : NTREES + NTREES_W;
@@ -964,8 +974,8 @@ static void migrate(int from)
         for (int i = NTREES; i < NTREES + 5; i++) tree(i)->kind = TR_BIRCH;   /* v9 bog pines are birches now */
     }
     if (from < 12) {                        /* the river went in at RIVER_X: east of it moved east */
-        if (S.px >= RIVER_X) S.px = (int16_t)(S.px + RIVER_W);
-        for (int i = 0; i < S.nholes; i++) if (S.holes[i].x >= RIVER_X) S.holes[i].x = (int16_t)(S.holes[i].x + RIVER_W);
+        if (S.px >= 640) S.px = (int16_t)(S.px + RIVER_W);   /* where RIVER_X was then */
+        for (int i = 0; i < S.nholes; i++) if (S.holes[i].x >= 640) S.holes[i].x = (int16_t)(S.holes[i].x + RIVER_W);
     }
     if (from < 17) S.energy = ENERGY_MAX;
     if (from < 19) { S.bones = (uint16_t)imin(9999, S.bones + S.bonemeal); S.bonemeal = 0; }   /* v19: one resource (Silver) */
@@ -999,6 +1009,10 @@ static void migrate(int from)
     if (from < 36) S.tampered = 0;
     if (from < 27)                          /* the potato patch's two birches became pines in the mixed woods */
         for (int i = NTREES + 2; i <= NTREES + 3; i++) { tree(i)->kind = TREE_POS[i].kind; tree(i)->left = (int8_t)tree_logs(tree(i)->kind); }
+    if (from < 40) {                        /* the bog grew: east of it moved east */
+        if (S.px >= BOG_CUT) S.px = (int16_t)(S.px + BOG_NEW);
+        for (int i = 0; i < S.nholes; i++) if (S.holes[i].x >= BOG_CUT) S.holes[i].x = (int16_t)(S.holes[i].x + BOG_NEW);
+    }
     S.version = SAVE_VERSION; S.size = sizeof S;
 }
 
@@ -1412,6 +1426,9 @@ static int tree_at(int x) { for (int i = 0; i < NTREES_ALL; i++) if (iabs(TREE_P
 static int hole_at(int x) { for (int i = 0; i < S.nholes; i++) if (iabs(S.holes[i].x - x) <= 12) return i; return -1; }   /* holes are hole_gap apart, 24+ in older saves */
 static int busy(void) { return R.act != ACT_NONE; }
 static int plot_at(int x) { for (int i = 0; i < NPLOTS; i++) if (iabs(PLOT_X[i] - x) <= 7) return i; return -1; }
+static int at_compost(int x) { return iabs(x - COMPOST_X) <= 26; }
+static int worm_wait(void) { return S.worm_out ? imax(0, S.worm_out + TUN.worm_back_min - S.t) : 0; }   /* minutes till the pile is full again */
+static int worms_left(void) { return worm_wait() ? imax(0, TUN.worm_dig - S.worm_used) : TUN.worm_dig; }
 /* Potatoes grow wild in the bog (Silver): 1 sprout, 2 leafy, 3 flowering, 4 ripe; dug up, they start again. */
 static int plot_stage(int i)
 {
@@ -2123,6 +2140,7 @@ static void land_finish(void)
 static void craft_finish(int u);
 
 static void jig_start(int hi);
+static void worm_finish(void);
 /* Hang the next raw fish on its hook (Silver) */
 static void smoke_hang(void)
 {
@@ -2201,6 +2219,10 @@ static void act_update(void)
         SFX(SFX_DONE);
         break;
     case ACT_MINE: mine_finish(); break;
+    case ACT_WORM:
+        worm_finish();
+        if (worms_left() && S.worms < 99) { start_act(ACT_WORM, &SPR_a_dig, (uint32_t)imax(200, TUN.worm_ms)); return; }
+        break;
     case ACT_RELEASE: {
         int n = 0;
         for (int i = 0; i < NLEG; i++) n += S.tank[i] > 0;
@@ -2385,6 +2407,7 @@ static const char *const TIPS[] = {
     "TIRED? SIT ON THE BENCH BY A LIT STOVE, OR SLEEP.",
     "OUT IN THE COLD YOU GET HUNGRY TWICE AS FAST.",
     "FEED A WILD POTATO 2 BONES AND IT GIVES 5 POTATOES, NOT 2.",
+    "DIG WORMS FROM THE COMPOST PILE IN THE BOG. THE KIRP CATCHES TWICE AS FAST WITH ONE.",
     "TROUT AND GRAYLING TAKE A FISHING LEVEL OF 10.",
     "A HOLE GIVES 8 FISH, THEN NEEDS AN HOUR OF REST.",
     "THE WOLF TAKES 3 ARROWS. GO UNDERGROUND AND IT GIVES UP.",
@@ -2558,6 +2581,30 @@ static void plot_act(int i)
     start_act(ACT_FARM, &SPR_a_addlog, 660);
 }
 
+/* A at the compost pile (Silver, Dec 23: "a quick dig animation for each worm"): digs worm after worm until
+ * the pile is empty; B or walking stops it. It is full again worm_back_min after the last dig. */
+static void compost_act(void)
+{
+    SB b = sb(R.msg, sizeof R.msg);
+    R.chop = -1;
+    if (!worms_left()) { ss(&b, "NO WORMS YET. MORE IN "); dur(&b, worm_wait()); return; }
+    if (S.worms >= 99) { ss(&b, "YOU HAVE PLENTY OF WORMS"); return; }
+    ss(&b, "DIGGING FOR WORMS...");
+    S.face = px() <= COMPOST_X ? 1 : -1;
+    R.walking = 0; R.auto_dir = 0; set_px(COMPOST_X - 23 * S.face);   /* beside the pile, the spade in its flank */
+    sfx(SFX_LOG, 1);
+    start_act(ACT_WORM, &SPR_a_dig, (uint32_t)imax(200, TUN.worm_ms));
+}
+static void worm_finish(void)
+{
+    if (!worms_left() || S.worms >= 99) return;
+    if (!worm_wait()) S.worm_used = 0;
+    S.worms++; S.worm_used++;
+    S.worm_out = imax(1, S.t);
+    SB b = sb(R.msg, sizeof R.msg); ss(&b, "WORMS FOR THE KIRP: "); si(&b, S.worms);
+    sfx(SFX_CATCH, 2);
+    R.dirty = 1;
+}
 static int near_shop(int x) { return SPR_a_neighbour_jig.frames && iabs(x - NEIGH_X) < 16; }
 /* The neighbour's order of the day (Silver, Dec 20): every day he wants some raw fish of one kind
  * for potatoes, once. The radio says what; A on the order's row in his shop sells. From the day
@@ -2718,7 +2765,7 @@ static int in_cave(void) { return S.under && S.px >= DARK_X; }
  * the winter, skills, the other upgrades, rooms and what is stored at home (cellar, log box) stay. */
 static void beast_got_you(const char *msg)
 {
-    S.npack = 0; S.nsled = 0; S.sled_water = 0; S.arrows = 0; S.sil_arrows = 0; S.ore = 0; S.potatoes = 0; S.bones = 0; S.puskar = 0; S.roe = 0; S.skis = 0;   /* the skis too: make them again */
+    S.npack = 0; S.nsled = 0; S.sled_water = 0; S.arrows = 0; S.sil_arrows = 0; S.ore = 0; S.potatoes = 0; S.bones = 0; S.puskar = 0; S.roe = 0; S.worms = 0; S.skis = 0;   /* the skis too: make them again */
     mset(S.jar, 0, sizeof S.jar); R.leg = 0;             /* and the jars; the aquarium's fish are safe at home */
     S.hp = 1; S.wolf_hits = 0;
     S.under = 1; S.asleep = 1; set_px(OFS + 484); S.face = -1;
@@ -2770,6 +2817,26 @@ static void bear_update(uint32_t dt, int x)
     R.bear.xf += R.bear.dir * (int32_t)dt * TUN.bear_speed * 256 / 1000;
     if (R.bear.xf < (BEAR_HOME - BEAR_RANGE) << 8) R.bear.dir = 1;
     if (R.bear.xf > (BEAR_HOME + BEAR_RANGE) << 8) R.bear.dir = -1;
+}
+/* The frog by the bog's warm pool (Silver, Dec 23: "add a frog to the bog"; awake, the lava keeps the pool
+ * open). It sits on the bank and croaks; come close and it leaps in, only its eyes showing, until you leave.
+ * To look at only. Not saved. */
+enum { FROG_SITS, FROG_IN, FROG_SWIMS, FROG_OUT };
+#define FROG_X 309                /* on the bank, west of the pool at 320..358 */
+#define FROG_POOL 331
+#define FROG_LEAP_MS 440
+static void frog_update(void)
+{
+    int d = S.under ? 9999 : iabs(px() - FROG_X);
+    uint32_t t = R.now - R.frog_t;
+    int next = R.frog;
+    if (R.frog == FROG_SITS && d < 34) next = FROG_IN;
+    else if (R.frog == FROG_IN && t >= FROG_LEAP_MS) next = FROG_SWIMS;
+    else if (R.frog == FROG_SWIMS && t > 3000 && d > 64) next = FROG_OUT;
+    else if (R.frog == FROG_OUT && t >= FROG_LEAP_MS) next = FROG_SITS;
+    if (next == R.frog) return;
+    R.frog = (uint8_t)next; R.frog_t = R.now;
+    if (next == FROG_SWIMS && d < 160 && R.sfx_i >= R.sfx_n) SFX(SFX_PLOP);
 }
 static void beasts_update(uint32_t dt)
 {
@@ -2972,6 +3039,7 @@ static void press_a(void)
         if (near_rshop(x)) { R.shop_open = 2; R.shop_sel = 0; say("RIVER NEIGHBOUR: GOT PUSKAR?"); return; }
         int pi = plot_at(x);
         if (pi >= 0) { plot_act(pi); return; }
+        if (at_compost(x)) { compost_act(); return; }
         if (iabs(x - CAVE_X) <= 10) { say("A CAVE. ↓:CLIMB IN"); return; }
         int i = tree_at(x);
         if (i < 0) { say("FIND A TREE"); return; }
@@ -3137,7 +3205,9 @@ static void jig_start(int hi)
     int l = lv(S.fish_xp) - 1, top = imax(1, TUN.max_lvl - 1);
     int wait = river ? TUN.trout_jig_s * jitter_pct() / 100 * imax(0, 100 - TUN.jig_lvl_pct * l) / 100
                      : (TUN.jig_wait_s * top - (TUN.jig_wait_s - TUN.jig_top_s) * l) * jitter_pct() / (100 * top);
-    if (S.lures & (1 << lu)) wait = wait * (100 - SHOP[lu].pct) / 100;
+    R.jig_worm = S.worms > 0;               /* Silver, Dec 23: a worm on the hook if you have one, else the lure */
+    if (R.jig_worm) wait = wait * imax(0, 100 - TUN.worm_pct) / 100;
+    else if (S.lures & (1 << lu)) wait = wait * (100 - SHOP[lu].pct) / 100;
     if (S.sil_kirp) wait = wait * imax(0, 100 - TUN.silver_kirp_pct) / 100;   /* Silver, Dec 23: in the lake and the river */
     if (h->x >= FAR_X) wait = wait * TUN.far_wait_pct / 100;
     wait = imax(5, wait * (100 - TUN.rod_pct * S.tier[UP_ROD]) / 100);
@@ -3155,7 +3225,8 @@ static void jig_start(int hi)
     wait = imax(5, hot_wait(R.jig_fish, wait));   /* Silver, Dec 23: no 20 s floor any more, the bonuses count in full */
     R.jig_x = h->x; R.jig_start = R.now; R.jig_end = R.now + (uint32_t)wait * 1000;
     R.walking = 0; set_px(h->x - 12 * S.face);  /* sit on the sled: the jig pose's line drops 12 px in front */
-    say("JIGGING...");
+    if (R.jig_worm) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "WORM ON THE HOOK, "); si(&b, S.worms); ss(&b, " LEFT"); }
+    else say("JIGGING WITH THE LURE");
     S.tips |= TIP_JIG | TIP_LINE | TIP_FLAG;
 }
 /* Tap A over and over while chopping or jigging (Silver, Dec 21: "more like spam click to work
@@ -3189,6 +3260,7 @@ static void jig_update(void)
     R.land_jig = 1;
     land(hi);
     R.land_jig = R.act == ACT_LAND;
+    if (R.land_jig && R.jig_worm && S.worms) S.worms--;            /* the bite takes the worm; stopping early keeps it */
     if (R.act != ACT_LAND) { h->fish = F_NONE; h->flag = 0; }   /* pack full: it gets away */
 }
 
@@ -3930,7 +4002,7 @@ static void input(uint32_t dt)
         S.tips |= R.chop >= 0 ? TIP_CHOP2 : TIP_JIG2;
         pr &= ~BTN_A;
     }
-    if (R.act == ACT_MINE && (pr & ~BTN_A)) {     /* it takes a while and the bear is near: anything but A stops it */
+    if ((R.act == ACT_MINE || R.act == ACT_WORM) && (pr & ~BTN_A)) {     /* it takes a while and the bear is near: anything but A stops it */
         R.act = ACT_NONE; say("STOPPED");
         if (pr & BTN_B) return;
     }
@@ -3968,7 +4040,7 @@ static void input(uint32_t dt)
             if (area == 1) say("DEEP WOODS: PINE AND BIRCH");
             else if (area == 2) say("FAR ICE: BIGGER FISH");
             else if (area == 3) say("OLD FOREST: BIG SPRUCES");
-            else if (area == 4) say("THE BOG: NO SNOW, ONLY BIRCH");
+            else if (area == 4) say("THE BOG: LAVA BELOW, NO SNOW");
             else if (area == 6 && salmon_here() && lv(S.fish_xp) < TUN.salmon_lv) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "A SALMON! IT NEEDS FISHING "); si(&b, TUN.salmon_lv); }
             else if (area == 6) say(salmon_here() ? "A SALMON IS IN THE RIVER!" : "THE RIVER: TROUT UNDER THE ICE");
             else if (area == 5) say("MIXED WOODS: SPRUCE, BIRCH, PINE");
@@ -4524,11 +4596,11 @@ static void draw_ground(void)
  * sprite's top. Scenery only. Rows 102..125 are cut from the view and the woodcutting panel
  * covers the rows below, so everything sits in rows 56..101. */
 static const struct { int16_t x, y; const Sprite *s; } UNDER[] = {
-    {60, 70, &SPR_u_oak}, {286, 64, &SPR_u_frog}, {120, 92, &SPR_u_sword}, {236, 82, &SPR_u_hoard},
+    {BOG_CUT + BOG_NEW + 70, 64, &SPR_u_frog}, {120, 92, &SPR_u_sword}, {BOG_CUT + BOG_NEW + 20, 82, &SPR_u_hoard},
     {MIX_X + 108, 56, &SPR_u_roots}, {MIX_X + 160, 74, &SPR_u_fox}, {MIX_X + 250, 84, &SPR_u_antler},
     {OLD_X + 120, 56, &SPR_u_roots}, {OLD_X + 300, 70, &SPR_u_bear}, {OLD_X + 488, 56, &SPR_u_roots},
 };
-#define BEAR_I 8
+#define BEAR_I 7
 
 static void draw_under(void)
 {
@@ -4541,6 +4613,20 @@ static void draw_under(void)
             int t = (int)(R.now / 12 % 300);
             gfx_text_shadow(x + 50 + t / 30 - cam, vy(UNDER[i].y + 6) - t / 15, t < 150 ? "z" : "Z", C_S, C_K);
         }
+    }
+}
+
+/* The light of the lava on the soil, the stones and what is buried round it (Silver, Dec 23), always the
+ * same, no flicker. x, picture row, strength: printed by art/scripts/lava.py. */
+static void draw_lava_light(void)
+{
+    static const struct { int16_t x; uint8_t y, s; } LAVA_LIGHT[] = {
+        {25, 88, 13}, {49, 85, 11}, {67, 98, 8}, {96, 93, 18}, {116, 82, 12}, {132, 68, 5}, {162, 88, 11}, {185, 94, 24},
+        {205, 83, 11}, {262, 88, 6}, {286, 92, 13}, {310, 95, 14}, {330, 84, 13}, {379, 87, 10}, {400, 96, 17}};
+    if (!TUN.lava_glow) return;
+    for (int i = 0; i < (int)(sizeof LAVA_LIGHT / sizeof LAVA_LIGHT[0]); i++) {
+        int x = LAVA_LIGHT[i].x - cam, s = LAVA_LIGHT[i].s, r = 20 + s / 2;
+        if (x > -r && x < SCREEN_W + r) gfx_light(x, vy(LAVA_LIGHT[i].y), r, (44 + s * 4) * TUN.lava_glow / 100, 0, vy(56), SCREEN_W, SCREEN_H);
     }
 }
 
@@ -5236,6 +5322,41 @@ static void draw_log_stack(int x0, int y0, int per, int shift, const uint8_t *or
     }
 }
 
+/* The compost pile shrinks with every worm dug out of it; the ones left wriggle, each in its own time. */
+static void draw_compost(void)
+{
+    static const int8_t WORM_AT[5][2] = {{25, 4}, {18, 9}, {33, 11}, {11, 15}, {35, 17}};   /* from art/scripts/lava.py */
+    const Sprite *s = &SPR_a_compost;
+    int left = worms_left(), dug = left <= 0 ? 5 : iclamp(5 - (left * 5 + TUN.worm_dig - 1) / imax(1, TUN.worm_dig), 0, 4);
+    int x = COMPOST_X - s->ax, y = GROUND_Y + 1 - s->ay;
+    if (x >= cam + SCREEN_W || x + s->fw <= cam) return;
+    spr_world(s, dug, x, y, 0);
+    for (int i = dug; i < 5; i++)
+        spr_world(&SPR_a_worm, (int)((R.now + (uint32_t)i * 370u) / (uint32_t)(520 + i * 90) % 2), x + WORM_AT[i][0], y + WORM_AT[i][1], 0);
+}
+
+static void draw_frog(void)
+{
+    const Sprite *s = &SPR_a_frog;
+    if (cam > FROG_POOL + 20 || cam + SCREEN_W < FROG_X - 20) return;
+    int t = (int)(R.now - R.frog_t);
+    if (R.frog == FROG_SITS) {                 /* a double croak now and then, a blink between */
+        int c = (int)(R.now % 7300), f = (c < 1500 && c % 500 < 280) ? 2 : (c > 3900 && c < 4050) || (c > 5600 && c < 5750) ? 1 : 0;
+        spr_anchor(s, f, FROG_X, GROUND_Y, 0);
+    } else if (R.frog == FROG_SWIMS) {
+        spr_anchor(s, 4, FROG_POOL, GROUND_Y - 1 + (t / 900 & 1), 0);
+        if (t < 420)                           /* the splash */
+            for (int i = 0; i < 6; i++) {
+                int dir = i & 1 ? 1 : -1, x = FROG_POOL + dir * (2 + (i + 2) * t / 120), up = (10 + i * 3) * t / 200 - t * t / 6000;
+                gfx_rect(x - cam, vy(GROUND_Y - 3 - imax(0, up)), 1, 1, i % 3 ? C_S : C_W);
+            }
+    } else {
+        int in = R.frog == FROG_IN, k = imin(t, FROG_LEAP_MS) * 100 / FROG_LEAP_MS;
+        int x = in ? FROG_X + (FROG_POOL - FROG_X) * k / 100 : FROG_POOL - (FROG_POOL - FROG_X) * k / 100;
+        spr_anchor(s, 3, x, GROUND_Y - 14 * k * (100 - k) / 2500, !in);
+    }
+}
+
 static void draw_world(void)
 {
     int x = px();
@@ -5250,6 +5371,7 @@ static void draw_world(void)
     draw_stars();
     draw_haze();
     snow_fx(0);
+    if (cam < SPR_u_lava.fw) spr_world(&SPR_u_lava, 0, 0, 60, 0);   /* why the bog has no snow: veins of ember in its soil (Silver, art/scripts/lava.py) */
     draw_under();
     draw_cave();
     draw_mast();
@@ -5377,6 +5499,8 @@ static void draw_world(void)
     if (!bear_front()) draw_bear_eyes();
     draw_forest_eyes();
 
+    draw_compost();
+    draw_frog();
     /* potato plots (bog field) */
     for (int i = 0; i < NPLOTS; i++) {
         int st = plot_stage(i);
@@ -5384,6 +5508,7 @@ static void draw_world(void)
         if (S.plots[i].fed && st > 0 && st < 4) spr_world(&SPR_a_potato, 5, PLOT_X[i] - 8, 40, 0);
         draw_tubers(i, st);
     }
+    draw_lava_light();
 
     /* holes, lines, fish on the line */
     const int bw = imax(8, TUN.hole_box_w), bh = imax(6, TUN.hole_box_h);
@@ -5433,7 +5558,11 @@ static void draw_world(void)
             int bob = (int)((R.now - R.jig_start) / 350 % 4); bob = bob == 3 ? 1 : bob;
             int jend = end - 6 * bob;
             gfx_rect(hx - cam, vy(52), 1, vy(jend) - vy(52), C_I);
-            spr_world(&SPR_a_bait, anim_frame(&SPR_a_bait, 0), hx - 2, jend, 0);
+            if (R.jig_worm) spr_world(&SPR_a_bait, anim_frame(&SPR_a_bait, 0), hx - 2, jend, 0);
+            else {                                         /* the lure: a little spoon with a red eye */
+                gfx_rect(hx - 1 - cam, vy(jend), 3, 6, C_S); gfx_rect(hx - 1 - cam, vy(jend), 1, 6, C_W);
+                gfx_rect(hx - cam, vy(jend) + 1, 1, 1, C_R); gfx_rect(hx - cam, vy(jend) + 6, 1, 2, C_O);
+            }
             if (working_fast())                            /* tapping A: bubbles stream off the lure */
                 for (int i = 0; i < 3; i++) {
                     int t = (int)((R.now + i * 170) % 500);
@@ -5448,7 +5577,7 @@ static void draw_world(void)
             }
             int lx = hx - bw / 2 - cam, ly = vy(end) + TUN.hole_box_dy;
             draw_box(lx, ly, bw, bh, C_K, C_Y);
-            gfx_text_center(lx + bw / 2, ly + 3, "JIG", C_Y);
+            gfx_text_center(lx + bw / 2, ly + 3, R.jig_worm ? "WORM" : "JIG", C_Y);
             SB b = sb(buf, sizeof buf); left = imax(0, left); si(&b, left / 60); ss(&b, ":"); si2(&b, left % 60);
             gfx_text_center(lx + bw / 2, ly + 12, buf, C_W);
         } else if (h->empty && S.t < h->empty) {
@@ -5692,6 +5821,18 @@ static void draw_land_panel(void)
         gfx_text_right(rt, y + TUN.panel_row_dy, bb, p->fed ? C_Y : C_W);
         return;
     }
+    if (at_compost(px())) {
+        int left = worms_left(), wait = worm_wait(), y = TUN.panel_y;
+        int x0 = TUN.panel_x, w = imax(8, TUN.panel_w), l = x0 + TUN.panel_pad, rt = x0 + w - TUN.panel_pad;
+        draw_box(x0, y, w, imax(6, TUN.panel_h), C_K, C_B1);
+        gfx_text(l, y + TUN.panel_title_dy, "COMPOST PILE", C_Y);
+        b = sb(r, sizeof r); ss(&b, "WORMS "); si(&b, S.worms); gfx_text_right(rt, y + TUN.panel_title_dy, r, C_I);
+        draw_bar(l, y + TUN.panel_bar_dy, imax(3, rt - l), imax(3, TUN.panel_bar_h), left ? left * 100 / imax(1, TUN.worm_dig) : 100 - wait * 100 / imax(1, TUN.worm_back_min), left ? C_G1 : C_B1);
+        b = sb(a, sizeof a);
+        if (left) { ss(&b, "IN THE PILE: "); si(&b, left); } else { ss(&b, "MORE WORMS IN "); dur(&b, wait); }
+        gfx_text(l, y + TUN.panel_row_dy, a, C_W);
+        return;
+    }
     b = sb(t, sizeof t); ss(&b, "WOODCUTTING LV "); si(&b, lv(S.wc_xp));
     b = sb(r, sizeof r); si(&b, lv_pct(S.wc_xp)); ss(&b, "%");
     int pct = lv_pct(S.wc_xp);
@@ -5922,7 +6063,7 @@ static void draw_pack(void)
     const uint16_t caught[10] = {S.caught_perch, S.caught_roach, S.caught_ruff, S.caught_bream,
                                  S.caught_pike, S.caught_zander, S.caught_burbot, S.caught_trout, S.caught_grayling, S.caught_salmon};
     int kinds = S.caught_salmon ? 10 : 9, water = S.water || S.sled_water;
-    int nrows = 13 + (kinds > 9) + (S.baked > 0) + water + luck_on() + (S.silver || S.ore), step = iclamp(188 / nrows, 9, 11), y = 30;
+    int nrows = 13 + (kinds > 9) + (S.baked > 0) + (S.worms > 0) + water + luck_on() + (S.silver || S.ore), step = iclamp(188 / nrows, 9, 11), y = 30;
     b = sb(buf, sizeof buf); si(&b, S.nsled); ss(&b, "/"); si(&b, sled_cap()); row(x, xr, y, "SLED", buf, C_W); y += step;
     {   /* the logs on the sled by kind (Silver): a log each in its bark colour and how many */
         static const uint8_t ORDER[NTR] = {TR_SPRUCE, TR_PINE, TR_BIRCH, TR_MAPLE};
@@ -5943,6 +6084,10 @@ static void draw_pack(void)
         if (i % 3 == 2 || i == kinds - 1) y += step;
     }
     b = sb(buf, sizeof buf); si(&b, S.bones); row(x, xr, y, "BONES", buf, C_W); y += step;
+    if (S.worms) {
+        b = sb(buf, sizeof buf); si(&b, S.worms); row(x, xr, y, "WORMS", buf, C_W);
+        gfx_sprite(&SPR_i_worm, 0, xr - gfx_text_w(buf) - 14, y, 0); y += step;
+    }
     if (S.silver || S.ore) {                         /* smelted at home, ore on you */
         b = sb(buf, sizeof buf); si(&b, S.silver); if (S.ore) { ss(&b, " +"); si(&b, S.ore); ss(&b, " ORE"); }
         row(x, xr, y, "SILVER", buf, C_W); y += step;
@@ -6598,7 +6743,7 @@ static const char *hint(void)
     if (R.info) return "B:CLOSE";
     if (S.asleep) return "ANY KEY:WAKE";
     if (R.act == ACT_SHOOT && R.phase == 0) return "LET GO:SHOOT";
-    if (R.act == ACT_MINE) return "B:STOP";
+    if (R.act == ACT_MINE || R.act == ACT_WORM) return "B:STOP";
     if (busy()) return "...";
     if (R.jig_x) return "ANY KEY:STOP";
     int z = zone(), x = px();
@@ -6610,6 +6755,7 @@ static const char *hint(void)
         if (near_rshop(x)) return "A:RIVER SHOP";
         int pi = plot_at(x);
         if (pi >= 0) { int st = plot_stage(pi); return st == 4 ? "A:DIG UP" : S.plots[pi].fed ? "GROWING" : "A:FEED BONES"; }
+        if (at_compost(x)) return worms_left() ? "A:DIG WORMS" : "";
         if (R.chop < 0 && game_ahead()) return tree_at(x) >= 0 ? "A:CHOP B:SHOOT" : "B:SHOOT";
         return tree_at(x) >= 0 ? "A:CHOP" : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
     }
@@ -6777,6 +6923,7 @@ void game_frame(void)
         act_update();
         rooms_update();
         beasts_update(dt);
+        frog_update();
         arrow_update();
         work_fast_update();
         swing_update();
