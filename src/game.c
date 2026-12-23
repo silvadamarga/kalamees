@@ -465,13 +465,13 @@ typedef struct {
      * pieces taken from them; ore carried, smelted silver at home, how many of S.arrows have silver tips, the silver kirp's tier (0 = none) */
     int32_t ore_out;
     uint8_t ore_used, ore, silver, sil_arrows, sil_kirp;
-    uint8_t wbed, wgrow, wgrow_min;         /* the worm room's bed (Silver, Dec 23): worms grown, worms still to come from the bones, minutes the next one has grown; in v39's pad bytes (zero in every older save) */
+    uint8_t wbed, wgrow, wgrow_min;         /* the worm room's bed (Silver, Dec 23): worms grown, worms still to come from the bones, minutes since the last feeding; in v39's pad bytes (zero in every older save) */
     /* v40: worms from the compost pile (Silver, Dec 23): game minute of the last dig (0 = never), worms
      * carried, worms dug from the pile since it was last full. The bog also grew by BOG_NEW px at BOG_CUT: world
      * x east of that moved east */
     int32_t worm_out;
     uint8_t worms, worm_used;
-    uint8_t wroom, pad40;                   /* the worm room, 0/1/2 like aqua, in v40's pad bytes */
+    uint8_t wroom, wfed;                    /* the worm room, 0/1/2 like aqua; worms growing at the last feeding (0 = not known). In v40's pad bytes */
     /* v41: whitefish (siig; Silver, Dec 23): caught this winter, the biggest this winter and ever */
     uint16_t caught_whitefish, best_whitefish_cm, ever_whitefish_cm;
     uint8_t second, pad41;                  /* this winter's second chance was used (Silver, Dec 23), in v41's pad bytes */
@@ -1270,7 +1270,13 @@ static void sim_minute(SimOut *o)
         SB b = sb(R.msg, sizeof R.msg); ss(&b, "CELLAR MICE ATE A "); ss(&b, FISH_NAME[item_fish(k)]);
         o->mice++;
     }
-    if (S.wgrow && ++S.wgrow_min >= TUN.wroom_min) { S.wgrow_min = 0; S.wgrow--; S.wbed++; }   /* the worm bed: one by one while there is feed */
+    if (S.wgrow) {                          /* the worm bed: one by one, all of them wroom_min after the last feeding however many (Silver, Dec 23) */
+        int all = imax(1, TUN.wroom_min), left;
+        if (S.wfed < S.wgrow) S.wfed = S.wgrow;
+        S.wgrow_min++;
+        left = imin(S.wgrow, S.wfed - S.wfed * imin(S.wgrow_min, all) / all);
+        S.wbed = (uint8_t)(S.wbed + S.wgrow - left); S.wgrow = (uint8_t)left;
+    }
     if (S.food <= 0) {
         S.food = 0; S.regen_acc = 0;
         if (++S.starve_acc >= TUN.starve_heart_min) { S.hp--; S.starve_acc = 0; }
@@ -1814,12 +1820,12 @@ __attribute__((noinline)) static void sauna_a(void)
     start_act(ACT_SAUNA, &SPR_a_sit, 4800);
 }
 /* The worm room (Silver, Dec 23: "a worm growing room that needs bones to feed the worms"): a feeding of
- * wroom_bones bones grows wroom_worms worms, one every wroom_min minutes, also while the game is off
+ * wroom_bones bones grows wroom_worms worms, all within wroom_min minutes of the last feeding, also while the game is off
  * (sim_minute). A takes the grown ones, and with none to take it feeds the bed, tap after tap until
  * wroom_cap are in it. Without bones nothing grows,
  * but nothing dies either. */
 static int wbed_room(void) { return S.wbed + S.wgrow + TUN.wroom_worms <= imax(TUN.wroom_worms, TUN.wroom_cap); }   /* room for one more feeding */
-static int wbed_wait(void) { return imax(0, S.wgrow * TUN.wroom_min - S.wgrow_min); }   /* minutes till all the fed ones have grown */
+static int wbed_wait(void) { return S.wgrow ? imax(0, TUN.wroom_min - S.wgrow_min) : 0; }   /* minutes till all the fed ones have grown */
 __attribute__((noinline)) static void wbed_a(void)
 {
     SB b = sb(R.msg, sizeof R.msg);
@@ -1837,8 +1843,7 @@ __attribute__((noinline)) static void wbed_a(void)
         return;
     }
     S.bones = (uint16_t)(S.bones - TUN.wroom_bones);
-    if (!S.wgrow) S.wgrow_min = 0;
-    S.wgrow = (uint8_t)(S.wgrow + TUN.wroom_worms);
+    S.wgrow = S.wfed = (uint8_t)(S.wgrow + TUN.wroom_worms); S.wgrow_min = 0;
     si(&b, S.wgrow); ss(&b, " WORMS IN "); dur(&b, wbed_wait());
     sfx(SFX_LOG, 2);
     start_act(ACT_FARM, &SPR_a_addlog, 660);

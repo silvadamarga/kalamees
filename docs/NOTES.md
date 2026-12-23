@@ -162,7 +162,7 @@ plays SPR_a_sit on the upper bench and the smokehouse's smoke (Silver) fills the
 R.steam_at sends up a big billow.
 Worm room (Silver, Dec 23: "a worm growing room that needs bones to feed the worms"; left of the sauna: Silver; costs and numbers Claude's): LR_WORMS,
 left of the sauna and dug after it (for one commit, 8d40c80, it was right of the aquarium). wbed_a takes the grown worms, or with none feeds the bed
-wroom_bones (5, was 3) for wroom_worms (5), one every wroom_min (12), at most wroom_cap (25, was 10; Silver, Dec 23: 5 bones a tap, at most 25) grown and growing; sim_minute grows them, so also
+wroom_bones (5, was 3) for wroom_worms (5), all grown wroom_min (60) after the last feeding, however many (Silver; S.wfed, a v40 pad byte, has how many), at most wroom_cap (25, was 10; Silver, Dec 23: 5 bones a tap, at most 25) grown and growing; sim_minute grows them, so also
 while away. Unfed worms don't die. S.wroom is in v40's pad bytes and S.wbed, wgrow, wgrow_min in v39's, so no save version bump. Room art:
 bunker.py draw_worms (room_worms.png); draw_wbed puts the worms and the uneaten bones in the earth. `bunker.py aqua` redraws the other
 three rooms with a few pixels changed: git checkout those.
