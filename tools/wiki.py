@@ -189,7 +189,7 @@ GEAR = {  # RECIPE's order (the UP_ enum in game.c): what each step gives, in Es
     'ARROWS': [('{arrows_made} noolt korraga', '{arrows_made} arrows at a time')],
     'SKIS': [('lumel ja jääl {skis_pct}% kõndimise kiirusest', '{skis_pct}% of walking speed on snow and ice')],
     'BUCKET': [('vesi jääaugust', 'water from an ice hole'), ('suur pang: kaks korda rohkem vett', 'big bucket: twice as much water')],
-    'FISH CELLAR': [('+{cellar_step} kohta', '+{cellar_step} places')] * 2, 'WOODSHED': [('+{shed_step} palki', '+{shed_step} logs')] * 2,
+    'FISH CELLAR': [('+{cellar_step} kohta', '+{cellar_step} places')] * 3, 'WOODSHED': [('+{shed_step} palki', '+{shed_step} logs')] * 3,
     'PACK': [('+{pack_step} kohta', '+{pack_step} places')] * 2,
     'SMOKEHOUSE': [('+1 kala ühe palgiga', '+1 fish per log')] * 2,
     'PUSKAR STILL': [('+1 pudel korraga ({still_spuds} kartulit pudel)', '+1 bottle at a time ({still_spuds} potatoes each)')] * 2,
@@ -206,11 +206,12 @@ def gear_table():
     out = []
     silver = {'SILVER TIPS': tx('hõbe {silver_per_tips}, nooled {silver_tips}', 'silver {silver_per_tips}, arrows {silver_tips}').format(**TUNE),
               'SILVER KIRP': tx('hõbe {silver_per_kirp}', 'silver {silver_per_kirp}').format(**TUNE)}
+    store = tx('hõbe {silver_per_store}', 'silver {silver_per_store}').format(**TUNE)   # the last cellar and woodshed step: logs and silver
     for i, (name, gives) in enumerate(GEAR.items()):
         for t, g in enumerate(gives):
             lv, spruce, pine, birch, bones, _, maple = steps[3 * i + t]
             out.append((f'<b>{word(name)}</b>' + (f' {t + 1}' if len(gives) > 1 else ''), lv,
-                        cost(spruce, pine, birch, maple, bones) or silver[name], tx(*g).format(**TUNE)))
+                        (cost(spruce, pine, birch, maple, bones) or silver[name]) + (f', {store}' if t == 2 and name in ('FISH CELLAR', 'WOODSHED') else ''), tx(*g).format(**TUNE)))
     return rows(out)
 
 

@@ -219,9 +219,9 @@
     /* bunker rooms */ \
     X(box_cap,            30, "Bunker", "Log box holds this many logs (without the woodshed; Silver, Dec 22: a bigger box, 30, was 20)") \
     X(shed_cap,           60, "Bunker", "Log box holds this many with the woodshed") \
-    X(shed_step,          30, "Bunker", "Woodshed upgrade at the workbench: + logs per tier (2 tiers)") \
-    X(cellar_cap,         60, "Bunker", "Fish cellar holds this many fish (max 120 with upgrades)") \
-    X(cellar_step,        30, "Bunker", "Fish cellar upgrade at the workbench: + places per tier (2 tiers)") \
+    X(shed_step,          30, "Bunker", "Woodshed upgrade at the workbench: + logs per tier (3 tiers, the last for silver)") \
+    X(cellar_cap,         60, "Bunker", "Fish cellar holds this many fish (max 150 with upgrades)") \
+    X(cellar_step,        30, "Bunker", "Fish cellar upgrade at the workbench: + places per tier (3 tiers, the last for silver)") \
     X(pack_step,           3, "Bunker", "Pack upgrade at the workbench: + places per tier (2 tiers, max 18)") \
     X(smoke_food_pct,    125, "Bunker", "Smoked fish: food as % of cooked (never goes bad)") \
     X(smoke_room_pct,    100, "Bunker", "Smoke drifting in the smokehouse: how thick (%, 0 = none)") \
@@ -263,6 +263,7 @@
     X(silver_per_tips,     1, "Silver", "Silver one batch of arrow tips takes") \
     X(silver_tips,        10, "Silver", "Plain arrows one batch tips with silver, fewer if you have fewer (each fells a wolf; Silver, Dec 23: 10, was 3)") \
     X(silver_per_kirp,     3, "Silver", "Silver each star of the silver kirp takes") \
+    X(silver_per_store,    3, "Silver", "Silver the last fish cellar and woodshed upgrades take, each (Silver, Dec 23; number Claude's)") \
     X(silver_kirp_pct,    20, "Silver", "Silver kirp: jigging bites come this % sooner with 1 star, lake and river") \
     X(silver_kirp_step_pct, 10, "Silver", "Silver kirp: % sooner still for each star after the first (3 stars)") \
     X(wolf_arrows,         3, "Hunting", "Arrows it takes to bring the wolf down") \

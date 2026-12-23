@@ -146,8 +146,8 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
 | Room | Logs | What it is for |
 |---|---|---|
 | Workshop | 6 spruce | crafting |
-| Woodshed | 4 spruce, 6 pine | log box 30 → 60 (up to 120 with upgrades) |
-| Fish cellar | 8 spruce, 2 pine | 60 cooked or smoked fish that never go bad (up to 120 with upgrades); raw and burnt fish stay in the pack (old ones still in the cellar come out first); standing there shows what is in it |
+| Woodshed | 4 spruce, 6 pine | log box 30 → 60 (up to 150 with upgrades) |
+| Fish cellar | 8 spruce, 2 pine | 60 cooked or smoked fish that never go bad (up to 150 with upgrades); raw and burnt fish stay in the pack (old ones still in the cellar come out first); standing there shows what is in it |
 | Smokehouse | 4 pine, 6 birch | smoke a fish for 1 log: +25% food, never goes bad |
 | Puskar room | 4 pine, 8 birch | 3 potatoes a bottle + 1 log a run → ready in 1 h; an upgraded still makes 2 or 3 at once |
 
@@ -167,9 +167,9 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
 
 The bench is one list: UP/DOWN scrolls it (hold to go faster). The gear above comes first (the bucket on top), then the pack and the rooms:
 
-- **Fish cellar** (+30 places a tier, 2 tiers, 60 → 90 → 120): 6 pine + 10 bones (Crafting 3), then 6 birch + 20 bones (Crafting 6). Dig the cellar first.
+- **Fish cellar** (+30 places a tier, 3 tiers, 60 → 90 → 120 → 150): 6 pine + 10 bones (Crafting 3), then 6 birch + 20 bones (Crafting 6), last 8 birch + 3 smelted silver (Crafting 8). Dig the cellar first.
 - **Pack** (+3 places a tier, 12 → 15 → 18): 3 birch + 4 bones (Crafting 3), then 6 birch + 8 bones (Crafting 6).
-- **Woodshed** (+30 logs a tier, 2 tiers, 60 → 90 → 120): 8 spruce (Crafting 2), then 8 pine (Crafting 5). Dig the woodshed first.
+- **Woodshed** (+30 logs a tier, 3 tiers, 60 → 90 → 120 → 150): 8 spruce (Crafting 2), then 8 pine (Crafting 5), last 8 birch + 3 smelted silver (Crafting 8). Dig the woodshed first.
 - **Smokehouse** (one log smokes 1 more raw fish a tier, up to 3): 6 pine (Crafting 4), then 6 birch + 10 bones (Crafting 7). Dig it first.
 - **Puskar still** (1 more bottle a run a tier, up to 3): 6 birch (Crafting 5), then 4 birch + 2 maple (Crafting 8). Dig the puskar room first.
 
@@ -249,6 +249,7 @@ and fills your energy as usual. At the workshop bench the silver makes:
   when the wolf is in front of you, or when you have no others. The tip stays in the wolf; an arrow that missed and didn't break can be picked up as it was.
 - **Silver kirp**: 3 silver a star, up to 3 stars (the 2nd needs Crafting 3, the 3rd Crafting 6). Kirp bites come 20%, 30%, then 40% sooner
   in the lake and the river, on top of the neighbour's lures. Each star looks different on the line, and it shows instead of the neighbour's lure. A worm on the hook hides it.
+- The **last upgrade of the fish cellar and of the woodshed**: 3 silver and 8 birch each (Crafting 8), 120 → 150.
 
 If the wolf or the bear gets you, you lose the ore and the silver arrows you carry. Smelted silver and the kirp stay.
 

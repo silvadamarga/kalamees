@@ -18,7 +18,7 @@
 #define SAVE_MAGIC 0x4B4C4D31u /* "KLM1" */
 /* Save format rule: never move or resize a field; add new ones at the END of Save and
  * bump SAVE_VERSION, then give them defaults in migrate(). Saves from SAVE_OLDEST on load. */
-#define SAVE_VERSION 42
+#define SAVE_VERSION 43
 #define SAVE_OLDEST 5
 #define SEC_PER_MIN 60
 #define DAY 1440
@@ -70,7 +70,8 @@ static const int16_t PLOT_X[NPLOTS] = {158, 174, 190, 206};
 #define CORE_X (OFS + 344)
 #define ROOM_W 72
 #define ROOM_Y 30                 /* picture row of the room pictures' top */
-#define MAX_CELLAR 120             /* v34: the fish cellar holds 60, upgraded at the workbench up to 120 (Silver) */
+#define MAX_CELLAR 150             /* v34: the fish cellar holds 60, upgraded at the workbench up to 150 (Silver, Dec 23: a last tier for silver; 120 until v42) */
+#define V42_CELLAR 120             /* v34-v42: places in Save.cellar */
 #define OLD_CELLAR 60              /* v28-v33: Save.cellar60 */
 /* The radio room (Silver, Dec 18): dug from the core's right wall, right of the bed, 56 px
  * (art/bunker.py radio). Its aerial mast stands on the surface above it. */
@@ -287,10 +288,10 @@ static TUNE_CONST Recipe RECIPE[NUP][3] = {
     {{4, 0, 0, 0, 4, 60, 4}, {0}, {0}},
     /* bucket (Silver, Dec 20): wooden, of spruce; UP at an ice hole fills it. Tier 2 (Silver): a big one, twice the water */
     {{1, 1, 0, 0, 0, 10, 0}, {3, 0, 4, 0, 4, 40, 0}, {0}},
-    /* fish cellar (Silver, Dec 20): + cellar_step places per tier, 2 tiers */
-    {{3, 0, 6, 0, 10, 60, 0}, {6, 0, 0, 6, 20, 120, 0}, {0}},
-    /* woodshed (Silver, Dec 20): + shed_step logs per tier, 2 tiers */
-    {{2, 8, 0, 0, 0, 50, 0}, {5, 0, 8, 0, 0, 100, 0}, {0}},
+    /* fish cellar (Silver, Dec 20): + cellar_step places per tier, 3 tiers; the last (Silver, Dec 23) also takes silver, silver_cost() */
+    {{3, 0, 6, 0, 10, 60, 0}, {6, 0, 0, 6, 20, 120, 0}, {8, 0, 0, 8, 0, 180, 0}},
+    /* woodshed (Silver, Dec 20): + shed_step logs per tier, 3 tiers; the last (Silver, Dec 23) also takes silver, silver_cost() */
+    {{2, 8, 0, 0, 0, 50, 0}, {5, 0, 8, 0, 0, 100, 0}, {8, 0, 0, 8, 0, 180, 0}},
     /* pack (Silver, Dec 20): + pack_step places per tier, birch bark, 2 tiers */
     {{3, 0, 0, 3, 4, 50, 0}, {6, 0, 0, 6, 8, 100, 0}, {0}},
     /* smokehouse (Silver, Dec 20): one log smokes one more raw fish per tier, 2 tiers */
@@ -457,7 +458,7 @@ typedef struct {
      * low 0 not dug, 2 digging, 1 the ladder room is there; wall_fish: was a record fish picture's kind, unused.
      * While you are down there S.under is 2. */
     uint8_t low, wall_fish;
-    Item cellar[MAX_CELLAR];
+    Item cellar[MAX_CELLAR];                /* v43: 150 places, was 120; everything after it moved (load_save) */
     Item pack[MAX_PACK];                    /* the pack moved here (pack12 is only read to move it) */
     /* v37: the aquarium and the bone altar (Silver): each 0 not dug, 1 dug, 2 being dug; legendary fish
      * carried in jars and swimming in the tank; the game minute the altar's fish luck ends, 0 = none */
@@ -490,8 +491,8 @@ typedef struct {
     uint8_t nlying, stuck[3], stuck_sil[3];
     uint8_t tent_heat;                      /* heat left in the tent's stove, like stove (Silver, Dec 23), in v42's pad byte (zero in every older save) */
 } Save;
-/* gw/main_kalamees.c keeps the save in a buffer of SAVE_MAX (3072) bytes in a 4 KB flash slot */
-_Static_assert(sizeof(Save) <= 3072, "the save no longer fits the Game & Watch save buffer");
+/* gw/main_kalamees.c keeps the save in a buffer of SAVE_MAX (3584) bytes in a 4 KB flash slot */
+_Static_assert(sizeof(Save) <= 3584, "the save no longer fits the Game & Watch save buffer");
 
 static Save S;
 /* The biggest of a kind ever (kept across winters). */
@@ -1081,6 +1082,11 @@ static int load_save(void)
     if (tmp.version == 5 && n != V5_SIZE) return 0;
     int from = tmp.version;
     mcpy(&S, &tmp, sizeof S);
+    if (from < 43) {                        /* v43: the cellar got longer, what comes after it moved on */
+        const uint32_t end = __builtin_offsetof(Save, pack), more = (MAX_CELLAR - V42_CELLAR) * sizeof(Item);
+        mset((uint8_t *)&S + end - more, 0, more);
+        mcpy((uint8_t *)&S + end, (const uint8_t *)&tmp + end - more, sizeof S - end);
+    }
     if (from < 6) mset((uint8_t *)&S + V6_START, 0, sizeof S - V6_START);
     if (from < 7) mset((uint8_t *)&S + V7_START, 0, sizeof S - V7_START);
     if (from < 8) mset((uint8_t *)&S + V8_START, 0, sizeof S - V8_START);
@@ -3797,11 +3803,11 @@ static void eat_item(int i)
     start_act(ACT_EAT, &SPR_a_eat, 960);
 }
 
-/* Rod, sled and silver kirp have 3 tiers, the bow 2 (the second of maple), arrows are made again and again,
+/* Rod, sled, silver kirp, fish cellar and woodshed have 3 tiers, the bow 2 (the second of maple), arrows are made again and again,
  * skis once. */
-static int tier_max(int u) { return u == UP_TIPS ? 99 : u == UP_TENT ? 1 : u == UP_KIRP || u < UP_BOW ? 3 : u == UP_BOW || u >= UP_BUCKET ? 2 : u == UP_SKIS ? 1 : 99; }
+static int tier_max(int u) { return u == UP_TIPS ? 99 : u == UP_TENT ? 1 : u == UP_KIRP || u == UP_CELLAR || u == UP_SHED || u < UP_BOW ? 3 : u == UP_BOW || u >= UP_BUCKET ? 2 : u == UP_SKIS ? 1 : 99; }
 static int tier_of(int u) { return u == UP_SKIS ? S.skis : u == UP_TENT ? S.tent : u == UP_BUCKET ? S.bucket : u == UP_CELLAR ? S.cellar_tier : u == UP_SHED ? S.shed_tier : u == UP_PACK ? S.pack_tier : u == UP_SMOKE ? S.smoke_tier : u == UP_STILL ? S.still_tier : u == UP_KIRP ? S.sil_kirp : u == UP_ARROWS || u == UP_TIPS ? 0 : S.tier[u]; }
-static int silver_cost(int u) { return u == UP_TIPS ? TUN.silver_per_tips : u == UP_KIRP ? TUN.silver_per_kirp : 0; }
+static int silver_cost(int u) { return u == UP_TIPS ? TUN.silver_per_tips : u == UP_KIRP ? TUN.silver_per_kirp : (u == UP_CELLAR || u == UP_SHED) && tier_of(u) == 2 ? TUN.silver_per_store : 0; }
 /* the stores grow only once their room is dug */
 static int store_dug(int u) { return u == UP_CELLAR ? S.rooms > RM_CELLAR : u == UP_SHED ? S.rooms > RM_SHED : u == UP_SMOKE ? S.rooms > RM_SMOKE : u == UP_STILL ? S.rooms > RM_STILL : 1; }
 static const char *dig_first(int u) { return u == UP_CELLAR ? "DIG THE FISH CELLAR FIRST" : u == UP_SHED ? "DIG THE WOODSHED FIRST" : u == UP_SMOKE ? "DIG THE SMOKEHOUSE FIRST" : "DIG THE PUSKAR ROOM FIRST"; }
@@ -6567,7 +6573,7 @@ static void draw_craft(void)
         if (!store_dug(u)) { gfx_text(20, y + 15, dig_first(u), C_R); continue; }
         const Recipe *r = recipe(u);
         b = sb(buf, sizeof buf); ss(&b, "LV"); si(&b, r->lv); ss(&b, " "); cost_text(&b, r);
-        if (silver_cost(u)) { si(&b, silver_cost(u)); ss(&b, " SILVER"); }
+        if (silver_cost(u)) { if (r->spruce + r->pine + r->birch + r->maple + r->bones) ss(&b, " "); si(&b, silver_cost(u)); ss(&b, " SILVER"); }
         if (u == UP_TIPS) { ss(&b, " "); si(&b, TUN.silver_tips); ss(&b, " ARROWS"); }
         gfx_text(20, y + 15, buf, can_craft(u, 0) ? C_G1 : C_R);
     }

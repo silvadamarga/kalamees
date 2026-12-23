@@ -98,7 +98,7 @@ The daily cold is the same in all three.
 ## What a day costs
 
 At home for 24 hours with the stove lit, weather included. Pike of average size at Cooking 1 (at Cooking 30 about a
-third fewer) and birch logs. "Fire lasts" is a full stove and a woodshed with both upgrades, full of birch (120).
+third fewer) and birch logs. "Fire lasts" is a full stove and a woodshed with the first two upgrades, full of birch (120).
 
 | Winter | Day | Pike | Birch logs | Fire lasts |
 |---|---|---|---|---|
