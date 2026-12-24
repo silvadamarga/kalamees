@@ -58,9 +58,10 @@
 <h3>Food</h3>
 <p>A full stomach lasts about {{dur(drain_warm_min * 100 / hunger_pct)}} with a warm stove and {{dur(drain_cold_min * 100 / hunger_pct)}} with a cold one (normal winter, day 1). It empties twice as fast outside and {{100 - sleep_pct}}% slower while you sleep. When you run out of food, you lose a heart every {{dur(starve_heart_min)}}.</p>
 <ul>
-<li>Cooked fish goes bad in {{spoil_min // 1440}} days. Raw fish, smoked fish and cooked fish in the cellar keep.</li>
+<li>Cooked fish goes bad in {{spoil_min // 1440}} days. Raw, smoked and dried fish keep, and so does cooked fish in the cellar.</li>
 <li>River fish (trout, grayling, salmon) and roe can be eaten raw. Raw river fish gives {{raw_river_pct}}% of the food of a cooked one.</li>
 <li>Lake fish must be cooked first. A beginner burns about one in three, because Cooking 1 means a {{burn_start_pct10 // 10}}% risk.</li>
+<li><b>Dry fish over the stove.</b> Each ▼ at the stove hangs one raw fish on the lines, the biggest first, 12 at most. After {{dur(dry_min)}} over a lit stove they are dry, also when the game is closed. ▼ takes them down. Dried fish never goes bad and gives {{dry_food_pct - 100}}% more food than cooked.</li>
 <li><b>Fish soup never burns.</b> With water and a wooden spoon at home, A at the stove makes soup. The spoon is not used up. One full bucket makes 4 soups.</li>
 <li>Every fish you eat gives bones. A fish eaten by itself at home gives only 1. Bones pay for gear, arrows and lures.</li>
 </ul>

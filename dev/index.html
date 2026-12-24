@@ -626,7 +626,7 @@ function buildState() {
     box.append(d);
   }
 }
-const ITEM = { 1: 'raw perch', 2: 'cooked perch', 3: 'raw pike', 4: 'cooked pike', 5: 'burnt', 6: 'smoked perch', 7: 'smoked pike', 8: 'raw trout', 9: 'cooked trout', 10: 'smoked trout', 11: 'raw roach', 12: 'cooked roach', 13: 'smoked roach', 14: 'raw burbot', 15: 'cooked burbot', 16: 'smoked burbot', 17: 'raw ruff', 18: 'cooked ruff', 19: 'smoked ruff', 20: 'raw bream', 21: 'cooked bream', 22: 'smoked bream', 23: 'raw zander', 24: 'cooked zander', 25: 'smoked zander', 26: 'raw grayling', 27: 'cooked grayling', 28: 'smoked grayling', 29: 'raw salmon', 30: 'cooked salmon', 31: 'smoked salmon', 32: 'raw whitefish', 33: 'cooked whitefish', 34: 'smoked whitefish' };
+const ITEM = { 1: 'raw perch', 2: 'cooked perch', 3: 'raw pike', 4: 'cooked pike', 5: 'burnt', 6: 'smoked perch', 7: 'smoked pike', 8: 'raw trout', 9: 'cooked trout', 10: 'smoked trout', 11: 'raw roach', 12: 'cooked roach', 13: 'smoked roach', 14: 'raw burbot', 15: 'cooked burbot', 16: 'smoked burbot', 17: 'raw ruff', 18: 'cooked ruff', 19: 'smoked ruff', 20: 'raw bream', 21: 'cooked bream', 22: 'smoked bream', 23: 'raw zander', 24: 'cooked zander', 25: 'smoked zander', 26: 'raw grayling', 27: 'cooked grayling', 28: 'smoked grayling', 29: 'raw salmon', 30: 'cooked salmon', 31: 'smoked salmon', 32: 'raw whitefish', 33: 'cooked whitefish', 34: 'smoked whitefish', 35: 'dried perch', 36: 'dried pike', 37: 'dried trout', 38: 'dried roach', 39: 'dried burbot', 40: 'dried ruff', 41: 'dried bream', 42: 'dried zander', 43: 'dried grayling', 44: 'dried salmon', 45: 'dried whitefish' };
 function refreshState() {
   for (const [n, r] of Object.entries(stateRows)) {
     const v = ex.dev_get(1, r.k.i);

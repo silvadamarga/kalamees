@@ -298,6 +298,34 @@ def plank_wall(a, x0, x1, mat='plank', base=0.55):
     a.layer = PROP
 
 
+def log_wall(a, x0, x1, seed=5):
+    """A wall of round logs, 7 rows each with moss in the seams (Silver, Dec 24: "make some of the walls log wall"): the
+    woodshed, the bedroom and the ladder room; the sauna has its own sooty ones. Its own random numbers, so whatever is
+    drawn after it stays as it was."""
+    a.layer = WALL
+    rng = random.Random(seed)
+    for n, y in enumerate(range(CEIL + 8, FLOOR, 7)):
+        tone = rng.uniform(-0.05, 0.05)
+        for k, v in enumerate((0.5, 0.78, 0.68, 0.55, 0.4, 0.24)):     # lit from above, dark underneath
+            for x in range(x0, x1):
+                if y + k < FLOOR:
+                    a.put(x, y + k, 'plank', v + tone + (rng.random() - 0.5) * 0.05)
+        for x in range(x0, x1):
+            if y + 6 < FLOOR:
+                a.put(x, y + 6, 'green' if rng.random() < 0.35 else 'dirt', 0.22)
+        for _ in range((x1 - x0) // 10):                                # cracks along the log
+            gx, gy = rng.randrange(x0, x1), y + rng.randint(2, 4)
+            for x in range(gx, min(x1, gx + rng.randint(4, 10))):
+                if gy < FLOOR:
+                    a.shade(x, gy, -0.14)
+        if n % 2 == 0 and x1 - x0 > 20:                                 # a knot
+            kx = rng.randrange(x0 + 6, x1 - 6)
+            for dx, dy, v in ((0, 2, 0.2), (1, 2, 0.28), (0, 3, 0.28), (1, 3, 0.2), (-1, 2, 0.45), (2, 3, 0.45)):
+                if y + dy < FLOOR:
+                    a.put(kx + dx, y + dy, 'plank', v)
+    a.layer = PROP
+
+
 def ceiling(a, x0, x1, mat='beam'):
     """The beam across the front (FRONT layer) and the underside of the roof going back,
     its boards converging on the room's middle."""
@@ -350,12 +378,12 @@ def floor(a, x0, x1):
     a.layer = PROP
 
 
-def post(a, x, y0=CEIL, y1=FLOOR + 6):
+def post(a, x, y0=CEIL, y1=FLOOR + 6, lift=0.0):
     """A 4-wide timber post: lit side, body, shadow."""
     a.layer = FRONT
     for y in range(y0, y1):
         for i, v in enumerate((0.62, 0.5, 0.42, 0.2)):
-            a.put(x + i, y, 'beam', v)
+            a.put(x + i, y, 'beam', min(1, v + (lift if i < 3 else 0)))
     for y in (CEIL + 12, FLOOR - 10):
         a.put(x + 1, y, 'iron', 0.6)
     a.layer = PROP
@@ -447,11 +475,12 @@ def herbs(a, x, y, mat='green', n=7):
 def draw_core(a):
     x0, x1 = CORE_X0, CORE_X1
     plank_wall(a, x0 + 4, x1 - 4)
+    log_wall(a, 469, x1 - 4)                              # the bedroom
     ceiling(a, x0, x1)
     floor(a, x0, x1)
     post(a, x0)
     post(a, x1 - 4)
-    post(a, 444)                                          # between the stove side and the ladder
+    post(a, 465, lift=0.35)                                          # the bedroom's wall: the ladder is in the stove room (Silver, Dec 24); the bed's head is against it
 
     # stovepipe: from the stove top up through the beam and the soil to the surface pipe
     for y in range(56, 127):
@@ -490,11 +519,7 @@ def draw_core(a):
     a.rect(bx, FLOOR - 1, bx + 38, FLOOR, 'beam', 0.5)
     a.rect(bx, 128, bx + 38, 129, 'beam', 0.6)
 
-    # dried fish on a string over the stove, jars on a shelf, a lantern
-    for x in range(352, 404):
-        a.put(x, 79 + (abs(x - 378) // 9 == 0), 'straw', 0.6)
-    for i, fx in enumerate(range(354, 400, 10)):
-        hang_fish(a, fx, 80 + (abs(fx + 2 - 378) // 9 == 0), 0.04 * (i % 2), flip=i % 2 == 1)
+    # jars on a shelf, a lantern (the fish lines over the stove are the game's, draw_dry_lines; Silver, Dec 24)
     a.rect(404, 96, 427, 98, 'beam', 0.55)
     a.rect(404, 98, 427, 99, 'beam', 0.2)
     for i, (jx, mat) in enumerate(((406, 'amber'), (413, 'green'), (420, 'red'))):
@@ -528,8 +553,6 @@ def draw_core(a):
                 a.put(x, y + 1, 'beam', 0.3)
 
     # bed: SPR_a_sleep (40x20) lies at 465..504, rows 122..141, on the mattress top (row 142)
-    a.rect(465, 132, 469, FLOOR, 'beam', 0.5)              # headboard
-    a.rect(465, 132, 469, 133, 'beam', 0.75)
     a.rect(503, 138, 507, FLOOR, 'beam', 0.5)              # footboard
     a.rect(503, 138, 507, 139, 'beam', 0.75)
     a.rect(469, 142, 503, 146, 'wool', 0.6)                # mattress
@@ -636,6 +659,7 @@ def draw_workshop(a, x0):
 
 def draw_shed(a, x0):
     room_frame(a, x0)
+    log_wall(a, x0 + 4, x0 + ROOM_W, 8)
     # racks: logs are drawn by the game (SPR_log grid), the art gives the frame
     for rx in (x0 + 6, x0 + 65):
         a.rect(rx, 126, rx + 3, FLOOR, 'beam', 0.45)
@@ -967,7 +991,7 @@ def draw_ladder_room(a, x0):
     CEIL, FLOOR = LOW_CEIL, LOW_FLOOR
     try:
         x1 = x0 + LOW_W
-        plank_wall(a, x0 + 4, x1 - 4)
+        log_wall(a, x0 + 4, x1 - 4, 11)
         ceiling(a, x0, x1)
         floor(a, x0, x1)
         post(a, x0, CEIL, FLOOR + 6)
@@ -1430,6 +1454,38 @@ def snap_map(im, keep):
     return out
 
 
+def wall_only():
+    """The ladder's side of the core in world_v7/v8 and nothing else: the bedroom's wall right of the ladder, not left of it
+    (Silver, Dec 24). Colours the core already uses."""
+    c = Art(CORE_X0 - 2, 46, CORE_X1 - CORE_X0 + 4, ROOM_Y1 - 46, seed=7)
+    draw_core(c)
+    im = c.render()
+    for wname in ('world_v7.png', 'world_v8.png'):
+        wp = os.path.join(PNG, wname)
+        pic = Image.open(wp)
+        wi = np.array(pic.convert('RGBA'))
+        old = np.unique(wi[46:ROOM_Y1, CORE_X0 - 2:CORE_X1 + 2, :3].reshape(-1, 3), axis=0).astype(float) / 255
+        new = snap_map(im, old)
+        wi[CEIL:FLOOR + 6, 444:508] = new[CEIL - 46:FLOOR + 6 - 46, 444 - (CORE_X0 - 2):508 - (CORE_X0 - 2)]
+        Image.fromarray(wi).convert(pic.mode).save(wp)
+
+
+def lines_only():
+    """The bare wall over the stove in world_v7/v8, where a fish string was painted, and nothing else: the game draws
+    the lines and the fish that are really on them (Silver, Dec 24). Colours the core already uses."""
+    c = Art(CORE_X0 - 2, 46, CORE_X1 - CORE_X0 + 4, ROOM_Y1 - 46, seed=7)
+    draw_core(c)
+    im = c.render()
+    for wname in ('world_v7.png', 'world_v8.png'):
+        wp = os.path.join(PNG, wname)
+        pic = Image.open(wp)
+        wi = np.array(pic.convert('RGBA'))
+        old = np.unique(wi[46:ROOM_Y1, CORE_X0 - 2:CORE_X1 + 2, :3].reshape(-1, 3), axis=0).astype(float) / 255
+        new = snap_map(im, old)
+        wi[78:92, 350:404] = new[78 - 46:92 - 46, 350 - (CORE_X0 - 2):404 - (CORE_X0 - 2)]
+        Image.fromarray(wi).convert(pic.mode).save(wp)
+
+
 def woodbox_only():
     """Put the log rack by the stove, the jar shelf and the calendar into world_v7/v8 and touch nothing else: colours the core already uses."""
     c = Art(CORE_X0 - 2, 46, CORE_X1 - CORE_X0 + 4, ROOM_Y1 - 46, seed=7)
@@ -1481,7 +1537,7 @@ def rooms_only():
         wi = np.array(Image.open(wp).convert('RGBA'))
         if wname == 'world_v8.png':
             wi = wi.copy()
-        for (y0, y1, xa, xb) in ((78, 92, 352, 404), (84, 101, 429, 444)):    # fish string, calendar
+        for (y0, y1, xa, xb) in ((78, 92, 352, 404), (84, 101, 429, 444)):    # bare wall over the stove, calendar
             sub = c[y0 - 46:y1 - 46, xa - (CORE_X0 - 2):xb - (CORE_X0 - 2)]
             wi[y0:y1, xa:xb][sub[..., 3] > 0] = sub[sub[..., 3] > 0]
         Image.fromarray(wi[..., :3] if wname == 'world_v8.png' else wi).save(wp)
@@ -1608,6 +1664,10 @@ if __name__ == '__main__':
         room_only(sys.argv[2])          # python3 art/bunker.py room smoke
     elif sys.argv[1:] == ['woodbox']:
         woodbox_only()
+    elif sys.argv[1:] == ['lines']:
+        lines_only()
+    elif sys.argv[1:] == ['wall']:
+        wall_only()
     elif sys.argv[1:] == ['radio']:
         radio_only()
     elif sys.argv[1:] == ['ladder']:

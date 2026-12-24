@@ -58,9 +58,10 @@
 <h3>Toit</h3>
 <p>Täis kõht kestab sooja ahjuga umbes {{dur(drain_warm_min * 100 / hunger_pct)}}, külma ahjuga {{dur(drain_cold_min * 100 / hunger_pct)}} (tavaline talv, 1. päev). Õues läheb see tühjaks kaks korda kiiremini, magades {{100 - sleep_pct}}% aeglasemalt. Kui toit on otsas, kaob iga {{dur(starve_heart_min)}} järel üks süda.</p>
 <ul>
-<li>Küps kala rikneb {{spoil_min // 1440}} päevaga. Toores kala, suitsukala ja keldrisse pandud küps kala ei rikne.</li>
+<li>Küps kala rikneb {{spoil_min // 1440}} päevaga. Toores, suitsutatud ja kuiv kala ning keldrisse pandud küps kala ei rikne.</li>
 <li>Jõekala (forell, harjus, lõhe) ja kalamarja võib süüa toorelt. Toores jõekala annab {{raw_river_pct}}% küpse toidust.</li>
 <li>Järvekala tuleb enne küpsetada. Algaja kõrvetab umbes iga kolmanda, sest Kokkamine 1 tähendab {{burn_start_pct10 // 10}}% riski.</li>
+<li><b>Kuivata kala ahju kohal.</b> Iga ▼ ahju juures riputab nöörile ühe toore kala, suurema enne, kuni 12 tükki. Sooja ahju kohal on kala {{dur(dry_min)}} pärast kuiv, ka siis, kui mäng on kinni. ▼ võtab kuivad alla. Kuiv kala ei rikne ja täidab kõhtu {{dry_food_pct - 100}}% rohkem kui küps.</li>
 <li><b>Kalasupp ei kõrbe kunagi.</b> Kui kodus on vett ja puulusikas, keedab A ahju juures suppi. Lusikas ei kulu ära. Pangetäiest saab 4 suppi.</li>
 <li>Iga söödud kala annab luid. Kodus iseenesest söödud kala annab ainult 1. Luudega maksad varustuse, noolte ja landide eest.</li>
 </ul>

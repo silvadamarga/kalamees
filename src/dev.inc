@@ -123,6 +123,7 @@ static void dev_build(void)
     DEV_FIELD(1, "rooms", "Stuff", "Bunker rooms dug: 0 none, 1 workshop, 2 +fish cellar, 3 +woodshed, 4 +smokehouse, 5 +puskar room", S.rooms, 0, 0, NROOMS);
     DEV_FIELD(1, "dig_until", "Stuff", "Game minute the room being dug is ready (0 = not digging)", S.dig_until, 1, 0, 1000000000);
     DEV_FIELD(1, "cellar", "Stuff", "Items in the fish cellar", S.ncellar, 0, 0, MAX_CELLAR)->ro = 1;
+    DEV_FIELD(1, "drying", "Stuff", "Fish on the lines over the stove", S.ndry, 0, 0, MAX_DRY)->ro = 1;
     DEV_FIELD(1, "sled", "Stuff", "Logs on the sled (use the sled action to fill)", S.nsled, 0, 0, MAX_SLED)->ro = 1;
     DEV_FIELD(1, "pack", "Stuff", "Items in the pack", S.npack, 0, 0, MAX_PACK)->ro = 1;
     DEV_FIELD(1, "tier_rod", "Gear", "Rod tier 0..3", S.tier[UP_ROD], 0, 0, 3);
