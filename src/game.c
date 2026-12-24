@@ -1436,14 +1436,17 @@ static void catch_up(int64_t now_s)
     if (S.dead) { R.chop = -1; R.chop_to = 0; R.act = ACT_NONE; R.msg[0] = 0; sfx(SFX_BAD, 2); }
 }
 
-/* The intro (Silver: a short intro or tutorial): a few pages of text, shown once to every
- * player after the name, and again from the GAME menu (HOW TO PLAY). Text only, no art. */
+/* The intro (Silver: a short intro or tutorial): a few pages of text from the GAME menu (HOW TO PLAY).
+ * A first start opens the menu instead (Silver, Dec 24). Each page has a small moving picture made of
+ * the game's own sprites (intro_scene; Silver, Dec 24: make it more fun). A line fits 34 letters. */
 static const char *const INTRO[][6] = {
-    {"KALAMEES", "WINTER. YOU LIVE IN A DUGOUT", "BY A FROZEN LAKE.", "STAY WARM AND STAY FED.", "HOW LONG CAN YOU LAST?", 0},
-    {"KEEP WARM", "THE WOODS ARE WEST {<}.", "{A} AT A TREE CHOPS LOGS.", "THE SLED TAKES THEM HOME.", "{↓} AT THE HATCH, FEED THE STOVE.", 0},
-    {"KEEP FED", "THE LAKE IS EAST {>}.", "{A} DRILLS A HOLE.", "{↓} JIGS A QUICK PERCH.", "{↑} SETS A LINE, WAIT FOR A FLAG.", "COOK AT THE STOVE. EAT: {TIME}."},
-    {"BUTTONS", "{< >} WALK, TAP TWICE: KEEP GOING", "{A} DO IT, KEEP TAPPING: FASTER", "{↑ ↓} LINES, JIG, CLIMB", "{B} STOP, SHOOT, ROOM INFO", "{TIME} PACK   {GAME} MENU"},
-    {"TIME RUNS", "THE WINTER GOES ON WHEN THE", "GAME IS OFF: FISH BITE, LOGS", "BURN, YOU GET HUNGRY.", "CHECK IN NOW AND THEN.", 0},
+    {"KALAMEES", "YOU HAVE A HOLE IN THE GROUND", "AND A HOLE IN THE ICE.", "WHAT MORE DOES ONE NEED?", "STAY WARM. STAY FED.", "STAY AWAY FROM THE BEAR."},
+    {"KEEP WARM", "THE WOODS ARE WEST {<}.", "{A} AT A TREE: CHOP. TAP TAP TAP", "AND THE CHIPS REALLY FLY.", "{↓} AT THE HATCH TAKES YOU HOME.", "{↑} FEEDS THE STOVE. GREEDY THING."},
+    {"KEEP FED", "THE LAKE IS EAST {>}. {A} DRILLS.", "{↓} JIGS UP SOMETHING SMALL.", "{↑} SETS A LINE. SMALL FISH ON,", "BIG FISH OFF. THAT'S THE IDEA.", "RED FLAG UP? RUN!"},
+    {"DINNER", "{A} AT THE STOVE COOKS THE LOT.", "YOU WILL BURN SOME. WE ALL DO.", "{TIME} OPENS THE PACK, {A} EATS.", "KEEP THE BONES: THEY BUY GEAR.", "YES, SOMEBODY IS WATCHING."},
+    {"THE LOCALS", "CAT: 3 FISH AND IT MOVES IN.", "NEIGHBOUR: SELLS LURES, EH.", "WOLF: 3 ARROWS. HOLD {B}, LET GO.", "BEAR: BRING A MAPLE BOW.", "NO MAPLE BOW? BRING FAST LEGS."},
+    {"BUTTONS", "{< >} WALK. 2 TAPS: GO, 3: RUN", "{A} DO IT. KEEP TAPPING: FASTER", "{↑ ↓} LINES, JIG, LADDERS", "{B} STOP, BOW, WHAT ROOM IS THIS?", "{TIME} PACK   {GAME} MENU"},
+    {"TIME RUNS", "THE WINTER HAS NO PAUSE BUTTON.", "GAME OFF? FISH STILL BITE,", "LOGS BURN, YOUR STOMACH GROWLS.", "LEAVE YOUR ANGLER AT HOME", "AND LOOK IN NOW AND THEN."},
 };
 #define NINTRO ((int)(sizeof INTRO / sizeof INTRO[0]))
 /* Room info (Silver, Dec 22): B in the bunker says in a few words what the room you stand in is for;
@@ -1469,7 +1472,7 @@ static const char *const ROOM_TEXT[NRT][4] = {
  * first gets somewhere it helps. Kept short to fit beside the button hint. */
 enum { TIP_HATCH = 1, TIP_BUNKER = 2, TIP_STOVE = 4, TIP_BED = 8, TIP_BENCH = 16, TIP_TREE = 32, TIP_ICE = 64,
        TIP_LINE = 128, TIP_FLAG = 256, TIP_TIME = 512, TIP_EAT = 1024, TIP_JIG = 2048, TIP_DIG = 4096,
-       TIP_CHOP2 = 8192, TIP_JIG2 = 16384, TIP_INTRO = 32768 };
+       TIP_CHOP2 = 8192, TIP_JIG2 = 16384, TIP_INTRO = 32768 };   /* TIP_INTRO: the first start's menu (once the intro) has been shut */
 enum { SP_NONE, SP_DIG, SP_STOVE, SP_LADDER, SP_BED, SP_SHOP, SP_SHED, SP_CELLAR, SP_SMOKE, SP_STILL,   /* ROOM order */
        SP_RDIG, SP_RADIO };                                     /* the radio room's dig face, the radio */
 static int spot(int x);
@@ -4373,12 +4376,13 @@ static int char_rows(uint8_t *r)
 }
 
 /* GAME menu items. CHARACTER moved to the clothes corner of the ladder room (Silver, Dec 21). */
-enum { MI_CONTINUE, MI_CHARACTER, MI_NEW, MI_LANG, MI_MODE, MI_HELP, MI_CODE };
+enum { MI_CONTINUE, MI_CHARACTER, MI_NEW, MI_LANG, MI_MODE, MI_HELP, MI_CODE, MI_NAME, NMI };
 static int menu_items(uint8_t *it)
 {
     int n = 0;
     it[n++] = MI_CONTINUE;
     it[n++] = MI_MODE;
+    it[n++] = MI_NAME;   /* also in the clothes corner (Silver, Dec 24) */
     it[n++] = MI_LANG;
     it[n++] = MI_HELP;
     if (plat_restore_status() != 3) it[n++] = MI_CODE;   /* the web's online backup (Silver, Dec 22) */
@@ -4510,7 +4514,7 @@ static void input(uint32_t dt)
     if (R.intro) {   /* the intro (Silver): A or > next page, < back, B or GAME closes */
         if (pr & (BTN_A | BTN_RIGHT)) R.intro++;
         if ((pr & BTN_LEFT) && R.intro > 1) R.intro--;
-        if ((pr & (BTN_B | BTN_GAME)) || R.intro > NINTRO) { R.intro = 0; R.msg[0] = 0; S.tips |= TIP_INTRO; R.dirty = 1; }
+        if ((pr & (BTN_B | BTN_GAME)) || R.intro > NINTRO) { R.intro = 0; R.msg[0] = 0; }
         return;
     }
     if (R.name_open) {   /* the name picker: up/down change the letter, left/right move, A next / done, B back */
@@ -4559,7 +4563,7 @@ static void input(uint32_t dt)
         return;
     }
     if (R.menu_open) {
-        uint8_t it[6];
+        uint8_t it[NMI];
         int n = menu_items(it);
         if (pr & BTN_UP) { R.menu_sel = (uint8_t)((R.menu_sel + n - 1) % n); R.menu_sure = 0; }
         if (pr & BTN_DOWN) { R.menu_sel = (uint8_t)((R.menu_sel + 1) % n); R.menu_sure = 0; }
@@ -4567,6 +4571,7 @@ static void input(uint32_t dt)
         if (pr & BTN_A) {
             if (it[R.menu_sel] == MI_CONTINUE) R.menu_open = 0;
             else if (it[R.menu_sel] == MI_HELP) { R.menu_open = 0; R.intro = 1; }
+            else if (it[R.menu_sel] == MI_NAME) name_open();      /* comes back to the menu too */
             else if (it[R.menu_sel] == MI_CODE) R.code_pop = 1;   /* B comes back to the menu */
             else if (it[R.menu_sel] == MI_CHARACTER) { R.menu_open = 0; R.char_open = 1; R.char_sel = 0; }
             else if (it[R.menu_sel] == MI_LANG) { S.lang = !S.lang; R.msg[0] = 0; R.dirty = 1; }
@@ -4585,6 +4590,10 @@ static void input(uint32_t dt)
             }
         }
         return;
+    }
+    if (!(S.tips & TIP_INTRO) && !S.dead) {   /* the first start's menu is shut: it doesn't open by itself again */
+        S.tips |= TIP_INTRO; R.dirty = 1;
+        if (S.t - S.born < 60) { S.hp = (int8_t)hp_max(); R.w_hp = S.hp; }   /* a winter picked there starts with all its hearts */
     }
     /* A harsh winter has fewer hearts. Only now that the menu is shut: stepping past harsh to easy costs none */
     if (S.hp > hp_max()) { S.hp = (int8_t)hp_max(); R.w_hp = S.hp; R.dirty = 1; }   /* w_hp: not a wound, no sound */
@@ -7631,11 +7640,11 @@ static void draw_menu(void)
 {
     char buf[32];
     SB b;
-    static const char *const ITEM[7] = {"CONTINUE", "CHARACTER", "NEW WINTER", "LANGUAGE: ENGLISH", "NORMAL WINTER", "HOW TO PLAY", "BACKUP CODE"};
+    static const char *const ITEM[NMI] = {"CONTINUE", "CHARACTER", "NEW WINTER", "LANGUAGE: ENGLISH", "NORMAL WINTER", "HOW TO PLAY", "BACKUP CODE", "NAME"};
     static const char *const MODE[3] = {"NORMAL WINTER", "EASY WINTER", "HARSH WINTER"};
     static const char *const MODE_SAY[3] = {"THE WINTER AS IT IS", "NEIGHBOUR HELPS OUT", "3 HEARTS, COLDER"};
-    uint8_t it[6];
-    int n = menu_items(it), st = n > 5 ? 20 : 24, top = 58 - (n - 2) * st / 2;
+    uint8_t it[NMI];
+    int n = menu_items(it), st = n > 6 ? 18 : n > 5 ? 20 : 24, top = 58 - (n - 2) * st / 2;
     draw_box(70, top, 180, 86 + n * st, C_K, C_B1);
     b = sb(buf, sizeof buf); ss(&b, "DAY "); si(&b, gt() / DAY + 1);
     gfx_text(80, top + 8, buf, C_Y);
@@ -7644,6 +7653,14 @@ static void draw_menu(void)
     for (int i = 0; i < n; i++) {
         int y = top + 24 + i * st, sel = i == R.menu_sel, sure = it[i] == MI_NEW && R.menu_sure;
         draw_box(78, y, 164, st - 4, sel ? C_B2 : C_K, sel ? C_Y : C_B2);
+        if (it[i] == MI_NAME) {
+            char nm[6]; name_str(nm);
+            b = sb(buf, sizeof buf); ss(&b, "NAME"); ss_raw(&b, ": "); ss_raw(&b, nm);
+            const char *(*keep)(const char *) = gfx_tr; gfx_tr = 0;   /* a name is never translated */
+            gfx_text_center(160, y + (st - 8) / 2 - 1, buf, C_W);
+            gfx_tr = keep;
+            continue;
+        }
         gfx_text_center(160, y + (st - 8) / 2 - 1, sure ? "SURE? A:YES" : it[i] == MI_MODE ? MODE[S.mode % 3] : ITEM[it[i]], sure ? C_R : C_W);
     }
     int y = top + 30 + n * st;
@@ -7718,12 +7735,70 @@ static void draw_char(void)
     if (n <= 6) gfx_text_center(160, 192, "TIME KEEPS RUNNING", C_L);   /* more rows reach down over it */
 }
 
-/* The name picker (Silver): five letter boxes, the one being changed in yellow with arrows. */
+/* The pictures of the intro pages: sprites standing on the row g of the picture's box. */
+static void intro_spr(const Sprite *a, int x, int g, int flip, int scale)
+{
+    if (!a->frames) return;
+    int len = a->frames * (a->ms ? a->ms : 100), f = (int)(R.now % (uint32_t)len) / (a->ms ? a->ms : 100);   /* the one-shot strips go round too */
+    const Sprite *q = a;
+    x -= (flip ? a->fw - 1 - a->ax : a->ax) * scale; g -= (a->ay + 1) * scale - 1;
+    if (parts_of(&q)) draw_angler(a, f, x, g, flip, scale);
+    else gfx_sprite_parts(a, 0, 0, f, x, g, flip, scale);
+}
+static void intro_scene(int p)
+{
+    const int x0 = 20, x1 = 300, top = 126, bot = 204, g = 194;
+    const int inside = p == 3 || p == 6, run = p == 4 || p == 5;
+    draw_box(x0, top, x1 - x0, bot - top, inside ? C_M : C_B2, C_B1);
+    gfx_rect(x0 + 2, g + 1, x1 - x0 - 4, bot - g - 3, inside ? pal_find(0x7a4a2a) : C_W);
+    if (inside) {   /* at home: a log wall and the fire in its stone hearth */
+        for (int y = top + 14; y < g; y += 14) gfx_rect(x0 + 2, y, x1 - x0 - 4, 1, C_K);
+        gfx_rect(36, g - 37, 52, 38, pal_find(0x67666a)); gfx_rect(40, g - 29, 44, 30, C_K);
+        gfx_sprite_parts(&SPR_a_fire, 0, 0, anim_frame(&SPR_a_fire, 0), 42, g - 23, 0, 2);
+    } else
+        for (int i = 0; i < 24; i++) {   /* snow; it and the tracks slide by when somebody runs */
+            int w = x1 - x0 - 8, x = (i * 67 + (run ? w - (int)(R.now / 12 % (uint32_t)w) : 0)) % w;
+            int y = (i * 29 + (int)(R.now / (40 + (uint32_t)i % 3 * 12) % 60)) % 60;
+            gfx_rect(x0 + 4 + x, top + 4 + y, 1, 1, C_W);
+            if (i < 8) gfx_rect(x0 + 4 + x, g + 3 + i % 3, 3, 1, C_L);
+        }
+    switch (p) {
+    case 0:
+        intro_spr(&SPR_a_idle, 130, g, 0, 2);
+        intro_spr(&SPR_a_cat_sit, 200, g, 1, 2);
+        break;
+    case 1:
+        gfx_sprite(&SPR_tree_spruce, 0, 158, g - 63, 0);
+        gfx_sprite(&SPR_stump, 0, 226, g - 7, 0);
+        intro_spr(&SPR_a_chop, 142, g, 0, 1);
+        gfx_sprite(&SPR_sled_l, 0, 90, g - 7, 0);
+        break;
+    case 2:
+        intro_spr(&SPR_a_jig, 100, g, 0, 1);
+        gfx_sprite((R.now / 2000) % 2 ? &SPR_tipup_up : &SPR_tipup_down, 0, 180, g - 22, 0);
+        intro_spr(&SPR_a_pike_flop, 250, g, 0, 1);
+        break;
+    case 3:
+        intro_spr(&SPR_a_eat, 150, g, 0, 2);
+        intro_spr(&SPR_a_cat_sit, 230, g, 1, 2);
+        break;
+    case 4:
+        intro_spr(&SPR_a_bear_run, 110, g, 0, 1);
+        intro_spr(&SPR_a_run, 215, g, 0, 1);
+        break;
+    case 5:
+        intro_spr(&SPR_a_run, 160, g, 0, 2);
+        break;
+    default:
+        intro_spr(&SPR_a_sleep, 120, g, 0, 2);
+        intro_spr(&SPR_a_cat_sleep, 230, g, 0, 2);
+    }
+}
 static void draw_intro(void)
 {
     int p = imin(R.intro, NINTRO) - 1;
-    draw_box(12, 40, 296, 150, C_K, C_B1);
-    gfx_text_center(160, 52, INTRO[p][0], C_Y);
+    draw_box(12, 20, 296, 203, C_K, C_B1);
+    gfx_text_center(160, 30, INTRO[p][0], C_Y);
     for (int i = 1; i < 6 && INTRO[p][i]; i++) {   /* {A}: a button, drawn [A] in yellow (Silver) */
         const char *t = tr(INTRO[p][i]);
         const char *(*keep)(const char *) = gfx_tr; gfx_tr = 0;
@@ -7731,7 +7806,7 @@ static void draw_intro(void)
         for (const char *c = t;; c++) {
             if (*c == '{' || *c == '}' || !*c || n >= 46) {
                 if (*c == '}') seg[n++] = ']';
-                seg[n] = 0; gfx_text(x, 60 + i * 16, seg, btn ? C_Y : C_W); x += gfx_text_w(seg);
+                seg[n] = 0; gfx_text(x, 34 + i * 14, seg, btn ? C_Y : C_W); x += gfx_text_w(seg);
                 if (!*c) break;
                 n = 0; btn = *c == '{';
                 if (btn) seg[n++] = '[';
@@ -7742,8 +7817,9 @@ static void draw_intro(void)
         gfx_tr = keep;
     }
     char buf[8]; SB b = sb(buf, sizeof buf); si(&b, p + 1); ss(&b, "/"); si(&b, NINTRO);
-    gfx_text_right(298, 52, buf, C_L);
-    gfx_text_center(160, 174, p + 1 < NINTRO ? "A:NEXT B:SKIP" : "A:PLAY", C_L);
+    gfx_text_right(298, 30, buf, C_L);
+    intro_scene(p);
+    gfx_text_center(160, 210, p + 1 < NINTRO ? "A:NEXT B:SKIP" : "A:PLAY", C_L);
 }
 
 /* The room info: a box over the snow, so the room itself stays in sight. */
@@ -7797,6 +7873,7 @@ static void draw_code_pop(void)
     gfx_text_center(160, 174, "GAME: RESTORE A WINTER", C_Y);
 }
 
+/* The name picker (Silver): five letter boxes, the one being changed in yellow with arrows. */
 static void draw_name(void)
 {
     draw_box(50, 60, 220, R.code_mode ? 126 : 110, C_K, C_B1);
@@ -8023,10 +8100,10 @@ void game_init(void)
     if (!plat_save_trusted()) { S.tampered = 1; R.dirty = 1; }   /* edited outside the game */
     if (!S.name[0]) name_random();
     online_sync();
-    if (!(S.tips & TIP_INTRO) && !S.dead) R.intro = 1;   /* once for every player, old ones too */
+    if (!(S.tips & TIP_INTRO) && !S.dead) R.menu_open = 1;   /* a first start begins in the menu (Silver, Dec 24) */
     if (R.save_newer) {
         SB b = sb(R.banner, sizeof R.banner); ss(&b, "NEWER SAVE: NOT SAVING");
-        R.banner_until = R.now + 15000; R.intro = 0;
+        R.banner_until = R.now + 15000; R.menu_open = 0;
     }
     R.prev_btn = plat_buttons();
 }

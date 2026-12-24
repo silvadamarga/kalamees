@@ -1,7 +1,7 @@
 # Kalamees: how the winter works
 
-The game shows its buttons and hints itself, and a short intro the first time (again from the GAME menu:
-HOW TO PLAY). This page is about what it doesn't say: how the pieces fit
+The game shows its buttons and hints itself. The first time it opens in the GAME menu, where HOW TO PLAY is a
+short intro. This page is about what it doesn't say: how the pieces fit
 together, what to do first, and the numbers behind them. "Min" and "h" below are game time, and game time is
 real time: the clock keeps running while the game is off, and it catches up when you come back.
 
@@ -332,7 +332,7 @@ The radio also says what the neighbour buys today: every day he wants some raw f
 sells, once a day. Trout and grayling orders come only once you can fish the river.
 B shows the record fish: every kind's biggest this winter, and in the EVER column the biggest anyone
 has caught online, with the angler's name (yellow when it is yours; offline, your own biggest).
-You start with a random 5-letter name; change it under NAME in the clothes corner of the ladder room.
+You start with a random 5-letter name; change it under NAME in the GAME menu or in the clothes corner of the ladder room.
 The radio has five pages, < and > turn them: the news (A: next), the record fish, LONGEST WINTER (the best 50
 of everyone, with E/N/H for easy, normal and harsh) and LONGEST HARSH (only winters played harsh
 all the way; those are not in LONGEST WINTER). Each player is once in each, with their best winter there. After a second

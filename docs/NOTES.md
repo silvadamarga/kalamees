@@ -287,7 +287,7 @@ Test build with resources: add -DKALAMEES_TEST to the clang line (20 of each log
 Build the browser version: `./build_web.sh` (needs clang with wasm32 + wasm-ld, python3 with numpy and Pillow).
 Headless check: `node tools/sim.mjs build/kalamees.wasm script.json outdir && python3 tools/topng.py outdir`.
 
-Keys in the browser: arrows/WASD move, X/K = A, Z/J = B, T = TIME, G = GAME (menu: continue, character, new winter),
+Keys in the browser: arrows/WASD move, X/K = A, Z/J = B, T = TIME, G = GAME (menu: continue, winter, name, language, how to play, backup code, new winter),
 F = fast time (60x) on/off, H = skip 1 h, N = skip 8 h, P = pause time.
 
 The und's end game (Silver, Dec 23: fish came too fast, make the upgrades weaker towards the end): wait_lvl_pct 4 a level only up to
@@ -316,6 +316,10 @@ tools keep theirs. The angler must be exactly anim.py's drawing (the game's or a
 hat letters are its `parts` in art/ideas.py); otherwise the export prints a note and the menu item is hidden.
 The bed (sleep) sprite is not recoloured and always shows the man.
 First-run hints: one-time tips (S.tips bits), kept across winters; saves from before v6 skip them.
+First start (Silver, Dec 24): the game opens in the GAME menu, not in the intro. TIP_INTRO is set when that menu shuts, so it opens by itself
+until then; a winter picked there in the first hour starts with all its hearts. The menu has a NAME row (MI_NAME), 7 rows on the web, 6 on the G&W.
+HOW TO PLAY (Silver, Dec 24: update it, make it more fun): 7 pages in INTRO, each with a moving picture from the game's own sprites (intro_scene).
+A line fits 34 letters in both languages.
 Death screen: days survived, best winter, catches, this winter's biggest perch, pike and trout (* = biggest ever)
 and the all-time biggest. The public web page has no testing tools and no save export/import (removed Dec 21, Silver);
 the dev dashboard (build_dev.sh) is the place for fast time and skips. An old stored offset (kalamees.debug.v1 off) is still applied so those winters don't run backwards.
@@ -436,7 +440,7 @@ Double tap left or right (within tune.h double_tap_ms, 300) walks on by itself u
 
 ## Online records
 
-Silver (Dec 20): players have a 5-letter name (Save.name, v32), random at first since Dec 22 (name_random; nobody is asked), changed in the clothes corner; the radio's RECORD FISH page shows, in
+Silver (Dec 20): players have a 5-letter name (Save.name, v32), random at first since Dec 22 (name_random; nobody is asked), changed in the GAME menu (Dec 24) or the clothes corner; the radio's RECORD FISH page shows, in
 the EVER column, who caught the heaviest fish of each kind and its weight. Platform calls
 plat_send_record / plat_world_record (G&W: stubs, shows your own). The browser (web/shell.html, `online`)
 talks to the Supabase project "kalamees" (ref sojgudqwywecoctevxzs, eu-north-1) with the publishable key,
