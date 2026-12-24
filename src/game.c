@@ -940,6 +940,8 @@ static int lines_at(int l) { return TUN.lines_start + (l >= TUN.line2_lv) + (l >
 static int max_lines(void) { return lines_at(lv(S.fish_xp)); }
 /* Holes you may have open at once: your lines plus holes_extra (one for jigging); they freeze over after hole_life_min */
 static int max_holes(void) { return imax(1, imin(MAX_HOLES, max_lines() + TUN.holes_extra)); }
+/* A fished-out hole stays open while it rests: drilling new ones must not clear the rest */
+static int hole_resting(const Hole *h) { return h->empty && S.t < h->empty; }
 /* The und's wait, % of the base: the level (up to wait_knee_lv a lot, then a little), and what rod
  * tier t takes off on top (each tier less; Silver, Dec 23: the end game's und was too fast) */
 static int wait_pct(void)
@@ -1421,7 +1423,7 @@ static void sim_minute(SimOut *o)
             if (!h->flag && S.clock >= h->ready_s) { h->flag = 1; o->flags++; }
             if (h->flag && S.clock >= h->ready_s + TUN.escape_s) { h->fish = F_NONE; h->flag = 0; o->lost++; }
         }
-        if (h->fish || S.t < h->made + TUN.hole_life_min) { if (R.act_hole == i) R.act_hole = n; S.holes[n++] = *h; }   /* holes freeze over after a day, one with a line in it once that is out */
+        if (h->fish || hole_resting(h) || S.t < h->made + TUN.hole_life_min) { if (R.act_hole == i) R.act_hole = n; S.holes[n++] = *h; }   /* holes freeze over after a day, one with a line in it once that is out */
         else if (R.act_hole == i) R.act_hole = -1;
     }
     S.nholes = (uint8_t)n;
@@ -3843,10 +3845,10 @@ static void press_a(void)
         else for (int i = 0; i < S.nholes; i++) if (iabs(S.holes[i].x - x) < TUN.hole_gap) { say("TOO CLOSE"); return; }
         if (SPR_a_neighbour_jig.frames && iabs(x - NEIGH_HOLE) < TUN.hole_gap) { say("THAT IS HIS SPOT"); return; }
         if (!on_river(x) && x < OFS + 628) { say("FURTHER OUT"); return; }   /* before the limit: no hole freezes for nothing */
-        if (S.nholes >= max_holes()) {   /* Silver: at the limit the oldest hole without a line freezes over */
+        if (S.nholes >= max_holes()) {   /* Silver: at the limit the oldest hole without a line freezes over; a fished-out one waits out its rest */
             int old = -1;
             for (int i = 0; i < S.nholes; i++)
-                if (!S.holes[i].fish && (old < 0 || S.holes[i].made < S.holes[old].made)) old = i;
+                if (!S.holes[i].fish && !hole_resting(&S.holes[i]) && (old < 0 || S.holes[i].made < S.holes[old].made)) old = i;
             if (old < 0) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "MAX "); si(&b, max_holes()); ss(&b, " HOLES"); sfx(SFX_BAD, 2); return; }
             for (int i = old; i < S.nholes - 1; i++) S.holes[i] = S.holes[i + 1];
             S.nholes--;
