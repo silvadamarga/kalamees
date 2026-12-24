@@ -455,7 +455,7 @@ typedef struct {
     int32_t order_day;                      /* the neighbour's order (Silver): calendar day + 1 it was sold, 0 = never */
     /* v32: the player's name for the online records (Silver): 5 letters A-Z 0-9, space-padded, kept across winters */
     char name[5];
-    uint8_t tmap, hatchet, pad32;           /* the treasure map carried (TMAP index + 1), 0 = none; Kalev's hatchet (0 none, 1 got it, 2 in use), kept across winters (Silver, Dec 24). In v32's pad bytes (zero in every older save) */
+    uint8_t tmap, hatchet, pad32;           /* the treasure map carried (TMAP index + 1), 0 = none; Kalev's hatchet (0 none, 1 got it, 2 in use), for this winter only (Silver, Dec 24). In v32's pad bytes (zero in every older save) */
     int32_t bear_min;                       /* v33: minutes from the winter's start to its first bear (Silver: bear speedrun), 0 = not yet */
     /* v34: store upgrades at the workbench (Silver): fish cellar and woodshed tiers, and the
      * cellar moved to a bigger array (cellar60 is only read to move it) */
@@ -578,7 +578,8 @@ static struct {
     uint8_t jig_worm, jig_leg, leg, catch_leg, leg_show;   /* legendary fish, LEG_FISH index + 1: nibbling, being landed, on the catch card; leg_show: the one the tank's sign names */
     uint8_t lap; uint32_t lap_t;          /* the cat: LAP_*, R.now when that began */
     struct { uint8_t on, from, pon, pfrom; uint32_t t, until; } bird[NBIRDS];   /* in the trees: TREE_POS index and perch it sits on (or flies to since t) and came from; sits until; until 0 = not placed yet */
-    uint8_t nest_map;                     /* the nest (TREE_POS index + 1) whose map did not fit in the pack, 0 = none */
+    uint8_t nest_map;                     /* the nest (TREE_POS index + 1) that has a map for sure, 0 = none: the staging cheat */
+    uint8_t nest_pop; uint32_t nest_pop_t;   /* the popup with what the nest had, NP_*, and R.now when it opened */
     uint8_t chest_axe; int16_t chest_x; uint32_t chest_t;   /* the chest just dug up: with the hatchet in it, world x, R.now when (0 = none) */
     uint8_t frog; uint32_t frog_t;        /* the bog's frog: FROG_*, R.now when that began */
     uint32_t steam_at;                    /* R.now of the last water on the sauna's stones */
@@ -957,13 +958,13 @@ static void new_winter(int64_t clock)
     int32_t rec = S.record;
     uint16_t tips = S.tips;
     uint32_t seed = S.rng ^ (uint32_t)clock ^ R.now;
-    uint8_t look[4], lang = S.lang, mode = S.mode, hatchet = S.hatchet;
+    uint8_t look[4], lang = S.lang, mode = S.mode;
     char name[5]; mcpy(name, S.name, sizeof name);
     uint16_t ecm[NFISH_V30], esc = S.ever_salmon_cm, ewc = S.ever_whitefish_cm; uint32_t eg[NFISH_V30], esg = S.ever_salmon_g, ewg = S.ever_whitefish_g; int32_t hard_rec = S.hard_record;
     mcpy(look, S.look, sizeof look); mcpy(ecm, S.ever_cm, sizeof ecm); mcpy(eg, S.ever_g, sizeof eg);
     mset(&S, 0, sizeof S);             /* Silver: a new winter is a new game (the wolf only takes what you carry) */
     mcpy(S.look, look, sizeof look); mcpy(S.name, name, sizeof name);   /* tampered is not kept: a new winter is a clean one (Silver, Dec 21; clearing storage did the same anyway) */
-    S.lang = lang; S.mode = mode; S.hatchet = hatchet;
+    S.lang = lang; S.mode = mode;
     mcpy(S.ever_cm, ecm, sizeof ecm); mcpy(S.ever_g, eg, sizeof eg); S.ever_salmon_cm = esc; S.ever_salmon_g = esg; S.ever_whitefish_cm = ewc; S.ever_whitefish_g = ewg; S.hard_record = hard_rec;
     S.hard_all = mode == 2;
     S.tips = tips;
@@ -994,7 +995,7 @@ static void new_winter(int64_t clock)
 #endif
     for (int i = 0; i < NTREES_ALL; i++) { tree(i)->kind = TREE_POS[i].kind; tree(i)->left = (int8_t)tree_logs(tree(i)->kind); }
     R.act = ACT_NONE; R.chop = -1; R.chop_to = 0; R.falling = -1; R.flop_kind = 0; R.land_jig = 0; R.esc = 0; R.jig_x = 0; R.arr_state = 0; R.act_hole = -1; R.sitting = 0; R.walking = 0; R.auto_dir = 0; R.run = 0;
-    R.show_pack = 0; R.away = 0; R.craft_open = 0; R.shop_open = 0; R.radio_open = 0; R.menu_open = 0; R.char_open = 0; R.banner_until = 0; R.pop_until = 0; R.catch_until = 0;
+    R.show_pack = 0; R.away = 0; R.craft_open = 0; R.shop_open = 0; R.radio_open = 0; R.menu_open = 0; R.char_open = 0; R.nest_pop = 0; R.banner_until = 0; R.pop_until = 0; R.catch_until = 0;
     R.pxf = S.px << 8;
     say("DAY 1. STAY WARM, STAY FED.");
     R.dirty = 1;
@@ -1403,7 +1404,7 @@ static void catch_up(int64_t now_s)
         R.away = 1; R.away_min = mins;
         R.a_food0 = f0; R.a_food1 = S.food; R.a_hp0 = h0; R.a_hp1 = S.hp;
         R.a_flags = o.flags; R.a_lost = o.lost; R.a_spoiled = o.spoiled; R.a_ate = o.ate; R.a_logs = o.logs; R.a_mice = o.mice; R.a_stove0 = st0; R.a_stove1 = S.stove;
-        R.show_pack = 0; R.info = 0; R.chop = -1; R.chop_to = 0; R.act = ACT_NONE; R.flop_kind = 0; R.jig_x = 0;
+        R.show_pack = 0; R.info = 0; R.nest_pop = 0; R.chop = -1; R.chop_to = 0; R.act = ACT_NONE; R.flop_kind = 0; R.jig_x = 0;
         R.msg[0] = 0;
         return;
     }
@@ -1466,7 +1467,7 @@ static int tip(int bit, const char *t)
 }
 static void tips_update(void)
 {
-    if (S.dead || R.away || R.show_pack || R.craft_open || R.shop_open || R.radio_open || R.info || S.asleep || busy() || R.walking) return;
+    if (S.dead || R.away || R.show_pack || R.craft_open || R.shop_open || R.radio_open || R.info || R.nest_pop || S.asleep || busy() || R.walking) return;
     static uint32_t seen;                 /* any new message also holds tips back 6 s */
     uint32_t h = 5381;
     for (const char *c = R.msg; *c; c++) h = h * 33 + (uint8_t)*c;
@@ -3021,7 +3022,7 @@ static void beast_got_you(const char *msg)
     R.wolf_mad = 0; R.wolf.xf = WOLF_HOME << 8; R.wolf.moving = 1; R.wolf.seen = 0;
     R.bear_mad = 0; R.bear.xf = BEAR_HOME << 8; R.bear.moving = 1;
     R.arr_state = 0; R.chop = -1; R.chop_to = 0; R.act = ACT_NONE; R.jig_x = 0; R.land_jig = 0; R.esc = 0; R.flop_kind = 0; R.walking = 0; R.auto_dir = 0; R.sitting = 0;
-    R.show_pack = 0; R.craft_open = 0; R.shop_open = 0; R.radio_open = 0;
+    R.show_pack = 0; R.craft_open = 0; R.shop_open = 0; R.radio_open = 0; R.nest_pop = 0;
     say(msg);
     sfx(SFX_BAD, 2);
     R.dirty = 1;
@@ -3379,7 +3380,7 @@ static int next_tree(int from)
 }
 /* Treasure maps (Silver, Dec 24): a nest holds one now and then, one at a time. Each shows a place in the woods
  * with an X (draw_tmap: the trees and landmarks as they stand); with a map in the pack A on open ground digs,
- * and right on the X there is a chest: Kalev's hatchet the first time, a look for the axe, then silver. */
+ * and right on the X there is a chest: Kalev's hatchet the first time in a winter, a look for the axe, then silver. */
 static const struct { int16_t x, left; } TMAP[] = {   /* the X, and where the picture starts (TMAP_SPAN px of the world) */
     {128, 0}, {MIX_X + 56, MIX_X - 94}, {RIVER_X + 34, RIVER_X - 120}, {OLD_X + 177, OLD_X + 20}, {WEST + 251, WEST + 100}, {DARK_X + 151, DARK_X + 20}};
 #define NTMAPS ((int)(sizeof TMAP / sizeof TMAP[0]))
@@ -3402,24 +3403,26 @@ static void treasure_finish(void)
     SFX(SFX_LEVEL);
     R.dirty = 1;
 }
-/* A by a bird's nest (Silver, Dec 24): what is in it is yours at once. Chopping goes on meanwhile. */
+/* A by a bird's nest (Silver, Dec 24): what is in it is yours at once, and a popup says what it was (draw_nest_pop).
+ * Chopping goes on meanwhile. With a full pack it stays where it is, whatever is in it (Silver, Dec 24). */
+enum { NP_NONE, NP_EMPTY, NP_SILVER, NP_BONES, NP_WORMS, NP_MAP };
 static void nest_take(int i)
 {
-    int r = rndn(100) - TUN.nest_silver_pct, map = R.nest_map == i + 1;   /* a map seen in it before stays one */
-    SB b = sb(R.msg, sizeof R.msg);
+    int r = rndn(100) - TUN.nest_silver_pct, map = R.nest_map == i + 1;
     if (S.tmap) map = 0;
     else if (!map) { int m = r - TUN.nest_bones_pct - TUN.nest_worms_pct; map = m >= 0 && m < TUN.nest_map_pct; }
-    if (map && S.npack >= pack_cap()) { R.nest_map = (uint8_t)(i + 1); ss(&b, "A MAP! BUT THE PACK IS FULL"); sfx(SFX_BAD, 2); return; }
+    R.nest_pop_t = R.now; R.msg[0] = 0;
+    R.walking = 0; R.auto_dir = 0; R.run = 0;
     R.nest_map = 0; tree(i)->nest = 0;
     if (map) {
         R.pack_sel = (uint8_t)pack_grid();                     /* the pack opens on it */
         S.tmap = (uint8_t)(1 + rndn(NTMAPS));
-        ss(&b, "A TREASURE MAP! TIME: LOOK"); SFX(SFX_LEVEL);
+        R.nest_pop = NP_MAP; SFX(SFX_LEVEL);
     }
-    else if (r < 0) { S.silver = (uint8_t)imin(99, S.silver + 1); ss(&b, "IN THE NEST: "); ss(&b, "+1"); ss(&b, " SILVER"); SFX(SFX_LEVEL); }
-    else if ((r -= TUN.nest_bones_pct) < 0) { S.bones = (uint16_t)imin(9999, S.bones + TUN.nest_bones); ss(&b, "IN THE NEST: "); ss(&b, "+"); si(&b, TUN.nest_bones); ss(&b, " BONES"); SFX(SFX_GIFT); }
-    else if ((r -= TUN.nest_worms_pct) < 0) { S.worms = (uint8_t)imin(99, S.worms + TUN.nest_worms); ss(&b, "IN THE NEST: "); ss(&b, "+"); si(&b, TUN.nest_worms); ss(&b, " WORMS"); SFX(SFX_GIFT); }
-    else { ss(&b, "THE NEST IS EMPTY"); sfx(SFX_LOG, 1); }
+    else if (r < 0) { S.silver = (uint8_t)imin(99, S.silver + 1); R.nest_pop = NP_SILVER; SFX(SFX_LEVEL); }
+    else if ((r -= TUN.nest_bones_pct) < 0) { S.bones = (uint16_t)imin(9999, S.bones + TUN.nest_bones); R.nest_pop = NP_BONES; SFX(SFX_GIFT); }
+    else if ((r -= TUN.nest_worms_pct) < 0) { S.worms = (uint8_t)imin(99, S.worms + TUN.nest_worms); R.nest_pop = NP_WORMS; SFX(SFX_GIFT); }
+    else { R.nest_pop = NP_EMPTY; sfx(SFX_LOG, 1); }
     R.dirty = 1;
 }
 static void dip_water(int hi, int x);
@@ -4393,6 +4396,12 @@ static void input(uint32_t dt)
         R.info = 0;
         if (pr & (BTN_A | BTN_B)) return;
     }
+    if (S.dead) R.nest_pop = 0;
+    if (R.nest_pop && pr) {   /* any button shuts the nest's popup, A only after a moment: you may be tapping it to chop faster */
+        if ((pr & ~BTN_A) || R.now - R.nest_pop_t >= (uint32_t)imax(0, TUN.nest_pop_ms)) R.nest_pop = 0;
+        pr &= ~BTN_A;
+        if (pr & BTN_B) return;   /* A and B do nothing more */
+    }
     if (pr & BTN_GAME) {
         if (S.dead) { if (!second_ok()) new_winter(plat_unix_time()); return; }
         R.menu_open = 1; R.menu_sel = 0; R.menu_sure = 0; R.walking = 0; R.auto_dir = 0; R.run = 0;
@@ -4450,7 +4459,11 @@ static void input(uint32_t dt)
     }
     if ((pr & BTN_A) && !busy() && !R.show_pack) {           /* a nest by the tree goes before everything else A does there */
         int n = nest_at(px());
-        if (n >= 0) { nest_take(n); pr &= ~BTN_A; }
+        if (n >= 0 && S.npack < pack_cap()) { nest_take(n); pr &= ~BTN_A; }
+        else if (n >= 0 && R.chop < 0 && !R.chop_to) {       /* no room: A still chops the tree, if it stands */
+            int t = tree_at(px());
+            if (t < 0 || tree(t)->left <= 0) { say("PACK FULL"); sfx(SFX_BAD, 2); pr &= ~BTN_A; }
+        }
     }
     if (R.act == ACT_COOK && !R.show_pack && !R.cook_stop && raw_count() > 1 && (pr & ~(BTN_A | BTN_TIME))) { R.cook_stop = 1; say("THE REST STAY RAW"); return; }
     if (R.chop_to && !R.show_pack) {         /* on the way to the next tree: A is only a tap too many, the pack only a pause */
@@ -7445,6 +7458,22 @@ static void draw_info(void)
     for (int i = 1; i < 4; i++) gfx_text(30, 34 + i * 13, t[i], C_W);
 }
 
+/* What was in the bird's nest (Silver, Dec 24: a popup) */
+static void draw_nest_pop(void)
+{
+    const int x = 40, y = 98, w = 240, h = 56, cx = x + 46 + (w - 46 - 6) / 2;   /* in the ground, under you: you see the chopping go on */
+    char buf[32];
+    SB b = sb(buf, sizeof buf);
+    draw_box(x, y, w, h, C_K, C_Y);
+    gfx_sprite_parts(&SPR_a_nest, 0, 0, 0, x + 12, y + (h - 2 * SPR_a_nest.h) / 2, 0, 2);   /* twice its size */
+    gfx_text_center(cx, y + 8, "YOU GOT A BIRD'S NEST!", C_Y);
+    if (R.nest_pop == NP_EMPTY) { gfx_text_center(cx, y + 30, "THE NEST IS EMPTY", C_L); return; }
+    gfx_text_center(cx, y + 22, "YOU FOUND:", C_L);
+    if (R.nest_pop == NP_MAP) { gfx_text_center(cx, y + 36, "TREASURE MAP", C_W); return; }
+    si(&b, R.nest_pop == NP_SILVER ? 1 : R.nest_pop == NP_BONES ? TUN.nest_bones : TUN.nest_worms);
+    ss(&b, R.nest_pop == NP_SILVER ? " SILVER" : R.nest_pop == NP_BONES ? " BONES" : " WORMS");
+    gfx_text_center(cx, y + 36, buf, C_W);
+}
 static void draw_code_pop(void)
 {
     char c[7] = {0};
@@ -7512,6 +7541,7 @@ static const char *hint(void)
     if (R.show_pack) return !R.pack_card ? (pack_cards() ? "D-PAD:PICK B:BACK" : "B:BACK") : sel_bottle() ? "A:DRINK B:BACK" : sel_roe() || (R.pack_sel < S.npack && food_value(S.pack[R.pack_sel].k, 0)) ? "A:EAT B:BACK" : "B:BACK";
     if (R.away) return "A:OK";
     if (R.info) return "B:CLOSE";
+    if (R.nest_pop) return R.nest_pop == NP_MAP ? "TIME:LOOK A:OK" : "A:OK";
     if (S.asleep) return "ANY KEY:WAKE";
     if (R.act == ACT_SHOOT && R.phase == 0) return "LET GO:SHOOT";
     if (R.act == ACT_MINE || R.act == ACT_WORM) return "B:STOP";
@@ -7522,6 +7552,10 @@ static const char *hint(void)
     if (z == Z_CAVE) return iabs(x - CAVE_X) <= 8 ? "↑:CLIMB OUT" : at_ore(x) && ore_left() && !R.bear_mad ? "A:MINE" : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
     if (z == Z_WOODS && iabs(x - CAVE_X) <= 10 && !game_ahead()) return "↓:CAVE";
     if (z == Z_WOODS) {
+        if (nest_at(x) >= 0 && S.npack >= pack_cap()) {
+            int t = tree_at(x);
+            return R.chop >= 0 || R.chop_to ? "NEST: PACK FULL B:STOP" : t >= 0 && tree(t)->left > 0 ? "NEST: PACK FULL A:CHOP" : "NEST: PACK FULL";
+        }
         if (nest_at(x) >= 0) return R.chop >= 0 || R.chop_to ? "A:NEST B:STOP" : "A:NEST";
         if (R.chop >= 0) return "A:FAST B:STOP";
         if (R.chop_to) return "B:STOP";
@@ -7613,6 +7647,7 @@ static void draw(void)
         if (R.shop_open == 2) draw_rshop(); else if (R.shop_open) draw_shop();
         if (R.radio_open) draw_radio();
         if (R.info) draw_info();
+        if (R.nest_pop) draw_nest_pop();
         if (R.away) draw_away();
         draw_hud();
         draw_bite_flags();
