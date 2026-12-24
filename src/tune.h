@@ -124,7 +124,7 @@
     X(fish_tint_deep,     38, "View: world", "The same for fish deeper than fish_deep_row") \
     X(fish_deep_row,     110, "View: world", "Picture row below which fish count as deep") \
     X(star_rows,          19, "View: world", "Stars reach this many picture rows down into the sky (below is the treeline)") \
-    X(hole_life_min,    1440, "Fishing", "Hole freezes over after (game min); one with a line in it once that is out") \
+    X(hole_life_min,    1440, "Fishing", "Hole freezes over after (game min); one with a line in it once that is out, a resting one once its rest ends") \
     X(lines_start,         2, "Fishing", "Baited lines (und) you can have out from level 1; each level below adds one (Silver, Dec 23: more; was 1)") \
     X(hole_gap,           48, "Fishing", "Holes must be at least this far apart (px; Silver, Dec 23: further; was 24)") \
     X(line2_lv,            5, "Fishing", "Fishing level for one more und (Silver)") \
