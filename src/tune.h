@@ -267,7 +267,12 @@
     X(cellar_step,        30, "Bunker", "Fish cellar upgrade at the workbench: + places per tier (3 tiers, the last for silver)") \
     X(pack_step,           3, "Bunker", "Pack upgrade at the workbench: + places per tier (2 tiers, max 18)") \
     X(smoke_food_pct,    125, "Bunker", "Smoked fish: food as % of cooked (never goes bad)") \
+    X(dry_min,            60, "Food", "Fish on the lines over the lit stove is dry after (game min; Silver, Dec 24)") \
+    X(dry_food_pct,      110, "Food", "Dried fish: food % of a cooked one (number Claude's)") \
+    X(dry_xp_pct,         50, "Food", "Cooking XP for a dried fish, % of a cooked one's (number Claude's)") \
+    X(hang_ms,           500, "Food", "Hanging one fish on the line takes (ms, before act_speed_pct; number Claude's)") \
     X(smoke_room_pct,    100, "Bunker", "Smoke drifting in the smokehouse: how thick (%, 0 = none)") \
+    X(shadow_max,          9, "Bunker", "The angler's shadow on the back wall: how far it moves from the lamps (px, 0 = no shadows; number Claude's)") \
     X(bones_perch,         1, "Bunker", "Bones from eating a perch (any kind, also burnt)") \
     X(bones_pike,          3, "Bunker", "Bones from eating a pike") \
     X(bones_roach,         1, "Bunker", "Bones from eating a roach") \

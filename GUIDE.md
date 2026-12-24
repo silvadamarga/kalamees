@@ -40,6 +40,10 @@ What a cooked, middle-sized fish is worth, in time with the stove lit (normal wi
 
 **A at the stove cooks every raw fish in the pack**, the heaviest first; B or an arrow stops after the one in the pan, so the small ones can stay raw as bait.
 
+**DOWN at the stove hangs one raw fish to dry** on the two lines over it, the heaviest first, 12 at most. They are dry after an hour with
+the stove lit, also with the game off; with a cold stove they wait. DOWN again takes the dry ones into the pack. Dried fish never goes bad, gives 10% more
+food than cooked and half its Cooking XP, and never burns.
+
 To eat, open the pack (TIME), select the fish and press A. B is the bow. So small fish are mostly bait and bones. Pike and burbot are what feed you. Smoked fish gives 25% more
 food and never goes bad. Cooked fish goes bad after 2 days. Raw fish keeps. **River fish (trout, grayling, salmon) can
 be eaten raw**, right on the ice, for 80% of the cooked food. So can salmon roe: 1 roe is about 45 min of food (TIME, pick the roe, A). Raw lake fish you can't eat yourself: only the stay-at-home upkeep (below) eats it, as a last resort.
