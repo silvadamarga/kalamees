@@ -1,0 +1,33 @@
+# Kalamees
+
+A small ice fishing game: one portable C core (`src/game.c`) with a browser layer (`web/`) and a Game & Watch layer
+(`gw/`). `docs/NOTES.md` is the design and code log; read the part about a system before you change it.
+
+## Test pages go online
+A normal build sends to the live server: a new player, their winter and a save backup. This also happens when
+`build/index.html` is opened from `file://`. Browser tests on Dec 23 put 37 fake players in the hiscores this way.
+
+- For browser tests run `STAGING=1 ./build_web.sh` and open `build/staging/index.html`. The page counts as staging only
+  when its path contains `/staging/`. Otherwise block `*.supabase.co` in the test browser.
+- `tools/sim.mjs` and other headless wasm tests that mock the network are safe.
+
+## Build
+- `./build_web.sh` builds the game and both wikis, `./build_dev.sh` the tuning dashboard. Both should build without warnings.
+- Generated, don't edit by hand: `src/assets.c` and `src/assets.h` (`art/export.py`), `src/lang_et.inc` (`tools/lang.py`
+  from `lang/et.py`). The build scripts run these; commit the result with the change.
+
+## Code
+- The core uses no malloc, no libc and integer maths only.
+- Balance numbers go in `src/tune.h`, one line each.
+- New text on screen needs its Estonian in `lang/et.py`.
+
+## Docs change with behaviour
+When a rule or number changes, search for the old one and update every place that has it:
+- `GUIDE.md`: how to play. Its numbers are typed by hand.
+- `docs/NOTES.md`: how it works and why.
+- `web/wiki.en.html` and `web/wiki.et.html`: both languages. `{{...}}` numbers fill themselves in from `src/tune.h`, the text doesn't.
+- Hints and tips in `src/game.c`, with their Estonian in `lang/et.py`.
+
+## Pull requests
+Pull requests go to `main`, and merging to `main` publishes the live game. The
+[staging page](https://silvadamarga.github.io/kalamees/staging/) shows only one open pull request; its yellow tag names which.
