@@ -40,8 +40,8 @@ What a cooked, middle-sized fish is worth, in time with the stove lit (normal wi
 
 **A at the stove cooks every raw fish in the pack**, the heaviest first; B or an arrow stops after the one in the pan, so the small ones can stay raw as bait.
 
-**DOWN at the stove hangs one raw fish to dry** on the two lines over it, the heaviest first, 12 at most. They are dry after an hour with
-the stove lit, also with the game off; with a cold stove they wait. DOWN again takes the dry ones into the pack. Dried fish never goes bad, gives 10% more
+**UP at the stove hangs one raw fish to dry** on the two lines over it, the heaviest first, 12 at most. They are dry after an hour with
+the stove lit, also with the game off; with a cold stove they wait. UP again takes the dry ones into the pack. Dried fish never goes bad, gives 10% more
 food than cooked and half its Cooking XP, and never burns.
 
 To eat, open the pack (TIME), select the fish and press A. B is the bow. So small fish are mostly bait and bones. Pike and burbot are what feed you. Smoked fish gives 25% more
@@ -97,7 +97,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 - **Tap A twice** while chopping for an extra swing at once (one per swing), so tapping along chops up to
   about twice as fast. B or walking stops chopping.
 - When the fire is about to go out, the stove takes the best wood from the box by itself: maple, birch, pine, then spruce, also with the game off. So make your
-  maple gear in time, or add logs yourself: UP at the stove puts in the plainest wood first, spruce. The smoker and still burn spruce first too.
+  maple gear in time, or add logs yourself: DOWN at the stove puts in the plainest wood first, spruce. The smoker and still burn spruce first too.
 - The stove holds at most 24 h of heat. The log box holds 30 logs, or 60 with the woodshed.
 - The sled holds 10 logs, and each sled upgrade adds 5. Logs that don't fit in the box stay on the sled, and digging a room uses those first.
 
