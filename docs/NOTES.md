@@ -248,6 +248,13 @@ within chop_walk_px 360, Claude's number) into R.chop_to; input() waits for the 
 ignored on the way, opening the pack only pauses it, anything else stops it. Not saved.
 Bird's nests (Silver, Dec 24: A picks it up, not an item; 10% silver, 30% bones, 30% worms, 30% nothing): one log in nest_one_in (30,
 Silver), gone after nest_min (8, Silver; sim_minute counts it down, so also while away). Tree.nest holds the minutes left (was a pad byte, so no save version bump), at most one a tree, art/scripts/nest.py. The silver is smelted.
+Treasure maps (Silver, Dec 24: clues in the nests, a few maps, dig at the exact spot for a hatchet skin that is also 10% faster; places,
+odds and the 2 silver after that are Claude's): S.tmap (TMAP index + 1) and S.hatchet are in v32's pad bytes, no save version bump. A new
+winter keeps the hatchet. The map is an item in the pack like a jar (Silver, Dec 24): map_at, one place after the jars, lost to the wolf and the bear;
+with a full pack it waits in its nest (R.nest_map). draw_tmap inks the map from TREE_POS, DARK_TREES and the landmarks at half size, so a moved tree moves on the map too: check
+the X is still on open ground (over 14 px from a tree). The dig is ACT_TREASURE. The golden blade is a_axe, a strip drawn over a_chop
+(art/scripts/treasure.py cuts it from the atlas: run it again if chop changes). hatchet_pct shortens SWING_MS, the swings a log takes stay.
+lang_hash went to 2048 slots, up to 1800 texts.
 Tiny birds in the trees (Silver, Dec 24): draw_birds, NBIRDS 12 over all the woods, great tits and bullfinches (art/scripts/birds.py).
 They flit between trees within 260 px and leave a tree you chop. Scenery only: R.bird is not saved and hash32 moves them, not S.rng.
 Cook all (Silver, Dec 24: the bigger fish first): ACT_COOK chains through cook_next, raw_big picks by weight. The smoker still takes small ones first (first_raw).

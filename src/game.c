@@ -448,7 +448,8 @@ typedef struct {
     uint8_t hard_all, pad30[3];
     int32_t order_day;                      /* the neighbour's order (Silver): calendar day + 1 it was sold, 0 = never */
     /* v32: the player's name for the online records (Silver): 5 letters A-Z 0-9, space-padded, kept across winters */
-    char name[5]; uint8_t pad32[3];
+    char name[5];
+    uint8_t tmap, hatchet, pad32;           /* the treasure map carried (TMAP index + 1), 0 = none; Kalev's hatchet (0 none, 1 got it, 2 in use), kept across winters (Silver, Dec 24). In v32's pad bytes (zero in every older save) */
     int32_t bear_min;                       /* v33: minutes from the winter's start to its first bear (Silver: bear speedrun), 0 = not yet */
     /* v34: store upgrades at the workbench (Silver): fish cellar and woodshed tiers, and the
      * cellar moved to a bigger array (cellar60 is only read to move it) */
@@ -535,7 +536,7 @@ _Static_assert(PIC_STARVED_W == SCREEN_W && PIC_STARVED_H == SCREEN_H, "starved 
 /* An animal in the woods: x in 1/256 px, facing, 1 = hopping/trotting, until = next change (ms) */
 typedef struct { int32_t xf; int8_t dir; uint8_t moving, seen, pad; int16_t target; uint32_t until; } Beast;
 enum { ACT_NONE, ACT_DRILL, ACT_SETLINE, ACT_LAND, ACT_COOK, ACT_ADDLOG, ACT_EAT, ACT_CLIMB_DOWN, ACT_CLIMB_UP, ACT_CRAFT,
-       ACT_DIG, ACT_SMOKE, ACT_FARM, ACT_BAKE, ACT_STILL, ACT_SHOOT, ACT_WATER, ACT_OFFER, ACT_RELEASE, ACT_SAUNA, ACT_MINE, ACT_WORM };
+       ACT_DIG, ACT_SMOKE, ACT_FARM, ACT_BAKE, ACT_STILL, ACT_SHOOT, ACT_WATER, ACT_OFFER, ACT_RELEASE, ACT_SAUNA, ACT_MINE, ACT_WORM, ACT_TREASURE };
 
 #define NBIRDS 12                  /* tiny birds in the trees, scenery (Silver, Dec 24) */
 static struct {
@@ -571,6 +572,8 @@ static struct {
     uint8_t jig_worm, jig_leg, leg, catch_leg, leg_show;   /* legendary fish, LEG_FISH index + 1: nibbling, being landed, on the catch card; leg_show: the one the tank's sign names */
     uint8_t lap; uint32_t lap_t;          /* the cat: LAP_*, R.now when that began */
     struct { uint8_t on, from, pon, pfrom; uint32_t t, until; } bird[NBIRDS];   /* in the trees: TREE_POS index and perch it sits on (or flies to since t) and came from; sits until; until 0 = not placed yet */
+    uint8_t nest_map;                     /* the nest (TREE_POS index + 1) whose map did not fit in the pack, 0 = none */
+    uint8_t chest_axe; int16_t chest_x; uint32_t chest_t;   /* the chest just dug up: with the hatchet in it, world x, R.now when (0 = none) */
     uint8_t frog; uint32_t frog_t;        /* the bog's frog: FROG_*, R.now when that began */
     uint32_t steam_at;                    /* R.now of the last water on the sauna's stones */
     uint32_t offer_at, splash_at;         /* R.now of the last offering (the fire leaps) and of the last fish let into the tank */
@@ -664,25 +667,25 @@ static SB sb(char *buf, int cap) { SB b = {buf, 0, cap}; buf[0] = 0; return b; }
  * everywhere; tr() swaps a whole text or text piece for its Estonian one (lang/et.py ->
  * lang_et.inc). gfx_text calls it too, so literals drawn directly are translated. */
 #include "lang_et.inc"
-static uint16_t lang_hash[1024];                 /* open addressing: index + 1 into LANG_ET, 0 = empty */
+static uint16_t lang_hash[2048];                 /* open addressing: index + 1 into LANG_ET, 0 = empty */
 static uint32_t str_hash(const char *s) { uint32_t h = 2166136261u; while (*s) h = (h ^ (uint8_t)*s++) * 16777619u; return h; }
 static int str_eq(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return *a == *b; }
 static void lang_init(void)
 {
     for (int i = 0; i < LANG_ET_N; i++) {
-        uint32_t h = str_hash(LANG_ET[i][0]) & 1023;
-        while (lang_hash[h]) h = (h + 1) & 1023;
+        uint32_t h = str_hash(LANG_ET[i][0]) & 2047;
+        while (lang_hash[h]) h = (h + 1) & 2047;
         lang_hash[h] = (uint16_t)(i + 1);
     }
 }
 static const char *tr(const char *s)
 {
     if (!S.lang || !s[0]) return s;
-    for (uint32_t h = str_hash(s) & 1023; lang_hash[h]; h = (h + 1) & 1023)
+    for (uint32_t h = str_hash(s) & 2047; lang_hash[h]; h = (h + 1) & 2047)
         if (str_eq(LANG_ET[lang_hash[h] - 1][0], s)) return LANG_ET[lang_hash[h] - 1][1];
     return s;
 }
-_Static_assert(LANG_ET_N < 900, "lang_hash must stay well under full");
+_Static_assert(LANG_ET_N < 1800, "lang_hash must stay well under full");
 
 static void ss(SB *b, const char *s)
 {
@@ -909,9 +912,10 @@ static int rod_und_pct(int t) { return t == 1 ? TUN.rod_und1_pct : t == 2 ? TUN.
 static int jitter_pct(void) { return 100 - TUN.wait_jitter_pct + rndn(2 * TUN.wait_jitter_pct + 1); }
 static int burn_pct(void) { return imax(TUN.burn_floor_pct, (TUN.burn_start_pct10 - (lv(S.cook_xp) - 1) * TUN.burn_lvl_pct10 + 5) / 10); }
 static int chop_speed(int kind) { return imax(TUN.chop_floor_pct, 100 - TUN.chop_lvl_pct * (lv(S.wc_xp) - TREE[kind].req)); }   /* % of base time */
-static int chop_secs(int kind) { return (TREE[kind].lo_ms + TREE[kind].hi_ms) / 2 * chop_speed(kind) / 100000; }
+static int chop_secs(int kind) { return (TREE[kind].lo_ms + TREE[kind].hi_ms) / 2 * chop_speed(kind) / 1000 / (S.hatchet ? 100 + TUN.hatchet_pct : 100); }
 /* Swings (TUN.swing_ms each, Silver: faster than the old 1.2 s) until the next log. */
-#define SWING_MS imax(200, TUN.swing_ms)
+#define BASE_SWING_MS imax(200, TUN.swing_ms)
+#define SWING_MS (S.hatchet ? BASE_SWING_MS * 100 / (100 + TUN.hatchet_pct) : BASE_SWING_MS)   /* Kalev's hatchet swings faster, whichever look is on (Silver, Dec 24) */
 /* The chop strip hits the tree at 850 of its 1200 ms; drawn this far ahead, the axe hits as
  * each swing counts (and the chop sound plays), also when tapping A makes it swing faster. */
 #define CHOP_LEAD ((uint32_t)SWING_MS * 850 / 1200)
@@ -919,7 +923,7 @@ static int log_swings(int kind)
 {
     const TreeInfo *t = &TREE[kind];
     int ms = (t->lo_ms + rndn(imax(1, t->hi_ms - t->lo_ms + 1))) / imax(1, TUN.tree_logs) * chop_speed(kind) / 100;
-    return imax(1, (ms + SWING_MS / 2) / SWING_MS);
+    return imax(1, (ms + BASE_SWING_MS / 2) / BASE_SWING_MS);
 }
 static int tree_logs(int kind) { (void)kind; return iclamp(TUN.tree_logs, 1, 100); }
 static int sled_cap(void) { return iclamp(TUN.sled_base + TUN.sled_tier * S.tier[UP_SLED], 1, MAX_SLED); }
@@ -947,13 +951,13 @@ static void new_winter(int64_t clock)
     int32_t rec = S.record;
     uint16_t tips = S.tips;
     uint32_t seed = S.rng ^ (uint32_t)clock ^ R.now;
-    uint8_t look[4], lang = S.lang, mode = S.mode;
+    uint8_t look[4], lang = S.lang, mode = S.mode, hatchet = S.hatchet;
     char name[5]; mcpy(name, S.name, sizeof name);
     uint16_t ecm[NFISH_V30], esc = S.ever_salmon_cm, ewc = S.ever_whitefish_cm; uint32_t eg[NFISH_V30], esg = S.ever_salmon_g, ewg = S.ever_whitefish_g; int32_t hard_rec = S.hard_record;
     mcpy(look, S.look, sizeof look); mcpy(ecm, S.ever_cm, sizeof ecm); mcpy(eg, S.ever_g, sizeof eg);
     mset(&S, 0, sizeof S);             /* Silver: a new winter is a new game (the wolf only takes what you carry) */
     mcpy(S.look, look, sizeof look); mcpy(S.name, name, sizeof name);   /* tampered is not kept: a new winter is a clean one (Silver, Dec 21; clearing storage did the same anyway) */
-    S.lang = lang; S.mode = mode;
+    S.lang = lang; S.mode = mode; S.hatchet = hatchet;
     mcpy(S.ever_cm, ecm, sizeof ecm); mcpy(S.ever_g, eg, sizeof eg); S.ever_salmon_cm = esc; S.ever_salmon_g = esg; S.ever_whitefish_cm = ewc; S.ever_whitefish_g = ewg; S.hard_record = hard_rec;
     S.hard_all = mode == 2;
     S.tips = tips;
@@ -1540,7 +1544,7 @@ static void remove_item(int i) { for (int j = i; j < S.npack - 1; j++) S.pack[j]
 /* Silver (Dec 22): puskar is counted like the bones and potatoes and takes no place in the pack */
 static int pack_size(void) { return iclamp(OLD_PACK + TUN.pack_step * S.pack_tier, 1, MAX_PACK); }   
 static int jars(void);
-static int pack_cap(void) { return imax(0, pack_size() - jars()); }   /* room for fish: a legend's jar takes a place (Silver, Dec 22: an item in the pack) */
+static int pack_cap(void) { return imax(0, pack_size() - jars() - (S.tmap > 0)); }   /* room for fish: a legend's jar takes a place (Silver, Dec 22: an item in the pack), the treasure map too (Silver, Dec 24) */
 static void add_item(uint8_t k) { if (S.npack < pack_cap()) { Item *it = &S.pack[S.npack++]; it->k = k; it->cm = 0; it->g[0] = it->g[1] = 0; it->made = S.t; } }
 /* The cat likes small fish: raw roach and perch first, pike last. Index into arr or -1. */
 static int cat_pick(const Item *arr, int n)
@@ -2338,6 +2342,7 @@ static void cook_next(int burnt_last)
 
 static void jig_start(int hi);
 static void worm_finish(void);
+static void treasure_finish(void);
 /* Hang the next raw fish on its hook (Silver) */
 static void smoke_hang(void)
 {
@@ -2427,6 +2432,10 @@ static void act_update(void)
         SFX(SFX_DONE);
         break;
     case ACT_MINE: mine_finish(); break;
+    case ACT_TREASURE:                /* three spadefuls */
+        if (R.phase < 2) { R.phase++; sfx(SFX_LOG, 1); start_phase(&SPR_a_dig, 900); return; }
+        treasure_finish();
+        break;
     case ACT_WORM:
         worm_finish();
         if (worms_left() && S.worms < 99) { start_act(ACT_WORM, &SPR_a_dig, (uint32_t)imax(200, TUN.worm_ms)); return; }
@@ -2982,6 +2991,7 @@ static void beast_got_you(const char *msg)
 {
     arrow_drop();
     S.npack = 0; S.nsled = 0; S.sled_water = 0; S.arrows = 0; S.sil_arrows = 0; S.ore = 0; S.potatoes = 0; S.bones = 0; S.puskar = 0; S.roe = 0; S.worms = 0; S.skis = 0;   /* the skis too: make them again */
+    S.tmap = 0;
     mset(S.jar, 0, sizeof S.jar); R.leg = 0;             /* and the jars; the aquarium's fish are safe at home */
     S.hp = 1; S.wolf_hits = 0;
     S.under = 1; S.asleep = 1; set_px(OFS + 484); S.face = -1;
@@ -3344,13 +3354,46 @@ static int next_tree(int from)
     }
     return best;
 }
+/* Treasure maps (Silver, Dec 24): a nest holds one now and then, one at a time. Each shows a place in the woods
+ * with an X (draw_tmap: the trees and landmarks as they stand); with a map in the pack A on open ground digs,
+ * and right on the X there is a chest: Kalev's hatchet the first time, a look for the axe, then silver. */
+static const struct { int16_t x, left; } TMAP[] = {   /* the X, and where the picture starts (TMAP_SPAN px of the world) */
+    {128, 0}, {MIX_X + 56, MIX_X - 94}, {RIVER_X + 34, RIVER_X - 120}, {OLD_X + 177, OLD_X + 20}, {WEST + 251, WEST + 100}, {DARK_X + 151, DARK_X + 20}};
+#define NTMAPS ((int)(sizeof TMAP / sizeof TMAP[0]))
+#define TMAP_SPAN 300
+static int pack_grid(void);
+static void treasure_finish(void)
+{
+    int x = TMAP[(S.tmap - 1) % NTMAPS].x, d = iabs(px() - x);
+    if (d > TUN.map_dig_px) { say(d <= 24 ? "NOTHING, BUT IT IS CLOSE!" : "NOTHING HERE"); sfx(SFX_LOG, 1); return; }
+    S.tmap = 0;
+    R.chest_x = (int16_t)(px() + 17 * S.face); R.chest_t = R.now | 1; R.chest_axe = !S.hatchet;
+    if (!S.hatchet) {
+        S.hatchet = 2;
+        SB b = sb(R.banner, sizeof R.banner); ss(&b, "KALEV'S HATCHET!"); R.banner_until = R.now + 5000;
+        say("ON AND OFF: THE CLOTHES CORNER");
+    } else {
+        S.silver = (uint8_t)imin(99, S.silver + TUN.map_silver);
+        SB b = sb(R.msg, sizeof R.msg); ss(&b, "A CHEST! "); ss(&b, "+"); si(&b, TUN.map_silver); ss(&b, " SILVER");
+    }
+    SFX(SFX_LEVEL);
+    R.dirty = 1;
+}
 /* A by a bird's nest (Silver, Dec 24): what is in it is yours at once. Chopping goes on meanwhile. */
 static void nest_take(int i)
 {
-    int r = rndn(100) - TUN.nest_silver_pct;
-    tree(i)->nest = 0;
+    int r = rndn(100) - TUN.nest_silver_pct, map = R.nest_map == i + 1;   /* a map seen in it before stays one */
     SB b = sb(R.msg, sizeof R.msg);
-    if (r < 0) { S.silver = (uint8_t)imin(99, S.silver + 1); ss(&b, "IN THE NEST: "); ss(&b, "+1"); ss(&b, " SILVER"); SFX(SFX_LEVEL); }
+    if (S.tmap) map = 0;
+    else if (!map) { int m = r - TUN.nest_bones_pct - TUN.nest_worms_pct; map = m >= 0 && m < TUN.nest_map_pct; }
+    if (map && S.npack >= pack_cap()) { R.nest_map = (uint8_t)(i + 1); ss(&b, "A MAP! BUT THE PACK IS FULL"); sfx(SFX_BAD, 2); return; }
+    R.nest_map = 0; tree(i)->nest = 0;
+    if (map) {
+        R.pack_sel = (uint8_t)pack_grid();                     /* the pack opens on it */
+        S.tmap = (uint8_t)(1 + rndn(NTMAPS));
+        ss(&b, "A TREASURE MAP! TIME: LOOK"); SFX(SFX_LEVEL);
+    }
+    else if (r < 0) { S.silver = (uint8_t)imin(99, S.silver + 1); ss(&b, "IN THE NEST: "); ss(&b, "+1"); ss(&b, " SILVER"); SFX(SFX_LEVEL); }
     else if ((r -= TUN.nest_bones_pct) < 0) { S.bones = (uint16_t)imin(9999, S.bones + TUN.nest_bones); ss(&b, "IN THE NEST: "); ss(&b, "+"); si(&b, TUN.nest_bones); ss(&b, " BONES"); SFX(SFX_GIFT); }
     else if ((r -= TUN.nest_worms_pct) < 0) { S.worms = (uint8_t)imin(99, S.worms + TUN.nest_worms); ss(&b, "IN THE NEST: "); ss(&b, "+"); si(&b, TUN.nest_worms); ss(&b, " WORMS"); SFX(SFX_GIFT); }
     else { ss(&b, "THE NEST IS EMPTY"); sfx(SFX_LOG, 1); }
@@ -3369,6 +3412,7 @@ static void press_a(void)
         if (at_compost(x)) { compost_act(); return; }
         if (iabs(x - CAVE_X) <= 10) { say("A CAVE. ↓:CLIMB IN"); return; }
         int i = tree_at(x);
+        if (i < 0 && S.tmap) { say("DIGGING..."); sfx(SFX_LOG, 1); start_act(ACT_TREASURE, &SPR_a_dig, 900); return; }
         if (i < 0) { say("FIND A TREE"); return; }
         Tree *tr = tree(i);
         const TreeInfo *info = &TREE[tr->kind];
@@ -3957,6 +4001,7 @@ static void swing_update(void)
     else sfx(SFX_LOG, 2);
     pop_xp(info->xp);
     if (nest) {
+        if (R.nest_map == R.chop + 1) R.nest_map = 0;
         tr->nest = (uint8_t)iclamp(TUN.nest_min + 1, 1, 255);   /* + 1: this minute has already begun */
         say("A BIRD'S NEST FELL DOWN!"); SFX(SFX_GIFT);
     }
@@ -4042,7 +4087,7 @@ static uint8_t pal_find(uint32_t rgb)
  * clothing turns to fur (coat, trousers, the hat under it), the scarf's red end stays as a
  * tassel, the fur gets a shaggy speckle, and the bear's head is worn over the hat with its upper
  * jaw on the brow (art/scripts/bear_suit.py). */
-static void draw_angler(const Sprite *a, int f, int x, int y, int flip, int scale)
+static void draw_angler_body(const Sprite *a, int f, int x, int y, int flip, int scale)
 {
     const Sprite *p = parts_of(&a);
     int suit = S.bear_suit == 2 && p, whead = S.wolf_head == 2 && p;
@@ -4087,8 +4132,14 @@ static void draw_angler(const Sprite *a, int f, int x, int y, int flip, int scal
     gfx_sprite_parts(hd, 0, 0, 0, x + left * scale, y + (top + 5 - (hd->h - 1)) * scale, flip, scale);
 }
 
+static void draw_angler(const Sprite *a, int f, int x, int y, int flip, int scale)
+{
+    draw_angler_body(a, f, x, y, flip, scale);
+    if (S.hatchet == 2 && a == &SPR_a_chop) gfx_sprite_parts(&SPR_a_axe, 0, 0, f, x, y, flip, scale);   /* Kalev's hatchet: a golden blade */
+}
+
 /* Character menu rows: BODY (when the build has the woman), a row per part, DONE. */
-enum { CR_BODY = NPARTS, CR_SUIT, CR_WOLF, CR_NAME, CR_CODE, CR_DONE };   /* CR_CODE: the backup's restore code (web); CR_SUIT: once the bear gave you its suit; CR_WOLF: the wolf its head */
+enum { CR_BODY = NPARTS, CR_SUIT, CR_WOLF, CR_AXE, CR_NAME, CR_CODE, CR_DONE };   /* CR_CODE: the backup's restore code (web); CR_SUIT: once the bear gave you its suit; CR_WOLF: the wolf its head; CR_AXE: Kalev's hatchet from the treasure */
 static int char_rows(uint8_t *r)
 {
     int n = 0;
@@ -4096,6 +4147,7 @@ static int char_rows(uint8_t *r)
     for (int p = 0; p < NPARTS; p++) r[n++] = (uint8_t)p;
     if (S.bear_suit) r[n++] = CR_SUIT;
     if (S.wolf_head) r[n++] = CR_WOLF;
+    if (S.hatchet) r[n++] = CR_AXE;
     r[n++] = CR_NAME;
     if (plat_restore_status() != 3) r[n++] = CR_CODE;
     r[n++] = CR_DONE;
@@ -4139,7 +4191,8 @@ static const char *item_name(int k)
 /* The cards: the fish and the legends' jars in the places, then the pocket row under them, which takes no places
  * (Silver, Dec 22): the potatoes, puskar and roe you have. */
 enum { PK_SPUD, PK_BOTTLE, PK_ROE, NPOCKET };
-static int pack_grid(void) { return S.npack + jars(); }
+static int pack_grid(void) { return S.npack + jars() + (S.tmap > 0); }
+static int map_at(int i) { return S.tmap && i == S.npack + jars(); }   /* the treasure map's place, after the fish and the jars */
 static int pocket_n(int p) { return p == PK_SPUD ? S.potatoes : p == PK_BOTTLE ? S.puskar : S.roe; }
 static int pack_cards(void) { int n = pack_grid(); for (int p = 0; p < NPOCKET; p++) n += pocket_n(p) > 0; return n; }
 __attribute__((noinline)) static int pocket_at(int i)   /* what the pocket row holds at card i (PK_), or -1 */
@@ -4164,7 +4217,7 @@ static void pack_pick(int i)
     R.pack_card = 1;
     R.pack_sel = (uint8_t)iclamp(i, 0, n - 1);
     int j = jar_at(R.pack_sel);
-    say(j >= 0 ? LEG_NAME[j] : R.pack_sel >= S.npack ? POCKET_NAME[imax(0, pocket_at(R.pack_sel))] : item_name(S.pack[R.pack_sel].k));
+    say(map_at(R.pack_sel) ? "TREASURE MAP" : j >= 0 ? LEG_NAME[j] : R.pack_sel >= S.npack ? POCKET_NAME[imax(0, pocket_at(R.pack_sel))] : item_name(S.pack[R.pack_sel].k));
 }
 static void pack_input(uint32_t pr)
 {
@@ -4181,6 +4234,7 @@ static void pack_input(uint32_t pr)
     if (pr & BTN_RIGHT) pack_pick(i + 1);
     if (pr & BTN_UP) pack_pick(i >= n ? imax(0, n - 1) : i - PACK_COLS >= 0 ? i - PACK_COLS : pack_cards() > n ? n : i);
     if (pr & BTN_DOWN) pack_pick(i >= n ? 0 : i + PACK_COLS < n ? i + PACK_COLS : pack_cards() > n ? n : i);
+    if ((pr & BTN_A) && map_at(R.pack_sel)) { say("STAND ON THE X, A: DIG"); return; }
     if ((pr & BTN_A) && jar_at(R.pack_sel) >= 0) { say(S.aqua == 1 ? "A AT THE AQUARIUM LETS IT SWIM" : "IT NEEDS AN AQUARIUM"); return; }
     if ((pr & BTN_A) && i >= n) {             /* A on the bottle: drink one; on the roe: eat one */
         if (busy()) return;
@@ -4261,13 +4315,14 @@ static void input(uint32_t dt)
         return;
     }
     if (R.char_open) {
-        uint8_t rows[NPARTS + 6];
+        uint8_t rows[NPARTS + 7];
         int n = char_rows(rows), row = rows[R.char_sel % n];
         if (pr & BTN_UP) R.char_sel = (uint8_t)((R.char_sel + n - 1) % n);
         if (pr & BTN_DOWN) R.char_sel = (uint8_t)((R.char_sel + 1) % n);
         if (row == CR_BODY && (pr & (BTN_LEFT | BTN_RIGHT | BTN_A))) { S.look[LOOK_BODY] ^= LOOK_WOMAN; R.dirty = 1; }
         if (row == CR_SUIT && (pr & (BTN_LEFT | BTN_RIGHT | BTN_A))) { S.bear_suit = S.bear_suit == 2 ? 1 : 2; R.dirty = 1; }
         if (row == CR_WOLF && (pr & (BTN_LEFT | BTN_RIGHT | BTN_A))) { S.wolf_head = S.wolf_head == 2 ? 1 : 2; R.dirty = 1; }
+        if (row == CR_AXE && (pr & (BTN_LEFT | BTN_RIGHT | BTN_A))) { S.hatchet = S.hatchet == 2 ? 1 : 2; R.dirty = 1; }
         if (row == CR_NAME && (pr & BTN_A)) { name_open(); return; }
         if (row == CR_CODE && (pr & BTN_A)) { R.code_pop = 1; return; }
         if (row < NPARTS && (pr & (BTN_LEFT | BTN_RIGHT))) look_step(row, (pr & BTN_LEFT) ? -1 : 1);
@@ -6010,6 +6065,12 @@ static void draw_world(void)
         }
     }
     draw_birds();
+    if (R.chest_t && R.now - R.chest_t < 7000) {       /* the treasure, just dug up */
+        int t = (int)(R.now - R.chest_t);
+        spr_anchor(&SPR_a_chest, 0, R.chest_x, GROUND_Y + 1, 0);
+        if (R.chest_axe) spr_anchor(&SPR_a_hatchet, 0, R.chest_x, GROUND_Y - 9 - imin(14, t / 60), 0);
+        for (uint32_t i = 0; i < 4; i++) glint(R.chest_x - 9 + (int)i * 6 - cam, vy(GROUND_Y - 12 - (int)(i * 7 % 13)), i + 40u, C_Y);
+    }
     for (int i = 0; i < NTREES_ALL; i++) if (tree(i)->nest) spr_anchor(&SPR_a_nest, 0, TREE_POS[i].x + 13, GROUND_Y, 0);
     draw_dark_forest();
     draw_wolf_eyes();
@@ -6553,6 +6614,90 @@ static void draw_log_icon(int kind, int x, int y)
     gfx_rect(x + 11, y + 1, 1, 4, C_O); gfx_rect(x + 12, y + 2, 1, 2, C_O);   /* the cut end stays wood coloured */
     gfx_rect(x + 11, y + 1, 1, 1, C_Y); gfx_rect(x + 12, y + 2, 1, 1, C_Y); gfx_rect(x + 11, y + 3, 1, 1, C_Y);
 }
+/* The treasure map: TMAP_SPAN px of the woods at half size in brown ink on old paper, from the game's own trees
+ * and landmarks, so it always matches the world. A pixel of it is 2 of the world. */
+static uint8_t ink_lut[256], ink_paper, ink_dark, ink_mid;
+static void ink_init(void)
+{
+    if (ink_paper) return;
+    ink_dark = pal_near(0x5c, 0x38, 0x20); ink_mid = pal_near(0xc7, 0x9a, 0x62);
+    for (int c = 0; c < 256; c++) {
+        uint32_t q = c < PAL_COLOURS ? PALETTE_RGB[c] : 0;
+        int l = ((int)(q >> 16 & 255) * 3 + (int)(q >> 8 & 255) * 6 + (int)(q & 255)) / 10;      /* dark stays ink, light fades into the paper */
+        ink_lut[c] = pal_near(0x4a + (0xe3 - 0x4a) * l / 255, 0x2f + (0xc0 - 0x2f) * l / 255, 0x22 + (0x86 - 0x22) * l / 255);
+    }
+    ink_paper = pal_near(0xf1, 0xce, 0x8b);
+}
+static void ink_sprite(const Sprite *s, int f, int mx, int bottom, int x0, int x1)   /* at half size, its left at mx, kept between x0 and x1 */
+{
+    static uint8_t buf[64 * 64];
+    mset(buf, GFX_KEY, sizeof buf);
+    gfx_sprite_into(buf, 64, 64, s, f, 0, 0, 0);
+    int h = imin(64, s->h) / 2, w = imin(64, s->fw) / 2;
+    for (int j = 0; j < h; j++)
+        for (int i = 0; i < w; i++) {
+            uint8_t c = buf[j * 2 * 64 + i * 2];
+            if (c == GFX_KEY) c = buf[(j * 2 + 1) * 64 + i * 2 + 1];
+            if (c != GFX_KEY && mx + i >= x0 && mx + i < x1) gfx_rect(mx + i, bottom - h + j, 1, 1, ink_lut[c]);
+        }
+}
+static void draw_tmap(int x, int y)
+{
+    const int w = TMAP_SPAN / 2 + 4, h = 68, gy = y + 50, k = (S.tmap - 1) % NTMAPS, left = TMAP[k].left, x0 = x + 2, x1 = x + w - 2;
+    ink_init();
+    gfx_rect(x, y, w, h, ink_paper);
+    for (int i = 0; i < w; i++) {                       /* worn edges and a few stains */
+        uint32_t r = hash32((uint32_t)i * 31u + (uint32_t)k);
+        gfx_rect(x + i, y, 1, 1 + (int)(r % 3), r & 8 ? C_K : ink_mid); gfx_rect(x + i, y + h - 1 - (int)(r >> 8) % 2, 1, 2, r & 16 ? C_K : ink_mid);
+        if (r % 5 == 0) gfx_rect(x + i, y + 4 + (int)(r >> 10 & 63) % (h - 8), 1 + (int)(r >> 20 & 1), 1, ink_mid);
+    }
+    for (int j = 0; j < h; j++) { uint32_t r = hash32((uint32_t)j * 77u + 5u); gfx_rect(x, y + j, 1 + (int)(r & 1), 1, ink_mid); gfx_rect(x + w - 1 - (int)(r >> 4 & 1), y + j, 2, 1, ink_mid); }
+    for (int mx = x0; mx < x1; mx++) {                  /* the ground, or waves on the river and the far ice */
+        int wx = left + (mx - x0) * 2;
+        if ((wx >= RIVER_ICE0 && wx <= RIVER_ICE1) || (wx > FAR_X && wx < DARK_X + 110)) { gfx_rect(mx, gy + 2 + (mx / 2 & 1), 1, 1, ink_dark); if (mx % 9 < 5) gfx_rect(mx, gy + 7 + (mx & 1), 1, 1, ink_mid); }
+        else gfx_rect(mx, gy, 1, 1, ink_dark);
+    }
+    if (left < 172 && left + TMAP_SPAN > 172) {        /* the bog's watchtower */
+        int tx = x0 + (172 - left) / 2;
+        gfx_rect(tx - 8, gy - 30, 17, 1, ink_dark); gfx_rect(tx - 6, gy - 24, 13, 2, ink_dark);
+        gfx_rect(tx - 6, gy - 30, 1, 7, ink_dark); gfx_rect(tx + 6, gy - 30, 1, 7, ink_dark);
+        for (int j = 0; j < 22; j++) { gfx_rect(tx - 4 - j / 8, gy - 22 + j, 1, 1, ink_dark); gfx_rect(tx + 4 + j / 8, gy - 22 + j, 1, 1, ink_dark); if (j % 7 == 3) gfx_rect(tx - 4, gy - 22 + j, 9, 1, ink_mid); }
+    }
+    for (int i = 0; i < NPLOTS; i++) if (PLOT_X[i] - 8 >= left && PLOT_X[i] < left + TMAP_SPAN) ink_sprite(&SPR_a_potato, 3, x0 + (PLOT_X[i] - 8 - left) / 2, gy + 1, x0, x1);
+    if (COMPOST_X + 27 >= left && COMPOST_X - 27 < left + TMAP_SPAN) ink_sprite(&SPR_a_compost, 0, x0 + (COMPOST_X - 27 - left) / 2, gy + 1, x0, x1);
+    if (RNPC_X + 14 >= left && RNPC_X - 12 < left + TMAP_SPAN) ink_sprite(&SPR_a_river_npc, 0, x0 + (RNPC_X - 12 - left) / 2, gy + 1, x0, x1);
+    for (int i = 0; i < NTREES_ALL; i++) {
+        int tx = TREE_POS[i].x - 16, kd = TREE_POS[i].kind;
+        if (tx + 32 <= left || tx >= left + TMAP_SPAN) continue;
+        ink_sprite(kd == TR_SPRUCE ? &SPR_tree_spruce : kd == TR_PINE ? &SPR_tree_pine : kd == TR_MAPLE ? &SPR_tree_maple : &SPR_tree_birch, 0, x0 + (tx - left) / 2, gy + 1, x0, x1);
+    }
+    for (int i = 0; i < (int)(sizeof DARK_TREES / sizeof DARK_TREES[0]); i++) {   /* as draw_dark_forest has them */
+        int tx = DARK_X + DARK_TREES[i] - 16;
+        if (tx + 32 > left && tx < left + TMAP_SPAN) ink_sprite((i % 3) == 1 ? &SPR_tree_pine : &SPR_tree_spruce, 0, x0 + (tx - left) / 2, gy + 1, x0, x1);
+    }
+    int cx = x0 + (TMAP[k].x - left) / 2;               /* the X, in the ground */
+    for (int d = -3; d <= 3; d++) { gfx_rect(cx + d, gy + 7 + d, 2, 1, C_R); gfx_rect(cx + d, gy + 7 - d, 2, 1, C_R); }
+}
+static void draw_map_icon(int cx, int cy)              /* in its place in the pack: old paper, its ends curled up, a dotted way to the X */
+{
+    ink_init();
+    gfx_rect(cx - 10, cy - 4, 20, 9, ink_paper);
+    gfx_rect(cx - 12, cy - 5, 2, 11, ink_mid); gfx_rect(cx + 10, cy - 5, 2, 11, ink_mid);
+    gfx_rect(cx - 12, cy + 5, 2, 1, ink_dark); gfx_rect(cx + 10, cy + 5, 2, 1, ink_dark); gfx_rect(cx - 10, cy + 4, 20, 1, ink_mid);
+    gfx_rect(cx - 8, cy - 2, 2, 1, ink_dark); gfx_rect(cx - 5, cy - 1, 2, 1, ink_dark); gfx_rect(cx - 2, cy + 1, 2, 1, ink_dark); gfx_rect(cx + 1, cy + 1, 1, 1, ink_dark);
+    for (int k = 0; k < 5; k++) { gfx_rect(cx + 3 + k, cy - 2 + k, 1, 1, C_R); gfx_rect(cx + 7 - k, cy - 2 + k, 1, 1, C_R); }
+}
+static void draw_map_card(int x, int xr)
+{
+    char buf[16];
+    gfx_text(x, 30, "TREASURE MAP", C_Y);
+    draw_tmap(x, 44);
+    gfx_text(x, 122, "FIND THIS PLACE,", C_W);
+    gfx_text(x, 136, "STAND ON THE X", C_W);
+    gfx_text(x, 150, "AND DIG WITH A.", C_W);
+    SB b = sb(buf, sizeof buf); si(&b, R.pack_sel + 1); ss(&b, " OF "); si(&b, pack_cards());
+    gfx_text_right(xr, 196, buf, C_I);
+}
 static void draw_pack(void)
 {
     char buf[32];
@@ -6571,6 +6716,7 @@ static void draw_pack(void)
         draw_box(cx, cy, 40, pitch - 1, sel ? (C_B1) : C_B2, sel ? C_Y : C_B1);
         if (i < S.npack) draw_fish_item(S.pack[i].k, cx + 20, cy + (pitch - 1) / 2, 1);
         else if (j >= 0) draw_jar(j, cx + 20, cy + (pitch - 1) / 2, 1);
+        else if (map_at(i)) draw_map_icon(cx + 20, cy + (pitch - 1) / 2);
     }
     for (int p = 0; p < NPOCKET; p++) {              /* the pocket row: no places, just how many (Silver) */
         static const Sprite *const ICON[NPOCKET] = {&SPR_i_potato, &SPR_i_puskar, &SPR_i_roe};
@@ -6594,6 +6740,7 @@ static void draw_pack(void)
 
     int x = 152, xr = 306;
     if (R.pack_card && jar_at(R.pack_sel) >= 0) { draw_jar_card(x, xr); return; }
+    if (R.pack_card && map_at(R.pack_sel)) { draw_map_card(x, xr); return; }
     if (R.pack_card && pocket_at(R.pack_sel) >= 0) { draw_bottle_card(x, xr); return; }
     if (R.pack_card && R.pack_sel < S.npack) { draw_item_card(x, xr); return; }
     /* One row under another, as far apart as this many rows allow (9..11 px); the log box is shown in the
@@ -7128,14 +7275,14 @@ static void draw_menu(void)
 /* Character menu: a big angler on the left, a row per choice on the right. */
 static void draw_char(void)
 {
-    uint8_t rows[NPARTS + 6];
+    uint8_t rows[NPARTS + 7];
     int n = char_rows(rows);
     draw_box(22, 30, 276, 176, C_K, C_B1);
     gfx_text(34, 40, "CHARACTER", C_Y);
     draw_box(32, 56, 104, 126, C_I, C_B2);
-    const Sprite *a = &SPR_a_idle;
+    const Sprite *a = rows[R.char_sel % n] == CR_AXE ? &SPR_a_chop : &SPR_a_idle;   /* the hatchet's row shows it at work */
     draw_angler(a, anim_frame(a, 0), 84 - a->fw, 172 - (a->ay + 1) * 2, 0, 2);
-    int step = n > 8 ? 16 : n > 7 ? 18 : n > 5 ? 20 : 26;   /* the name and code rows (and the bear and wolf) make it 6-9 rows */
+    int step = n > 9 ? 14 : n > 8 ? 16 : n > 7 ? 18 : n > 5 ? 20 : 26;   /* the name and code rows (and the bear and wolf) make it 6-9 rows */
     for (int k = 0; k < n; k++) {
         int p = rows[k], y0 = 56 + k * step, y = y0 - (26 - step) / 2, sel = k == R.char_sel;
         draw_box(146, y0, 142, step - 4, sel ? C_B2 : C_K, sel ? C_Y : C_B2);
@@ -7155,6 +7302,12 @@ static void draw_char(void)
             const char *(*keep)(const char *) = gfx_tr; gfx_tr = 0;
             gfx_text_right(280, y + 7, c, C_Y);
             gfx_tr = keep;
+            continue;
+        }
+        if (p == CR_AXE) {
+            gfx_text(154, y + 7, "AXE", C_L);
+            if (sel) { gfx_text(206, y + 7, "<", C_Y); gfx_text(274, y + 7, ">", C_Y); }
+            gfx_text_right(sel ? 272 : 280, y + 7, S.hatchet == 2 ? "GOLD" : "PLAIN", C_W);
             continue;
         }
         if (sel) { gfx_text(196, y + 7, "<", C_Y); gfx_text(274, y + 7, ">", C_Y); }
@@ -7182,7 +7335,7 @@ static void draw_char(void)
         }
         gfx_text_right(sel ? 272 : 280, y + 7, col ? col->name : "OWN", C_W);
     }
-    gfx_text_center(160, 192, "TIME KEEPS RUNNING", C_L);
+    if (n <= 6) gfx_text_center(160, 192, "TIME KEEPS RUNNING", C_L);   /* more rows reach down over it */
 }
 
 /* The name picker (Silver): five letter boxes, the one being changed in yellow with arrows. */
@@ -7311,7 +7464,7 @@ static const char *hint(void)
         if (pi >= 0) { int st = plot_stage(pi); return st == 4 ? "A:DIG UP" : S.plots[pi].fed ? "GROWING" : "A:FEED BONES"; }
         if (at_compost(x)) return worms_left() ? "A:DIG WORMS" : "";
         if (R.chop < 0 && game_ahead()) return tree_at(x) >= 0 ? "A:CHOP B:SHOOT" : "B:SHOOT";
-        return tree_at(x) >= 0 ? "A:CHOP" : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
+        return tree_at(x) >= 0 ? "A:CHOP" : S.tmap ? "A:DIG" : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
     }
     if (z == Z_LOW) return lroom_dig_at(x) >= 0 ? "A:DIG" : iabs(x - HATCH_X) <= 8 ? "↑:CLIMB" : at_tank(x) ? (jars() ? "A:LET IN" : "A:LOOK") : at_altar(x) ? "A:OFFER BONES" : at_sauna(x) ? (S.ore ? "A:SMELT ORE" : "A:SAUNA") : at_wbed(x) ? (S.wbed ? "A:TAKE WORMS" : wbed_room() ? "A:FEED BONES" : "GROWING") : at_clothes(x) ? "A:CLOTHES" : "";
     if (z == Z_HOME) return iabs(x - HATCH_X) <= 8 ? "↓:ENTER" : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";

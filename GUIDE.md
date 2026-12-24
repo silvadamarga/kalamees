@@ -78,7 +78,12 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 - **Chopping goes on by itself.** When a tree falls you walk on to the nearest one of the same kind and chop that, until
   the sled is full or none stands within a few seconds' walk. B or an arrow stops. Only while the game is open.
 - **Bird's nests**: about one log in 30 brings a nest down. Press A by it within 8 minutes, then it is gone, also while the
-  game is off. 1 nest in 10 has 1 silver (smelted, straight to your store), 3 in 10 have 3 bones, 3 in 10 have 3 worms and 3 in 10 are empty.
+  game is off. 1 nest in 10 has 1 silver (smelted, straight to your store), 3 in 10 have 3 bones, 3 in 10 have 3 worms, and the rest are empty or hold a treasure map.
+- **Treasure maps**: about 1 nest in 7 has one, if you carry none. It is an item in the pack and takes one place, so with a full pack
+  it stays in the nest until you make room. Pick it in the pack (TIME) to look at it: a picture of a place in the
+  woods, one of six, with an X between the trees. Stand right on the X (5 px either way) and press A to dig; anywhere else you find nothing, but
+  the bar says when you are close. The first chest has **Kalev's hatchet**: a golden blade that chops 10% faster, yours in every winter from then on.
+  AXE at the clothes in the ladder room changes only its look. Later chests have 2 silver. The wolf and the bear take the map with the rest of the pack.
 - **Tap A twice** while chopping for an extra swing at once (one per swing), so tapping along chops up to
   about twice as fast. B or walking stops chopping.
 - When the fire is about to go out, the stove takes the best wood from the box by itself: maple, birch, pine, then spruce, also with the game off. So make your

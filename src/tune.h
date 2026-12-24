@@ -216,6 +216,10 @@
     X(nest_silver_pct,    10, "Stove & wood", "Bird's nest: % with 1 silver (Silver)") \
     X(nest_bones_pct,     30, "Stove & wood", "Bird's nest: % with bones (Silver)") \
     X(nest_worms_pct,     30, "Stove & wood", "Bird's nest: % with worms, the rest are empty (Silver)") \
+    X(nest_map_pct,       15, "Stove & wood", "Bird's nest: % with a treasure map when you carry none, out of the empty ones (number Claude's)") \
+    X(map_dig_px,          5, "Stove & wood", "Treasure map: dig this near the X (px) (number Claude's)") \
+    X(map_silver,          2, "Stove & wood", "Silver in a treasure chest once you have the hatchet (number Claude's)") \
+    X(hatchet_pct,        10, "Stove & wood", "Kalev's hatchet from the treasure: the axe swings this % faster (Silver, Dec 24)") \
     X(nest_bones,          3, "Stove & wood", "Bones in a bird's nest (Claude's)") \
     X(nest_worms,          3, "Stove & wood", "Worms in a bird's nest (Claude's)") \
     X(chop_lvl_pct,        4, "Stove & wood", "Chop time -% per woodcut level above the tree's") \
