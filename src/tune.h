@@ -117,7 +117,7 @@
     X(escape_s,        10800, "Fishing", "Hooked fish gets away after (real s)") \
     X(hole_catches,       10, "Fishing", "Fish per hole before it is fished out (Silver, Dec 23; was 8)") \
     X(hole_rest_min,      60, "Fishing", "Fished-out hole recovers after (game min)") \
-    X(holes_extra,         1, "Fishing", "Open holes allowed = lines you can set + this (Silver: holes need a limit)") \
+    X(holes_extra,         1, "Fishing", "Open holes allowed = lines you can set + this; resting holes do not count (Silver: holes need a limit)") \
     X(water_light,        50, "Fishing", "Light shafts in the water: brightness (64 = one shade step, 0 = off); holes get 1.5x") \
     X(water_life,          1, "View: world", "Drifting specks and rising bubbles in the water (0 = off)") \
     X(fish_tint,          24, "View: world", "Fish in the water pulled toward the lake's teal by this % (blends them in)") \

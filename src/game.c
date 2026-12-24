@@ -942,6 +942,27 @@ static int max_lines(void) { return lines_at(lv(S.fish_xp)); }
 static int max_holes(void) { return imax(1, imin(MAX_HOLES, max_lines() + TUN.holes_extra)); }
 /* A fished-out hole stays open while it rests: drilling new ones must not clear the rest */
 static int hole_resting(const Hole *h) { return h->empty && S.t < h->empty; }
+/* Room for a new hole. Resting holes keep their place and do not count towards max_holes, but all
+ * holes together stop at MAX_HOLES. -2: room; else the oldest hole with no line, not resting, which
+ * freezes over to make room (Silver); -1: none, so no new hole. */
+static int drill_room(void)
+{
+    int open = 0, old = -1;
+    for (int i = 0; i < S.nholes; i++) {
+        const Hole *h = &S.holes[i];
+        if (hole_resting(h)) continue;
+        open++;
+        if (!h->fish && (old < 0 || h->made < S.holes[old].made)) old = i;
+    }
+    return open < max_holes() && S.nholes < MAX_HOLES ? -2 : old;
+}
+/* Game minutes until the first resting hole is fished again, 0 if none rests */
+static int rest_left(void)
+{
+    int m = 0;
+    for (int i = 0; i < S.nholes; i++) if (hole_resting(&S.holes[i]) && (!m || S.holes[i].empty - S.t < m)) m = S.holes[i].empty - S.t;
+    return m;
+}
 /* The und's wait, % of the base: the level (up to wait_knee_lv a lot, then a little), and what rod
  * tier t takes off on top (each tier less; Silver, Dec 23: the end game's und was too fast) */
 static int wait_pct(void)
@@ -3845,11 +3866,14 @@ static void press_a(void)
         else for (int i = 0; i < S.nholes; i++) if (iabs(S.holes[i].x - x) < TUN.hole_gap) { say("TOO CLOSE"); return; }
         if (SPR_a_neighbour_jig.frames && iabs(x - NEIGH_HOLE) < TUN.hole_gap) { say("THAT IS HIS SPOT"); return; }
         if (!on_river(x) && x < OFS + 628) { say("FURTHER OUT"); return; }   /* before the limit: no hole freezes for nothing */
-        if (S.nholes >= max_holes()) {   /* Silver: at the limit the oldest hole without a line freezes over; a fished-out one waits out its rest */
-            int old = -1;
-            for (int i = 0; i < S.nholes; i++)
-                if (!S.holes[i].fish && !hole_resting(&S.holes[i]) && (old < 0 || S.holes[i].made < S.holes[old].made)) old = i;
-            if (old < 0) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "MAX "); si(&b, max_holes()); ss(&b, " HOLES"); sfx(SFX_BAD, 2); return; }
+        int old = drill_room();
+        if (old == -1) {
+            SB b = sb(R.msg, sizeof R.msg);
+            if (rest_left()) { ss(&b, "HOLES RESTING. ONE BACK IN "); si(&b, rest_left()); ss(&b, " MIN"); }
+            else { ss(&b, "MAX "); si(&b, max_holes()); ss(&b, " HOLES"); }
+            sfx(SFX_BAD, 2); return;
+        }
+        if (old >= 0) {   /* Silver: at the limit the oldest hole without a line freezes over; a fished-out one waits out its rest */
             for (int i = old; i < S.nholes - 1; i++) S.holes[i] = S.holes[i + 1];
             S.nholes--;
             if (R.act_hole == old) R.act_hole = -1; else if (R.act_hole > old) R.act_hole--;
@@ -8331,7 +8355,11 @@ static const char *hint(void)
     }
     int hi = hole_at(x);
     if (hi < 0 && near_shop(x)) return "A:LURE SHOP";
-    if (hi < 0) return in_tent(x) ? (!tent_hole() ? "A:DRILL ↑:LOG" : "↑:LOG") : tent_round(x) ? "" : "A:DRILL";
+    if (hi < 0) {
+        int full = drill_room() == -1;   /* A would be refused: say why */
+        if (in_tent(x)) return !tent_hole() && !full ? "A:DRILL ↑:LOG" : "↑:LOG";
+        return tent_round(x) ? "" : !full ? "A:DRILL" : rest_left() ? "HOLES RESTING" : "ALL HOLES IN USE";
+    }
     Hole *h = &S.holes[hi];
     if (h->flag) return "A:LAND";
     if (h->fish) return "WAITING...";

@@ -78,7 +78,7 @@ SILVER MINNOW trout -20% (6 + 3 meal), GOLD SPINNER pike -20% (8 + 6 meal). Boug
 are mine, in tune.h's Potatoes group.
 The river (v12, Silver): a frozen river between the mixed woods and the old forest. Its picture is the lake shore
 (strip 560-719 of the picture, then mirrored) with band_river on top; ice from RIVER_X+58 to +262. Fish there:
-TROUT only (set line A, or jig DOWN; Silver: line 30 min (25 until Dec 23), jig 5 min, tune.h trout_wait_s / trout_jig_s; no tip-ups), needs Fishing 10 (tune.h trout_lv; Silver). Lines: lines_start (2) + one at Fishing 5, 20, 30 (5 at most; Silver, Dec 23); holes at least hole_gap (48 px) apart (Silver, Dec 23: more lines, wider gap; the numbers are Claude's). Open holes are limited to your lines + holes_extra (1); drilling one more freezes the oldest hole without a line (Silver). No "fish left" box. Light shafts in the water: water_light() + gfx_shaft (tune.h water_light, 0 = off).
+TROUT only (set line A, or jig DOWN; Silver: line 30 min (25 until Dec 23), jig 5 min, tune.h trout_wait_s / trout_jig_s; no tip-ups), needs Fishing 10 (tune.h trout_lv; Silver). Lines: lines_start (2) + one at Fishing 5, 20, 30 (5 at most; Silver, Dec 23); holes at least hole_gap (48 px) apart (Silver, Dec 23: more lines, wider gap; the numbers are Claude's). Open holes are limited to your lines + holes_extra (1); drilling one more freezes the oldest hole without a line (Silver). Fished-out (resting) holes don't count and never freeze while they rest, so drilling elsewhere can't skip a rest; all holes together stop at MAX_HOLES (10). drill_room() decides; when A would be refused the prompt says HOLES RESTING or ALL HOLES IN USE instead of A:DRILL. No "fish left" box. Light shafts in the water: water_light() + gfx_shaft (tune.h water_light, 0 = off).
 Trout numbers (mine, all in tune.h): bite 30 min at lv 1, 25-55 cm, 20 XP, cooked = 2 h of food, 18 cooking XP,
 1 bone, 2 bone meal. Items IT_TR/TC/TS cook, smoke, spoil, store and grind like the others; anim.py draws
 hold_trout, trout_swim/hooked/flop, pile_trout and the i_tr/i_tc icons (art/scripts/trout_icons.py makes i_ts).
@@ -314,7 +314,7 @@ wait_knee_lv 10, then wait_late_pct 1; the rod takes 10, 6, 3 % (rod_und1..3_pct
 und in about 12 min 45 s (was 5 min 20 s), a river one in 8 min (3 min 20 s). Lures, forecast and the kirp are as before. Numbers Claude's.
 
 Fixes from a code review of game.c (Dec 23): a dig face asks for itself (dig_sure, DF_*): the "A again" of one no longer digs
-another. A hole with a line or a hooked fish in it doesn't freeze over after hole_life_min; it does once that is out. The death
+another. A hole with a line or a hooked fish in it doesn't freeze over after hole_life_min; it does once that is out. The same for a fished-out hole until its rest ends (Dec 24). The death
 screen's * compares with ever_g(), as the rec_* fields have been 0 since v30. The hint while chopping and jigging is A:FAST B:STOP.
 Found and left alone: reaching Fishing 10 can change the neighbour's order of the day; a maple bow arrow can pass a hare in a
 frame over ~40 ms; ready_s of the lines doesn't follow a clock set back; a salmon landed in a later hour uses up that hour's

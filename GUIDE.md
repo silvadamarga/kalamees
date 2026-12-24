@@ -128,9 +128,10 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 - **Far ice** (east of the lake): the fish bite as well as by the shore, but the very biggest keep to the deep
   here, and there are more bream and zander.
 - Each hole gives 10 fish, then it is fished out for an hour. Holes freeze over after a day, but one with a line or a hooked fish in it
-  stays open until you take the line out or the fish gets away.
+  stays open until you take the line out or the fish gets away, and a fished-out one stays open until its hour is up.
 - You get 2 lines, 3 at Fishing 5, 4 at 20 and 5 at 30. You can have one hole more than your lines
-  open (for jigging); drilling another freezes your oldest empty one. Holes must be a good way apart (about half a second's walk).
+  open (for jigging); fished-out holes don't count, and stay where they are. Drilling another freezes your oldest empty one
+  that isn't fished out. All holes together stop at 10. Holes must be a good way apart (about half a second's walk).
 - Every Fishing level up to 10 makes lines bite 4% faster, every later one 1%, and the jig 2% all the way. The rod upgrades take
   another 10% each off the jig's wait, and 10%, 6% and 3% off the line's, and the neighbour's lures another 20-25% each. Tapping A speeds the jig up on top of that.
 
