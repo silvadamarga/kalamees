@@ -98,6 +98,8 @@ static void dev_build(void)
     k = DEV_FIELD(1, "energy", "Player", "Energy, points of 100", S.energy, 1, 0, 100); k->scale = ENERGY_ONE;
     DEV_FIELD(1, "hearts", "Player", "Hearts, 0 = dead at the next minute", S.hp, 1, 0, 5);
     DEV_FIELD(1, "stove", "Player", "Stove heat left (game min)", S.stove, 1, 0, 1000000);
+    DEV_FIELD(1, "tmap", "Stuff", "The treasure map carried, 0 = none", S.tmap, 0, 0, NTMAPS);
+    DEV_FIELD(1, "hatchet", "Stuff", "Kalev's hatchet: 0 none, 1 got it, 2 in use", S.hatchet, 0, 0, 2);
     DEV_FIELD(1, "tent", "Stuff", "1 = the ice fishing tent is made", S.tent, 0, 0, 1);
     DEV_FIELD(1, "tent_heat", "Player", "Heat left in the far ice tent's stove (min of log heat)", S.tent_heat, 0, 0, 255);
     DEV_FIELD(1, "asleep", "Player", "1 = asleep in bed", S.asleep, 0, 0, 1);
@@ -122,7 +124,7 @@ static void dev_build(void)
     DEV_FIELD(1, "sled", "Stuff", "Logs on the sled (use the sled action to fill)", S.nsled, 0, 0, MAX_SLED)->ro = 1;
     DEV_FIELD(1, "pack", "Stuff", "Items in the pack", S.npack, 0, 0, MAX_PACK)->ro = 1;
     DEV_FIELD(1, "tier_rod", "Gear", "Rod tier 0..3", S.tier[UP_ROD], 0, 0, 3);
-    DEV_FIELD(1, "tier_sled", "Gear", "Sled tier 0..3", S.tier[UP_SLED], 0, 0, 3);
+    DEV_FIELD(1, "tier_sled", "Gear", "Sled tier 0..4", S.tier[UP_SLED], 0, 0, 4);
     DEV_FIELD(1, "bow", "Gear", "Bow: 1 spruce, 2 maple", S.tier[UP_BOW], 0, 0, 2);
     DEV_FIELD(1, "arrows", "Gear", "Arrows carried", S.arrows, 0, 0, 99);
     DEV_FIELD(1, "silver_arrows", "Gear", "How many of the arrows have silver tips", S.sil_arrows, 0, 0, 99);
