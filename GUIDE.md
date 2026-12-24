@@ -306,7 +306,9 @@ The lower floor has four side rooms. Walk to the wall and press A: it shows the 
   the home bucket, and your energy is full at once. It also smelts the silver ore you carry. With full energy and no ore it takes nothing.
 - **Worm room** (left of the sauna once that is dug, 8 spruce, 8 birch). Grow your own worms for the jig: A feeds the bed
   5 bones, and 5 worms grow from them, also while the game is off. The bed holds 25, so you can tap A 5 times
-  in a row (25 bones). They come one by one, and all are grown 1 hour after the last feeding, 5 or 25. A takes the grown ones. Without bones no new worms come, but the ones in the bed stay, and the wolf and the bear can't take them.
+  in a row (25 bones). They come one by one, and all are grown 1 hour after the last feeding, 5 or 25. A takes the grown ones. A fish does a little better than 5 bones: UP opens the pack
+  at your fish and A gives the picked one to the worms, raw, cooked or burnt. 5 worms and one more for each bone in it: 6 from a perch, 8 from a pike, 9 from a salmon.
+  Without food no new worms come, but the ones in the bed stay, and the wolf and the bear can't take them.
 
 **Trophy fish.** About one catch in 40 to 50 (a high Fishing level helps only a little) outgrows its kind's usual
 size. Every bit longer is rarer still, so a record can always be beaten, but the top ones take luck and many fish.

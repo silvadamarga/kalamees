@@ -176,7 +176,8 @@ The stove at home takes the best wood first when it feeds itself (Silver, Dec 23
 Worm room (Silver, Dec 23: "a worm growing room that needs bones to feed the worms"; left of the sauna: Silver; costs and numbers Claude's): LR_WORMS,
 left of the sauna and dug after it (for one commit, 8d40c80, it was right of the aquarium). wbed_a takes the grown worms, or with none feeds the bed
 wroom_bones (5, was 3) for wroom_worms (5), all grown wroom_min (60) after the last feeding, however many (Silver; S.wfed, a v40 pad byte, has how many), at most wroom_cap (25, was 10; Silver, Dec 23: 5 bones a tap, at most 25) grown and growing; sim_minute grows them, so also
-while away. Unfed worms don't die. S.wroom is in v40's pad bytes and S.wbed, wgrow, wgrow_min in v39's, so no save version bump. Room art:
+while away. A fish feeds it too (Silver, Dec 24: raw or cooked from the pack, a little better than bones): UP at the bed opens the pack, A gives the picked one (wbed_give; there A never eats while the bed has room);
+wroom_fish 5 worms + its fish_bones (Claude's), cut to what fits under wroom_cap. Burnt ones too, smoked ones not (Claude's). Unfed worms don't die. S.wroom is in v40's pad bytes and S.wbed, wgrow, wgrow_min in v39's, so no save version bump. Room art:
 bunker.py draw_worms (room_worms.png); draw_wbed puts the worms and the uneaten bones in the earth. `bunker.py aqua` redraws the other
 three rooms with a few pixels changed: git checkout those.
 Running (Silver, Dec 23), everywhere: double tap left or right walks on by itself, triple tap runs on by itself (R.run with auto_dir, taps
