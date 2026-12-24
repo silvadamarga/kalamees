@@ -95,11 +95,14 @@
     X(wx_cold_day,         3, "Weather", "From this day (as the calendar shows it) cold weather (2) can come; before it at worst normal (1)") \
     X(wx_harsh_day,        5, "Weather", "From this day harsh weather (3) can come, at the peak of every other wave") \
     X(wx_full_day,         8, "Weather", "From this day every wave peaks at 3 and the calm gaps are never milder than 1") \
-    /* Silver (Dec 22): every day harder than the last, weeks 3 and 4 the hardest, down to -50C, then easing; for a few keen players on harsh to last until spring */ \
-    X(day_cold_pct,       90, "Weather", "At the peak food and stove logs go this % faster than on day 1 (every mode); it rises slowly first, then faster") \
+    /* Silver (Dec 22): every day harder than the last, weeks 3 and 4 the hardest, down to -50C, then easing; for a few keen players on harsh to last until spring.
+     * Dec 25 (Silver: 90 was too easy): 180, rising evenly from day 4, and half of it left at the end; the numbers are Claude's */ \
+    X(day_cold_pct,      180, "Weather", "At the peak food and stove logs go this % faster than on day 1 (every mode); was 90 until Dec 25") \
+    X(cold_from,           3, "Weather", "No daily cold up to this day, then it rises by the same step every day until peak_day") \
     X(peak_day,           15, "Weather", "The peak begins on this day (Silver: weeks 3 and 4 are the hardest)") \
     X(peak_end_day,       28, "Weather", "...and this is its last day; then it eases a little every day") \
-    X(spring_day,         99, "Weather", "...back to the first day's cold by this day (spring itself comes later)") \
+    X(spring_day,         99, "Weather", "...down to spring_cold_pct by this day, and it stays there (spring itself comes later)") \
+    X(spring_cold_pct,    50, "Weather", "What is left of the peak's daily cold on spring_day, % (0 = back to day 1; was 0 until Dec 25)") \
     X(day_cold_drop,      26, "Weather", "At the peak hard frost is this many degrees colder (-24 -> -50C); milder weather sinks less, a thaw not at all") \
     X(wx_wood0,           80, "Weather", "Mild weather (thaw, fog): stove burns this % of normal") \
     X(wx_wood1,          100, "Weather", "Normal weather (snowfall, low pressure, sun): stove burn %") \
@@ -209,6 +212,7 @@
     X(spoil_min,        2880, "Food", "Cooked fish goes bad after (game min)") \
     X(start_food,         80, "Food", "Food at the start of a winter (of 100)") \
     X(starve_heart_min,  720, "Food", "At 0 food, lose a heart every (game min)") \
+    X(starve_back,         1, "Food", "The heart that hunger is emptying fills again by this many minutes for each fed one (Dec 25: a meal used to fill it at once; number Claude's)") \
     X(heart_regen_min,   120, "Food", "Fed and resting (bed or by the lit stove), a heart comes back every (game min) (Silver)") \
     /* stove and wood */ \
     X(stove_max_min,    1440, "Stove & wood", "Stove holds at most (game min of heat)") \

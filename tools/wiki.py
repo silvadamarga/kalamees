@@ -107,9 +107,10 @@ def rows(items):
 # ---- the winter's cold: the same sums as cold_pm, day_pct and wx_temp in game.c
 def cold_pm(day):
     a, b, c = TUNE['peak_day'], TUNE['peak_end_day'], TUNE['spring_day']
+    start, left = TUNE['cold_from'], TUNE['spring_cold_pct'] * 10
     if day < a:
-        return 1000 * max(0, day - 1) ** 2 // (a - 1) ** 2
-    return 1000 if day <= b else 1000 * max(0, c - day) // (c - b)
+        return (1000 * max(0, day - start) + a - start - 1) // (a - start)
+    return 1000 if day <= b else left + (1000 - left) * max(0, c - day) // (c - b)
 
 
 def day_cold(day):

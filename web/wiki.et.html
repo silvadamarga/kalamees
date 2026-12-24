@@ -56,7 +56,7 @@
 <section id="elus">
 <h2>Elus püsimine</h2>
 <h3>Toit</h3>
-<p>Täis kõht kestab sooja ahjuga umbes {{dur(drain_warm_min * 100 / hunger_pct)}}, külma ahjuga {{dur(drain_cold_min * 100 / hunger_pct)}} (tavaline talv, 1. päev). Õues läheb see tühjaks kaks korda kiiremini, magades {{100 - sleep_pct}}% aeglasemalt. Kui toit on otsas, kaob iga {{dur(starve_heart_min)}} järel üks süda.</p>
+<p>Täis kõht kestab sooja ahjuga umbes {{dur(drain_warm_min * 100 / hunger_pct)}}, külma ahjuga {{dur(drain_cold_min * 100 / hunger_pct)}} (tavaline talv, 1. päev). Õues läheb see tühjaks kaks korda kiiremini, magades {{100 - sleep_pct}}% aeglasemalt. <b>Kui toit on otsas, tühjeneb süda tasapisi, {{dur(starve_heart_min)}} jooksul. Söönuna täitub see uuesti, sama aeglaselt.</b> Seda näed ülemisel ribal.</p>
 <ul>
 <li>Küps kala rikneb {{spoil_min // 1440}} päevaga. Toores, suitsutatud ja kuiv kala ning keldrisse pandud küps kala ei rikne.</li>
 <li>Jõekala (forell, harjus, lõhe) ja kalamarja võib süüa toorelt. Toores jõekala annab {{raw_river_pct}}% küpse toidust.</li>
@@ -69,7 +69,7 @@
 <p>Täis energia kestab õues {{dur(energy_out_min)}} ja punkris {{dur(energy_in_min)}}. Kui seda on alla {{energy_tired}}, kõnnid aeglasemalt. Tagasi tuleb see sooja ahju ees pingil ja voodis, mõlemas nullist {{rest_fast_to}}-ni {{rest_fast_min}} minutiga. Ülejäänu võtab pingil {{dur(energy_rest_min * (100 - rest_fast_to) / 100)}} ja voodis {{dur(energy_sleep_min * (100 - rest_fast_to) / 100)}}. Energiat saad ka söögist (+{{energy_eat}}) ja puskarist (kohe täis).</p>
 <p><b>Telgi</b> teed töölaual kasepuust ja see seisab siis kaugel jääl, järve sügavas otsas. Telgis on väike ahi. Kuni see põleb, sul seal energiat ei kulu, ka siis, kui mäng on kinni. Too palgid kelguga otse metsast, sest luugist alla ronides lähevad need puukasti. Telgis paneb ▲ palgi ahju, parema puu enne (augu juures paneb see unna, nii et astu vasakule ahju juurde), ja A puurib augu. Auk on alati telgi keskel. Seisa paigal ja istud selle kõrvale pingile, kus saad ka kirptida. Palk kestab seal {{tent_log_pct}}% sellest, mis kodus. Ahju mahub {{tent_heat_max // 15}} kuusepalki. Kõht läheb tühjaks sama kiiresti kui mujal õues.</p>
 <h3>Südamed</h3>
-<p>Südameid on 5, karmil talvel {{hard_hearts}}. Neid võtavad nälg, hunt ja karu. Kui kõht pole tühi ja puhkad voodis või sooja ahju ees, tuleb iga {{dur(heart_regen_min)}} järel üks tagasi. Pudel puskarit annab kohe {{puskar_hearts}}. Nälga surres saad igal talvel ühe teise võimaluse: ärkad voodis 1 südamega ja ilma kaasas olnud asjadeta, kõht endiselt tühi. Talv läheb edasi, aga edetabelis ei loeta seda enam karmiks. Kui sured uuesti nälga, on talv läbi.</p>
+<p>Südameid on 5, karmil talvel {{hard_hearts}}. Neid võtavad nälg, hunt ja karu. Kui puhkad voodis või sooja ahju ees, tuleb iga {{dur(heart_regen_min)}} järel üks kaotatud süda tagasi, aga alles siis, kui näljast tühjenenud süda on jälle täis. Pudel puskarit annab kohe {{puskar_hearts}}. Nälga surres saad igal talvel ühe teise võimaluse: ärkad voodis 1 südamega ja ilma kaasas olnud asjadeta, kõht endiselt tühi. Talv läheb edasi, aga edetabelis ei loeta seda enam karmiks. Kui sured uuesti nälga, on talv läbi.</p>
 <h3>Kui mäng on kinni</h3>
 <p>Jäta kalamees koju. Siis paneb ta ise puid ahju ja sööb kotist ja keldrist kala, kuni varu jätkub. Kotis näitavad TOIDUVARU ja PUUVARU, kui kauaks.</p>
 </section>
@@ -224,8 +224,8 @@
 
 <section id="ilm">
 <h2>Ilm ja talve külm</h2>
-<p><b>Iga päev on eelmisest külmem. Kõige raskemad on päevad {{peak_day}}–{{peak_end_day}}:</b> siis kulub kala ja puid {{day_cold_pct}}% rohkem kui 1. päeval ja pakane ulatub kuni {{str(WEATHER[0][2] - day_cold_drop).replace('-', '−')}} kraadini. Täida puukuur ja kelder kahe esimese nädalaga. Pärast läheb tasapisi kergemaks.</p>
-<div class="cold" role="img" aria-label="Külma lisakulu päevade kaupa: tõuseb {{peak_day}}. päevani, püsib {{peak_end_day}}. päevani ja langeb siis {{spring_day}}. päevaks nulli">{{cold_chart()}}</div>
+<p><b>Alates {{cold_from + 1}}. päevast on iga päev eelmisest külmem. Kõige raskemad on päevad {{peak_day}}–{{peak_end_day}}:</b> siis kulub kala ja puid {{day_cold_pct}}% rohkem kui 1. päeval ja pakane ulatub kuni {{str(WEATHER[0][2] - day_cold_drop).replace('-', '−')}} kraadini. Täida puukuur ja kelder kahe esimese nädalaga. Pärast läheb tasapisi kergemaks, aga ka {{spring_day}}. päeval kulub veel {{day_cold(spring_day)}}% rohkem.</p>
+<div class="cold" role="img" aria-label="Külma lisakulu päevade kaupa: tõuseb {{peak_day}}. päevani, püsib {{peak_end_day}}. päevani ja langeb siis {{spring_day}}. päevaks {{spring_cold_pct}} protsendini sellest">{{cold_chart()}}</div>
 <p class="ax"><span>1. päev</span><span>{{spring_day}}. päev</span></p>
 <div class="scroll"><table>
 <thead><tr><th>Päev</th><th>Külm</th><th>Kerge</th><th>Tavaline</th><th>Karm</th><th>Selge pakane</th></tr></thead>

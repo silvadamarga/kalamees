@@ -20,7 +20,7 @@ back when the flags are up.
 ## The bars
 
 **Food.** A full bar lasts about 9 h with the stove lit, 6 h with it cold (normal winter). Outside it drains twice as fast,
-and asleep in bed at 75% (50% under the wolf fur). With food at 0 you lose a heart every 12 h.
+and asleep in bed at 75% (50% under the wolf fur). **With no food a heart slowly empties, in 12 h. With food it fills again, just as slowly.** The top bar shows it.
 If you starve, you get **one second chance each winter** (A on the last screen; B starts a new winter): you wake up in bed with 1 heart and
 without what you carried, as after the bear, and still hungry. The winter goes on, but the hiscores no longer count it as harsh. You start a winter at 80 of 100.
 
@@ -61,7 +61,7 @@ the woods past it. A log lasts a little shorter than at home (90%). The stove ho
 **Running.** Tap left or right twice and you walk on by yourself; three times and you run on, 20% faster (25% on skis). It eats energy fast, 6% a second, and at
 20% you slow to a walk. Another tap, any other button or the other direction stops you, and so does opening the pack or the GAME menu.
 
-**Hearts.** You have 5. Only starving, the wolf and the bear take them. **One comes back every 2 hours** while you rest (in bed, or on the bench by the lit stove; the game off at home counts) and have food. Puskar gives +2 at once.
+**Hearts.** You have 5. Only starving, the wolf and the bear take them. **One comes back every 2 hours** while you rest (in bed, or on the bench by the lit stove; the game off at home counts), once the heart that hunger was emptying is full again. Puskar gives +2 at once.
 When the last heart goes the winter ends, unless the wolf or the bear took it
 (see Hunting).
 
@@ -377,10 +377,10 @@ at the bottom says when it turns. Outside you can see it, quietly: snow falling,
 along the ground, the full moon, glints on the frost, your breath in the cold. Under cloud, snow and fog
 the stars are gone.
 
-**Every day is colder than the last.** On top of the weather, food and stove logs go faster day by day, slowly
-at first: +7% on day 5, +37% on day 10, +90% on day 15. **Days 15 to 28, the 3rd and 4th week, are the hardest**:
+**From day 4 every day is colder than the last.** On top of the weather, food and stove logs go faster by the same step every
+day: +30% on day 5, +105% on day 10, +180% on day 15. **Days 15 to 28, the 3rd and 4th week, are the hardest**:
 hard frost reaches -50 °C. A few short visits every day and full stores get you through; fill the woodshed and the
-cellar in the first two weeks. After day 28 it eases a little every day until day 99. It is the same in all three
+cellar in the first two weeks. After day 28 it eases a little every day until day 99, when half of it (+90%) is left. It is the same in all three
 winters, on top of their 60% / 100% / 150%. Energy does not change with the days. A midnight message and the radio's
 tips tell today's number. Every day's numbers are in [docs/WINTER.md](docs/WINTER.md).
 

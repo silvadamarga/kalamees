@@ -627,15 +627,18 @@ empty) holds the logs that burn next, one end per log up to box_cap (30; Silver 
 its 53 places. Both by draw_log_stack, burned from the top. The home bucket stands at the stove's left corner, the calendar hangs over the rack.
 
 The daily cold (tables and reasons in WINTER.md, kept ready for a wiki; Silver, Dec 22: every day harder, weeks 3 and 4 the hardest, down to -50C, a few keen players on harsh
-should last until spring; spring itself comes later): cold_pm(day) is 0 on day 1, rises as a square to 1000 on peak_day
-(15), stays there to peak_end_day (28) and falls in a line to 0 on spring_day (99). day_pct() = 100 + day_cold_pct (90) of
+should last until spring; spring itself comes later): cold_pm(day) is 0 up to cold_from (3), rises by the same step every day to 1000 on peak_day
+(15), stays there to peak_end_day (28) and falls in a line to spring_cold_pct (50 %) of that on spring_day (99), where it stays. day_pct() = 100 + day_cold_pct (180) of
 it scales food_rate and stove_pct in every mode; energy is left out. wx_temp sinks day_cold_drop (26) degrees at harshness
-3, a third and two thirds of that at 1 and 2, a thaw not at all. All from the clock, no save field. food_idle_min
-steps through the coming days, wood_idle_min through every coming hour of weather too (Silver, Dec 23), so it matches what the stove will burn. 250 was too much of a grind
-(Silver: play steadily every day and stock up, no grinding), so 90. Tuned with a scripted player (real game rates, rough
-walking times, 30 runs each): at the peak on harsh three visits of 12 minutes a day last; with 3 x 15 one missed day is
-fine and two are not; two visits of 25 minutes last with full stores on day 15 and fail with empty ones.
-Later on Dec 22 (Silver: a fishing game, not woodcutting) wood_burn_pct went from 85 to 43, half the logs in every winter. The
-play times above are from before that; WINTER.md has the new ones.
+3, a third and two thirds of that at 1 and 2, a thaw not at all. All from the clock, no save field, so a change also counts for winters under way. food_idle_min
+steps through the coming days, wood_idle_min through every coming hour of weather too (Silver, Dec 23), so it matches what the stove will burn. tools/wiki.py has the same sums (cold_pm).
+The midnight message and the radio's tip about today's cold wait until there is some.
+History: 250 at first, too much of a grind (Silver: play steadily every day and stock up, no grinding), so 90, rising as a square to day 15 and back to 0 on day 99;
+three visits of 12 minutes a day on harsh then. Later on Dec 22 (Silver: a fishing game, not woodcutting) wood_burn_pct went from 85 to 43. By Dec 25 better gear and rules had
+brought a keen player down to about 24 minutes a day at the peak, 13 on day 90 (Silver: too easy), so 180, with the shape above (Claude's numbers): about 35 again.
+Hunger (Dec 25; Silver: the player must understand the rules, and keep the game simple): with no food a heart empties in starve_heart_min (720), with food it fills again
+at the same speed (starve_back 1). S.starve_acc is how empty it is; draw_hud shows it on the last heart, from the top down, and a message says when the food runs out.
+Lost hearts grow back (heart_regen_min) only while that one is full, and a knockout (beast_got_you) leaves one full heart. Before, any meal filled it at once: one perch
+eaten by hand every 12 h kept all the hearts for good, whatever the cold.
 home_upkeep adds the next log before the stove would burn out within a minute: at several minutes of heat per minute the
 rest of each log was lost.
