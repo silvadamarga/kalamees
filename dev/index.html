@@ -853,7 +853,7 @@ function buildBalance() {
   box.append(sec('Heat', trees.map((tr) => [tr.t[0].toUpperCase() + tr.t.slice(1) + (tr.locked ? ` (lv ${tr.req})` : ''),
     `${fmtMin(tr.heat)}/log · ${r1(tr.perDay)} logs/day`, `${r1(tr.secLog)} s chopping a log · ${r1(tr.perDay * tr.secLog / 60)} min chopping per day of heat`]).concat([
     ['Sled trip', `${sled} logs`, trees.map((tr) => `${tr.t} ${fmtMin(sled * tr.heat)}`).join(' · ')],
-    ['Stove holds', fmtMin(T('stove_max_min')), `stumps grow back in ${fmtMin(T('tree_regrow_min'))}`],
+    ['Stove holds', fmtMin(T('stove_max_min')), `stumps grow back in: spruce ${fmtMin(T('regrow_spruce'))} · pine ${fmtMin(T('regrow_pine'))} · birch ${fmtMin(T('regrow_birch'))} · maple ${fmtMin(T('regrow_maple'))}`],
   ])));
   const RI = ['rod', 'sled', 'stove', 'lures'];
   const craftRows = RI.map((u) => {
