@@ -13,7 +13,7 @@
 <h2>The first day</h2>
 <ol>
 <li><b>Chop wood.</b> The woods are to the west. Press A at a tree. The sled holds {{sled_base}} logs.</li>
-<li><b>Light the stove.</b> Climb down the hatch, stand at the stove and press ↑. In the warmth your food lasts longer.</li>
+<li><b>Light the stove.</b> Climb down the hatch, stand at the stove and press ↓. In the warmth your food lasts longer.</li>
 <li><b>Go to the lake.</b> A drills a hole, ↓ jigs. The first perch or roach comes in about {{dur(jig_wait_s / 60)}}.</li>
 <li><b>Set a line.</b> Press ↑ at the hole, with a raw roach, ruff or perch as bait. In about {{dur(pike_wait_s / 60)}} the flag is up and a pike, burbot or zander is on the line.</li>
 <li><b>Cook and eat.</b> A at the stove cooks all your raw fish, the biggest first. B stops. To eat, open the pack with TIME, pick a fish and press A.</li>
@@ -61,7 +61,7 @@
 <li>Cooked fish goes bad in {{spoil_min // 1440}} days. Raw, smoked and dried fish keep, and so does cooked fish in the cellar.</li>
 <li>River fish (trout, grayling, salmon) and roe can be eaten raw. Raw river fish gives {{raw_river_pct}}% of the food of a cooked one.</li>
 <li>Lake fish must be cooked first. A beginner burns about one in three, because Cooking 1 means a {{burn_start_pct10 // 10}}% risk.</li>
-<li><b>Dry fish over the stove.</b> Each ▼ at the stove hangs one raw fish on the lines, the biggest first, 12 at most. After {{dur(dry_min)}} over a lit stove they are dry, also when the game is closed. ▼ takes them down. Dried fish never goes bad and gives {{dry_food_pct - 100}}% more food than cooked.</li>
+<li><b>Dry fish over the stove.</b> Each ▲ at the stove hangs one raw fish on the lines, the biggest first, 12 at most. After {{dur(dry_min)}} over a lit stove they are dry, also when the game is closed. ▲ takes them down. Dried fish never goes bad and gives {{dry_food_pct - 100}}% more food than cooked.</li>
 <li><b>Fish soup never burns.</b> With water and a wooden spoon at home, A at the stove makes soup. The spoon is not used up. One full bucket makes 4 soups.</li>
 <li>Every fish you eat gives bones. A fish eaten by itself at home gives only 1. Bones pay for gear, arrows and lures.</li>
 </ul>
@@ -126,7 +126,7 @@
 <li><b>Christmas:</b> from December 1 to January 6 the spruces wear a star, baubles and lights. They chop as usual.</li>
 <li><b>Treasure maps</b> {{pic('hatchet')}} show a place in the woods. A map takes one place in the pack. Look at it there, stand on the X and dig with A. The first chest of a winter has Kalev's hatchet, which chops {{hatchet_pct}}% faster and is yours until the winter ends. The second has his mittens (outside you tire {{mittens_pct}}% slower), the third his thermos {{pic('i_thermos')}}: hot tea fills your energy, and {{dur(thermos_min)}} later it is full again. Pick it in the pack and press A. Later chests have one of these: {{map_silver}} silver, {{chest_bones}} bones, {{chest_worms}} worms, {{chest_puskar}} puskar or, rarely, a spoon with a star.</li>
 <li>Every level above the required one makes chopping {{chop_lvl_pct}}% faster.</li>
-<li>The stove holds up to {{dur(stove_max_min)}} of heat. When it feeds itself it takes the best wood first, so maple goes before spruce: make your maple gear in time. A log you add yourself (▲) is the plainest one, spruce first.</li>
+<li>The stove holds up to {{dur(stove_max_min)}} of heat. When it feeds itself it takes the best wood first, so maple goes before spruce: make your maple gear in time. A log you add yourself (▼) is the plainest one, spruce first.</li>
 </ul>
 </section>
 

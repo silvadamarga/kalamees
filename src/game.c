@@ -1337,7 +1337,7 @@ static int burn_min(void)
     return w / 100 + ((m + 1) * (w % 100) / 100 - m * (w % 100) / 100);
 }
 /* The fish on the lines over the stove (Silver, Dec 24: "drying at the stove, lines that go over it, for an hour,
- * max 12"): DOWN at the stove hangs the raw ones and takes the dry ones down (dry_down). */
+ * max 12"): UP at the stove hangs the raw ones and takes the dry ones down (dry_up). */
 static void dry_minute(void)
 {
     int raw = 0, done = 0;
@@ -2582,12 +2582,12 @@ static void cook_next(int burnt_last)
     if (burnt_last) sfx(SFX_BAD, 2);
 }
 
-/* The lines over the stove: each DOWN hangs one fish (Silver), the heaviest raw one, so the small ones for bait stay to the last. */
+/* The lines over the stove: each UP hangs one fish (Silver), the heaviest raw one, so the small ones for bait stay to the last. */
 static int dry_count(void) { int n = 0; for (int i = 0; i < S.ndry; i++) n += is_dried(S.dry[i].k); return n; }
 static int dry_wait(void) { int m = 0; for (int i = 0; i < S.ndry; i++) if (is_raw(S.dry[i].k)) m = imax(m, S.dry[i].made); return m; }   /* minutes till all are dry */
 static int dry_can_take(void) { return dry_count() && S.npack < pack_cap(); }
 static int dry_can_hang(void) { return S.ndry < MAX_DRY && raw_big() >= 0; }
-static void dry_down(void)
+static void dry_up(void)
 {
     if (dry_can_take()) {
         int n = 0, xp = 0, l0 = lv(S.cook_xp);
@@ -3826,7 +3826,7 @@ static void press_a(void)
         case SP_STOVE: break;
         default: say("STOVE < LADDER > BED"); return;
         }
-        if (S.stove <= 0) { say("COLD STOVE. ↑:ADD LOG"); return; }
+        if (S.stove <= 0) { say("COLD STOVE. ↓:ADD LOG"); return; }
         /* Silver: potatoes are money (and later moonshine), not food: no baking */
         if (raw_big() < 0) { say("NO RAW FISH"); return; }
         set_px(OFS + 404); S.face = -1;
@@ -4025,6 +4025,17 @@ static void jig_update(void)
     if (R.land_jig && !R.bottle && R.jig_worm && S.worms) S.worms--;            /* the bite takes the worm; stopping early keeps it */
     if (R.act != ACT_LAND) { h->fish = F_NONE; h->flag = 0; }   /* pack full: it gets away */
 }
+static void stove_log(void)               /* DOWN at the stove at home (Silver, Dec 24; it was UP) */
+{
+    if (box_total() <= 0) { say("NO LOGS IN THE BOX"); return; }
+    int k = burn_kind();
+    if (S.stove > STOVE_MAX - log_heat(k)) { say("THE STOVE IS FULL"); return; }
+    (*box_of(k))--;
+    S.stove = imin(STOVE_MAX, S.stove + log_heat(k));
+    set_px(OFS + 404); S.face = -1;
+    SB b = sb(R.msg, sizeof R.msg); ss(&b, "ADDED A LOG +"); si(&b, burn_time(log_heat(k))); ss(&b, "M");
+    start_act(ACT_ADDLOG, &SPR_a_addlog, 660);
+}
 
 static void press_up(void)
 {
@@ -4053,22 +4064,12 @@ static void press_up(void)
         }
         if (spot(x) == SP_CELLAR) { cellar_take(); return; }
         if (spot(x) == SP_SHOP) { R.craft_open = 2; R.msg[0] = 0; return; }
-        if (spot(x) == SP_STOVE) {
-            if (box_total() <= 0) { say("NO LOGS IN THE BOX"); return; }
-            
-            int k = burn_kind();
-            if (S.stove > STOVE_MAX - log_heat(k)) { say("THE STOVE IS FULL"); return; }
-            (*box_of(k))--;
-            S.stove = imin(STOVE_MAX, S.stove + log_heat(k));
-            set_px(OFS + 404); S.face = -1;
-            SB b = sb(R.msg, sizeof R.msg); ss(&b, "ADDED A LOG +"); si(&b, burn_time(log_heat(k))); ss(&b, "M");
-            start_act(ACT_ADDLOG, &SPR_a_addlog, 660);
-        }
+        if (spot(x) == SP_STOVE) { dry_up(); return; }
         return;
     }
     if (z != Z_ICE) return;
     int hi = hole_at(x);
-    if (hi < 0 && in_tent(x)) { tent_log(); return; }   /* UP adds a log, as at home: anywhere in the tent but at its hole (Silver, Dec 23: A is for drilling) */
+    if (hi < 0 && in_tent(x)) { tent_log(); return; }   /* UP adds a log (at home it is DOWN now): anywhere in the tent but at its hole (Silver, Dec 23: A is for drilling) */
     if (hi < 0) { say("STAND AT A HOLE"); return; }
     /* Silver (Dec 20): UP sets the und, DOWN jigs (kirp), A draws water */
     Hole *h = &S.holes[hi];
@@ -4113,7 +4114,7 @@ static void press_down(void)
         return;
     }
     if (z == Z_LOW && at_tank(x)) { tank_take(); return; }
-    if (z == Z_BUNKER && spot(x) == SP_STOVE) { dry_down(); return; }
+    if (z == Z_BUNKER && spot(x) == SP_STOVE) { stove_log(); return; }
     if (z != Z_ICE) return;
     int hi = hole_at(x);
     if (hi < 0) return;
@@ -8310,10 +8311,10 @@ static const char *hint(void)
     if (z == Z_BUNKER) {
         switch (spot(x)) {
         case SP_LADDER: return S.low == 1 ? "↑↓:CLIMB" : S.low ? "DIGGING" : "↓:DIG";
-        case SP_STOVE: 
-            if (dry_can_take()) return can_soup() ? "A:SOUP ↑:LOG ↓:TAKE" : "A:COOK ↑:LOG ↓:TAKE";
-            if (dry_can_hang()) return can_soup() ? "A:SOUP ↑:LOG ↓:DRY" : "A:COOK ↑:LOG ↓:DRY";
-            return can_soup() ? "A:SOUP ↑:LOG" : "A:COOK ↑:LOG";
+        case SP_STOVE:
+            if (dry_can_take()) return can_soup() ? "A:SOUP ↑:TAKE ↓:LOG" : "A:COOK ↑:TAKE ↓:LOG";
+            if (dry_can_hang()) return can_soup() ? "A:SOUP ↑:DRY ↓:LOG" : "A:COOK ↑:DRY ↓:LOG";
+            return can_soup() ? "A:SOUP ↓:LOG" : "A:COOK ↓:LOG";
         case SP_BED: return "A:SLEEP";
         case SP_DIG: return S.dig_until ? "DIGGING" : "A:DIG";
         case SP_RDIG: return S.radio == 2 ? "DIGGING" : "A:DIG";
