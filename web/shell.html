@@ -593,6 +593,9 @@ function cheats() {
     button(q, 'Max skills', () => act(9)); button(q, 'All gear, 20 arrows', () => act(14)); button(q, 'Bite now', () => { act(1); act(13); });
     button(q, 'Animals and silver back', () => act(20)); button(q, 'Trees back', () => act(2)); button(q, 'Holes fresh', () => act(17));
     button(q, 'Full stove', () => act(6)); button(q, 'Revive', () => act(5)); button(q, 'New winter', () => act(3));
+    const c = rowOf('Clue scroll (treasure map)');
+    button(c, 'In the pack', () => { if (act(21)) box.hidden = true; else alert('The pack is full'); });
+    button(c, "In a bird's nest by a tree", () => { if (act(22)) box.hidden = true; });
     const groups = {};
     for (let i = 0, n = ex.dev_count(1); i < n; i++) if (!ex.dev_ro(1, i)) (groups[str(ex.dev_group(1, i))] ||= []).push(i);
     for (const g in groups) {

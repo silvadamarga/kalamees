@@ -245,7 +245,7 @@ static void dev_teleport(int x, int under)
 enum {
     DA_GIVE, DA_BITE_NOW, DA_TREES_BACK, DA_NEW_WINTER, DA_KILL, DA_REVIVE, DA_FILL_STOVE, DA_GOTO, DA_GOTO_BUNKER,
     DA_MAX_SKILLS, DA_CLEAR_PACK, DA_RESET_TIPS, DA_FILL_SLED, DA_JIG_NOW, DA_ALL_GEAR, DA_STARVE, DA_CLEAR_HOLES,
-    DA_UNFISH_HOLES, DA_SET_LEVEL, DA_PLACE, DA_GAME_BACK
+    DA_UNFISH_HOLES, DA_SET_LEVEL, DA_PLACE, DA_GAME_BACK, DA_MAP, DA_MAP_NEST
 };
 DEV_EXPORT(dev_action) int dev_action(int a, int arg, int arg2)
 {
@@ -302,6 +302,18 @@ DEV_EXPORT(dev_action) int dev_action(int a, int arg, int arg2)
         S.fox_dead = S.wolf_dead = S.bear_dead = S.t - 100000;
         S.ore_out = 0; S.ore_used = 0; S.worm_out = 0; S.worm_used = 0;
         return 1;
+    case DA_MAP:                       /* a treasure map in the pack; again: the next place's */
+        if (!S.tmap && S.npack >= pack_cap()) return 0;
+        S.tmap = (uint8_t)(S.tmap % NTMAPS + 1);
+        return 1;
+    case DA_MAP_NEST: {                /* a bird's nest with a treasure map in it by the nearest tree, and you there */
+        int n = 0;
+        for (int i = 1; i < NTREES_ALL; i++) if (iabs(TREE_POS[i].x - px()) < iabs(TREE_POS[n].x - px())) n = i;
+        S.tmap = 0;                    /* a nest has none while you carry one */
+        tree(n)->nest = (uint8_t)iclamp(TUN.nest_min + 1, 1, 255); R.nest_map = (uint8_t)(n + 1);
+        dev_teleport(TREE_POS[n].x, 0);
+        return 1;
+    }
     default: return 0;
     }
 }
