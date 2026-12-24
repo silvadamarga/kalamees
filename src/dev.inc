@@ -100,6 +100,8 @@ static void dev_build(void)
     DEV_FIELD(1, "stove", "Player", "Stove heat left (game min)", S.stove, 1, 0, 1000000);
     DEV_FIELD(1, "tmap", "Stuff", "The treasure map carried, 0 = none", S.tmap, 0, 0, NTMAPS);
     DEV_FIELD(1, "hatchet", "Stuff", "Kalev's hatchet: 0 none, 1 got it, 2 in use", S.hatchet, 0, 0, 2);
+    DEV_FIELD(1, "mittens", "Stuff", "1 = Kalev's mittens found", S.mittens, 0, 0, 1);
+    DEV_FIELD(1, "thermos", "Stuff", "Kalev's thermos: 0 none, 1 full, else 1 + minutes till full", S.thermos, 0, 0, 255);
     DEV_FIELD(1, "tent", "Stuff", "1 = the ice fishing tent is made", S.tent, 0, 0, 1);
     DEV_FIELD(1, "tent_heat", "Player", "Heat left in the far ice tent's stove (min of log heat)", S.tent_heat, 0, 0, 255);
     DEV_FIELD(1, "asleep", "Player", "1 = asleep in bed", S.asleep, 0, 0, 1);
@@ -246,7 +248,7 @@ static void dev_teleport(int x, int under)
 enum {
     DA_GIVE, DA_BITE_NOW, DA_TREES_BACK, DA_NEW_WINTER, DA_KILL, DA_REVIVE, DA_FILL_STOVE, DA_GOTO, DA_GOTO_BUNKER,
     DA_MAX_SKILLS, DA_CLEAR_PACK, DA_RESET_TIPS, DA_FILL_SLED, DA_JIG_NOW, DA_ALL_GEAR, DA_STARVE, DA_CLEAR_HOLES,
-    DA_UNFISH_HOLES, DA_SET_LEVEL, DA_PLACE, DA_GAME_BACK, DA_MAP, DA_MAP_NEST
+    DA_UNFISH_HOLES, DA_SET_LEVEL, DA_PLACE, DA_GAME_BACK, DA_MAP, DA_MAP_NEST, DA_BOTTLE
 };
 DEV_EXPORT(dev_action) int dev_action(int a, int arg, int arg2)
 {
@@ -315,6 +317,11 @@ DEV_EXPORT(dev_action) int dev_action(int a, int arg, int arg2)
         dev_teleport(TREE_POS[n].x, 0);
         return 1;
     }
+    case DA_BOTTLE:                    /* the next bite on the kirp is a bottle: arg 1 with a message, 2 with a treasure map */
+        if (arg == 2) S.tmap = 0;
+        R.bottle_next = (uint8_t)iclamp(arg, 1, 2);
+        if (R.jig_x) R.jig_end = R.now;
+        return 1;
     default: return 0;
     }
 }

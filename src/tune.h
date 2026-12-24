@@ -167,9 +167,11 @@
     X(tent_log_pct,      90, "Energy", "A log in the far ice tent's stove gives this % of its heat at home (Silver, Dec 23: just a little lower; number Claude's)") \
     X(tent_heat_max,     60, "Energy", "The far ice tent's stove holds at most (min of log heat, 255 at most: a spruce log is 15); lit, you use no energy in the tent (Silver, Dec 23; number Claude's)") \
     X(energy_in_min,    360, "Energy", "In the bunker, up and about: a full energy bar lasts (game min)") \
-    X(energy_rest_min,   60, "Energy", "Sitting on the bench by the lit stove: empty to full (game min); 120 until Dec 23 (Silver: faster); also while the game is off at home") \
-    X(energy_sleep_min,  30, "Energy", "Asleep in bed: empty to full energy (game min); 60 until Dec 23; Silver: sleeping restores") \
-    X(fur_energy_min,    20, "Energy", "Asleep under the wolf fur: empty to full energy (game min)") \
+    X(rest_fast_min,      2, "Energy", "Resting (bench by the lit stove, or bed): empty to rest_fast_to takes this long (game min); Silver, Dec 24") \
+    X(rest_fast_to,      80, "Energy", "Resting is quick up to this much energy, then at the pace of the three below (Silver, Dec 24)") \
+    X(energy_rest_min,   60, "Energy", "Sitting on the bench by the lit stove, above rest_fast_to: the pace, as empty to full (game min); also while the game is off at home") \
+    X(energy_sleep_min,  30, "Energy", "Asleep in bed, above rest_fast_to: the pace, as empty to full (game min)") \
+    X(fur_energy_min,    20, "Energy", "Asleep under the wolf fur, above rest_fast_to: the pace, as empty to full (game min)") \
     X(energy_eat,        15, "Energy", "Energy points from eating anything") \
     X(cat_offers,         3, "Cat", "Fish to give the wild cat before it moves into the bunker") \
     X(cat_offer_gap_min, 60, "Cat", "The wild cat takes a fish at most this often (game min)") \
@@ -224,8 +226,20 @@
     X(nest_worms_pct,     30, "Stove & wood", "Bird's nest: % with worms, the rest are empty (Silver)") \
     X(nest_map_pct,       15, "Stove & wood", "Bird's nest: % with a treasure map when you carry none, out of the empty ones (number Claude's)") \
     X(nest_pop_ms,      1000, "Stove & wood", "Bird's nest popup: A shuts it only after this long (ms), so tapping A to chop does not (number Claude's)") \
+    X(bottle_one_in,      30, "Fishing", "The kirp brings up a bottle instead of the fish one bite in this many (Silver, Dec 24; number Claude's)") \
+    X(bottle_map_pct,     50, "Fishing", "Bottle: % with a treasure map when you carry none, the rest have a message (Silver, Dec 24)") \
+    X(note_pop_ms,      3000, "Fishing", "Bottle with a message: A shuts the popup only after this long (ms), so tapping A to jig does not (number Claude's)") \
     X(map_dig_px,          5, "Stove & wood", "Treasure map: dig this near the X (px) (number Claude's)") \
-    X(map_silver,          2, "Stove & wood", "Silver in a treasure chest once you have the hatchet (number Claude's)") \
+    X(map_silver,          2, "Stove & wood", "Silver in a treasure chest that has silver (number Claude's)") \
+    X(chest_silver_pct,   30, "Stove & wood", "Treasure chest after the hatchet, the mittens and the thermos: % with silver (Silver, Dec 24: a random chest; the odds are Claude's)") \
+    X(chest_bones_pct,    25, "Stove & wood", "Treasure chest: % with bones") \
+    X(chest_worms_pct,    20, "Stove & wood", "Treasure chest: % with worms") \
+    X(chest_puskar_pct,   20, "Stove & wood", "Treasure chest: % with puskar, the rest have a spoon with a star") \
+    X(chest_bones,        15, "Stove & wood", "Bones in a treasure chest (Claude's)") \
+    X(chest_worms,        10, "Stove & wood", "Worms in a treasure chest (Claude's)") \
+    X(chest_puskar,        2, "Stove & wood", "Bottles of puskar in a treasure chest (Claude's)") \
+    X(mittens_pct,        15, "Energy", "Kalev's mittens from the treasure: outside energy drains this % slower (Silver, Dec 24)") \
+    X(thermos_min,        60, "Energy", "Kalev's thermos is full again after (game min, 254 at most); a drink fills the energy (Silver, Dec 24)") \
     X(hatchet_pct,        10, "Stove & wood", "Kalev's hatchet from the treasure: the axe swings this % faster (Silver, Dec 24)") \
     X(nest_bones,          3, "Stove & wood", "Bones in a bird's nest (Claude's)") \
     X(nest_worms,          3, "Stove & wood", "Worms in a bird's nest (Claude's)") \

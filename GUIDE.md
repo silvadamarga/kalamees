@@ -45,8 +45,9 @@ food and never goes bad. Cooked fish goes bad after 2 days. Raw fish keeps. **Ri
 be eaten raw**, right on the ice, for 80% of the cooked food. So can salmon roe: 1 roe is about 45 min of food (TIME, pick the roe, A). Raw lake fish you can't eat yourself: only the stay-at-home upkeep (below) eats it, as a last resort.
 
 **Energy.** A full bar lasts 1 h outside and 6 h in the bunker. Below 20 you walk slower. It only comes
-back sitting on the bench by a lit stove (empty to full in 1 h), sleeping (30 min), from food (+15 a meal), in the smoke sauna (full at once)
-and from puskar (full at once). While the game is off at home you count as sitting by the fire.
+back sitting on the bench by a lit stove or sleeping, from food (+15 a meal), in the smoke sauna (full at once)
+and from puskar or Kalev's thermos (full at once). Resting is quick at first: empty to 80 in 2 min, on the bench and in bed alike. The last 20 take 12 min on the bench,
+6 min in bed and 4 min under the wolf fur. While the game is off at home you count as sitting by the fire.
 
 **The ice fishing tent** is made once at the workbench from 4 birch logs. It then stands on the far ice, at the deep end of the lake, past the neighbour. While its small stove burns you use no energy
 in the tent, also with the game off. It gives none back, and food goes as fast as anywhere outside. The stove burns logs from your sled:
@@ -81,11 +82,14 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   game is off. 1 nest in 10 has 1 silver (smelted, straight to your store), 3 in 10 have 3 bones, 3 in 10 have 3 worms, and the rest are empty or hold a treasure map.
   With a full pack you can't pick a nest up: it stays there until you make room or its time is up.
 - **Christmas**: from December 1 to January 6 (your device's date) the spruces in the woods wear a star, baubles and lights. They chop as usual.
-- **Treasure maps**: about 1 nest in 7 has one, if you carry none. It is an item in the pack and takes one place.
+- **Treasure maps**: about 1 nest in 7 has one, and every other bottle from the kirp (see Fishing), if you carry none. It is an item in the pack and takes one place.
   Pick it in the pack (TIME) to look at it: a picture of a place in the
   woods, one of six, with an X between the trees. Stand right on the X (5 px either way) and press A to dig; anywhere else you find nothing, but
   the bar says when you are close. The first chest of a winter has **Kalev's hatchet**: a golden blade that chops 10% faster, yours until the winter ends.
-  AXE at the clothes in the ladder room changes only its look. Later chests have 2 silver. The wolf and the bear take the map with the rest of the pack.
+  AXE at the clothes in the ladder room changes only its look. The second has **Kalev's mittens** (red ones: outside you tire 15% slower, on top of the wool socks),
+  the third his **thermos**: hot tea that fills your energy, then it is full again an hour later, also while the game is off. Pick it in the pocket row of the pack and press A;
+  with energy at 90 or more you keep the tea. They too are yours until the winter ends, and no animal takes them. Every chest after that has something by luck: 2 silver (30%), 15 bones (25%), 10 worms (20%),
+  2 bottles of puskar (20%) or a spoon with a star (5%). The wolf and the bear take the map with the rest of the pack.
 - **Tap A twice** while chopping for an extra swing at once (one per swing), so tapping along chops up to
   about twice as fast. B or walking stops chopping.
 - When the fire is about to go out, the stove takes the best wood from the box by itself: maple, birch, pine, then spruce, also with the game off. So make your
@@ -103,6 +107,8 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 - The first jig at a hole decides which fish waits there. It stays the same if you stop and jig again, until you catch it or it gets away.
 - **Whitefish** are shy. In the lake about 1 jig in 7 brings a whitefish if you leave A alone, but only 3 in 100
   if you tap: even one tap during the jig usually scares it off and a commoner fish comes instead. They never take a baited line or live in the river.
+- **Bottles**: about one jig bite in 30, in the lake or the river, is a bottle. If you carry no treasure map (see Wood), every other one has one in it,
+  the rest a short message. It comes instead of the fish, but the fish stays at the hole and the worm on the hook.
 - **Worms** make the jig twice as fast, on the lake and in the river. Dig them from the compost pile in the bog, just east of
   the potatoes: A digs out one after another, 5 in a full pile, and it is full again 1 hour after the last dig. The jig uses a worm by itself if you have one, one for each bite, and
   otherwise your lure. A worm replaces the lure's bonus. You can also grow them at home in the worm room (see The lower floor). The wolf and the bear take your worms too.
@@ -159,7 +165,7 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
 | Room | Logs | What it is for |
 |---|---|---|
 | Workshop | 6 spruce | crafting |
-| Woodshed | 4 spruce, 6 pine | log box 30 → 60 (up to 150 with upgrades) |
+| Woodshed | 10 spruce | log box 30 → 60 (up to 150 with upgrades) |
 | Fish cellar | 8 spruce, 2 pine | 60 cooked or smoked fish that never go bad (up to 150 with upgrades); raw and burnt fish stay in the pack (old ones still in the cellar come out first); standing there shows what is in it |
 | Smokehouse | 4 pine, 6 birch | smoke a fish for 1 log: +25% food, never goes bad |
 | Puskar room | 4 pine, 8 birch | 3 potatoes a bottle + 1 log a run → ready in 1 h; an upgraded still makes 2 or 3 at once |
@@ -240,7 +246,7 @@ every 1 s, so have 3 arrows ready and don't stop. Going underground or getting 2
 up.
 
 The first wolf you kill gives its **fur** and its **head**. The fur goes on your bed: asleep under it, food
-lasts longer (drains at 50% instead of 75%) and energy fills in 20 min instead of 30. The head is a
+lasts longer (drains at 50% instead of 75%) and the last 20 of your energy fill in 4 min instead of 6. The head is a
 headdress you can wear (character menu, at the clothes in the ladder room: WOLF ON/OFF).
 
 If the wolf or the bear takes your last heart, the winter doesn't end. You wake in bed with 1 heart and

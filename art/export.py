@@ -76,7 +76,7 @@ SPRITES = [
     ('suit_head', 'suit_head.png'),   # art/scripts/bear_suit.py
     ('wolf_head', 'wolf_head.png'),   # art/scripts/wolf_head.py (Silver: a wolf headdress)
     ('band_old', 'band_old.png'), ('band_mix', 'band_mix.png'), ('band_bog', 'band_bog.png'), ('band_river', 'band_river.png'), ('tree_birch_bog', 'tree_birch_bog.png'),
-    ('i_potato', 'i_potato.png'), ('i_baked', 'i_baked.png'), ('i_puskar', 'i_puskar.png'), ('i_roe', 'i_roe.png'),   # art/scripts/puskar.py   # fish items use the swim sprites (Silver, Dec 18)
+    ('i_potato', 'i_potato.png'), ('i_baked', 'i_baked.png'), ('i_puskar', 'i_puskar.png'), ('i_roe', 'i_roe.png'), ('i_thermos', 'i_thermos.png'), ('i_mittens', 'i_mittens.png'),   # art/scripts/puskar.py   # fish items use the swim sprites (Silver, Dec 18)
     # things under the western woods (art/scripts/under.py)
     ('u_bear', 'u_bear.png'), ('u_fox', 'u_fox.png'), ('u_roots', 'u_roots.png'), ('u_antler', 'u_antler.png'),
     ('u_hoard', 'u_hoard.png'), ('u_sword', 'u_sword.png'), ('u_frog', 'u_frog.png'),
@@ -93,6 +93,7 @@ EXTRA_ANIMS = [('river_npc', 'river_npc.png', 4, 700, 1, 12, 27),   # art/script
                ('compost', 'compost.png', 6, 1000, 0, 27, 22), ('worm', 'worm.png', 2, 600, 1, 0, 0),   # art/scripts/lava.py
                ('frog', 'frog.png', 5, 1000, 0, 7, 9),   # art/scripts/frog.py
                ('nest', 'nest.png', 1, 1000, 0, 7, 6),   # art/scripts/nest.py
+               ('bottle', 'bottle.png', 1, 1000, 0, 3, 0),   # art/scripts/bottle.py
                ('spoon', 'spoon.png', 4, 1000, 0, 5, 23),   # art/scripts/spoon.py
                ('birds', 'birds.png', 8, 1000, 0, 4, 5),   # art/scripts/birds.py
                ('chest', 'chest.png', 1, 1000, 0, 9, 12), ('hatchet', 'hatchet.png', 1, 1000, 0, 6, 12),   # art/scripts/treasure.py
@@ -251,12 +252,13 @@ def lzss(data, minm=3, maxm=258, win=65535):
 
 # ------------------------------------------------------------------ player parts
 # The player can recolour the angler's hat, coat and scarf (game.c, character menu). For every
-# angler animation the export writes a part map (SPR_p_<name>: 0 = none, 1 hat, 2 coat, 3 scarf,
+# angler animation the export writes a part map (SPR_p_<name>: 0 = none, 1 hat, 2 coat, 3 scarf, 4 mittens,
 # RLE like a sprite) and each part's own colours (PART_BASE). The game swaps only those colours
 # and only on part pixels, so fish, tools and fire keep theirs.
 # A part's pixels are found by drawing the angler again (anim.py, with the same LOOK) with that
 # part in another colour and comparing.
 PARTS = ['hat', 'coat', 'scarf']
+MITTS = len(PARTS) + 1      # the mittens in the part maps
 # Where each part's colours come from: 'lk:<key>' a LOOK key (anim.py lk()), 'hl:<c>' a head-row
 # letter. Main colour first. A look's own `parts` (art/ideas.py) override these.
 PART_SRC = dict(hat=['hl:R', 'hl:s'], coat=['lk:coat', 'lk:coat_d'], scarf=['lk:scarf', 'lk:scarf_end', 'hl:Y'])
@@ -336,6 +338,9 @@ def player_parts(look, src, emitted):
         for n in names:
             diff = np.any(other[n] != base[n], axis=2) & emitted[n][1]
             parts[n][diff & (parts[n] == 0)] = pi + 1
+    other, _ = render_angler(dict(look, mitt='W'), names)      # the mittens: not the player's to colour, Kalev's are red (game.c)
+    for n in names:
+        parts[n][np.any(other[n] != base[n], axis=2) & emitted[n][1] & (parts[n] == 0)] = MITTS
     return parts, colours
 
 
@@ -483,7 +488,7 @@ def main():
     ideas._work = None
     h.append('')
     h.append('/* Recolourable angler parts (hat, coat, scarf): PART_SPR row = an angler animation, its')
-    h.append(' * part map (0 none, 1 hat, 2 coat, 3 scarf), the female angler\'s animation and her part map')
+    h.append(' * part map (0 none, 1 hat, 2 coat, 3 scarf, 4 mittens), the female angler\'s animation and her part map')
     h.append(' * (0, 0 when there is none: PART_FEMALE 0). PART_BASE is each part\'s main and second colour')
     h.append(' * (255 = none), the same for both. PART_N 0: no recolouring in this build. */')
     h.append('#define NPARTS %d' % len(PARTS))
@@ -495,10 +500,10 @@ def main():
         parts, colours = pp
         for name, pm in parts.items():
             m = src[name][0]
-            emit('p_' + name, pm, pm > 0, {1, 2, 3}, m['n'], m['w'])
+            emit('p_' + name, pm, pm > 0, {1, 2, 3, MITTS}, m['n'], m['w'])
             f = ''
             if fp:
-                emit('q_' + name, fp[0][name], fp[0][name] > 0, {1, 2, 3}, m['n'], m['w'])
+                emit('q_' + name, fp[0][name], fp[0][name] > 0, {1, 2, 3, MITTS}, m['n'], m['w'])
                 f = '&SPR_f_%s, &SPR_q_%s' % (name, name)
             rows.append('{&SPR_a_%s, &SPR_p_%s, %s}' % (name, name, f or '0, 0'))
         print('player parts: %d animations%s' % (len(rows), ', female angler too' if fp else ''))

@@ -106,7 +106,7 @@ the angler too; a cold stove darkens its corner. gfx_light() remaps colours thro
 colour 1-3 steps darker or warmer-brighter) with ordered dither for the fractions.
 Bunker (warm lamp-lit 8-bit art): a winter starts with the core only, left to right stove, ladder, bed.
 Outside the bunker food drains 2x as fast (tune.h outside_pct 200; also while the game is closed outside).
-Energy (Silver, Dec 18, save v17; faster Dec 18, twice as fast outside again Dec 23): outside a full bar lasts 1 h, inside the bunker 6 h; it only comes back sitting on the bench by the lit stove (1 h to full, 2 h until Dec 23; while the game is off at home you count as sitting there) or sleeping (30 min, 1 h until Dec 23); each meal +15; puskar fills it (puskar_energy 100, was 40), also with full hearts below puskar_below 90 (drink); below 20 you walk slower. Food now lasts 12 h warm / 8 h cold (2x faster outside).
+Energy (Silver, Dec 18, save v17; faster Dec 18, twice as fast outside again Dec 23): outside a full bar lasts 1 h, inside the bunker 6 h; it only comes back sitting on the bench by the lit stove (while the game is off at home you count as sitting there) or sleeping: empty to rest_fast_to 80 in rest_fast_min 2 in both (Silver, Dec 24), the last 20 at the old pace (energy_rest_min 60, energy_sleep_min 30, fur_energy_min 20 as empty to full, so 12, 6 and 4 min; Claude's, so that bed, fur, sauna and puskar keep a point). rest_update() counts it by the second while you play, sim_minute() by the minute for the time away; each meal +15; puskar fills it (puskar_energy 100, was 40), also with full hearts below puskar_below 90 (drink); below 20 you walk slower. Food now lasts 12 h warm / 8 h cold (2x faster outside).
 Game modes (Silver, Dec 18, save v18): GAME menu MODE: MEDIUM / HARD / EASY, kept across winters. Easy drains food and energy at 60%, hard at 150% (tune easy_pct, hard_pct).
 The menu goes normal, harsh, easy. The hearts are cut to a harsh winter's 3 in input(), once the menu is shut (Dec 23), so passing harsh costs none.
 Pack screen FOOD STOCK / WOOD STOCK (Silver, Dec 18): idle time if you stay home. Wood = stove heat + all logs in the box. Food = bar + every fish in pack and cellar (raw counted as cooked), eaten at the warm rate while wood lasts, then cold.
@@ -218,7 +218,7 @@ A at the bed = sleep: food drains at 75% (also while the game is off), any butto
 art/sleep.py -> sleep.png. More rooms are dug to the left, one at a time, in a fixed order: stand at the dig face
 (the bare earth at the left end), A shows the cost, A again pays the logs and digs; the room is ready as soon as the
 2.4 s dig animation ends (Silver: no waiting; dig_min 0). ROOM table in game.c (Dec 18 order, Silver: cellar before
-woodshed): workshop 6 spruce, fish cellar 8 spruce 2 pine, woodshed 4 spruce 6 pine, smokehouse 4 pine 6 birch, puskar room 4 pine 8 birch. A dig_min above 0 brings back a wait. Each room is a 72 px
+woodshed): workshop 6 spruce, fish cellar 8 spruce 2 pine, woodshed 10 spruce (Silver, Dec 24: spruce only, was 4 spruce 6 pine), smokehouse 4 pine 6 birch, puskar room 4 pine 8 birch. A dig_min above 0 brings back a wait. Each room is a 72 px
 picture (room_*.png) that bunker_build() stamps into the unpacked world, with the dig face left of the last one.
 - Workshop: the workbench (crafting needs it). Saves from before v8 get it, since they had the workbench.
 - Woodshed: the log box holds 60 logs instead of 30 (tune.h box_cap, shed_cap); logs fill its racks. Sled
@@ -272,6 +272,15 @@ R.nest_map: the nest the staging cheat put a map in. draw_tmap inks the map from
 the X is still on open ground (over 14 px from a tree). The dig is ACT_TREASURE. The golden blade is a_axe, a strip drawn over a_chop
 (art/scripts/treasure.py cuts it from the atlas: run it again if chop changes). hatchet_pct shortens SWING_MS, the swings a log takes stay.
 lang_hash went to 2048 slots, up to 1800 texts.
+Kalev's things (Silver, Dec 24): the chests give the hatchet, the mittens, the thermos, in this order, then something by luck (chest_*, odds and amounts Claude's; a star spoon
+is what is left of 100). S.thermos and S.mittens are in v44's pad bytes, no save version bump; for one winter, and no animal takes them, like the hatchet. Mittens: mittens_pct 15 off
+the energy drain outside, times the wool socks; part 4 of the angler's part maps, always marked by art/export.py, turns red (look_map[NPARTS]). Thermos: 1 full, else 1 + the
+minutes left of thermos_min 60 (Silver: every hour), counted down in sim_minute; PK_THERMOS, the last in the pack's pocket row, which gets narrower for it. Art: art/scripts/kalev.py.
+More clues come later (Silver).
+Bottles (Silver, Dec 24: from fishing, a clue scroll or just a short message; odds, texts and the rest are Claude's): one kirp bite in bottle_one_in (30) is
+a bottle, R.bottle, decided in land(), never in place of a legendary fish. The fish stays at the hole (kfish), the worm on the hook, the hole's count as it was. bottle_finish
+gives a map (bottle_map_pct 50, Silver, if you carry none) or the next NOTE; S.notes (v32's last pad byte, no save version bump) counts them, kept across winters. The popup is the nest's,
+NP_NOTE and NP_BOTTLE_MAP; A shuts a message only after note_pop_ms 3000. A NOTE line has 29 letters at most, in both languages. Art: art/scripts/bottle.py. Cheats: DA_BOTTLE.
 Christmas spruces (Silver, Dec 24): from xmas_from to xmas_to (Dec 1 to Jan 6, Claude's dates) by the device's own date, xmas(), draw_xmas puts a star, baubles
 and blinking lights over every spruce in TREE_POS. All in code, no pictures. When one falls they drop off it. Bare: the dark forest's spruces and those on the treasure map.
 Tiny birds in the trees (Silver, Dec 24): draw_birds, NBIRDS 12 over all the woods, great tits and bullfinches (art/scripts/birds.py).
@@ -499,7 +508,7 @@ ladder in the ladder room (at_clothes, hint A:CLOTHES / A:RIIDED) opens it, so i
 moves almost every frame at first.
 Wolf fur bed and wolf headdress (Silver, Dec 21): the first wolf killed in a winter sets S.bed_fur and S.wolf_head = 2
 (both in former pad bytes, zero in older saves, so no SAVE_VERSION bump). Fur bed: asleep, food drains fur_sleep_pct 50
-(was sleep_pct 75) and energy fills in fur_energy_min 20 (30 without); draw_bed_fur() draws the pelt pixel by pixel (no sprite),
+(was sleep_pct 75) and the last of the energy fills at fur_energy_min 20 (30 without); draw_bed_fur() draws the pelt pixel by pixel (no sprite),
 before the angler when awake and over the sleeper's legs when asleep. Wolf head: art/scripts/wolf_head.py (19x12, same
 anchor as the bear's suit_head), worn over a grey hat; it replaces the bear's head if both are on. Character menu row WOLF
 ON/OFF (8 rows max now, step 18). Numbers mine.
