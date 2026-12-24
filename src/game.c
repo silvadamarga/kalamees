@@ -322,8 +322,9 @@ static TUNE_CONST Recipe SLED_LAST = {8, 0, 0, 8, 0, 180, 0};
  * rooms are ready at once, so dig_min 0 = ready when the dig animation ends. */
 enum { RM_SHOP, RM_SHED, RM_CELLAR, RM_SMOKE, RM_STILL, NROOMS };   /* Silver (Dec 21): the woodshed before the fish cellar again */
 typedef struct { const char *name; uint8_t spruce, pine, birch; uint16_t dig_min; uint8_t maple; } RoomInfo;   /* maple: the bone altar only (Silver) */
+/* The woodshed takes spruce only (Silver, Dec 24; was 4 + 6 pine), so there is a room to dig before Woodcutting 10. */
 static TUNE_CONST RoomInfo ROOM[NROOMS] = {
-    {"WORKSHOP", 6, 0, 0, 0, 0}, {"WOODSHED", 4, 6, 0, 0, 0}, {"FISH CELLAR", 8, 2, 0, 0, 0}, {"SMOKEHOUSE", 0, 4, 6, 0, 0},
+    {"WORKSHOP", 6, 0, 0, 0, 0}, {"WOODSHED", 10, 0, 0, 0, 0}, {"FISH CELLAR", 8, 2, 0, 0, 0}, {"SMOKEHOUSE", 0, 4, 6, 0, 0},
     {"PUSKAR ROOM", 0, 4, 8, 0, 0},
 };
 static const Sprite *const ROOM_SPR[NROOMS] = {&SPR_room_workshop, &SPR_room_shed, &SPR_room_cellar, &SPR_room_smoke, &SPR_room_still};
@@ -462,7 +463,7 @@ typedef struct {
     int32_t order_day;                      /* the neighbour's order (Silver): calendar day + 1 it was sold, 0 = never */
     /* v32: the player's name for the online records (Silver): 5 letters A-Z 0-9, space-padded, kept across winters */
     char name[5];
-    uint8_t tmap, hatchet, pad32;           /* the treasure map carried (TMAP index + 1), 0 = none; Kalev's hatchet (0 none, 1 got it, 2 in use), for this winter only (Silver, Dec 24). In v32's pad bytes (zero in every older save) */
+    uint8_t tmap, hatchet, notes;           /* notes: messages from bottles read, kept across winters (NOTE takes them in order); the treasure map carried (TMAP index + 1), 0 = none; Kalev's hatchet (0 none, 1 got it, 2 in use), for this winter only (Silver, Dec 24). In v32's pad bytes (zero in every older save) */
     int32_t bear_min;                       /* v33: minutes from the winter's start to its first bear (Silver: bear speedrun), 0 = not yet */
     /* v34: store upgrades at the workbench (Silver): fish cellar and woodshed tiers, and the
      * cellar moved to a bigger array (cellar60 is only read to move it) */
@@ -507,7 +508,7 @@ typedef struct {
     /* v44: worms make the legendary fish grow (Silver, Dec 24): S.tank[k] is 1 + the worms eaten, S.jar[k] 2 a full-grown one
      * on its way out; the game minute each last ate (0 = never), and the kinds let go this winter (bit k) */
     int32_t fed_at[NLEG];
-    uint8_t freed, pad44[3];
+    uint8_t freed, thermos, mittens, pad44; /* mittens: Kalev's, 1 = found, the same way; thermos (Silver, Dec 24; was a pad byte, zero in every older save): Kalev's, for this winter: 0 none, 1 full, else 1 + the minutes till it is full again */
     /* v45: the spoons carved this winter (Silver, Dec 24), by wood (TR_) and design (SPN_) */
     uint16_t spoon[NTR][NSPOON];
 } Save;
@@ -596,10 +597,11 @@ static struct {
     struct { uint8_t on, from, pon, pfrom; uint32_t t, until; } bird[NBIRDS];   /* in the trees: TREE_POS index and perch it sits on (or flies to since t) and came from; sits until; until 0 = not placed yet */
     uint8_t nest_map;                     /* the nest (TREE_POS index + 1) that has a map for sure, 0 = none: the staging cheat */
     uint8_t nest_pop; uint32_t nest_pop_t;   /* the popup with what the nest had, NP_*, and R.now when it opened */
-    uint8_t chest_axe; int16_t chest_x; uint32_t chest_t;   /* the chest just dug up: with the hatchet in it, world x, R.now when (0 = none) */
+    uint8_t chest_has; int16_t chest_x; uint32_t chest_t;   /* the chest just dug up: what was in it (CH_), world x, R.now when (0 = none) */
     uint8_t frog; uint32_t frog_t;        /* the bog's frog: FROG_*, R.now when that began */
     uint32_t steam_at;                    /* R.now of the last water on the sauna's stones */
     uint32_t offer_at, splash_at;         /* R.now of the last offering (the fire leaps) and of the last fish let into the tank */
+    uint8_t bottle, bottle_next, note;    /* a bottle on the kirp, not the fish; the staging cheat: the next bite is one, 1 with a message, 2 with a map; the NOTE on the popup */
     int flop_x;
     int fish_cm, fish_g;
     /* ui */
@@ -623,6 +625,7 @@ static struct {
     /* game in the woods: x in 1/256 px, facing, 1 = hopping/trotting, until = next change (ms) */
     Beast hare[3], wolf, fox, bear;
     uint8_t beasts_ok, wolf_mad, sitting, catching;   /* sitting: on the bench by the fire; catching: catch_up runs */
+    int64_t rest_at;                 /* rest_update() has counted the energy up to here (s), 0 = not resting */
     uint32_t still_ms, sit_start;    /* last time a button was down or you were busy; sat down at */     /* wolf_mad: hit by an arrow, it comes for you */
     uint32_t wolf_bite;              /* when its next bite lands (ms) */
     uint8_t bear_mad, arr_ug, arr_sil, pad_b;   /* bear_mad: it comes for you; arr_ug: the arrow was shot in the cave; arr_sil: it has a silver tip */
@@ -977,13 +980,13 @@ static void new_winter(int64_t clock)
     int32_t rec = S.record;
     uint16_t tips = S.tips;
     uint32_t seed = S.rng ^ (uint32_t)clock ^ R.now;
-    uint8_t look[4], lang = S.lang, mode = S.mode;
+    uint8_t look[4], lang = S.lang, mode = S.mode, notes = S.notes;
     char name[5]; mcpy(name, S.name, sizeof name);
     uint16_t ecm[NFISH_V30], esc = S.ever_salmon_cm, ewc = S.ever_whitefish_cm; uint32_t eg[NFISH_V30], esg = S.ever_salmon_g, ewg = S.ever_whitefish_g; int32_t hard_rec = S.hard_record;
     mcpy(look, S.look, sizeof look); mcpy(ecm, S.ever_cm, sizeof ecm); mcpy(eg, S.ever_g, sizeof eg);
     mset(&S, 0, sizeof S);             /* Silver: a new winter is a new game (the wolf only takes what you carry) */
     mcpy(S.look, look, sizeof look); mcpy(S.name, name, sizeof name);   /* tampered is not kept: a new winter is a clean one (Silver, Dec 21; clearing storage did the same anyway) */
-    S.lang = lang; S.mode = mode;
+    S.lang = lang; S.mode = mode; S.notes = notes;
     mcpy(S.ever_cm, ecm, sizeof ecm); mcpy(S.ever_g, eg, sizeof eg); S.ever_salmon_cm = esc; S.ever_salmon_g = esg; S.ever_whitefish_cm = ewc; S.ever_whitefish_g = ewg; S.hard_record = hard_rec;
     S.hard_all = mode == 2;
     S.tips = tips;
@@ -1013,7 +1016,7 @@ static void new_winter(int64_t clock)
     if (!S.ever_g[F_PIKE]) { S.ever_cm[F_PIKE] = 64; S.ever_g[F_PIKE] = 3000; S.ever_cm[F_BREAM] = 41; S.ever_g[F_BREAM] = 1100; }   /* records for the wall picture */
 #endif
     for (int i = 0; i < NTREES_ALL; i++) { tree(i)->kind = TREE_POS[i].kind; tree(i)->left = (int8_t)tree_logs(tree(i)->kind); }
-    R.act = ACT_NONE; R.chop = -1; R.chop_to = 0; R.falling = -1; R.flop_kind = 0; R.land_jig = 0; R.esc = 0; R.jig_x = 0; R.arr_state = 0; R.act_hole = -1; R.sitting = 0; R.walking = 0; R.auto_dir = 0; R.run = 0;
+    R.act = ACT_NONE; R.chop = -1; R.chop_to = 0; R.falling = -1; R.flop_kind = 0; R.land_jig = 0; R.esc = 0; R.bottle = 0; R.jig_x = 0; R.arr_state = 0; R.act_hole = -1; R.sitting = 0; R.walking = 0; R.auto_dir = 0; R.run = 0;
     R.show_pack = 0; R.away = 0; R.craft_open = 0; R.shop_open = 0; R.radio_open = 0; R.menu_open = 0; R.char_open = 0; R.nest_pop = 0; R.banner_until = 0; R.pop_until = 0; R.catch_until = 0;
     R.pxf = S.px << 8;
     say("DAY 1. STAY WARM, STAY FED.");
@@ -1209,16 +1212,34 @@ static int resting(void)
 /* In the ice fishing tent (Silver, Dec 23), and with its stove lit. */
 static int in_tent(int x) { return S.tent && !S.under && iabs(x - TENT_X) <= TENT_HALF; }
 static int tent_warm(void) { return S.tent_heat > 0 && in_tent(S.px); }
-/* Energy per game minute: drains outside (not in the warm tent), comes back by the lit stove or in bed. */
+/* Energy lost per game minute (negative) while you don't rest: fastest outside, none in the warm tent. */
 static int energy_rate(void)
 {
-    /* Silver: energy only comes back in bed or sitting on the bench by the lit stove (while the
-     * game is off at home you count as sitting there); otherwise it drains, fastest outside */
-    if (S.asleep) return ENERGY_MAX / imax(1, S.bed_fur ? TUN.fur_energy_min : TUN.energy_sleep_min);
     if (tent_warm()) return 0;
-    if (!S.under) return -(ENERGY_MAX / imax(1, TUN.energy_out_min) * mode_pct() / 100 * out_pct() / 100 * (river_good(RG_SOCKS) ? RSHOP[RG_SOCKS].pct : 100) / 100);
-    if ((R.sitting || (R.catching && S.px < DARK_X)) && S.stove > 0) return ENERGY_MAX / imax(1, TUN.energy_rest_min);
+    if (!S.under) return -(ENERGY_MAX / imax(1, TUN.energy_out_min) * mode_pct() / 100 * out_pct() / 100 * (river_good(RG_SOCKS) ? RSHOP[RG_SOCKS].pct : 100) / 100 * (S.mittens ? 100 - TUN.mittens_pct : 100) / 100);
     return -(ENERGY_MAX / imax(1, TUN.energy_in_min) * mode_pct() / 100);
+}
+/* Silver: energy only comes back in bed or sitting on the bench by the lit stove (while the game is
+ * off at home you count as sitting there). Quickly up to rest_fast_to, the same in both (Silver, Dec 24:
+ * 2 minutes to 80%), then at the pace of the bench, the bed or the wolf fur. */
+static void rest_energy(int secs)
+{
+    int cut = iclamp(TUN.rest_fast_to, 0, 100) * ENERGY_ONE;
+    if (S.energy < cut) {
+        int a = imax(1, cut / (imax(1, TUN.rest_fast_min) * 60)), n = imin(secs, (cut - S.energy + a - 1) / a);
+        S.energy = imin(cut, S.energy + n * a);
+        secs -= n;
+    }
+    int full = !S.asleep ? TUN.energy_rest_min : S.bed_fur ? TUN.fur_energy_min : TUN.energy_sleep_min;
+    S.energy = imin(ENERGY_MAX, S.energy + secs * (ENERGY_MAX / (imax(1, full) * 60)));
+}
+/* While you play, rest counts by the second, so the bar climbs smoothly and sitting down just before
+ * the minute turns gives nothing extra. sim_minute() does it for the time away. */
+static void rest_update(void)
+{
+    if (S.dead || !resting()) { R.rest_at = 0; return; }
+    if (R.rest_at && R.now_s > R.rest_at) rest_energy((int)imin(2 * SEC_PER_MIN, (int32_t)(R.now_s - R.rest_at)));
+    R.rest_at = R.now_s;
 }
 /* Tired: below energy_tired points you walk slower, down to half speed at 0. */
 static int tired_pct(void)
@@ -1317,12 +1338,14 @@ static void sim_minute(SimOut *o)
     S.food -= food_rate();
     if (S.food <= 0) home_upkeep(o);
     int e0 = S.energy;
-    S.energy = iclamp(S.energy + energy_rate(), 0, ENERGY_MAX);
+    if (!resting()) S.energy = iclamp(S.energy + energy_rate(), 0, ENERGY_MAX);
+    else if (R.catching || !R.rest_at) rest_energy(SEC_PER_MIN);   /* else rest_update() counts it */
     if (e0 >= TUN.energy_tired * ENERGY_ONE && S.energy < TUN.energy_tired * ENERGY_ONE) say("TIRED: SIT BY THE STOVE OR SLEEP");
     if (S.tent_heat) {               /* burns on whether you are in the tent or not */
         S.tent_heat = (uint8_t)imax(0, S.tent_heat - burn_min());
         if (!S.tent_heat && in_tent(S.px)) { say("THE TENT STOVE WENT OUT"); SFX(SFX_BAD); }
     }
+    if (S.thermos > 1 && --S.thermos == 1) say("THE THERMOS IS FULL AGAIN");
     if (S.cat_home && S.t - S.cat_ate >= TUN.cat_meal_min) {   /* the cat eats a fish a day: cellar first */
         S.cat_ate = S.t;
         int i = cat_pick(S.cellar, S.ncellar), k = 0;
@@ -1418,6 +1441,7 @@ static void catch_up(int64_t now_s)
     int32_t i;
     R.catching = mins > 1;            /* the game was off: at home you rested by the stove */
     for (i = 0; i < mins && !S.dead; i++) { S.clock += SEC_PER_MIN; sim_minute(&o); }
+    if (R.catching && R.rest_at) R.rest_at = now_s;   /* those minutes are counted */
     R.catching = 0;
     if (S.dead) S.clock = now_s;
     R.dirty = 1;
@@ -1425,7 +1449,7 @@ static void catch_up(int64_t now_s)
         R.away = 1; R.away_min = mins;
         R.a_food0 = f0; R.a_food1 = S.food; R.a_hp0 = h0; R.a_hp1 = S.hp;
         R.a_flags = o.flags; R.a_lost = o.lost; R.a_spoiled = o.spoiled; R.a_ate = o.ate; R.a_logs = o.logs; R.a_mice = o.mice; R.a_stove0 = st0; R.a_stove1 = S.stove;
-        R.show_pack = 0; R.info = 0; R.nest_pop = 0; R.chop = -1; R.chop_to = 0; R.act = ACT_NONE; R.flop_kind = 0; R.jig_x = 0;
+        R.show_pack = 0; R.info = 0; R.nest_pop = 0; R.chop = -1; R.chop_to = 0; R.act = ACT_NONE; R.flop_kind = 0; R.bottle = 0; R.jig_x = 0;
         R.msg[0] = 0;
         return;
     }
@@ -2198,6 +2222,19 @@ static int drink(void)
     R.dirty = 1;
     return 1;
 }
+/* Kalev's thermos (Silver, Dec 24: a free energy refill every hour): hot tea fills the energy, then the
+ * thermos is empty for thermos_min, also while the game is off. A on its card in the pack drinks. */
+static void drink_tea(void)
+{
+    if (S.thermos > 1) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "THE THERMOS IS FULL IN "); dur(&b, S.thermos - 1); return; }
+    if (S.energy >= TUN.puskar_below * ENERGY_ONE) { say("NOT TIRED. KEEP THE TEA"); return; }
+    S.energy = ENERGY_MAX;
+    S.thermos = (uint8_t)(1 + iclamp(TUN.thermos_min, 0, 254));
+    say("HOT TEA! FULL ENERGY");
+    sfx(SFX_EAT, 5);
+    start_act(ACT_EAT, &SPR_a_eat, 960);
+    R.dirty = 1;
+}
 /* Fish cellar: A stores every fish in the pack that is cooked or smoked; the raw ones stay in
  * the pack for the stove, burnt ones too (Silver, Dec 22). UP takes one out (raw first, then burnt,
  * cooked, smoked). Food does not go bad in the cellar. */
@@ -2478,6 +2515,7 @@ static void land_finish(void)
     if (lv(S.fish_xp) > l0) banner("FISHING", lv(S.fish_xp));
 }
 
+static void bottle_finish(void);
 static void craft_finish(int u);
 static int spoon_finish(void);
 
@@ -2545,20 +2583,20 @@ static void act_update(void)
             if (R.act_hole >= 0 && R.act_hole < S.nholes) {
                 Hole *h = &S.holes[R.act_hole];
                 h->fish = F_NONE; h->flag = 0;
-                if (++h->catches >= TUN.hole_catches) { h->empty = S.t + TUN.hole_rest_min; h->catches = 0; }
+                if (!R.bottle && ++h->catches >= TUN.hole_catches) { h->empty = S.t + TUN.hole_rest_min; h->catches = 0; }
             }
             start_phase(0, 880);
             return;
         }
         if (R.phase == 1 && !R.esc) {
             R.phase = 2;
-            land_finish();
+            if (R.bottle) bottle_finish(); else land_finish();
             start_phase(&SPR_a_hold, 1280);   /* the fish itself: draw_hang */
             R.flop_kind = R.flop_kind | 0x80;   /* keep kind for the pose, hide the flop */
             return;
         }
         if (R.land_jig) again = R.act_hole;
-        R.flop_kind = 0; R.land_jig = 0; R.leg = 0; R.esc = 0;
+        R.flop_kind = 0; R.land_jig = 0; R.leg = 0; R.esc = 0; R.bottle = 0;
         break;
     case ACT_DRILL: say("DRILLED"); break;
     case ACT_COOK: {
@@ -3175,7 +3213,7 @@ static void beast_got_you(const char *msg)
     S.under = 1; S.asleep = 1; set_px(OFS + 484); S.face = -1;
     R.wolf_mad = 0; R.wolf.xf = WOLF_HOME << 8; R.wolf.moving = 1; R.wolf.seen = 0;
     R.bear_mad = 0; R.bear.xf = BEAR_HOME << 8; R.bear.moving = 1;
-    R.arr_state = 0; R.chop = -1; R.chop_to = 0; R.act = ACT_NONE; R.jig_x = 0; R.land_jig = 0; R.esc = 0; R.flop_kind = 0; R.walking = 0; R.auto_dir = 0; R.sitting = 0;
+    R.arr_state = 0; R.chop = -1; R.chop_to = 0; R.act = ACT_NONE; R.jig_x = 0; R.land_jig = 0; R.esc = 0; R.bottle = 0; R.flop_kind = 0; R.walking = 0; R.auto_dir = 0; R.sitting = 0;
     R.show_pack = 0; R.craft_open = 0; R.shop_open = 0; R.radio_open = 0; R.nest_pop = 0;
     say(msg);
     sfx(SFX_BAD, 2);
@@ -3534,7 +3572,9 @@ static int next_tree(int from)
 }
 /* Treasure maps (Silver, Dec 24): a nest holds one now and then, one at a time. Each shows a place in the woods
  * with an X (draw_tmap: the trees and landmarks as they stand); with a map in the pack A on open ground digs,
- * and right on the X there is a chest: Kalev's hatchet the first time in a winter, a look for the axe, then silver. */
+ * and right on the X there is a chest: Kalev's hatchet the first time in a winter (a look for the axe),
+ * then his mittens, then his thermos, then something by luck (Silver, Dec 24). */
+enum { CH_AXE, CH_MITTENS, CH_THERMOS, CH_SILVER, CH_BONES, CH_WORMS, CH_PUSKAR, CH_SPOON };
 static const struct { int16_t x, left; } TMAP[] = {   /* the X, and where the picture starts (TMAP_SPAN px of the world) */
     {128, 0}, {MIX_X + 56, MIX_X - 94}, {RIVER_X + 34, RIVER_X - 120}, {OLD_X + 177, OLD_X + 20}, {WEST + 251, WEST + 100}, {DARK_X + 151, DARK_X + 20}};
 #define NTMAPS ((int)(sizeof TMAP / sizeof TMAP[0]))
@@ -3545,21 +3585,79 @@ static void treasure_finish(void)
     int x = TMAP[(S.tmap - 1) % NTMAPS].x, d = iabs(px() - x);
     if (d > TUN.map_dig_px) { say(d <= 24 ? "NOTHING, BUT IT IS CLOSE!" : "NOTHING HERE"); sfx(SFX_LOG, 1); return; }
     S.tmap = 0;
-    R.chest_x = (int16_t)(px() + 17 * S.face); R.chest_t = R.now | 1; R.chest_axe = !S.hatchet;
+    R.chest_x = (int16_t)(px() + 17 * S.face); R.chest_t = R.now | 1;
     if (!S.hatchet) {
+        R.chest_has = CH_AXE;
         S.hatchet = 2;
         SB b = sb(R.banner, sizeof R.banner); ss(&b, "KALEV'S HATCHET!"); R.banner_until = R.now + 5000;
         say("ON AND OFF: THE CLOTHES CORNER");
+    } else if (!S.mittens) {
+        R.chest_has = CH_MITTENS;
+        S.mittens = 1;
+        SB b = sb(R.banner, sizeof R.banner); ss(&b, "KALEV'S MITTENS!"); R.banner_until = R.now + 5000;
+        say("YOU TIRE SLOWER OUTSIDE");
+    } else if (!S.thermos) {
+        R.chest_has = CH_THERMOS;
+        S.thermos = 1;
+        SB b = sb(R.banner, sizeof R.banner); ss(&b, "KALEV'S THERMOS!"); R.banner_until = R.now + 5000;
+        say("HOT TEA: DRINK IT IN THE PACK");
     } else {
-        S.silver = (uint8_t)imin(99, S.silver + TUN.map_silver);
-        SB b = sb(R.msg, sizeof R.msg); ss(&b, "A CHEST! "); ss(&b, "+"); si(&b, TUN.map_silver); ss(&b, " SILVER");
+        SB b = sb(R.msg, sizeof R.msg); ss(&b, "A CHEST! ");
+        int r = rndn(100);
+        if ((r -= TUN.chest_silver_pct) < 0) { R.chest_has = CH_SILVER; S.silver = (uint8_t)imin(99, S.silver + TUN.map_silver); ss(&b, "+"); si(&b, TUN.map_silver); ss(&b, " SILVER"); }
+        else if ((r -= TUN.chest_bones_pct) < 0) { R.chest_has = CH_BONES; S.bones = (uint16_t)imin(9999, S.bones + TUN.chest_bones); ss(&b, "+"); si(&b, TUN.chest_bones); ss(&b, " BONES"); }
+        else if ((r -= TUN.chest_worms_pct) < 0) { R.chest_has = CH_WORMS; S.worms = (uint8_t)imin(99, S.worms + TUN.chest_worms); ss(&b, "+"); si(&b, TUN.chest_worms); ss(&b, " WORMS"); }
+        else if ((r -= TUN.chest_puskar_pct) < 0) { R.chest_has = CH_PUSKAR; S.puskar = (uint8_t)imin(99, S.puskar + TUN.chest_puskar); ss(&b, "+"); si(&b, TUN.chest_puskar); ss(&b, " PUSKAR"); }
+        else {                                       /* the rarest spoon, of any wood; it goes to the rack */
+            uint16_t *n = &S.spoon[rndn(NTR)][SPN_STAR];
+            R.chest_has = CH_SPOON; *n = (uint16_t)imin(9999, *n + 1);
+            ss(&b, "A SPOON WITH A STAR");
+        }
     }
     SFX(SFX_LEVEL);
     R.dirty = 1;
 }
 /* A by a bird's nest (Silver, Dec 24): what is in it is yours at once, and a popup says what it was (draw_nest_pop).
  * Chopping goes on meanwhile. With a full pack it stays where it is, whatever is in it (Silver, Dec 24). */
-enum { NP_NONE, NP_EMPTY, NP_SILVER, NP_BONES, NP_WORMS, NP_MAP };
+enum { NP_NONE, NP_EMPTY, NP_SILVER, NP_BONES, NP_WORMS, NP_MAP, NP_NOTE, NP_BOTTLE_MAP };   /* the last two: from a bottle */
+static void map_found(void)
+{
+    R.pack_sel = (uint8_t)pack_grid();                     /* the pack opens on it */
+    S.tmap = (uint8_t)(1 + rndn(NTMAPS));
+    SFX(SFX_LEVEL);
+}
+/* A bottle on the kirp (Silver, Dec 24: bottles from fishing with a clue scroll or just a short message; odds and
+ * texts are Claude's). It comes up instead of the fish, which stays at the hole, and the worm stays on the hook.
+ * The messages come one after another, so none repeats until all are read; Kalev's tell a story. */
+static const char *const NOTE[][2] = {
+    {"IF YOU CAN READ THIS, YOU", "HAVE NOTHING BITING EITHER."},
+    {"I BURIED MY GOOD HATCHET.", "NOW I FORGET WHERE. KALEV"},
+    {"THIS BOTTLE WAS FULL WHEN", "I STARTED WRITING."},
+    {"WHITEFISH ARE SHY. LEAVE", "THE KIRP ALONE AND WAIT."},
+    {"THERE IS SILVER IN THE", "BEAR'S CAVE! KALEV"},
+    {"LOST AT SEA! CORRECTION:", "IT IS A LAKE. WALKED HOME."},
+    {"A CAT TOOK THREE FISH FROM", "ME. NOW IT HAS MY BED TOO."},
+    {"THE BEAR SLEEPS ALL WINTER.", "I WILL JUST GO IN. KALEV"},
+    {"PLEASE RETURN THE BOTTLE.", "DEPOSIT 10 CENTS."},
+    {"WORMS WORK TWICE AS FAST.", "I TASTED ONE TO BE SURE."},
+    {"THE BEAR DOES NOT SLEEP", "ALL WINTER. KALEV"},
+    {"DEAR SANTA, I WISH FOR", "A WARMER HOLE IN THE ICE."},
+    {"LOOKING FOR A FRIEND WITH", "A SAUNA. SEND SAUNA PHOTO."},
+    {"TELL MY WIFE I AM FISHING.", "SHE KNOWS. TELL HER AGAIN."},
+};
+#define NNOTES ((int)(sizeof NOTE / sizeof NOTE[0]))
+static void bottle_finish(void)
+{
+    int map = !S.tmap && S.npack < pack_cap() && (R.bottle_next ? R.bottle_next == 2 : rndn(100) < TUN.bottle_map_pct);
+    R.bottle_next = 0;
+    R.nest_pop_t = R.now; R.msg[0] = 0;
+    if (map) { map_found(); R.nest_pop = NP_BOTTLE_MAP; }
+    else {
+        R.note = (uint8_t)(S.notes % NNOTES); S.notes = (uint8_t)((R.note + 1) % NNOTES);
+        R.nest_pop = NP_NOTE; SFX(SFX_GIFT);
+    }
+    R.dirty = 1;
+}
 static void nest_take(int i)
 {
     int r = rndn(100) - TUN.nest_silver_pct, map = R.nest_map == i + 1;
@@ -3568,11 +3666,7 @@ static void nest_take(int i)
     R.nest_pop_t = R.now; R.msg[0] = 0;
     R.walking = 0; R.auto_dir = 0; R.run = 0;
     R.nest_map = 0; tree(i)->nest = 0;
-    if (map) {
-        R.pack_sel = (uint8_t)pack_grid();                     /* the pack opens on it */
-        S.tmap = (uint8_t)(1 + rndn(NTMAPS));
-        R.nest_pop = NP_MAP; SFX(SFX_LEVEL);
-    }
+    if (map) { map_found(); R.nest_pop = NP_MAP; }
     else if (r < 0) { S.silver = (uint8_t)imin(99, S.silver + 1); R.nest_pop = NP_SILVER; SFX(SFX_LEVEL); }
     else if ((r -= TUN.nest_bones_pct) < 0) { S.bones = (uint16_t)imin(9999, S.bones + TUN.nest_bones); R.nest_pop = NP_BONES; SFX(SFX_GIFT); }
     else if ((r -= TUN.nest_worms_pct) < 0) { S.worms = (uint8_t)imin(99, S.worms + TUN.nest_worms); R.nest_pop = NP_WORMS; SFX(SFX_GIFT); }
@@ -3730,9 +3824,10 @@ static void land(int hi)
         R.leg = R.land_jig ? R.jig_leg : 0;
         if (R.leg) { R.fish_cm = 5 + rndn(5); R.fish_g = imax(1, R.fish_cm * R.fish_cm * R.fish_cm * GK[fish_ok(f)] / 10000); }   /* small (Silver) */
         /* Silver, Dec 22: river fish fight in the current and can get away; a better rod holds them. Legendary ones stay on. */
-        int esc = !on_river(h->x) || R.leg ? 0 : imax(0, (f == F_SALMON ? TUN.salmon_esc_pct : TUN.river_esc_pct) - TUN.rod_hold_pct * S.tier[UP_ROD]);
+        R.bottle = R.land_jig && !R.leg && (R.bottle_next || rndn(imax(1, TUN.bottle_one_in)) == 0);
+        int esc = !on_river(h->x) || R.leg || R.bottle ? 0 : imax(0, (f == F_SALMON ? TUN.salmon_esc_pct : TUN.river_esc_pct) - TUN.rod_hold_pct * S.tier[UP_ROD]);
         R.esc = (uint8_t)(rndn(100) < esc ? f : 0);
-        R.flop_kind = R.esc ? 0 : (uint8_t)h->fish;
+        R.flop_kind = R.esc || R.bottle ? 0 : (uint8_t)h->fish;
         R.flop_x = h->x + (S.face > 0 ? 14 : -14);
         R.act_hole = hi;
         say("REELING IN...");
@@ -3848,9 +3943,9 @@ static void jig_update(void)
     sfx(SFX_FLAG, 5);
     R.land_jig = 1;
     land(hi);
-    h->kfish = h->kleg = 0;                 /* the next jig here draws a new one */
+    if (!R.bottle) h->kfish = h->kleg = 0;  /* the next jig here draws a new one */
     R.land_jig = R.act == ACT_LAND;
-    if (R.land_jig && R.jig_worm && S.worms) S.worms--;            /* the bite takes the worm; stopping early keeps it */
+    if (R.land_jig && !R.bottle && R.jig_worm && S.worms) S.worms--;            /* the bite takes the worm; stopping early keeps it */
     if (R.act != ACT_LAND) { h->fish = F_NONE; h->flag = 0; }   /* pack full: it gets away */
 }
 
@@ -4273,7 +4368,7 @@ static void look_step(int p, int d)
     S.look[p] = (uint8_t)(i + 1);
     R.dirty = 1;
 }
-static uint8_t look_map[NPARTS][256];
+static uint8_t look_map[NPARTS + 1][256];   /* + the mittens */
 static void look_build(void)
 {
     for (int p = 0; p < NPARTS; p++) {
@@ -4283,6 +4378,7 @@ static void look_build(void)
         for (int k = 0; k < 2; k++)
             if (PART_BASE[p][k] != 255) look_map[p][PART_BASE[p][k]] = PART_COL[p][i].c[k];
     }
+    for (int c = 0; c < 256; c++) look_map[NPARTS][c] = S.mittens && c != C_K ? C_R : (uint8_t)c;   /* Kalev's are red */
 }
 #define LOOK_BODY 3                     /* Save.look[3]: 0 man, LOOK_WOMAN woman */
 #define LOOK_WOMAN 1
@@ -4412,10 +4508,10 @@ static const char *item_name(int k)
 }
 /* The cards: the fish and the legends' jars in the places, then the pocket row under them, which takes no places
  * (Silver, Dec 22): the potatoes, puskar and roe you have. */
-enum { PK_SPUD, PK_BOTTLE, PK_ROE, NPOCKET };
+enum { PK_SPUD, PK_BOTTLE, PK_ROE, PK_THERMOS, NPOCKET };
 static int pack_grid(void) { return S.npack + jars() + (S.tmap > 0); }
 static int map_at(int i) { return S.tmap && i == S.npack + jars(); }   /* the treasure map's place, after the fish and the jars */
-static int pocket_n(int p) { return p == PK_SPUD ? S.potatoes : p == PK_BOTTLE ? S.puskar : S.roe; }
+static int pocket_n(int p) { return p == PK_SPUD ? S.potatoes : p == PK_BOTTLE ? S.puskar : p == PK_ROE ? S.roe : S.thermos > 0; }
 static int pack_cards(void) { int n = pack_grid(); for (int p = 0; p < NPOCKET; p++) n += pocket_n(p) > 0; return n; }
 __attribute__((noinline)) static int pocket_at(int i)   /* what the pocket row holds at card i (PK_), or -1 */
 {
@@ -4424,6 +4520,7 @@ __attribute__((noinline)) static int pocket_at(int i)   /* what the pocket row h
     return -1;
 }
 static int sel_bottle(void) { return pocket_at(R.pack_sel) == PK_BOTTLE; }
+static int sel_tea(void) { return pocket_at(R.pack_sel) == PK_THERMOS; }
 static int sel_roe(void) { return pocket_at(R.pack_sel) == PK_ROE; }
 __attribute__((noinline)) static int jar_at(int i)                            /* the legend (LEG_FISH index) in the grid's place i, or -1 */
 {
@@ -4431,7 +4528,7 @@ __attribute__((noinline)) static int jar_at(int i)                            /*
     for (int k = 0; i >= 0 && k < NLEG; k++) if (S.jar[k] && !i--) return k;
     return -1;
 }
-static const char *const POCKET_NAME[NPOCKET] = {"SPUDS", "PUSKAR", "ROE"};
+static const char *const POCKET_NAME[NPOCKET] = {"SPUDS", "PUSKAR", "ROE", "THERMOS"};
 static void pack_pick(int i)
 {
     int n = pack_cards();
@@ -4464,7 +4561,7 @@ static void pack_input(uint32_t pr)
     }
     if ((pr & BTN_A) && i >= n) {             /* A on the bottle: drink one; on the roe: eat one */
         if (busy()) return;
-        if (sel_bottle()) drink(); else if (sel_roe()) eat_roe();
+        if (sel_bottle()) drink(); else if (sel_roe()) eat_roe(); else if (sel_tea()) drink_tea();
         if (!pack_cards()) R.pack_card = 0;
         else R.pack_sel = (uint8_t)imin(i, pack_cards() - 1);
         return;
@@ -4609,7 +4706,7 @@ static void input(uint32_t dt)
     }
     if (S.dead) R.nest_pop = 0;
     if (R.nest_pop && pr) {   /* any button shuts the nest's popup, A only after a moment: you may be tapping it to chop faster */
-        if ((pr & ~BTN_A) || R.now - R.nest_pop_t >= (uint32_t)imax(0, TUN.nest_pop_ms)) R.nest_pop = 0;
+        if ((pr & ~BTN_A) || R.now - R.nest_pop_t >= (uint32_t)imax(0, R.nest_pop == NP_NOTE ? TUN.note_pop_ms : TUN.nest_pop_ms)) R.nest_pop = 0;
         pr &= ~BTN_A;
         if (pr & BTN_B) return;   /* A and B do nothing more */
     }
@@ -6381,7 +6478,11 @@ static void draw_world(void)
     if (R.chest_t && R.now - R.chest_t < 7000) {       /* the treasure, just dug up */
         int t = (int)(R.now - R.chest_t);
         spr_anchor(&SPR_a_chest, 0, R.chest_x, GROUND_Y + 1, 0);
-        if (R.chest_axe) spr_anchor(&SPR_a_hatchet, 0, R.chest_x, GROUND_Y - 9 - imin(14, t / 60), 0);
+        int up = GROUND_Y - 9 - imin(14, t / 60);         /* it rises out of the chest; bones and silver only glitter */
+        const Sprite *in = R.chest_has == CH_MITTENS ? &SPR_i_mittens : R.chest_has == CH_THERMOS ? &SPR_i_thermos : R.chest_has == CH_WORMS ? &SPR_i_worm : R.chest_has == CH_PUSKAR ? &SPR_i_puskar : 0;
+        if (R.chest_has == CH_AXE) spr_anchor(&SPR_a_hatchet, 0, R.chest_x, up, 0);
+        else if (R.chest_has == CH_SPOON) spr_anchor(&SPR_a_spoon, SPN_STAR, R.chest_x, up, 0);
+        else if (in) spr_world(in, 0, R.chest_x - in->fw / 2, up - in->h + 1, 0);
         for (uint32_t i = 0; i < 4; i++) glint(R.chest_x - 9 + (int)i * 6 - cam, vy(GROUND_Y - 12 - (int)(i * 7 % 13)), i + 40u, C_Y);
     }
     for (int i = 0; i < NTREES_ALL; i++) if (tree(i)->nest) spr_anchor(&SPR_a_nest, 0, TREE_POS[i].x + 13, GROUND_Y, 0);
@@ -6433,7 +6534,8 @@ static void draw_world(void)
                 }
             } else {
                 const Sprite *s = hooked_spr(f);
-                if (jl && R.leg) draw_legend(R.leg - 1, 0, hx - 4 - cam, vy(end) - 1, 0, 3);
+                if (jl && R.bottle) spr_world(&SPR_a_bottle, 0, hx - 3, end - 1, 0);
+                else if (jl && R.leg) draw_legend(R.leg - 1, 0, hx - 4 - cam, vy(end) - 1, 0, 3);
                 else spr_water(s, anim_frame(s, 0), hx - s->fw + 6, end - 9, 0);
             }
             int lx = hx - bw / 2 - cam, ly = vy(end) + TUN.hole_box_dy;
@@ -6569,7 +6671,8 @@ static void draw_world(void)
     if (a == &SPR_a_hold && R.act == ACT_LAND) {   /* the fish in his hand, its own kind (one pose for all) */
         const Sprite *hg = HANG[fish_ok(R.flop_kind & 0x7f)];
         int cl = x - (flip ? 28 : 20) - cam, ct = vy(top + a->h) - a->h;
-        if (R.leg) draw_legend(R.leg - 1, 0, cl + (flip ? a->fw - hg->ax - hg->fw : hg->ax) + hg->fw / 2, ct + hg->ay + hg->h / 2 - 1, flip, 3);
+        if (R.bottle) gfx_sprite(&SPR_a_bottle, 0, cl + (flip ? a->fw - hg->ax - hg->fw : hg->ax) + hg->fw / 2 - 3, ct + hg->ay, flip);
+        else if (R.leg) draw_legend(R.leg - 1, 0, cl + (flip ? a->fw - hg->ax - hg->fw : hg->ax) + hg->fw / 2, ct + hg->ay + hg->h / 2 - 1, flip, 3);
         else gfx_sprite(hg, fr % imax(1, hg->frames), cl + (flip ? a->fw - hg->ax - hg->fw : hg->ax), ct + hg->ay, flip);
     }
     if (on_skis() && a != &SPR_a_ski && R.act != ACT_CLIMB_DOWN && R.act != ACT_CLIMB_UP) draw_skis(x - cam, flip ? -1 : 1);
@@ -6595,7 +6698,8 @@ static void draw_world(void)
         int f = R.flop_kind & 0x7f;
         const Sprite *s = flop_spr(f);
         int hop = (int)((R.now - R.phase_start) % 300u);
-        if (R.leg) draw_legend(R.leg - 1, 0, R.flop_x - cam, vy(52) - 3 - 6 * hop * (300 - hop) / 22500, S.face < 0, 3);
+        if (R.bottle) spr_world(&SPR_a_bottle, 0, R.flop_x - 3, 52 - SPR_a_bottle.h + 1 - 3 * hop * (300 - hop) / 22500, S.face < 0);
+        else if (R.leg) draw_legend(R.leg - 1, 0, R.flop_x - cam, vy(52) - 3 - 6 * hop * (300 - hop) / 22500, S.face < 0, 3);
         else spr_world(s, anim_at(s, R.phase_start, TUN.act_speed_pct), R.flop_x - s->fw / 2, 52 - s->h + 1, S.face < 0);
     }
     smoke_rooms();
@@ -6887,15 +6991,15 @@ static void draw_item_card(int x, int xr)
 }
 
 /* The puskar card: the bottle big, how many, and what one does (A drinks it) */
-/* The puskar's card, the roe's or the potatoes'. */
+/* The puskar's card, the roe's, the potatoes' or the thermos's. */
 static void draw_bottle_card(int x, int xr)
 {
     char buf[32];
     SB b;
-    int roe = sel_roe(), spud = pocket_at(R.pack_sel) == PK_SPUD;
-    const Sprite *s = spud ? &SPR_i_potato : roe ? &SPR_i_roe : &SPR_i_puskar;
+    int roe = sel_roe(), tea = sel_tea(), spud = pocket_at(R.pack_sel) == PK_SPUD;
+    const Sprite *s = spud ? &SPR_i_potato : roe ? &SPR_i_roe : tea ? &SPR_i_thermos : &SPR_i_puskar;
     const int sc = 3, w = s->fw * sc, h = s->h * sc, cx = (x + xr) / 2;
-    gfx_text(x, 30, POCKET_NAME[spud ? PK_SPUD : roe ? PK_ROE : PK_BOTTLE], C_Y);
+    gfx_text(x, 30, POCKET_NAME[spud ? PK_SPUD : roe ? PK_ROE : tea ? PK_THERMOS : PK_BOTTLE], C_Y);
     draw_box(cx - w / 2 - 10, 42, w + 20, h + 10, C_B2, C_B1);
     gfx_sprite_parts(s, 0, 0, 0, cx - w / 2, 47, 0, sc);
     int y = 42 + h + 18;
@@ -6907,12 +7011,17 @@ static void draw_bottle_card(int x, int xr)
         b = sb(buf, sizeof buf); si(&b, S.roe); row(x, xr, y, "ROE", buf, C_W);
         b = sb(buf, sizeof buf); dur(&b, TUN.roe_food_min); row(x, xr, y + 14, "FOOD", buf, C_W);
         b = sb(buf, sizeof buf); ss(&b, "+"); si(&b, TUN.energy_eat); row(x, xr, y + 28, "ENERGY", buf, C_W);
+    } else if (tea) {
+        b = sb(buf, sizeof buf); if (S.thermos > 1) dur(&b, S.thermos - 1); else ss(&b, "READY");
+        row(x, xr, y, S.thermos > 1 ? "FULL IN" : "HOT TEA", buf, S.thermos > 1 ? C_I : C_Y);
+        row(x, xr, y + 14, "ENERGY", "FULL", C_W);
+        b = sb(buf, sizeof buf); dur(&b, TUN.thermos_min); row(x, xr, y + 28, "REFILLS IN", buf, C_W);
     } else {
         b = sb(buf, sizeof buf); si(&b, S.puskar); row(x, xr, y, "BOTTLES", buf, C_W);
         b = sb(buf, sizeof buf); ss(&b, "+"); si(&b, TUN.puskar_hearts); row(x, xr, y + 14, "HEARTS", buf, S.hp < hp_max() ? C_W : C_I);
         b = sb(buf, sizeof buf); ss(&b, "+"); si(&b, TUN.puskar_energy); row(x, xr, y + 28, "ENERGY", buf, C_W);
     }
-    row(x, xr, y + 42, "GOES BAD IN", "NEVER", C_W);
+    if (!tea) row(x, xr, y + 42, "GOES BAD IN", "NEVER", C_W);
     b = sb(buf, sizeof buf); si(&b, R.pack_sel + 1); ss(&b, " OF "); si(&b, pack_cards());
     gfx_text_right(xr, 196, buf, C_I);
 }
@@ -7062,11 +7171,20 @@ static void draw_pack(void)
         else if (map_at(i)) draw_map_icon(cx + 20, cy + (pitch - 1) / 2);
     }
     for (int p = 0; p < NPOCKET; p++) {              /* the pocket row: no places, just how many (Silver) */
-        static const Sprite *const ICON[NPOCKET] = {&SPR_i_potato, &SPR_i_puskar, &SPR_i_roe};
-        int cx = 14 + p * 42, n = pocket_n(p), sel = R.pack_card && n && pocket_at(R.pack_sel) == p;
-        if (sel) draw_box(cx, 124, 40, 20, C_B1, C_Y);
+        static const Sprite *const ICON[NPOCKET] = {&SPR_i_potato, &SPR_i_puskar, &SPR_i_roe, &SPR_i_thermos};
+        const int step = S.thermos ? 35 : 42;        /* the thermos squeezes in at the end */
+        int cx = 14 + p * step, n = pocket_n(p), sel = R.pack_card && n && pocket_at(R.pack_sel) == p;
+        if (p == PK_THERMOS) {                       /* there is only one: how full it is instead of a number */
+            if (!n) continue;
+            if (sel) draw_box(cx, 124, 20, 20, C_B1, C_Y);
+            gfx_sprite(ICON[p], 0, cx + 3, 126, 0);
+            int left = S.thermos - 1, of = imax(1, TUN.thermos_min), k = 14 * imax(0, of - left) / of;
+            gfx_rect(cx + 14, 127, 3, 14, C_K); gfx_rect(cx + 14, 141 - k, 3, k, left ? C_O : C_G1);
+            continue;
+        }
+        if (sel) draw_box(cx, 124, step - 2, 20, C_B1, C_Y);
         gfx_sprite(ICON[p], 0, cx + 3, 134 - ICON[p]->h / 2, 0);
-        b = sb(buf, sizeof buf); si(&b, n); gfx_text_right(cx + 38, 131, buf, n ? C_W : C_B1);
+        b = sb(buf, sizeof buf); si(&b, n); gfx_text_right(cx + step - 4, 131, buf, n ? C_W : C_B1);
     }
     /* Silver (Dec 20): skills under the pack, the stuff list on the right where there is more room */
     {
@@ -7834,9 +7952,20 @@ static void draw_info(void)
     for (int i = 1; i < 4; i++) gfx_text(30, 34 + i * 13, t[i], C_W);
 }
 
+/* What was in the bottle: a message or a treasure map */
+static void draw_bottle_pop(void)
+{
+    const int x = 20, y = 98, w = 280, h = 56, cx = x + 32 + (w - 32 - 6) / 2;
+    draw_box(x, y, w, h, C_K, C_Y);
+    gfx_sprite_parts(&SPR_a_bottle, 0, 0, 0, x + 12, y + (h - 2 * SPR_a_bottle.h) / 2, 0, 2);   /* twice its size */
+    gfx_text_center(cx, y + 8, "A MESSAGE IN A BOTTLE!", C_Y);
+    if (R.nest_pop == NP_BOTTLE_MAP) { gfx_text_center(cx, y + 24, "YOU FOUND:", C_L); gfx_text_center(cx, y + 38, "TREASURE MAP", C_W); return; }
+    for (int i = 0; i < 2; i++) gfx_text_center(cx, y + 24 + 14 * i, NOTE[R.note % NNOTES][i], C_W);
+}
 /* What was in the bird's nest (Silver, Dec 24: a popup) */
 static void draw_nest_pop(void)
 {
+    if (R.nest_pop >= NP_NOTE) { draw_bottle_pop(); return; }
     const int x = 40, y = 98, w = 240, h = 56, cx = x + 46 + (w - 46 - 6) / 2;   /* in the ground, under you: you see the chopping go on */
     char buf[32];
     SB b = sb(buf, sizeof buf);
@@ -7921,10 +8050,11 @@ static const char *hint(void)
     if (R.craft_open) return CRAFT_ORDER[R.craft_sel] == UP_SPOON ? "<>:WOOD A:CARVE B:BACK" : "↑↓:PICK A:MAKE B:BACK";
     if (R.shop_open) return R.shop_sel || R.shop_open == 2 ? "A:BUY B:BACK" : "A:SELL B:BACK";
     if (R.radio_open) return R.radio_rec ? "↑↓:PICK <>:PAGE B:CLOSE" : "<>:PAGE A:NEXT B:CLOSE";
-    if (R.show_pack) return !R.pack_card ? (pack_cards() ? "D-PAD:PICK B:BACK" : "B:BACK") : sel_bottle() ? "A:DRINK B:BACK" : R.pack_sel < S.npack && wbed_fish() ? (worm_food(S.pack[R.pack_sel].k) ? "A:TO WORMS B:BACK" : "B:BACK") : sel_roe() || (R.pack_sel < S.npack && food_value(S.pack[R.pack_sel].k, 0)) ? "A:EAT B:BACK" : "B:BACK";
+    if (R.show_pack) return !R.pack_card ? (pack_cards() ? "D-PAD:PICK B:BACK" : "B:BACK") : sel_bottle() || (sel_tea() && S.thermos == 1) ? "A:DRINK B:BACK" : R.pack_sel < S.npack && wbed_fish() ? (worm_food(S.pack[R.pack_sel].k) ? "A:TO WORMS B:BACK" : "B:BACK") : sel_roe() || (R.pack_sel < S.npack && food_value(S.pack[R.pack_sel].k, 0)) ? "A:EAT B:BACK" : "B:BACK";
     if (R.away) return "A:OK";
     if (R.info) return "B:CLOSE";
-    if (R.nest_pop) return R.nest_pop == NP_MAP ? "TIME:LOOK A:OK" : "A:OK";
+    if (R.nest_pop == NP_NOTE) return "B:CLOSE";   /* A too, once you had time to read: you may be tapping it to jig */
+    if (R.nest_pop) return R.nest_pop == NP_MAP || R.nest_pop == NP_BOTTLE_MAP ? "TIME:LOOK A:OK" : "A:OK";
     if (S.asleep) return "ANY KEY:WAKE";
     if (R.act == ACT_SHOOT && R.phase == 0) return "LET GO:SHOOT";
     if (R.act == ACT_MINE || R.act == ACT_WORM) return "B:STOP";
@@ -8120,6 +8250,7 @@ void game_frame(void)
     lines_check(R.now_s);
     winter_online();
     input(dt);
+    rest_update();
     if (!S.dead && !R.away) {
         act_update();
         rooms_update();

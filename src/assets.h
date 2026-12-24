@@ -69,6 +69,8 @@ extern const Sprite SPR_i_potato;
 extern const Sprite SPR_i_baked;
 extern const Sprite SPR_i_puskar;
 extern const Sprite SPR_i_roe;
+extern const Sprite SPR_i_thermos;
+extern const Sprite SPR_i_mittens;
 extern const Sprite SPR_u_bear;
 extern const Sprite SPR_u_fox;
 extern const Sprite SPR_u_roots;
@@ -168,7 +170,7 @@ extern const Sprite SPR_a_burbot_swim;
 extern const Sprite SPR_a_roach_swim;
 
 /* Recolourable angler parts (hat, coat, scarf): PART_SPR row = an angler animation, its
- * part map (0 none, 1 hat, 2 coat, 3 scarf), the female angler's animation and her part map
+ * part map (0 none, 1 hat, 2 coat, 3 scarf, 4 mittens), the female angler's animation and her part map
  * (0, 0 when there is none: PART_FEMALE 0). PART_BASE is each part's main and second colour
  * (255 = none), the same for both. PART_N 0: no recolouring in this build. */
 #define NPARTS 3
@@ -206,6 +208,7 @@ extern const Sprite SPR_a_compost;
 extern const Sprite SPR_a_worm;
 extern const Sprite SPR_a_frog;
 extern const Sprite SPR_a_nest;
+extern const Sprite SPR_a_bottle;
 extern const Sprite SPR_a_spoon;
 extern const Sprite SPR_a_birds;
 extern const Sprite SPR_a_chest;
