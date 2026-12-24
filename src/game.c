@@ -116,9 +116,10 @@ static const int16_t PLOT_X[NPLOTS] = {158, 174, 190, 206};
  * it is lit you use no energy in there. The places are art/scripts/tent.py's. */
 #define TENT_X (FAR_X + 480)
 #define TENT_HALF 44              /* its walls on the ice are this far from the middle */
-#define TSTOVE_X (TENT_X - 28)
-#define TENT_HOLE0 (TENT_X + 10)  /* the open ice in it, where its one hole goes */
-#define TENT_HOLE1 (TENT_X + 26)
+#define TSTOVE_X (TENT_X - 19)     /* 9 px off the wall (Silver, Dec 24) */
+/* its one hole is in the middle, at TENT_X, and you sit on the bench to fish and to rest, facing the hole and the stove (Silver, Dec 24) */
+#define TSEAT_X (TENT_X + 12)     /* the jig pose's line drops 12 px in front */
+#define TBENCH_X (TENT_X + 14)
 /* Past the lake (Silver, Dec 18): THE DARK FOREST, darker than any other, where the wolf lives,
  * with a cave whose mouth leads down into a cavern. */
 #define DARK_X (FAR_X + 640)
@@ -1104,6 +1105,7 @@ static void migrate(int from)
     S.version = SAVE_VERSION; S.size = sizeof S;
 }
 
+static void tent_ice(void);
 static int load_save(void)
 {
     static Save tmp;
@@ -1143,6 +1145,7 @@ static int load_save(void)
     if (from < 28) mset((uint8_t *)&S + V28_START, 0, sizeof S - V28_START);
     if (from < 29) mset((uint8_t *)&S + V29_START, 0, sizeof S - V29_START);
     migrate(from);
+    tent_ice();
     return 1;
 }
 
@@ -1543,7 +1546,8 @@ static int zone(void)
 }
 static int tree_at(int x) { for (int i = 0; i < NTREES_ALL; i++) if (iabs(TREE_POS[i].x - x) <= 14) return i; return -1; }
 static int nest_at(int x) { if (zone() == Z_WOODS) for (int i = 0; i < NTREES_ALL; i++) if (tree(i)->nest && iabs(TREE_POS[i].x - x) <= 20) return i; return -1; }
-static int hole_at(int x) { for (int i = 0; i < S.nholes; i++) if (iabs(S.holes[i].x - x) <= 12) return i; return -1; }   /* holes are hole_gap apart, 24+ in older saves */
+/* Holes are hole_gap apart, 24+ in older saves. The tent's reaches less far to the left: there you are at its stove. */
+static int hole_at(int x) { for (int i = 0; i < S.nholes; i++) if (iabs(S.holes[i].x - x) <= 12 && !(S.tent && S.holes[i].x == TENT_X && x < TENT_X - 4)) return i; return -1; }
 static int busy(void) { return R.act != ACT_NONE; }
 static int plot_at(int x) { for (int i = 0; i < NPLOTS; i++) if (iabs(PLOT_X[i] - x) <= 7) return i; return -1; }
 static int at_compost(int x) { return iabs(x - COMPOST_X) <= 26; }
@@ -1608,18 +1612,23 @@ static void start_act(int act, const Sprite *anim, uint32_t ms);
 static int tent_heat_max(void) { return iclamp(TUN.tent_heat_max, 1, 255); }
 static int tent_log_heat(int kind) { return imax(1, (log_heat(kind) * TUN.tent_log_pct + 50) / 100); }   /* a bit less than at home (Silver) */
 /* No holes are drilled round the tent (Silver, Dec 23): near enough and they would keep you from having one in it. */
-static int tent_round(int x) { return S.tent && !in_tent(x) && iabs(x - TENT_X) < TENT_HOLE1 - TENT_X + imax(TENT_HALF - 12, TUN.hole_gap); }
-/* Where the tent's hole goes when you stand at x: the nearest spot on its open ice that is clear of the holes there from
- * before the tent or its perimeter; hole_gap doesn't count in here. -1 = no room, there is one already. */
-static int tent_hole_x(int x)
+static int tent_round(int x) { return S.tent && !in_tent(x) && iabs(x - TENT_X) < imax(TENT_HALF + 14, TUN.hole_gap); }
+static int tent_hole(void) { for (int i = 0; i < S.nholes; i++) if (S.holes[i].x == TENT_X) return 1; return 0; }
+/* The tent has one hole, always in its middle (Silver, Dec 24). Holes there from before the tent, or from when it was
+ * drilled further right: the one nearest the middle moves there, one with a line first; the others freeze over. */
+static void tent_ice(void)
 {
-    int best = -1;
-    for (int c = TENT_HOLE0; c <= TENT_HOLE1; c++) {
-        int ok = 1;
-        for (int i = 0; i < S.nholes; i++) if (iabs(S.holes[i].x - c) < 25) ok = 0;   /* hole_at's reach, both sides */
-        if (ok && (best < 0 || iabs(c - x) < iabs(best - x))) best = c;
+    int keep = -1, n = 0;
+    if (!S.tent) return;
+    for (int i = 0; i < S.nholes; i++) {
+        const Hole *h = &S.holes[i], *k = &S.holes[imax(0, keep)];
+        if (iabs(h->x - TENT_X) > TENT_HALF) continue;
+        if (keep < 0 || !h->fish < !k->fish || (!h->fish == !k->fish && iabs(h->x - TENT_X) < iabs(k->x - TENT_X))) keep = i;
     }
-    return best;
+    if (keep < 0) return;
+    S.holes[keep].x = TENT_X;
+    for (int i = 0; i < S.nholes; i++) if (i == keep || iabs(S.holes[i].x - TENT_X) > TENT_HALF) S.holes[n++] = S.holes[i];
+    S.nholes = (uint8_t)n; R.act_hole = -1;
 }
 static void tent_log(void)
 {
@@ -1635,7 +1644,7 @@ static void tent_log(void)
     S.tent_heat = (uint8_t)imin(tent_heat_max(), S.tent_heat + h);
     S.nsled--;
     for (int i = at; i < S.nsled; i++) S.sled[i] = S.sled[i + 1];
-    set_px(TSTOVE_X + 22); S.face = -1;
+    set_px(TENT_X - 5); S.face = -1;   /* left of the hole's reach, so UP again adds another */
     start_act(ACT_ADDLOG, &SPR_a_addlog, 660);
 }
 static void dig_anim(void);
@@ -3656,7 +3665,7 @@ static void press_a(void)
     if (hi < 0 && near_shop(x)) { R.shop_open = 1; say("NEIGHBOUR: LURES, EH?"); return; }
     if (hi < 0) {
         if (tent_round(x)) { say("TOO CLOSE TO THE TENT"); return; }
-        if (in_tent(x)) { x = tent_hole_x(x); if (x < 0) { say("TOO CLOSE"); return; } }   /* on the open ice, so you sit inside when you jig */
+        if (in_tent(x)) { if (tent_hole()) { say("TOO CLOSE"); return; } x = TENT_X; }   /* always its middle */
         else for (int i = 0; i < S.nholes; i++) if (iabs(S.holes[i].x - x) < TUN.hole_gap) { say("TOO CLOSE"); return; }
         if (SPR_a_neighbour_jig.frames && iabs(x - NEIGH_HOLE) < TUN.hole_gap) { say("THAT IS HIS SPOT"); return; }
         if (!on_river(x) && x < OFS + 628) { say("FURTHER OUT"); return; }   /* before the limit: no hole freezes for nothing */
@@ -3789,7 +3798,9 @@ static void jig_start(int hi)
     if (!kept) { h->kfish = R.jig_fish; h->kleg = R.jig_leg; R.dirty = 1; }
     wait = imax(5, hot_wait(R.jig_fish, wait));   /* Silver, Dec 23: no 20 s floor any more, the bonuses count in full */
     R.jig_x = h->x; R.jig_start = R.now; R.jig_end = R.now + (uint32_t)wait * 1000;
-    R.walking = 0; if (S.tent && iabs(h->x - TENT_X) <= TENT_HALF + 8 && !in_tent(h->x - 12 * S.face)) S.face = (int8_t)-S.face;   /* a hole by the tent's wall: sit inside */
+    R.walking = 0;
+    if (S.tent && h->x == TENT_X) S.face = -1;                  /* the tent's: on its bench */
+    else if (in_tent(h->x - 12 * S.face)) S.face = (int8_t)-S.face;   /* one by its wall: sit outside */
     set_px(h->x - 12 * S.face);  /* sit on the sled: the jig pose's line drops 12 px in front */
     if (R.jig_worm) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "WORM ON THE HOOK, "); si(&b, S.worms); ss(&b, " LEFT"); }
     else say("JIGGING WITH THE LURE");
@@ -4146,7 +4157,7 @@ static void craft_finish(int u)
     else if (u == UP_KIRP) { if (++S.sil_kirp > 1) { ss(&b, UP_NAME[u]); ss(&b, " UPGRADED TO "); si(&b, S.sil_kirp); } else ss(&b, "A SILVER KIRP! IT GLITTERS"); }
     else if (u == UP_BOW) { if (++S.tier[u] > 1) ss(&b, "MAPLE BOW: FAST, FLIES FAR"); else ss(&b, "A BOW! OUTSIDE HOLD B, LET GO"); }
     else if (u == UP_SKIS) { S.skis = 1; ss(&b, "SKIS! FASTER ON SNOW AND ICE"); }
-    else if (u == UP_TENT) { S.tent = 1; ss(&b, "THE TENT STANDS ON THE FAR ICE"); }
+    else if (u == UP_TENT) { S.tent = 1; tent_ice(); ss(&b, "THE TENT STANDS ON THE FAR ICE"); }
     else if (u == UP_BUCKET) { if (++S.bucket > 1) ss(&b, "BIG BUCKET: 2X WATER"); else ss(&b, "A BUCKET! A AT AN ICE HOLE"); }
     else if (u == UP_PACK) { S.pack_tier++; ss(&b, "THE PACK HOLDS "); si(&b, pack_size()); }
     else if (u == UP_SMOKE) { S.smoke_tier++; ss(&b, "ONE LOG SMOKES "); si(&b, 1 + S.smoke_tier); ss(&b, " FISH"); }
@@ -4477,7 +4488,12 @@ static void input(uint32_t dt)
     /* Silver: the radio room's stool is a seat too: stand still by it, or turn the radio on.
      * The radio's own buttons (A next, arrows page) keep you sitting; closing it stands you up. */
     if (R.radio_open) { if (!R.sitting) { R.sitting = 1; R.sit_start = R.now; } set_px(STOOL_X); S.face = -1; R.still_ms = R.now; }
-    else if (b || busy() || R.walking || R.jig_x || S.under != 1 || S.asleep || S.dead) { R.still_ms = R.now; R.sitting = 0; }
+    else if (b || busy() || R.walking || R.jig_x || (S.under != 1 && !in_tent(px())) || S.asleep || S.dead) { R.still_ms = R.now; R.sitting = 0; }
+    else if (!S.under) {   /* in the ice fishing tent: the bench by its hole and stove (Silver, Dec 24) */
+        if (!R.sitting && R.now - R.still_ms >= (uint32_t)TUN.sit_ms && in_tent(px())) {
+            R.sitting = 1; R.sit_start = R.now; set_px(TSEAT_X); S.face = -1;
+        }
+    }
     else if (!R.sitting && R.now - R.still_ms >= (uint32_t)TUN.sit_ms && iabs(px() - BENCH_X) <= 26) {
         R.sitting = 1; R.sit_start = R.now;
         S.px = (int16_t)(BENCH_X + 2); R.pxf = S.px << 8; S.face = -1;   /* onto the bench, facing the fire */
@@ -6181,6 +6197,7 @@ static void draw_tent(void)
 {
     if (!S.tent || TENT_X + 60 < cam || TENT_X - 60 > cam + SCREEN_W) return;
     spr_world(&SPR_tent, 0, TENT_X - 44, GROUND_Y - 59, 0);
+    spr_anchor(&SPR_a_bench, 0, TBENCH_X, GROUND_Y, 0);
     if (S.tent_heat) {
         static const uint8_t FIRE[4] = {C_R, C_O, C_Y, C_O};
         int f = (int)(R.now / 110);
@@ -6189,10 +6206,10 @@ static void draw_tent(void)
                 int h = nhash((uint32_t)(f * 131 + x * 17 + y * 7)) + 64;   /* 0..127, as in the puskar still */
                 if (h < 30 + y * 22) gfx_rect(TSTOVE_X - 4 + x - cam, vy(GROUND_Y - 11 + y), 1, 1, FIRE[(h + y) & 3]);
             }
-        spr_anchor(&SPR_a_smoke, anim_frame(&SPR_a_smoke, 0), TENT_X - 24, GROUND_Y - 59, 0);
+        spr_anchor(&SPR_a_smoke, anim_frame(&SPR_a_smoke, 0), TSTOVE_X + 4, GROUND_Y - 59, 0);
     }
     if (!S.tent_heat && !in_tent(px())) return;
-    const int bw = imax(8, TUN.hole_box_w) + 6, bh = imax(6, TUN.hole_box_h), lx = TSTOVE_X - bw / 2 - cam, ly = vy(TUN.hole_box_y);
+    const int bw = imax(8, TUN.hole_box_w) + 6, bh = imax(6, TUN.hole_box_h), lx = imin(TSTOVE_X - bw / 2, TENT_X - bw / 2 - 1 - bw) - cam, ly = vy(TUN.hole_box_y);   /* clear of the hole's box */
     char buf[16];
     SB b = sb(buf, sizeof buf);
     if (S.tent_heat) { int m = burn_time(S.tent_heat); si(&b, m / 60); ss(&b, ":"); si2(&b, m % 60); } else ss(&b, "COLD");
@@ -6467,7 +6484,7 @@ static void draw_world(void)
         spr_world(full ? &SPR_bucket : &SPR_bucket_e, 0, hx - 4, by, 0);
     }
     /* sled and logs */
-    int sit = (R.jig_x && !R.act) || (R.act == ACT_LAND && R.land_jig && R.phase == 0);   /* jigging: he sits on the sled */
+    int sit = ((R.jig_x && !R.act) || (R.act == ACT_LAND && R.land_jig && R.phase == 0)) && !(in_tent(x) && x == TSEAT_X);   /* jigging: he sits on the sled, in the tent on the bench */
     int sx = S.under ? (S.px >= DARK_X ? CAVE_X - 34 : OFS + 432) : sit ? (S.face > 0 ? x - 13 : x - 4) : (R.chop >= 0 ? x - 30 : (S.face > 0 ? x - 28 : x + 10));
     spr_world(S.face > 0 || S.under ? &SPR_sled_r : &SPR_sled_l, 0, sx, 43, 0);
     for (int i = 0; i < imin(3, S.nsled); i++) spr_world(&SPR_log, 0, sx + 2, 40 - i * 5, 0);
@@ -7877,7 +7894,7 @@ static const char *hint(void)
     }
     int hi = hole_at(x);
     if (hi < 0 && near_shop(x)) return "A:LURE SHOP";
-    if (hi < 0) return in_tent(x) ? (tent_hole_x(x) >= 0 ? "A:DRILL ↑:LOG" : "↑:LOG") : tent_round(x) ? "" : "A:DRILL";
+    if (hi < 0) return in_tent(x) ? (!tent_hole() ? "A:DRILL ↑:LOG" : "↑:LOG") : tent_round(x) ? "" : "A:DRILL";
     Hole *h = &S.holes[hi];
     if (h->flag) return "A:LAND";
     if (h->fish) return "WAITING...";
@@ -7910,7 +7927,7 @@ static void draw_catch_card(void)
 {
     if ((int32_t)(R.catch_until - R.now) <= 0) return;
     const int w = R.catch_rec == 2 ? 176 : 150, h = R.catch_rec || R.catch_leg ? 38 : 28, x = (SCREEN_W - w) / 2;
-    const int y = 104;                    /* in the water, under the angler: the sky has the level-up banner */
+    const int y = TUN.hud_h + TUN.hud_line + 4;   /* at the top (Silver, Dec 24); a level-up banner goes down into the water meanwhile */
     draw_box(x, y, w, h, C_K, C_Y);
     const Sprite *sp = R.catch_f == F_SALMON ? &SPR_a_salmon_pack : swim_spr(R.catch_f);
     if (R.catch_leg) gfx_sprite_parts(&SPR_a_legend_s, 0, 0, (R.catch_leg - 1) * 2 + (int)(R.now / 180 & 1), x + 12, y + 12, 0, 2);   /* twice its size */
@@ -7930,8 +7947,9 @@ static void draw(void)
         draw_world();
         if (!R.show_pack && !R.away && !R.craft_open && !R.shop_open && !R.radio_open) draw_land_panel();
         if ((int32_t)(R.banner_until - R.now) > 0) {
-            draw_box(50, TUN.banner_y, 220, 20, C_Y, C_K);
-            gfx_text_center(160, TUN.banner_y + 6, R.banner, C_K);
+            const int y = (int32_t)(R.catch_until - R.now) > 0 ? 104 : TUN.banner_y;   /* the catch card has the top */
+            draw_box(50, y, 220, 20, C_Y, C_K);
+            gfx_text_center(160, y + 6, R.banner, C_K);
         }
         if (R.show_pack) draw_pack();
         if (R.craft_open == 2) draw_rack(); else if (R.craft_open) draw_craft();

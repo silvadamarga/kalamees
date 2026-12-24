@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """The ice fishing tent on the lake: an orange pop-up shelter seen cut open like the bunker, with a
-small iron stove at its left end and the pipe out through the roof. 88 x 60, anchor (44, 59) = the ice
+small iron stove near its left end (9 px off the wall: Silver, Dec 24) and the pipe out through the roof. 88 x 60, anchor (44, 59) = the ice
 you stand on. The fire, its light and the smoke are drawn by game.c (draw_tent), and so is everything
-that must stay in step with this picture: TENT_HALF0/1 (the walls), TSTOVE_X (the stove's middle, x 16).
+that must stay in step with this picture: TENT_HALF0/1 (the walls), TSTOVE_X (the stove's middle, SX)
+and TBENCH_X (the bench, art/scripts/bench.py, past the hole in the middle).
 Writes art/png/tent.png with colours the palette already has."""
 import os
 import numpy as np
@@ -10,6 +11,7 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 W, H, CX = 88, 60, 44
+SX = 25                         # the stove's middle; its board ends just before the hole at x 44
 TOP, FLOOR = 8, 59              # the roof's row and the ice; the pipe goes up to row 0
 C = dict(rim='#d9573a', hot='#f07f34', dark='#a93d16', wall='#84371c', lit='#974221', seam='#6b331c', deep='#5c2f1c',
          pole='#1d2a4f', W='#f4f8fd', S='#c3d4ea', I='#7d9ac4', B='#3b4f80', K='#140a08', iron='#332322', edge='#635554',
@@ -78,7 +80,7 @@ rect(CX - 26, TOP - 1, CX + 26, TOP - 1, 'hot')
 rect(CX - 27, TOP, CX + 27, TOP, 'rim')
 rect(CX - 26, TOP + 1, CX + 26, TOP + 1, 'dark')
 for x in range(CX - 25, CX + 26):                   # snow on the roof, melted round the pipe
-    if abs(x - 16) < 3 or x < 19:
+    if abs(x - SX - 4) < 4:
         continue
     n = (x * 13 + x * x // 7) % 5
     put(x, TOP - 2, 'W')
@@ -92,30 +94,30 @@ for k in (-1, 1):                                   # snow heaped at the feet of
         for y in range(FLOOR - h + 1, FLOOR + 1):
             put(x, y, 'W' if y == FLOOR - h + 1 else 'S')
 
-# the pipe: from the stove up through a tin collar in the roof, and a cap. It stands at x 19..21,
-# where the roof still is, behind the stove's right half
+# the pipe: from the stove up through a tin collar in the roof, and a cap. It stands at SX + 3..5,
+# behind the stove's right half
 for y in range(3, 44):
-    put(19, y, 'iron'); put(20, y, 'edge'); put(21, y, 'K')
+    put(SX + 3, y, 'iron'); put(SX + 4, y, 'edge'); put(SX + 5, y, 'K')
     if y in (18, 31):
-        put(18, y, 'edge'); put(19, y, 'edge'); put(20, y, 'shine'); put(21, y, 'edge'); put(22, y, 'iron')
-rect(17, TOP - 1, 23, TOP, 'edge')
-rect(17, 1, 23, 1, 'iron'); rect(18, 0, 22, 0, 'edge')
-put(18, 2, 'iron'); put(22, 2, 'iron')
+        put(SX + 2, y, 'edge'); put(SX + 3, y, 'edge'); put(SX + 4, y, 'shine'); put(SX + 5, y, 'edge'); put(SX + 6, y, 'iron')
+rect(SX + 1, TOP - 1, SX + 7, TOP, 'edge')
+rect(SX + 1, 1, SX + 7, 1, 'iron'); rect(SX + 2, 0, SX + 6, 0, 'edge')
+put(SX + 2, 2, 'iron'); put(SX + 6, 2, 'iron')
 
-# the stove: a small iron box on legs, x 9..23, its door 12..18 x 48..52 (the fire is game.c's)
-rect(8, 43, 24, 44, 'iron'); rect(8, 43, 24, 43, 'edge'); rect(10, 43, 14, 43, 'shine')
-rect(9, 45, 23, 55, 'iron')
-rect(9, 45, 9, 55, 'edge'); rect(23, 45, 23, 55, 'K'); rect(9, 55, 23, 55, 'K')
-rect(11, 47, 19, 53, 'edge'); rect(12, 48, 18, 52, 'K')
-rect(21, 49, 21, 51, 'shine')
-for x in (10, 11, 21, 22):
+# the stove: a small iron box on legs, SX +-7, its door SX - 4..SX + 2 x 48..52 (the fire is game.c's)
+rect(SX - 8, 43, SX + 8, 44, 'iron'); rect(SX - 8, 43, SX + 8, 43, 'edge'); rect(SX - 6, 43, SX - 2, 43, 'shine')
+rect(SX - 7, 45, SX + 7, 55, 'iron')
+rect(SX - 7, 45, SX - 7, 55, 'edge'); rect(SX + 7, 45, SX + 7, 55, 'K'); rect(SX - 7, 55, SX + 7, 55, 'K')
+rect(SX - 5, 47, SX + 3, 53, 'edge'); rect(SX - 4, 48, SX + 2, 52, 'K')
+rect(SX + 5, 49, SX + 5, 51, 'shine')
+for x in (SX - 6, SX - 5, SX + 5, SX + 6):
     rect(x, 56, x, 57, 'K')
-rect(7, 58, 26, 59, 'wood'); rect(7, 58, 26, 58, 'woodl')      # on a board, so it does not melt in
+rect(SX - 8, 58, SX + 8, 59, 'wood'); rect(SX - 8, 58, SX + 8, 58, 'woodl')      # on a board, so it does not melt in
 
 # mittens drying on a string from the pipe
-for x in range(23, 37):
-    put(x, 22 + (x > 26) + (x > 32), 'seam' if x % 2 else 'K')
-for mx in (27, 32):
+for x in range(SX + 7, SX + 21):
+    put(x, 22 + (x > SX + 10) + (x > SX + 16), 'seam' if x % 2 else 'K')
+for mx in (SX + 11, SX + 16):
     rect(mx, 24, mx + 2, 25, 'S')
     rect(mx, 26, mx + 2, 29, 'wool'); put(mx + 3, 27, 'wool'); put(mx, 29, 'dark')
 Image.fromarray(a, 'RGBA').save(os.path.join(HERE, '..', 'png', 'tent.png'))
