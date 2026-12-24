@@ -949,6 +949,32 @@ static int lines_at(int l) { return TUN.lines_start + (l >= TUN.line2_lv) + (l >
 static int max_lines(void) { return lines_at(lv(S.fish_xp)); }
 /* Holes you may have open at once: your lines plus holes_extra (one for jigging); they freeze over after hole_life_min */
 static int max_holes(void) { return imax(1, imin(MAX_HOLES, max_lines() + TUN.holes_extra)); }
+/* A fished-out hole stays open while it rests: drilling new ones must not clear the rest */
+static int hole_resting(const Hole *h) { return h->empty && S.t < h->empty; }
+/* Room for a new hole. Resting holes keep their place and do not count towards max_holes, but all
+ * holes together stop at MAX_HOLES. -2: room; else the oldest hole with no line, not resting, which
+ * freezes over to make room (Silver); -1: no new hole. Rested holes count again, so there can be more
+ * than one to freeze: ask again after each. Lines alone at the limit are -1 at once: none freezes for nothing. */
+static int drill_room(void)
+{
+    int open = 0, lined = 0, old = -1;
+    for (int i = 0; i < S.nholes; i++) {
+        const Hole *h = &S.holes[i];
+        if (hole_resting(h)) continue;
+        open++;
+        if (h->fish) lined++;
+        else if (old < 0 || h->made < S.holes[old].made) old = i;
+    }
+    if (lined >= max_holes()) return -1;
+    return open < max_holes() && S.nholes < MAX_HOLES ? -2 : old;
+}
+/* Game minutes until the first resting hole is fished again, 0 if none rests */
+static int rest_left(void)
+{
+    int m = 0;
+    for (int i = 0; i < S.nholes; i++) if (hole_resting(&S.holes[i]) && (!m || S.holes[i].empty - S.t < m)) m = S.holes[i].empty - S.t;
+    return m;
+}
 /* The und's wait, % of the base: the level (up to wait_knee_lv a lot, then a little), and what rod
  * tier t takes off on top (each tier less; Silver, Dec 23: the end game's und was too fast) */
 static int wait_pct(void)
@@ -1430,7 +1456,7 @@ static void sim_minute(SimOut *o)
             if (!h->flag && S.clock >= h->ready_s) { h->flag = 1; o->flags++; }
             if (h->flag && S.clock >= h->ready_s + TUN.escape_s) { h->fish = F_NONE; h->flag = 0; o->lost++; }
         }
-        if (h->fish || S.t < h->made + TUN.hole_life_min) { if (R.act_hole == i) R.act_hole = n; S.holes[n++] = *h; }   /* holes freeze over after a day, one with a line in it once that is out */
+        if (h->fish || hole_resting(h) || S.t < h->made + TUN.hole_life_min) { if (R.act_hole == i) R.act_hole = n; S.holes[n++] = *h; }   /* holes freeze over after a day, one with a line in it once that is out, a resting one once its rest ends */
         else if (R.act_hole == i) R.act_hole = -1;
     }
     S.nholes = (uint8_t)n;
@@ -3042,7 +3068,7 @@ static int river_fish(int und)  /* the und: mostly trout, the kirp: mostly grayl
 static void set_line(int hi, int fish)
 {
     Hole *h = &S.holes[hi];
-    if (h->empty && S.t < h->empty) {
+    if (hole_resting(h)) {
         SB b = sb(R.msg, sizeof R.msg); ss(&b, "FISHED OUT. BACK IN "); si(&b, h->empty - S.t); ss(&b, " MIN");
         return;
     }
@@ -3852,11 +3878,14 @@ static void press_a(void)
         else for (int i = 0; i < S.nholes; i++) if (iabs(S.holes[i].x - x) < TUN.hole_gap) { say("TOO CLOSE"); return; }
         if (SPR_a_neighbour_jig.frames && iabs(x - NEIGH_HOLE) < TUN.hole_gap) { say("THAT IS HIS SPOT"); return; }
         if (!on_river(x) && x < OFS + 628) { say("FURTHER OUT"); return; }   /* before the limit: no hole freezes for nothing */
-        if (S.nholes >= max_holes()) {   /* Silver: at the limit the oldest hole without a line freezes over */
-            int old = -1;
-            for (int i = 0; i < S.nholes; i++)
-                if (!S.holes[i].fish && (old < 0 || S.holes[i].made < S.holes[old].made)) old = i;
-            if (old < 0) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "MAX "); si(&b, max_holes()); ss(&b, " HOLES"); sfx(SFX_BAD, 2); return; }
+        int old = drill_room();
+        if (old == -1) {
+            SB b = sb(R.msg, sizeof R.msg);
+            if (rest_left()) { ss(&b, "HOLES RESTING. ONE BACK IN "); si(&b, rest_left()); ss(&b, " MIN"); }
+            else { ss(&b, "MAX "); si(&b, max_holes()); ss(&b, " HOLES"); }
+            sfx(SFX_BAD, 2); return;
+        }
+        for (; old >= 0; old = drill_room()) {   /* Silver: at the limit the oldest hole without a line freezes over (more if rested ones are back); a fished-out one waits out its rest */
             for (int i = old; i < S.nholes - 1; i++) S.holes[i] = S.holes[i + 1];
             S.nholes--;
             if (R.act_hole == old) R.act_hole = -1; else if (R.act_hole > old) R.act_hole--;
@@ -3953,7 +3982,7 @@ static int jig_kept(const Hole *h)
 static void jig_start(int hi)
 {
     Hole *h = &S.holes[hi];
-    if (h->empty && S.t < h->empty) { say("FISHED OUT"); return; }
+    if (hole_resting(h)) { say("FISHED OUT"); return; }
     if (on_river(h->x) && !trout_ok()) return;
     if (S.npack >= pack_cap()) { say("PACK FULL"); return; }   /* Silver: no jigging with a full pack */
     int river = on_river(h->x), lu = river ? LU_MINNOW : LU_JIG;   /* each water its own lure */
@@ -6784,7 +6813,7 @@ static void draw_world(void)
             gfx_text_center(lx + bw / 2, ly + 3, R.jig_worm ? "WORM" : "JIG", C_Y);
             SB b = sb(buf, sizeof buf); left = imax(0, left); si(&b, left / 60); ss(&b, ":"); si2(&b, left % 60);
             gfx_text_center(lx + bw / 2, ly + 12, buf, C_W);
-        } else if (h->empty && S.t < h->empty) {
+        } else if (hole_resting(h)) {
             int lx = hx - bw / 2 - cam, ly = vy(TUN.hole_box_y);
             draw_box(lx, ly, bw, bh, C_K, C_B2);
             gfx_text_center(lx + bw / 2, ly + 3, "OUT", C_I);
@@ -8338,13 +8367,17 @@ static const char *hint(void)
     }
     int hi = hole_at(x);
     if (hi < 0 && near_shop(x)) return "A:LURE SHOP";
-    if (hi < 0) return in_tent(x) ? (!tent_hole() ? "A:DRILL ↑:LOG" : "↑:LOG") : tent_round(x) ? "" : "A:DRILL";
+    if (hi < 0) {
+        int full = drill_room() == -1;   /* A would be refused: say why */
+        if (in_tent(x)) return !tent_hole() && !full ? "A:DRILL ↑:LOG" : "↑:LOG";
+        return tent_round(x) ? "" : !full ? "A:DRILL" : rest_left() ? "HOLES RESTING" : "ALL HOLES IN USE";
+    }
     Hole *h = &S.holes[hi];
     if (h->flag) return "A:LAND";
     if (h->fish) return "WAITING...";
     if (leg_out(on_river(h->x)) >= 0) return "A:LET GO";
     int w = S.bucket && S.sled_water < water_cap();  /* Silver: A draws water, at every hole */
-    if (h->empty && S.t < h->empty) return w ? "FISHED OUT A:WATER" : "FISHED OUT";
+    if (hole_resting(h)) return w ? "FISHED OUT A:WATER" : "FISHED OUT";
     if (S.npack >= pack_cap()) return w ? "PACK FULL A:WATER" : "PACK FULL";
     if (on_river(x)) return w ? "↑:TROUT ↓:JIG A:WATER" : "↑:TROUT ↓:JIG";
     return w ? "↑:BAIT ↓:JIG A:WATER" : "↑:BAIT ↓:JIG";
