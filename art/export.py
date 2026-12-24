@@ -110,7 +110,8 @@ EXTRA_ANIMS = [('river_npc', 'river_npc.png', 4, 700, 1, 12, 27),   # art/script
                ('bear_dead', 'bear_dead.png', 1, 1000, 0, 48, 71),
                ('fall_maple', 'fall_maple.png', 8, 206, 0, 24, 66),   # art/scripts/maple.py
                ('log_ends', 'log_ends.png', 8, 1000, 0, 0, 0),   # art/scripts/log_ends.py: the woodshed's stack (Silver)
-               ('legend', 'legend.png', 12, 180, 1, 0, 0),   # art/bunker.py aqua: the small legendary fish, two frames a kind
+               ('legend', 'legend.png', 12, 180, 1, 0, 0),   # art/bunker.py aqua: the legendary fish, two frames a kind
+               ('legend_s', 'legend_s.png', 12, 180, 1, 0, 0), ('legend_b', 'legend_b.png', 12, 180, 1, 0, 0),   # just caught, and full-grown (Silver)
                ('bench', 'bench.png', 1, 1000, 0, 9, 5), ('chair', 'chair.png', 1, 1000, 0, 6, 26)]   # art/scripts/bench.py   # art/scripts/cat.py  # art/scripts/potato.py: growth stages + bone meal
 OPAQUE = [('world', 'world_v8.png'), ('starved', 'starved.png')]
 

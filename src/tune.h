@@ -85,6 +85,9 @@
     X(leg_luck_in,        40, "Fishing", "Legendary fish with the altar's fish luck: one kirp catch in this many (Silver)") \
     X(leg_both_in,        30, "Fishing", "Legendary fish with harsh weather and fish luck together: one kirp catch in this many (Silver)") \
     X(leg_xp,             60, "Fishing", "Fishing XP for a legendary fish") \
+    /* worms make the legendary fish grow (Silver, Dec 24: a feeding every 8 hours); the 10 worms are Claude's */ \
+    X(leg_worms,          10, "Fishing", "Worms a legendary fish eats till it is full-grown and can be let go (1..99)") \
+    X(leg_feed_min,      480, "Fishing", "A legendary fish is hungry again this long after a worm (game min; Silver: 8 h)") \
     X(wx_period_min,      60, "Radio", "Weather changes every (game min; Silver: 1 h); each kind of weather has its own good fish") \
     /* weather v2 (Silver, Dec 20): mild at first, harsher later, in waves; cold weather burns wood faster and tires you outside */ \
     X(wx_wave,            12, "Weather", "One wave calm -> storm -> calm lasts this many weather changes (12 = 12 h)") \
