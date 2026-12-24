@@ -1403,8 +1403,10 @@ static void sim_minute(SimOut *o)
         if (S.stove == 0) o->went_out = 1;
         dry_minute();                    /* only over a fire */
     }
+    int fed = S.food > 0;
     S.food -= food_rate();
     if (S.food <= 0) home_upkeep(o);
+    if (fed && S.food <= 0) say("NO FOOD: A HEART IS EMPTYING");
     int e0 = S.energy;
     if (!resting()) S.energy = iclamp(S.energy + energy_rate(), 0, ENERGY_MAX);
     else if (R.catching || !R.rest_at) rest_energy(SEC_PER_MIN);   /* else rest_update() counts it */
@@ -1446,10 +1448,11 @@ static void sim_minute(SimOut *o)
         S.food = 0; S.regen_acc = 0;
         if (++S.starve_acc >= TUN.starve_heart_min) { S.hp--; S.starve_acc = 0; }
     } else {
-        S.starve_acc = (int16_t)imax(0, S.starve_acc - TUN.starve_back);   /* not to 0 at once: a perch every 12 h kept all the hearts (Dec 25) */
+        /* the heart that was emptying fills again as slowly, not at once: a perch every 12 h kept all the hearts (Dec 25) */
+        S.starve_acc = (int16_t)imax(0, S.starve_acc - TUN.starve_back);
         /* Silver (Dec 19): a heart comes back every 2 h resting (bed or by the stove), not starving */
         if (S.hp >= hp_max()) S.regen_acc = 0;
-        else if (resting() && ++S.regen_acc >= TUN.heart_regen_min) { S.hp++; S.regen_acc = 0; }
+        else if (!S.starve_acc && resting() && ++S.regen_acc >= TUN.heart_regen_min) { S.hp++; S.regen_acc = 0; }
     }
     int n = 0;
     for (int i = 0; i < S.nholes; i++) {
@@ -2948,7 +2951,7 @@ static const char *const TIPS[] = {
     "SMOKED FISH NEVER GOES BAD AND FILLS A QUARTER MORE.",
     "COOKED FISH DON'T GO BAD IN THE CELLAR. STORE THEM BEFORE YOU GO HUNTING.",
     "FED AND RESTING IN BED OR BY THE STOVE, A HEART COMES BACK EVERY 2 HOURS.",
-    "STARVING? ONE FISH WON'T SAVE YOUR HEARTS. THEY GO IF YOU ARE HUNGRY MORE THAN HALF THE DAY.",
+    "NO FOOD? A HEART EMPTIES IN 12 HOURS. WITH FOOD IT FILLS AGAIN, JUST AS SLOWLY.",
     "A RAW RUFF MAKES GOOD BAIT TOO.",
     "THE FISH LIKE THE SHORE WELL, BUT THE BIGGEST KEEP TO THE DEEP UNDER THE FAR ICE. SO DO THE BREAM.",
     "TIRED? SIT ON THE BENCH BY A LIT STOVE, OR SLEEP.",
@@ -3324,7 +3327,7 @@ static void beast_got_you(const char *msg)
     S.npack = 0; S.nsled = 0; S.sled_water = 0; S.arrows = 0; S.sil_arrows = 0; S.ore = 0; S.potatoes = 0; S.bones = 0; S.puskar = 0; S.roe = 0; S.worms = 0; S.skis = 0;   /* the skis too: make them again */
     S.tmap = 0;
     mset(S.jar, 0, sizeof S.jar); R.leg = 0;             /* and the jars; the aquarium's fish are safe at home */
-    S.hp = 1; S.wolf_hits = 0;
+    S.hp = 1; S.starve_acc = 0; S.regen_acc = 0; S.wolf_hits = 0;   /* one whole heart */
     S.under = 1; S.asleep = 1; set_px(OFS + 484); S.face = -1;
     R.wolf_mad = 0; R.wolf.xf = WOLF_HOME << 8; R.wolf.moving = 1; R.wolf.seen = 0;
     R.bear_mad = 0; R.bear.xf = BEAR_HOME << 8; R.bear.moving = 1;
@@ -7006,6 +7009,12 @@ static void draw_hud(void)
     gfx_rect(0, 0, SCREEN_W, TUN.hud_h, C_K);
     gfx_rect(0, TUN.hud_h, SCREEN_W, TUN.hud_line, C_B2);
     for (int i = 0; i < hp_max(); i++) gfx_sprite(i < S.hp ? &SPR_heart : &SPR_heart_empty, 0, TUN.hud_hearts_x + i * 9, y, 0);
+    if (S.hp > 0 && S.starve_acc > 0) {      /* hunger empties the last heart from the top, food fills it again (Dec 25) */
+        int all = imax(1, TUN.starve_heart_min), x = TUN.hud_hearts_x + (S.hp - 1) * 9;
+        int gone = 1 + iclamp((S.starve_acc * 5 + all - 1) / all, 1, 4);   /* the heart is rows 1..5 of its picture; its tip stays red until it is lost */
+        gfx_rect(x, y, SPR_heart_empty.w, gone, C_K);
+        gfx_sprite_into(g_fb, SCREEN_W, y + gone, &SPR_heart_empty, 0, x, y, 0);   /* the picture ends at row y + gone: only the top of the empty heart */
+    }
     gfx_sprite(&SPR_food, 0, TUN.hud_food_x, y, 0);
     draw_bar(TUN.hud_food_x + 11, y, imax(3, TUN.hud_food_w), bh, S.food / FOOD_ONE, S.food < 20 * FOOD_ONE ? C_R : C_Y);
     gfx_sprite(S.stove > 0 ? &SPR_flame : &SPR_flame_out, 0, TUN.hud_stove_x, y - 1, 0);

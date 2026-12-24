@@ -636,7 +636,9 @@ The midnight message and the radio's tip about today's cold wait until there is 
 History: 250 at first, too much of a grind (Silver: play steadily every day and stock up, no grinding), so 90, rising as a square to day 15 and back to 0 on day 99;
 three visits of 12 minutes a day on harsh then. Later on Dec 22 (Silver: a fishing game, not woodcutting) wood_burn_pct went from 85 to 43. By Dec 25 better gear and rules had
 brought a keen player down to about 24 minutes a day at the peak, 13 on day 90 (Silver: too easy), so 180, with the shape above (Claude's numbers): about 35 again.
-Hunger (Dec 25): sim_minute's S.starve_acc counts minutes at 0 food, a heart goes at starve_heart_min (720). A fed minute takes back starve_back (1); it used to clear the
-count, so one perch eaten by hand every 12 h kept all the hearts for good, whatever the cold. Now you must be fed about half the day.
+Hunger (Dec 25; Silver: the player must understand the rules, and keep the game simple): with no food a heart empties in starve_heart_min (720), with food it fills again
+at the same speed (starve_back 1). S.starve_acc is how empty it is; draw_hud shows it on the last heart, from the top down, and a message says when the food runs out.
+Lost hearts grow back (heart_regen_min) only while that one is full, and a knockout (beast_got_you) leaves one full heart. Before, any meal filled it at once: one perch
+eaten by hand every 12 h kept all the hearts for good, whatever the cold.
 home_upkeep adds the next log before the stove would burn out within a minute: at several minutes of heat per minute the
 rest of each log was lost.

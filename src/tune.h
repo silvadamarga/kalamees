@@ -212,7 +212,7 @@
     X(spoil_min,        2880, "Food", "Cooked fish goes bad after (game min)") \
     X(start_food,         80, "Food", "Food at the start of a winter (of 100)") \
     X(starve_heart_min,  720, "Food", "At 0 food, lose a heart every (game min)") \
-    X(starve_back,         1, "Food", "Each fed minute takes back this many starved minutes on the way to the next lost heart (Dec 25: a meal no longer clears them all; number Claude's)") \
+    X(starve_back,         1, "Food", "The heart that hunger is emptying fills again by this many minutes for each fed one (Dec 25: a meal used to fill it at once; number Claude's)") \
     X(heart_regen_min,   120, "Food", "Fed and resting (bed or by the lit stove), a heart comes back every (game min) (Silver)") \
     /* stove and wood */ \
     X(stove_max_min,    1440, "Stove & wood", "Stove holds at most (game min of heat)") \

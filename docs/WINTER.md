@@ -119,7 +119,7 @@ third fewer) and birch logs. "Fire lasts" is a full stove and a woodshed with th
 ## How much play it takes
 
 From a scripted player, not from people: it runs the game's own code (hunger, stove, weather, bites, catches) with
-guessed walking times and choices, 50 winters for each line. In the first three days it plays twice as long. Take the
+guessed walking times and choices, 60 winters for each line. In the first three days it plays twice as long. Take the
 minutes as a guess. "Lasts" is at least 90% of the winters through day 28.
 
 - **Casual**: never taps A to go faster, does not sleep in the bed.
@@ -129,11 +129,11 @@ minutes as a guess. "Lasts" is at least 90% of the winters through day 28.
 
 | Winter | Casual, 2 visits a day | Keen, 2 visits a day | Casual, 1 visit | Keen, 1 visit |
 |---|---|---|---|---|
-| Easy | 2 x 15 min | 2 x 10 min | 21 min | 15 min |
-| Normal | 2 x 18 min | 2 x 12 min | 30 min | 15 min |
-| Harsh | 2 x 25 min | 2 x 15 min | 38 min | 18 min |
+| Easy | 2 x 15 min | 2 x 10 min | 25 min | 15 min |
+| Normal | 2 x 18 min | 2 x 12 min | 38 min | 18 min |
+| Harsh | 2 x 25 min | 2 x 15 min | over 38 min | 21 min |
 
-All gear on harsh: 2 x 8 min.
+All gear on harsh: 2 x 10 min.
 
 Minutes a day it takes to keep the stores full on harsh, with 2 visits of up to 22 min (with the curve before Dec 25
 in brackets):
@@ -150,9 +150,9 @@ A casual player uses all 44 minutes on harsh and never fills the stores.
 
 ## Hunger and hearts
 
-With food at 0 a heart goes every 12 hours (`starve_heart_min`). Each minute with food takes back one minute without
-(`starve_back`), so you must be fed for about half the day. Until Dec 25 any meal cleared the count: one perch every
-12 hours kept all the hearts, on any day of any winter, with the stove out.
+With no food a heart slowly empties, in 12 hours (`starve_heart_min`). With food it fills again, just as slowly
+(`starve_back`). The top bar shows it. Lost hearts grow back only while that heart is full. Until Dec 25 any meal filled it
+at once: one perch every 12 hours kept all the hearts, on any day of any winter, with the stove out.
 
 ## Where the player sees it
 
@@ -173,8 +173,8 @@ With food at 0 a heart goes every 12 hours (`starve_heart_min`). Each minute wit
 | `peak_end_day` | 28 | Last day of the peak |
 | `spring_day` | 99 | The daily cold has fallen to `spring_cold_pct` by this day |
 | `spring_cold_pct` | 50 | What is left of the peak then, % |
-| `starve_heart_min` | 720 | Minutes at 0 food for a lost heart |
-| `starve_back` | 1 | Starved minutes that a fed minute takes back |
+| `starve_heart_min` | 720 | Minutes with no food until a heart is empty |
+| `starve_back` | 1 | How much faster than that it fills again with food (1 = the same) |
 | `day_cold_drop` | 26 | Degrees that harsh weather sinks at the peak (cold weather two thirds, normal a third) |
 | `easy_pct`, `hard_pct` | 60, 150 | The easy and the harsh winter |
 | `wood_burn_pct` | 43 | Logs in every winter and weather, % |
@@ -197,7 +197,8 @@ saved; it comes from the clock.
   from about 36 minutes to 24, the stores were full after a week, and after day 28 there was ever less to do. So the
   peak is +180%, the rise is even and starts on day 4 (it used to follow the square of the day), and half of it is left on
   day 99. The numbers are Claude's.
-- 2026-12-25: a meal no longer clears the hunger count (see Hunger and hearts), or no curve would matter.
+- 2026-12-25: a meal no longer fills the emptying heart at once (see Hunger and hearts), or no curve would matter. Silver: the
+  player must understand the rules, and the game stays simple. So it is one rule, and you see it on the heart.
 
 ## Not built yet
 

@@ -20,9 +20,7 @@ back when the flags are up.
 ## The bars
 
 **Food.** A full bar lasts about 9 h with the stove lit, 6 h with it cold (normal winter). Outside it drains twice as fast,
-and asleep in bed at 75% (50% under the wolf fur). With food at 0 you lose a heart every 12 h.
-Eating does not clear that time at once: every minute with food takes back one minute without. So one perch now and then no longer keeps you
-alive; hungry for more than about half the day, you lose hearts.
+and asleep in bed at 75% (50% under the wolf fur). **With no food a heart slowly empties, in 12 h. With food it fills again, just as slowly.** The top bar shows it.
 If you starve, you get **one second chance each winter** (A on the last screen; B starts a new winter): you wake up in bed with 1 heart and
 without what you carried, as after the bear, and still hungry. The winter goes on, but the hiscores no longer count it as harsh. You start a winter at 80 of 100.
 
@@ -63,7 +61,7 @@ the woods past it. A log lasts a little shorter than at home (90%). The stove ho
 **Running.** Tap left or right twice and you walk on by yourself; three times and you run on, 20% faster (25% on skis). It eats energy fast, 6% a second, and at
 20% you slow to a walk. Another tap, any other button or the other direction stops you, and so does opening the pack or the GAME menu.
 
-**Hearts.** You have 5. Only starving, the wolf and the bear take them. **One comes back every 2 hours** while you rest (in bed, or on the bench by the lit stove; the game off at home counts) and have food. Puskar gives +2 at once.
+**Hearts.** You have 5. Only starving, the wolf and the bear take them. **One comes back every 2 hours** while you rest (in bed, or on the bench by the lit stove; the game off at home counts), once the heart that hunger was emptying is full again. Puskar gives +2 at once.
 When the last heart goes the winter ends, unless the wolf or the bear took it
 (see Hunting).
 
