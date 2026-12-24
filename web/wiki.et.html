@@ -56,7 +56,7 @@
 <section id="elus">
 <h2>Elus püsimine</h2>
 <h3>Toit</h3>
-<p>Täis kõht kestab sooja ahjuga umbes {{dur(drain_warm_min * 100 / hunger_pct)}}, külma ahjuga {{dur(drain_cold_min * 100 / hunger_pct)}} (tavaline talv, 1. päev). Õues läheb see tühjaks kaks korda kiiremini, magades {{100 - sleep_pct}}% aeglasemalt. Kui toit on otsas, kaob iga {{dur(starve_heart_min)}} järel üks süda.</p>
+<p>Täis kõht kestab sooja ahjuga umbes {{dur(drain_warm_min * 100 / hunger_pct)}}, külma ahjuga {{dur(drain_cold_min * 100 / hunger_pct)}} (tavaline talv, 1. päev). Õues läheb see tühjaks kaks korda kiiremini, magades {{100 - sleep_pct}}% aeglasemalt. Kui toit on otsas, kaob iga {{dur(starve_heart_min)}} järel üks süda. Söök ei nulli seda aega kohe: iga täis kõhuga minut võtab tagasi {{starve_back}} näljas oldud minuti. Kui kõht on tühi üle umbes poole päevast, kaovad südamed.</p>
 <ul>
 <li>Küps kala rikneb {{spoil_min // 1440}} päevaga. Toores, suitsutatud ja kuiv kala ning keldrisse pandud küps kala ei rikne.</li>
 <li>Jõekala (forell, harjus, lõhe) ja kalamarja võib süüa toorelt. Toores jõekala annab {{raw_river_pct}}% küpse toidust.</li>
@@ -224,8 +224,8 @@
 
 <section id="ilm">
 <h2>Ilm ja talve külm</h2>
-<p><b>Iga päev on eelmisest külmem. Kõige raskemad on päevad {{peak_day}}–{{peak_end_day}}:</b> siis kulub kala ja puid {{day_cold_pct}}% rohkem kui 1. päeval ja pakane ulatub kuni {{str(WEATHER[0][2] - day_cold_drop).replace('-', '−')}} kraadini. Täida puukuur ja kelder kahe esimese nädalaga. Pärast läheb tasapisi kergemaks.</p>
-<div class="cold" role="img" aria-label="Külma lisakulu päevade kaupa: tõuseb {{peak_day}}. päevani, püsib {{peak_end_day}}. päevani ja langeb siis {{spring_day}}. päevaks nulli">{{cold_chart()}}</div>
+<p><b>Alates {{cold_from + 1}}. päevast on iga päev eelmisest külmem. Kõige raskemad on päevad {{peak_day}}–{{peak_end_day}}:</b> siis kulub kala ja puid {{day_cold_pct}}% rohkem kui 1. päeval ja pakane ulatub kuni {{str(WEATHER[0][2] - day_cold_drop).replace('-', '−')}} kraadini. Täida puukuur ja kelder kahe esimese nädalaga. Pärast läheb tasapisi kergemaks, aga ka {{spring_day}}. päeval kulub veel {{day_cold(spring_day)}}% rohkem.</p>
+<div class="cold" role="img" aria-label="Külma lisakulu päevade kaupa: tõuseb {{peak_day}}. päevani, püsib {{peak_end_day}}. päevani ja langeb siis {{spring_day}}. päevaks {{spring_cold_pct}} protsendini sellest">{{cold_chart()}}</div>
 <p class="ax"><span>1. päev</span><span>{{spring_day}}. päev</span></p>
 <div class="scroll"><table>
 <thead><tr><th>Päev</th><th>Külm</th><th>Kerge</th><th>Tavaline</th><th>Karm</th><th>Selge pakane</th></tr></thead>

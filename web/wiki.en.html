@@ -56,7 +56,7 @@
 <section id="elus">
 <h2>Staying alive</h2>
 <h3>Food</h3>
-<p>A full stomach lasts about {{dur(drain_warm_min * 100 / hunger_pct)}} with a warm stove and {{dur(drain_cold_min * 100 / hunger_pct)}} with a cold one (normal winter, day 1). It empties twice as fast outside and {{100 - sleep_pct}}% slower while you sleep. When you run out of food, you lose a heart every {{dur(starve_heart_min)}}.</p>
+<p>A full stomach lasts about {{dur(drain_warm_min * 100 / hunger_pct)}} with a warm stove and {{dur(drain_cold_min * 100 / hunger_pct)}} with a cold one (normal winter, day 1). It empties twice as fast outside and {{100 - sleep_pct}}% slower while you sleep. When you run out of food, you lose a heart every {{dur(starve_heart_min)}}. A meal does not clear that time at once: each minute with food takes back {{starve_back}} without. If you are hungry for more than about half the day, you lose hearts.</p>
 <ul>
 <li>Cooked fish goes bad in {{spoil_min // 1440}} days. Raw, smoked and dried fish keep, and so does cooked fish in the cellar.</li>
 <li>River fish (trout, grayling, salmon) and roe can be eaten raw. Raw river fish gives {{raw_river_pct}}% of the food of a cooked one.</li>
@@ -224,8 +224,8 @@
 
 <section id="ilm">
 <h2>Weather and the winter's cold</h2>
-<p><b>Every day is colder than the last. Days {{peak_day}}–{{peak_end_day}} are the hardest:</b> you use {{day_cold_pct}}% more fish and wood than on day 1, and the frost reaches {{str(WEATHER[0][2] - day_cold_drop).replace('-', '−')}} °C. Fill the woodshed and the cellar in the first two weeks. After that it slowly gets easier.</p>
-<div class="cold" role="img" aria-label="Extra use from the cold by day: rises until day {{peak_day}}, stays there until day {{peak_end_day}} and falls to zero by day {{spring_day}}">{{cold_chart()}}</div>
+<p><b>From day {{cold_from + 1}} every day is colder than the last. Days {{peak_day}}–{{peak_end_day}} are the hardest:</b> you use {{day_cold_pct}}% more fish and wood than on day 1, and the frost reaches {{str(WEATHER[0][2] - day_cold_drop).replace('-', '−')}} °C. Fill the woodshed and the cellar in the first two weeks. After that it slowly gets easier, but on day {{spring_day}} you still use {{day_cold(spring_day)}}% more.</p>
+<div class="cold" role="img" aria-label="Extra use from the cold by day: rises until day {{peak_day}}, stays there until day {{peak_end_day}} and falls to {{spring_cold_pct}}% of that by day {{spring_day}}">{{cold_chart()}}</div>
 <p class="ax"><span>Day 1</span><span>Day {{spring_day}}</span></p>
 <div class="scroll"><table>
 <thead><tr><th>Day</th><th>Cold</th><th>Easy</th><th>Normal</th><th>Harsh</th><th>Clear and frosty</th></tr></thead>

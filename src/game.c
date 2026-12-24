@@ -1223,14 +1223,16 @@ static int out_pct(void);
 static int mode_pct(void);
 static int gt(void);
 /* Silver (Dec 22): the winter gets harder every day, the 3rd and 4th week are the hardest, then it
- * eases towards spring. cold_pm: 0 on day 1, 1000 at the peak. Food and stove logs go up to
+ * eases towards spring. cold_pm: 0 up to cold_from, 1000 at the peak, spring_cold_pct of that from
+ * spring_day on. Food and stove logs go up to
  * day_cold_pct % faster than on day 1 and the temperature sinks along (wx_temp). Energy keeps to
  * the mode and the weather. From the clock: nothing saved. */
 __attribute__((noinline)) static int cold_pm(int day)
 {
     int a = imax(2, TUN.peak_day), b = imax(a, TUN.peak_end_day), c = imax(b + 1, TUN.spring_day);
-    if (day < a) { int k = imax(0, day - 1); return 1000 * k * k / ((a - 1) * (a - 1)); }   /* gently at first: the first days are hard enough */
-    return day <= b ? 1000 : 1000 * imax(0, c - day) / (c - b);
+    int from = iclamp(TUN.cold_from, 1, a - 1), left = iclamp(TUN.spring_cold_pct, 0, 100) * 10;
+    if (day < a) return (1000 * imax(0, day - from) + a - from - 1) / (a - from);   /* the first days are hard enough without it; rounded up, so the steps come out even */
+    return day <= b ? 1000 : left + (1000 - left) * imax(0, c - day) / (c - b);
 }
 __attribute__((noinline)) static int day_pct(int day) { return 100 + TUN.day_cold_pct * cold_pm(day) / 1000; }
 static int day_now(void) { return gt() / DAY + 1; }
@@ -1393,7 +1395,7 @@ static void sim_minute(SimOut *o)
         int d = day_now();
         if (d == TUN.peak_day) say("THE HARDEST WEEKS OF THE WINTER BEGIN");
         else if (d == TUN.peak_end_day + 1) say("THE WORST COLD IS OVER");
-        else if (d < TUN.peak_day) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "DAY "); si(&b, d); ss(&b, ": COLD +"); si(&b, day_pct(d) - 100); ss(&b, "%"); }
+        else if (d < TUN.peak_day && day_pct(d) > 100) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "DAY "); si(&b, d); ss(&b, ": COLD +"); si(&b, day_pct(d) - 100); ss(&b, "%"); }
     }
     home_upkeep(o);
     if (S.stove > 0) {
@@ -1444,7 +1446,7 @@ static void sim_minute(SimOut *o)
         S.food = 0; S.regen_acc = 0;
         if (++S.starve_acc >= TUN.starve_heart_min) { S.hp--; S.starve_acc = 0; }
     } else {
-        S.starve_acc = 0;
+        S.starve_acc = (int16_t)imax(0, S.starve_acc - TUN.starve_back);   /* not to 0 at once: a perch every 12 h kept all the hearts (Dec 25) */
         /* Silver (Dec 19): a heart comes back every 2 h resting (bed or by the stove), not starving */
         if (S.hp >= hp_max()) S.regen_acc = 0;
         else if (resting() && ++S.regen_acc >= TUN.heart_regen_min) { S.hp++; S.regen_acc = 0; }
@@ -2946,6 +2948,7 @@ static const char *const TIPS[] = {
     "SMOKED FISH NEVER GOES BAD AND FILLS A QUARTER MORE.",
     "COOKED FISH DON'T GO BAD IN THE CELLAR. STORE THEM BEFORE YOU GO HUNTING.",
     "FED AND RESTING IN BED OR BY THE STOVE, A HEART COMES BACK EVERY 2 HOURS.",
+    "STARVING? ONE FISH WON'T SAVE YOUR HEARTS. THEY GO IF YOU ARE HUNGRY MORE THAN HALF THE DAY.",
     "A RAW RUFF MAKES GOOD BAIT TOO.",
     "THE FISH LIKE THE SHORE WELL, BUT THE BIGGEST KEEP TO THE DEEP UNDER THE FAR ICE. SO DO THE BREAM.",
     "TIRED? SIT ON THE BENCH BY A LIT STOVE, OR SLEEP.",
@@ -2997,7 +3000,7 @@ static int news_text(SB *b, int k, int *kind)
     }
     if (S.best_pike_cm) ids[n++] = 100;
     if (S.t - S.born >= DAY) ids[n++] = 101;
-    if (day_now() > 1) ids[n++] = 106;
+    if (day_pct(day_now()) > 100) ids[n++] = 106;
     if (S.wolf_dead) ids[n++] = 102;
     if (S.bear_suit == 2) ids[n++] = 103;
     if (S.cat_home) ids[n++] = 104;

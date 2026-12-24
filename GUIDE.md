@@ -21,6 +21,8 @@ back when the flags are up.
 
 **Food.** A full bar lasts about 9 h with the stove lit, 6 h with it cold (normal winter). Outside it drains twice as fast,
 and asleep in bed at 75% (50% under the wolf fur). With food at 0 you lose a heart every 12 h.
+Eating does not clear that time at once: every minute with food takes back one minute without. So one perch now and then no longer keeps you
+alive; hungry for more than about half the day, you lose hearts.
 If you starve, you get **one second chance each winter** (A on the last screen; B starts a new winter): you wake up in bed with 1 heart and
 without what you carried, as after the bear, and still hungry. The winter goes on, but the hiscores no longer count it as harsh. You start a winter at 80 of 100.
 
@@ -377,10 +379,10 @@ at the bottom says when it turns. Outside you can see it, quietly: snow falling,
 along the ground, the full moon, glints on the frost, your breath in the cold. Under cloud, snow and fog
 the stars are gone.
 
-**Every day is colder than the last.** On top of the weather, food and stove logs go faster day by day, slowly
-at first: +7% on day 5, +37% on day 10, +90% on day 15. **Days 15 to 28, the 3rd and 4th week, are the hardest**:
+**From day 4 every day is colder than the last.** On top of the weather, food and stove logs go faster by the same step every
+day: +30% on day 5, +105% on day 10, +180% on day 15. **Days 15 to 28, the 3rd and 4th week, are the hardest**:
 hard frost reaches -50 °C. A few short visits every day and full stores get you through; fill the woodshed and the
-cellar in the first two weeks. After day 28 it eases a little every day until day 99. It is the same in all three
+cellar in the first two weeks. After day 28 it eases a little every day until day 99, when half of it (+90%) is left. It is the same in all three
 winters, on top of their 60% / 100% / 150%. Energy does not change with the days. A midnight message and the radio's
 tips tell today's number. Every day's numbers are in [docs/WINTER.md](docs/WINTER.md).
 

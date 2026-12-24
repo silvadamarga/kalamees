@@ -6,7 +6,8 @@ developer's log [NOTES.md](NOTES.md).
 
 ## In short
 
-- Every day is colder than the last. Days 15 to 28, the 3rd and 4th week, are the hardest. Then it slowly eases.
+- From day 4 every day is colder than the last. Days 15 to 28, the 3rd and 4th week, are the hardest. Then it slowly eases,
+  but on day 99 half of it is left.
 - The cold makes you eat more fish and burn more logs. Hard frost reaches -50 °C.
 - Play a little every day and fill the woodshed and the cellar in the first two weeks. You do not need to grind.
 - A harsh winter is meant to be survived until spring by a few keen players.
@@ -16,11 +17,11 @@ developer's log [NOTES.md](NOTES.md).
 | What | Food | Stove logs | Energy |
 |---|---|---|---|
 | The winter you chose (easy, normal, harsh) | 60 / 100 / 150% | 60 / 100 / 150% | 60 / 100 / 150% |
-| The day of the winter | 100 to 190% | 100 to 190% | no |
+| The day of the winter | 100 to 280% | 100 to 280% | no |
 | The weather right now | no | 80 / 100 / 130 / 170% | 80 / 100 / 130 / 160%, outside only |
 
-They multiply. A harsh winter on day 20 in a blizzard: logs burn at 150% x 190% x 170%, times the general 43% of
-`wood_burn_pct`, so about 210%. The radio shows this number as WOOD.
+They multiply. A harsh winter on day 20 in a blizzard: logs burn at 150% x 280% x 170%, times the general 43% of
+`wood_burn_pct`, so about 307%. The radio shows this number as WOOD.
 
 Other things that change how fast you get hungry: outside x2, a cold stove x1.5, asleep x0.75, asleep under the wolf
 fur x0.5, and a general 130% (`hunger_pct`).
@@ -34,29 +35,29 @@ without the weather. Temperatures are the range each kind of weather can show, i
 |---|---|---|---|---|---|---|---|
 | 1 | +0% | 60% | 100% | 150% | -24 to -14 | -20 to -10 | -8 to -2 |
 | 2 | +0% | 60% | 100% | 150% | -24 to -14 | -20 to -10 | -8 to -2 |
-| 3 | +1% | 61% | 101% | 152% | -24 to -14 | -20 to -10 | -8 to -2 |
-| 4 | +4% | 62% | 104% | 156% | -25 to -15 | -20 to -10 | -8 to -2 |
-| 5 | +7% | 64% | 107% | 160% | -26 to -16 | -21 to -11 | -8 to -2 |
-| 6 | +11% | 67% | 111% | 166% | -27 to -17 | -22 to -12 | -9 to -3 |
-| 7 | +16% | 70% | 116% | 174% | -28 to -18 | -23 to -13 | -9 to -3 |
-| 8 | +22% | 73% | 122% | 183% | -30 to -20 | -24 to -14 | -10 to -4 |
-| 9 | +29% | 77% | 129% | 194% | -32 to -22 | -25 to -15 | -10 to -4 |
-| 10 | +37% | 82% | 137% | 206% | -34 to -24 | -27 to -17 | -11 to -5 |
-| 11 | +45% | 87% | 145% | 218% | -37 to -27 | -28 to -18 | -12 to -6 |
-| 12 | +55% | 93% | 155% | 232% | -40 to -30 | -30 to -20 | -13 to -7 |
-| 13 | +66% | 100% | 166% | 249% | -43 to -33 | -32 to -22 | -14 to -8 |
-| 14 | +77% | 106% | 177% | 266% | -46 to -36 | -34 to -24 | -15 to -9 |
-| 15 to 28 | +90% | 114% | 190% | 285% | -50 to -40 | -37 to -27 | -16 to -10 |
-| 29 | +88% | 113% | 188% | 282% | -49 to -39 | -37 to -27 | -16 to -10 |
-| 35 | +81% | 109% | 181% | 272% | -47 to -37 | -35 to -25 | -15 to -9 |
-| 45 | +68% | 101% | 168% | 252% | -43 to -33 | -33 to -23 | -14 to -8 |
-| 60 | +49% | 89% | 149% | 224% | -38 to -28 | -29 to -19 | -12 to -6 |
-| 75 | +30% | 78% | 130% | 195% | -32 to -22 | -25 to -15 | -10 to -4 |
-| 90 | +11% | 67% | 111% | 166% | -27 to -17 | -22 to -12 | -9 to -3 |
-| 99 | +0% | 60% | 100% | 150% | -24 to -14 | -20 to -10 | -8 to -2 |
+| 3 | +0% | 60% | 100% | 150% | -24 to -14 | -20 to -10 | -8 to -2 |
+| 4 | +15% | 69% | 115% | 173% | -26 to -16 | -21 to -11 | -8 to -2 |
+| 5 | +30% | 78% | 130% | 195% | -28 to -18 | -22 to -12 | -9 to -3 |
+| 6 | +45% | 87% | 145% | 218% | -30 to -20 | -24 to -14 | -10 to -4 |
+| 7 | +60% | 96% | 160% | 240% | -32 to -22 | -25 to -15 | -10 to -4 |
+| 8 | +75% | 105% | 175% | 263% | -34 to -24 | -27 to -17 | -11 to -5 |
+| 9 | +90% | 114% | 190% | 285% | -37 to -27 | -28 to -18 | -12 to -6 |
+| 10 | +105% | 123% | 205% | 308% | -39 to -29 | -30 to -20 | -13 to -7 |
+| 11 | +120% | 132% | 220% | 330% | -41 to -31 | -31 to -21 | -13 to -7 |
+| 12 | +135% | 141% | 235% | 353% | -43 to -33 | -33 to -23 | -14 to -8 |
+| 13 | +150% | 150% | 250% | 375% | -45 to -35 | -34 to -24 | -15 to -9 |
+| 14 | +165% | 159% | 265% | 398% | -47 to -37 | -35 to -25 | -15 to -9 |
+| 15 to 28 | +180% | 168% | 280% | 420% | -50 to -40 | -37 to -27 | -16 to -10 |
+| 29 | +178% | 167% | 278% | 417% | -49 to -39 | -37 to -27 | -16 to -10 |
+| 35 | +171% | 163% | 271% | 407% | -48 to -38 | -36 to -26 | -16 to -10 |
+| 45 | +158% | 155% | 258% | 387% | -46 to -36 | -35 to -25 | -15 to -9 |
+| 60 | +139% | 143% | 239% | 359% | -44 to -34 | -33 to -23 | -14 to -8 |
+| 75 | +120% | 132% | 220% | 330% | -41 to -31 | -31 to -21 | -13 to -7 |
+| 90 | +101% | 121% | 201% | 302% | -38 to -28 | -29 to -19 | -12 to -6 |
+| 99 | +90% | 114% | 190% | 285% | -37 to -27 | -28 to -18 | -12 to -6 |
 
-- The rise is gentle at first (it follows the square of the day), because the first days are hard enough already.
-- After day 28 the daily cold falls evenly and is back at the start on day 99.
+- The first three days have no daily cold, because they are hard enough already. Then it rises by 15 points a day.
+- After day 28 the daily cold falls evenly to half of the peak on day 99, and stays there.
 - Thaw does not get colder with the days, and neither does fog.
 - The day is the number on the bunker's calendar. It changes at midnight by the device's clock, also while the game
   is off: every day away is counted at its own cold.
@@ -102,40 +103,61 @@ third fewer) and birch logs. "Fire lasts" is a full stove and a woodshed with th
 
 | Winter | Day | Pike | Birch logs | Fire lasts |
 |---|---|---|---|---|
-| Easy | 1 | 7 | 12 | 274 h |
-| Easy | 10 | 10 | 19 | 171 h |
-| Easy | 15 | 13 | 28 | 150 h |
-| Easy | 45 | 11 | 25 | 174 h |
-| Normal | 1 | 11 | 19 | 175 h |
-| Normal | 10 | 15 | 33 | 108 h |
-| Normal | 15 | 21 | 46 | 87 h |
-| Normal | 45 | 18 | 40 | 99 h |
-| Harsh | 1 | 16 | 33 | 117 h |
-| Harsh | 10 | 22 | 49 | 75 h |
-| Harsh | 15 | 31 | 69 | 58 h |
-| Harsh | 45 | 27 | 61 | 65 h |
+| Easy | 1 | 7 | 11 | 223 h |
+| Easy | 10 | 13 | 29 | 120 h |
+| Easy | 15 | 18 | 40 | 99 h |
+| Easy | 45 | 17 | 37 | 110 h |
+| Normal | 1 | 11 | 20 | 153 h |
+| Normal | 10 | 22 | 50 | 74 h |
+| Normal | 15 | 30 | 68 | 59 h |
+| Normal | 45 | 27 | 63 | 64 h |
+| Harsh | 1 | 16 | 33 | 110 h |
+| Harsh | 10 | 32 | 75 | 51 h |
+| Harsh | 15 | 44 | 102 | 39 h |
+| Harsh | 45 | 41 | 94 | 42 h |
 
 ## How much play it takes
 
-From a scripted player, not from people: it uses the game's own rates with rough walking times, 30 winters for each
-line. It has its gear ready by day 11. Take the minutes as a guess.
+From a scripted player, not from people: it runs the game's own code (hunger, stove, weather, bites, catches) with
+guessed walking times and choices, 50 winters for each line. In the first three days it plays twice as long. Take the
+minutes as a guess. "Lasts" is at least 90% of the winters through day 28.
 
-| Winter | Lasts through days 15 to 28 | Does not |
-|---|---|---|
-| Easy | 1 x 10 min a day | 1 x 7 min |
-| Normal | 2 x 8 min a day, 1 x 20 mostly | 1 x 15 min |
-| Harsh | 2 x 12 min a day | 2 x 10 min |
+- **Casual**: never taps A to go faster, does not sleep in the bed.
+- **Keen**: taps A most of the time and sleeps in the bed. Both have the neighbour's lures from day 5.
+- **All gear**: keen, and from day 10 the silver kirp, skis and the biggest stores, with 10 worms for every visit
+  and the wolf's fur on the bed from day 8.
 
-- Harsh, 3 x 15 min a day: three missed days in a row are fine, four are a coin toss, five never.
-- Harsh, 2 x 12 min a day: no room for a missed day.
-- Harsh, 2 x 25 min a day: lasts even with empty stores on day 15.
-- The first three days of a harsh winter take more play than the peak: 3 x 25 min a day lasts half the time, 4 x 25
-  always.
+| Winter | Casual, 2 visits a day | Keen, 2 visits a day | Casual, 1 visit | Keen, 1 visit |
+|---|---|---|---|---|
+| Easy | 2 x 15 min | 2 x 10 min | 21 min | 15 min |
+| Normal | 2 x 18 min | 2 x 12 min | 30 min | 15 min |
+| Harsh | 2 x 25 min | 2 x 15 min | 38 min | 18 min |
+
+All gear on harsh: 2 x 8 min.
+
+Minutes a day it takes to keep the stores full on harsh, with 2 visits of up to 22 min (with the curve before Dec 25
+in brackets):
+
+| Player | Day 7 | Day 10 | Day 15 | Day 28 | Day 60 | Day 90 |
+|---|---|---|---|---|---|---|
+| Keen | 30 (21) | 30 (21) | 35 (24) | 33 (24) | 30 (18) | 24 (13) |
+| All gear | 19 (13) | 17 (11) | 17 (10) | 16 (11) | 13 (8) | 11 (7) |
+
+A casual player uses all 44 minutes on harsh and never fills the stores.
+
+- Missed days at the peak on harsh, with full stores: a keen player survives four in a row, never five. With all the
+  gear five are fine too.
+
+## Hunger and hearts
+
+With food at 0 a heart goes every 12 hours (`starve_heart_min`). Each minute with food takes back one minute without
+(`starve_back`), so you must be fed for about half the day. Until Dec 25 any meal cleared the count: one perch every
+12 hours kept all the hearts, on any day of any winter, with the stove out.
 
 ## Where the player sees it
 
 - Top bar: the temperature.
-- Bottom bar at midnight: `DAY 7: COLD +16%`; day 15 `THE HARDEST WEEKS OF THE WINTER BEGIN`; day 29 `THE WORST COLD
+- Bottom bar at midnight: `DAY 7: COLD +60%`, from day 4 on; day 15 `THE HARDEST WEEKS OF THE WINTER BEGIN`; day 29 `THE WORST COLD
   IS OVER`.
 - Radio: WOOD (everything together), and among the tips today's daily cold and the coldest frost it can bring.
 - Pack: FOOD STOCK and WOOD STOCK, how long the stores last at home. They count the coming days' cold and
@@ -145,10 +167,14 @@ line. It has its gear ready by day 11. Take the minutes as a guess.
 
 | Name in `src/tune.h` | Now | What it does |
 |---|---|---|
-| `day_cold_pct` | 90 | Daily cold at the peak, % on top of day 1 |
+| `day_cold_pct` | 180 | Daily cold at the peak, % on top of day 1 |
+| `cold_from` | 3 | Last day without daily cold |
 | `peak_day` | 15 | First day of the peak |
 | `peak_end_day` | 28 | Last day of the peak |
-| `spring_day` | 99 | Back to day 1's cold by this day |
+| `spring_day` | 99 | The daily cold has fallen to `spring_cold_pct` by this day |
+| `spring_cold_pct` | 50 | What is left of the peak then, % |
+| `starve_heart_min` | 720 | Minutes at 0 food for a lost heart |
+| `starve_back` | 1 | Starved minutes that a fed minute takes back |
 | `day_cold_drop` | 26 | Degrees that harsh weather sinks at the peak (cold weather two thirds, normal a third) |
 | `easy_pct`, `hard_pct` | 60, 150 | The easy and the harsh winter |
 | `wood_burn_pct` | 43 | Logs in every winter and weather, % |
@@ -166,6 +192,12 @@ saved; it comes from the clock.
   and stock up ahead instead. So it became +90%.
 - 2026-12-22, Silver: this is a fishing game, not a woodcutting one, so the stove burns half as many logs as before in
   every winter (`wood_burn_pct` 85 to 43). Food stays the same.
+
+- 2026-12-25, Silver: +90% had become too easy. Better gear and rules since Dec 22 had cut a keen player's day at the peak
+  from about 36 minutes to 24, the stores were full after a week, and after day 28 there was ever less to do. So the
+  peak is +180%, the rise is even and starts on day 4 (it used to follow the square of the day), and half of it is left on
+  day 99. The numbers are Claude's.
+- 2026-12-25: a meal no longer clears the hunger count (see Hunger and hearts), or no curve would matter.
 
 ## Not built yet
 
