@@ -18,7 +18,7 @@
 #define SAVE_MAGIC 0x4B4C4D31u /* "KLM1" */
 /* Save format rule: never move or resize a field; add new ones at the END of Save and
  * bump SAVE_VERSION, then give them defaults in migrate(). Saves from SAVE_OLDEST on load. */
-#define SAVE_VERSION 43
+#define SAVE_VERSION 44
 #define SAVE_OLDEST 5
 #define SEC_PER_MIN 60
 #define DAY 1440
@@ -497,6 +497,10 @@ typedef struct {
     Bundle lying[NLYING];
     uint8_t nlying, stuck[3], stuck_sil[3];
     uint8_t tent_heat;                      /* heat left in the tent's stove, like stove (Silver, Dec 23), in v42's pad byte (zero in every older save) */
+    /* v44: worms make the legendary fish grow (Silver, Dec 24): S.tank[k] is 1 + the worms eaten, S.jar[k] 2 a full-grown one
+     * on its way out; the game minute each last ate (0 = never), and the kinds let go this winter (bit k) */
+    int32_t fed_at[NLEG];
+    uint8_t freed, pad44[3];
 } Save;
 /* gw/main_kalamees.c keeps the save in a buffer of SAVE_MAX (3584) bytes in a 4 KB flash slot */
 _Static_assert(sizeof(Save) <= 3584, "the save no longer fits the Game & Watch save buffer");
@@ -542,7 +546,7 @@ _Static_assert(PIC_STARVED_W == SCREEN_W && PIC_STARVED_H == SCREEN_H, "starved 
 /* An animal in the woods: x in 1/256 px, facing, 1 = hopping/trotting, until = next change (ms) */
 typedef struct { int32_t xf; int8_t dir; uint8_t moving, seen, pad; int16_t target; uint32_t until; } Beast;
 enum { ACT_NONE, ACT_DRILL, ACT_SETLINE, ACT_LAND, ACT_COOK, ACT_ADDLOG, ACT_EAT, ACT_CLIMB_DOWN, ACT_CLIMB_UP, ACT_CRAFT,
-       ACT_DIG, ACT_SMOKE, ACT_FARM, ACT_BAKE, ACT_STILL, ACT_SHOOT, ACT_WATER, ACT_OFFER, ACT_RELEASE, ACT_SAUNA, ACT_MINE, ACT_WORM, ACT_TREASURE };
+       ACT_DIG, ACT_SMOKE, ACT_FARM, ACT_BAKE, ACT_STILL, ACT_SHOOT, ACT_WATER, ACT_OFFER, ACT_RELEASE, ACT_SAUNA, ACT_MINE, ACT_WORM, ACT_TREASURE, ACT_FEED };
 
 #define NBIRDS 12                  /* tiny birds in the trees, scenery (Silver, Dec 24) */
 static struct {
@@ -1436,7 +1440,7 @@ static const char *const ROOM_TEXT[NRT][4] = {
     {"PUSKAR ROOM", "3 POTATOES A BOTTLE. ONE RUN:", "LOG, BUCKET OF WATER, AN HOUR.", "HEALS 2 HEARTS, FILLS ENERGY."},
     {"RADIO ROOM", "WEATHER, NEWS AND RECORDS.", "HEAR WHICH FISH BITES WELL", "AND WHEN THE SALMON COMES."},
     {"LADDER ROOM", "THE LOWER FLOOR STARTS HERE.", "CHANGE CLOTHES BY THE LADDER.", "DIG AN AQUARIUM AND AN ALTAR."},
-    {"AQUARIUM", "RARE LEGENDARY FISH LIVE HERE.", "YOU CATCH THEM ONLY BY JIGGING.", "SIX KINDS, ONE OF EACH."},
+    {"AQUARIUM", "JIG FOR SIX LEGENDARY FISH.", "FEED THEM WORMS. LET THEM GO", "WHEN THEY OUTGROW THE TANK."},
     {"BONE ALTAR", "5 BONES: 30 MIN OF FISH LUCK.", "BIG AND LEGENDARY FISH", "COME MORE OFTEN."},
     {"SMOKE SAUNA", "FULL ENERGY, AND SMELTS SILVER.", "HEATING IT TAKES 3 BIRCH LOGS", "AND SOME WATER FROM THE BUCKET."},
     {"WORM ROOM", "5 BONES GROW 5 WORMS IN AN HOUR.", "THE BED HOLDS 25. NO BONES,", "NO NEW WORMS."},
@@ -1668,7 +1672,27 @@ static int at_altar(int x) { return S.altar == 1 && x <= ALTAR_CX + 36 && x > AL
 static int at_sauna(int x) { return S.sauna == 1 && x <= ALTAR_X && x > SAUNA_X; }
 static int at_wbed(int x) { return S.sauna == 1 && S.wroom == 1 && x <= SAUNA_X; }
 __attribute__((noinline)) static int jars(void) { int n = 0; for (int i = 0; i < NLEG; i++) n += S.jar[i] > 0; return n; }   /* legendary fish carried */
-static int leg_have(int k) { return S.tank[k] || S.jar[k]; }   /* one of each kind at most (Silver) */
+static int leg_have(int k) { return S.tank[k] || S.jar[k] || S.freed >> k & 1; }   /* one of each kind at most (Silver), also once it is let go */
+/* Worms make them grow (Silver, Dec 24): one worm each every leg_feed_min, full-grown after leg_worms. Then the tank is too
+ * small: DOWN takes one out in a jar, A at a hole in its own water lets it go, and that kind runs bigger (land). */
+static int leg_worms(void) { return iclamp(TUN.leg_worms, 1, 99); }
+static int leg_full(int k) { return S.tank[k] > leg_worms(); }
+static int leg_wait(int k) { return S.fed_at[k] ? imax(0, S.fed_at[k] + TUN.leg_feed_min - S.t) : 0; }
+static int leg_hungry(int k) { return S.tank[k] && !leg_full(k) && !leg_wait(k); }
+static int leg_size(int k) { return leg_full(k) ? 2 : (S.tank[k] - 1) * 2 >= leg_worms(); }   /* 0 as caught, 1 halfway, 2 full-grown */
+__attribute__((noinline)) static int tank_count(int what)   /* fish in the tank: 0 all, 1 the hungry, 2 the full-grown */
+{
+    int n = 0;
+    for (int k = 0; k < NLEG; k++) n += what == 1 ? leg_hungry(k) : what == 2 ? leg_full(k) : S.tank[k] > 0;
+    return n;
+}
+__attribute__((noinline)) static int jars_new(void) { int n = 0; for (int k = 0; k < NLEG; k++) n += S.jar[k] == 1; return n; }   /* just caught, not yet in the tank */
+static int leg_out(int river)                   /* the full-grown legend carried whose own water this is, or -1 */
+{
+    for (int k = river ? NLEG_LAKE : 0; k < (river ? NLEG : NLEG_LAKE); k++) if (S.jar[k] == 2) return k;
+    return -1;
+}
+static int leg_freed(int f) { for (int k = 0; k < NLEG; k++) if (LEG_FISH[k] == f) return S.freed >> k & 1; return 0; }
 static int luck_on(void) { return S.t < S.luck_until; }
 /* The world picture with the rooms dug so far and the dig face. Run when S.rooms changes. */
 /* The western woods reuse the picture's woods columns 0..319 (SEGS), and dug rooms are
@@ -1956,13 +1980,25 @@ __attribute__((noinline)) static void wbed_a(void)
     sfx(SFX_LOG, 2);
     start_act(ACT_FARM, &SPR_a_addlog, 660);
 }
-/* The aquarium (Silver): A lets the jars' fish into the tank; with none, its sign names the next kind. */
+/* The aquarium (Silver): A lets the jars' fish into the tank, else feeds the hungry ones a worm each, else its sign
+ * goes through the six. A full-grown fish carried goes back in only when there is nothing else to do. */
+enum { TA_IN, TA_FEED, TA_BACK, TA_LOOK };
+static int tank_does(void) { return jars_new() ? TA_IN : S.worms && tank_count(1) ? TA_FEED : jars() ? TA_BACK : TA_LOOK; }
 __attribute__((noinline)) static void tank_a(void)
 {
-    if (jars()) {
-        for (int i = 0; i < NLEG; i++) { if (S.jar[i]) S.tank[i] = 1; S.jar[i] = 0; }
-        set_px(TANK_X0 - 6); S.face = 1;
-        R.splash_at = R.now | 1;
+    int does = tank_does();
+    if (does != TA_LOOK) { set_px(TANK_X0 - 6); S.face = 1; }
+    if (does == TA_FEED) {
+        say("WORMS FOR THE FISH...");
+        start_act(ACT_FEED, &SPR_a_addlog, 1100);
+        return;
+    }
+    if (does != TA_LOOK) {
+        for (int i = 0; i < NLEG; i++) {
+            if (S.jar[i]) { S.tank[i] = (uint8_t)(S.jar[i] == 2 ? leg_worms() + 1 : 1); S.fed_at[i] = 0; }
+            S.jar[i] = 0;
+        }
+        R.splash_at = R.now | 1; R.act_flag = 0; R.dirty = 1;
         say("IN YOU GO...");
         start_act(ACT_RELEASE, &SPR_a_addlog, 900);
         SFX(SFX_PLOP);
@@ -1972,9 +2008,55 @@ __attribute__((noinline)) static void tank_a(void)
     int k = R.leg_show - 1;
     SB b = sb(R.msg, sizeof R.msg);
     si(&b, k + 1); ss(&b, "/"); si(&b, NLEG); ss(&b, " ");
-    if (S.tank[k]) ss(&b, LEG_NAME[k]);
+    if (S.tank[k]) {
+        ss(&b, LEG_NAME[k]);
+        if (leg_full(k)) ss(&b, " WANTS OUT");
+        else { ss(&b, ", ATE "); si(&b, S.tank[k] - 1); ss(&b, "/"); si(&b, leg_worms()); }
+    }
+    else if (S.freed >> k & 1) { ss(&b, LEG_NAME[k]); ss(&b, " IS FREE"); }
     else ss(&b, k < NLEG_LAKE ? "??? KIRP, LAKE" : "??? KIRP, RIVER");
     sfx(SFX_LOG, 1);
+}
+/* A worm for every hungry fish, the most grown first if there are too few. */
+__attribute__((noinline)) static void feed_finish(void)
+{
+    int n = 0, grew = -1;
+    while (S.worms) {
+        int k = -1;
+        for (int i = 0; i < NLEG; i++) if (leg_hungry(i) && (k < 0 || S.tank[i] > S.tank[k])) k = i;
+        if (k < 0) break;
+        int size = leg_size(k);
+        S.worms--; S.tank[k]++; S.fed_at[k] = imax(1, S.t); n++;
+        if (leg_size(k) != size && (grew < 0 || leg_full(k))) grew = k;
+    }
+    SB b = sb(R.msg, sizeof R.msg);
+    if (grew >= 0) { ss(&b, LEG_NAME[grew]); ss(&b, leg_full(grew) ? " WANTS OUT" : " GREW!"); SFX(SFX_LEVEL); }
+    else { ss(&b, "FISH FED: "); si(&b, n); SFX(SFX_DONE); }
+    R.dirty = 1;
+}
+/* DOWN at the tank: a full-grown fish into a jar, the one its sign names first. */
+__attribute__((noinline)) static void tank_take(void)
+{
+    int k = R.leg_show ? R.leg_show - 1 : 0;
+    for (int i = 0; i < NLEG && !leg_full(k); i++) k = (k + 1) % NLEG;
+    if (!leg_full(k)) { say(tank_count(0) ? "THE FISH ARE STILL SMALL" : "THE TANK IS EMPTY"); return; }
+    if (S.npack >= pack_cap()) { say("PACK FULL"); return; }
+    S.tank[k] = 0; S.jar[k] = 2;
+    set_px(TANK_X0 - 6); S.face = 1;
+    R.leg_show = (uint8_t)(k + 1); R.splash_at = R.now | 1; R.act_flag = 1; R.dirty = 1;
+    say("INTO THE JAR...");
+    start_act(ACT_RELEASE, &SPR_a_addlog, 900);
+    SFX(SFX_PLOP);
+}
+/* A at a hole in its own water: off it goes. */
+static void leg_free(int k, int hx)
+{
+    S.jar[k] = 0; S.freed = (uint8_t)(S.freed | 1 << k);
+    S.face = hx >= px() ? 1 : -1;
+    set_px(hx - 12 * S.face);
+    R.leg_show = (uint8_t)(k + 1); R.act_flag = 2; R.dirty = 1;
+    say("OFF YOU GO...");
+    start_act(ACT_RELEASE, &SPR_a_addlog, 1500);
 }
 static int at_clothes(int x) { return PART_N && x < HATCH_X - 8 && x >= LOW_X && lroom_dig_at(x) < 0; }   /* the coat peg and boots, left of the ladder */
 /* The radio room: dug like the others (A shows the cost, A again digs), but at the core's right wall. */
@@ -2464,11 +2546,14 @@ static void act_update(void)
         worm_finish();
         if (worms_left() && S.worms < 99) { start_act(ACT_WORM, &SPR_a_dig, (uint32_t)imax(200, TUN.worm_ms)); return; }
         break;
+    case ACT_FEED: feed_finish(); break;
     case ACT_RELEASE: {
-        int n = 0;
-        for (int i = 0; i < NLEG; i++) n += S.tank[i] > 0;
+        int n = 0, k = imax(0, R.leg_show - 1);
+        for (int i = 0; i < NLEG; i++) n += S.tank[i] || S.freed >> i & 1;
         SB b = sb(R.msg, sizeof R.msg);
-        if (n == NLEG) ss(&b, "ALL THE LEGENDS ARE HERE!"); else { ss(&b, "LEGENDS "); si(&b, n); ss(&b, "/"); si(&b, NLEG); }
+        if (R.act_flag == 1) { ss(&b, k < NLEG_LAKE ? "LET IT GO AT A HOLE IN THE LAKE" : "LET IT GO AT A HOLE IN THE RIVER"); break; }
+        if (R.act_flag == 2) { ss(&b, "BIGGER "); ss(&b, FISH_NAME[LEG_FISH[k]]); ss(&b, " ALL WINTER!"); SFX(SFX_LEVEL); break; }
+        if (tank_count(0) == NLEG) ss(&b, "ALL THE LEGENDS ARE HERE!"); else { ss(&b, "LEGENDS "); si(&b, n); ss(&b, "/"); si(&b, NLEG); }
         SFX(SFX_DONE);
         break;
     }
@@ -2661,6 +2746,7 @@ static const char *const TIPS[] = {
     "SKIS ARE HALF AGAIN AS FAST ON SNOW AND ICE.",
     "OFFER 5 BONES AT THE BONE ALTAR AND BIG FISH COME A BIT MORE OFTEN FOR HALF AN HOUR.",
     "NOW AND THEN A SMALL FISH OF A STRANGE COLOUR TAKES THE KIRP. AN AQUARIUM KEEPS IT ALIVE.",
+    "WORMS MAKE A LEGENDARY FISH GROW. LET A FULL-GROWN ONE GO AND ITS KIND RUNS BIGGER ALL WINTER.",
     "IN HARD FROST AND BLIZZARDS THE LEGENDARY FISH TAKE THE KIRP TWICE AS OFTEN.",
     "WEARY? A SMOKE SAUNA BRINGS ALL YOUR STRENGTH BACK AT ONCE.",
     "MAKE A BIRCH TENT FOR THE FAR ICE. WHILE ITS STOVE BURNS, FISHING THERE TAKES NO ENERGY.",
@@ -3540,6 +3626,7 @@ static void press_a(void)
     Hole *h = &S.holes[hi];
     if (h->flag) { R.land_jig = 0; land(hi); return; }
     if (h->fish) { say("WAITING..."); return; }
+    { int k = leg_out(on_river(h->x)); if (k >= 0) { leg_free(k, h->x); return; } }
     dip_water(hi, x);                     /* Silver (Dec 20): A draws water, UP sets the und */
 }
 
@@ -3554,6 +3641,7 @@ static void land(int hi)
         hi2 += far * (hi2 - lo) / 10;               /* Silver, Dec 22: the fish like the shore too, only the biggest keep to the deep */
         int r = rndn(1000);
         if (luck_on() && rndn(100) < TUN.luck_pct) r = imax(r, rndn(1000));   /* the altar (Silver): big ones a bit likelier */
+        if (leg_freed(f)) r = imax(r, rndn(1000));      /* its legend was let go (Silver, Dec 24): the same second try, every time */
         int top = imax(1, TUN.max_lvl) * 100, miss = imax(0, TUN.max_lvl - l) * TUN.size_lvl_pct;   /* Silver, Dec 22: the level matters only a little */
         int skew = (r * r / 1000 * miss + r * (top - miss)) / top;
         int mm = lo * 10 + skew * (hi2 - lo) / 100;
@@ -3780,6 +3868,7 @@ static void press_down(void)
         start_act(ACT_CLIMB_DOWN, &SPR_a_climb, 900); R.climb_low = 1;
         return;
     }
+    if (z == Z_LOW && at_tank(x)) { tank_take(); return; }
     if (z != Z_ICE) return;
     int hi = hole_at(x);
     if (hi < 0) return;
@@ -4261,7 +4350,11 @@ static void pack_input(uint32_t pr)
     if (pr & BTN_UP) pack_pick(i >= n ? imax(0, n - 1) : i - PACK_COLS >= 0 ? i - PACK_COLS : pack_cards() > n ? n : i);
     if (pr & BTN_DOWN) pack_pick(i >= n ? 0 : i + PACK_COLS < n ? i + PACK_COLS : pack_cards() > n ? n : i);
     if ((pr & BTN_A) && map_at(R.pack_sel)) { say("STAND ON THE X, A: DIG"); return; }
-    if ((pr & BTN_A) && jar_at(R.pack_sel) >= 0) { say(S.aqua == 1 ? "A AT THE AQUARIUM LETS IT SWIM" : "IT NEEDS AN AQUARIUM"); return; }
+    if ((pr & BTN_A) && jar_at(R.pack_sel) >= 0) {
+        int k = jar_at(R.pack_sel);
+        say(S.jar[k] == 2 ? (k < NLEG_LAKE ? "LET IT GO AT A HOLE IN THE LAKE" : "LET IT GO AT A HOLE IN THE RIVER") : S.aqua == 1 ? "A AT THE AQUARIUM LETS IT SWIM" : "IT NEEDS AN AQUARIUM");
+        return;
+    }
     if ((pr & BTN_A) && i >= n) {             /* A on the bottle: drink one; on the roe: eat one */
         if (busy()) return;
         if (sel_bottle()) drink(); else if (sel_roe()) eat_roe();
@@ -4811,31 +4904,46 @@ __attribute__((noinline)) static void glint(int x, int y, uint32_t seed, uint8_t
     gfx_rect(x, y, 1, 1, C_W);
     if (t > 120 && t < 300) { gfx_rect(x - 1, y, 1, 1, c); gfx_rect(x + 1, y, 1, 1, c); gfx_rect(x, y - 1, 1, 1, c); gfx_rect(x, y + 1, 1, 1, c); }
 }
-/* A legendary fish (k: LEG_FISH index) with its top-left at the screen point x, y, glinting. */
-__attribute__((noinline)) static void draw_legend(int k, int x, int y, int flip, uint32_t seed)
+/* A legendary fish (k: LEG_FISH index) of a size (leg_size) with its middle at the screen point cx, cy, glinting. */
+static const Sprite *const LEG_SPR[3] = {&SPR_a_legend_s, &SPR_a_legend, &SPR_a_legend_b};
+__attribute__((noinline)) static void draw_legend(int k, int size, int cx, int cy, int flip, uint32_t seed)
 {
-    gfx_sprite(&SPR_a_legend, k * 2 + (int)((R.now + seed * 97u) / 180u & 1), x, y, flip);
-    glint(x + 3 + (int)(hash32(seed + R.now / 1200u) % 11u), y + 2 + (int)(seed % 5u), seed, C_Y);
+    const Sprite *s = LEG_SPR[size];
+    int x = cx - s->fw / 2, y = cy - s->h / 2;
+    gfx_sprite(s, k * 2 + (int)((R.now + seed * 97u) / (size == 2 ? 260u : 180u) & 1), x, y, flip);
+    glint(x + 3 + (int)(hash32(seed + R.now / 1200u) % (uint32_t)(s->fw - 5)), y + 2 + (int)(seed % (uint32_t)(s->h - 4)), seed, C_Y);
 }
-/* The tank's fish, up to two of a kind, each on its own row and pace; bubbles from the boot. */
+/* The tank's fish, one of a kind, each on its own row and pace, the big ones slow and behind; bubbles from the boot, and
+ * worms sinking when you feed them. */
 __attribute__((noinline)) static void draw_tank(void)
 {
-    int left = TANK_X0 + 1 - cam, span = TANK_X1 - TANK_X0 - 18, top = vy(TANK_Y0);
-    if (left >= SCREEN_W || left + span + 18 < 0) return;
+    int left = TANK_X0 + 1 - cam, wide = TANK_X1 - TANK_X0 - 2, top = vy(TANK_Y0);
+    if (left >= SCREEN_W || left + wide < 0) return;
     int fresh = R.splash_at && R.now - R.splash_at < 1500;
     for (int i = 0; i < 4 + fresh * 8; i++) {
         uint32_t per = fresh ? 700 : 3200, t = (R.now + (uint32_t)i * per * 5u / 13u) % per;
         int by = 24 - (int)(t * 21u / per), bx = fresh ? 6 + i * 5 : 45 + (i & 1) * 2 + (int)(t / 260u & 1);
         gfx_rect(left + bx, top + by, 1, 1, i & 1 ? C_S : C_I);
     }
-    for (int k = 0; k < NLEG; k++)
-        if (S.tank[k]) {
-            uint32_t h = hash32((uint32_t)(k * 2) + 71u), half = 5200u + h % 4200u, u = R.now + h % 20000u;
+    for (int size = 2; size >= 0; size--)
+        for (int k = 0; k < NLEG; k++) {
+            if (!S.tank[k] || leg_size(k) != size) continue;
+            const Sprite *s = LEG_SPR[size];
+            uint32_t h = hash32((uint32_t)(k * 2) + 71u), half = (5200u + h % 4200u) * (size == 2 ? 3u : 2u) / 2u, u = R.now + h % 20000u;
             int back = (int)(u / half & 1), t = imin(1024, (int)(u % half * 1200u / half));      /* rests at each end */
             int e = t * t / 1024 * (3072 - 2 * t) / 1024;
-            int x = (back ? 1024 - e : e) * span / 1024, y = 3 + k * 5 % 13 + sway(4200 + h % 1700u, 1, h);
-            draw_legend(k, left + x, top + y, back, h);
+            int x = (back ? 1024 - e : e) * (wide - s->fw) / 1024, y = 3 + k * 5 % 13 * (21 - s->h) / 12 + sway(4200 + h % 1700u, 1, h);
+            draw_legend(k, size, left + x + s->fw / 2, top + y + s->h / 2, back, h);
         }
+    if (R.act == ACT_FEED) {
+        int el = (int)(R.now - R.act_start), n = imin(S.worms, tank_count(1));
+        for (int i = 0; i < n; i++) {
+            int t = el - 150 - i * 70;
+            if (t < 0) continue;
+            int fall = t < 200 ? -8 + t * 9 / 200 : 1 + (t - 200) * 20 / 900;      /* quick through the air, slow in the water */
+            gfx_sprite(&SPR_a_worm, (int)(R.now / 160u + (uint32_t)i) & 1, left + 5 + i * 10, top + imin(22, fall), i & 1);
+        }
+    }
 }
 /* The altar's fire: a low ember, tall and green-gold while the luck lasts; bones fly into it. */
 __attribute__((noinline)) static void draw_altar_fire(void)
@@ -6200,7 +6308,7 @@ static void draw_world(void)
                 }
             } else {
                 const Sprite *s = hooked_spr(f);
-                if (jl && R.leg) draw_legend(R.leg - 1, hx - 14 - cam, vy(end) - 5, 0, 3);
+                if (jl && R.leg) draw_legend(R.leg - 1, 0, hx - 4 - cam, vy(end) - 1, 0, 3);
                 else spr_water(s, anim_frame(s, 0), hx - s->fw + 6, end - 9, 0);
             }
             int lx = hx - bw / 2 - cam, ly = vy(end) + TUN.hole_box_dy;
@@ -6228,7 +6336,7 @@ static void draw_world(void)
             if (left <= JIG_SEEN_S) {
                 int nib = (R.now % 1400) * 3 / 700; nib = nib > 3 ? 6 - nib : nib;
                 const Sprite *s = swim_spr(R.jig_fish);
-                if (R.jig_leg) draw_legend(R.jig_leg - 1, hx - 18 + nib - cam, vy(end) - 5, 0, 3);
+                if (R.jig_leg) draw_legend(R.jig_leg - 1, 0, hx - 8 + nib - cam, vy(end) - 1, 0, 3);
                 else spr_water(s, anim_frame(s, 0), hx - s->fw - 2 + nib, end - 8, 0);
             }
             int lx = hx - bw / 2 - cam, ly = vy(end) + TUN.hole_box_dy;
@@ -6309,12 +6417,21 @@ static void draw_world(void)
         if (R.act == ACT_SHOOT)            /* hold B: nock, half, full draw; let go: loose, follow through */
             fr = R.phase == 0 ? (int)imin(2, (int)(draw_held() * 3 / (uint32_t)draw_full_ms()))
                               : 3 + (int)imin(1, (int)((R.now - R.phase_start) * 2 / LOOSE_MS));
-    if (R.act == ACT_OFFER || R.act == ACT_RELEASE) fr = 5;   /* the arm held out, without the log of this strip */
+    if (R.act == ACT_OFFER || R.act == ACT_RELEASE || R.act == ACT_FEED) fr = 5;   /* the arm held out, without the log of this strip */
     draw_angler(a, fr, x - (flip ? 28 : 20) - cam, vy(top + a->h) - a->h, flip, 1);
-    if (R.act == ACT_RELEASE) {                    /* the jar in his hand, emptied into the tank */
-        int jx = x + (flip ? -8 : 4) - cam, jy = vy(top + 40) - 23, full = R.now - R.act_start < R.phase_ms / 2;
+    if (R.act == ACT_RELEASE) {                    /* the jar in his hand, emptied into the tank or a hole, or filled from the tank */
+        int jx = x + (flip ? -8 : 4) - cam, jy = vy(top + 40) - 23, full = (R.now - R.act_start < R.phase_ms / 2) == (R.act_flag != 1);
         gfx_rect(jx, jy, 5, 6, full ? C_Q1 : C_I); gfx_rect(jx, jy - 1, 5, 1, C_S); gfx_rect(jx + 1, jy + 1, 1, 3, C_W);
         if (full) gfx_rect(jx + 2, jy + 3, 2, 1, C_Y);
+        int t = (int)(R.now - R.act_start) - (int)R.phase_ms / 2, T = 420, k = R.leg_show - 1;
+        if (R.act_flag == 2 && k >= 0 && t >= 0) {  /* set free: a leap from the jar into the hole, and the splash */
+            int d = flip ? -1 : 1, hx = x + 12 * d - cam, hy = vy(top + 40);
+            if (t < T) draw_legend(k, 2, jx + 2 + (hx - jx - 2) * t / T, jy - 4 + (hy - jy + 4) * t / T - 88 * t / T * (T - t) / T, flip, 3);
+            else for (int i = 0; i < 8; i++) {
+                int u = t - T, v = 26 + i * 7 % 20, up = 60 + i * 23 % 40, y = up * u / 1000 - u * u / 5000;
+                if (y >= 0) gfx_rect(hx + (i & 1 ? v : -v) * u / 1000, hy - 2 - y, 1 + (i & 1), 1, i & 2 ? C_S : C_W);
+            }
+        }
     }
     if (a == &SPR_a_chop && working_fast()) {      /* tapping A: chips fly from every hit */
         static const uint8_t CHIP[] = {C_O, C_Y, C_W, C_O, C_S, C_Y};
@@ -6327,7 +6444,7 @@ static void draw_world(void)
     if (a == &SPR_a_hold && R.act == ACT_LAND) {   /* the fish in his hand, its own kind (one pose for all) */
         const Sprite *hg = HANG[fish_ok(R.flop_kind & 0x7f)];
         int cl = x - (flip ? 28 : 20) - cam, ct = vy(top + a->h) - a->h;
-        if (R.leg) draw_legend(R.leg - 1, cl + (flip ? a->fw - hg->ax - hg->fw : hg->ax) + hg->fw / 2 - 8, ct + hg->ay + hg->h / 2 - 5, flip, 3);
+        if (R.leg) draw_legend(R.leg - 1, 0, cl + (flip ? a->fw - hg->ax - hg->fw : hg->ax) + hg->fw / 2, ct + hg->ay + hg->h / 2 - 1, flip, 3);
         else gfx_sprite(hg, fr % imax(1, hg->frames), cl + (flip ? a->fw - hg->ax - hg->fw : hg->ax), ct + hg->ay, flip);
     }
     if (on_skis() && a != &SPR_a_ski && R.act != ACT_CLIMB_DOWN && R.act != ACT_CLIMB_UP) draw_skis(x - cam, flip ? -1 : 1);
@@ -6353,7 +6470,7 @@ static void draw_world(void)
         int f = R.flop_kind & 0x7f;
         const Sprite *s = flop_spr(f);
         int hop = (int)((R.now - R.phase_start) % 300u);
-        if (R.leg) draw_legend(R.leg - 1, R.flop_x - 8 - cam, vy(52) - 8 - 6 * hop * (300 - hop) / 22500, S.face < 0, 3);
+        if (R.leg) draw_legend(R.leg - 1, 0, R.flop_x - cam, vy(52) - 3 - 6 * hop * (300 - hop) / 22500, S.face < 0, 3);
         else spr_world(s, anim_at(s, R.phase_start, TUN.act_speed_pct), R.flop_x - s->fw / 2, 52 - s->h + 1, S.face < 0);
     }
     smoke_rooms();
@@ -6458,6 +6575,23 @@ static void draw_cellar_panel(void)
     if (!S.cat_home && TUN.mice_min > 0 && S.ncellar)   /* no cat: the mice get a fish every few hours */
         gfx_text_small_c(cx, vy(TAG_Y) + 8, "MICE!", C_R, C_K);
 }
+/* At the tank: who is hungry and the worms you have, or how long till the next feeding (Silver, Dec 24) */
+static void draw_tank_panel(void)
+{
+    char a[32];
+    int cx = AQUA_X + AQUA_W / 2 - cam, y = vy(LOW_CEIL + 1), n = tank_count(1), wait = 1 << 30;
+    if (tank_count(0) == tank_count(2)) return;          /* nobody left to feed */
+    SB b = sb(a, sizeof a);
+    if (n) {
+        ss(&b, "HUNGRY "); si(&b, n);
+        ss(&b, "  "); ss(&b, "WORMS "); si(&b, S.worms);
+        gfx_text_small_c(cx, y, a, S.worms ? C_Y : C_R, C_K);
+        return;
+    }
+    for (int k = 0; k < NLEG; k++) if (S.tank[k] && !leg_full(k)) wait = imin(wait, leg_wait(k));
+    ss(&b, "HUNGRY IN "); dur(&b, wait);
+    gfx_text_small_c(cx, y, a, C_W, C_K);
+}
 /* At the worm bed: the worms in it, and what is still growing (Silver: no second line when nothing is) */
 static void draw_wbed_panel(void)
 {
@@ -6471,6 +6605,7 @@ static void draw_wbed_panel(void)
 }
 static void draw_land_panel(void)
 {
+    if (zone() == Z_LOW && at_tank(px()) && !busy()) { draw_tank_panel(); return; }
     if (zone() == Z_LOW && at_wbed(px()) && !busy()) { draw_wbed_panel(); return; }
     if (zone() == Z_BUNKER && spot(px()) == SP_SHED && !busy()) { draw_shed_panel(); return; }
     if (zone() == Z_BUNKER && spot(px()) == SP_CELLAR && !busy()) { draw_cellar_panel(); return; }
@@ -6656,9 +6791,9 @@ static void draw_bottle_card(int x, int xr)
     gfx_text_right(xr, 196, buf, C_I);
 }
 /* A legend's jar round the point cx, cy: glass, a lid, the water, and the fish swimming in it. */
-__attribute__((noinline)) static void draw_jar(int k, int cx, int cy, int sc)
+__attribute__((noinline)) static void draw_jar(int k, int size, int cx, int cy, int sc)
 {
-    const Sprite *s = &SPR_a_legend;
+    const Sprite *s = LEG_SPR[size];
     int w = (s->fw + 4) * sc, h = (s->h + 2) * sc, x = cx - w / 2, y = cy - h / 2 + sc;
     gfx_rect(x + 2 * sc, y - 2 * sc, w - 4 * sc, sc, C_O);           /* the lid */
     gfx_rect(x + sc, y - sc, w - 2 * sc, h + sc, C_I);
@@ -6674,10 +6809,12 @@ __attribute__((noinline)) static void draw_jar_card(int x, int xr)
     SB b;
     int k = jar_at(R.pack_sel), cx = (x + xr) / 2;
     gfx_text(x, 30, LEG_NAME[k], C_Y);
-    draw_jar(k, cx, 76, 4);
+    int big = S.jar[k] == 2;
+    draw_jar(k, big ? 2 : 0, cx, 76, big ? 3 : 4);
     row(x, xr, 124, "LEGENDARY FISH", "", C_Y);
     row(x, xr, 138, "FROM", k < NLEG_LAKE ? "THE LAKE" : "THE RIVER", C_W);
-    row(x, xr, 152, "AQUARIUM", S.aqua == 1 ? "READY" : "NOT DUG", S.aqua == 1 ? C_G1 : C_I);
+    if (big) row(x, xr, 152, "SIZE", "FULL-GROWN", C_G1);
+    else row(x, xr, 152, "AQUARIUM", S.aqua == 1 ? "READY" : "NOT DUG", S.aqua == 1 ? C_G1 : C_I);
     row(x, xr, 166, "GOES BAD IN", "NEVER", C_W);
     b = sb(buf, sizeof buf); si(&b, R.pack_sel + 1); ss(&b, " OF "); si(&b, pack_cards());
     gfx_text_right(xr, 196, buf, C_I);
@@ -6795,7 +6932,7 @@ static void draw_pack(void)
         int sel = R.pack_card && i == R.pack_sel && i < pack_grid(), j = jar_at(i);
         draw_box(cx, cy, 40, pitch - 1, sel ? (C_B1) : C_B2, sel ? C_Y : C_B1);
         if (i < S.npack) draw_fish_item(S.pack[i].k, cx + 20, cy + (pitch - 1) / 2, 1);
-        else if (j >= 0) draw_jar(j, cx + 20, cy + (pitch - 1) / 2, 1);
+        else if (j >= 0) draw_jar(j, S.jar[j] == 2 ? 1 + (pitch >= 19) : 0, cx + 20, cy + (pitch - 1) / 2, 1);
         else if (map_at(i)) draw_map_icon(cx + 20, cy + (pitch - 1) / 2);
     }
     for (int p = 0; p < NPOCKET; p++) {              /* the pocket row: no places, just how many (Silver) */
@@ -7527,6 +7664,11 @@ static const char *bunker_name(int x)
     return sp >= SP_SHOP ? ROOM[sp - SP_SHOP].name : "BUNKER";
 }
 
+static const char *tank_hint(void)
+{
+    int does = tank_does(), out = tank_count(2) > 0;
+    return does == TA_IN || does == TA_BACK ? "A:LET IN" : does == TA_FEED ? (out ? "A:FEED ↓:TAKE OUT" : "A:FEED WORMS") : out ? "A:LOOK ↓:TAKE OUT" : "A:LOOK";
+}
 static const char *hint(void)
 {
     if (S.dead) return second_ok() ? "A:SECOND CHANCE B:NEW WINTER" : "A:NEW WINTER";
@@ -7567,7 +7709,7 @@ static const char *hint(void)
         if (R.chop < 0 && game_ahead()) return tree_at(x) >= 0 ? "A:CHOP B:SHOOT" : "B:SHOOT";
         return tree_at(x) >= 0 ? "A:CHOP" : S.tmap ? "A:DIG" : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
     }
-    if (z == Z_LOW) return lroom_dig_at(x) >= 0 ? "A:DIG" : iabs(x - HATCH_X) <= 8 ? "↑:CLIMB" : at_tank(x) ? (jars() ? "A:LET IN" : "A:LOOK") : at_altar(x) ? "A:OFFER BONES" : at_sauna(x) ? (S.ore ? "A:SMELT ORE" : "A:SAUNA") : at_wbed(x) ? (S.wbed ? "A:TAKE WORMS" : wbed_room() ? "A:FEED BONES" : "GROWING") : at_clothes(x) ? "A:CLOTHES" : "";
+    if (z == Z_LOW) return lroom_dig_at(x) >= 0 ? "A:DIG" : iabs(x - HATCH_X) <= 8 ? "↑:CLIMB" : at_tank(x) ? tank_hint() : at_altar(x) ? "A:OFFER BONES" : at_sauna(x) ? (S.ore ? "A:SMELT ORE" : "A:SAUNA") : at_wbed(x) ? (S.wbed ? "A:TAKE WORMS" : wbed_room() ? "A:FEED BONES" : "GROWING") : at_clothes(x) ? "A:CLOTHES" : "";
     if (z == Z_HOME) return iabs(x - HATCH_X) <= 8 ? "↓:ENTER" : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
     if (z == Z_BUNKER) {
         switch (spot(x)) {
@@ -7591,6 +7733,7 @@ static const char *hint(void)
     Hole *h = &S.holes[hi];
     if (h->flag) return "A:LAND";
     if (h->fish) return "WAITING...";
+    if (leg_out(on_river(h->x)) >= 0) return "A:LET GO";
     int w = S.bucket && S.sled_water < water_cap();  /* Silver: A draws water, at every hole */
     if (h->empty && S.t < h->empty) return w ? "FISHED OUT A:WATER" : "FISHED OUT";
     if (S.npack >= pack_cap()) return w ? "PACK FULL A:WATER" : "PACK FULL";
@@ -7622,7 +7765,7 @@ static void draw_catch_card(void)
     const int y = 104;                    /* in the water, under the angler: the sky has the level-up banner */
     draw_box(x, y, w, h, C_K, C_Y);
     const Sprite *sp = R.catch_f == F_SALMON ? &SPR_a_salmon_pack : swim_spr(R.catch_f);
-    if (R.catch_leg) gfx_sprite_parts(&SPR_a_legend, 0, 0, (R.catch_leg - 1) * 2 + (int)(R.now / 180 & 1), x + 7, y + 10, 0, 2);   /* twice its size */
+    if (R.catch_leg) gfx_sprite_parts(&SPR_a_legend_s, 0, 0, (R.catch_leg - 1) * 2 + (int)(R.now / 180 & 1), x + 12, y + 12, 0, 2);   /* twice its size */
     else gfx_sprite(sp, anim_frame(sp, 0), x + 6 + (36 - sp->fw) / 2, y + (h - sp->h) / 2, 0);
     int cx = x + 44 + (w - 44 - 6) / 2;
     gfx_text_center(cx, y + 6, R.catch_leg ? LEG_NAME[R.catch_leg - 1] : FISH_NAME[fish_ok(R.catch_f)], C_Y);

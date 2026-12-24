@@ -104,6 +104,10 @@
 {{rows((f'<span class="ic">{pic("legend", 16, 4, 32 * i)}</span><b>{word(n)}</b>', 'järv' if i < 4 else 'jõgi') for i, n in enumerate(LEGENDS))}}
 </tbody></table></div>
 <p>Neid saab ainult kirbuga. Umbes üks saak {{leg_one_in}}-st on legend, karmi ilmaga või kalaõnnega üks {{leg_harsh_in}}-st ja mõlemaga üks {{leg_both_in}}-st. Igaüht saad pidada ühe. Nad elavad akvaariumis.</p>
+<ul>
+<li><b>Söötmine:</b> A akvaariumi juures annab igale näljasele kalale 1 ussi. Uuesti on ta näljane {{dur(leg_feed_min)}} pärast. Näljane kala ei sure, ta lihtsalt ei kasva.</li>
+<li><b>Vabaks laskmine:</b> {{leg_worms}} ussiga on kala täiskasvanud ja akvaarium jääb talle kitsaks. Võta ta nupuga ▼ välja ja lase nupuga A vabaks tema enda vee jääaugus, järves või jões. Talve lõpuni on seda liiki kalad suuremad: igaühe pikkust proovitakse kaks korda ja loeb suurem.</li>
+</ul>
 </section>
 
 <section id="puud">
@@ -139,7 +143,7 @@
 {{rows([
 ('<b>Raadiotuba</b><br>voodist paremal', cost(radio_spruce, radio_pine), 'Ilm, uudised, rekordid ja lõhe kellaajad.'),
 ('<b>Redelituba</b><br>redeli all, ▼', cost(low_spruce, low_pine, low_birch), 'Alumine korrus. Siin vahetad riideid ja nime.'),
-('<b>Akvaarium</b><br>alumisel korrusel paremal', cost(aqua_spruce, aqua_pine), 'Kodu legendaarsetele kaladele.'),
+('<b>Akvaarium</b><br>alumisel korrusel paremal', cost(aqua_spruce, aqua_pine), 'Kodu legendaarsetele kaladele. Usse süües nad kasvavad.'),
 ('<b>Luualtar</b><br>alumisel korrusel vasakul', cost(altar_spruce, 0, 0, altar_maple), f'{altar_bones} luud annavad {dur(luck_min)} kalaõnne, kokku kuni {dur(luck_max_min)}. Suured ja legendaarsed kalad tulevad sagedamini.'),
 ('<b>Suitsusaun</b><br>alumisel korrusel altarist vasakul', cost(0, sauna_pine, sauna_birch), f'Täidab energia kohe. Üks kütmine võtab {sauna_logs} kasepalki ja {sauna_water * 25}% pangetäiest vett. Sulatab ka hõbemaagi. Enne kaeva altar.'),
 ('<b>Ussituba</b><br>alumisel korrusel saunast vasakul', cost(wroom_spruce, 0, wroom_birch), f'{wroom_bones} konti annavad {dur(wroom_min)} jooksul {wroom_worms} ussi. Kasti mahub {wroom_cap} ja täis kast valmib sama ajaga. Ilma kontideta uusi usse ei tule. Enne kaeva saun.'),

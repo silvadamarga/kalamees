@@ -1302,23 +1302,95 @@ LEGENDS = [
 ]
 
 
+# The same six just caught, 12x7 (Silver, Dec 24: worms make them grow, so they start out a little smaller).
+LEGENDS_S = [
+    ['............', '.....RR.....', 'Y..YYYYYY...', 'YYYMYYMYYWK.', 'YYYMYYMYYYY.', 'Y..YYYYYY...', '....R..R....'],
+    ['............', '.....RR.....', 'R..GGGGG....', 'RRGGYYYGGRK.', 'RRGGGYYGGGG.', 'R..WWWWW....', '....R.R.....'],
+    ['............', '...Y.Y.Y....', 'R..RYRYRR...', 'RRRRRRRRRWK.', 'RRRORRORRRR.', 'R..OOOOOOO..', '....YYY.....'],
+    ['....BBB.....', 'B..BLLLLB...', 'BBBLLYYLLL..', 'BBBLYYWYLWK.', 'BBBLLYYLLLL.', 'B..BLLLLB...', '.....BB.....'],
+    ['............', '.....LL.....', 'L..LLLLLL...', 'LLLGLLGLLWK.', 'LLGGGGGGGGL.', 'L..OOOOOO...', '....O..O....'],
+    ['....BSBS....', '....SBSB....', 'B..BSBSBB...', 'BBBIIIIIIWK.', 'BBISISIIIIB.', 'B..SSSSSS...', '....S..S....'],
+]
+
+
+def legend_big(n):
+    """The full-grown one of kind n, 26x15 (Silver, Dec 24): the same colours and marks on a deep, heavy body."""
+    W, H, CX, CY = 26, 15, 14.5, 7
+    g = [['.'] * W for _ in range(H)]
+    ry = (4.6, 4.4, 4.6, 6.2, 4.2, 4.4)[n]
+    fin, tail = 'RRYBLB'[n], 'YRRBLB'[n]
+    for x in range(6, 25):                                               # the body: blunt head, slim at the tail
+        t = (x - CX) / 10
+        half = ry * max(0.0, 1 - abs(t) ** 2.4) ** 0.6
+        if x < 9:
+            half = max(half, 1.4)
+        for y in range(H):
+            d = y - CY
+            if abs(d) > half:
+                continue
+            v = d / ry                                                   # -1 the back, 1 the belly
+            if n == 0:
+                c = 'O' if v > 0.62 else 'M' if x in (9, 12, 15, 18) and v < 0.45 else 'Y'
+            elif n == 1:
+                c = 'W' if v > 0.55 else 'Y' if (x * 2 + y * 3) % 7 < 2 and x < 21 else 'G'
+            elif n == 2:
+                c = 'Y' if v > 0.72 else 'O' if v > 0.3 or (x * 5 + y * 3) % 11 == 0 else 'R'
+            elif n == 3:
+                r = (x - 13) ** 2 + (y - 7) ** 2
+                c = 'W' if r <= 2 else 'Y' if r <= 9 else 'B' if abs(d) > half - 1 else 'L'
+            elif n == 4:
+                c = 'O' if v > 0.4 else 'G' if abs(d - (1 if x % 6 < 3 else 0)) < 1.2 else 'O' if (x * 3 + y * 5) % 13 == 0 else 'L'
+            else:
+                c = 'S' if v > 0.5 or (x + 2 * y) % 5 == 0 and x < 21 else 'I'
+            g[y][x] = c
+    for x in range(6):                                                   # the forked tail
+        for y in range(H):
+            d = abs(y - CY)
+            if d <= 5 - x * 0.8 and d >= 2.6 - x * 1.1:
+                g[y][x] = tail
+    top = {x: min(y for y in range(H) if g[y][x] != '.') for x in range(9, 22)}
+    low = {x: max(y for y in range(H) if g[y][x] != '.') for x in range(9, 22)}
+    lo, hi, tall = ((11, 18, 2), (12, 16, 2), (10, 19, 2), (11, 16, 1), (12, 16, 2), (9, 19, 3))[n]
+    for x in range(lo, hi + 1):                                          # the back fin: spines on the ruff, a sail on the grayling
+        k = tall - (x == lo) - (x == hi)
+        for i in range(1, k + 1):
+            if top[x] - i >= 0 and not (n == 2 and x % 2):
+                g[top[x] - i][x] = 'S' if n == 5 and (x + i) % 2 else fin
+    under = 'RRYBOS'[n]
+    for x in (11, 12, 17, 18):
+        for i in range(1, 3 if x in (11, 17) else 2):
+            if low[x] + i < H:
+                g[low[x] + i][x] = under
+    for x, y in ((18, 8), (19, 8), (18, 9)):                             # the side fin and the gill
+        g[y][x] = under
+    g[5][21], g[5][22] = 'R' if n == 1 else 'W', 'K'
+    g[8][23] = g[8][24] if g[8][24] != '.' else g[8][23]
+    return [''.join(r) for r in g]
+
+
 def legend_strip():
-    """legend.png: 12 frames, two a kind; in the second the tail fin (columns 0..2) is folded."""
+    """legend_s.png, legend.png, legend_b.png (small, middling, full-grown): 12 frames, two a kind; in the second the
+    tail fin is folded."""
     rgb = {k: tuple(int(v[i:i + 2], 16) for i in (1, 3, 5)) + (255,) for k, v in PAL16.items()}
     rgb['G'], rgb['B'] = rgb['G1'], rgb['B1']
-    out = np.zeros((9, 16 * 12, 4), np.uint8)
-    for n, rows in enumerate(LEGENDS):
-        for f in range(2):
-            for y, row in enumerate(rows):
-                assert len(row) == 16, (n, y, len(row))
-                for x, ch in enumerate(row):
-                    if ch == '.' or (f and x == 0):
-                        continue
-                    out[y, (n * 2 + f) * 16 + x] = rgb[ch]
-            if f:                                                       # folded: the lobes come together
-                c = rgb[next(ch for ch in rows[4] if ch != '.')]
-                out[4, (n * 2 + 1) * 16] = c
-    Image.fromarray(out).save(os.path.join(PNG, 'legend.png'))
+    for name, kinds, fold in (('legend_s', LEGENDS_S, 1), ('legend', LEGENDS, 1), ('legend_b', [legend_big(n) for n in range(6)], 2)):
+        h, w = len(kinds[0]), len(kinds[0][0])
+        out = np.zeros((h, w * 12, 4), np.uint8)
+        for n, rows in enumerate(kinds):
+            for f in range(2):
+                for y, row in enumerate(rows):
+                    assert len(row) == w and len(rows) == h, (name, n, y, len(row))
+                    for x, ch in enumerate(row):
+                        if ch == '.' or (f and x < fold):
+                            continue
+                        out[y, (n * 2 + f) * w + x] = rgb[ch]
+                if f:                                                   # folded: the lobes come together
+                    c = rgb[next(ch for ch in rows[h // 2] if ch != '.')]
+                    for x in range(fold - 1, fold * 3 - 2 if fold > 1 else 1):   # the big one's fork closes up too
+                        for y in range(h // 2 - (fold > 1), h // 2 + fold):
+                            if not out[y, (n * 2 + 1) * w + x, 3]:
+                                out[y, (n * 2 + 1) * w + x] = c
+        Image.fromarray(out).save(os.path.join(PNG, name + '.png'))
 
 
 def lower_rooms_only():

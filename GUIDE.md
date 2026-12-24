@@ -286,7 +286,14 @@ The lower floor has four side rooms. Walk to the wall and press A: it shows the 
   You can have one of each: a kind you already have doesn't bite again. It goes home in a jar, which takes
   one place in the pack until you let the fish into the tank; pick it in the pack to have a look (a wolf or bear takes
   the jars too, and then that kind can be caught again). A at the tank lets them in to swim;
-  with no jars, A goes through the six and shows which you still miss.
+  with no jars and nobody to feed, A goes through the six and shows how each is doing and which you still miss.
+  - **Feeding:** a just caught legend is tiny. A at the tank gives every hungry fish 1 worm, the biggest first if you have too few.
+    A fish is hungry again 8 hours later, also while the game is off. A hungry one waits; it never dies or shrinks.
+  - **Growing:** it is clearly bigger after 5 worms and full-grown after 10. A full-grown one eats no more and wants out.
+  - **Letting go:** DOWN at the tank takes a full-grown fish out in a jar (one place in the pack). A at a hole in its own water,
+    the lake or the river, lets it go. For the rest of the winter every fish of that kind (perch for the golden perch, and so on)
+    gets a second try at its size and keeps the bigger one. A legend you let go doesn't come back that winter.
+    If the wolf or the bear gets you on the way, the fish is lost, and that kind can be caught again, small.
 - **Bone altar** (left wall, 8 spruce, 4 maple). A offers 5 bones for 30 min of **fish luck**; offerings add up
   to 2 h. With luck on, half of your catches, by kirp or und, get a second try at their size and keep the
   bigger one. The biggest fish can be caught without it too, they just come about half again as often.

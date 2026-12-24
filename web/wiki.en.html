@@ -104,6 +104,10 @@
 {{rows((f'<span class="ic">{pic("legend", 16, 4, 32 * i)}</span><b>{word(n)}</b>', 'lake' if i < 4 else 'river') for i, n in enumerate(LEGENDS))}}
 </tbody></table></div>
 <p>You catch them only by jigging. About one catch in {{leg_one_in}} is a legend, one in {{leg_harsh_in}} in harsh weather or with fish luck, and one in {{leg_both_in}} with both. You can keep one of each. They live in the aquarium.</p>
+<ul>
+<li><b>Feeding:</b> A at the aquarium gives each hungry fish 1 worm. It is hungry again {{dur(leg_feed_min)}} later. Hungry fish don't die, they just stop growing.</li>
+<li><b>Letting go:</b> after {{leg_worms}} worms a fish is full-grown and the tank is too small for it. Take it out with ▼ and let it go with A at a hole in its own water, the lake or the river. For the rest of the winter that kind of fish runs bigger: each gets a second try at its size and keeps the bigger one.</li>
+</ul>
 </section>
 
 <section id="puud">
@@ -139,7 +143,7 @@
 {{rows([
 ('<b>Radio room</b><br>to the right of the bed', cost(radio_spruce, radio_pine), 'Weather, news, records and salmon times.'),
 ('<b>Ladder room</b><br>below the ladder, ▼', cost(low_spruce, low_pine, low_birch), 'The lower floor. Change your clothes and name here.'),
-('<b>Aquarium</b><br>lower floor, on the right', cost(aqua_spruce, aqua_pine), 'A home for legendary fish.'),
+('<b>Aquarium</b><br>lower floor, on the right', cost(aqua_spruce, aqua_pine), 'A home for legendary fish. Feed them worms and they grow.'),
 ('<b>Bone altar</b><br>lower floor, on the left', cost(altar_spruce, 0, 0, altar_maple), f'{altar_bones} bones give {dur(luck_min)} of fish luck, up to {dur(luck_max_min)} in all. Big and legendary fish come more often.'),
 ('<b>Smoke sauna</b><br>lower floor, left of the altar', cost(0, sauna_pine, sauna_birch), f'Fills your energy at once. One heating takes {sauna_logs} birch logs and {sauna_water * 25}% of a bucket of water. It also smelts silver ore. Dig the altar first.'),
 ('<b>Worm room</b><br>lower floor, left of the sauna', cost(wroom_spruce, 0, wroom_birch), f'{wroom_bones} bones grow {wroom_worms} worms in {dur(wroom_min)}. The bed holds {wroom_cap}, and a full one takes just as long. Without bones no new worms come. Dig the sauna first.'),

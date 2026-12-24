@@ -152,7 +152,14 @@ room_altar.png (rows 158..215, snapped to the bunker's colours; the palette is n
 columns also show under the river and the woods, so they are not stamped into world_pix: draw_lower_rooms draws them over
 the ground each frame. Legendary fish (LEG_FISH, LEG_NAME): jig_start rolls leg_one_in (70), leg_harsh_in (40) in harsh
 weather, leg_luck_in (40, Silver) with fish luck, leg_both_in (30) with both (Silver, Dec 23: harsh and luck the same, more with both; 50/30/25/20 was a bit too easy, 80/50/40/30 before that too rare; the 70 is mine), only kinds of that water you don't have yet (Silver: one of each at most; none left, none bite). They go to S.jar, shown as items after the fish in the pack grid (jar_at, draw_jar; Silver, Dec 22), each taking one of its places (pack_cap), count for
-no records, and A at the tank moves them to S.tank (draw_tank shows one a kind). Altar: dug with 8 spruce and 4 maple (Silver: maple; RoomInfo.maple), altar_bones (5) for luck_min
+no records, and A at the tank moves them to S.tank (draw_tank shows one a kind).
+Feeding them (Silver, Dec 24: worms make them grow, start a little smaller, a feeding every 8 hours, let go in the end; the 10 worms and the reward are Claude's).
+Save v44: S.fed_at[k] is the game minute of the last worm (0 never), S.freed has a bit a kind let go. S.tank[k] is 1 + the worms eaten (older saves have 1: just caught), S.jar[k] 2 is a
+full-grown one on its way out. tune leg_worms 10, leg_feed_min 480, a timer for each fish: 72 h at the soonest. tank_does decides what A does: let the new ones in, feed
+(ACT_FEED, feed_finish), put a full-grown one back, or look. DOWN is tank_take; A at a hole in its own water leg_free (R.act_flag of ACT_RELEASE: 0 in, 1 out, 2 let go). land() rolls
+the size of a freed kind twice, every time, on top of the altar's luck; the ranges stay, so the server's fish_ok does too. Freed kinds count as had (leg_have) and don't bite.
+Art: legend_s.png 12x7, legend.png 16x9, legend_b.png 26x15 (bunker.py legend_strip, legend_big), picked by leg_size in LEG_SPR.
+Altar: dug with 8 spruce and 4 maple (Silver: maple; RoomInfo.maple), altar_bones (5) for luck_min
 (30, Silver) up to luck_max_min; luck_pct (50) of catches roll their size twice in land() and keep the bigger, and trophy fish
 (below) come 1.5x as often. Size: art +10 KB, wasm +22 KB.
 All bunker rooms have plank walls (Silver, Dec 23); the fish cellar and the altar used to be fieldstone.
