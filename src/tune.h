@@ -228,7 +228,8 @@
     X(hatchet_pct,        10, "Stove & wood", "Kalev's hatchet from the treasure: the axe swings this % faster (Silver, Dec 24)") \
     X(nest_bones,          3, "Stove & wood", "Bones in a bird's nest (Claude's)") \
     X(nest_worms,          3, "Stove & wood", "Worms in a bird's nest (Claude's)") \
-    X(spoon_ms,         1200, "Stove & wood", "Carving a spoon takes (ms) (number Claude's)") \
+    X(craft_ms,         4800, "Stove & wood", "Making a thing at the workbench takes (ms, before act_speed_pct; a swing is 1200) (Silver, Dec 24: slower, was 2400; number Claude's)") \
+    X(spoon_ms,         3600, "Stove & wood", "Carving a spoon takes (ms, before act_speed_pct; a swing is 1200) (Silver, Dec 24: slower, was 1200; number Claude's)") \
     X(spoon_keep,         10, "Stove & wood", "Carving goes on by itself till this many logs are left in the box (number Claude's)") \
     X(spoon_heart_pct,    20, "Stove & wood", "Spoons: % with a heart, the rest are plain (Claude's)") \
     X(spoon_fish_pct,      8, "Stove & wood", "Spoons: % with a fish (Claude's)") \
@@ -356,6 +357,7 @@
     X(walk_speed,         23, "Skills", "Walk speed (1/256 px per ms; 23 = ~90 px/s; the walk animation keeps step)") \
     X(skis_pct,          150, "Skills", "Skis (Silver: of maple): walking speed on snow and ice, % of walking") \
     X(double_tap_ms,     300, "Skills", "Two taps within this many ms: left/right walk on by itself") \
+    X(cook_ms,          5440, "Cooking", "Cooking one fish takes (ms, before act_speed_pct; the animation is 1360 a round) (Silver, Dec 24: slower, was 2720; number Claude's)") \
     X(smoke_ms,          900, "Cooking", "Hanging a fish in the smokehouse takes (ms, before act_speed_pct) (Silver, Dec 21: 2720 too slow)") \
     X(spam_ms,           450, "Skills", "Tap A over and over while chopping or jigging: each tap keeps the work fast this long (ms) (Silver, Dec 21)") \
     X(chop_spam_pct,     200, "Skills", "...chopping runs at this % speed while you keep tapping (was double tap, ~2x)") \

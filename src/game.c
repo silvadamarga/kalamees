@@ -2457,7 +2457,7 @@ static void cook_next(int burnt_last)
     if (burnt_last) { ss(&b, "BURNT IT!"); ss(&b, " "); }
     ss(&b, soup ? "FISH SOUP: " : S.water ? "NO SPOON FOR SOUP. FRYING " : "FRYING "); ss(&b, FISH_NAME[f]);
     if (left) { ss(&b, ", "); si(&b, left); ss(&b, " LEFT"); } else ss(&b, "...");
-    start_act(ACT_COOK, soup ? &SPR_a_soup : burnt ? &SPR_a_cook_burn : &SPR_a_cook, 2720);
+    start_act(ACT_COOK, soup ? &SPR_a_soup : burnt ? &SPR_a_cook_burn : &SPR_a_cook, (uint32_t)imax(200, TUN.cook_ms));
     if (burnt_last) sfx(SFX_BAD, 2);
 }
 
@@ -4090,7 +4090,7 @@ static void craft(int u)
     }
     SB b = sb(R.msg, sizeof R.msg); ss(&b, "WORKING ON THE "); ss(&b, UP_NAME[u]); ss(&b, "...");
     sfx(SFX_CHOP, 1);
-    start_act(ACT_CRAFT, &SPR_a_chop, 2400);
+    start_act(ACT_CRAFT, &SPR_a_chop, (uint32_t)imax(200, TUN.craft_ms));
 }
 
 static void craft_finish(int u)
