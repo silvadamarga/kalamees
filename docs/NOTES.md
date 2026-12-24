@@ -231,7 +231,7 @@ Bone meal (save v11): in the pack the D-pad picks an item; A on a fish asks, A a
 bone meal (perch and burnt fish 1, pike 3: tune.h meal_perch, meal_pike). The count shows in the pack as BONE MEAL
 and is kept for a potato-growing room to come. B or TIME closes the pack.
 Rooms, the dig and the cellar are part of the winter (save v8) and start over with a new one.
-Crafting: workbench in the workshop, the angler hammers for craft_ms (4.8 s, before act_speed_pct). Bones come from cooking and smoking (perch 1, pike 2).
+Crafting: workbench in the workshop, the angler hammers for craft_ms (4.8 s, before act_speed_pct). Bones come from cooking and smoking (perch 1, pike 2). The bench top is 16 px above the floor, at the angler's chest (Silver, Dec 24: 6 px lower than before; bunker.py draw_workshop).
 Workbench list (Silver, Dec 20, one scrolling list since Dec 22): CRAFT_ORDER, CRAFT_ROWS of them on screen, UP/DOWN moves R.craft_sel (held: every 120 ms, stops at the ends; a new press wraps), a scroll bar on the right.
 Spoons (Silver, Dec 24: a wood sink that levels Crafting, any wood, 1 log 1 spoon, to collect, and soup needs one; few designs to keep
 the size down; the numbers are Claude's): UP_SPOON, spoon_finish, can_soup. Save v45: S.spoon[wood][design], this winter only like the rest. What is on the

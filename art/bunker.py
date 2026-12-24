@@ -591,21 +591,21 @@ def draw_workshop(a, x0):
                          '.WWWWWWWWWWWW.', '.....YYYY.....'],
            {'W': ('beam', 0.66), 'w': ('beam', 0.45), 'G': ('green', 0.45), 'g': ('green', 0.78), 'c': ('wool', 0.85),
             'K': ('beam', 0.08), 'Y': ('straw', 0.9)})
-    # workbench: top at 130, legs, lower shelf, vise
-    a.rect(x0 + 8, 130, x0 + 68, 134, 'beam', 0.55)
-    a.rect(x0 + 8, 130, x0 + 68, 131, 'straw', 0.6)
-    a.rect(x0 + 8, 133, x0 + 68, 134, 'beam', 0.25)
+    # workbench: top at 136 (Silver, Dec 24: lower, it was 130, up to the angler's face), legs, lower shelf, vise
+    a.rect(x0 + 8, 136, x0 + 68, 140, 'beam', 0.55)
+    a.rect(x0 + 8, 136, x0 + 68, 137, 'straw', 0.6)
+    a.rect(x0 + 8, 139, x0 + 68, 140, 'beam', 0.25)
     for lx in (x0 + 11, x0 + 62):
-        a.rect(lx, 134, lx + 3, FLOOR, 'beam', 0.45)
-        a.rect(lx, 134, lx + 1, FLOOR, 'beam', 0.6)
-    a.rect(x0 + 11, 144, x0 + 65, 146, 'beam', 0.45)
-    a.rect(x0 + 11, 144, x0 + 65, 145, 'beam', 0.6)
-    a.rows(x0 + 12, 126, ['.KKKK.', 'KiSSiK', 'KiiiiK', 'KKKKKK'], I)   # vise jaws on the bench
-    a.rows(x0 + 20, 128, ['YYYYYYYYYYYYYY', 'WwWwWwWwWwWwWw'], I)          # plank in work
-    a.rows(x0 + 40, 128, ['.Y.Y..Y', 'Y..Y.Y.'], I)                       # shavings
-    a.rows(x0 + 52, 127, ['.RRR.', 'RYRYR', '.RRR.'], I)                  # half-painted lure
+        a.rect(lx, 140, lx + 3, FLOOR, 'beam', 0.45)
+        a.rect(lx, 140, lx + 1, FLOOR, 'beam', 0.6)
+    a.rect(x0 + 11, 147, x0 + 65, 149, 'beam', 0.45)
+    a.rect(x0 + 11, 147, x0 + 65, 148, 'beam', 0.6)
+    a.rows(x0 + 12, 132, ['.KKKK.', 'KiSSiK', 'KiiiiK', 'KKKKKK'], I)   # vise jaws on the bench
+    a.rows(x0 + 20, 134, ['YYYYYYYYYYYYYY', 'WwWwWwWwWwWwWw'], I)          # plank in work
+    a.rows(x0 + 40, 134, ['.Y.Y..Y', 'Y..Y.Y.'], I)                       # shavings
+    a.rows(x0 + 52, 133, ['.RRR.', 'RYRYR', '.RRR.'], I)                  # half-painted lure
     for i, lx in enumerate((x0 + 18, x0 + 26, x0 + 34, x0 + 42)):
-        round_log(a, lx, 138)
+        round_log(a, lx, 141)
     rag_rug(a, x0 + 16, x0 + 60, ('blue', 'wool', 'red', 'wool'))
     # a string of finished lures across the pegboard, a mug of tea with steam on the bench
     for x in range(x0 + 9, x0 + 67):
@@ -613,8 +613,8 @@ def draw_workshop(a, x0):
     for k, lx in enumerate(range(x0 + 12, x0 + 66, 7)):
         c = ('red', 'amber', 'iron', 'green', 'red', 'blue', 'amber', 'iron')[k % 8]
         a.rows(lx, 93, ['.i.', 'CcC', 'CcC', '.C.', '.i.'], {'i': ('iron', 0.6), 'c': (c, 0.88), 'C': (c, 0.5)})
-    a.rows(x0 + 49, 121, ['.w..', '..w.', '.w..'], {'w': ('wool', 0.75)})
-    a.rows(x0 + 48, 126, ['RRRR.', 'RrrRR', 'RrrR.', '.RR..'], {'R': ('red', 0.45), 'r': ('red', 0.72)})
+    a.rows(x0 + 49, 127, ['.w..', '..w.', '.w..'], {'w': ('wool', 0.75)})
+    a.rows(x0 + 48, 132, ['RRRR.', 'RrrRR', 'RrrR.', '.RR..'], {'R': ('red', 0.45), 'r': ('red', 0.72)})
     lantern(a, x0 + 38, 74, chain=3)
     # a desk lamp on the bench's right end (Silver, Dec 21): weighted base, a jointed arm, a green
     # shade bent over the work. The game leaves rows 102..125 out, so the arm's upper half and
@@ -629,7 +629,7 @@ def draw_workshop(a, x0):
                          'GGGGGGGG..',
                          '.yYYYy....'], L)
     a.rows(x0 + 63, 100, ['i', 'i'], L)
-    a.rows(x0 + 60, 126, ['...i...', '...i...', '.IiiiI.', 'IIIIIII'], L)
+    a.rows(x0 + 60, 126, ['...i...'] * 8 + ['.IiiiI.', 'IIIIIII'], L)
     a.layer = PROP
     a.light(x0 + 57, 101, 44, 0.9, 'lamp')
 
