@@ -217,7 +217,10 @@
     X(xmas_from,        1201, "Stove & wood", "The spruces wear Christmas lights from this date (month * 100 + day; Silver, Dec 24; the dates are Claude's)") \
     X(xmas_to,           106, "Stove & wood", "The last day of the Christmas lights on the spruces (month * 100 + day)") \
     X(tree_logs,           3, "Stove & wood", "Logs per tree") \
-    X(tree_regrow_min,    60, "Stove & wood", "Stump grows back after (game min)") \
+    X(regrow_spruce,      30, "Stove & wood", "A spruce stump grows back after (game min; Silver, Dec 24: was 60 for all trees, the first hour was a 50 min wait)") \
+    X(regrow_pine,        45, "Stove & wood", "A pine stump grows back after (game min; Silver, Dec 24: was 60)") \
+    X(regrow_birch,       60, "Stove & wood", "A birch stump grows back after (game min)") \
+    X(regrow_maple,       60, "Stove & wood", "A maple stump grows back after (game min)") \
     X(chop_walk_px,      360, "Stove & wood", "A tree falls: walk on to the next one of its kind this near (px), till the sled is full; 0 = stop (Silver, Dec 24; number Claude's)") \
     X(nest_one_in,        40, "Stove & wood", "A bird's nest comes down with one log in this many (Silver, Dec 24: 30 was too common; number Claude's)") \
     X(nest_min,            8, "Stove & wood", "A bird's nest is gone after (game min), also while the game is off (Silver, Dec 24)") \

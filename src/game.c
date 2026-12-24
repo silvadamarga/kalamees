@@ -204,6 +204,15 @@ static TUNE_CONST TreeInfo TREE[NTR] = {
     {1, 10, 15, 10000, 20000, "SPRUCE"}, {15, 40, 30, 25000, 35000, "BIRCH"}, {10, 25, 22, 10000, 20000, "PINE"},
     {20, 60, 40, 30000, 40000, "MAPLE"},
 };
+/* Stumps grow back by kind (Silver, Dec 24): spruces soonest, so the first hour has no long wait. */
+static int regrow_min(int kind) {
+    switch (kind) {
+    case TR_SPRUCE: return TUN.regrow_spruce;
+    case TR_PINE: return TUN.regrow_pine;
+    case TR_BIRCH: return TUN.regrow_birch;
+    default: return TUN.regrow_maple;
+    }
+}
 static const struct { int16_t x; uint8_t kind; } TREE_POS[NTREES_ALL] = {
     /* deep woods: pines and birches */
     {WEST + 60, TR_BIRCH}, {WEST + 112, TR_PINE}, {WEST + 164, TR_BIRCH}, {WEST + 222, TR_SPRUCE}, {WEST + 280, TR_PINE},
@@ -4393,7 +4402,7 @@ static void swing_update(void)
     tr->left--;
     int fell = tr->left <= 0, full = S.nsled >= sled_cap(), on = fell && !full ? next_tree(R.chop) : -1;
     int nest = !tr->nest && rndn(imax(1, TUN.nest_one_in)) == 0;
-    if (fell) { tr->back = S.t + TUN.tree_regrow_min; R.falling = R.chop; R.fall_start = R.now; sfx(SFX_FELL, 5); }
+    if (fell) { tr->back = S.t + regrow_min(tr->kind); R.falling = R.chop; R.fall_start = R.now; sfx(SFX_FELL, 5); }
     else sfx(SFX_LOG, 2);
     pop_xp(info->xp);
     if (nest) {
