@@ -233,6 +233,11 @@ and is kept for a potato-growing room to come. B or TIME closes the pack.
 Rooms, the dig and the cellar are part of the winter (save v8) and start over with a new one.
 Crafting: workbench in the workshop, the angler hammers for 2.4 s. Bones come from cooking and smoking (perch 1, pike 2).
 Workbench list (Silver, Dec 20, one scrolling list since Dec 22): CRAFT_ORDER, CRAFT_ROWS of them on screen, UP/DOWN moves R.craft_sel (held: every 120 ms, stops at the ends; a new press wraps), a scroll bar on the right.
+Spoons (Silver, Dec 24: a wood sink that levels Crafting, any wood, 1 log 1 spoon, to collect, and soup needs one; few designs to keep
+the size down; the numbers are Claude's): UP_SPOON, spoon_finish, can_soup. Save v45: S.spoon[wood][design], this winter only like the rest. What is on the
+handle is luck (spoon_heart_pct 20, spoon_fish_pct 8, spoon_star_pct 2). It goes on by itself (spoon_ms 1200 each) until the wood is
+out or spoon_keep 10 logs are left in the box; one press always carves at least one. R.craft_open 2 is the rack (draw_rack, UP at the
+bench). The spoon in the soup is not used up. Art: art/scripts/spoon.py, 4 frames in birch, draw_spoon recolours them for the other woods.
 Rod (bites -10%/tier), sled (+5 logs/tier; a 4th tier for silver_per_sled 6 silver, Silver, Dec 24, with 8 birch at Crafting 8, SLED_LAST, those two Claude's;
 its 5 new places lie over the old pack12 in the save, so no new save version), stove (logs +25% heat/tier), lures (bigger fish, pike -10%/tier).
 Tier 1 needs spruce, tier 2 pine, tier 3 birch; Crafting level 1/3/6.
@@ -254,7 +259,7 @@ Dec 21 (Silver: "animations so slow it feels the game is lagging"): act_speed_pc
 Chop till the sled is full (Silver, Dec 24): when a tree falls swing_update picks next_tree (nearest standing one of the kind
 within chop_walk_px 360, Claude's number) into R.chop_to; input() waits for the fall, walks there and calls chop_start. A is
 ignored on the way, opening the pack only pauses it, anything else stops it. Not saved.
-Bird's nests (Silver, Dec 24: A picks it up, not an item; 10% silver, 30% bones, 30% worms, 30% nothing): one log in nest_one_in (30,
+Bird's nests (Silver, Dec 24: A picks it up, not an item; 10% silver, 30% bones, 30% worms, 30% nothing): one log in nest_one_in (40, Claude's; 30 was too common:
 Silver), gone after nest_min (8, Silver; sim_minute counts it down, so also while away). Tree.nest holds the minutes left (was a pad byte, so no save version bump), at most one a tree, art/scripts/nest.py. The silver is smelted.
 Taking one opens a popup with what was in it (Silver, Dec 24): R.nest_pop, draw_nest_pop. The game goes on behind it, any button shuts it, A only after nest_pop_ms.
 With a full pack a nest is not picked up, whatever is in it (Silver, Dec 24); the hint says so and A chops as usual.

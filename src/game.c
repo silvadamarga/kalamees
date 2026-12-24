@@ -18,7 +18,7 @@
 #define SAVE_MAGIC 0x4B4C4D31u /* "KLM1" */
 /* Save format rule: never move or resize a field; add new ones at the END of Save and
  * bump SAVE_VERSION, then give them defaults in migrate(). Saves from SAVE_OLDEST on load. */
-#define SAVE_VERSION 44
+#define SAVE_VERSION 45
 #define SAVE_OLDEST 5
 #define SEC_PER_MIN 60
 #define DAY 1440
@@ -269,13 +269,13 @@ static const struct { int16_t x, y, d; uint8_t fish, dur, school; } NEW_SWIM[] =
 /* Crafting (Silver, Dec 17) at the bunker workbench: rod and sled in 3 tiers (tier 2 needs pine,
  * tier 3 birch), paid in logs from the log box and bones. Dec 18 (Silver): the stove and lure
  * upgrades are gone; a bow (wood, made once) and arrows (wood + bones, 5 a time) instead. */
-enum { UP_ROD, UP_SLED, UP_BOW, UP_ARROWS, UP_SKIS, UP_BUCKET, UP_CELLAR, UP_SHED, UP_PACK, UP_SMOKE, UP_STILL, UP_TIPS, UP_KIRP, UP_TENT, NUP };
+enum { UP_ROD, UP_SLED, UP_BOW, UP_ARROWS, UP_SKIS, UP_BUCKET, UP_CELLAR, UP_SHED, UP_PACK, UP_SMOKE, UP_STILL, UP_TIPS, UP_KIRP, UP_TENT, UP_SPOON, NUP };
 #define NUP_SAVED 4                       /* Save.tier holds the first four; skis are Save.skis (v24) */
 typedef struct { uint8_t lv, spruce, pine, birch, bones, xp, maple; } Recipe;
-static const char *const UP_NAME[NUP] = {"ROD", "SLED", "BOW", "ARROWS", "SKIS", "BUCKET", "FISH CELLAR", "WOODSHED", "PACK", "SMOKEHOUSE", "PUSKAR STILL", "SILVER TIPS", "SILVER KIRP", "TENT"};
+static const char *const UP_NAME[NUP] = {"ROD", "SLED", "BOW", "ARROWS", "SKIS", "BUCKET", "FISH CELLAR", "WOODSHED", "PACK", "SMOKEHOUSE", "PUSKAR STILL", "SILVER TIPS", "SILVER KIRP", "TENT", "SPOON"};
 /* The workbench menu (Silver, Dec 20): the gear, the bucket first, then the stores. One scrolling list (Dec 22). */
 #define CRAFT_ROWS 6                      /* rows that fit the box */
-static const uint8_t CRAFT_ORDER[NUP] = {UP_BUCKET, UP_ROD, UP_SLED, UP_BOW, UP_ARROWS, UP_TIPS, UP_KIRP, UP_SKIS, UP_TENT, UP_PACK, UP_CELLAR, UP_SHED, UP_SMOKE, UP_STILL};
+static const uint8_t CRAFT_ORDER[NUP] = {UP_BUCKET, UP_SPOON, UP_ROD, UP_SLED, UP_BOW, UP_ARROWS, UP_TIPS, UP_KIRP, UP_SKIS, UP_TENT, UP_PACK, UP_CELLAR, UP_SHED, UP_SMOKE, UP_STILL};
 static TUNE_CONST Recipe RECIPE[NUP][3] = {
     /* rod: the kirp 10% faster per tier, the und 10, 6, 3% (rod_und_pct) */
     {{1, 4, 0, 0, 2, 25, 0}, {3, 0, 4, 0, 6, 60, 0}, {6, 0, 0, 4, 12, 120, 0}},
@@ -305,7 +305,13 @@ static TUNE_CONST Recipe RECIPE[NUP][3] = {
     {{1, 0, 0, 0, 0, 60, 0}, {3, 0, 0, 0, 0, 90, 0}, {6, 0, 0, 0, 0, 120, 0}},
     /* the ice fishing tent (Silver, Dec 23): birch, made once; it then stands on the far ice (only [0] is used) */
     {{1, 0, 0, 4, 0, 60, 0}, {0}, {0}},
+    /* spoons (Silver, Dec 24): one log of any wood each, as many as you like; the log and the XP are spoon_craft()'s */
+    {{1, 0, 0, 0, 0, 0, 0}, {0}, {0}},
 };
+/* Spoons to collect (Silver, Dec 24): what is carved on the handle is luck, spoon_*_pct. Soup needs one, any of them. */
+enum { SPN_PLAIN, SPN_HEART, SPN_FISH, SPN_STAR, NSPOON };
+static const char *const SPOON_NAME[NSPOON] = {"PLAIN", "HEART", "FISH", "STAR"};
+static const uint8_t WOOD_ORDER[NTR] = {TR_SPRUCE, TR_PINE, TR_BIRCH, TR_MAPLE};   /* plainest first, as the lists show them */
 
 /* the sled's 4th and last tier (Silver, Dec 24), also takes silver_per_sled silver, silver_cost() */
 static TUNE_CONST Recipe SLED_LAST = {8, 0, 0, 8, 0, 180, 0};
@@ -501,6 +507,8 @@ typedef struct {
      * on its way out; the game minute each last ate (0 = never), and the kinds let go this winter (bit k) */
     int32_t fed_at[NLEG];
     uint8_t freed, pad44[3];
+    /* v45: the spoons carved this winter (Silver, Dec 24), by wood (TR_) and design (SPN_) */
+    uint16_t spoon[NTR][NSPOON];
 } Save;
 /* gw/main_kalamees.c keeps the save in a buffer of SAVE_MAX (3584) bytes in a 4 KB flash slot */
 _Static_assert(sizeof(Save) <= 3584, "the save no longer fits the Game & Watch save buffer");
@@ -521,6 +529,9 @@ static Tree *tree(int i)
  * smoker and still burn next, and the one you put in the stove yourself: the plain woods first, maple last. */
 static uint16_t *box_of(int k) { return k == TR_MAPLE ? &S.box_maple : &S.box[k]; }
 static int box_total(void) { return S.box[0] + S.box[1] + S.box[2] + S.box_maple; }
+__attribute__((noinline)) static int spoon_total(void) { int n = 0; for (int i = 0; i < NTR * NSPOON; i++) n += S.spoon[i / NSPOON][i % NSPOON]; return n; }
+__attribute__((noinline)) static int spoon_kinds(void) { int n = 0; for (int i = 0; i < NTR * NSPOON; i++) n += S.spoon[i / NSPOON][i % NSPOON] > 0; return n; }
+static int can_soup(void) { return S.water > 0 && spoon_total() > 0; }   /* water at home and a spoon (Silver, Dec 24) */
 static int burn_kind(void)
 {
     static const uint8_t ORDER[NTR] = {TR_SPRUCE, TR_PINE, TR_BIRCH, TR_MAPLE};
@@ -602,7 +613,10 @@ static struct {
     uint32_t catch_until;
     uint8_t catch_f, catch_rec;   /* the card's fish, and 1 a new record of yours, 2 the biggest anyone has caught */
     uint32_t craft_rep;           /* when a held UP/DOWN next moves the workbench list */
-    uint8_t show_pack, craft_open, craft_sel, pack_sel, pad_r0, pack_card, shop_open, shop_sel;
+    uint8_t spoon_wood, spoon_stop;       /* WOOD_ORDER index picked at the bench; no more after this one */
+    uint16_t spoon_n, spoon_new;          /* carved in this go, and how many of them were a new kind */
+    uint8_t spoon_card, spoon_first; uint32_t spoon_until;   /* the card with the last one: wood * NSPOON + design, a new kind, shown until */
+    uint8_t show_pack, craft_open /* 1 the bench, 2 the spoon rack */, craft_sel, pack_sel, pad_r0, pack_card, shop_open, shop_sel;
     /* the arrow in the air (not saved): arr_state 1 = flying from arr_x0 since arr_t0; arr_px: where you were last frame, to pick up what you pass */
     uint8_t arr_state; int8_t arr_dir; int16_t arr_x0, arr_px; uint32_t arr_t0; uint16_t arr_fly;   /* arr_fly: ms in the air */
     /* game in the woods: x in 1/256 px, facing, 1 = hopping/trotting, until = next change (ms) */
@@ -2415,6 +2429,7 @@ static void land_finish(void)
 }
 
 static void craft_finish(int u);
+static int spoon_finish(void);
 
 /* A at the stove cooks every raw fish in the pack, the heaviest first (Silver, Dec 24), so the water for
  * soup goes to the big ones. B or an arrow stops after the one in the pan: by then it is seen whether it burns. */
@@ -2435,12 +2450,12 @@ static void cook_next(int burnt_last)
 {
     int f = item_fish(S.pack[raw_big()].k), left = raw_count() - 1;
     /* Silver: with water in the bucket it is fish soup (a quarter bucket), and soup never burns */
-    int soup = S.water > 0, burnt = !soup && rndn(100) < burn_pct();
+    int soup = can_soup(), burnt = !soup && rndn(100) < burn_pct();
     if (soup) S.water--;
     R.act_flag = (uint8_t)burnt;
     SB b = sb(R.msg, sizeof R.msg);
     if (burnt_last) { ss(&b, "BURNT IT!"); ss(&b, " "); }
-    ss(&b, soup ? "FISH SOUP: " : "FRYING "); ss(&b, FISH_NAME[f]);
+    ss(&b, soup ? "FISH SOUP: " : S.water ? "NO SPOON FOR SOUP. FRYING " : "FRYING "); ss(&b, FISH_NAME[f]);
     if (left) { ss(&b, ", "); si(&b, left); ss(&b, " LEFT"); } else ss(&b, "...");
     start_act(ACT_COOK, soup ? &SPR_a_soup : burnt ? &SPR_a_cook_burn : &SPR_a_cook, 2720);
     if (burnt_last) sfx(SFX_BAD, 2);
@@ -2524,7 +2539,10 @@ static void act_update(void)
     }
     case ACT_CLIMB_DOWN: if (R.climb_low) say("THE LADDER ROOM"); else if (S.px >= DARK_X) say("THE CAVE. SOMETHING DRIPS"); else if (!unload_sled()) say("HOME"); break;
     case ACT_CLIMB_UP: say(R.climb_low ? "BUNKER" : "OUT IN THE COLD"); break;
-    case ACT_CRAFT: craft_finish(R.act_flag); break;
+    case ACT_CRAFT:
+        if (R.act_flag != UP_SPOON) { craft_finish(R.act_flag); break; }
+        if (spoon_finish()) { start_act(ACT_CRAFT, &SPR_a_chop, (uint32_t)imax(200, TUN.spoon_ms)); return; }
+        break;
     case ACT_DIG: if (S.radio == 2 || S.rooms >= NROOMS || !ROOM[S.rooms].dig_min) break; { SB b = sb(R.msg, sizeof R.msg); ss(&b, ROOM[S.rooms].name); ss(&b, " READY IN "); hm(&b, S.dig_until - S.t); break; }
     case ACT_FARM: break;
     case ACT_OFFER: {
@@ -3809,6 +3827,7 @@ static void press_up(void)
             return;
         }
         if (spot(x) == SP_CELLAR) { cellar_take(); return; }
+        if (spot(x) == SP_SHOP) { R.craft_open = 2; R.msg[0] = 0; return; }
         if (spot(x) == SP_STOVE) {
             if (box_total() <= 0) { say("NO LOGS IN THE BOX"); return; }
             
@@ -4034,8 +4053,8 @@ static void eat_item(int i)
 
 /* The sled has 4 tiers, rod, silver kirp, fish cellar and woodshed 3, the bow 2 (the second of maple), arrows are made again and again,
  * skis once. */
-static int tier_max(int u) { return u == UP_TIPS ? 99 : u == UP_TENT ? 1 : u == UP_SLED ? 4 : u == UP_KIRP || u == UP_CELLAR || u == UP_SHED || u < UP_BOW ? 3 : u == UP_BOW || u >= UP_BUCKET ? 2 : u == UP_SKIS ? 1 : 99; }
-static int tier_of(int u) { return u == UP_SKIS ? S.skis : u == UP_TENT ? S.tent : u == UP_BUCKET ? S.bucket : u == UP_CELLAR ? S.cellar_tier : u == UP_SHED ? S.shed_tier : u == UP_PACK ? S.pack_tier : u == UP_SMOKE ? S.smoke_tier : u == UP_STILL ? S.still_tier : u == UP_KIRP ? S.sil_kirp : u == UP_ARROWS || u == UP_TIPS ? 0 : S.tier[u]; }
+static int tier_max(int u) { return u == UP_TIPS || u == UP_SPOON ? 99 : u == UP_TENT ? 1 : u == UP_SLED ? 4 : u == UP_KIRP || u == UP_CELLAR || u == UP_SHED || u < UP_BOW ? 3 : u == UP_BOW || u >= UP_BUCKET ? 2 : u == UP_SKIS ? 1 : 99; }
+static int tier_of(int u) { return u == UP_SKIS ? S.skis : u == UP_TENT ? S.tent : u == UP_BUCKET ? S.bucket : u == UP_CELLAR ? S.cellar_tier : u == UP_SHED ? S.shed_tier : u == UP_PACK ? S.pack_tier : u == UP_SMOKE ? S.smoke_tier : u == UP_STILL ? S.still_tier : u == UP_KIRP ? S.sil_kirp : u == UP_ARROWS || u == UP_TIPS || u == UP_SPOON ? 0 : S.tier[u]; }
 static int silver_cost(int u) { return u == UP_TIPS ? TUN.silver_per_tips : u == UP_KIRP ? TUN.silver_per_kirp : (u == UP_CELLAR || u == UP_SHED) && tier_of(u) == 2 ? TUN.silver_per_store : u == UP_SLED && tier_of(u) == 3 ? TUN.silver_per_sled : 0; }
 /* the stores grow only once their room is dug */
 static int store_dug(int u) { return u == UP_CELLAR ? S.rooms > RM_CELLAR : u == UP_SHED ? S.rooms > RM_SHED : u == UP_SMOKE ? S.rooms > RM_SMOKE : u == UP_STILL ? S.rooms > RM_STILL : 1; }
@@ -4048,6 +4067,7 @@ static int can_craft(int u, int report)
     if (!store_dug(u)) { if (report) say(dig_first(u)); return 0; }
     const Recipe *r = recipe(u);
     if (lv(S.craft_xp) < r->lv) { if (report) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "NEED CRAFTING "); si(&b, r->lv); } return 0; }
+    if (u == UP_SPOON && !*box_of(WOOD_ORDER[R.spoon_wood])) { if (report) say("NOT ENOUGH LOGS"); return 0; }
     if (S.box[TR_SPRUCE] < r->spruce || S.box[TR_PINE] < r->pine || S.box[TR_BIRCH] < r->birch) { if (report) say("NOT ENOUGH LOGS"); return 0; }
     if (S.box_maple < r->maple) { if (report) say("NOT ENOUGH MAPLE"); return 0; }
     if (S.bones < r->bones) { if (report) say("NOT ENOUGH BONES"); return 0; }
@@ -4062,6 +4082,12 @@ static void craft(int u)
     R.craft_open = 0;
     R.act_flag = (uint8_t)u;
     set_px(room_x(RM_SHOP) + 30); S.face = 1;
+    if (u == UP_SPOON) {
+        R.spoon_n = R.spoon_new = 0; R.spoon_stop = 0; R.spoon_until = 0;
+        say("CARVING..."); sfx(SFX_CHOP, 1);
+        start_act(ACT_CRAFT, &SPR_a_chop, (uint32_t)imax(200, TUN.spoon_ms));
+        return;
+    }
     SB b = sb(R.msg, sizeof R.msg); ss(&b, "WORKING ON THE "); ss(&b, UP_NAME[u]); ss(&b, "...");
     sfx(SFX_CHOP, 1);
     start_act(ACT_CRAFT, &SPR_a_chop, 2400);
@@ -4093,6 +4119,33 @@ static void craft_finish(int u)
     sfx(SFX_CATCH, 4);
     if (lv(S.craft_xp) > l0) banner("CRAFTING", lv(S.craft_xp));
     R.dirty = 1;
+}
+
+/* One spoon is done (Silver, Dec 24: one log, one spoon). Returns 1 to carve the next: it goes on by itself while there is
+ * that wood and more than spoon_keep logs in the box, so the stove keeps some. The first one never asks about those. */
+static int spoon_xp(int wood) { return wood == TR_SPRUCE ? TUN.spoon_xp_spruce : wood == TR_PINE ? TUN.spoon_xp_pine : wood == TR_BIRCH ? TUN.spoon_xp_birch : TUN.spoon_xp_maple; }
+__attribute__((noinline)) static int spoon_finish(void)
+{
+    int wood = WOOD_ORDER[R.spoon_wood], l0 = lv(S.craft_xp);
+    if (!*box_of(wood)) return 0;             /* the stove took it meanwhile */
+    (*box_of(wood))--;
+    int r = rndn(100), d = (r -= TUN.spoon_star_pct) < 0 ? SPN_STAR : (r -= TUN.spoon_fish_pct) < 0 ? SPN_FISH : r < TUN.spoon_heart_pct ? SPN_HEART : SPN_PLAIN;
+    uint16_t *n = &S.spoon[wood][d];
+    int first = !*n;
+    *n = (uint16_t)imin(9999, *n + 1);
+    R.spoon_n++; R.spoon_new = (uint16_t)(R.spoon_new + first);
+    R.spoon_card = (uint8_t)(wood * NSPOON + d); R.spoon_first = (uint8_t)first; R.spoon_until = R.now + 2500;
+    S.craft_xp += spoon_xp(wood);
+    pop_xp(spoon_xp(wood));
+    R.dirty = 1;
+    int more = !R.spoon_stop && *box_of(wood) && box_total() > TUN.spoon_keep;
+    if (first && spoon_kinds() == NTR * NSPOON) SFX(SFX_LEVEL); else if (first) SFX(SFX_GIFT); else sfx(SFX_CHOP, 1);
+    if (lv(S.craft_xp) > l0) banner("CRAFTING", lv(S.craft_xp));
+    if (more) return 1;
+    SB b = sb(R.msg, sizeof R.msg);
+    if (first && spoon_kinds() == NTR * NSPOON) ss(&b, "YOU HAVE EVERY SPOON!");
+    else { ss(&b, "SPOONS CARVED: "); si(&b, R.spoon_n); if (R.spoon_new) { ss(&b, ", NEW: "); si(&b, R.spoon_new); } }
+    return 0;
 }
 
 static void swing_update(void)
@@ -4513,7 +4566,12 @@ static void input(uint32_t dt)
         if (pr) { S.asleep = 0; say("YOU WAKE UP"); R.dirty = 1; }
         return;
     }
+    if (R.craft_open == 2) {                  /* the spoon rack */
+        if (pr & (BTN_A | BTN_B | BTN_TIME | BTN_UP | BTN_DOWN)) R.craft_open = 0;
+        return;
+    }
     if (R.craft_open) {
+        if (CRAFT_ORDER[R.craft_sel] == UP_SPOON && (pr & (BTN_LEFT | BTN_RIGHT))) { R.spoon_wood = (uint8_t)((R.spoon_wood + ((pr & BTN_LEFT) ? NTR - 1 : 1)) % NTR); sfx(SFX_LOG, 1); }
         /* one list (Silver, Dec 22): UP/DOWN scrolls; held, it keeps going and stops at the ends */
         int fresh = !!(pr & (BTN_UP | BTN_DOWN));
         if ((b & (BTN_UP | BTN_DOWN)) && (fresh || (int32_t)(R.now - R.craft_rep) >= 0)) {
@@ -4559,6 +4617,7 @@ static void input(uint32_t dt)
         }
     }
     if (R.act == ACT_COOK && !R.show_pack && !R.cook_stop && raw_count() > 1 && (pr & ~(BTN_A | BTN_TIME))) { R.cook_stop = 1; say("THE REST STAY RAW"); return; }
+    if (R.act == ACT_CRAFT && R.act_flag == UP_SPOON && !R.show_pack && !R.spoon_stop && (pr & ~(BTN_A | BTN_TIME))) { R.spoon_stop = 1; say("THE LAST ONE"); return; }
     if (R.chop_to && !R.show_pack) {         /* on the way to the next tree: A is only a tap too many, the pack only a pause */
         if ((pr & ~(BTN_A | BTN_TIME)) || (b & (BTN_LEFT | BTN_RIGHT))) { R.chop_to = 0; say("STOPPED"); if (pr & BTN_B) return; }
         pr &= ~BTN_A;
@@ -7038,7 +7097,7 @@ static void draw_craft(void)
 {
     char buf[40];
     SB b;
-    static const char *const EFFECT[NUP] = {"", "+5 LOGS", "HOLD B", "+5 ARROWS", "FASTER WALK", "WATER", "+30 FISH", "+30 LOGS", "+3 PLACES", "+1 FISH A LOG", "+1 BOTTLE", "1 HIT FELLS A WOLF", "", "SAVES ENERGY"};   /* the rod's and the silver kirp's come from tune.h */
+    static const char *const EFFECT[NUP] = {"", "+5 LOGS", "HOLD B", "+5 ARROWS", "FASTER WALK", "WATER", "+30 FISH", "+30 LOGS", "+3 PLACES", "+1 FISH A LOG", "+1 BOTTLE", "1 HIT FELLS A WOLF", "", "SAVES ENERGY", "SOUP NEEDS ONE"};   /* the rod's and the silver kirp's come from tune.h */
     int top = imax(0, imin(R.craft_sel - CRAFT_ROWS / 2, NUP - CRAFT_ROWS));
     draw_box(6, 22, 308, 198, C_K, C_B1);
     b = sb(buf, sizeof buf); ss(&b, "WORKBENCH  CRAFT LV "); si(&b, lv(S.craft_xp));
@@ -7056,10 +7115,11 @@ static void draw_craft(void)
         b = sb(buf, sizeof buf); ss(&b, UP_NAME[u]); ss(&b, " ");
         if (u == UP_ARROWS) si(&b, S.arrows);
         else if (u == UP_TIPS) si(&b, S.sil_arrows);
+        else if (u == UP_SPOON) si(&b, spoon_total());
         else if (u == UP_CELLAR) { si(&b, S.ncellar); ss(&b, "/"); si(&b, cellar_cap()); }
         else if (u == UP_SHED) { si(&b, box_total()); ss(&b, "/"); si(&b, TUN.shed_cap + TUN.shed_step * S.shed_tier); }
         else if (u == UP_PACK) { si(&b, pack_grid()); ss(&b, "/"); si(&b, pack_size()); }
-        if (u <= UP_BOW || (u >= UP_BUCKET && u != UP_TIPS && u != UP_TENT)) { if (u >= UP_CELLAR && u <= UP_PACK) ss(&b, " "); for (int t = 0; t < tier_max(u); t++) ss(&b, t < tier_of(u) ? "*" : "-"); }
+        if (u <= UP_BOW || (u >= UP_BUCKET && u != UP_TIPS && u != UP_TENT && u != UP_SPOON)) { if (u >= UP_CELLAR && u <= UP_PACK) ss(&b, " "); for (int t = 0; t < tier_max(u); t++) ss(&b, t < tier_of(u) ? "*" : "-"); }
         gfx_text(20, y + 4, buf, C_W);
         if (tier_of(u) >= tier_max(u)) {
             gfx_text_right(300, y + 4, u == UP_SKIS || u == UP_TENT ? "MADE" : "MAX", C_Y);
@@ -7073,9 +7133,54 @@ static void draw_craft(void)
         const Recipe *r = recipe(u);
         b = sb(buf, sizeof buf); ss(&b, "LV"); si(&b, r->lv); ss(&b, " "); cost_text(&b, r);
         if (silver_cost(u)) { if (r->spruce + r->pine + r->birch + r->maple + r->bones) ss(&b, " "); si(&b, silver_cost(u)); ss(&b, " SILVER"); }
+        if (u == UP_SPOON) { int w = WOOD_ORDER[R.spoon_wood]; ss(&b, sel ? "< 1 " : "1 "); ss(&b, TREE[w].name); if (sel) ss(&b, " >"); ss(&b, " +"); si(&b, spoon_xp(w)); ss(&b, " XP"); }
         if (u == UP_TIPS) { ss(&b, " "); si(&b, TUN.silver_tips); ss(&b, " ARROWS"); }
         gfx_text(20, y + 15, buf, can_craft(u, 0) ? C_G1 : C_R);
     }
+}
+
+/* A spoon: the art is birch, the other woods only change its three colours. have 0: a dark shape, not carved yet. */
+__attribute__((noinline)) static void draw_spoon(int wood, int d, int x, int y, int have, int scale)
+{
+    static const uint8_t COL[NTR][3] = {{C_Y, C_O, C_M}, {C_W, C_S, C_L}, {C_O, C_R, C_M}, {C_O, C_M, C_K}};   /* light, wood, shade by TR_ */
+    uint8_t map[1][256];
+    for (int c = 0; c < 256; c++) map[0][c] = (uint8_t)(have ? c : C_B2);
+    if (have) { map[0][C_W] = COL[wood][0]; map[0][C_S] = COL[wood][1]; map[0][C_L] = COL[wood][2]; if (wood == TR_MAPLE) map[0][C_K] = C_B1; }
+    gfx_sprite_parts(&SPR_a_spoon, 0, (const uint8_t (*)[256])map, d, x, y, 0, scale);
+}
+/* The spoon rack (Silver, Dec 24: spoons to collect), UP at the workbench: a row a wood, a column a design, how many of each. */
+__attribute__((noinline)) static void draw_rack(void)
+{
+    char buf[24];
+    draw_box(6, 22, 308, 198, C_K, C_B1);
+    SB b = sb(buf, sizeof buf); ss(&b, "SPOONS "); si(&b, spoon_kinds()); ss(&b, "/"); si(&b, NTR * NSPOON);
+    gfx_text(14, 30, buf, C_Y);
+    b = sb(buf, sizeof buf); ss(&b, "CARVED "); si(&b, spoon_total());
+    gfx_text_right(306, 30, buf, C_I);
+    for (int d = 0; d < NSPOON; d++) gfx_text_center(108 + d * 58, 43, SPOON_NAME[d], C_L);
+    for (int i = 0; i < NTR; i++) {
+        int w = WOOD_ORDER[i], y = 54 + i * 41;
+        gfx_rect(14, y, 292, 2, C_M);              /* the board they hang on */
+        gfx_text(14, y + 15, TREE[w].name, C_W);
+        for (int d = 0; d < NSPOON; d++) {
+            int n = S.spoon[w][d], x = 98 + d * 58;
+            draw_spoon(w, d, x, y + 4, n > 0, 1);
+            if (n) { b = sb(buf, sizeof buf); si(&b, n); gfx_text(x + 15, y + 15, buf, C_W); }
+        }
+    }
+}
+/* The spoon just carved, in the ground under him while he goes on with the next. */
+__attribute__((noinline)) static void draw_spoon_card(void)
+{
+    if ((int32_t)(R.spoon_until - R.now) <= 0 || R.show_pack || R.craft_open || R.menu_open || !S.under) return;
+    int w = R.spoon_card / NSPOON, d = R.spoon_card % NSPOON, x = 85, y = 166;
+    char buf[24];
+    draw_box(x, y, 150, 34, C_K, R.spoon_first ? C_Y : C_B1);
+    draw_spoon(w, d, x + 10, y + 5, 1, 1);
+    SB b = sb(buf, sizeof buf); ss(&b, TREE[w].name); ss(&b, ": "); ss(&b, SPOON_NAME[d]);
+    gfx_text(x + 30, y + 8, buf, C_W);
+    b = sb(buf, sizeof buf); if (R.spoon_first) ss(&b, "NEW SPOON!"); else { ss(&b, "YOU HAVE "); si(&b, S.spoon[w][d]); }
+    gfx_text(x + 30, y + 20, buf, R.spoon_first ? C_Y : C_L);
 }
 
 static void draw_shop(void)
@@ -7677,7 +7782,8 @@ static const char *hint(void)
     if (R.menu_open) return "A:PICK B:BACK";
     if (R.intro) return "<>:PAGE";
     if (R.char_open) return "<>:COLOUR B:BACK";
-    if (R.craft_open) return "↑↓:PICK A:MAKE B:BACK";
+    if (R.craft_open == 2) return "B:BACK";
+    if (R.craft_open) return CRAFT_ORDER[R.craft_sel] == UP_SPOON ? "<>:WOOD A:CARVE B:BACK" : "↑↓:PICK A:MAKE B:BACK";
     if (R.shop_open) return R.shop_sel || R.shop_open == 2 ? "A:BUY B:BACK" : "A:SELL B:BACK";
     if (R.radio_open) return R.radio_rec ? "↑↓:PICK <>:PAGE B:CLOSE" : "<>:PAGE A:NEXT B:CLOSE";
     if (R.show_pack) return !R.pack_card ? (pack_cards() ? "D-PAD:PICK B:BACK" : "B:BACK") : sel_bottle() ? "A:DRINK B:BACK" : sel_roe() || (R.pack_sel < S.npack && food_value(S.pack[R.pack_sel].k, 0)) ? "A:EAT B:BACK" : "B:BACK";
@@ -7688,6 +7794,7 @@ static const char *hint(void)
     if (R.act == ACT_SHOOT && R.phase == 0) return "LET GO:SHOOT";
     if (R.act == ACT_MINE || R.act == ACT_WORM) return "B:STOP";
     if (R.act == ACT_COOK && !R.cook_stop && raw_count() > 1) return "B:STOP";
+    if (R.act == ACT_CRAFT && R.act_flag == UP_SPOON && !R.spoon_stop) return "B:STOP";
     if (busy()) return "...";
     if (R.jig_x) return "A:FAST B:STOP";
     int z = zone(), x = px();
@@ -7714,12 +7821,12 @@ static const char *hint(void)
     if (z == Z_BUNKER) {
         switch (spot(x)) {
         case SP_LADDER: return S.low == 1 ? "↑↓:CLIMB" : S.low ? "DIGGING" : "↓:DIG";
-        case SP_STOVE: return S.water ? "A:SOUP ↑:LOG" : "A:COOK ↑:LOG";
+        case SP_STOVE: return can_soup() ? "A:SOUP ↑:LOG" : "A:COOK ↑:LOG";
         case SP_BED: return "A:SLEEP";
         case SP_DIG: return S.dig_until ? "DIGGING" : "A:DIG";
         case SP_RDIG: return S.radio == 2 ? "DIGGING" : "A:DIG";
         case SP_RADIO: return "A:RADIO";
-        case SP_SHOP: return "A:CRAFT";
+        case SP_SHOP: return "A:CRAFT ↑:SPOONS";
         case SP_SHED: return "A:COUNT";
         case SP_CELLAR: return "A:STORE ↑:TAKE";
         case SP_SMOKE: return "A:SMOKE";
@@ -7786,7 +7893,7 @@ static void draw(void)
             gfx_text_center(160, TUN.banner_y + 6, R.banner, C_K);
         }
         if (R.show_pack) draw_pack();
-        if (R.craft_open) draw_craft();
+        if (R.craft_open == 2) draw_rack(); else if (R.craft_open) draw_craft();
         if (R.shop_open == 2) draw_rshop(); else if (R.shop_open) draw_shop();
         if (R.radio_open) draw_radio();
         if (R.info) draw_info();
@@ -7795,6 +7902,7 @@ static void draw(void)
         draw_hud();
         draw_bite_flags();
         draw_catch_card();
+        draw_spoon_card();
         draw_boss_bar();
         if (R.menu_open) draw_menu();
         if (R.char_open) draw_char();

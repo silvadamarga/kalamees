@@ -61,7 +61,7 @@
 <li>Küps kala rikneb {{spoil_min // 1440}} päevaga. Toores kala, suitsukala ja keldrisse pandud küps kala ei rikne.</li>
 <li>Jõekala (forell, harjus, lõhe) ja kalamarja võib süüa toorelt. Toores jõekala annab {{raw_river_pct}}% küpse toidust.</li>
 <li>Järvekala tuleb enne küpsetada. Algaja kõrvetab umbes iga kolmanda, sest Kokkamine 1 tähendab {{burn_start_pct10 // 10}}% riski.</li>
-<li><b>Kalasupp ei kõrbe kunagi.</b> Kui kodus on vett, keedab A ahju juures suppi. Pangetäiest saab 4 suppi.</li>
+<li><b>Kalasupp ei kõrbe kunagi.</b> Kui kodus on vett ja puulusikas, keedab A ahju juures suppi. Lusikas ei kulu ära. Pangetäiest saab 4 suppi.</li>
 <li>Iga söödud kala annab luid. Kodus iseenesest söödud kala annab ainult 1. Luudega maksad varustuse, noolte ja landide eest.</li>
 </ul>
 <h3>Energia</h3>
@@ -162,6 +162,13 @@
 <tbody>
 {{gear_table()}}
 </tbody></table></div>
+<h3>Lusikad</h3>
+<p>Lusikaid voolid igast puidust, üks palk lusika kohta. Puidu valid nuppudega ◀ ja ▶. Üht lusikat on vaja kalasupi keetmiseks, ülejäänud on kogumiseks. Kokku on 16 eri lusikat: igast neljast puidust tavaline, südamega ({{spoon_heart_pct}}%), kalaga ({{spoon_fish_pct}}%) ja tähega ({{spoon_star_pct}}%). ▲ tööpingi juures näitab su lusikaid.</p>
+<ul>
+<li>Meisterdamise XP lusika kohta: kuusk {{spoon_xp_spruce}}, mänd {{spoon_xp_pine}}, kask {{spoon_xp_birch}}, vaher {{spoon_xp_maple}}.</li>
+<li>Voolimine jätkub iseenesest, kuni puit saab otsa või puukasti jääb {{spoon_keep}} palki. B lõpetab.</li>
+<li>Uus talv algab ilma lusikateta.</li>
+</ul>
 <h3>Oskused</h3>
 <p>Kalapüük, Kokkamine, Puuraie ja Meisterdamine tõusevad tasemeni {{max_lvl}}. Tase 10 vajab {{lvl_xp * 81}} XP, tase 20 {{lvl_xp * 361}} ja tase {{max_lvl}} {{lvl_xp * (max_lvl - 1) ** 2}}.</p>
 <ul>

@@ -206,6 +206,7 @@ extern const Sprite SPR_a_compost;
 extern const Sprite SPR_a_worm;
 extern const Sprite SPR_a_frog;
 extern const Sprite SPR_a_nest;
+extern const Sprite SPR_a_spoon;
 extern const Sprite SPR_a_birds;
 extern const Sprite SPR_a_chest;
 extern const Sprite SPR_a_hatchet;

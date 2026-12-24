@@ -61,7 +61,7 @@
 <li>Cooked fish goes bad in {{spoil_min // 1440}} days. Raw fish, smoked fish and cooked fish in the cellar keep.</li>
 <li>River fish (trout, grayling, salmon) and roe can be eaten raw. Raw river fish gives {{raw_river_pct}}% of the food of a cooked one.</li>
 <li>Lake fish must be cooked first. A beginner burns about one in three, because Cooking 1 means a {{burn_start_pct10 // 10}}% risk.</li>
-<li><b>Fish soup never burns.</b> With water at home, A at the stove makes soup. One full bucket makes 4 soups.</li>
+<li><b>Fish soup never burns.</b> With water and a wooden spoon at home, A at the stove makes soup. The spoon is not used up. One full bucket makes 4 soups.</li>
 <li>Every fish you eat gives bones. A fish eaten by itself at home gives only 1. Bones pay for gear, arrows and lures.</li>
 </ul>
 <h3>Energy</h3>
@@ -162,6 +162,13 @@
 <tbody>
 {{gear_table()}}
 </tbody></table></div>
+<h3>Spoons</h3>
+<p>Carve spoons from any wood, one log each. Pick the wood with ◀ and ▶. You need one spoon to cook fish soup, and the rest are to collect. There are 16 kinds: in each of the four woods a plain one, a heart ({{spoon_heart_pct}}%), a fish ({{spoon_fish_pct}}%) and a star ({{spoon_star_pct}}%). ▲ at the workbench shows your spoons.</p>
+<ul>
+<li>Crafting XP a spoon: spruce {{spoon_xp_spruce}}, pine {{spoon_xp_pine}}, birch {{spoon_xp_birch}}, maple {{spoon_xp_maple}}.</li>
+<li>Carving goes on by itself until the wood runs out or {{spoon_keep}} logs are left in the log box. B stops.</li>
+<li>A new winter starts without spoons.</li>
+</ul>
 <h3>Skills</h3>
 <p>Fishing, Cooking, Woodcutting and Crafting go up to level {{max_lvl}}. Level 10 needs {{lvl_xp * 81}} XP, level 20 {{lvl_xp * 361}} and level {{max_lvl}} {{lvl_xp * (max_lvl - 1) ** 2}}.</p>
 <ul>
