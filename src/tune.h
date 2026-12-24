@@ -208,6 +208,8 @@
     X(stove_max_min,    1440, "Stove & wood", "Stove holds at most (game min of heat)") \
     X(start_stove_min,   480, "Stove & wood", "Stove heat at the start of a winter (min)") \
     X(start_logs,          2, "Stove & wood", "Spruce logs in the box at the start") \
+    X(xmas_from,        1201, "Stove & wood", "The spruces wear Christmas lights from this date (month * 100 + day; Silver, Dec 24; the dates are Claude's)") \
+    X(xmas_to,           106, "Stove & wood", "The last day of the Christmas lights on the spruces (month * 100 + day)") \
     X(tree_logs,           3, "Stove & wood", "Logs per tree") \
     X(tree_regrow_min,    60, "Stove & wood", "Stump grows back after (game min)") \
     X(chop_walk_px,      360, "Stove & wood", "A tree falls: walk on to the next one of its kind this near (px), till the sled is full; 0 = stop (Silver, Dec 24; number Claude's)") \
@@ -276,6 +278,7 @@
     X(silver_tips,        10, "Silver", "Plain arrows one batch tips with silver, fewer if you have fewer (each fells a wolf; Silver, Dec 23: 10, was 3)") \
     X(silver_per_kirp,     3, "Silver", "Silver each star of the silver kirp takes") \
     X(silver_per_store,    3, "Silver", "Silver the last fish cellar and woodshed upgrades take, each (Silver, Dec 23; number Claude's)") \
+    X(silver_per_sled,     6, "Silver", "Silver the last sled upgrade takes (Silver, Dec 24)") \
     X(silver_kirp_pct,    20, "Silver", "Silver kirp: jigging bites come this % sooner with 1 star, lake and river") \
     X(silver_kirp_step_pct, 10, "Silver", "Silver kirp: % sooner still for each star after the first (3 stars)") \
     X(wolf_arrows,         3, "Hunting", "Arrows it takes to bring the wolf down") \

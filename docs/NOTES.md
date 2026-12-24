@@ -214,7 +214,7 @@ woodshed): workshop 6 spruce, fish cellar 8 spruce 2 pine, woodshed 4 spruce 6 p
 picture (room_*.png) that bunker_build() stamps into the unpacked world, with the dig face left of the last one.
 - Workshop: the workbench (crafting needs it). Saves from before v8 get it, since they had the workbench.
 - Woodshed: the log box holds 60 logs instead of 30 (tune.h box_cap, shed_cap); logs fill its racks. Sled
-  logs that do not fit stay on the sled.
+  logs that do not fit stay on the sled. Digging a room (all of them, room_pay) takes logs from the sled first, then the box (Silver, Dec 24).
 - Fish cellar: A stores every fish in the pack but the raw ones (Silver, Dec 22: they stay for the stove) and the burnt ones, UP takes one out (cooked first; burnt and raw fish from older saves last). Up to 60 (150 with upgrades: the last tier of the cellar and the woodshed, Silver, Dec 23, takes silver_per_store 3 silver + 8 birch at Crafting 8, numbers Claude's. Save v43: S.cellar grew in place to 150, load_save moves what comes after it; SAVE_MAX 3584); nothing goes bad there.
 - Smokehouse: A smokes a raw fish for 1 log. Smoked fish never goes bad and gives 25% more food (smoke_food_pct).
 Item card: in the pack (TIME) the first D-pad or A press picks an item and shows it 4x big with its size
@@ -226,7 +226,8 @@ and is kept for a potato-growing room to come. B or TIME closes the pack.
 Rooms, the dig and the cellar are part of the winter (save v8) and start over with a new one.
 Crafting: workbench in the workshop, the angler hammers for 2.4 s. Bones come from cooking and smoking (perch 1, pike 2).
 Workbench list (Silver, Dec 20, one scrolling list since Dec 22): CRAFT_ORDER, CRAFT_ROWS of them on screen, UP/DOWN moves R.craft_sel (held: every 120 ms, stops at the ends; a new press wraps), a scroll bar on the right.
-Rod (bites -10%/tier), sled (+5 logs/tier), stove (logs +25% heat/tier), lures (bigger fish, pike -10%/tier).
+Rod (bites -10%/tier), sled (+5 logs/tier; a 4th tier for silver_per_sled 6 silver, Silver, Dec 24, with 8 birch at Crafting 8, SLED_LAST, those two Claude's;
+its 5 new places lie over the old pack12 in the save, so no new save version), stove (logs +25% heat/tier), lures (bigger fish, pike -10%/tier).
 Tier 1 needs spruce, tier 2 pine, tier 3 birch; Crafting level 1/3/6.
 
 Colour: 8-bit. The frame and all art are palette indices, one byte per pixel. art/export.py builds the palette
@@ -255,6 +256,8 @@ with a full pack it waits in its nest (R.nest_map). draw_tmap inks the map from 
 the X is still on open ground (over 14 px from a tree). The dig is ACT_TREASURE. The golden blade is a_axe, a strip drawn over a_chop
 (art/scripts/treasure.py cuts it from the atlas: run it again if chop changes). hatchet_pct shortens SWING_MS, the swings a log takes stay.
 lang_hash went to 2048 slots, up to 1800 texts.
+Christmas spruces (Silver, Dec 24): from xmas_from to xmas_to (Dec 1 to Jan 6, Claude's dates) by the device's own date, xmas(), draw_xmas puts a star, baubles
+and blinking lights over every spruce in TREE_POS. All in code, no pictures. When one falls they drop off it. Bare: the dark forest's spruces and those on the treasure map.
 Tiny birds in the trees (Silver, Dec 24): draw_birds, NBIRDS 12 over all the woods, great tits and bullfinches (art/scripts/birds.py).
 They flit between trees within 260 px and leave a tree you chop. Scenery only: R.bird is not saved and hash32 moves them, not S.rng.
 Cook all (Silver, Dec 24: the bigger fish first): ACT_COOK chains through cook_next, raw_big picks by weight. The smoker still takes small ones first (first_raw).

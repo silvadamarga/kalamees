@@ -183,7 +183,7 @@ def room_table():
 GEAR = {  # RECIPE's order (the UP_ enum in game.c): what each step gives, in Estonian and English
     'ROD': [(f'kirp võtab {{rod_pct}}% ja und {{rod_und{t}_pct}}% varem, jõekala pääseb harvem',
              f'the jig bites {{rod_pct}}% and a line {{rod_und{t}_pct}}% sooner, river fish get away less') for t in (1, 2, 3)],
-    'SLED': [('+{sled_tier} palki kelgule', '+{sled_tier} logs on the sled')] * 3,
+    'SLED': [('+{sled_tier} palki kelgule', '+{sled_tier} logs on the sled')] * 4,
     'BOW': [('jaht', 'hunting'), ('vahtravibu: kiirem, kaugemale, ainus, mis karu läbistab',
                                   'maple bow: faster, shoots farther, the only one that pierces the bear')],
     'ARROWS': [('{arrows_made} noolt korraga', '{arrows_made} arrows at a time')],
@@ -203,15 +203,17 @@ def gear_table():
     body = re.search(r'\bRECIPE\[NUP\]\[3\] = \{(.*?)\n\};', GAME, re.S)[1]
     steps = [tuple(map(int, r.split(','))) for r in re.findall(r'\{([\d, ]+)\}', body)]
     assert len(steps) == 3 * len(GEAR)
+    sled4 = tuple(map(int, re.search(r'Recipe SLED_LAST = \{([\d, ]+)\};', GAME)[1].split(',')))   # the sled's 4th step
     out = []
     silver = {'SILVER TIPS': tx('hõbe {silver_per_tips}, nooled {silver_tips}', 'silver {silver_per_tips}, arrows {silver_tips}').format(**TUNE),
               'SILVER KIRP': tx('hõbe {silver_per_kirp}', 'silver {silver_per_kirp}').format(**TUNE)}
     store = tx('hõbe {silver_per_store}', 'silver {silver_per_store}').format(**TUNE)   # the last cellar and woodshed step: logs and silver
+    sled = tx('hõbe {silver_per_sled}', 'silver {silver_per_sled}').format(**TUNE)
     for i, (name, gives) in enumerate(GEAR.items()):
         for t, g in enumerate(gives):
-            lv, spruce, pine, birch, bones, _, maple = steps[3 * i + t]
+            lv, spruce, pine, birch, bones, _, maple = steps[3 * i + t] if t < 3 else sled4
             out.append((f'<b>{word(name)}</b>' + (f' {t + 1}' if len(gives) > 1 else ''), lv,
-                        (cost(spruce, pine, birch, maple, bones) or silver[name]) + (f', {store}' if t == 2 and name in ('FISH CELLAR', 'WOODSHED') else ''), tx(*g).format(**TUNE)))
+                        (cost(spruce, pine, birch, maple, bones) or silver[name]) + (f', {store}' if t == 2 and name in ('FISH CELLAR', 'WOODSHED') else f', {sled}' if t == 3 else ''), tx(*g).format(**TUNE)))
     return rows(out)
 
 

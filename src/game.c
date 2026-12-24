@@ -29,7 +29,8 @@
 #define MAX_HOLES 10
 #define MAX_PACK 18               /* v34: 12 places, upgraded at the workbench to 15 and 18 (Silver) */
 #define OLD_PACK 12
-#define MAX_SLED 25                /* sled holds 10 + 5 per upgrade */
+#define MAX_SLED 30                /* sled holds 10 + 5 per upgrade, 4 of them (Silver, Dec 24: a last one for silver; 25 before) */
+#define OLD_SLED 25                /* the places Save.sled had before that */
 #define NTREES 17                 /* trees in Save.trees (v1..v8); the western ones are in Save.trees_w */
 #define NTREES_W 15               /* v9: bog and old forest trees, Save.trees_w */
 #define NTREES_W2 6               /* v10: mixed woods trees, Save.trees_w2 */
@@ -278,7 +279,7 @@ static const uint8_t CRAFT_ORDER[NUP] = {UP_BUCKET, UP_ROD, UP_SLED, UP_BOW, UP_
 static TUNE_CONST Recipe RECIPE[NUP][3] = {
     /* rod: the kirp 10% faster per tier, the und 10, 6, 3% (rod_und_pct) */
     {{1, 4, 0, 0, 2, 25, 0}, {3, 0, 4, 0, 6, 60, 0}, {6, 0, 0, 4, 12, 120, 0}},
-    /* sled: +5 logs per tier */
+    /* sled: +5 logs per tier; the 4th is SLED_LAST */
     {{1, 6, 0, 0, 0, 25, 0}, {3, 0, 6, 0, 0, 60, 0}, {6, 0, 0, 6, 0, 120, 0}},
     /* bow: made once, then (Silver, Dec 18) a level 2 bow of maple: quicker draw, flies further */
     {{1, 4, 0, 0, 0, 30, 0}, {5, 0, 0, 0, 6, 80, 3}, {0}},
@@ -305,6 +306,9 @@ static TUNE_CONST Recipe RECIPE[NUP][3] = {
     /* the ice fishing tent (Silver, Dec 23): birch, made once; it then stands on the far ice (only [0] is used) */
     {{1, 0, 0, 4, 0, 60, 0}, {0}, {0}},
 };
+
+/* the sled's 4th and last tier (Silver, Dec 24), also takes silver_per_sled silver, silver_cost() */
+static TUNE_CONST Recipe SLED_LAST = {8, 0, 0, 8, 0, 180, 0};
 
 /* Bunker rooms, dug in this order at the bunker's left end: logs for the beams, then
  * dig_min game minutes until the room is ready (the game can be off meanwhile). Silver (Dec 17):
@@ -366,8 +370,10 @@ typedef struct {
     uint16_t bones;
     uint8_t tier[NUP_SAVED];
     int32_t craft_xp;
-    uint8_t sled[MAX_SLED];
-    Item pack12[OLD_PACK];                  /* v34: only read to move it to pack */
+    union {                                 /* the last 5 places of the sled (Silver, Dec 24) lie over pack12, which only saves before v34 use: nothing moved */
+        uint8_t sled[MAX_SLED];
+        struct { uint8_t sled25[OLD_SLED]; Item pack12[OLD_PACK]; };   /* v34: pack12 is only read to move it to pack */
+    };
     Tree trees[NTREES];
     Hole holes[MAX_HOLES];
     uint32_t rng;
@@ -1772,9 +1778,26 @@ static void rooms_update(void)
     if (R.built_rooms != S.rooms || R.built_radio != S.radio || R.built_low != S.low) bunker_build();
     dig_anim();
 }
+/* A room takes the logs left on the sled first (they stay there when the box is full), then the box's (Silver, Dec 24). */
+static int room_logs(int k)
+{
+    int n = *box_of(k);
+    for (int i = 0; i < S.nsled; i++) n += S.sled[i] == k;
+    return n;
+}
 static int room_logs_ok(const RoomInfo *r)
 {
-    return S.box[TR_SPRUCE] >= r->spruce && S.box[TR_PINE] >= r->pine && S.box[TR_BIRCH] >= r->birch && S.box_maple >= r->maple;
+    return room_logs(TR_SPRUCE) >= r->spruce && room_logs(TR_PINE) >= r->pine && room_logs(TR_BIRCH) >= r->birch && room_logs(TR_MAPLE) >= r->maple;
+}
+static void room_pay(const RoomInfo *r)
+{
+    int need[NTR] = {[TR_SPRUCE] = r->spruce, [TR_PINE] = r->pine, [TR_BIRCH] = r->birch, [TR_MAPLE] = r->maple}, n = 0;
+    for (int i = 0; i < S.nsled; i++) {
+        if (need[S.sled[i]] > 0) need[S.sled[i]]--;
+        else S.sled[n++] = S.sled[i];
+    }
+    S.nsled = (uint8_t)n;
+    for (int k = 0; k < NTR; k++) *box_of(k) = (uint16_t)(*box_of(k) - need[k]);
 }
 static void room_cost(SB *b, const RoomInfo *r)
 {
@@ -1801,7 +1824,7 @@ static void dig(void)
         ss(&b, r->name); ss(&b, " "); room_cost(&b, r); ss(&b, "A:DIG");
         return;
     }
-    S.box[TR_SPRUCE] -= r->spruce; S.box[TR_PINE] -= r->pine; S.box[TR_BIRCH] -= r->birch;
+    room_pay(r);
     S.dig_until = S.t + imax(1, r->dig_min);   /* dig_min 0: rooms_update finishes it after the animation */
     set_px(bunker_left() + 10); S.face = -1;
     ss(&b, "DIGGING THE "); ss(&b, r->name); ss(&b, "...");
@@ -1820,7 +1843,7 @@ static void low_dig(void)
         ss(&b, r.name); ss(&b, " "); room_cost(&b, &r);   /* the button hint says ↓:DIG */
         return;
     }
-    S.box[TR_SPRUCE] -= r.spruce; S.box[TR_PINE] -= r.pine; S.box[TR_BIRCH] -= r.birch;
+    room_pay(&r);
     S.low = 2; S.under = 2;
     set_px(HATCH_X - 6); S.face = -1;
     ss(&b, "DIGGING THE "); ss(&b, r.name); ss(&b, "...");
@@ -1836,7 +1859,7 @@ __attribute__((noinline)) static void lroom_dig(int k)
         ss(&b, r.name); ss(&b, " "); room_cost(&b, &r);
         return;
     }
-    S.box[TR_SPRUCE] -= r.spruce; S.box[TR_PINE] -= r.pine; S.box[TR_BIRCH] -= r.birch; S.box_maple -= r.maple;
+    room_pay(&r);
     *lroom(k) = 2;
     ss(&b, "DIGGING THE "); ss(&b, r.name); ss(&b, "...");
     sfx(SFX_CHOP, 1);
@@ -1964,7 +1987,7 @@ static void radio_dig(void)
         ss(&b, r.name); ss(&b, " "); room_cost(&b, &r); ss(&b, "A:DIG");
         return;
     }
-    S.box[TR_SPRUCE] -= r.spruce; S.box[TR_PINE] -= r.pine;
+    room_pay(&r);
     S.radio = 2;
     set_px(RADIO_X - 6); S.face = 1;
     ss(&b, "DIGGING THE "); ss(&b, r.name); ss(&b, "...");
@@ -3917,15 +3940,15 @@ static void eat_item(int i)
     start_act(ACT_EAT, &SPR_a_eat, 960);
 }
 
-/* Rod, sled, silver kirp, fish cellar and woodshed have 3 tiers, the bow 2 (the second of maple), arrows are made again and again,
+/* The sled has 4 tiers, rod, silver kirp, fish cellar and woodshed 3, the bow 2 (the second of maple), arrows are made again and again,
  * skis once. */
-static int tier_max(int u) { return u == UP_TIPS ? 99 : u == UP_TENT ? 1 : u == UP_KIRP || u == UP_CELLAR || u == UP_SHED || u < UP_BOW ? 3 : u == UP_BOW || u >= UP_BUCKET ? 2 : u == UP_SKIS ? 1 : 99; }
+static int tier_max(int u) { return u == UP_TIPS ? 99 : u == UP_TENT ? 1 : u == UP_SLED ? 4 : u == UP_KIRP || u == UP_CELLAR || u == UP_SHED || u < UP_BOW ? 3 : u == UP_BOW || u >= UP_BUCKET ? 2 : u == UP_SKIS ? 1 : 99; }
 static int tier_of(int u) { return u == UP_SKIS ? S.skis : u == UP_TENT ? S.tent : u == UP_BUCKET ? S.bucket : u == UP_CELLAR ? S.cellar_tier : u == UP_SHED ? S.shed_tier : u == UP_PACK ? S.pack_tier : u == UP_SMOKE ? S.smoke_tier : u == UP_STILL ? S.still_tier : u == UP_KIRP ? S.sil_kirp : u == UP_ARROWS || u == UP_TIPS ? 0 : S.tier[u]; }
-static int silver_cost(int u) { return u == UP_TIPS ? TUN.silver_per_tips : u == UP_KIRP ? TUN.silver_per_kirp : (u == UP_CELLAR || u == UP_SHED) && tier_of(u) == 2 ? TUN.silver_per_store : 0; }
+static int silver_cost(int u) { return u == UP_TIPS ? TUN.silver_per_tips : u == UP_KIRP ? TUN.silver_per_kirp : (u == UP_CELLAR || u == UP_SHED) && tier_of(u) == 2 ? TUN.silver_per_store : u == UP_SLED && tier_of(u) == 3 ? TUN.silver_per_sled : 0; }
 /* the stores grow only once their room is dug */
 static int store_dug(int u) { return u == UP_CELLAR ? S.rooms > RM_CELLAR : u == UP_SHED ? S.rooms > RM_SHED : u == UP_SMOKE ? S.rooms > RM_SMOKE : u == UP_STILL ? S.rooms > RM_STILL : 1; }
 static const char *dig_first(int u) { return u == UP_CELLAR ? "DIG THE FISH CELLAR FIRST" : u == UP_SHED ? "DIG THE WOODSHED FIRST" : u == UP_SMOKE ? "DIG THE SMOKEHOUSE FIRST" : "DIG THE PUSKAR ROOM FIRST"; }
-static const Recipe *recipe(int u) { return &RECIPE[u][imin(tier_of(u), 2)]; }
+static const Recipe *recipe(int u) { return u == UP_SLED && tier_of(u) == 3 ? &SLED_LAST : &RECIPE[u][imin(tier_of(u), 2)]; }
 static int can_craft(int u, int report)
 {
     if (u == UP_ARROWS && S.arrows > 99 - TUN.arrows_made) { if (report) say("THE QUIVER IS FULL"); return 0; }
@@ -5467,7 +5490,7 @@ static void dig_hint(int x0, int x1, int top, int bot, int label_row, const Room
     for (int i = 0, row = 0; i < 4; i++) {
         if (!need[i]) continue;
         SB sbb = sb(a, sizeof a); si(&sbb, need[i]); ss(&sbb, " "); ss(&sbb, TREE[kind[i]].name);
-        gfx_text_small_c(cx, ty + 9 + 7 * row++, a, *box_of(kind[i]) >= need[i] ? C_G1 : C_R, C_K);
+        gfx_text_small_c(cx, ty + 9 + 7 * row++, a, room_logs(kind[i]) >= need[i] ? C_G1 : C_R, C_K);
     }
 }
 /* The radio room at run time: the dial glows and notes float out of the speaker while it plays;
@@ -5824,6 +5847,45 @@ static void draw_compost(void)
         spr_world(&SPR_a_worm, (int)((R.now + (uint32_t)i * 370u) / (uint32_t)(520 + i * 90) % 2), x + WORM_AT[i][0], y + WORM_AT[i][1], 0);
 }
 
+/* Christmas (Silver, Dec 24): from xmas_from to xmas_to (month * 100 + day, by the device's own date) the spruces
+ * you can chop wear a star, baubles and lights. Drawn here, over the tree's picture: x, row in it. When the
+ * tree comes down they drop off it. The spruces of the dark forest stay bare. */
+static int xmas(void)
+{
+    int64_t z64 = (R.now_s + plat_utc_offset()) / 86400 + 719468;       /* days since March 1 of year 0 */
+    uint32_t doe = (uint32_t)(z64 % 146097), yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    uint32_t doy = doe - (365 * yoe + yoe / 4 - yoe / 100), mp = (5 * doy + 2) / 153;
+    int md = (int)((mp < 10 ? mp + 3 : mp - 9) * 100 + doy - (153 * mp + 2) / 5 + 1);
+    return TUN.xmas_from <= TUN.xmas_to ? md >= TUN.xmas_from && md <= TUN.xmas_to : md >= TUN.xmas_from || md <= TUN.xmas_to;
+}
+static const uint8_t XLIGHT[][2] = {{14, 11}, {16, 12}, {18, 11}, {12, 20}, {14, 22}, {17, 23}, {20, 21}, {9, 31}, {12, 33}, {15, 34}, {19, 34}, {22, 32},
+                                    {6, 42}, {9, 44}, {13, 46}, {17, 46}, {21, 45}, {25, 43}, {3, 53}, {7, 55}, {12, 56}, {17, 56}, {22, 55}, {27, 53}};
+static const uint8_t XBALL[][2] = {{15, 16}, {11, 27}, {18, 28}, {8, 38}, {15, 39}, {22, 37}, {5, 49}, {12, 51}, {19, 50}, {25, 48}};
+static void draw_xstar(int x, int y)       /* its middle, on the screen */
+{
+    gfx_rect(x, y - 3, 1, 7, C_Y); gfx_rect(x - 3, y, 7, 1, C_Y); gfx_rect(x - 1, y - 1, 3, 3, C_Y);
+    gfx_rect(x, y - 1, 1, 3, C_W); gfx_rect(x - 1, y, 3, 1, C_W);
+}
+static void draw_xmas(int i, int wx, int fall_ms)      /* tree i, its picture's left edge; fall_ms: since it started to fall, or -1 */
+{
+    const uint8_t BALL[3] = {C_R, C_Y, C_L}, LIGHT[4] = {C_Y, C_R, C_W, C_L};
+    int x0 = wx - cam;
+    if (x0 <= -40 || x0 >= SCREEN_W + 8) return;
+    int drop = fall_ms < 0 ? 0 : fall_ms * fall_ms / 6000;              /* px fallen */
+    for (int k = 0; k < (int)(sizeof XBALL / sizeof XBALL[0]); k++) {
+        int x = x0 + XBALL[k][0], y = -9 + XBALL[k][1] + drop;
+        if (drop && y > GROUND_Y - 1) { y = GROUND_Y - 1; x += (k & 1 ? 1 : -1) * imin(6, fall_ms / 160); }     /* they roll a little */
+        gfx_rect(x, vy(y), 2, 2, BALL[(k + i) % 3]);
+        gfx_rect(x, vy(y), 1, 1, C_W);
+    }
+    draw_xstar(x0 + 16, vy(imin(-7 + drop, GROUND_Y - 3)));
+    if (fall_ms >= 0) return;                                            /* the lights are out */
+    for (int k = 0; k < (int)(sizeof XLIGHT / sizeof XLIGHT[0]); k++) {
+        uint32_t ph = (R.now + hash32((uint32_t)(i * 64 + k)) % 2400u) % 2400u;     /* each blinks in its own time */
+        if (ph < 1700) gfx_rect(x0 + XLIGHT[k][0], vy(-9 + XLIGHT[k][1]), 1, 1, LIGHT[(k + i) & 3]);
+    }
+}
+
 /* Tiny birds in the trees (Silver, Dec 24): each sits on a tree, looks about and pecks, and flits to another
  * one near now and then, or at once when you chop its tree. Scenery: not saved, and hash32, not the
  * game's own dice, moves them. Two perches a kind of tree, in its picture: x, and the row under the feet. */
@@ -5835,8 +5897,10 @@ static int bird_ok(int b, int i)          /* may bird b land on tree i */
     for (int o = 0; o < NBIRDS; o++) if (o != b && R.bird[o].until && R.bird[o].on == i) return 0;
     return 1;
 }
+static int perch_y(int i, int p, int noel) { int k = TREE_POS[i].kind; return -10 + PERCH[k][p][1] - (noel && k == TR_SPRUCE && !p ? 3 : 0); }   /* up on the star at Christmas */
 static void draw_birds(void)
 {
+    int noel = xmas();
     for (int b = 0; b < NBIRDS; b++) {
         uint32_t h = hash32(R.now * 31u + (uint32_t)b * 7919u);
         if (!R.bird[b].until) {               /* spread over the woods at the start */
@@ -5844,8 +5908,8 @@ static void draw_birds(void)
             R.bird[b].pon = R.bird[b].pfrom = h & 1; R.bird[b].t = R.now - 60000u; R.bird[b].until = (R.now + 3000 + h % 15000) | 1;
         }
         int on = R.bird[b].on, shoo = R.chop == on || tree(on)->left <= 0;
-        int x1 = TREE_POS[on].x - 16 + PERCH[TREE_POS[on].kind][R.bird[b].pon][0], y1 = -10 + PERCH[TREE_POS[on].kind][R.bird[b].pon][1];
-        int from = R.bird[b].from, x0 = TREE_POS[from].x - 16 + PERCH[TREE_POS[from].kind][R.bird[b].pfrom][0], y0 = -10 + PERCH[TREE_POS[from].kind][R.bird[b].pfrom][1];
+        int x1 = TREE_POS[on].x - 16 + PERCH[TREE_POS[on].kind][R.bird[b].pon][0], y1 = perch_y(on, R.bird[b].pon, noel);
+        int from = R.bird[b].from, x0 = TREE_POS[from].x - 16 + PERCH[TREE_POS[from].kind][R.bird[b].pfrom][0], y0 = perch_y(from, R.bird[b].pfrom, noel);
         int ms = 300 + iabs(x1 - x0) * 9, el = (int)imin(60000, (int)(R.now - R.bird[b].t)), kind = b & 1 ? 4 : 0;
         if (el < ms) {                        /* in the air: up and over, wings going */
             int x = x0 + (x1 - x0) * el / ms, k = el * 256 / ms, y = y0 + (y1 - y0) * k / 256 - 12 * 4 * k * (256 - k) / 65536;
@@ -6043,6 +6107,7 @@ static void draw_world(void)
 
     spr_anchor(&SPR_a_river_npc, anim_frame(&SPR_a_river_npc, 0), RNPC_X, GROUND_Y, 0);   /* the river neighbour (Silver) */
     /* trees */
+    int noel = xmas();
     for (int i = 0; i < NTREES_ALL; i++) {
         Tree *tr = tree(i);
         int tx = TREE_POS[i].x;
@@ -6057,11 +6122,13 @@ static void draw_world(void)
             const Sprite *s = tr->kind == TR_SPRUCE ? &SPR_tree_spruce : tr->kind == TR_PINE ? &SPR_tree_pine :
                               tr->kind == TR_MAPLE ? &SPR_tree_maple : tx < BOG_W ? &SPR_tree_birch_bog : &SPR_tree_birch;   /* the bog has no snow */
             spr_world(s, 0, tx - 16 + shake, -9, 0);
+            if (noel && tr->kind == TR_SPRUCE) draw_xmas(i, tx - 16 + shake, -1);
         }
         if (falling) {
             const Sprite *s = tr->kind == TR_SPRUCE ? &SPR_a_fall_spruce : tr->kind == TR_BIRCH ? &SPR_a_fall_birch :
                               tr->kind == TR_MAPLE ? &SPR_a_fall_maple : &SPR_a_fall_pine;
             spr_world(s, anim_frame(s, R.fall_start), tx - 24, -12, 0);
+            if (noel && tr->kind == TR_SPRUCE) draw_xmas(i, tx - 16, (int)(R.now - R.fall_start));
         }
     }
     draw_birds();

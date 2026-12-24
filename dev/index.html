@@ -823,7 +823,7 @@ function buildBalance() {
   const f0 = T('start_food') / 100, st0 = Math.min(T('start_stove_min'), T('stove_max_min'));
   const idleEmpty = f0 <= st0 / warm ? f0 * warm : st0 + (f0 - st0 / warm) * cold;
   const stoveF = (100 + T('stove_tier_pct') * tier('stove')) / 100;
-  const sled = Math.min(25, T('sled_base') + T('sled_tier') * tier('sled'));
+  const sled = Math.min(30, T('sled_base') + T('sled_tier') * tier('sled'));
   const trees = ['spruce', 'pine', 'birch'].map((t) => {
     const req = T(t + '.req'), heat = T(t + '.heat') * stoveF, logs = Math.max(1, T('tree_logs'));
     const spd = Math.max(T('chop_floor_pct'), 100 - T('chop_lvl_pct') * (lw - req));

@@ -79,6 +79,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   the sled is full or none stands within a few seconds' walk. B or an arrow stops. Only while the game is open.
 - **Bird's nests**: about one log in 30 brings a nest down. Press A by it within 8 minutes, then it is gone, also while the
   game is off. 1 nest in 10 has 1 silver (smelted, straight to your store), 3 in 10 have 3 bones, 3 in 10 have 3 worms, and the rest are empty or hold a treasure map.
+- **Christmas**: from December 1 to January 6 (your device's date) the spruces in the woods wear a star, baubles and lights. They chop as usual.
 - **Treasure maps**: about 1 nest in 7 has one, if you carry none. It is an item in the pack and takes one place, so with a full pack
   it stays in the nest until you make room. Pick it in the pack (TIME) to look at it: a picture of a place in the
   woods, one of six, with an X between the trees. Stand right on the X (5 px either way) and press A to dig; anywhere else you find nothing, but
@@ -89,7 +90,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 - When the fire is about to go out, the stove takes the best wood from the box by itself: maple, birch, pine, then spruce, also with the game off. So make your
   maple gear in time, or add logs yourself: UP at the stove puts in the plainest wood first, spruce. The smoker and still burn spruce first too.
 - The stove holds at most 24 h of heat. The log box holds 30 logs, or 60 with the woodshed.
-- The sled holds 10 logs, and each sled upgrade adds 5. Logs that don't fit in the box stay on the sled.
+- The sled holds 10 logs, and each sled upgrade adds 5. Logs that don't fit in the box stay on the sled, and digging a room uses those first.
 
 ## Fishing
 
@@ -165,7 +166,7 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
 **Gear** at the workshop bench:
 
 - **Rod** (the jig bites 10% faster a tier, lines 10%, then 6%, then 3%): 4 spruce + 2 bones, then 4 pine + 6 bones, then 4 birch + 12 bones.
-- **Sled** (+5 logs a tier): 6 spruce, then 6 pine, then 6 birch.
+- **Sled** (+5 logs a tier, 4 tiers, 10 → 15 → 20 → 25 → 30): 6 spruce, then 6 pine (Crafting 3), then 6 birch (Crafting 6), last 8 birch + 6 smelted silver (Crafting 8).
 - **Bow**: 4 spruce. Then the **maple bow** (level 2): 3 maple + 6 bones. A full draw takes 0.6 s
   instead of 1 s and the arrow flies about 185 px instead of 134.
 - **Arrows**: 5 for 1 spruce + 2 bones, up to 99.
@@ -261,6 +262,7 @@ and fills your energy as usual. At the workshop bench the silver makes:
 - **Silver kirp**: 3 silver a star, up to 3 stars (the 2nd needs Crafting 3, the 3rd Crafting 6). Kirp bites come 20%, 30%, then 40% sooner
   in the lake and the river, on top of the neighbour's lures. Each star looks different on the line, and it shows instead of the neighbour's lure. A worm on the hook hides it.
 - The **last upgrade of the fish cellar and of the woodshed**: 3 silver and 8 birch each (Crafting 8), 120 → 150.
+- The **last upgrade of the sled**: 6 silver and 8 birch (Crafting 8), 25 → 30 logs.
 
 If the wolf or the bear gets you, you lose the ore and the silver arrows you carry. Smelted silver and the kirp stay.
 
