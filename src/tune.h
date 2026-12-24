@@ -71,6 +71,7 @@
     X(wroom_birch,         8, "Bunker", "Digging the worm room: birch logs") \
     X(wroom_bones,         5, "Bunker", "Bones for one feeding of the worm bed, an A tap (Silver, Dec 23; was 3)") \
     X(wroom_worms,         5, "Bunker", "Worms that grow from one feeding") \
+    X(wroom_fish,          5, "Bunker", "Worms that grow from a fish in the worm bed, and one more for every bone it has (Silver, Dec 24: a little better than bones; number Claude's)") \
     X(wroom_min,          60, "Bunker", "All the fed worms grow in this long, 5 or 25 (game min, 255 at most; Silver, Dec 23)") \
     X(wroom_cap,          25, "Bunker", "Worms the bed holds, grown and growing together (Silver, Dec 23: 5 taps; was 10)") \
     X(altar_bones,         5, "Bunker", "Bones for one offering at the altar") \
