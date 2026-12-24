@@ -93,6 +93,7 @@ EXTRA_ANIMS = [('river_npc', 'river_npc.png', 4, 700, 1, 12, 27),   # art/script
                ('compost', 'compost.png', 6, 1000, 0, 27, 22), ('worm', 'worm.png', 2, 600, 1, 0, 0),   # art/scripts/lava.py
                ('frog', 'frog.png', 5, 1000, 0, 7, 9),   # art/scripts/frog.py
                ('nest', 'nest.png', 1, 1000, 0, 7, 6),   # art/scripts/nest.py
+               ('spoon', 'spoon.png', 4, 1000, 0, 5, 23),   # art/scripts/spoon.py
                ('birds', 'birds.png', 8, 1000, 0, 4, 5),   # art/scripts/birds.py
                ('chest', 'chest.png', 1, 1000, 0, 9, 12), ('hatchet', 'hatchet.png', 1, 1000, 0, 6, 12),   # art/scripts/treasure.py
                ('axe', 'axe.png', 6, 200, 1, 20, 40),

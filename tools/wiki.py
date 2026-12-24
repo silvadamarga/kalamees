@@ -196,7 +196,8 @@ GEAR = {  # RECIPE's order (the UP_ enum in game.c): what each step gives, in Es
     'SILVER TIPS': [('üks tabamus tapab hundi', 'one hit fells a wolf')],
     'SILVER KIRP': [('kirp võtab {silver_kirp_pct}% varem, järvel ja jõel', 'the jig bites {silver_kirp_pct}% sooner, lake and river')]
                    + [('kirp võtab veel {silver_kirp_step_pct}% varem', 'the jig bites another {silver_kirp_step_pct}% sooner')] * 2,
-    'TENT': [('kaugel jääl: kuni selle ahi põleb, energiat ei kulu', 'on the far ice: no energy used while its stove burns')]}
+    'TENT': [('kaugel jääl: kuni selle ahi põleb, energiat ei kulu', 'on the far ice: no energy used while its stove burns')],
+    'SPOON': [('vaja kalasupi keetmiseks; kogumiseks', 'needed to cook fish soup; to collect')]}
 
 
 def gear_table():
@@ -207,6 +208,7 @@ def gear_table():
     out = []
     silver = {'SILVER TIPS': tx('hõbe {silver_per_tips}, nooled {silver_tips}', 'silver {silver_per_tips}, arrows {silver_tips}').format(**TUNE),
               'SILVER KIRP': tx('hõbe {silver_per_kirp}', 'silver {silver_per_kirp}').format(**TUNE)}
+    silver['SPOON'] = tx('1 palk, mis tahes puit', '1 log of any wood')
     store = tx('hõbe {silver_per_store}', 'silver {silver_per_store}').format(**TUNE)   # the last cellar and woodshed step: logs and silver
     sled = tx('hõbe {silver_per_sled}', 'silver {silver_per_sled}').format(**TUNE)
     for i, (name, gives) in enumerate(GEAR.items()):
