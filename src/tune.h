@@ -210,6 +210,14 @@
     X(start_logs,          2, "Stove & wood", "Spruce logs in the box at the start") \
     X(tree_logs,           3, "Stove & wood", "Logs per tree") \
     X(tree_regrow_min,    60, "Stove & wood", "Stump grows back after (game min)") \
+    X(chop_walk_px,      360, "Stove & wood", "A tree falls: walk on to the next one of its kind this near (px), till the sled is full; 0 = stop (Silver, Dec 24; number Claude's)") \
+    X(nest_one_in,        30, "Stove & wood", "A bird's nest comes down with one log in this many (Silver, Dec 24)") \
+    X(nest_min,            8, "Stove & wood", "A bird's nest is gone after (game min), also while the game is off (Silver, Dec 24)") \
+    X(nest_silver_pct,    10, "Stove & wood", "Bird's nest: % with 1 silver (Silver)") \
+    X(nest_bones_pct,     30, "Stove & wood", "Bird's nest: % with bones (Silver)") \
+    X(nest_worms_pct,     30, "Stove & wood", "Bird's nest: % with worms, the rest are empty (Silver)") \
+    X(nest_bones,          3, "Stove & wood", "Bones in a bird's nest (Claude's)") \
+    X(nest_worms,          3, "Stove & wood", "Worms in a bird's nest (Claude's)") \
     X(chop_lvl_pct,        4, "Stove & wood", "Chop time -% per woodcut level above the tree's") \
     X(chop_floor_pct,     40, "Stove & wood", "Chop time never below this % of base") \
     X(swing_ms,          800, "Stove & wood", "One axe swing (ms); chop times stay the same, it only swings faster") \

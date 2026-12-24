@@ -243,6 +243,14 @@ number of swings per log follows, so chop times stay as Silver set them. act_spe
 are knobs too, left at the old pace (100%, 23) after Silver said only woodcutting felt slow.
 Dec 21 (Silver: "animations so slow it feels the game is lagging"): act_speed_pct 160, then ("a bit too fast")
 130 (landing a fish 3.2 s -> 2.5 s), +XP text pop_ms 2400 -> 1100 -> 1500, rising 12 px.
+Chop till the sled is full (Silver, Dec 24): when a tree falls swing_update picks next_tree (nearest standing one of the kind
+within chop_walk_px 360, Claude's number) into R.chop_to; input() waits for the fall, walks there and calls chop_start. A is
+ignored on the way, opening the pack only pauses it, anything else stops it. Not saved.
+Bird's nests (Silver, Dec 24: A picks it up, not an item; 10% silver, 30% bones, 30% worms, 30% nothing): one log in nest_one_in (30,
+Silver), gone after nest_min (8, Silver; sim_minute counts it down, so also while away). Tree.nest holds the minutes left (was a pad byte, so no save version bump), at most one a tree, art/scripts/nest.py. The silver is smelted.
+Tiny birds in the trees (Silver, Dec 24): draw_birds, NBIRDS 12 over all the woods, great tits and bullfinches (art/scripts/birds.py).
+They flit between trees within 260 px and leave a tree you chop. Scenery only: R.bird is not saved and hash32 moves them, not S.rng.
+Cook all (Silver, Dec 24: the bigger fish first): ACT_COOK chains through cook_next, raw_big picks by weight. The smoker still takes small ones first (first_raw).
 Keep tapping A (Silver: "more like spam click", replaced the double tap): each tap keeps chopping at chop_spam_pct
 200 and jigging at jig_spam_pct 200 (300 until Dec 22) for spam_ms 450. The axe really swings faster (chop_start runs ahead) with chips
 flying, the lure bobs faster with bubbles. CHOP_LEAD now puts the strip's impact frame on the counted hit. Walking, chopping pace and set-line/jig bite times are unchanged.

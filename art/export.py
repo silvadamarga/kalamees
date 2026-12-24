@@ -92,6 +92,8 @@ EXTRA_ANIMS = [('river_npc', 'river_npc.png', 4, 700, 1, 12, 27),   # art/script
                ('potato', 'potato.png', 6, 1000, 0, 8, 15),
                ('compost', 'compost.png', 6, 1000, 0, 27, 22), ('worm', 'worm.png', 2, 600, 1, 0, 0),   # art/scripts/lava.py
                ('frog', 'frog.png', 5, 1000, 0, 7, 9),   # art/scripts/frog.py
+               ('nest', 'nest.png', 1, 1000, 0, 7, 6),   # art/scripts/nest.py
+               ('birds', 'birds.png', 8, 1000, 0, 4, 5),   # art/scripts/birds.py
                ('kirp', 'kirp.png', 6, 1000, 0, 5, 0),   # art/scripts/kirps.py: a frame per kirp (Silver)
                ('roach_flop', 'roach_flop.png', 4, 110, 1, 11, 19), ('burbot_flop', 'burbot_flop.png', 4, 110, 1, 17, 18),
                ('cat_sit', 'cat_sit.png', 2, 700, 1, 12, 13), ('cat_sleep', 'cat_sleep.png', 2, 1100, 1, 8, 7),

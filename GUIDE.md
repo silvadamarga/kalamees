@@ -38,6 +38,8 @@ What a cooked, middle-sized fish is worth, in time with the stove lit (normal wi
 | Salmon | 4 h 37 min | 4 | river, seldom, from Fishing 15 |
 | Burnt (any) | 6 min | 1 | the stove at a low Cooking level |
 
+**A at the stove cooks every raw fish in the pack**, the heaviest first; B or an arrow stops after the one in the pan, so the small ones can stay raw as bait.
+
 To eat, open the pack (TIME), select the fish and press A. B is the bow. So small fish are mostly bait and bones. Pike and burbot are what feed you. Smoked fish gives 25% more
 food and never goes bad. Cooked fish goes bad after 2 days. Raw fish keeps. **River fish (trout, grayling, salmon) can
 be eaten raw**, right on the ice, for 80% of the cooked food. So can salmon roe: 1 roe is about 45 min of food (TIME, pick the roe, A). Raw lake fish you can't eat yourself: only the stay-at-home upkeep (below) eats it, as a last resort.
@@ -73,6 +75,10 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   **Birch**: from Woodcutting 15, 1 h 10 min and slower to chop. **Maple**: from Woodcutting 20, 1 h 33 min, the
   slowest; two maples stand where the dark forest begins, past the far ice. Every level above a tree's own
   makes chopping it 4% faster, down to 40% of the time.
+- **Chopping goes on by itself.** When a tree falls you walk on to the nearest one of the same kind and chop that, until
+  the sled is full or none stands within a few seconds' walk. B or an arrow stops. Only while the game is open.
+- **Bird's nests**: about one log in 30 brings a nest down. Press A by it within 8 minutes, then it is gone, also while the
+  game is off. 1 nest in 10 has 1 silver (smelted, straight to your store), 3 in 10 have 3 bones, 3 in 10 have 3 worms and 3 in 10 are empty.
 - **Tap A twice** while chopping for an extra swing at once (one per swing), so tapping along chops up to
   about twice as fast. B or walking stops chopping.
 - When the fire is about to go out, the stove takes the best wood from the box by itself: maple, birch, pine, then spruce, also with the game off. So make your
@@ -120,8 +126,8 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   The bottom bar says so at every hole (A:WATER). Without a bucket A just says to make one.
 - Climbing down the hatch takes the bucket off the sled and pours it into the one at home (what
   doesn't fit is spilt).
-- **Fish soup**: with water at home, A at the stove makes soup instead of frying. It takes a quarter of
-  the bucket (4 soups per bucket) and the fish never burns. Without water it fries as before.
+- **Fish soup**: with water at home, A at the stove makes soup instead of frying. Each fish takes a quarter of
+  the bucket (4 soups per bucket) and never burns. The biggest fish go first, so they get the water; when it runs out the rest are fried.
 - **Puskar** needs a full bucket of water and a log a run, as well as 3 potatoes for each bottle.
 - The bucket at home starts every winter full. The pack screen shows WATER: the home bucket in %, and
   +SLED when the sled bucket has water.
