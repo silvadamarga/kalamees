@@ -64,6 +64,12 @@ A headless test runs the game with scripted buttons and a fake clock and writes 
 node tools/sim.mjs build/kalamees.wasm script.json outdir && python3 tools/topng.py outdir
 ```
 
+The tests load a save from every old version, play at random with the sanitizers on, and run the built game:
+
+```sh
+./build_web.sh && tests/run.sh
+```
+
 ## How it's built
 
 One game core in portable C (no malloc, no libc, integer maths only) with a thin platform layer for each

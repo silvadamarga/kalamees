@@ -1,0 +1,25 @@
+# The tests (tests/run.sh) on every pull request. Pages runs them again, shorter, before it deploys.
+name: Tests
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install clang and wasm-ld
+        run: sudo apt-get update && sudo apt-get install -y clang lld
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install numpy and Pillow
+        run: pip install numpy pillow
+      - name: Build
+        run: ./build_web.sh
+      - name: Tests
+        run: tests/run.sh

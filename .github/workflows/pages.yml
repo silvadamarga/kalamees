@@ -41,6 +41,9 @@ jobs:
         run: pip install numpy pillow
       - name: Build main
         run: ./build_web.sh
+      # A failure here stops the deploy: the live game stays as it was. Pull requests run the same tests for longer (tests.yml).
+      - name: Tests
+        run: PLAY=1000 tests/run.sh
       - name: Page
         run: mkdir _site && cp build/index.html build/wiki*.html build/manifest.webmanifest build/sw.js build/icon-*.png _site/
       - name: Build staging

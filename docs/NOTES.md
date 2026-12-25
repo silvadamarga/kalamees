@@ -25,6 +25,7 @@ web/               browser layer (online records: a Supabase table, see "Online 
 dev/               test/tuning dashboard page (see "Dev dashboard")
 gw/                Game & Watch layer for retro-go (see "Game & Watch" below)
 tools/             inline_html.py (single-file page), sim.mjs + topng.py (headless test)
+tests/             run.sh: old saves, random play, the built wasm (see "Tests")
 build_web.sh       builds build/index.html
 build_dev.sh       builds build/dev.wasm + build/dev.html (the dashboard)
 ```
@@ -395,6 +396,20 @@ A line fits 34 letters in both languages.
 Death screen: days survived, best winter, catches, this winter's biggest perch, pike and trout (* = biggest ever)
 and the all-time biggest. The public web page has no testing tools and no save export/import (removed Dec 21, Silver);
 the dev dashboard (build_dev.sh) is the place for fast time and skips. An old stored offset (kalamees.debug.v1 off) is still applied so those winters don't run backwards.
+
+## Tests
+
+`tests/run.sh` runs three side by side, all offline (Dec 25; about half a minute, PLAY=20000 plays longer). CI runs them on every pull request (tests.yml) and before every deploy (pages.yml).
+- save_test.c: tests/saves/ has a save of every SAVE_VERSION from 6 on, each written by that version's last game.c out of the git
+  history (make_save.sh COMMIT), with known values in every field (fields.h, save_state.h). Today's game.c must load them all with
+  everything there except what migrate() changes on purpose (moved() lists that), and save and load again without a difference.
+  v5 is older than the history and is made from the v6 save. Values are written with names like IT_PC, so renumbering an enum fails too.
+- play_test.c: random buttons, gifts and places, from every test save and 12 new winters, built with the address and undefined
+  behaviour sanitizers; sane() checks the state after every frame. It reaches about 87% of game.c's lines, but not lifting the net, mining or the shops. A failure
+  names the game and the frame; the same run fails at the same place. gifts() must keep to what the game itself could give, or it finds faults of its own.
+- wasm_test.mjs: the same saves and a new winter through build/kalamees.wasm in tools/sim.mjs.
+A new Save field: a line in fields.h. A new SAVE_VERSION: tests/make_save.sh once, and commit the save.
+Found by the first run: v9 saves kept a pine where the bog's last birch stands (the willow's change to migrate() on Dec 25 left one tree out).
 
 ## Dev dashboard
 
