@@ -127,12 +127,19 @@ const store = {
   mem: {}
 };
 /* Keeping the winter safe (Silver, Dec 21: it reset in the iOS home screen app).
- * - the save as it was at start is kept under BAK_KEY, and used if the main copy goes missing;
+ * - the save as it was at start is kept under BAK_KEY, and used if the main copy goes missing or is damaged;
  * - an older build (a stale cached page) can't read a newer save: it then would start a new winter
  *   and write it over the real one, so js_save refuses and the page reloads the newest build once;
  * - the browser is asked to keep this site's storage when the phone runs low on space. */
 const BAK_KEY = 'kalamees.save.bak';
 let savedVer = 0, saveOk = 0;
+/* the bytes of a stored save, null if it is missing or damaged: "KLM1", and as long as it says (+ 8 bytes signature) */
+function readSave(s) {
+  try {
+    const u = b64.dec(s || ''), n = u[6] | u[7] << 8;
+    return u.length >= 8 && u[0] === 0x31 && u[1] === 0x4D && u[2] === 0x4C && u[3] === 0x4B && (u.length === n || u.length === n + 8) ? u : null;
+  } catch (e) { return null; }
+}
 function freshReload() {
   try { if (sessionStorage.getItem('kalamees.reloaded')) return; sessionStorage.setItem('kalamees.reloaded', '1'); } catch (e) { return; }
   location.reload();
@@ -244,14 +251,13 @@ const env = {
     if (!saveOk) { saveOk = 1; try { sessionStorage.removeItem('kalamees.reloaded'); } catch (e) {} }
   },
   js_load: (p, max) => {
-    let s = store.get(SAVE_KEY);
-    if (!s) s = store.get(BAK_KEY);        /* the main copy is gone but the backup isn't: use it */
-    if (!s) return 0;
+    let s = store.get(SAVE_KEY), u = readSave(s);
+    if (!u) u = readSave(s = store.get(BAK_KEY));   /* the main copy is gone or damaged: use the backup */
+    if (!u) return 0;
     store.set(BAK_KEY, s);                 /* the winter as it was when the game opened */
-    try {
-      const u = b64.dec(s); if (u.length >= 6) savedVer = u[4] | u[5] << 8;
-      if (u.length > max) return 0; new Uint8Array(mem.buffer, p, u.length).set(u); return u.length;
-    } catch (e) { return 0; }
+    savedVer = u[4] | u[5] << 8;
+    if (u.length > max) return 0;
+    new Uint8Array(mem.buffer, p, u.length).set(u); return u.length;
   },
   js_tone: (f, ms) => tone(f, ms),
   js_voice: (ch, f, ms, vol) => voice(ch, f, ms, vol),

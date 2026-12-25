@@ -693,6 +693,7 @@ static struct {
     uint32_t radio_rep;           /* when a held UP/DOWN next moves it */
     uint8_t radio_rec;            /* the radio's page (Silver): 0 news, 1 record fish, 2 longest winters, 3 longest harsh winters; <> turns */
     uint8_t winter_dead_sent;     /* this ended winter went to the online table */
+    uint8_t soft_min;             /* minutes in a row not played harsh, with the menu open (sim_minute) */
     int32_t winter_sent;          /* S.t when this winter was last sent (every 15 game minutes) */
     int32_t winter_dies;              /* the death forecast sent with it (winter_dies()) */
     uint32_t radio_on_ms;         /* R.now the radio was switched on (the dial warms up) */
@@ -1437,6 +1438,8 @@ static int net_fish(void) { return S.net_min ? imin(net_cap(), (S.net_min - 1) /
 static void sim_minute(SimOut *o)
 {
     S.t++;
+    if (S.mode == 2) R.soft_min = 0;
+    else if (S.hard_all && ++R.soft_min > 1) S.hard_all = 0;   /* an easier winter with the menu left open; the minute may turn just as you step past */
     if (S.were == 2 && S.were_rest < 255 && S.t % WERE_REST_MIN == 0) S.were_rest++;
     if (!S.under) S.shut_at = S.t;
     neighbour_gift();
@@ -1556,7 +1559,11 @@ static void catch_up(int64_t now_s)
 {
     if (S.dead) { S.clock = now_s; return; }
     int64_t gap = now_s - S.clock;
-    if (gap < SEC_PER_MIN) { if (gap < -SEC_PER_MIN) S.clock = now_s; return; }
+    if (gap < -SEC_PER_MIN) {         /* the clock was set back: the lines wait as long as they would have */
+        for (int i = 0; i < S.nholes; i++) if (S.holes[i].fish && S.holes[i].fish != F_NET) S.holes[i].ready_s += gap;
+        S.clock = now_s; R.dirty = 1;
+    }
+    if (gap < SEC_PER_MIN) return;
     int32_t mins = (int32_t)(gap / SEC_PER_MIN);
     if (mins > MAX_CATCHUP) mins = MAX_CATCHUP;
     int f0 = S.food, h0 = S.hp, st0 = S.stove;
@@ -2572,11 +2579,14 @@ static void name_str(char *out)
     while (n && (S.name[n - 1] == ' ' || !S.name[n - 1])) n--;
     mcpy(out, S.name, (uint32_t)n); out[n] = 0;
 }
+/* Nothing goes online from an edited save, nor from the made-up winter an old cached page plays when it can't read
+ * the newer save: the lists would take that one for the player's new winter and the real one for ended. */
+static int off_air(void) { return S.tampered || R.save_newer; }
 static void send_record(int f)
 {
     char nm[6];
     name_str(nm);
-    if (S.tampered) return;   /* an edited save stays off the air */
+    if (off_air()) return;
     if (nm[0] && *ever_g(f)) plat_send_record(f, nm, *ever_cm(f), *ever_g(f));
 }
 static void name_open(void)
@@ -2591,14 +2601,14 @@ static void send_bear(void)
 {
     char nm[6];
     name_str(nm);
-    if (S.tampered) return;   /* an edited save stays off the air */
+    if (off_air()) return;
     if (nm[0] && S.bear_min) plat_send_bear(winter_id(), nm, S.mode % 3, S.bear_min);
 }
 static void send_were(void)
 {
     char nm[6];
     name_str(nm);
-    if (S.tampered) return;   /* an edited save stays off the air */
+    if (off_air()) return;
     if (nm[0] && S.were_min) plat_send_were(winter_id(), nm, S.mode % 3, S.were_min);
 }
 static void online_sync(void) { for (int f = F_PERCH; f < NFISH; f++) send_record(f); send_bear(); send_were(); R.winter_sent = -100000; }
@@ -2626,10 +2636,10 @@ static void send_winter(void)
 {
     char nm[6];
     name_str(nm);
-    if (S.tampered) return;   /* an edited save stays off the air */
+    if (off_air()) return;
     if (!nm[0] || !plat_online()) return;
     R.winter_dies = S.dead ? 0 : winter_dies();
-    plat_send_winter(winter_id(), nm, S.mode % 3, S.hard_all, S.t - S.born, !S.dead, R.winter_dies);
+    plat_send_winter(winter_id(), nm, S.hard_all ? 2 : S.mode % 3, S.hard_all, S.t - S.born, !S.dead, R.winter_dies);
     R.winter_sent = S.t;
 }
 /* The game is put away: the lists get the newest forecast. Phones say so twice, one is enough. */
@@ -5273,7 +5283,6 @@ static void input(uint32_t dt)
             else if (it[R.menu_sel] == MI_MODE) {   /* normal -> harsh -> easy, any time (Silver); it counts at once, the hearts when the menu shuts */
                 static const uint8_t NEXT[3] = {2, 0, 1};
                 S.mode = NEXT[S.mode % 3]; R.dirty = 1;
-                if (S.mode != 2) S.hard_all = 0;     /* the harsh record is for a winter played harsh all the way */
             }
             else if (!R.menu_sure) R.menu_sure = 1;
             else {
@@ -5288,8 +5297,9 @@ static void input(uint32_t dt)
     }
     if (!(S.tips & TIP_INTRO) && !S.dead) {   /* the first start's menu is shut: it doesn't open by itself again */
         S.tips |= TIP_INTRO; R.dirty = 1;
-        if (S.t - S.born < 60) { S.hp = (int8_t)hp_max(); R.w_hp = S.hp; }   /* a winter picked there starts with all its hearts */
+        if (S.t - S.born < 60) { S.hp = (int8_t)hp_max(); R.w_hp = S.hp; S.hard_all = S.mode == 2; }   /* a winter picked there starts with all its hearts, and harsh all the way if it is */
     }
+    if (S.mode != 2) S.hard_all = 0;     /* the harsh record is for a winter played harsh all the way; stepping round to harsh again in the menu is that too (sim_minute) */
     /* A harsh winter has fewer hearts. Only now that the menu is shut: stepping past harsh to easy costs none */
     if (S.hp > hp_max()) { S.hp = (int8_t)hp_max(); R.w_hp = S.hp; R.dirty = 1; }   /* w_hp: not a wound, no sound */
     /* The death screen waits 1.5 s before a press starts a new winter, so the tap that opens
