@@ -317,12 +317,11 @@
     X(fox_respawn_min,    60, "Hunting", "A new fox turns up after (game min) (Silver, Dec 21: 1 h)") \
     X(cord_fibres,          3, "Cord", "Fibres in one cord (all of this section: Dec 25, numbers Claude's)") \
     X(bow_cord,             1, "Cord", "Cords in the first bow (0 = none)") \
-    X(fibre_roots,          1, "Cord", "Fibres from the roots of a felled spruce, once a stump") \
-    X(fibre_nettle,         3, "Cord", "Fibres from the dry nettles in the bog") \
-    X(fibre_willow,         2, "Cord", "Fibres from the willow on the river bank") \
-    X(nettle_back_min,   1440, "Cord", "Nettles can be picked again after (game min)") \
-    X(willow_back_min,    720, "Cord", "The willow's bark can be stripped again after (game min)") \
-    X(fibre_ms,          1800, "Cord", "Gathering fibres takes (ms)") \
+    X(fibre_willow,         3, "Cord", "Fibres from the bark of the willow in the bog") \
+    X(willow_back_min,    480, "Cord", "The willow's bark can be stripped again after (game min)") \
+    X(fibre_ms,          1800, "Cord", "Stripping the willow takes (ms)") \
+    X(nest_fibre_pct,      15, "Cord", "Bird's nest: % with fibres, out of the empty ones") \
+    X(nest_fibres,          3, "Cord", "Fibres in a bird's nest") \
     X(trap_lv,              3, "Traps", "Fishing level for the fish trap (all of this section: Dec 25, numbers Claude's)") \
     X(trap_cord,            2, "Traps", "Cords in the fish trap") \
     X(trap_every_min,     120, "Traps", "The fish trap catches one after (game min), also with the game closed") \

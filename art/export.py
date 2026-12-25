@@ -91,7 +91,7 @@ EXTRA_ANIMS = [('river_npc', 'river_npc.png', 4, 700, 1, 12, 27),   # art/script
                ('sleep', 'sleep.png', 4, 700, 1, 0, 19),   # art/sleep.py
                ('potato', 'potato.png', 6, 1000, 0, 8, 15),
                ('compost', 'compost.png', 6, 1000, 0, 27, 22), ('worm', 'worm.png', 2, 600, 1, 0, 0),   # art/scripts/lava.py
-               ('nettle', 'nettle.png', 2, 1000, 0, 13, 19), ('willow', 'willow.png', 2, 1000, 0, 19, 33),   # art/scripts/fibre.py
+               ('willow', 'willow.png', 2, 1000, 0, 30, 63),   # art/scripts/willow.py
                ('trap', 'trap.png', 2, 1000, 0, 0, 0), ('net', 'net.png', 1, 1000, 0, 0, 0),   # art/scripts/traps.py
                ('frog', 'frog.png', 5, 1000, 0, 7, 9),   # art/scripts/frog.py
                ('nest', 'nest.png', 1, 1000, 0, 7, 6),   # art/scripts/nest.py

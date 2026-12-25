@@ -40,9 +40,9 @@
 <h2>Maailm läänest itta</h2>
 <p>Vasakult paremale, rida rea järel, nii nagu mängus kõnnid.</p>
 <ul class="map">
-<li><b>Raba</b>Lund pole. Metsik kartul, kased, nõgesed.</li>
+<li><b>Raba</b>Lund pole. Metsik kartul, kased, vana paju.</li>
 <li><b>Segamets</b>Kuusk, kask, mänd. Metskass.</li>
-<li><b>Jõgi</b>Forell, harjus, lõhe. Paju ja jõenaaber.</li>
+<li><b>Jõgi</b>Forell, harjus, lõhe. Jõenaaber.</li>
 <li><b>Vana mets</b>Suured kuused, männid.</li>
 <li><b>Sügav mets</b>Mänd, kask, rebane.</li>
 <li class="home"><b>Punker</b>Kodu, selle kõrval kodumets.</li>
@@ -125,7 +125,7 @@
 <ul>
 <li>Iga puu annab {{tree_logs}} palki. Uus puu kasvab asemele: kuusk {{dur(regrow_spruce)}}, mänd {{dur(regrow_pine)}}, kask {{dur(regrow_birch)}} ja vaher {{dur(regrow_maple)}} pärast.</li>
 <li>Kui puu kukub, lähed ise järgmise sama liiki puu juurde, kuni kelk on täis. B lõpetab.</li>
-<li><b>Linnupesad:</b> umbes iga {{nest_one_in}}. palgiga kukub alla linnupesa. Vajuta selle juures {{nest_min}} minuti jooksul A: {{nest_silver_pct}}% pesadest on 1 hõbe, {{nest_bones_pct}}% {{nest_bones}} konti, {{nest_worms_pct}}% {{nest_worms}} ussi, {{nest_map_pct}}% aardekaart, kui sul seda veel pole, ja ülejäänud on tühjad. Täis kotiga pesa võtta ei saa.</li>
+<li><b>Linnupesad:</b> umbes iga {{nest_one_in}}. palgiga kukub alla linnupesa. Vajuta selle juures {{nest_min}} minuti jooksul A: {{nest_silver_pct}}% pesadest on 1 hõbe, {{nest_bones_pct}}% {{nest_bones}} konti, {{nest_worms_pct}}% {{nest_worms}} ussi, {{nest_fibre_pct}}% {{nest_fibres}} kiudu nööri jaoks, {{nest_map_pct}}% aardekaart või mitte midagi, kui sul kaart juba on. Täis kotiga pesa võtta ei saa.</li>
 <li><b>Jõulud:</b> 1. detsembrist 6. jaanuarini on kuuskedel täht, kuulid ja tuled. Raiuda saab neid nagu ikka.</li>
 <li><b>Aardekaart</b> {{pic('hatchet')}} näitab üht kohta metsas. Kaart võtab kotis ühe koha. Vaata seda sealt, seisa risti kohal ja kaeva nupuga A. Talve esimeses kirstus on Kalevi kirves, mis raiub {{hatchet_pct}}% kiiremini ja jääb sulle talve lõpuni. Teises on tema kindad (õues väsid {{mittens_pct}}% aeglasemalt), kolmandas termos {{pic('i_thermos')}}: kuum tee annab energia täis ja {{dur(thermos_min)}} pärast on termos jälle täis. Vali see kotis ja vajuta A. Järgmistes on üks neist: {{map_silver}} hõbedat, {{chest_bones}} konti, {{chest_worms}} ussi, {{chest_puskar}} puskarit või harva tähega lusikas.</li>
 <li>Iga tase üle nõutava teeb raiumise {{chop_lvl_pct}}% kiiremaks.</li>
@@ -170,9 +170,8 @@
 <h3>Nöör</h3>
 <p>{{cord_fibres}} kiust saab nööri. Seda on vaja esimesele vibule, mõrrale ja võrgule. Kiudu annab mets:</p>
 <ul>
-<li>{{pic('nettle', 26)}} <b>Kuivad nõgesed</b> raba kompostihunniku kõrval: {{fibre_nettle}} kiudu, uuesti {{dur(nettle_back_min)}} pärast.</li>
-<li>{{pic('willow', 38)}} <b>Paju</b> jõe läänekaldal: koorest {{fibre_willow}} kiudu, uuesti {{dur(willow_back_min)}} pärast.</li>
-<li><b>Kuusejuured:</b> vajuta langetatud kuuse kännu juures A, {{fibre_roots}} kiud kännu kohta.</li>
+<li>{{pic('willow', 60, 2)}} <b>Vana paju</b> raba laugaste vahel: koorest {{fibre_willow}} kiudu, uuesti {{dur(willow_back_min)}} pärast.</li>
+<li>{{pic('nest')}} <b>Linnupesad:</b> {{nest_fibre_pct}}% pesadest on {{nest_fibres}} kiudu.</li>
 </ul>
 <h3>Lusikad</h3>
 <p>Lusikaid voolid igast puidust, üks palk lusika kohta. Puidu valid nuppudega ◀ ja ▶. Üht lusikat on vaja kalasupi keetmiseks, ülejäänud on kogumiseks. Kokku on 16 eri lusikat: igast neljast puidust tavaline, südamega ({{spoon_heart_pct}}%), kalaga ({{spoon_fish_pct}}%) ja tähega ({{spoon_star_pct}}%). ▲ tööpingi juures näitab su lusikaid.</p>

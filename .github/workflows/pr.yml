@@ -1,5 +1,5 @@
 # Does nothing itself: a pull request push, open or close finishes this run, and that starts the
-# Pages workflow (workflow_run) from main, which rebuilds /staging/ with the newest open PR.
+# Pages workflow (workflow_run) from main, which rebuilds /staging/ with the open PRs.
 # (pull_request_target in pages.yml never started on this repo: startup_failure, Dec 21.)
 name: PR
 on:
