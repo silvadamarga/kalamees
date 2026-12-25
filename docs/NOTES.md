@@ -375,6 +375,15 @@ Found and left alone: reaching Fishing 10 can change the neighbour's order of th
 frame over ~40 ms; a salmon landed in a later hour uses up that hour's
 salmon; load_save doesn't check the counts in a damaged save.
 
+Open from the code review of Dec 25 (its four about lost winters are fixed, see tests/rules_test.c and page_test.mjs). Take a line out when it is fixed:
+- Boat hint (input(), at_boat): the area's name replaces A BOAT, SNOWED IN TILL SPRING as soon as you are 12 px past it, about 0.3 s. Hold the name back a few seconds.
+- Records of an edited save: new_winter() clears S.tampered but keeps ever_cm / ever_g. Don't carry them over from a tampered save.
+- submit_were in docs/hiscores.sql has no lowest believable time and no limit on rows per player.
+- web/shell.html keydown: game keys are taken with Cmd, Ctrl or Alt held too. On a Mac no keyup follows Cmd + a letter, so he walks on by himself. Skip keys with a modifier.
+- web/shell.html keydown: Space and Enter pass only for `.dbg button`, so the Wiki link (`.dbg a`) and VÄRV (`#col`) don't work from the keyboard.
+- Dashboard: DEV_MAX_KNOBS (384) is less than tune.h's 435 numbers; dev_add() drops the rest and all tree and recipe knobs, and buildTables() then stops on a missing one (cellInput in dev/index.html).
+- Dashboard: dev_restore() moves the net's ready_s too and overflows it. Skip F_NET. Dev and staging builds only.
+
 Save format: Save in src/game.c is append-only. Add new fields at the end, bump SAVE_VERSION and give
 them defaults in migrate(); saves from SAVE_OLDEST (5) upward load and upgrade. A save newer than the
 build, or older than SAVE_OLDEST, starts a new winter. A newer one is not overwritten (R.save_newer shows NEWER SAVE: NOT SAVING;
