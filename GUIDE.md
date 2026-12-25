@@ -261,7 +261,7 @@ and 4 silver arrows bring it down. Behind its den lives the **werewolf**, which 
 | Fox (deep woods, runs from you) | 2 | 4 | 1 h |
 | Wolf (dark forest) | 3 | 8 | 1 h |
 | Cave bear (maple bow only) | 10, or 4 with silver tips | 10 | 4 h |
-| Werewolf (behind the bear's den) | 13, silver only | 20 | one a winter |
+| Werewolf (behind the bear's den) | 13, silver only | 20 | 8 h |
 
 The **wolf** stares at you until you shoot it. Then it charges (faster than you walk) and bites a heart
 every 1 s, so have 3 arrows ready and don't stop. Going underground or getting 250 px away makes it give
@@ -288,7 +288,7 @@ shoot, back off, climb out to rest, and come back. The first kill gives the bear
 
 Bright veins of silver run in the wall of the bear's cave, just past where the bear pads about, so it will smell you there.
 While it sleeps in its den you can't mine: lure it out and kill it first.
-A breaks off a piece of ore, which takes about 8 seconds; B or walking stops it. The veins give 3 pieces, then have silver again after 2 hours.
+A breaks off a piece of ore, which takes about 8 seconds, or half that if you keep tapping A; B or walking stops it. The veins give 3 pieces, then have silver again after 2 hours.
 
 Your first piece of silver comes from the first wolf (see Hunting). Take the ore to the **smoke sauna**: one heating (3 birch logs, a quarter of the home bucket) smelts all the ore you carry
 and fills your energy as usual. At the workshop bench the silver makes:
@@ -310,11 +310,14 @@ need Fishing 15, and back off: 4 seconds later it comes, wherever you are in the
 A silver arrow stops it only for a moment, so you won't get all 13 into it in one go: shoot, run for the rope before it is on you, climb out, and come back for more.
 Plain arrows fall off it, and the silver ones are used up.
 
-Its wounds stay. If you leave, it waits in the den and comes when you are within 180 px. The silver veins are just far enough away to mine meanwhile,
-and no new bear moves in until it is dead. If it gets you, you lose what you carry, as with the bear.
+Its wounds stay. If you climb out, it doesn't go back to sleep: it prowls the cave as the bear did and comes when you are within 120 px. Its rounds go right up to the silver veins,
+so mine while it is at the far end and watch it. If it gets you, you lose what you carry, as with the bear.
 
 It gives 20 bones and its **head**, a headdress you can wear (character menu, at the clothes in the ladder room: WEREWOLF ON/OFF). For the rest of the winter
-the wolf takes you for its own and doesn't attack, even when you shoot it and with the head off too. There is one a winter.
+the wolf takes you for its own and doesn't attack, even when you shoot it and with the head off too.
+
+**It comes back** 8 hours after you kill it, again and again, and prowls the cave from then on: one salmon is enough for the whole winter. Each kill takes 13 silver arrows and gives 20 bones; the head comes with the first,
+and only the first counts for the speedrun. From the moment you lure it out the cave is the werewolf's, and no new bear moves in until the next winter.
 While a bear sleeps in the den you can't get at the burrow.
 
 ## The clock
