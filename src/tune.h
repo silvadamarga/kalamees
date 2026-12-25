@@ -378,9 +378,9 @@
     X(lava_glow,          75, "View", "Light the lava under the bog throws on the soil, % (0 = none)") \
     X(worm_dig,            5, "Fishing", "Worms in the compost pile each time") \
     X(compost_bones,       5, "Fishing", "Bones the empty compost pile takes, or any one fish (Silver, Dec 25: it needs food like the worm room; number as there)") \
-    X(spread_ms,        3000, "Fishing", "Throwing the dug out compost on the four potatoes (ms)") \
+    X(spread_ms,        5200, "Fishing", "Digging out the compost pile (ms): four spadefuls on the potatoes, the worms on the way") \
     X(worm_back_min,      60, "Fishing", "The compost pile is full again this long after it was fed (game min)") \
-    X(worm_ms,           630, "Fishing", "Digging out one worm (ms)") \
+    X(worm_ms,           630, "Fishing", "Taking the grown worms out of the worm bed (ms)") \
     X(worm_pct,           50, "Fishing", "Kirp with a worm: bites come this % sooner, instead of the lure's bonus") \
     /* cooking */ \
     X(burn_start_pct10, 350, "Cooking", "Burn chance at cooking lv 1 (tenths of %)") \

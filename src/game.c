@@ -33,7 +33,7 @@
 #define OLD_SLED 25                /* the places Save.sled had before that */
 #define NTREES 17                 /* trees in Save.trees (v1..v8); the western ones are in Save.trees_w */
 #define NTREES_W 14               /* v9: bog and old forest trees, Save.trees_w */
-#define NTREES_W_SAVED 15         /* Save.trees_w keeps its 15 slots; slot 4 was the birch where the willow stands now (Silver, Dec 25) */
+#define NTREES_W_SAVED 15         /* Save.trees_w keeps its 15 slots; slot 0 was the birch where the willow stands now (Silver, Dec 25) */
 #define NTREES_W2 6               /* v10: mixed woods trees, Save.trees_w2 */
 #define NTREES_M 2                /* v24: maples at the dark forest's edge, Save.trees_m (v27: two) */
 #define NTREES_M_SAVED 3          /* Save.trees_m keeps its 3 slots; slot 0 is the maple taken off the ice in v27 */
@@ -49,7 +49,7 @@
 #define BOG_CUT 216               /* v40: BOG_NEW px went into the bog here, right after the potato field */
 #define BOG_NEW 160
 #define COMPOST_X 246             /* the middle of the compost pile with the worms (Silver, Dec 23) */
-#define WILLOW_X 442              /* the old willow at the bog's east edge, its bark is fibre for cord (Dec 25; a birch stood here before) */
+#define WILLOW_X 40               /* the old willow at the bog's west end, its bark is fibre for cord (Dec 25; a birch stood here before) */
 #define NPLOTS 4                  /* v13: potato plots on the bog's field (Silver) */
 static const int16_t PLOT_X[NPLOTS] = {158, 174, 190, 206};
 #define RIVER_X (MIX_X + 320)               /* v12: frozen river for trout between the mixed woods and the old forest */
@@ -226,7 +226,7 @@ static const struct { int16_t x; uint8_t kind; } TREE_POS[NTREES_ALL] = {
     {OFS + 250, TR_SPRUCE}, {OFS + 290, TR_SPRUCE},
     /* v9: the bog, only birch (Silver; the watchtower is at 172). v27: the two birches by the potato
      * patch (140, 224) are gone; their two slots hold pines in the mixed woods, between the spruces. */
-    {40, TR_BIRCH}, {96, TR_BIRCH}, {MIX_X + 108, TR_PINE}, {MIX_X + 266, TR_PINE},
+    {96, TR_BIRCH}, {MIX_X + 108, TR_PINE}, {MIX_X + 266, TR_PINE}, {BOG_CUT + BOG_NEW + 66, TR_BIRCH},
     /* v9: old forest, mostly big spruce */
     {OLD_X + 32, TR_SPRUCE}, {OLD_X + 90, TR_PINE}, {OLD_X + 148, TR_SPRUCE}, {OLD_X + 206, TR_SPRUCE}, {OLD_X + 270, TR_PINE},
     {OLD_X + 330, TR_SPRUCE}, {OLD_X + 392, TR_SPRUCE}, {OLD_X + 454, TR_PINE}, {OLD_X + 516, TR_SPRUCE}, {OLD_X + 580, TR_SPRUCE},
@@ -554,7 +554,7 @@ static int river_good(int u) { return S.lures >> (NLURES + u) & 1; }
 /* Tree i of TREE_POS: the first NTREES live where they always did, the western ones after. */
 static Tree *tree(int i)
 {
-    return i < NTREES ? &S.trees[i] : i < NTREES + NTREES_W ? &S.trees_w[i - NTREES + (i >= NTREES + 4)] :   /* slot 4 is unused */
+    return i < NTREES ? &S.trees[i] : i < NTREES + NTREES_W ? &S.trees_w[i - NTREES + 1] :   /* +1: slot 0 is unused */
            i < NTREES + NTREES_W + NTREES_W2 ? &S.trees_w2[i - NTREES - NTREES_W] : &S.trees_m[i - NTREES - NTREES_W - NTREES_W2 + 1];   /* +1: slot 0 is unused */
 }
 /* Logs of a kind in the log box (maple is kept in box_maple, v24), all of them, and the kind the
@@ -589,7 +589,7 @@ _Static_assert(PIC_STARVED_W == SCREEN_W && PIC_STARVED_H == SCREEN_H, "starved 
 /* An animal in the woods: x in 1/256 px, facing, 1 = hopping/trotting, until = next change (ms) */
 typedef struct { int32_t xf; int8_t dir; uint8_t moving, seen, pad; int16_t target; uint32_t until; } Beast;
 enum { ACT_NONE, ACT_DRILL, ACT_SETLINE, ACT_LAND, ACT_COOK, ACT_ADDLOG, ACT_EAT, ACT_CLIMB_DOWN, ACT_CLIMB_UP, ACT_FIBRE, ACT_LIFT, ACT_CRAFT,
-       ACT_DIG, ACT_SMOKE, ACT_FARM, ACT_BAKE, ACT_STILL, ACT_SHOOT, ACT_WATER, ACT_OFFER, ACT_RELEASE, ACT_SAUNA, ACT_MINE, ACT_WORM, ACT_TREASURE, ACT_FEED, ACT_HANG, ACT_SPREAD };
+       ACT_DIG, ACT_SMOKE, ACT_FARM, ACT_BAKE, ACT_STILL, ACT_SHOOT, ACT_WATER, ACT_OFFER, ACT_RELEASE, ACT_SAUNA, ACT_MINE, ACT_TREASURE, ACT_FEED, ACT_HANG, ACT_SPREAD };
 
 #define NBIRDS 12                  /* tiny birds in the trees, scenery (Silver, Dec 24) */
 static struct {
@@ -1123,7 +1123,7 @@ static void migrate(int from)
         for (int i = 0; i < S.nholes; i++) if (S.holes[i].x >= from_x) S.holes[i].x = (int16_t)(S.holes[i].x + shift);
         int first = from < 9 ? NTREES : NTREES + NTREES_W;
         for (int i = first; i < NTREES_ALL; i++) { tree(i)->kind = TREE_POS[i].kind; tree(i)->left = (int8_t)tree_logs(tree(i)->kind); }
-        for (int i = NTREES; i < NTREES + 4; i++) tree(i)->kind = TR_BIRCH;   /* v9 bog pines are birches now */
+        for (int i = NTREES; i < NTREES + 3; i++) tree(i)->kind = TR_BIRCH;   /* v9 bog pines are birches now */
     }
     if (from < 12) {                        /* the river went in at RIVER_X: east of it moved east */
         if (S.px >= 640) S.px = (int16_t)(S.px + RIVER_W);   /* where RIVER_X was then */
@@ -1160,7 +1160,7 @@ static void migrate(int from)
     /* v36 (Silver, Dec 21): winters wrongly marked edited when unsigned saves stopped counting get one clean start */
     if (from < 36) S.tampered = 0;
     if (from < 27)                          /* the potato patch's two birches became pines in the mixed woods */
-        for (int i = NTREES + 2; i <= NTREES + 3; i++) { tree(i)->kind = TREE_POS[i].kind; tree(i)->left = (int8_t)tree_logs(tree(i)->kind); }
+        for (int i = NTREES + 1; i <= NTREES + 2; i++) { tree(i)->kind = TREE_POS[i].kind; tree(i)->left = (int8_t)tree_logs(tree(i)->kind); }
     if (from < 40) {                        /* the bog grew: east of it moved east */
         if (S.px >= BOG_CUT) S.px = (int16_t)(S.px + BOG_NEW);
         for (int i = 0; i < S.nholes; i++) if (S.holes[i].x >= BOG_CUT) S.holes[i].x = (int16_t)(S.holes[i].x + BOG_NEW);
@@ -2737,18 +2737,21 @@ static void smoke_a(void)
 }
 
 static void jig_start(int hi);
-static void worm_finish(void);
 static int bark_step(void);
-static void spread_start(void);
+static void spread_dig(int k);
 static void willow_finish(void);
 static void net_lift_finish(void);
 static void net_lift(void);
 static int net_at(int x);
 static void treasure_finish(void);
-/* The dug out compost goes on the potatoes (Silver, Dec 25), a spadeful each, the nearest plant first: 0..49, ten a
- * spadeful, which leaves the spade at 7 and lands at 17. The save has it all at once, this is only the picture. */
+/* Digging out the pile (Silver, Dec 25: one animation for the worms and the potatoes): a spadeful for each plant, the
+ * nearest first: 0..49, ten a spadeful, which leaves the spade at 7 (spread_dig) and lands at 17. */
 static int spread_at(void) { return iclamp((int)((R.now - R.phase_start) * 50 / (uint32_t)imax(1, (int)R.phase_ms)), 0, 49); }
-static int plot_fed(int i) { return S.plots[i].fed && !(R.act == ACT_SPREAD && spread_at() < (NPLOTS - 1 - i) * 10 + 17); }
+static int plot_fed(int i)                 /* not while its compost is still in the air */
+{
+    int k = NPLOTS - 1 - i;
+    return S.plots[i].fed && !(R.act == ACT_SPREAD && R.swings > k && spread_at() < k * 10 + 17);
+}
 static void act_update(void)
 {
     if (R.act == ACT_MINE) {         /* every blow of the 1.2 s swing rings */
@@ -2756,7 +2759,7 @@ static void act_update(void)
         if (n > R.swings) { R.swings = n; sfx(SFX_CHOP, 1); }
     }
     if (R.act == ACT_FIBRE && (bark_step() + 7) / 8 > R.swings) { R.swings++; SFX(SFX_BARK); }   /* each strip as it comes off */
-    if (R.act == ACT_SPREAD && spread_at() >= R.swings * 10 + 7 && R.swings < NPLOTS) { R.swings++; sfx(SFX_LOG, 1); }   /* each spadeful */
+    if (R.act == ACT_SPREAD && R.swings < NPLOTS && spread_at() >= R.swings * 10 + 7) spread_dig(R.swings++);   /* each spadeful */
     if (!R.act || R.now - R.phase_start < R.phase_ms) return;
     int again = -1;                  /* a kirp catch: the hole to keep jigging at */
     switch (R.act) {
@@ -2841,11 +2844,10 @@ static void act_update(void)
         if (R.phase < 2) { R.phase++; sfx(SFX_LOG, 1); start_phase(&SPR_a_dig, 900); return; }
         treasure_finish();
         break;
-    case ACT_WORM:
-        worm_finish();
-        if (worms_left()) start_act(ACT_WORM, &SPR_a_dig, (uint32_t)imax(200, TUN.worm_ms));
-        else spread_start();
-        return;
+    case ACT_SPREAD:                  /* a frame that took too long skips no spadeful */
+        while (R.swings < NPLOTS) spread_dig(R.swings++);
+        say("POTATOES FED");
+        break;
     case ACT_FEED: feed_finish(); break;
     case ACT_RELEASE: {
         int n = 0, k = imax(0, R.leg_show - 1);
@@ -3195,7 +3197,7 @@ static void set_line(int hi, int fish)
     start_act(ACT_SETLINE, &SPR_a_setline, 600);
 }
 
-/* A at a wild potato plant: dig it up when ripe. The compost pile feeds it (spread_start). */
+/* A at a wild potato plant: dig it up when ripe. The compost pile feeds it (spread_dig). */
 static void plot_act(int i)
 {
     Plot *p = &S.plots[i];
@@ -3221,7 +3223,11 @@ static void plot_act(int i)
 /* Fibres for cord (Dec 25, an idea from the players): bark from the old willow in the bog, again after
  * willow_back_min; a bird's nest has some now and then too (nest_take). */
 #define TO_WILLOW 255                  /* R.chop_to: walking to the willow */
-static int at_willow(int x) { return !S.under && iabs(x - WILLOW_X) <= (S.tmap ? 14 : TUN.chop_reach_px); }   /* as near as a tree, tree_at */
+static int at_willow(int x)                /* as near as a tree, tree_at, and no standing tree nearer */
+{
+    int d = iabs(x - WILLOW_X), t = tree_at(x);
+    return !S.under && d <= (S.tmap ? 14 : TUN.chop_reach_px) && (t < 0 || tree(t)->left <= 0 || iabs(TREE_POS[t].x - x) >= d);
+}
 static int willow_side(void) { int d = px() - WILLOW_X; return d < 0 || (d == 0 && S.face > 0) ? -1 : 1; }
 /* Stripping it (Silver, Dec 25: an animation for it) is three pulls of 8 frames (anim.py 'bark'): 0..23. */
 static int bark_step(void) { return iclamp((int)((R.now - R.phase_start) * 24 / (uint32_t)imax(1, (int)R.phase_ms)), 0, 23); }
@@ -3251,9 +3257,8 @@ static void willow_finish(void)
     R.dirty = 1;
 }
 
-/* A at the compost pile (Silver, Dec 23: "a quick dig animation for each worm"): digs worm after worm until
- * the pile is empty; B or walking stops it. Then the compost goes on the potatoes, and the pile needs food again:
- * A gives it compost_bones, UP a fish from the pack (wbed_up). */
+/* A at the compost pile (Silver, Dec 23) digs it all out: every spadeful has worms in it and goes on a potato plant.
+ * Then the pile needs food again: A gives it compost_bones, UP a fish from the pack (wbed_up). */
 static void compost_side(void)
 {
     S.face = px() <= COMPOST_X ? 1 : -1;
@@ -3282,21 +3287,15 @@ static void compost_act(void)
     ss(&b, "DIGGING FOR WORMS...");
     compost_side();
     sfx(SFX_LOG, 1);
-    start_act(ACT_WORM, &SPR_a_dig, (uint32_t)imax(200, TUN.worm_ms));
-}
-static void spread_start(void)
-{
-    for (int i = 0; i < NPLOTS; i++) S.plots[i].fed = 1;
-    say("POTATOES FED");
     R.swings = 0;
     start_act(ACT_SPREAD, &SPR_a_dig, (uint32_t)imax(500, TUN.spread_ms));
 }
-static void worm_finish(void)
+static void spread_dig(int k)              /* spadeful k of NPLOTS: its share of the worms, the last one takes the rest */
 {
-    if (!worms_left()) return;
-    S.worms = (uint8_t)imin(99, S.worms + 1); S.worm_used++;
-    SB b = sb(R.msg, sizeof R.msg); ss(&b, "WORMS FOR THE KIRP: "); si(&b, S.worms);
-    sfx(SFX_CATCH, 2);
+    int used = imax(S.worm_used, TUN.worm_dig * (k + 1) / NPLOTS);
+    S.worms = (uint8_t)imin(99, S.worms + used - S.worm_used); S.worm_used = (uint8_t)used;
+    S.plots[NPLOTS - 1 - k].fed = 1;
+    sfx(SFX_LOG, 1);
     R.dirty = 1;
 }
 static int near_shop(int x) { return SPR_a_neighbour_jig.frames && iabs(x - NEIGH_X) < 16; }
@@ -5145,7 +5144,7 @@ static void input(uint32_t dt)
         if (R.chop < 0) jig_scare();
         pr &= ~BTN_A;
     }
-    if ((R.act == ACT_MINE || R.act == ACT_WORM) && (pr & ~BTN_A)) {     /* it takes a while and the bear is near: anything but A stops it */
+    if (R.act == ACT_MINE && (pr & ~BTN_A)) {     /* it takes a while and the bear is near: anything but A stops it */
         R.act = ACT_NONE; say("STOPPED");
         if (pr & BTN_B) return;
     }
@@ -8730,7 +8729,7 @@ static const char *hint(void)
     if (R.nest_pop) return R.nest_pop == NP_MAP || R.nest_pop == NP_BOTTLE_MAP ? "TIME:LOOK A:OK" : "A:OK";
     if (S.asleep) return "ANY KEY:WAKE";
     if (R.act == ACT_SHOOT && R.phase == 0) return "LET GO:SHOOT";
-    if (R.act == ACT_MINE || R.act == ACT_WORM) return "B:STOP";
+    if (R.act == ACT_MINE) return "B:STOP";
     if (R.act == ACT_COOK && !R.cook_stop && raw_count() > 1) return "B:STOP";
     if (R.act == ACT_CRAFT && R.act_flag == UP_SPOON && !R.spoon_stop) return "B:STOP";
     if (busy()) return "...";

@@ -119,7 +119,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 - **Bottles**: about one jig bite in 30, in the lake or the river, is a bottle. If you carry no treasure map (see Wood), every other one has one in it,
   the rest a short message. It comes instead of the fish, but the fish stays at the hole and the worm on the hook.
 - **Worms** make the jig twice as fast, on the lake and in the river. Dig them from the compost pile in the bog, just east of
-  the potatoes: A digs out one after another, 5 in a full pile. With the last one the compost goes on the potatoes (see Potatoes) and the pile is empty.
+  the potatoes: A digs out the whole pile: 5 worms, and the compost goes on the potatoes (see Potatoes). Then the pile is empty.
   Feed it 5 bones with A, or a raw, cooked or burnt fish from the pack with UP, and it has 5 worms again 1 hour later, also while the game is off. The first pile of a winter is full. The jig uses a worm by itself if you have one, one for each bite, and
   otherwise your lure. A worm replaces the lure's bonus. You can also grow them at home in the worm room (see The lower floor). The wolf and the bear take your worms too.
 - **Baited line** (UP at a hole) on the lake: it takes a raw roach or perch from your pack as bait. A pike or burbot
@@ -194,7 +194,7 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
 - **Rod** (the jig bites 10% faster a tier, lines 10%, then 6%, then 3%): 4 spruce + 2 bones, then 4 pine + 6 bones, then 4 birch + 12 bones.
 - **Sled** (+5 logs a tier, 4 tiers, 10 → 15 → 20 → 25 → 30): 6 spruce, then 6 pine (Crafting 3), then 6 birch (Crafting 6), last 8 birch + 6 smelted silver (Crafting 8).
 - **Cord**: 3 fibres, as many as you like. Each bow needs one for its string. The fibres come from the bark of the old
-  **willow** at the bog's east edge, by the mixed woods (A, 5 fibres, again after 8 hours), and 3 bird's nests in 20 have 3. The wolf and the bear take the fibres you carry; the cord stays at home.
+  **willow** at the bog's west end (A, 5 fibres, again after 8 hours), and 3 bird's nests in 20 have 3. The wolf and the bear take the fibres you carry; the cord stays at home.
 - **Net** (Fishing 12): 4 pine + 6 cord. Made once, it fishes by itself, see [Fishing](#fishing).
 - **Bow**: 4 spruce + 1 cord. Then the **maple bow** (level 2): 3 maple + 6 bones + 1 cord. A full draw takes 0.6 s
   instead of 1 s and the arrow flies about 185 px instead of 134.
@@ -223,7 +223,7 @@ night.
 Potatoes are not food. They are money and the base for puskar. They grow in the bog, where veins of lava glowing underground keep the snow away.
 
 - The 4 wild plants in the bog ripen in 6 h, also while the game is off, then grow again. Dug up, a plant
-  gives 2 potatoes, or 5 with compost. Dig out all 5 worms of the compost pile next to them and you throw the compost on all 4 plants.
+  gives 2 potatoes, or 5 with compost. Dig out the compost pile next to them and you throw the compost on all 4 plants.
   It lasts until you dig the plant up. Bones on the plants are no longer needed.
 - **Puskar** heals 2 hearts and fills your energy at once, so keep a bottle or two before going hunting. Potatoes, puskar
   and roe have their own row at the bottom of the pack and take no place in it. To drink a bottle, open the pack, go

@@ -55,12 +55,12 @@ stream, a big lava pocket, a vent and a repainted bog were tried and dropped). T
 the pools set into it (Silver: no planks; the boardwalk is gone).
 A frog (Silver, Dec 23; art/scripts/frog.py) sits at FROG_X by the third pool, croaks, leaps in when you come within 34 px and
 climbs out once you are 64 px away. Only to look at, not saved. The one asleep in the soil (u_frog) stays.
-Compost pile, 54 px, middle at COMPOST_X 246: A digs worm after worm (ACT_WORM, anim 'dig', worm_ms 630 each) until the pile is
-empty; B or walking stops it. worm_dig 5 a pile (Silver); it shrinks a
-step per worm (compost.png, draw_compost; WORM_AT is in lava.py and game.c). Save.worms, worm_out, worm_used. Since Dec 25 (Silver:
+Compost pile, 54 px, middle at COMPOST_X 246: A digs it all out (ACT_SPREAD, anim 'dig', spread_ms 5200; until Dec 25 worm after worm), and
+it can't be stopped. worm_dig 5 a pile (Silver); it shrinks a step per worm (compost.png, draw_compost; WORM_AT is in lava.py and game.c). Save.worms, worm_out, worm_used. Since Dec 25 (Silver:
 needs bones or fish like the worm room) a dug out pile stays empty (compost_empty: worm_used at worm_dig) until compost_feed: A gives compost_bones 5, UP opens the pack for one fish
 (heap_fish, through the worm bed's wbed_up and wbed_give), any fish 5 worms. worm_out is now the minute it was fed, ready worm_back_min 60 later; a new winter's pile is full (Claude's).
-The last worm calls spread_start: Plot.fed on all four plants at once, ripe ones too, and ACT_SPREAD throws a spadeful at each (spread_at, spread_ms 3000; plot_fed hides it till it lands).
+One animation for the worms and the potatoes (Silver): four spadefuls, each (spread_dig) has its share of the worms, 1, 1, 1 and 2, and sets Plot.fed on one plant, ripe ones too. spread_at says where he is;
+plot_fed hides the compost while it is in the air. Closed halfway, A digs out what is left and all four plants get theirs.
 With 99 worms he digs on and the rest are lost, so the potatoes still get their compost. No save version bump: an older save's pile that was dug empty wants food. The kirp
 takes a worm by itself when you have one (R.jig_worm): bites come worm_pct (50) % sooner, instead of the lure's bonus, not on
 top of it; without worms it is the lure as before. The bite takes the worm, stopping early keeps it. The 50 % is Claude's.
@@ -239,8 +239,8 @@ Rooms, the dig and the cellar are part of the winter (save v8) and start over wi
 Crafting: workbench in the workshop, the angler hammers for craft_ms (4.8 s, before act_speed_pct). Bones come from cooking and smoking (perch 1, pike 2). The bench top is 16 px above the floor, at the angler's chest (Silver, Dec 24: 6 px lower than before; bunker.py draw_workshop).
 Workbench list (Silver, Dec 20, one scrolling list since Dec 22): CRAFT_ORDER, CRAFT_ROWS of them on screen, UP/DOWN moves R.craft_sel (held: every 120 ms, stops at the ends; a new press wraps), a scroll bar on the right.
 Fibres and cord (Dec 25, an idea from the players; all numbers are Claude's, tune section Cord): the bark of the old willow in the bog, and a bird's nest with luck (nest_fibre_pct 15,
-nest_fibres 3, out of the empty nests). The first version's nettles, river willow and spruce roots at a stump are gone. The willow stood between the two pools; since Dec 25 (Silver) it stands at the bog's east edge (WILLOW_X 442) in place of the birch there:
-NTREES_W is 14, Save.trees_w keeps 15 slots and tree() skips slot 4. It gives fibre_willow 5 and its bark is back after willow_back_min 480 (both Silver). A within chop_reach_px walks you to it (R.chop_to = TO_WILLOW) and
+nest_fibres 3, out of the empty nests). The first version's nettles, river willow and spruce roots at a stump are gone. The willow stood between the two pools; since Dec 25 (Silver) it stands at the bog's west end (WILLOW_X 40) in place of the outer of the two birches there:
+NTREES_W is 14, Save.trees_w keeps 15 slots and tree() skips slot 0. at_willow gives way to a standing tree that is nearer (the birch at 96). It gives fibre_willow 5 and its bark is back after willow_back_min 480 (both Silver). A within chop_reach_px walks you to it (R.chop_to = TO_WILLOW) and
 ACT_FIBRE strips it: three pulls of anim.py's 'bark' (row appended to the committed atlas), bark_step says where he is and draw_willow bares the trunk along with his hands, a third a pull, from the stripped picture (gfx_clip_y1). The willow is not in TREE_POS: it can't be chopped, and birds and nests leave it alone. willow.png has it whole and stripped (art/scripts/willow.py). Keep WILLOW_X off the X of a
 treasure map (TMAP): A strips bark there and would never dig. UP_CORD at the bench turns cord_fibres 3 into S.cord, each bow, the maple one too (Silver, Dec 25), takes bow_cord (cord_cost); a bow you have stays.
 No save bump, all in old pad bytes: S.fibres (carried, beasts take them), S.cord (at home), S.willow_wait (minutes left, counted down in sim_minute).

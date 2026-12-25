@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The old willow at the bog's east edge, its bark is fibre for cord (Dec 25). A thick leaning trunk that forks low,
+"""The old willow at the bog's west end, its bark is fibre for cord (Dec 25). A thick leaning trunk that forks low,
 a broad crown and long withies hanging down to the grass; the bog has no snow, so it still has its narrow leaves.
 willow.png  2 of 60 x 64, side by side: whole, and with the bark stripped off the trunk. Anchor (30, 63)
 Run: python3 art/scripts/willow.py"""
