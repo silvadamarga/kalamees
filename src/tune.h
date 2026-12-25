@@ -310,6 +310,7 @@
     X(bow2_speed,        330, "Bunker", "Maple bow: arrow speed (px/s); it flies as long, so further") \
     X(draw_min_pct,       60, "Bunker", "Bow: the arrow can't leave before this % of a full draw") \
     X(bones_hare,          2, "Hunting", "Bones from a hare shot with the bow") \
+    X(wolf_silver,          1, "Silver", "Silver from the first wolf of a winter, smelted (0 = none; number Claude's)") \
     X(bones_wolf,          8, "Hunting", "Bones from the wolf") \
     X(bones_fox,           4, "Hunting", "Bones from the fox") \
     X(fox_arrows,          2, "Hunting", "Arrows it takes to bring the fox down") \
@@ -348,7 +349,10 @@
     X(wolf_give_px,      250, "Hunting", "The angry wolf gives up when you are this far, or underground (px)") \
     X(dark_lvl,          150, "Hunting", "Dark forest: how much darker (64 = one shade, max 192)") \
     X(bear_arrows,        10, "Hunting", "Arrows it takes to bring the cave bear down (Silver: 10)") \
+    X(bear_silver_pts,     3, "Hunting", "...a silver arrow counts as this many (Silver, Dec 23: 3, so 4 of them)") \
     X(bones_bear,         10, "Hunting", "Bones from the cave bear (Silver: 10)") \
+    X(bear_bait,            3, "Hunting", "Raw fish to lay before the den until the cave bear wakes and comes out (0 = it is always out; number Claude's)") \
+    X(bear_wake_ms,      4000, "Hunting", "...and it comes this long after the last one: time to back off (ms; number Claude's)") \
     X(bear_speed,         18, "Hunting", "The cave bear pads about at (px/s)") \
     X(bear_charge,        70, "Hunting", "An angry bear comes at you at (px/s; you walk ~86) (Silver, Dec 23: faster now that you can run, was 40)") \
     X(run_pct,           120, "Hunting", "Three quick taps left or right: you run at this % of walking speed (Silver, Dec 23)") \
@@ -357,6 +361,12 @@
     X(run_stop,           20, "Hunting", "Running stops at this much energy, you walk on (Silver, Dec 23); below energy_tired the walk is slower too") \
     X(bear_swipe_ms,    1400, "Hunting", "A bear at your side swipes every ms (each swipe -1 heart)") \
     X(bear_notice_px,    120, "Hunting", "The bear smells you in the cave this close and comes (px)") \
+    X(were_arrows,          5, "Hunting", "Silver arrows it takes to bring the werewolf down (all were_ numbers: Dec 25, Claude's)") \
+    X(were_charge,         80, "Hunting", "The werewolf comes at you at (px/s; you walk ~86)") \
+    X(were_swipe_ms,     1200, "Hunting", "A werewolf at your side claws every ms (each time -1 heart)") \
+    X(were_notice_px,     180, "Hunting", "The werewolf comes for you this close in the cave (px; under 214 you can mine silver while it waits in the den)") \
+    X(were_wake_ms,      4000, "Hunting", "It comes out of its burrow this long after the salmon is laid (ms)") \
+    X(bones_were,          20, "Hunting", "Bones from the werewolf") \
     X(bear_give_px,      300, "Hunting", "The angry bear gives up when you are this far or out of the cave (px)") \
     X(bear_respawn_min,  240, "Hunting", "A new bear moves into the cave after (game min) (Silver, Dec 21: 4 h)") \
     X(hare_respawn_min,   60, "Hunting", "A new hare turns up after (game min) (Silver, Dec 21: 1 h)") \

@@ -72,6 +72,7 @@ SPRITES = [
     ('cave_mid_bot', 'cave_mid_bot.png'), ('cave_shaft', 'cave_shaft.png'), ('cave_mouth', 'cave_mouth.png'),
     ('c_den', 'c_den.png'), ('c_bones', 'c_bones.png'), ('c_mush', 'c_mush.png'), ('c_mush_ledge', 'c_mush_ledge.png'),
     ('c_crystal', 'c_crystal.png'), ('c_pool', 'c_pool.png'),
+    ('c_lair', 'c_lair.png'),   # art/scripts/lair.py: where the cave bear sleeps
     ('c_ore', 'c_ore.png'), ('c_ore_e', 'c_ore_e.png'),   # the silver veins in the wall, full and mined out (Silver)
     ('suit_head', 'suit_head.png'),   # art/scripts/bear_suit.py
     ('wolf_head', 'wolf_head.png'),   # art/scripts/wolf_head.py (Silver: a wolf headdress)
@@ -112,6 +113,11 @@ EXTRA_ANIMS = [('river_npc', 'river_npc.png', 4, 700, 1, 12, 27),   # art/script
                ('bear_walk', 'bear_walk.png', 6, 230, 1, 48, 71), ('bear_run', 'bear_run.png', 6, 110, 1, 48, 71),
                ('bear_stand', 'bear_stand.png', 2, 700, 1, 48, 71), ('bear_swipe', 'bear_swipe.png', 3, 300, 0, 48, 71),
                ('bear_dead', 'bear_dead.png', 1, 1000, 0, 48, 71),
+               # art/scripts/libahunt.py: the werewolf; draw_were() picks the frames itself, except idle, run and walk
+               ('were_idle', 'were_idle.png', 4, 210, 1, 60, 97), ('were_howl', 'were_howl.png', 7, 1000, 0, 60, 97),
+               ('were_run', 'were_run.png', 8, 75, 1, 60, 97), ('were_walk', 'were_walk.png', 6, 95, 1, 60, 97),
+               ('were_claw', 'were_claw.png', 6, 1000, 0, 60, 97), ('were_hurt', 'were_hurt.png', 2, 1000, 0, 60, 97),
+               ('were_die', 'were_die.png', 7, 1000, 0, 60, 97),
                ('fall_maple', 'fall_maple.png', 8, 206, 0, 24, 66),   # art/scripts/maple.py
                ('log_ends', 'log_ends.png', 8, 1000, 0, 0, 0),   # art/scripts/log_ends.py: the woodshed's stack (Silver)
                ('legend', 'legend.png', 12, 180, 1, 0, 0),   # art/bunker.py aqua: the legendary fish, two frames a kind

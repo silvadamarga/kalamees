@@ -49,7 +49,7 @@
 <li><b>Järv</b>Kirp ja und.</li>
 <li><b>Kauge jää</b>Suurimad kalad. Naabri pood.</li>
 <li class="dark"><b>Pime mets</b>Vahtrad ja hunt.</li>
-<li class="dark"><b>Koobas</b>Koopakaru.</li>
+<li class="dark"><b>Koobas</b>Koopakaru ja keegi tema pesa taga.</li>
 </ul>
 </section>
 
@@ -220,13 +220,17 @@
 ('<b>Rebane</b>', 'sügav mets', fox_arrows, bones_fox, dur(fox_respawn_min)),
 ('<b>Hunt</b>', 'pime mets', wolf_arrows, bones_wolf, dur(wolf_respawn_min)),
 ('<b>Koopakaru</b>', 'koobas, pimeda metsa lõpus', bear_arrows, bones_bear, dur(bear_respawn_min)),
+('<b>Libahunt</b>', 'urg karupesa taga', f'{were_arrows}, ainult hõbe', bones_were, 'üks talve jooksul'),
 ])}}
 </tbody></table></div>
+<p><b>Iga suur loom annab sulle selle, mida järgmise jaoks vaja.</b> Talve esimene hunt annab hõbedat nooleotsteks, hõbedaga langeb koopakaru kiiremini ja karupesa taga elab libahunt, keda haavab ainult hõbe.</p>
 <ul>
-<li><b>Hunt</b> ründab pärast esimest noolt, on sinust kiirem ja iga hammustus võtab ühe südame. Hoia {{wolf_arrows}} noolt valmis või põgene maa alla. Esimene hunt annab naha voodile (uni kosutab rohkem) ja pea peakatteks.</li>
+<li><b>Hunt</b> ründab pärast esimest noolt, on sinust kiirem ja iga hammustus võtab ühe südame. Hoia {{wolf_arrows}} noolt valmis või põgene maa alla. Talve esimene hunt annab {{wolf_silver}} hõbeda ja naha voodile (uni kosutab rohkem).</li>
 <li><b>Koopakarule on vaja vahtravibu,</b> tavalise vibu nooled põrkavad tagasi. Ta on sinust aeglasem ja haavad jäävad alles, nii et lase, tagane ja tule tagasi. Esimene karu annab karukostüümi.</li>
-<li><b>Hõbe.</b> {{pic('c_ore')}} Karukoopa seina hõbesoontest saad {{ore_pieces}} tükki maaki, uut on seal {{dur(ore_regrow_min)}} pärast. Sulata maak suitsusaunas ja kasuta hõbedat töölaual. Üks hõbeotsaga nool tapab hundi, vibu võtab selle ise, kui hunt on su ees.</li>
-<li><b>Kui hunt või karu su maha murrab,</b> talv ei lõpe. Ärkad voodis 1 südamega, aga kaotad kõik, mis kaasas oli: koti, palgid, nooled, kartulid, luud, puskari ja suusad. Vii varud enne jahti koju.</li>
+<li><b>Koopakaru magab sügaval pesas.</b> Pane pesa ette {{bear_bait}} toorest kala (A) ja tagane: {{dec(bear_wake_ms)}} sekundit pärast viimast tuleb ta välja. Kuni ta seal magab, hõbedat kaevandada ei saa. Ka iga uus karu magab.</li>
+<li><b>Hõbe.</b> {{pic('c_ore')}} Karukoopa seina hõbesoontest saad {{ore_pieces}} tükki maaki, uut on seal {{dur(ore_regrow_min)}} pärast. Sulata maak suitsusaunas ja kasuta hõbedat töölaual. Üks hõbeotsaga nool tapab hundi ja loeb koopakaru puhul {{bear_silver_pts}} noole eest, nii et karuks piisab {{-(-bear_arrows // bear_silver_pts)}}-st. Vibu võtab selle ise, kui hunt, karu või libahunt on su ees.</li>
+<li>{{pic('libahunt', 48, 2)}} <b>Libahunt</b> elab karupesa taga urus. Kui talve esimene karu on lastud ja pesa tühi, pane sinna toores lõhe (A) ja tagane: {{dec(were_wake_ms)}} sekundi pärast tuleb ta välja, ulub ja tormab siis sulle kallale. Teda haavavad ainult hõbeotsaga nooled. Neid kulub {{were_arrows}}, tagasi neid ei saa ja vähemaga teda välja meelitada ei saa. Ta on peaaegu sama kiire kui sina kõndides ja tema haavad jäävad alles. Kuni ta väljas on, uut karu pessa ei koli, nii et saad hõbedat juurde kaevandada. Saad {{bones_were}} konti ja tema pea peakatteks ning talve lõpuni hunt sind ei ründa.</li>
+<li><b>Kui hunt, karu või libahunt su maha murrab,</b> talv ei lõpe. Ärkad voodis 1 südamega, aga kaotad kõik, mis kaasas oli: koti, palgid, nooled, kartulid, luud, puskari ja suusad. Vii varud enne jahti koju.</li>
 </ul>
 </section>
 
