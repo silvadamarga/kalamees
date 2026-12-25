@@ -526,6 +526,8 @@ now always play whole within their phase. CHARACTER left the GAME menu: A at the
 ladder in the ladder room (at_clothes, hint A:CLOTHES / A:RIIDED) opens it, so it needs the ladder room dug.
 +XP text (Silver "still too slow, add frames"): pop_ms 1200, rises pop_rise 18 px with ease-out from pop_y 12, so it
 moves almost every frame at first.
+The first wolf's silver (Dec 25, an idea from the players; the 1 is Claude's): almost all silver was behind the bear, so silver arrows only ever met the wolf, who falls to 3 plain ones. wolf_silver goes straight
+to S.silver, smelted, together with the fur: S.bed_fur marks it, so nothing new is saved. Only the first, as a wolf comes back every hour. A save whose wolf already fell gets none.
 Wolf fur bed and wolf headdress (Silver, Dec 21): the first wolf killed in a winter sets S.bed_fur and S.wolf_head = 2
 (both in former pad bytes, zero in older saves, so no SAVE_VERSION bump). Fur bed: asleep, food drains fur_sleep_pct 50
 (was sleep_pct 75) and the last of the energy fills at fur_energy_min 20 (30 without); draw_bed_fur() draws the pelt pixel by pixel (no sprite),
