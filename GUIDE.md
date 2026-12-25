@@ -131,8 +131,10 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 - **Far ice** (east of the lake): the fish bite as well as by the shore, but the very biggest keep to the deep
   here, and there are more bream and zander.
 - **Fish trap** and **net** (from the workbench) catch fish by themselves, also with the game closed. The trap lies by the lake's shore: a fish every 2 hours, 4 at most,
-  mostly perch and roach, about 1 in 7 a burbot. The net hangs under the far ice, past the neighbour: a fish every hour and a half, 8 at most, 3 in 10 whitefish and 3 in 10
-  pike, burbot or zander. When full they stop until you lift them: stand there and press A. They give half the XP, and their fish set no records. You can't drill a hole right where they are.
+  mostly perch and roach, about 1 in 7 a burbot. The net hangs between two holes: drill two on the lake close together (as near as the game lets you, or a little further) and press ↑ at each.
+  Each gets an und with an end of the net and no bait fish, and takes one of your lines. Then it catches a fish every hour and a half, 8 at most, 3 in 10 whitefish and 3 in 10
+  pike, burbot or zander. When full they stop until you lift them: stand there and press A. They give half the XP, and their fish set no records.
+  ↑ at an empty net takes it out, so you can set it elsewhere. Its holes don't freeze over while it is in. You can't drill a hole right where the trap is.
 - Each hole gives 10 fish, then it is fished out for an hour. Holes freeze over after a day, but one with a line or a hooked fish in it
   stays open until you take the line out or the fish gets away, and a fished-out one stays open until its hour is up.
 - You get 2 lines, 3 at Fishing 5, 4 at 20 and 5 at 30. You can have one hole more than your lines

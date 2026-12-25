@@ -201,7 +201,7 @@ GEAR = {  # RECIPE's order (the UP_ enum in game.c): what each step gives, in Es
     'SPOON': [('vaja kalasupi keetmiseks; kogumiseks', 'needed to cook fish soup; to collect')],
     'CORD': [('esimesele vibule, mõrrale ja võrgule', 'for the first bow, the fish trap and the net')],
     'FISH TRAP': [('püüab järves kalda ääres ise', 'fishes by itself by the lake shore')],
-    'FISH NET': [('püüab kauge jää all ise', 'fishes by itself under the far ice')]}
+    'FISH NET': [('püüab ise kahe lähestikku augu vahel', 'fishes by itself between two holes close together')]}
 
 
 def gear_table():

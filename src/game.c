@@ -121,8 +121,8 @@ static const int16_t PLOT_X[NPLOTS] = {158, 174, 190, 206};
 #define TENT_X (FAR_X + 480)
 #define TENT_HALF 44              /* its walls on the ice are this far from the middle */
 #define TSTOVE_X (TENT_X - 19)     /* 9 px off the wall (Silver, Dec 24) */
-#define TRAP_X (OFS + 620)        /* the fish trap's rope at the lake's shore, nearer than a hole may be, and the middle of the net under the far ice (Dec 25) */
-#define NET_X (FAR_X + 368)
+#define TRAP_X (OFS + 620)        /* the fish trap's rope at the lake's shore, nearer than a hole may be (Dec 25) */
+#define F_NET 200                 /* in Hole.fish: the und here holds an end of the net, not a line */
 /* its one hole is in the middle, at TENT_X, and you sit on the bench to fish and to rest, facing the hole and the stove (Silver, Dec 24) */
 #define TSEAT_X (TENT_X + 12)     /* the jig pose's line drops 12 px in front */
 #define TBENCH_X (TENT_X + 14)
@@ -1406,6 +1406,21 @@ static int hung_minute(Item *a, int n, int smoke)   /* a minute over the fire; 1
 static int set_every(int g) { return iclamp(g ? TUN.net_every_min : TUN.trap_every_min, 1, 1440); }
 static int set_hold(int g) { return iclamp(g ? TUN.net_hold : TUN.trap_hold, 1, 40); }
 static int set_min(int g) { return g ? S.net_min : S.trap_min; }
+/* The net hangs between two lake holes at most net_span apart, an und in each and no bait (Dec 25). The holes with an end
+ * in them: how many, the west one in a, the east one in b. */
+static int net_ends(int *a, int *b)
+{
+    *a = *b = -1;
+    for (int i = 0; i < S.nholes; i++) if (S.holes[i].fish == F_NET) { if (*a < 0) *a = i; else *b = i; }
+    if (*b >= 0 && S.holes[*b].x < S.holes[*a].x) { int t = *a; *a = *b; *b = t; }
+    return (*a >= 0) + (*b >= 0);
+}
+static int net_out(void) { int a, b; return net_ends(&a, &b) == 2; }
+static void net_free(void)                      /* both ends come out; the net is with you again, empty */
+{
+    for (int i = 0; i < S.nholes; i++) if (S.holes[i].fish == F_NET) S.holes[i].fish = F_NONE;
+    S.net_min = S.net_min > 0;
+}
 static int set_fish(int g) { return set_min(g) ? imin(set_hold(g), (set_min(g) - 1) / set_every(g)) : 0; }
 static void sim_minute(SimOut *o)
 {
@@ -1438,7 +1453,7 @@ static void sim_minute(SimOut *o)
         if (!S.tent_heat && in_tent(S.px)) { say("THE TENT STOVE WENT OUT"); SFX(SFX_BAD); }
     }
     if (S.trap_min && S.trap_min <= set_every(0) * set_hold(0)) S.trap_min++;
-    if (S.net_min && S.net_min <= set_every(1) * set_hold(1)) S.net_min++;
+    if (S.net_min && S.net_min <= set_every(1) * set_hold(1) && net_out()) S.net_min++;
     if (S.willow_wait) S.willow_wait--;
     if (S.thermos > 1 && --S.thermos == 1) say("THE THERMOS IS FULL AGAIN");
     if (S.cat_home && S.t - S.cat_ate >= TUN.cat_meal_min) {   /* the cat eats a fish a day: cellar first */
@@ -1635,7 +1650,7 @@ static void tips_update(void)
         int hi = hole_at(x);
         if (hi >= 0 && !S.holes[hi].fish && tip(TIP_JIG, "↓:JIG A QUICK PERCH")) return;
         if (hi >= 0 && !S.holes[hi].fish && tip(TIP_LINE, "↑: LINE, A SMALL FISH AS BAIT")) return;
-        if (hi >= 0 && S.holes[hi].fish && !S.holes[hi].flag && tip(TIP_FLAG, "WAIT FOR THE RED FLAG")) return;
+        if (hi >= 0 && S.holes[hi].fish && S.holes[hi].fish != F_NET && !S.holes[hi].flag && tip(TIP_FLAG, "WAIT FOR THE RED FLAG")) return;
     }
     if ((S.tips & TIP_ICE) && z != Z_ICE && tip(TIP_TIME, "TIME: PACK AND SKILLS")) return;
     if (first_cooked() >= 0 && S.food < 70 * FOOD_ONE) tip(TIP_EAT, "TIME: PACK, PICK A FISH, A: EAT");
@@ -1744,6 +1759,7 @@ static void tent_ice(void)
 {
     int keep = -1, n = 0;
     if (!S.tent) return;
+    for (int i = 0; i < S.nholes; i++) if (S.holes[i].fish == F_NET && iabs(S.holes[i].x - TENT_X) < imax(TENT_HALF + 14, TUN.hole_gap)) net_free();   /* no net under the tent */
     for (int i = 0; i < S.nholes; i++) {
         const Hole *h = &S.holes[i], *k = &S.holes[imax(0, keep)];
         if (iabs(h->x - TENT_X) > TENT_HALF) continue;
@@ -2998,6 +3014,7 @@ static const char *const TIPS[] = {
     "FEED A WILD POTATO 2 BONES AND IT GIVES 5 POTATOES, NOT 2.",
     "A BOW NEEDS A CORD. FIBRES FOR IT: BARK OF THE WILLOW IN THE BOG, OR LUCK WITH A BIRD'S NEST.",
     "A FISH TRAP AND A NET CATCH FISH WHILE YOU ARE AWAY. BOTH ARE MADE OF CORD.",
+    "THE NET HANGS BETWEEN TWO LAKE HOLES CLOSE TOGETHER. PRESS UP AT EACH, IT NEEDS NO BAIT.",
     "DIG WORMS FROM THE COMPOST PILE IN THE BOG. THE KIRP CATCHES TWICE AS FAST WITH ONE.",
     "WORMS EAT BONES. DIG A WORM ROOM BESIDE THE SAUNA AND GROW YOUR OWN.",
     "TROUT AND GRAYLING TAKE A FISHING LEVEL OF 10.",
@@ -3938,7 +3955,7 @@ static void press_a(void)
     if (hi < 0 && near_shop(x)) { R.shop_open = 1; say("NEIGHBOUR: LURES, EH?"); return; }
     if (hi < 0) {
         if (tent_round(x)) { say("TOO CLOSE TO THE TENT"); return; }
-        if (near_set(x)) { say(iabs(x - NET_X) < 40 ? "THE NET IS HERE" : "THE TRAP IS HERE"); return; }
+        if (near_set(x)) { say("THE TRAP IS HERE"); return; }
         if (in_tent(x)) { if (tent_hole()) { say("TOO CLOSE"); return; } x = TENT_X; }   /* always its middle */
         else for (int i = 0; i < S.nholes; i++) if (iabs(S.holes[i].x - x) < TUN.hole_gap) { say("TOO CLOSE"); return; }
         if (SPR_a_neighbour_jig.frames && iabs(x - NEIGH_HOLE) < TUN.hole_gap) { say("THAT IS HIS SPOT"); return; }
@@ -3967,6 +3984,7 @@ static void press_a(void)
     }
     Hole *h = &S.holes[hi];
     if (h->flag) { R.land_jig = 0; land(hi); return; }
+    if (h->fish == F_NET) { say("THE OTHER END GOES IN A HOLE CLOSE BY"); return; }
     if (h->fish) { say("WAITING..."); return; }
     { int k = leg_out(on_river(h->x)); if (k >= 0) { leg_free(k, h->x); return; } }
     dip_water(hi, x);                     /* Silver (Dec 20): A draws water, UP sets the und */
@@ -3976,10 +3994,49 @@ static const uint8_t GK[NFISH] = {135, 135, 63, 95, 140, 60, 120, 156, 93, 105, 
 /* The trap or net you stand at, -1 none. A hole there comes first (one from before it was set). */
 static int set_at(int x)
 {
-    if (S.under || hole_at(x) >= 0) return -1;
-    return S.trap_min && iabs(x - TRAP_X) <= 12 ? 0 : S.net_min && iabs(x - NET_X) <= 20 ? 1 : -1;
+    int a, b;
+    if (S.under) return -1;
+    if (net_ends(&a, &b) == 2 && x >= S.holes[a].x - 12 && x <= S.holes[b].x + 12) return 1;
+    return S.trap_min && hole_at(x) < 0 && iabs(x - TRAP_X) <= 12 ? 0 : -1;
 }
-static int near_set(int x) { return (S.trap_min && x < TRAP_X + 28 && x >= OFS + 616) || (S.net_min && iabs(x - NET_X) < 40); }   /* no holes through them */
+static int near_set(int x) { return S.trap_min && x < TRAP_X + 28 && x >= OFS + 616; }   /* no holes through the trap */
+/* A hole the net can hang from: on the lake, not the tent's, not fished out. */
+static int net_hole(const Hole *h) { return !on_river(h->x) && !(S.tent && h->x == TENT_X) && !hole_resting(h); }
+/* The free hole, or the one with the first end in it, close enough to x for the net; -1: none, or the net is out or not made. hi: the hole at x itself, -1 none yet */
+static int net_pair(int x, int hi)
+{
+    int a, b, best = -1, n = net_ends(&a, &b);
+    if (!S.net_min || n == 2) return -1;
+    for (int i = 0; i < S.nholes; i++) {
+        const Hole *h = &S.holes[i];
+        int d = iabs(h->x - x);
+        if (i == hi || !net_hole(h) || d > TUN.net_span || (n ? i != a : h->fish)) continue;
+        if (best < 0 || d < iabs(S.holes[best].x - x)) best = i;
+    }
+    return best;
+}
+static int net_drill(int x) { int i = on_river(x) ? -1 : net_pair(x, -1); return i >= 0 && iabs(S.holes[i].x - x) >= TUN.hole_gap; }   /* a hole drilled here would do for the net */
+static int net_fits(int hi) { return !S.holes[hi].fish && net_hole(&S.holes[hi]) && net_pair(S.holes[hi].x, hi) >= 0; }
+static void net_set(int hi)                     /* UP at such a hole: an und with an end of the net, no bait. Each end is one of your lines */
+{
+    int a, b, n = net_ends(&a, &b);
+    if (lines_out() + 2 - n > max_lines()) { SB m = sb(R.msg, sizeof R.msg); ss(&m, "THE NET TAKES 2 LINES. MAX "); si(&m, max_lines()); sfx(SFX_BAD, 2); return; }
+    Hole *h = &S.holes[hi];
+    h->fish = F_NET; h->flag = 0; h->ready_s = 0x7fffffffffffffffLL;   /* it never bites like a line */
+    S.net_min = 1;
+    say(n ? "THE NET IS SET" : "ONE END IS IN. NOW THE OTHER HOLE");
+    S.tips |= TIP_LINE;
+    start_act(ACT_SETLINE, &SPR_a_setline, 600);
+    R.dirty = 1;
+}
+static void net_take(void)                      /* UP at an end of it: the fish first, then the net itself, to set it elsewhere */
+{
+    if (net_out() && set_fish(1)) { lift_a(1); return; }
+    net_free();
+    say("YOU TOOK THE NET OUT");
+    start_act(ACT_SETLINE, &SPR_a_pull, 1040);
+    R.dirty = 1;
+}
 static void lift_a(int g)
 {
     R.walking = 0; R.auto_dir = 0;
@@ -3992,10 +4049,10 @@ static void lift_a(int g)
 /* Everything that fits goes into the pack. An ordinary size for its kind: no trophies and no records, those take a hand on the line. */
 static void lift_finish(void)
 {
-    int g = R.act_flag, n = 0, xp = 0, l0 = lv(S.fish_xp);
+    int g = R.act_flag, n = 0, xp = 0, l0 = lv(S.fish_xp), far = px() >= FAR_X;
     while (set_fish(g) && S.npack < pack_cap()) {
         int r = rndn(100), f = !g ? (r < TUN.trap_burbot_pct ? F_BURBOT : lake_small(0)) :
-                               r < TUN.net_white_pct ? F_WHITEFISH : r < TUN.net_white_pct + TUN.net_big_pct ? lake_big(1) : lake_small(1), lo, hi;
+                               r < TUN.net_white_pct ? F_WHITEFISH : r < TUN.net_white_pct + TUN.net_big_pct ? lake_big(far) : lake_small(far), lo, hi;
         fish_cm_range(f, &lo, &hi);
         r = rndn(1000);
         int64_t mm = lo * 10 + r * r / 1000 * (hi - lo) / 100;
@@ -4223,7 +4280,9 @@ static void press_up(void)
     /* Silver (Dec 20): UP sets the und, DOWN jigs (kirp), A draws water */
     Hole *h = &S.holes[hi];
     if (h->flag) { R.land_jig = 0; land(hi); return; }
+    if (h->fish == F_NET) { net_take(); return; }
     if (h->fish) { say("WAITING..."); return; }
+    if (net_fits(hi)) { net_set(hi); return; }
     set_line(hi, on_river(h->x) ? F_TROUT : F_PIKE);
 }
 
@@ -4488,7 +4547,7 @@ static void craft_finish(int u)
     SB b = sb(R.msg, sizeof R.msg);
     if (u == UP_ARROWS) { S.arrows = (uint8_t)(S.arrows + TUN.arrows_made); ss(&b, "ARROWS: "); si(&b, S.arrows); }
     else if (u == UP_TRAP) { S.trap_min = 1; ss(&b, "THE TRAP IS SET BY THE LAKE SHORE"); }
-    else if (u == UP_NET) { S.net_min = 1; ss(&b, "THE NET HANGS UNDER THE FAR ICE"); }
+    else if (u == UP_NET) { S.net_min = 1; ss(&b, "THE NET IS READY. DRILL TWO HOLES CLOSE TOGETHER"); }
     else if (u == UP_CORD) { S.fibres = (uint8_t)(S.fibres - TUN.cord_fibres); S.cord++; ss(&b, "CORD: "); si(&b, S.cord); }
     else if (u == UP_TIPS) { S.sil_arrows = (uint8_t)(S.sil_arrows + imin(plain_arrows(), TUN.silver_tips)); ss(&b, "SILVER ARROWS: "); si(&b, S.sil_arrows); }
     else if (u == UP_KIRP) { if (++S.sil_kirp > 1) { ss(&b, UP_NAME[u]); ss(&b, " UPGRADED TO "); si(&b, S.sil_kirp); } else ss(&b, "A SILVER KIRP! IT GLITTERS"); }
@@ -6646,29 +6705,58 @@ static void draw_frog(void)
 
 /* The ice fishing tent (Silver, Dec 23), cut open like the bunker: the fire in its stove, smoke from its pipe, and
  * under the ice how long the stove lasts. */
-/* The fish trap by the shore and the net under the far ice (Dec 25), each with how many fish are in it. */
-static void draw_sets(void)
+/* The fish trap by the shore and the net between its two holes (Dec 25), each with how many fish are in it. */
+static int line_end(int hx)                     /* the picture row a line in a hole at hx hangs down to */
 {
-    const int bw = imax(8, TUN.hole_box_w), bh = imax(6, TUN.hole_box_h);
-    for (int g = 0; g < 2; g++) {
-        int x0 = g ? NET_X - 28 : TRAP_X + 8, w = g ? 56 : 30, y = g ? 58 : 62, h = g ? 34 : 14, n = set_fish(g);
-        if (!set_min(g) || x0 + w + bw < cam || x0 - bw > cam + SCREEN_W) continue;
-        for (int k = 0; k < 1 + g; k++) {                       /* the stakes in the ice and the ropes down */
-            int sx = g ? NET_X - 27 + k * 53 : TRAP_X;
-            gfx_rect(sx - cam, vy(GROUND_Y - 13), 2, 15, C_M);
-            gfx_rect(sx - cam, vy(GROUND_Y - 13), 2, 2, C_R);
-            gfx_rect(sx - cam, vy(GROUND_Y + 2), 1, y - GROUND_Y - 1, C_O);
-        }
-        if (!g) for (int k = 0; k < 9; k++) gfx_rect(TRAP_X + k - cam, vy(y + k * 6 / 8), 1, 1, C_O);
-        spr_world(g ? &SPR_a_net : &SPR_a_trap, !g && n > 0, x0, y, 0);
-        if (g) for (int k = 0; k < n; k++) spr_world(swim_spr(k & 1 ? F_WHITEFISH : F_ROACH), 0, x0 + 4 + (k * 23) % 34, y + 3 + (k * 11) % 24, k & 1);
-        char buf[16];
-        SB b = sb(buf, sizeof buf); si(&b, n); ss(&b, "/"); si(&b, set_hold(g));
-        int lx = x0 + w / 2 - bw / 2 - cam, ly = vy(y + h + 4);
-        draw_box(lx, ly, bw, bh, n >= set_hold(g) ? C_R : C_K, n >= set_hold(g) ? C_Y : C_B1);
-        gfx_text_center(lx + bw / 2, ly + 3, g ? "NET" : "TRAP", C_W);
-        gfx_text_center(lx + bw / 2, ly + 12, buf, C_W);
+    return on_river(hx) ? iclamp(118 - iabs(hx - RIVER_X - RIVER_W / 2), 70, 100)   /* deepest mid-river */
+                        : iclamp(60 + (hx - OFS - 610) * 6 / 10, 70, 100);
+}
+static void draw_set_box(int cx, int y, int g)
+{
+    const int bw = imax(8, TUN.hole_box_w), bh = imax(6, TUN.hole_box_h), n = set_fish(g), full = n >= set_hold(g), lx = cx - bw / 2 - cam, ly = vy(y);
+    char buf[16];
+    SB b = sb(buf, sizeof buf); si(&b, n); ss(&b, "/"); si(&b, set_hold(g));
+    draw_box(lx, ly, bw, bh, full ? C_R : C_K, full ? C_Y : C_B1);
+    gfx_text_center(lx + bw / 2, ly + 3, g ? "NET" : "TRAP", C_W);
+    gfx_text_center(lx + bw / 2, ly + 12, buf, C_W);
+}
+static void draw_trap(void)
+{
+    if (!S.trap_min || TRAP_X + 84 < cam || TRAP_X - 44 > cam + SCREEN_W) return;
+    gfx_rect(TRAP_X - cam, vy(GROUND_Y - 13), 2, 15, C_M);      /* the stake in the ice and the rope down */
+    gfx_rect(TRAP_X - cam, vy(GROUND_Y - 13), 2, 2, C_R);
+    gfx_rect(TRAP_X - cam, vy(GROUND_Y + 2), 1, 62 - GROUND_Y - 1, C_O);
+    for (int k = 0; k < 9; k++) gfx_rect(TRAP_X + k - cam, vy(62 + k * 6 / 8), 1, 1, C_O);
+    spr_world(&SPR_a_trap, set_fish(0) > 0, TRAP_X + 8, 62, 0);
+    draw_set_box(TRAP_X + 23, 80, 0);
+}
+/* As wide as its holes are apart and less deep near the shore, so it is drawn here (net.png is only for the wiki). */
+static void draw_net(void)
+{
+    int a, b;
+    if (net_ends(&a, &b) < 2) return;
+    int x0 = S.holes[a].x, x1 = S.holes[b].x, w = x1 - x0, y = 60, h = iclamp(line_end(x0) - y, 12, 34);
+    if (x1 + 30 < cam || x0 - 30 > cam + SCREEN_W) return;
+    for (int x = 0; x <= w; x++) {
+        int sx = x0 + x - cam, sag = 8 * x * (w - x) / imax(1, w * w);   /* 2 rows in the middle */
+        if (sx < 0 || sx >= SCREEN_W) continue;
+        for (int r = sag + 1; r < h - 2; r++) if ((x + r - sag) % 6 == 0 || (x - r + sag + 600) % 6 == 0) gfx_rect(sx, vy(y + r), 1, 1, r & 1 ? C_L : C_I);
+        gfx_rect(sx, vy(y + sag), 1, 1, C_O);
+        if (x % 9 >= 3 && x % 9 <= 5) gfx_rect(sx, vy(y + sag - 1), 1, 1, C_Y);                              /* floats */
+        if (x % 9 == 4) { gfx_rect(sx, vy(y + h - 2), 1, 1, C_S); gfx_rect(sx, vy(y + h - 1), 1, 1, C_L); }   /* stones hold it down */
     }
+    for (int k = 0; k < set_fish(1); k++)
+        spr_world(swim_spr(k & 1 ? F_WHITEFISH : F_ROACH), 0, x0 + 1 + k * imax(0, w - 26) / imax(1, set_hold(1) - 1), y + 3 + k * 3 % 4 * imax(0, h - 13) / 3, k & 1);   /* spread out, up and down */
+    draw_set_box((x0 + x1) / 2, y + h + 4, 1);
+}
+/* The und over a hole with an end of the net: its flag is up when the net is full. One end alone hangs down in a bundle. */
+static void draw_net_end(int hx)
+{
+    int out = net_out(), full = out && set_fish(1) >= set_hold(1);
+    spr_world(full ? &SPR_tipup_up : &SPR_tipup_down, 0, hx - 11, 22 + (full && ((R.now / 250) & 1) ? -1 : 0), 0);
+    gfx_rect(hx - cam, vy(52), 1, vy(60) - vy(52), C_O);
+    if (out) return;
+    for (int r = 0; r < 14; r++) for (int x = -3; x <= 3; x++) if ((x + r) % 3 == 0 || (x - r + 30) % 3 == 0) gfx_rect(hx + x - cam, vy(60 + r), 1, 1, r & 1 ? C_L : C_I);
 }
 static void draw_tent(void)
 {
@@ -6953,7 +7041,8 @@ static void draw_world(void)
     draw_lava_light();
 
     draw_tent();
-    draw_sets();
+    draw_trap();
+    draw_net();
     /* holes, lines, fish on the line */
     const int bw = imax(8, TUN.hole_box_w), bh = imax(6, TUN.hole_box_h);
     for (int i = 0; i < S.nholes; i++) {
@@ -6964,8 +7053,8 @@ static void draw_world(void)
             int gx = hx - 3 + (int)((R.now / 380 + (uint32_t)i * 3) % 6);
             if (gx - cam >= 0 && gx - cam < SCREEN_W) g_fb[vy(49) * SCREEN_W + gx - cam] = C_W;
         }
-        int end = on_river(hx) ? iclamp(118 - iabs(hx - RIVER_X - RIVER_W / 2), 70, 100)   /* deepest mid-river */
-                               : iclamp(60 + (hx - OFS - 610) * 6 / 10, 70, 100);
+        if (h->fish == F_NET) { draw_net_end(hx); continue; }
+        int end = line_end(hx);
         char buf[16];
         if (h->fish) {
             int f = h->fish, bait = big_fish(f);
@@ -7816,7 +7905,7 @@ static void draw_craft(void)
         gfx_text(20, y + 4, buf, C_W);
         if (tier_of(u) >= tier_max(u)) {
             gfx_text_right(300, y + 4, u == UP_SKIS || u == UP_TENT || u >= UP_CORD ? "MADE" : "MAX", C_Y);
-            gfx_text(20, y + 15, u == UP_BOW ? "MAPLE BOW: HOLD B, LET GO" : u == UP_SKIS ? "WORN ON SNOW AND ICE" : u == UP_BUCKET ? "BIG BUCKET: 8 SOUPS" : u == UP_KIRP ? "LAKE AND RIVER, ALL WINTER" : u == UP_TENT ? "FAR ICE. BRING LOGS FOR ITS STOVE" : u == UP_TRAP ? "BY THE LAKE SHORE. A LIFTS IT" : u == UP_NET ? "FAR ICE, PAST THE NEIGHBOUR. A LIFTS IT" : "FULLY UPGRADED", C_L);
+            gfx_text(20, y + 15, u == UP_BOW ? "MAPLE BOW: HOLD B, LET GO" : u == UP_SKIS ? "WORN ON SNOW AND ICE" : u == UP_BUCKET ? "BIG BUCKET: 8 SOUPS" : u == UP_KIRP ? "LAKE AND RIVER, ALL WINTER" : u == UP_TENT ? "FAR ICE. BRING LOGS FOR ITS STOVE" : u == UP_TRAP ? "BY THE LAKE SHORE. A LIFTS IT" : u == UP_NET ? "↑ AT TWO LAKE HOLES CLOSE TOGETHER" : "FULLY UPGRADED", C_L);
             continue;
         }
         if (u == UP_ROD) { char eb[32]; SB e = sb(eb, sizeof eb); ss(&e, "JIG -"); si(&e, TUN.rod_pct); ss(&e, "% LINE -"); si(&e, rod_und_pct(S.tier[u] + 1)); ss(&e, "%"); gfx_text_right(300, y + 4, eb, C_Y); }
@@ -8594,7 +8683,7 @@ static const char *hint(void)
         return tree_at(x) >= 0 ? "A:CHOP" : S.tmap ? "A:DIG" : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
     }
     if (z == Z_LOW) return lroom_dig_at(x) >= 0 ? "A:DIG" : iabs(x - HATCH_X) <= 8 ? "↑:CLIMB" : at_tank(x) ? tank_hint() : at_altar(x) ? "A:OFFER BONES" : at_sauna(x) ? (S.ore ? "A:SMELT ORE" : "A:SAUNA") : at_wbed(x) ? (S.wbed ? (wbed_room() ? "A:TAKE WORMS ↑:FISH" : "A:TAKE WORMS") : wbed_room() ? "A:FEED BONES ↑:FISH" : "GROWING") : at_clothes(x) ? "A:CLOTHES" : "";
-    if (set_at(x) >= 0) return set_fish(set_at(x)) ? "A:LIFT" : "NO FISH YET";
+    if (set_at(x) >= 0) return set_fish(set_at(x)) ? "A:LIFT" : set_at(x) && hole_at(x) >= 0 ? "NO FISH YET ↑:TAKE OUT" : "NO FISH YET";
     if (z == Z_HOME) return iabs(x - HATCH_X) <= 8 ? "↓:ENTER" : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
     if (z == Z_BUNKER) {
         switch (spot(x)) {
@@ -8620,13 +8709,15 @@ static const char *hint(void)
     if (hi < 0) {
         int full = drill_room() == -1;   /* A would be refused: say why */
         if (in_tent(x)) return !tent_hole() && !full ? "A:DRILL ↑:LOG" : "↑:LOG";
-        return tent_round(x) || near_set(x) ? "" : !full ? "A:DRILL" : rest_left() ? "HOLES RESTING" : "ALL HOLES IN USE";
+        return tent_round(x) || near_set(x) ? "" : !full ? (net_drill(x) ? "A:DRILL FOR THE NET" : "A:DRILL") : rest_left() ? "HOLES RESTING" : "ALL HOLES IN USE";
     }
     Hole *h = &S.holes[hi];
     if (h->flag) return "A:LAND";
+    if (h->fish == F_NET) return "↑:TAKE OUT";
     if (h->fish) return "WAITING...";
     if (leg_out(on_river(h->x)) >= 0) return "A:LET GO";
     int w = S.bucket && S.sled_water < water_cap();  /* Silver: A draws water, at every hole */
+    if (net_fits(hi)) return w ? "↑:NET ↓:JIG A:WATER" : "↑:NET ↓:JIG";
     if (hole_resting(h)) return w ? "FISHED OUT A:WATER" : "FISHED OUT";
     if (S.npack >= pack_cap()) return w ? "PACK FULL A:WATER" : "PACK FULL";
     if (on_river(x)) return w ? "↑:TROUT ↓:JIG A:WATER" : "↑:TROUT ↓:JIG";

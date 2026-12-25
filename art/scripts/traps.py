@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """What cord makes for the lake (Dec 25), in the palette's own colours:
 trap.png    2 of 30 x 14: the fish trap (mõrd) woven of roots, empty and with a fish in it. Anchor (0, 0)
-net.png     1 of 56 x 34: the net under the lake's ice. Anchor (0, 0)
+net.png     1 of 56 x 34: the net, for the wiki; the game draws its own as wide as its holes are apart (draw_net)
 Run: python3 art/scripts/traps.py"""
 import math, os
 import numpy as np

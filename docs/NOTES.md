@@ -239,9 +239,13 @@ nest_fibres 3, out of the empty nests). The first version's nettles, river willo
 treasure map (TMAP): A strips bark there and would never dig. UP_CORD at the bench turns cord_fibres 3 into S.cord, the first bow takes bow_cord (cord_cost); a bow you have stays.
 No save bump, all in old pad bytes: S.fibres (carried, beasts take them), S.cord (at home), S.willow_wait (minutes left, counted down in sim_minute).
 Fish trap and net (Dec 25, an idea from the players: fishing should count for more; all numbers are Claude's, tune section Traps): UP_TRAP and UP_NET at the bench, made once
-a winter for cord (cord_cost) and a Fishing level (fish_need). They stand at TRAP_X (nearer the shore than a hole may be) and NET_X. S.trap_min and S.net_min (old pad bytes, no save
+a winter for cord (cord_cost) and a Fishing level (fish_need). The trap stands at TRAP_X, nearer the shore than a hole may be. S.trap_min and S.net_min (old pad bytes, no save
 bump) are 0 = not made, else 1 + the minutes fished: sim_minute counts them up to set_every * set_hold, so they work with the game closed. lift_finish draws the fish when you
-lift them, takes what fits in the pack and leaves the rest. Ordinary sizes, no trophies, no records sent, trap_xp_pct 50 % of the XP. near_set keeps new holes away; one from before is served first (set_at).
+lift them, takes what fits in the pack and leaves the rest. Ordinary sizes, no trophies, no records sent, trap_xp_pct 50 % of the XP. near_set keeps new holes away from the trap; one from before is served first (set_at).
+The net (Silver, Dec 25: two holes close together, an und in each, no bait fish) hangs between two lake holes hole_gap to net_span (80 px) apart, not the tent's and none that rests. Its ends are holes with
+fish = F_NET (200, no fish kind) and a ready_s that never comes, so they stay open, count as lines (lines_out, so the net takes 2) and never bite. No save bump: the holes were saved already. net_set (UP, before the
+baited line when net_fits) puts an end in, net_take (UP again) lifts the fish first and then takes both ends out. S.net_min counts only while both are in (net_out) and starts again at 1 when they come out.
+draw_net draws it as wide as the holes are apart; net.png is only for the wiki. Far ice or not is asked where you lift it: more bream and zander there.
 Spoons (Silver, Dec 24: a wood sink that levels Crafting, any wood, 1 log 1 spoon, to collect, and soup needs one; few designs to keep
 the size down; the numbers are Claude's): UP_SPOON, spoon_finish, can_soup. Save v45: S.spoon[wood][design], this winter only like the rest. What is on the
 handle is luck (spoon_heart_pct 20, spoon_fish_pct 8, spoon_star_pct 2). It goes on by itself (spoon_ms 3600 each) until the wood is

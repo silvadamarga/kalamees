@@ -118,7 +118,7 @@ static void dev_build(void)
     DEV_FIELD(1, "water", "Stuff", "Water in the bucket at home (quarters)", S.water, 0, 0, 8);
     DEV_FIELD(1, "bones", "Stuff", "Bones", S.bones, 0, 0, 9999);
     DEV_FIELD(1, "trap_min", "Stuff", "Fish trap: 0 not made, else 1 + minutes it has fished", S.trap_min, 0, 0, 65535);
-    DEV_FIELD(1, "net_min", "Stuff", "Net: 0 not made, else 1 + minutes it has fished", S.net_min, 0, 0, 65535);
+    DEV_FIELD(1, "net_min", "Stuff", "Net: 0 not made, else 1 + minutes it has fished between its two holes", S.net_min, 0, 0, 65535);
     DEV_FIELD(1, "fibres", "Stuff", "Fibres for cord", S.fibres, 0, 0, 99);
     DEV_FIELD(1, "cord", "Stuff", "Cord at home", S.cord, 0, 0, 99);
     DEV_FIELD(1, "worms", "Stuff", "Worms for the kirp", S.worms, 0, 0, 99);

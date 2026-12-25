@@ -331,6 +331,7 @@
     X(net_cord,             6, "Traps", "Cords in the net") \
     X(net_every_min,       90, "Traps", "The net catches one after (game min), also with the game closed") \
     X(net_hold,             8, "Traps", "Fish the net holds until you lift it") \
+    X(net_span,            80, "Traps", "The net's two holes are at most this far apart (px; hole_gap at least)") \
     X(net_white_pct,       30, "Traps", "% of the net's fish that are whitefish") \
     X(net_big_pct,         30, "Traps", "% of the net's fish that are pike, burbot or zander, the rest small lake fish") \
     X(trap_xp_pct,         50, "Traps", "Fishing XP for a fish from the trap or the net, % of one you caught yourself") \
