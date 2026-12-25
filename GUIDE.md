@@ -253,7 +253,7 @@ pick it up. One that hits the fox, the wolf or the bear sticks in it, and you ge
 | Hare (3 around the woods) | 1 | 2 | 1 h |
 | Fox (deep woods, runs from you) | 2 | 4 | 1 h |
 | Wolf (dark forest) | 3 | 8 | 1 h |
-| Cave bear (maple bow only) | 10 | 10 | 4 h |
+| Cave bear (maple bow only) | 10, or 4 with silver tips | 10 | 4 h |
 
 The **wolf** stares at you until you shoot it. Then it charges (faster than you walk) and bites a heart
 every 1 s, so have 3 arrows ready and don't stop. Going underground or getting 250 px away makes it give
@@ -293,8 +293,8 @@ A breaks off a piece of ore, which takes about 8 seconds; B or walking stops it.
 Your first piece of silver comes from the first wolf (see Hunting). Take the ore to the **smoke sauna**: one heating (3 birch logs, a quarter of the home bucket) smelts all the ore you carry
 and fills your energy as usual. At the workshop bench the silver makes:
 
-- **Silver tips**: 1 silver tips 10 of your plain arrows, or all of them if you have fewer. One hit fells the wolf. The bow takes a silver arrow by itself
-  when the wolf or the werewolf is in front of you, or when you have no others. The tip stays in the wolf; an arrow that missed and didn't break can be picked up as it was.
+- **Silver tips**: 1 silver tips 10 of your plain arrows, or all of them if you have fewer. One hit fells the wolf, and on the cave bear one counts as 3,
+  so 4 fell it (the maple bow is still needed). The bow takes a silver arrow by itself when the wolf, the bear or the werewolf is in front of you, or when you have no others. The tip stays in the beast; an arrow that missed and didn't break can be picked up as it was.
 - **Silver kirp**: 3 silver a star, up to 3 stars (the 2nd needs Crafting 3, the 3rd Crafting 6). Kirp bites come 20%, 30%, then 40% sooner
   in the lake and the river, on top of the neighbour's lures. Each star looks different on the line, and it shows instead of the neighbour's lure. A worm on the hook hides it.
 - The **last upgrade of the fish cellar and of the woodshed**: 3 silver and 8 birch each (Crafting 8), 120 → 150.
