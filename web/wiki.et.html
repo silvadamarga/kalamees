@@ -58,7 +58,7 @@
 <h3>Toit</h3>
 <p>Täis kõht kestab sooja ahjuga umbes {{dur(drain_warm_min * 100 / hunger_pct)}}, külma ahjuga {{dur(drain_cold_min * 100 / hunger_pct)}} (tavaline talv, 1. päev). Õues läheb see tühjaks kaks korda kiiremini, magades {{100 - sleep_pct}}% aeglasemalt. <b>Kui toit on otsas, tühjeneb süda tasapisi, {{dur(starve_heart_min)}} jooksul. Söönuna täitub see uuesti, sama aeglaselt.</b> Seda näed ülemisel ribal.</p>
 <ul>
-<li>Küps kala rikneb {{spoil_min // 1440}} päevaga. Toores, suitsutatud ja kuiv kala ning keldrisse pandud küps kala ei rikne.</li>
+<li>Küps kala rikneb {{spoil_min // 1440}} päevaga. Toores, suitsutatud ja kuiv kala ning keldrisse pandud küps kala ei rikne. ↑ avab keldri: vali kala, A võtab selle välja.</li>
 <li>Jõekala (forell, harjus, lõhe) ja kalamarja võib süüa toorelt. Toores jõekala annab {{raw_river_pct}}% küpse toidust.</li>
 <li>Järvekala tuleb enne küpsetada. Algaja kõrvetab umbes iga kolmanda, sest Kokkamine 1 tähendab {{burn_start_pct10 // 10}}% riski.</li>
 <li><b>Kuivata kala ahju kohal.</b> Iga ▲ ahju juures riputab nöörile ühe toore kala, suurema enne, kuni 12 tükki. Sooja ahju kohal on kala {{dur(dry_min)}} pärast kuiv, ka siis, kui mäng on kinni. ▲ võtab kuivad alla. Kuiv kala ei rikne ja täidab kõhtu {{dry_food_pct - 100}}% rohkem kui küps.</li>
@@ -85,7 +85,7 @@
 <h3>Kirp ja und</h3>
 <ul>
 <li><b>Kirp (▼)</b> on kiire: kala umbes iga {{dur(jig_wait_s / 60)}} järel, kõrgema tasemega kiiremini. Seisa paigal, kuni kott on täis. Töötab ainult siis, kui mäng on lahti.</li>
-<li><b>Ussiga</b> {{pic('i_worm')}} võtab kirp {{worm_pct}}% varem. Kaeva raba kompostihunnikust {{worm_dig}} ussi või kasvata neid ussitoas. Anna tühjale hunnikule {{compost_bones}} konti (A) või toores, küps või kõrbenud kala (▲), siis on seal {{dur(worm_back_min)}} pärast jälle {{worm_dig}} ussi. Iga näkk võtab ühe ussi. Kui usse pole, kirbutad landiga.</li>
+<li><b>Ussiga</b> {{pic('i_worm')}} võtab kirp {{worm_pct}}% varem. Kaeva raba kompostihunnikust {{worm_dig}} ussi või kasvata neid ussitoas. Anna tühjale hunnikule {{compost_bones}} konti (A) või ükskõik mis kala (▲), siis on seal {{dur(worm_back_min)}} pärast jälle {{worm_dig}} ussi. Iga näkk võtab ühe ussi. Kui usse pole, kirbutad landiga.</li>
 <li><b>Und (▲)</b> püüab sinu eest ka siis, kui mäng on kinni. Tule {{dur(escape_s / 60)}} jooksul välja võtma, muidu kala pääseb.</li>
 <li>Alguses on sul {{lines_start}} unda. Ühe saad juurde Kalapüügi tasemetel {{line2_lv}}, {{line3_lv}} ja {{line4_lv}}.</li>
 <li>{{pic('net')}} <b>Võrk</b> (Kalapüük {{net_lv}}) käib kahe lähestikku järveaugu vahele. Puuri augud ja vajuta kummagi juures ▲: auku läheb und võrgu otsaga, söödakala pole vaja. Võrk võtab 2 unda. See püüab kala iga {{dur(net_every_min)}} järel, kuni {{net_hold}} tükki. {{net_white_pct}}% on siiad ning {{net_big_pct}}% haugid, lutsud või kohad.</li>
@@ -151,7 +151,7 @@
 ('<b>Akvaarium</b><br>alumisel korrusel paremal', cost(aqua_spruce, aqua_pine), 'Kodu legendaarsetele kaladele. Usse süües nad kasvavad.'),
 ('<b>Luualtar</b><br>alumisel korrusel vasakul', cost(altar_spruce, altar_pine), f'{altar_bones} luud annavad {dur(luck_min)} kalaõnne, kokku kuni {dur(luck_max_min)}. Suured ja legendaarsed kalad tulevad sagedamini.'),
 ('<b>Suitsusaun</b><br>alumisel korrusel altarist vasakul', cost(0, sauna_pine, sauna_birch), f'Täidab energia kohe. Üks kütmine võtab {sauna_logs} kasepalki ja {sauna_water * 25}% pangetäiest vett. Sulatab ka hõbemaagi. Enne kaeva altar.'),
-('<b>Ussituba</b><br>alumisel korrusel saunast vasakul', cost(wroom_spruce, 0, wroom_birch), f'{wroom_bones} konti annavad {dur(wroom_min)} jooksul {wroom_worms} ussi. Kasti mahub {wroom_cap} ja täis kast valmib sama ajaga. Toores, küps või kõrbenud kala kotist (▲) annab {wroom_fish} ussi ja iga oma luu kohta ühe juurde. Enne kaeva saun.'),
+('<b>Ussituba</b><br>alumisel korrusel saunast vasakul', cost(wroom_spruce, 0, wroom_birch), f'{wroom_bones} konti annavad {dur(wroom_min)} jooksul {wroom_worms} ussi. Kasti mahub {wroom_cap} ja täis kast valmib sama ajaga. Ükskõik mis kala kotist (▲) annab {wroom_fish} ussi ja iga oma luu kohta ühe juurde. Enne kaeva saun.'),
 ])}}
 </tbody></table></div>
 <h3>Kass ja hiired</h3>
@@ -234,9 +234,9 @@
 <ul>
 <li><b>Hunt</b> ründab pärast esimest noolt, on sinust kiirem ja iga hammustus võtab ühe südame. Hoia {{wolf_arrows}} noolt valmis või põgene maa alla. Talve esimene hunt annab {{wolf_silver}} hõbeda ja naha voodile (uni kosutab rohkem).</li>
 <li><b>Koopakarule on vaja vahtravibu,</b> tavalise vibu nooled põrkavad tagasi. Ta on sinust aeglasem ja haavad jäävad alles, nii et lase, tagane ja tule tagasi. Esimene karu annab karukostüümi.</li>
-<li><b>Koopakaru magab sügaval pesas.</b> Pane pesa ette {{bear_bait}} toorest kala (A) ja tagane: {{dec(bear_wake_ms)}} sekundit pärast viimast tuleb ta välja. Kuni ta seal magab, hõbedat kaevandada ei saa. Ka iga uus karu magab.</li>
+<li><b>Koopakaru magab sügaval pesas.</b> Pane pesa ette {{bear_bait}} kala (A; sobib iga kala, toores või valmis) ja tagane: {{dec(bear_wake_ms)}} sekundit pärast viimast tuleb ta välja. Kuni ta seal magab, hõbedat kaevandada ei saa. Ka iga uus karu magab.</li>
 <li><b>Hõbe.</b> {{pic('c_ore')}} Karukoopa seina hõbesoontest saad {{ore_pieces}} tükki maaki, uut on seal {{dur(ore_regrow_min)}} pärast. Sulata maak suitsusaunas ja kasuta hõbedat töölaual. Üks hõbeotsaga nool tapab hundi ja loeb koopakaru puhul {{bear_silver_pts}} noole eest, nii et karuks piisab {{-(-bear_arrows // bear_silver_pts)}}-st. Vibu võtab selle ise, kui hunt, karu või libahunt on su ees.</li>
-<li>{{pic('libahunt', 48, 2)}} <b>Libahunt</b> elab karupesa taga urus. Kui talve esimene karu on lastud ja pesa tühi, pane sinna toores lõhe (A) ja tagane: {{dec(were_wake_ms)}} sekundi pärast tuleb ta välja, ulub ja tormab siis sulle kallale. Teda haavavad ainult hõbeotsaga nooled. Neid kulub {{were_arrows}}, tagasi neid ei saa ja vähemaga teda välja meelitada ei saa. Ta on peaaegu sama kiire kui sina kõndides ja tema haavad jäävad alles. Kuni ta väljas on, uut karu pessa ei koli, nii et saad hõbedat juurde kaevandada. Saad {{bones_were}} konti ja tema pea peakatteks ning talve lõpuni hunt sind ei ründa.</li>
+<li>{{pic('libahunt', 48, 2)}} <b>Libahunt</b> elab karupesa taga urus. Kui talve esimene karu on lastud ja pesa tühi, pane sinna lõhe (A; toores või valmis) ja tagane: {{dec(were_wake_ms)}} sekundi pärast tuleb ta välja, ulub ja tormab siis sulle kallale. Teda haavavad ainult hõbeotsaga nooled. Neid kulub {{were_arrows}}, tagasi neid ei saa ja vähemaga teda välja meelitada ei saa. Ta on peaaegu sama kiire kui sina kõndides ja tema haavad jäävad alles. Kuni ta väljas on, uut karu pessa ei koli, nii et saad hõbedat juurde kaevandada. Saad {{bones_were}} konti ja tema pea peakatteks ning talve lõpuni hunt sind ei ründa.</li>
 <li><b>Kui hunt, karu või libahunt su maha murrab,</b> talv ei lõpe. Ärkad voodis 1 südamega, aga kaotad kõik, mis kaasas oli: koti, palgid, nooled, kartulid, luud, puskari ja suusad. Vii varud enne jahti koju.</li>
 </ul>
 </section>

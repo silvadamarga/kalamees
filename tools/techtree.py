@@ -70,7 +70,7 @@ def draw(w):
          tx(f"esimeselt {T['wolf_silver']} hõbe", f"first gives {T['wolf_silver']} silver") if has('wolf_silver') else '')
     node('maplebow', 3, tx('Vahtravibu', 'Maple bow'), cost(*maple[1:]), more=cords(T['bow_cord']) if has('bow_cord') else '')
     node('bear', 4, tx('Koopakaru', 'Cave bear'), arrows(T['bear_arrows']), w['raw_pic']('bear_stand', 96),
-         tx(f"{T['bear_bait']} toorest kala", f"{T['bear_bait']} raw fish") if has('bear_bait') else '')
+         tx(f"{T['bear_bait']} kala", f"{T['bear_bait']} fish") if has('bear_bait') else '')
     node('ore', 5, tx('Hõbemaak', 'Silver ore'), tx(f"{T['ore_pieces']} tükki", f"{T['ore_pieces']} pieces"), w['raw_pic']('c_ore'))
     node('silver', 6, tx('Hõbe', 'Silver'), tx('sulatatud', 'smelted'))
     right('bow', 'small', 'wolf', 'maplebow', 'bear', 'ore', 'silver')
@@ -86,7 +86,7 @@ def draw(w):
     lane(tx('Hõbedast', 'Made of silver'))
     x, y = at['silver'][0] + NW - 12, at['silver'][1] + NH
     if has('were_arrows'):
-        node('burrow', 4, tx('Urg pesa taga', 'Burrow'), tx('toores lõhe', 'a raw salmon'))
+        node('burrow', 4, tx('Urg pesa taga', 'Burrow'), tx('üks lõhe', 'a salmon'))
         node('were', 5, tx('Libahunt', 'Werewolf'), tx(f"{T['were_arrows']} hõbenoolt", f"{T['were_arrows']} silver tips"), w['raw_pic']('libahunt', 48))
         down('bear', 'burrow')
         right('burrow', 'were')

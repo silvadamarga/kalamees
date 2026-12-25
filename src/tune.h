@@ -352,7 +352,7 @@
     X(bear_arrows,        10, "Hunting", "Arrows it takes to bring the cave bear down (Silver: 10)") \
     X(bear_silver_pts,     3, "Hunting", "...a silver arrow counts as this many (Silver, Dec 23: 3, so 4 of them)") \
     X(bones_bear,         10, "Hunting", "Bones from the cave bear (Silver: 10)") \
-    X(bear_bait,            3, "Hunting", "Raw fish to lay before the den until the cave bear wakes and comes out (0 = it is always out; number Claude's)") \
+    X(bear_bait,            3, "Hunting", "Fish to lay before the den until the cave bear wakes and comes out (0 = it is always out; number Claude's)") \
     X(bear_wake_ms,      4000, "Hunting", "...and it comes this long after the last one: time to back off (ms; number Claude's)") \
     X(bear_speed,         18, "Hunting", "The cave bear pads about at (px/s)") \
     X(bear_charge,        70, "Hunting", "An angry bear comes at you at (px/s; you walk ~86) (Silver, Dec 23: faster now that you can run, was 40)") \

@@ -2162,36 +2162,51 @@ static void wbed_feed(int n)               /* n more worms to grow, and the hour
 /* A fish feeds the bed too (Silver, Dec 24), a little better than bones: raw, cooked or burnt, picked in the pack.
  * wbed_fish: at the bed with room in it, so A in the pack gives the fish to the worms and eats nothing. */
 static int fish_bones(int k);
+static int fish_food_min(int f);
 static int first_raw(void);
 static void pack_pick(int i);
-static int worm_food(int k) { return is_raw(k) || is_cooked(k) || k == IT_B; }
 static int fish_worms(int k) { return imin(TUN.wroom_fish + fish_bones(k), TUN.wroom_cap - S.wbed - S.wgrow); }
 static int wbed_fish(void) { return zone() == Z_LOW && at_wbed(px()) && wbed_room(); }
 static int heap_fish(void) { return zone() == Z_WOODS && at_compost(px()) && compost_empty(); }   /* the same at the empty compost pile (Silver, Dec 25) */
-static int worm_fish(void)                 /* the one the pack opens at: a burnt one, a raw one, a cooked one; -1 = none */
+/* A fish is a fish (Dec 25, from the players), however it was made: the worms, the compost pile, the bear and the
+ * werewolf take any. The one to give away first: burnt, then raw, cooked, smoked or dried, the smallest of
+ * them, and a salmon last of all, as the werewolf wants one; -1 = none. */
+static int spare_fish(void)
 {
-    int i = find_item(IT_B);
-    if (i < 0) i = first_raw();
-    return i < 0 ? first_cooked() : i;
+    int best = -1, g = 0;
+    for (int i = 0; i < S.npack; i++) {
+        const Item *it = &S.pack[i];
+        int w = it->g[0] | it->g[1] << 8;
+        if (!w) w = fish_food_min(item_fish(it->k));   /* as in raw_big */
+        w += (it->k == IT_B ? 0 : item_fish(it->k) == F_SALMON ? 4 : is_raw(it->k) ? 1 : is_cooked(it->k) ? 2 : 3) << 20;
+        if (best < 0 || w < g) { g = w; best = i; }
+    }
+    return best;
+}
+static int salmon_at(void)                 /* a salmon in the pack, a raw one first; -1 = none */
+{
+    int i = find_item(IT_AR);
+    if (i < 0) i = find_item(IT_AC);
+    if (i < 0) i = find_item(IT_AS);
+    return i < 0 ? find_item((uint8_t)dried_of(F_SALMON)) : i;
 }
 static void wbed_up(void)
 {
     if (!heap_fish() && !wbed_room()) { say("THE WORMS HAVE ENOUGH TO EAT"); return; }
-    if (worm_fish() < 0) { say("NO FISH FOR THE WORMS"); sfx(SFX_BAD, 2); return; }
+    if (spare_fish() < 0) { say("NO FISH FOR THE WORMS"); sfx(SFX_BAD, 2); return; }
     R.show_pack = 1; R.walking = 0; R.auto_dir = 0; R.run = 0;
-    pack_pick(worm_fish());
+    pack_pick(spare_fish());
 }
 static void compost_feed(void);
 static void wbed_give(int i)
 {
     int k = S.pack[i].k;
-    if (!worm_food(k)) { say(is_dried(k) ? "WORMS WON'T EAT DRIED FISH" : "WORMS WON'T EAT SMOKED FISH"); sfx(SFX_BAD, 2); return; }
     int n = heap_fish() ? 0 : fish_worms(k);
     remove_item(i);
     if (!n) { R.show_pack = 0; R.pack_card = 0; compost_feed(); return; }
     wbed_feed(n);
-    if (!wbed_room() || worm_fish() < 0) { R.show_pack = 0; R.pack_card = 0; }   /* full, or no more fish: back to the bed */
-    else R.pack_sel = (uint8_t)(i < S.npack && worm_food(S.pack[i].k) ? i : worm_fish());
+    if (!wbed_room() || spare_fish() < 0) { R.show_pack = 0; R.pack_card = 0; }   /* full, or no more fish: back to the bed */
+    else R.pack_sel = (uint8_t)(i < S.npack ? i : spare_fish());
 }
 __attribute__((noinline)) static void wbed_a(void)
 {
@@ -2380,8 +2395,8 @@ static void drink_tea(void)
     R.dirty = 1;
 }
 /* Fish cellar: A stores every fish in the pack that is cooked or smoked; the raw ones stay in
- * the pack for the stove, burnt ones too (Silver, Dec 22). UP takes one out (raw first, then burnt,
- * cooked, smoked). Food does not go bad in the cellar. */
+ * the pack for the stove, burnt ones too (Silver, Dec 22). UP opens it and A takes out the fish you
+ * pick. Food does not go bad in the cellar. */
 static int first_raw(void);
 static void cellar_store(void)
 {
@@ -2399,26 +2414,58 @@ static void cellar_store(void)
     sfx(SFX_LOG, 2);
     R.dirty = 1;
 }
-static void cellar_take(void)
+/* UP at the cellar opens it like the pack (Dec 25: pick which fish to take out), R.show_pack 2: a place for each kind and
+ * how many there are, in this order. The first one is what UP used to take at once: the raw and burnt fish left from
+ * before the cellar refused them (Silver, Dec 22), then cooked, smoked and dried, the big ones first. */
+static const uint8_t PILE_ORDER[] = {IT_AR, IT_KR, IT_ZR, IT_LR, IT_ER, IT_TR, IT_GR, IT_WR, IT_PR, IT_RR, IT_UR, IT_B,
+    IT_AC, IT_KC, IT_ZC, IT_LC, IT_EC, IT_TC, IT_GC, IT_WC, IT_PC, IT_RC, IT_UC, IT_AS, IT_KS, IT_ZS, IT_LS, IT_ES, IT_TS, IT_GS, IT_WS, IT_PS, IT_RS, IT_US,
+    IT_D1 + F_SALMON - 1, IT_D1 + F_PIKE - 1, IT_D1 + F_ZANDER - 1, IT_D1 + F_BURBOT - 1, IT_D1 + F_BREAM - 1, IT_D1 + F_TROUT - 1, IT_D1 + F_GRAYLING - 1, IT_D1 + F_WHITEFISH - 1, IT_D1 + F_PERCH - 1, IT_D1 + F_ROACH - 1, IT_D1 + F_RUFF - 1};
+#define CELLAR_ROWS 8                  /* rows of places on the screen, it scrolls when there are more */
+static int cellar_piles(uint8_t *kind, uint8_t *n)     /* the kinds down there and how many of each; both NITEMS long */
 {
-    /* Silver (Dec 22): the raw and burnt fish left from before the cellar refused them come out first */
-    static const uint8_t ORDER[] = {IT_AR, IT_KR, IT_ZR, IT_LR, IT_ER, IT_TR, IT_GR, IT_WR, IT_PR, IT_RR, IT_UR, IT_B,
-                                    IT_AC, IT_KC, IT_ZC, IT_LC, IT_EC, IT_TC, IT_GC, IT_WC, IT_PC, IT_RC, IT_UC, IT_AS, IT_KS, IT_ZS, IT_LS, IT_ES, IT_TS, IT_GS, IT_WS, IT_PS, IT_RS, IT_US,
-                                    IT_D1 + F_SALMON - 1, IT_D1 + F_PIKE - 1, IT_D1 + F_ZANDER - 1, IT_D1 + F_BURBOT - 1, IT_D1 + F_BREAM - 1, IT_D1 + F_TROUT - 1, IT_D1 + F_GRAYLING - 1, IT_D1 + F_WHITEFISH - 1, IT_D1 + F_PERCH - 1, IT_D1 + F_ROACH - 1, IT_D1 + F_RUFF - 1};
-    if (!S.ncellar) { say("THE CELLAR IS EMPTY"); return; }
-    if (S.npack >= pack_cap()) { say("PACK FULL"); return; }
-    for (int o = 0; o < (int)sizeof ORDER; o++)
-        for (int i = 0; i < S.ncellar; i++) {
-            if (S.cellar[i].k != ORDER[o]) continue;
-            Item it = S.cellar[i];
-            for (int j = i; j < S.ncellar - 1; j++) S.cellar[j] = S.cellar[j + 1];
-            S.ncellar--;
-            it.made = S.t - it.made;
-            S.pack[S.npack++] = it;
-            SB b = sb(R.msg, sizeof R.msg); ss(&b, "TOOK A FISH. "); si(&b, S.ncellar); ss(&b, " LEFT");
-            R.dirty = 1;
-            return;
-        }
+    uint8_t c[NITEMS];
+    int m = 0;
+    mset(c, 0, sizeof c);
+    for (int i = 0; i < S.ncellar; i++) if (S.cellar[i].k < NITEMS) c[S.cellar[i].k]++;
+    for (int o = 0; o < (int)sizeof PILE_ORDER; o++) if (c[PILE_ORDER[o]]) { kind[m] = PILE_ORDER[o]; n[m++] = c[PILE_ORDER[o]]; }
+    return m;
+}
+static int cellar_at(int k) { for (int i = 0; i < S.ncellar; i++) if (S.cellar[i].k == k) return i; return -1; }   /* the next one of a kind: the longest there */
+static const char *item_name(int k);
+static void cellar_pick(int p)
+{
+    uint8_t k[NITEMS], n[NITEMS];
+    int m = cellar_piles(k, n);
+    if (!m) { R.show_pack = 0; R.pack_card = 0; say("THE CELLAR IS EMPTY"); return; }
+    R.show_pack = 2; R.pack_card = 1; R.pack_sel = (uint8_t)iclamp(p, 0, m - 1);
+    say(item_name(k[R.pack_sel]));
+}
+static void cellar_open(void) { R.walking = 0; R.auto_dir = 0; R.run = 0; cellar_pick(0); }
+static void cellar_take(int k)
+{
+    int i = cellar_at(k);
+    if (i < 0) return;
+    if (S.npack >= pack_cap()) { say("PACK FULL"); sfx(SFX_BAD, 2); return; }
+    Item it = S.cellar[i];
+    for (int j = i; j < S.ncellar - 1; j++) S.cellar[j] = S.cellar[j + 1];
+    S.ncellar--;
+    it.made = S.t - it.made;
+    S.pack[S.npack++] = it;
+    cellar_pick(R.pack_sel);           /* the last of its kind: the next one moves into its place */
+    SB b = sb(R.msg, sizeof R.msg); ss(&b, "TOOK A FISH. "); si(&b, S.ncellar); ss(&b, " LEFT");
+    sfx(SFX_LOG, 2);
+    R.dirty = 1;
+}
+static void cellar_input(uint32_t pr)
+{
+    uint8_t k[NITEMS], n[NITEMS];
+    int m = cellar_piles(k, n), i = imin(R.pack_sel, m - 1);     /* the mice may have been here meanwhile */
+    if ((pr & BTN_B) || !m) { R.show_pack = 0; R.pack_card = 0; R.msg[0] = 0; return; }
+    if (pr & BTN_LEFT) cellar_pick(i - 1);
+    if (pr & BTN_RIGHT) cellar_pick(i + 1);
+    if (pr & BTN_UP) cellar_pick(i - PACK_COLS >= 0 ? i - PACK_COLS : i);
+    if (pr & BTN_DOWN) cellar_pick(i / PACK_COLS < (m - 1) / PACK_COLS ? i + PACK_COLS : i);
+    if ((pr & BTN_A) && !busy()) cellar_take(k[i]);
 }
 
 /* ------------------------------------------------------------------ actions */
@@ -2683,18 +2730,6 @@ static int raw_big(void)
         if (!is_raw(it->k)) continue;
         if (!w) w = fish_food_min(item_fish(it->k));   /* size not known (an old save): the kind's food, so they still go in order */
         if (w > g) { g = w; best = i; }
-    }
-    return best;
-}
-static int raw_small(void)                /* the smallest raw fish: the bear's bait */
-{
-    int best = -1, g = 0;
-    for (int i = 0; i < S.npack; i++) {
-        const Item *it = &S.pack[i];
-        int w = it->g[0] | it->g[1] << 8;
-        if (!is_raw(it->k)) continue;
-        if (!w) w = fish_food_min(item_fish(it->k));   /* as in raw_big */
-        if (best < 0 || w < g) { g = w; best = i; }
     }
     return best;
 }
@@ -3083,7 +3118,7 @@ static const char *const TIPS[] = {
     "THE WOLF TAKES 3 ARROWS. GO UNDERGROUND AND IT GIVES UP.",
     "THE FIRST WOLF OF THE WINTER GIVES A PIECE OF SILVER. IT TIPS 10 ARROWS.",
     "THE CAVE BEAR'S HIDE STOPS A SPRUCE ARROW. BRING A MAPLE BOW.",
-    "THE CAVE BEAR SLEEPS DEEP IN ITS DEN. LAY 3 RAW FISH BEFORE IT, THEN BACK OFF.",
+    "THE CAVE BEAR SLEEPS DEEP IN ITS DEN. LAY 3 FISH BEFORE IT, THEN BACK OFF.",
     "THERE IS SILVER IN THE WALL OF THE BEAR'S CAVE. SMELT IT IN THE SMOKE SAUNA. ONE SILVER ARROW FELLS A WOLF, FOUR THE CAVE BEAR.",
     "A BURROW GOES ON BEHIND THE BEAR'S DEN. WHAT LIVES THERE LOVES SALMON AND FEARS ONLY SILVER.",
     "GIVE THE WILD CAT 3 FISH AND IT MOVES IN WITH YOU.",
@@ -3494,7 +3529,7 @@ static int fox_alive(void) { return !S.fox_dead || S.t - S.fox_dead >= TUN.fox_r
 static int bear_alive(void) { return !S.bear_dead || (S.were != 1 && S.t - S.bear_dead >= TUN.bear_respawn_min); }
 static int in_cave(void) { return S.under && S.px >= DARK_X; }
 /* The werewolf (libahunt; Dec 25, an idea from the players): behind the bear's den goes a burrow. With the winter's first bear shot
- * and the den empty, a raw salmon laid there brings it out. Only silver hurts it, were_arrows of them, and the tips stay
+ * and the den empty, a salmon laid there brings it out. Only silver hurts it, were_arrows of them, and the tips stay
  * in it. It comes back out whenever you climb down until it is dead, wounds and all. Its pelt keeps the wolf off you. */
 #define WERE_REACH 34                /* its claws reach you from here */
 #define WERE_HOWL_MS 1600            /* it comes out howling: time to back off */
@@ -3519,7 +3554,7 @@ static int bear_asleep(void) { return bear_alive() && (S.bear_dead || (!S.bear_h
 static int at_lair(int x) { return x <= BAIT_X + 30; }
 static void burrow_a(void)
 {
-    if (find_item(IT_AR) < 0) { say("WHAT LIVES HERE WANTS A RAW SALMON"); sfx(SFX_BAD, 2); return; }
+    if (salmon_at() < 0) { say("WHAT LIVES HERE WANTS A SALMON"); sfx(SFX_BAD, 2); return; }
     if (S.sil_arrows < TUN.were_arrows) {      /* nothing else hurts it, so don't let it out without them */
         SB b = sb(R.msg, sizeof R.msg); ss(&b, "SILVER ARROWS FIRST: "); si(&b, S.sil_arrows); ss(&b, "/"); si(&b, TUN.were_arrows); sfx(SFX_BAD, 2); return;
     }
@@ -3565,7 +3600,7 @@ static void bait_a(void)
 {
     R.act_flag = 0;
     if (R.bear_wake) { say("BACK OFF! IT WAKES UP"); return; }
-    if (raw_small() < 0) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "BAIT "); si(&b, S.bear_bait); ss(&b, "/"); si(&b, TUN.bear_bait); ss(&b, ": IT WANTS RAW FISH"); sfx(SFX_BAD, 2); return; }
+    if (spare_fish() < 0) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "BAIT "); si(&b, S.bear_bait); ss(&b, "/"); si(&b, TUN.bear_bait); ss(&b, ": IT WANTS FISH"); sfx(SFX_BAD, 2); return; }
     set_px(BAIT_X + 14); S.face = -1;
     say("LAYING OUT A FISH...");
     start_act(ACT_BAIT, &SPR_a_addlog, 900);
@@ -3573,7 +3608,7 @@ static void bait_a(void)
 static void bait_finish(void)
 {
     if (R.act_flag == 1) {                 /* the salmon, before the burrow */
-        int k = find_item(IT_AR);
+        int k = salmon_at();
         if (k < 0 || !burrow_open()) return;
         remove_item(k);
         S.were = 1; S.were_hits = 0; R.were_mad = 0;
@@ -3581,7 +3616,7 @@ static void bait_finish(void)
         say("SOMETHING COMES! BACK OFF"); sfx(SFX_GROWL, 3);
         return;
     }
-    int i = raw_small();
+    int i = spare_fish();
     if (i < 0 || !bear_asleep()) return;
     remove_item(i);
     S.bear_bait++;
@@ -4499,7 +4534,7 @@ static void press_up(void)
             start_act(ACT_CLIMB_UP, &SPR_a_climb, 900);
             return;
         }
-        if (spot(x) == SP_CELLAR) { cellar_take(); return; }
+        if (spot(x) == SP_CELLAR) { cellar_open(); return; }
         if (spot(x) == SP_SHOP) { R.craft_open = 2; R.msg[0] = 0; return; }
         if (spot(x) == SP_STOVE) { dry_up(); return; }
         if (spot(x) == SP_SMOKE) { smoke_a(); return; }   /* UP as at the stove, or A */
@@ -5333,7 +5368,7 @@ static void input(uint32_t dt)
     if (R.chop >= 0 && (pr & BTN_B) && !busy()) { R.chop = -1; say("STOPPED"); return; }
     if (R.jig_x && (pr & (BTN_B | BTN_UP | BTN_DOWN | BTN_LEFT | BTN_RIGHT))) { jig_stop("STOPPED JIGGING"); return; }
     if (pr & BTN_TIME) { R.show_pack = !R.show_pack; R.pack_card = 0; R.msg[0] = 0; R.walking = 0; R.auto_dir = 0; R.run = 0; return; }
-    if (R.show_pack) { pack_input(pr); return; }
+    if (R.show_pack) { if (R.show_pack == 2) cellar_input(pr); else pack_input(pr); return; }
 
     /* Silver: double tap left or right to walk on by itself; any other press stops it */
     if (pr & (BTN_LEFT | BTN_RIGHT)) {
@@ -7889,11 +7924,10 @@ static void fish_lut_init(void)
             }
         }
 }
-static void draw_item_card(int x, int xr)
+static void draw_item_card(const Item *it, int x, int xr)   /* in the pack, or in the cellar (R.show_pack 2) */
 {
     char buf[32];
     SB b;
-    const Item *it = &S.pack[R.pack_sel];
     int k = it->k, g = it->g[0] | it->g[1] << 8;
     /* Silver: the same fish as in the water, big (raw ones keep swimming); cooked, smoked and
      * burnt ones are that fish recoloured. */
@@ -7912,8 +7946,13 @@ static void draw_item_card(int x, int xr)
     b = sb(buf, sizeof buf); if (fv) dur(&b, fv / DRAIN_WARM); else ss(&b, "COOK IT");
     row(x, xr, y + 14, "FOOD", buf, fv ? C_W : C_I);
     b = sb(buf, sizeof buf); ss(&b, "+");
-    if ((wbed_fish() || heap_fish()) && worm_food(k)) { si(&b, heap_fish() ? TUN.worm_dig : fish_worms(k)); row(x, xr, y + 28, "WORMS", buf, C_G1); }
+    if (wbed_fish() || heap_fish()) { si(&b, heap_fish() ? TUN.worm_dig : fish_worms(k)); row(x, xr, y + 28, "WORMS", buf, C_G1); }
     else { si(&b, fish_bones(k)); ss(&b, " EATEN"); row(x, xr, y + 28, "BONES", buf, C_W); }
+    if (R.show_pack == 2) {                         /* nothing goes bad down there: the room in the pack instead */
+        b = sb(buf, sizeof buf); si(&b, pack_grid()); ss(&b, "/"); si(&b, pack_size());
+        row(x, xr, y + 42, "PACK", buf, S.npack >= pack_cap() ? C_R : C_W);
+        return;
+    }
     b = sb(buf, sizeof buf);
     if (is_cooked(k)) {
         int left = it->made + TUN.spoil_min - S.t;
@@ -8084,6 +8123,28 @@ static void draw_map_card(int x, int xr)
     SB b = sb(buf, sizeof buf); si(&b, R.pack_sel + 1); ss(&b, " OF "); si(&b, pack_cards());
     gfx_text_right(xr, 196, buf, C_I);
 }
+static void draw_cellar(void)                          /* R.show_pack 2, cellar_open() */
+{
+    char buf[32];
+    uint8_t k[NITEMS], n[NITEMS];
+    int m = cellar_piles(k, n), sel = imin(R.pack_sel, m - 1), rows = (m + PACK_COLS - 1) / PACK_COLS, top = imax(0, sel / PACK_COLS - CELLAR_ROWS + 1);
+    SB b;
+    draw_box(6, 22, 308, 198, C_K, C_B1);
+    gfx_text(14, 30, "CELLAR", C_Y);
+    b = sb(buf, sizeof buf); si(&b, S.ncellar); ss(&b, "/"); si(&b, cellar_cap());
+    gfx_text_right(138, 30, buf, S.ncellar >= cellar_cap() ? C_R : C_I);
+    gfx_rect(144, 30, 1, 180, C_B1);
+    for (int i = top * PACK_COLS; i < imin(m, (top + CELLAR_ROWS) * PACK_COLS); i++) {
+        int cx = 14 + (i % PACK_COLS) * 42, cy = 42 + (i / PACK_COLS - top) * 21;
+        draw_box(cx, cy, 40, 20, i == sel ? C_B1 : C_B2, i == sel ? C_Y : C_B1);
+        draw_fish_item(k[i], cx + 20, cy + 9, 1);
+        b = sb(buf, sizeof buf); si(&b, n[i]);
+        gfx_text_small_c(cx + 38 - gfx_text_small_w(buf) / 2, cy + 13, buf, C_W, C_K);
+    }
+    if (top > 0) gfx_text_center(72, 30, "↑", C_Y);                          /* more above, more below */
+    if (top + CELLAR_ROWS < rows) gfx_text_center(76, 209, "↓", C_Y);
+    if (m) draw_item_card(&S.cellar[cellar_at(k[sel])], 152, 306);
+}
 static void draw_pack(void)
 {
     char buf[32];
@@ -8137,7 +8198,7 @@ static void draw_pack(void)
     if (R.pack_card && jar_at(R.pack_sel) >= 0) { draw_jar_card(x, xr); return; }
     if (R.pack_card && map_at(R.pack_sel)) { draw_map_card(x, xr); return; }
     if (R.pack_card && pocket_at(R.pack_sel) >= 0) { draw_bottle_card(x, xr); return; }
-    if (R.pack_card && R.pack_sel < S.npack) { draw_item_card(x, xr); return; }
+    if (R.pack_card && R.pack_sel < S.npack) { draw_item_card(&S.pack[R.pack_sel], x, xr); return; }
     /* One row under another, as far apart as this many rows allow (9..11 px); the log box is shown in the
      * woodshed. FOOD STOCK / WOOD STOCK = idle time the stores give (Silver). */
     uint8_t KIND[11] = {F_PERCH, F_ROACH, F_RUFF, F_BREAM, F_PIKE, F_ZANDER, F_BURBOT, F_TROUT, F_GRAYLING};
@@ -9001,7 +9062,8 @@ static const char *hint(void)
     if (R.craft_open) return CRAFT_ORDER[R.craft_sel] == UP_SPOON ? "<>:WOOD A:CARVE B:BACK" : "↑↓:PICK A:MAKE B:BACK";
     if (R.shop_open) return R.shop_sel || R.shop_open == 2 ? "A:BUY B:BACK" : "A:SELL B:BACK";
     if (R.radio_open) return R.radio_rec ? "↑↓:PICK <>:PAGE B:CLOSE" : "<>:PAGE A:NEXT B:CLOSE";
-    if (R.show_pack) return !R.pack_card ? (pack_cards() ? "D-PAD:PICK B:BACK" : "B:BACK") : sel_bottle() || (sel_tea() && S.thermos == 1) ? "A:DRINK B:BACK" : R.pack_sel < S.npack && (wbed_fish() || heap_fish()) ? (worm_food(S.pack[R.pack_sel].k) ? "A:TO WORMS B:BACK" : "B:BACK") : sel_roe() || (R.pack_sel < S.npack && food_value(S.pack[R.pack_sel].k, 0)) ? "A:EAT B:BACK" : "B:BACK";
+    if (R.show_pack == 2) return "A:TAKE B:BACK";
+    if (R.show_pack) return !R.pack_card ? (pack_cards() ? "D-PAD:PICK B:BACK" : "B:BACK") : sel_bottle() || (sel_tea() && S.thermos == 1) ? "A:DRINK B:BACK" : R.pack_sel < S.npack && (wbed_fish() || heap_fish()) ? "A:TO WORMS B:BACK" : sel_roe() || (R.pack_sel < S.npack && food_value(S.pack[R.pack_sel].k, 0)) ? "A:EAT B:BACK" : "B:BACK";
     if (R.away) return "A:OK";
     if (R.info) return "B:CLOSE";
     if (R.nest_pop == NP_NOTE) return "B:CLOSE";   /* A too, once you had time to read: you may be tapping it to jig */
@@ -9014,7 +9076,7 @@ static const char *hint(void)
     if (busy()) return "...";
     if (R.jig_x) return "A:FAST B:STOP";
     int z = zone(), x = px();
-    if (z == Z_CAVE) return iabs(x - CAVE_X) <= 8 ? "↑:CLIMB OUT" : at_ore(x) && ore_left() && !R.bear_mad && !R.were_mad && !bear_asleep() ? "A:MINE" : at_lair(x) && bear_asleep() ? (R.bear_wake ? "" : raw_small() >= 0 ? "A:LAY A FISH" : "BRING RAW FISH") : at_lair(x) && burrow_open() ? (find_item(IT_AR) >= 0 && S.sil_arrows >= TUN.were_arrows ? "A:LAY SALMON" : "A BURROW...") : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
+    if (z == Z_CAVE) return iabs(x - CAVE_X) <= 8 ? "↑:CLIMB OUT" : at_ore(x) && ore_left() && !R.bear_mad && !R.were_mad && !bear_asleep() ? "A:MINE" : at_lair(x) && bear_asleep() ? (R.bear_wake ? "" : spare_fish() >= 0 ? "A:LAY A FISH" : "BRING FISH") : at_lair(x) && burrow_open() ? (salmon_at() >= 0 && S.sil_arrows >= TUN.were_arrows ? "A:LAY SALMON" : "A BURROW...") : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
     if (z == Z_WOODS && iabs(x - CAVE_X) <= 10 && !game_ahead()) return "↓:CAVE";
     if (z == Z_WOODS) {
         if (nest_at(x) >= 0 && S.npack >= pack_cap()) {
@@ -9121,7 +9183,7 @@ static void draw(void)
             draw_box(160 - w / 2, y, w, 20, C_Y, C_K);
             gfx_text_center(160, y + 6, R.banner, C_K);
         }
-        if (R.show_pack) draw_pack();
+        if (R.show_pack == 2) draw_cellar(); else if (R.show_pack) draw_pack();
         if (R.craft_open == 2) draw_rack(); else if (R.craft_open) draw_craft();
         if (R.shop_open == 2) draw_rshop(); else if (R.shop_open) draw_shop();
         if (R.radio_open) draw_radio();
