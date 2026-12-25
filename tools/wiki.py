@@ -23,6 +23,7 @@ PNG = 'art/png/'
 os.chdir(ROOT)
 sys.path.insert(0, 'lang')
 from et import ET  # noqa: E402
+import techtree  # noqa: E402
 
 TUNE = {m[1]: int(m[2]) for m in re.finditer(r'^\s*X\((\w+),\s*(-?\d+),', open('src/tune.h').read(), re.M)}
 GAME = re.sub(r'/\*.*?\*/', '', open('src/game.c').read(), flags=re.S)
@@ -203,10 +204,33 @@ GEAR = {  # RECIPE's order (the UP_ enum in game.c): what each step gives, in Es
     'FISH NET': [('püüab ise kahe lähestikku augu vahel', 'fishes by itself between two holes close together')]}
 
 
-def gear_table():
+def recipe_steps():
     body = re.search(r'\bRECIPE\[NUP\]\[3\] = \{(.*?)\n\};', GAME, re.S)[1]
     steps = [tuple(map(int, r.split(','))) for r in re.findall(r'\{([\d, ]+)\}', body)]
     assert len(steps) == 3 * len(GEAR)
+    return steps
+
+
+def recipes():
+    """Per item its steps as (level, spruce, pine, birch, maple, bones), cost()'s order."""
+    steps = recipe_steps()
+    return {name: [(r[0], r[1], r[2], r[3], r[6], r[4]) for r in steps[3 * i:3 * i + 3] if len(r) == 7] for i, name in enumerate(GEAR)}
+
+
+def raw_pic(name, w=0):
+    """First frame of art/png/name.png, trimmed: its data URL, width and height."""
+    im = Image.open(f'{PNG}{name}.png').convert('RGBA')
+    im = im.crop((0, 0, w or im.width, im.height))
+    im = im.crop(im.getbbox())
+    return png(im), im.width, im.height
+
+
+def tech_tree():
+    return techtree.draw(globals())
+
+
+def gear_table():
+    steps = recipe_steps()
     sled4 = tuple(map(int, re.search(r'Recipe SLED_LAST = \{([\d, ]+)\};', GAME)[1].split(',')))   # the sled's 4th step
     out = []
     silver = {'SILVER TIPS': tx('hõbe {silver_per_tips}, nooled {silver_tips}', 'silver {silver_per_tips}, arrows {silver_tips}').format(**TUNE),
