@@ -83,6 +83,8 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   **Birch**: from Woodcutting 15, 1 h 10 min and slower to chop. **Maple**: from Woodcutting 20, 1 h 33 min, the
   slowest; two maples stand where the dark forest begins, past the far ice. Every level above a tree's own
   makes chopping it 4% faster, down to 40% of the time.
+- **A picks the nearest tree** within a few steps, walks you to it and starts chopping, from whichever side you are on; the tree falls away from you.
+  With a treasure map in the pack you have to stand by the tree, because A on open ground digs.
 - **Chopping goes on by itself.** When a tree falls you walk on to the nearest one of the same kind and chop that, until
   the sled is full or none stands within a few seconds' walk. B or an arrow stops. Only while the game is open.
 - **Bird's nests**: about one log in 40 brings a nest down. Press A by it within 8 minutes, then it is gone, also while the

@@ -371,7 +371,7 @@ static const Seg SEGS[] = {
 
 /* ------------------------------------------------------------------ saved state */
 typedef struct { uint8_t k, cm; uint8_t g[2]; int32_t made; } Item;   /* cm/g: size when caught, 0 = unknown */
-typedef struct { int8_t left; uint8_t kind; uint8_t nest, pad; int32_t back; } Tree;   /* nest: a bird's nest lies by it, for this many more minutes (Silver, Dec 24; was a pad byte, zero in every older save) */
+typedef struct { int8_t left; uint8_t kind; uint8_t nest, nest_l; int32_t back; } Tree;   /* nest: a bird's nest lies by it, for this many more minutes (Silver, Dec 24); nest_l: on its left side (Dec 25). Both were pad bytes, zero in every older save */
 /* ready_s: device time (s) when the fish bites. Line waits are in real seconds. */
 typedef struct { int16_t x; uint8_t fish, flag; int32_t made, empty; uint8_t catches, bait, kfish, kleg; int64_t ready_s; } Hole;   /* bait: F_ kind on the und's hook, 0 = unknown (lines set before Dec 22);
  * kfish, kleg: the F_ kind (and LEG_FISH index + 1) waiting here for the kirp, 0 = none yet (Silver, Dec 23; were pad bytes, 0) */
@@ -613,10 +613,12 @@ static struct {
     int chop;
     uint8_t chop_to;              /* walking on to this tree (TREE_POS index + 1) to chop it, 0 = not */
     uint8_t cook_n, cook_burnt, cook_stop;   /* cooking the whole pack: done so far, burnt of them, stop after this one */
+    uint32_t chop_go;             /* ...and sets off at this R.now: the last tree comes down first */
     uint32_t chop_start;
     int swings, need;
     uint8_t area;
     int falling;
+    uint8_t fall_left;            /* it falls away from you: to the left */
     uint32_t fall_start;
     /* landing */
     uint8_t esc;                  /* a river fish that gets away while it is pulled up: its kind, else 0 */
@@ -1001,9 +1003,9 @@ static int chop_secs(int kind) { return (TREE[kind].lo_ms + TREE[kind].hi_ms) / 
 /* Swings (TUN.swing_ms each, Silver: faster than the old 1.2 s) until the next log. */
 #define BASE_SWING_MS imax(200, TUN.swing_ms)
 #define SWING_MS (S.hatchet ? BASE_SWING_MS * 100 / (100 + TUN.hatchet_pct) : BASE_SWING_MS)   /* Kalev's hatchet swings faster, whichever look is on (Silver, Dec 24) */
-/* The chop strip hits the tree at 850 of its 1200 ms; drawn this far ahead, the axe hits as
+/* The chop strip hits the tree at 800 of its 1200 ms; drawn this far ahead, the axe hits as
  * each swing counts (and the chop sound plays), also when tapping A makes it swing faster. */
-#define CHOP_LEAD ((uint32_t)SWING_MS * 850 / 1200)
+#define CHOP_LEAD ((uint32_t)SWING_MS * 800 / 1200)
 static int log_swings(int kind)
 {
     const TreeInfo *t = &TREE[kind];
@@ -1679,7 +1681,21 @@ static int zone(void)
     if (x >= OFS + 616) return Z_ICE;
     return Z_HOME;
 }
-static int tree_at(int x) { for (int i = 0; i < NTREES_ALL; i++) if (iabs(TREE_POS[i].x - x) <= 14) return i; return -1; }
+/* The tree A works on from here (Silver, Dec 25: just pick the closest): the nearest standing one within
+ * chop_reach_px, or the stump you are at. With a treasure map A digs on open ground, so then only a tree you are at. */
+static int tree_at(int x)
+{
+    int best = -1, stump = -1, d = (S.tmap ? 14 : TUN.chop_reach_px) + 1;
+    for (int i = 0; i < NTREES_ALL; i++) {
+        int di = iabs(TREE_POS[i].x - x);
+        if (tree(i)->left > 0) { if (di < d) { d = di; best = i; } }
+        else if (di <= 14) stump = i;
+    }
+    return best >= 0 ? best : stump;
+}
+/* Where you stand to chop tree i: 13 px from it, on the side you are on (Silver, Dec 25: from both sides). */
+static int chop_side(int i) { int d = px() - TREE_POS[i].x; return d < 0 || (d == 0 && S.face > 0) ? -1 : 1; }
+static int chop_spot(int i) { return TREE_POS[i].x + 13 * chop_side(i); }
 static int nest_at(int x) { if (zone() == Z_WOODS) for (int i = 0; i < NTREES_ALL; i++) if (tree(i)->nest && iabs(TREE_POS[i].x - x) <= 20) return i; return -1; }
 /* Holes are hole_gap apart, 24+ in older saves. The tent's reaches less far to the left: there you are at its stove. */
 static int hole_at(int x) { for (int i = 0; i < S.nholes; i++) if (iabs(S.holes[i].x - x) <= 12 && !(S.tent && S.holes[i].x == TENT_X && x < TENT_X - 4)) return i; return -1; }
@@ -3754,7 +3770,8 @@ static void chop_start(int i)
 {
     R.chop_to = 0; R.walking = 0;
     R.chop = i; R.chop_start = R.now; R.swings = 0; R.need = log_swings(tree(i)->kind);
-    set_px(TREE_POS[i].x - 13); S.face = 1;
+    int side = chop_side(i);
+    set_px(TREE_POS[i].x + 13 * side); S.face = (int8_t)-side;
     SB b = sb(R.msg, sizeof R.msg); ss(&b, "CHOPPING "); ss(&b, TREE[tree(i)->kind].name); ss(&b, "...");
 }
 static int next_tree(int from)
@@ -3892,7 +3909,7 @@ static void press_a(void)
         if (lv(S.wc_xp) < info->req) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "NEED WOODCUT "); si(&b, info->req); return; }
         if (S.nsled >= sled_cap()) { say("THE SLED IS FULL"); return; }
         if (R.chop == i) { R.chop = -1; say("STOPPED"); return; }
-        chop_start(i);
+        R.chop_to = (uint8_t)(i + 1); R.chop_go = R.now; R.msg[0] = 0;   /* input() walks there and starts */
         return;
     }
     if (net_at(x)) { net_lift(); return; }
@@ -4598,12 +4615,13 @@ static void swing_update(void)
     tr->left--;
     int fell = tr->left <= 0, full = S.nsled >= sled_cap(), on = fell && !full ? next_tree(R.chop) : -1;
     int nest = !tr->nest && rndn(imax(1, TUN.nest_one_in)) == 0;
-    if (fell) { tr->back = S.t + regrow_min(tr->kind); R.falling = R.chop; R.fall_start = R.now; sfx(SFX_FELL, 5); }
+    if (fell) { tr->back = S.t + regrow_min(tr->kind); R.falling = R.chop; R.fall_left = S.face < 0; R.fall_start = R.now; sfx(SFX_FELL, 5); }
     else sfx(SFX_LOG, 2);
     pop_xp(info->xp);
     if (nest) {
         if (R.nest_map == R.chop + 1) R.nest_map = 0;
         tr->nest = (uint8_t)iclamp(TUN.nest_min + 1, 1, 255);   /* + 1: this minute has already begun */
+        tr->nest_l = S.face < 0;                                /* behind the tree, not under your boots */
         say("A BIRD'S NEST FELL DOWN!"); SFX(SFX_GIFT);
     }
     else if (full) say("THE SLED IS FULL");
@@ -4611,7 +4629,7 @@ static void swing_update(void)
     else if (fell) say("THE TREE FALLS");
     else { SB b = sb(R.msg, sizeof R.msg); ss(&b, info->name); ss(&b, " LOG"); }
     if (fell || full) R.chop = -1;
-    R.chop_to = (uint8_t)(on + 1);
+    R.chop_to = (uint8_t)(on + 1); R.chop_go = R.now + 1650;
     if (lv(S.wc_xp) > l0) banner("WOODCUTTING", lv(S.wc_xp));
     R.dirty = 1;
 }
@@ -5069,7 +5087,7 @@ static void input(uint32_t dt)
     }
     if (R.act == ACT_COOK && !R.show_pack && !R.cook_stop && raw_count() > 1 && (pr & ~(BTN_A | BTN_TIME))) { R.cook_stop = 1; say("THE REST STAY RAW"); return; }
     if (R.act == ACT_CRAFT && R.act_flag == UP_SPOON && !R.show_pack && !R.spoon_stop && (pr & ~(BTN_A | BTN_TIME))) { R.spoon_stop = 1; say("THE LAST ONE"); return; }
-    if (R.chop_to && !R.show_pack) {         /* on the way to the next tree: A is only a tap too many, the pack only a pause */
+    if (R.chop_to && !R.show_pack) {         /* on the way to a tree: A is only a tap too many, the pack only a pause */
         if ((pr & ~(BTN_A | BTN_TIME)) || (b & (BTN_LEFT | BTN_RIGHT))) { R.chop_to = 0; say("STOPPED"); if (pr & BTN_B) return; }
         pr &= ~BTN_A;
     }
@@ -5106,8 +5124,8 @@ static void input(uint32_t dt)
     if ((pr & ~(BTN_LEFT | BTN_RIGHT)) || busy()) R.auto_dir = 0;
     if (R.run && R.auto_dir && !can_run()) say("TOO TIRED TO RUN");
     if (!R.auto_dir || !can_run()) R.run = 0;
-    int to = R.chop_to ? TREE_POS[R.chop_to - 1].x - 13 : 0;
-    int dir = (b & BTN_LEFT) ? -1 : (b & BTN_RIGHT) ? 1 : !R.chop_to ? R.auto_dir : R.now - R.fall_start < 1650 ? 0 : to < px() ? -1 : 1;   /* the tree comes down first */
+    int to = R.chop_to ? chop_spot(R.chop_to - 1) : 0;
+    int dir = (b & BTN_LEFT) ? -1 : (b & BTN_RIGHT) ? 1 : !R.chop_to ? R.auto_dir : (int32_t)(R.now - R.chop_go) < 0 ? 0 : to < px() ? -1 : 1;   /* the tree comes down first */
     if (dir && !busy()) {
         int lo = S.under ? (S.px >= DARK_X ? CAVE_L + 24 : S.under == 2 ? low_left() : bunker_left() + 8) : 12, hi = S.under ? (S.px >= DARK_X ? CAVE_R - 24 : S.under == 2 ? low_right() : S.radio == 1 ? RADIO_X + RADIO_W - 6 : RADIO_X - 3) : WORLD_W - 12;
         if (!R.walking) { R.walking = 1; R.walk_start = R.now; }
@@ -6373,7 +6391,7 @@ __attribute__((noinline)) static void wx_breath(void)
     if (S.under || S.asleep || tent_warm() || R.act == ACT_CLIMB_DOWN || R.act == ACT_CLIMB_UP) return;
     uint32_t t = R.now % 2000u;
     if (t > 900) return;
-    int dir = R.chop >= 0 ? 1 : S.face > 0 ? 1 : -1, sit = R.jig_x && !R.act;
+    int dir = S.face > 0 ? 1 : -1, sit = R.jig_x && !R.act;
     int mx = px() + dir * 5 - cam, my = vy(GROUND_Y - (sit ? 23 : 31));
     int k = (int)t / 150;                                       /* 0..6: grows, rises, thins out */
     for (int i = 0; i < 1 + k / 3; i++) {
@@ -6984,7 +7002,7 @@ static void draw_world(void)
         if (falling) {
             const Sprite *s = tr->kind == TR_SPRUCE ? &SPR_a_fall_spruce : tr->kind == TR_BIRCH ? &SPR_a_fall_birch :
                               tr->kind == TR_MAPLE ? &SPR_a_fall_maple : &SPR_a_fall_pine;
-            spr_world(s, anim_frame(s, R.fall_start), tx - 24, -12, 0);
+            spr_world(s, anim_frame(s, R.fall_start), R.fall_left ? tx + 24 - s->fw : tx - 24, -12, R.fall_left);
             if (noel && tr->kind == TR_SPRUCE) draw_xmas(i, tx - 16, (int)(R.now - R.fall_start));
         }
     }
@@ -6999,7 +7017,7 @@ static void draw_world(void)
         else if (in) spr_world(in, 0, R.chest_x - in->fw / 2, up - in->h + 1, 0);
         for (uint32_t i = 0; i < 4; i++) glint(R.chest_x - 9 + (int)i * 6 - cam, vy(GROUND_Y - 12 - (int)(i * 7 % 13)), i + 40u, C_Y);
     }
-    for (int i = 0; i < NTREES_ALL; i++) if (tree(i)->nest) spr_anchor(&SPR_a_nest, 0, TREE_POS[i].x + 13, GROUND_Y, 0);
+    for (int i = 0; i < NTREES_ALL; i++) if (tree(i)->nest) spr_anchor(&SPR_a_nest, 0, TREE_POS[i].x + (tree(i)->nest_l ? -13 : 13), GROUND_Y, 0);
     draw_dark_forest();
     draw_wolf_eyes();
     if (!bear_front()) draw_bear_eyes();
@@ -7113,7 +7131,7 @@ static void draw_world(void)
     draw_hatch();
     /* sled and logs */
     int sit = ((R.jig_x && !R.act) || (R.act == ACT_LAND && R.land_jig && R.phase == 0)) && !(in_tent(x) && x == TSEAT_X);   /* jigging: he sits on the sled, in the tent on the bench */
-    int sx = S.under ? (S.px >= DARK_X ? CAVE_X - 34 : OFS + 425) : sit ? (S.face > 0 ? x - 13 : x - 4) : (R.chop >= 0 ? x - 30 : (S.face > 0 ? x - 28 : x + 10));
+    int sx = S.under ? (S.px >= DARK_X ? CAVE_X - 34 : OFS + 425) : sit ? (S.face > 0 ? x - 13 : x - 4) : (S.face > 0 ? x - (R.chop >= 0 ? 30 : 28) : x + (R.chop >= 0 ? 12 : 10));
     spr_world(S.face > 0 || S.under ? &SPR_sled_r : &SPR_sled_l, 0, sx, 43, 0);
     for (int i = 0; i < imin(3, S.nsled); i++) spr_world(&SPR_log, 0, sx + 2, 40 - i * 5, 0);
     int load = S.nsled ? 46 - 5 * imin(3, S.nsled) : 48;
@@ -7135,7 +7153,7 @@ static void draw_world(void)
     else if (R.chop >= 0) { a = &SPR_a_chop; st = R.chop_start - CHOP_LEAD; }
     else if (R.walking) { a = on_skis() ? &SPR_a_ski : running() ? &SPR_a_run : &SPR_a_walk; st = R.walk_start; }   /* Silver: skiing has its own */
     else if (R.jig_x) a = &SPR_a_jig;
-    int flip = R.chop < 0 && S.face < 0 && a != &SPR_a_climb;
+    int flip = S.face < 0 && a != &SPR_a_climb;
     int low = S.px >= DARK_X ? CAVE_FLOOR - 40 : S.under == 2 ? LOW_TOP : 112;   /* top row when down: the cave is deeper than the bunker */
     int top = S.under ? low : 11;
     if (R.sitting && S.under && S.px == STOOL_X) top -= STOOL_UP;   /* the stool is taller than the bench */
@@ -7184,7 +7202,7 @@ static void draw_world(void)
         int t = (int)((R.now - R.chop_start) % (uint32_t)SWING_MS) * 800 / SWING_MS;
         for (int i = 0; t < 300 && i < 6; i++) {
             int dir = i & 1 ? -1 : 1, v = 30 + i * 9, up = 50 + (i * 23) % 40;
-            gfx_rect(x + 14 + dir * v * t / 1000 - cam, vy(top + 19 - up * t / 1000 + t * t / 2500), 1 + (i < 2), 1, CHIP[i]);
+            gfx_rect(x + (flip ? -15 : 14) + dir * v * t / 1000 - cam, vy(top + 19 - up * t / 1000 + t * t / 2500), 1 + (i < 2), 1, CHIP[i]);
         }
     }
     if (a == &SPR_a_hold && R.act == ACT_LAND) {   /* the fish in his hand, its own kind (one pose for all) */
@@ -7391,7 +7409,7 @@ static void draw_land_panel(void)
     if (px() >= DARK_X) return;        /* nothing to chop in the dark forest: keep the view clear */
     char t[32], r[16], a[40], bb[24];
     SB b;
-    int ti = tree_at(px()), pi = plot_at(px());
+    int ti = R.chop >= 0 ? R.chop : R.chop_to ? R.chop_to - 1 : tree_at(px()), pi = plot_at(px());
     if (pi >= 0) {
         const Plot *p = &S.plots[pi];
         int st = plot_stage(pi), el = S.t - p->planted;

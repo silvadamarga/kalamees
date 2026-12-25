@@ -273,6 +273,12 @@ spoon_ms 3600, twice and for spoons three times what they were, Claude's numbers
 Chop till the sled is full (Silver, Dec 24): when a tree falls swing_update picks next_tree (nearest standing one of the kind
 within chop_walk_px 360, Claude's number) into R.chop_to; input() waits for the fall, walks there and calls chop_start. A is
 ignored on the way, opening the pack only pauses it, anything else stops it. Not saved.
+The nearest tree (Silver, Dec 25: no "walk to a tree" when one is close, A walks there; chop from both sides): tree_at is the nearest standing tree
+within chop_reach_px 32 (Claude's number, about half the gap between two trees), else the stump you are at (14 px); the panel, the hint and A all use it. With a treasure map
+in the pack the reach is 14, or A could never dig on open ground. A sets R.chop_to as after a felled tree, R.chop_go says when he may set off. chop_spot is 13 px from the tree
+on your side, S.face is the side while chopping. R.fall_left and Tree.nest_l (the last pad byte, no save version bump): the tree and its nest come down on the far side.
+The chop strip (Dec 25, redrawn: the blade flipped over in mid-swing, had holes when turned, and an arm hid the face): 8 frames of 150 ms, impact on frame 5, so CHOP_LEAD is 800 of 1200.
+anim.py has the axe's head drawn by hand at three angles (AXE_HEAD), both hands are on the handle, the edge is left out while it is in the wood. Only its row was put into the committed atlas.
 Bird's nests (Silver, Dec 24: A picks it up, not an item; 10% silver, 30% bones, 30% worms, 30% nothing; since Dec 25 15 of those 30 have fibres and 15 a map, so a nest is empty only when you carry a map): one log in nest_one_in (40, Claude's; 30 was too common:
 Silver), gone after nest_min (8, Silver; sim_minute counts it down, so also while away). Tree.nest holds the minutes left (was a pad byte, so no save version bump), at most one a tree, art/scripts/nest.py. The silver is smelted.
 Taking one opens a popup with what was in it (Silver, Dec 24): R.nest_pop, draw_nest_pop. The game goes on behind it, any button shuts it, A only after nest_pop_ms.
@@ -282,7 +288,7 @@ odds and the 2 silver after that are Claude's): S.tmap (TMAP index + 1) and S.ha
 winter starts without the hatchet (Silver, Dec 24). The map is an item in the pack like a jar (Silver, Dec 24): map_at, one place after the jars, lost to the wolf and the bear.
 R.nest_map: the nest the staging cheat put a map in. draw_tmap inks the map from TREE_POS, DARK_TREES and the landmarks at half size, so a moved tree moves on the map too: check
 the X is still on open ground (over 14 px from a tree). The dig is ACT_TREASURE. The golden blade is a_axe, a strip drawn over a_chop
-(art/scripts/treasure.py cuts it from the atlas: run it again if chop changes). hatchet_pct shortens SWING_MS, the swings a log takes stay.
+(art/scripts/treasure.py finds the blade by drawing anim.py's chop in another steel, LOOK 'axe': run it again if chop changes). hatchet_pct shortens SWING_MS, the swings a log takes stay.
 lang_hash went to 2048 slots, up to 1800 texts.
 Kalev's things (Silver, Dec 24): the chests give the hatchet, the mittens, the thermos, in this order, then something by luck (chest_*, odds and amounts Claude's; a star spoon
 is what is left of 100). S.thermos and S.mittens are in v44's pad bytes, no save version bump; for one winter, and no animal takes them, like the hatchet. Mittens: mittens_pct 15 off

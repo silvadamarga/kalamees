@@ -262,30 +262,51 @@ def angler(p):
 
 
 # --------------------------------------------------------------- tools
-def axe_tool(ang, length=9):
+# The axe's head at three angles, drawn by hand: a turned one gets holes at this size. The edge is always on
+# the side the axe swings to. m = where the handle goes through; i, s, w = the steel (LOOK 'axe').
+AXE_UP = [".KKKKKK.",
+          "KimssswK",
+          "KimssswK",
+          ".KmKsswK",
+          ".KmKKKK."]
+AXE_DIAG = ["....KK....",
+            "...KimKKK.",
+            "..KimssswK",
+            "..KmssswK.",
+            ".KmKsswK..",
+            "KmKKswK...",
+            "mK.KwK....",
+            "K...K....."]
+AXE_BITE = ["....KK....",       # the edge is in the wood
+            "...KimKK..",
+            "..KimsssK.",
+            "..KmsssK..",
+            ".KmKssK...",
+            "KmKKsK....",
+            "mK..K.....",
+            "K........."]
+AXE_HEAD = {-90: (AXE_UP, 2, 1), -45: (AXE_DIAG, 4, 2), -135: ([''.join(r[9 - y] for r in AXE_DIAG) for y in range(10)], 2, 5)}
+
+
+def axe_tool(ang, reach, bite=False):
+    """The axe held at the front hand, its head reach steps up the handle. ang: where the handle points,
+    -45 up ahead, -90 straight up, -135 back over the shoulder. The back hand goes AXE_GAP steps lower."""
+    rows, ax, ay = AXE_HEAD[ang]
+    rows = AXE_BITE if bite else rows
+    ux, uy = AXE_DIR[ang]
+    steel = dict(zip('isw', lk('axe', ['I', 'S', 'W'])))
+
     def f(c, hb, hf):
-        a = math.radians(ang)
-        ux, uy = math.cos(a), math.sin(a)
-        x0, y0 = hb[0] - ux * 2, hb[1] - uy * 2
-        x1, y1 = hb[0] + ux * length, hb[1] + uy * length
+        gx, gy = round(hf[0]), round(hf[1])
+        x0, y0, x1, y1 = gx - ux * (AXE_GAP + 2), gy - uy * (AXE_GAP + 2), gx + ux * reach, gy + uy * reach
         c.thick([(x0, y0), (x1, y1)], 3, 'K')
-        c.thick([(x0, y0), (x1, y1)], 1, 'M')
-        # blade: perpendicular block on the "down/forward" side of the swing
-        px, py = -uy, ux
-        if ang < -90 or ang > 90:
-            px, py = uy, -ux
-        pts = []
-        for s in range(-1, 2):
-            for t in range(0, 4):
-                pts.append((x1 - ux * 1 + ux * s + px * t, y1 - uy * 1 + uy * s + py * t))
-        for (x, y) in pts:
-            c.stamp(round(x), round(y), 3, 'K')
-        for (x, y) in pts:
-            c.put(x, y, 'S')
-        for s in range(-1, 2):
-            c.put(x1 - ux + ux * s + px * 3, y1 - uy + uy * s + py * 3, 'W')
-        c.put(x1 - ux * 2 + px * 0, y1 - uy * 2, 'I')
+        c.line(x0, y0, x1, y1, 'M')
+        c.paste(rows_to_rgba(rows, dict(steel, K='K', m='M')), x1 - ax, y1 - ay)
     return f
+
+
+AXE_DIR = {-45: (1, -1), -90: (0, -1), -135: (-1, -1)}
+AXE_GAP = 3
 
 
 def auger_tool(crank):
@@ -668,29 +689,35 @@ for k in range(8):
                            bend_f=1, bend_b=1, tail=2 + k // 2 % 2)))
 add('run', run, 70, anchor=ANG['anchor'])
 
-# chop: 6 frames, 200 ms; impact on frame 4
+# chop: 8 frames, 150 ms; impact on frame 5 (game.c CHOP_LEAD). Pull the axe out, up, back over the shoulder,
+# a short wait there, then the blow into the trunk, where it stays a moment. hand: the front one, on the handle.
 CH_POSES = [
-    dict(hand_b=(CX + 3, FY - 17), hand_f=(CX + 6, FY - 17), axe=-35, lean=0),
-    dict(hand_b=(CX - 1, FY - 23), hand_f=(CX + 1, FY - 24), axe=-110, lean=-1, tool_back=True),
-    dict(hand_b=(CX - 3, FY - 24), hand_f=(CX - 1, FY - 25), axe=-160, lean=-1, tool_back=True, bob=0),
-    dict(hand_b=(CX + 4, FY - 23), hand_f=(CX + 6, FY - 23), axe=-60, lean=1),
-    dict(hand_b=(CX + 6, FY - 18), hand_f=(CX + 9, FY - 18), axe=0, lean=2, bob=1, foot_f=(CX + 5, FY - 1)),
-    dict(hand_b=(CX + 5, FY - 17), hand_f=(CX + 8, FY - 17), axe=12, lean=1, foot_f=(CX + 4, FY - 1)),
+    dict(hand=(CX + 5, FY - 13), axe=-45, lean=0),
+    dict(hand=(CX + 7, FY - 15), axe=-90, lean=0),
+    dict(hand=(CX - 3, FY - 15), axe=-135, lean=-1, bend_f=-1),
+    dict(hand=(CX - 4, FY - 14), axe=-135, lean=-1, bend_f=-1, bob=1),
+    dict(hand=(CX + 7, FY - 16), axe=-90, lean=1, swish=True),
+    dict(hand=(CX + 4, FY - 11), axe=-45, lean=1, bob=1, bite=True),
+    dict(hand=(CX + 4, FY - 11), axe=-45, lean=1, bob=1, bite=True),
+    dict(hand=(CX + 4, FY - 11), axe=-45, lean=1, bite=True),
 ]
+CHIPS = {5: ((14, -21, 'O'), (15, -22, 'Y'), (12, -23, 'O'), (17, -20, 'W'), (16, -24, 'S')),
+         6: ((12, -26, 'O'), (18, -24, 'Y'), (10, -27, 'O'), (19, -18, 'S'), (17, -28, 'W'))}
 chop = []
 for k, q in enumerate(CH_POSES):
     q = dict(q)
-    q['tool'] = axe_tool(q.pop('axe'))
-    q.setdefault('foot_f', (CX + 4, FY - 1))
-    q.setdefault('foot_b', (CX - 4, FY - 1))
-    if k == 4:
-        q['post'] = lambda c: [c.put(x, y, col) for x, y, col in
-                               ((CX + 14, FY - 21, 'O'), (CX + 15, FY - 22, 'Y'), (CX + 12, FY - 23, 'O'), (CX + 17, FY - 20, 'W'), (CX + 16, FY - 24, 'S'))]
-    if k == 5:
-        q['post'] = lambda c: [c.put(x, y, col) for x, y, col in
-                               ((CX + 12, FY - 26, 'O'), (CX + 18, FY - 24, 'Y'), (CX + 10, FY - 27, 'O'), (CX + 19, FY - 18, 'S'), (CX + 17, FY - 28, 'W'))]
+    ang, (hx, hy) = q.pop('axe'), q.pop('hand')
+    ux, uy = AXE_DIR[ang]
+    q.update(hand_f=(hx, hy), hand_b=(hx - ux * AXE_GAP, hy - uy * AXE_GAP), foot_f=(CX + 4, FY - 1), foot_b=(CX - 4, FY - 1),
+             tool=axe_tool(ang, 8 if ang == -90 else 6, q.pop('bite', False)))
+    if q.pop('swish', False):                                  # the blade's way over his head
+        q['pre'] = lambda c: [c.put(CX + x, FY + y, lk('axe', ['I', 'S', 'W'])[i]) for x, y, i in
+                              ((-9, -25, 0), (-8, -27, 0), (-6, -29, 0), (-5, -30, 1), (-3, -31, 1), (-2, -31, 1), (0, -31, 1), (1, -31, 2), (2, -31, 2), (3, -30, 2), (4, -30, 2))]
+    q['tool_back' if ang == -135 else 'tool_mid'] = True       # over the shoulder it is behind him
+    if k in CHIPS:
+        q['post'] = lambda c, ch=CHIPS[k]: [c.put(CX + x, FY + y, col) for x, y, col in ch]
     chop.append(angler(q))
-add('chop', chop, 200, anchor=ANG['anchor'])
+add('chop', chop, 150, anchor=ANG['anchor'])
 
 # climb: back view, 4 frames
 climb = []

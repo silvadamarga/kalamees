@@ -225,6 +225,7 @@
     X(regrow_pine,        45, "Stove & wood", "A pine stump grows back after (game min; Silver, Dec 24: was 60)") \
     X(regrow_birch,       60, "Stove & wood", "A birch stump grows back after (game min)") \
     X(regrow_maple,       60, "Stove & wood", "A maple stump grows back after (game min)") \
+    X(chop_reach_px,      32, "Stove & wood", "A picks the nearest standing tree this near (px) and walks to it; with a treasure map in the pack only 14, as A digs on open ground (Silver, Dec 25; number Claude's)") \
     X(chop_walk_px,      360, "Stove & wood", "A tree falls: walk on to the next one of its kind this near (px), till the sled is full; 0 = stop (Silver, Dec 24; number Claude's)") \
     X(nest_one_in,        40, "Stove & wood", "A bird's nest comes down with one log in this many (Silver, Dec 24: 30 was too common; number Claude's)") \
     X(nest_min,            8, "Stove & wood", "A bird's nest is gone after (game min), also while the game is off (Silver, Dec 24)") \

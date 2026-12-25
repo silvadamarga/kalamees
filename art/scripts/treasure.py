@@ -3,12 +3,13 @@
 
 png/chest.png    18x13, open, half in the ground, bottom row = the ground line
 png/hatchet.png  13x13, the hatchet as it rises out of the chest
-png/axe.png      6 frames of 48x48: the golden blade for each frame of the chop animation, drawn over it. Made from
-                 the axe's own pixels in anim_atlas.png, so run this again if anim.py's chop changes.
+png/axe.png      8 frames of 48x48: the golden blade for each frame of the chop animation, drawn over it. Made from
+                 anim.py's chop, so run this again if that changes.
 Run: python3 art/scripts/treasure.py
 """
-import json
 import os
+import shutil
+import sys
 import numpy as np
 from PIL import Image
 
@@ -54,17 +55,21 @@ draw([".......KKKK..",
       "KOoK.........",
       "KKK.........."], 'hatchet.png')
 
-m = json.load(open(os.path.join(PNG, 'anim_atlas.json')))['anims']['chop']
-a = np.array(Image.open(os.path.join(PNG, 'anim_atlas.png')).convert('RGBA'))[m['y']:m['y'] + m['h'], :m['w'] * m['n']]
+# the blade is what changes when anim.py draws the axe in another steel
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+import ideas   # noqa: E402
+
+
+def chop(look):
+    return np.concatenate([np.asarray(getattr(c, 'a', c), np.uint8) for c in ideas.load_anim(look)['anims']['chop']['cells']], axis=1)
+
+
+a, other = chop({}), chop({'axe': ['Q1', 'Q2', 'Q3']})
+shutil.rmtree(ideas.workdir(), ignore_errors=True)
 GOLD = {'c3d4ea': 'Y', 'f4f8fd': 'H', '7d9ac4': 'D'}
 out = np.zeros_like(a)
-for y in range(a.shape[0]):
-    for x in range(a.shape[1]):
-        fx = x % m['w']
-        if a[y, x, 3] < 128 or (13 <= y <= 15 and 16 <= fx <= 22):   # the hat's bobble is not the axe
-            continue
-        g = GOLD.get('%02x%02x%02x' % tuple(a[y, x, :3]))
-        if g:
-            out[y, x] = [int(C[g][i:i + 2], 16) for i in (0, 2, 4)] + [255]
+for y, x in zip(*np.nonzero(np.any(a != other, axis=2))):
+    g = GOLD['%02x%02x%02x' % tuple(a[y, x, :3])]
+    out[y, x] = [int(C[g][i:i + 2], 16) for i in (0, 2, 4)] + [255]
 Image.fromarray(out, 'RGBA').save(os.path.join(PNG, 'axe.png'))
 print('chest.png, hatchet.png, axe.png')

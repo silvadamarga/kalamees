@@ -99,7 +99,7 @@ EXTRA_ANIMS = [('river_npc', 'river_npc.png', 4, 700, 1, 12, 27),   # art/script
                ('birds', 'birds.png', 8, 1000, 0, 4, 5),   # art/scripts/birds.py
                ('chest', 'chest.png', 1, 1000, 0, 9, 12), ('hatchet', 'hatchet.png', 1, 1000, 0, 6, 12),   # art/scripts/treasure.py
                ('hatch', 'hatch.png', 6, 1000, 0, 12, 27),   # art/scripts/hatch.py: the bunker's hatch, outside, open .. shut
-               ('axe', 'axe.png', 6, 200, 1, 20, 40),
+               ('axe', 'axe.png', 8, 150, 1, 20, 40),
                ('kirp', 'kirp.png', 6, 1000, 0, 5, 0),   # art/scripts/kirps.py: a frame per kirp (Silver)
                ('roach_flop', 'roach_flop.png', 4, 110, 1, 11, 19), ('burbot_flop', 'burbot_flop.png', 4, 110, 1, 17, 18),
                ('cat_sit', 'cat_sit.png', 2, 700, 1, 12, 13), ('cat_sleep', 'cat_sleep.png', 2, 1100, 1, 8, 7),
