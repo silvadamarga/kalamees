@@ -278,7 +278,12 @@ _Noreturn void app_main_kalamees(uint8_t load_state, uint8_t start_paused, uint8
 
     for (;;) {
         wdog_refresh();
-        bool draw = common_emu_frame_loop();
+        /* Every frame is shown, however late. retro-go's own rule skips pictures until an emulator has caught up; this game
+         * goes by the clock and never has to, and where every frame was over 16.7 ms (the darkest forest, Dec 26) the
+         * screen stood still while the game went on. The sound's DMA keeps the pace (common_emu_sound_sync). */
+        common_emu_frame_loop();
+        common_emu_state.skip_frames = 0;
+        common_emu_state.pause_frames = 0;
         odroid_input_read_gamepad(&joystick);
 
         /* PAUSE/SET opens retro-go's menu, whose "Quit to menu" does not save: save first. */
@@ -290,10 +295,9 @@ _Noreturn void app_main_kalamees(uint8_t load_state, uint8_t start_paused, uint8
 
         game_frame();
 
-        if (draw) {
-            blit();
-            lcd_swap();
-        }
+        lcd_sleep_while_swap_pending();         /* a late frame: the other buffer may still be on the screen */
+        blit();
+        lcd_swap();
 
         if (save_pending && HAL_GetTick() - last_flush_ms > KAL_FLUSH_MS) flush_save();
 
