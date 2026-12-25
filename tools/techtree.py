@@ -46,32 +46,40 @@ def draw(w):
     start = tx('algusest', 'from the start')
     arrows = lambda n: f"{n} {tx('noolt' if n > 1 else 'nool', 'arrows' if n > 1 else 'arrow')}"
 
+    cords = lambda n: tx(f"{n} nööri" if n > 1 else 'nöör', f"{n} cords" if n > 1 else 'cord')
+
     lane(tx('Puud', 'Trees'))
     for i, n in enumerate(('SPRUCE', 'PINE', 'BIRCH', 'MAPLE')):
         node(n, i, word(n), start if level[n] <= 1 else lv(wood, level[n]))
     right('SPRUCE', 'PINE', 'BIRCH', 'MAPLE')
     if has('cord_fibres'):
         lane(tx('Metsakiud', 'Forest fibres'))
-        node('cord', 0, tx('Nöör', 'Cord'), tx(f"{T['cord_fibres']} kiudu", f"{T['cord_fibres']} fibres"))
-        down('SPRUCE', 'cord')
-        if has('trap_lv'):
-            node('trap', 1, tx('Mõrd', 'Fish trap'), lv(fish, T['trap_lv']))
-            node('net', 2, tx('Võrk', 'Net'), lv(fish, T['net_lv']))
-            right('cord', 'trap', 'net')
+        node('willow', 0, tx('Vana paju', 'Old willow'), tx(f"{T['fibre_willow']} kiudu", f"{T['fibre_willow']} fibres"), w['raw_pic']('willow', 60),
+             tx('või linnupesast', "or a bird's nest"))
+        node('cord', 1, word('CORD'), tx(f"{T['cord_fibres']} kiudu", f"{T['cord_fibres']} fibres"))
+        right('willow', 'cord')
+        if has('net_lv'):
+            node('net', 2, word('FISH NET'), lv(fish, T['net_lv']), more=f"{cost(*steps['FISH NET'][0][1:])}, {cords(T['net_cord'])}")
+            right('cord', 'net')
 
     lane(tx('Jaht ja hõbe', 'Hunting, silver'))
     bow, maple = steps['BOW'][0], steps['BOW'][1]
-    node('bow', 0, word('BOW'), cost(*bow[1:]) + (tx(', nöör', ', cord') if has('bow_cord') else ''))
+    node('bow', 0, word('BOW'), cost(*bow[1:]) + (f", {cords(T['bow_cord'])}" if has('bow_cord') else ''))
     node('small', 1, tx('Jänes, rebane', 'Hare, fox'), f"1 {tx('ja', 'and')} {arrows(T['fox_arrows'])}")
     node('wolf', 2, tx('Hunt', 'Wolf'), arrows(T['wolf_arrows']), w['raw_pic']('wolf_stand', 44),
          tx(f"esimeselt {T['wolf_silver']} hõbe", f"first gives {T['wolf_silver']} silver") if has('wolf_silver') else '')
-    node('maplebow', 3, tx('Vahtravibu', 'Maple bow'), cost(*maple[1:]), more=tx(f"{T['bow2_trout']} toores forell", f"{T['bow2_trout']} raw trout") if has('bow2_trout') else '')
+    node('maplebow', 3, tx('Vahtravibu', 'Maple bow'), cost(*maple[1:]), more=cords(T['bow_cord']) if has('bow_cord') else '')
     node('bear', 4, tx('Koopakaru', 'Cave bear'), arrows(T['bear_arrows']), w['raw_pic']('bear_stand', 96),
          tx(f"{T['bear_bait']} toorest kala", f"{T['bear_bait']} raw fish") if has('bear_bait') else '')
     node('ore', 5, tx('Hõbemaak', 'Silver ore'), tx(f"{T['ore_pieces']} tükki", f"{T['ore_pieces']} pieces"), w['raw_pic']('c_ore'))
     node('silver', 6, tx('Hõbe', 'Silver'), tx('sulatatud', 'smelted'))
     right('bow', 'small', 'wolf', 'maplebow', 'bear', 'ore', 'silver')
-    down('cord' if 'cord' in at else 'SPRUCE', 'bow')
+    if 'cord' in at and has('bow_cord'):   # a string for each bow: along under the fibres
+        x, y = at['cord'][0] + 12, at['cord'][1] + NH
+        for u in (at['bow'][0] + NW - 12, at['maplebow'][0] + NW - 32):
+            path((x, y), (x, y + 9), (u, y + 9), (u, at['bow'][1] - 2))
+    else:
+        down('SPRUCE', 'bow')
     down('MAPLE', 'maplebow')
     last = lanes - 1
 
