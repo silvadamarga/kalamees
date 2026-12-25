@@ -456,7 +456,7 @@ typedef struct {
     /* v23: the cave bear (Silver): arrows in it, game minute it died (0 = alive); the bear suit
      * it gives (0 none, 1 got it, 2 wearing it) */
     uint8_t bear_hits, bear_suit, wolf_head, bear_bait;   /* bear_bait (Dec 25; was a pad byte, zero in older saves): raw fish laid before its den */
-      /* wolf_head (Silver, Dec 21; was a pad byte, zero in older saves): 0 none, 1 got it, 2 wearing it */
+      /* wolf_head (Silver, Dec 21; was a pad byte, zero in older saves; from the werewolf since Dec 25, before from the first wolf): 0 none, 1 got it, 2 wearing it */
     int32_t bear_dead;
     /* v24: maple (Silver): its logs in the box (box[] holds the first three kinds), the skis
      * made from it (0 none, 1 made) and the maples at the dark forest's edge */
@@ -3751,9 +3751,10 @@ static int arrow_hits(int ax)
         SB b = sb(R.msg, sizeof R.msg);
         if (!R.arr_sil) { ss(&b, "IT DOESN'T FEEL IT. ONLY SILVER HURTS"); sfx(SFX_GROWL, 3); return AH_FALLS; }
         if (++S.were_hits >= TUN.were_arrows) {
-            S.were = 2; R.were_mad = 0; R.were_body = 1; R.wolf_mad = 0;
+            S.were = 2; S.wolf_head = 2; R.were_mad = 0;   /* its head goes on yours (it was the wolf's until Dec 25) */
+            R.were_body = 1; R.wolf_mad = 0;
             S.bones = (uint16_t)imin(9999, S.bones + TUN.bones_were);
-            ss(&b, "+"); si(&b, TUN.bones_were); ss(&b, " BONES. WOLVES WILL LET YOU BE");
+            ss(&b, "+"); si(&b, TUN.bones_were); ss(&b, " BONES AND ITS HEAD. WOLVES WILL LET YOU BE");
             SB bb = sb(R.banner, sizeof R.banner); ss(&bb, "THE WEREWOLF IS DEAD!"); R.banner_until = R.now + 6000;
             sfx(SFX_LEVEL, 4);
         } else {
@@ -3827,11 +3828,11 @@ static int arrow_hits(int ax)
             S.wolf_dead = S.t | 1; R.wolf_mad = 0;
             S.bones = (uint16_t)imin(9999, S.bones + TUN.bones_wolf);
             ss(&b, "THE WOLF IS DOWN! +"); si(&b, TUN.bones_wolf); ss(&b, " BONES");
-            if (!S.bed_fur) { S.bed_fur = 1; S.wolf_head = 2;
+            if (!S.bed_fur) { S.bed_fur = 1;
                 S.silver = (uint8_t)imin(99, S.silver + TUN.wolf_silver);   /* Dec 25: silver before the bear, enough for a batch of tips. Only the first: a wolf comes back every hour */
                 if (TUN.wolf_silver) { ss(&b, ", "); si(&b, TUN.wolf_silver); ss(&b, " SILVER"); }
-                ss(&b, ", FUR AND HEAD");
-            }   /* Silver: its fur goes on the bed, its head on yours */
+                ss(&b, ", FUR");
+            }   /* Silver: its fur goes on the bed */
             sfx(SFX_LEVEL, 4);
         } else {
             ss(&b, R.wolf_mad || S.were == 2 ? "HIT THE WOLF " : "THE WOLF ATTACKS! "); si(&b, S.wolf_hits); ss(&b, "/"); si(&b, TUN.wolf_arrows);
@@ -4894,7 +4895,7 @@ static void draw_angler_body(const Sprite *a, int f, int x, int y, int flip, int
             if (h < 3) *q = *q == fur ? light : fur;
         }
     }
-    const Sprite *hd = whead ? &SPR_wolf_head : &SPR_suit_head;     /* the bear's (or the wolf's, Silver) head, worn as a hood */
+    const Sprite *hd = whead ? &SPR_wolf_head : &SPR_suit_head;     /* the bear's (or the werewolf's, Silver) head, worn as a hood */
     int left = flip ? a->fw - 1 - (x0 - 3) - (hd->fw - 1) : x0 - 3;
     gfx_sprite_parts(hd, 0, 0, 0, x + left * scale, y + (top + 5 - (hd->h - 1)) * scale, flip, scale);
 }
@@ -8604,7 +8605,7 @@ static void draw_char(void)
         }
         if (sel) { gfx_text(196, y + 7, "<", C_Y); gfx_text(274, y + 7, ">", C_Y); }
         if (p == CR_WOLF) {
-            gfx_text(154, y + 7, "WOLF", C_L);
+            gfx_text(154, y + 7, "WEREWOLF", C_L);
             gfx_text_right(sel ? 272 : 280, y + 7, S.wolf_head == 2 ? "ON" : "OFF", C_W);
             continue;
         }

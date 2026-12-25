@@ -263,9 +263,8 @@ The **wolf** stares at you until you shoot it. Then it charges (faster than you 
 every 1 s, so have 3 arrows ready and don't stop. Going underground or getting 250 px away makes it give
 up.
 
-The first wolf you kill gives **1 silver** (already smelted, enough to tip 10 arrows), its **fur** and its **head**. Later wolves of the same winter give only bones. The fur goes on your bed: asleep under it, food
-lasts longer (drains at 50% instead of 75%) and the last 20 of your energy fill in 4 min instead of 6. The head is a
-headdress you can wear (character menu, at the clothes in the ladder room: WOLF ON/OFF).
+The first wolf you kill gives **1 silver** (already smelted, enough to tip 10 arrows) and its **fur**. Later wolves of the same winter give only bones. The fur goes on your bed: asleep under it, food
+lasts longer (drains at 50% instead of 75%) and the last 20 of your energy fill in 4 min instead of 6.
 
 If the wolf, the bear or the werewolf takes your last heart, the winter doesn't end. You wake in bed with 1 heart and
 **lose everything you carry**: pack, sled logs, arrows, potatoes, bones, bottles, roe and your skis (make them
@@ -309,7 +308,8 @@ Plain arrows fall off it, and the silver ones are used up.
 Its wounds stay. If you leave, it waits in the den and comes when you are within 180 px. The silver veins are just far enough away to mine meanwhile,
 and no new bear moves in until it is dead. If it gets you, you lose what you carry, as with the bear.
 
-It gives 20 bones and its **pelt**: for the rest of the winter the wolf takes you for its own and doesn't attack, even when you shoot it. There is one a winter.
+It gives 20 bones and its **head**, a headdress you can wear (character menu, at the clothes in the ladder room: WEREWOLF ON/OFF). For the rest of the winter
+the wolf takes you for its own and doesn't attack, even when you shoot it and with the head off too. There is one a winter.
 While a bear sleeps in the den you can't get at the burrow.
 
 ## The clock
