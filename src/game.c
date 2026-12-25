@@ -2162,36 +2162,51 @@ static void wbed_feed(int n)               /* n more worms to grow, and the hour
 /* A fish feeds the bed too (Silver, Dec 24), a little better than bones: raw, cooked or burnt, picked in the pack.
  * wbed_fish: at the bed with room in it, so A in the pack gives the fish to the worms and eats nothing. */
 static int fish_bones(int k);
+static int fish_food_min(int f);
 static int first_raw(void);
 static void pack_pick(int i);
-static int worm_food(int k) { return is_raw(k) || is_cooked(k) || k == IT_B; }
 static int fish_worms(int k) { return imin(TUN.wroom_fish + fish_bones(k), TUN.wroom_cap - S.wbed - S.wgrow); }
 static int wbed_fish(void) { return zone() == Z_LOW && at_wbed(px()) && wbed_room(); }
 static int heap_fish(void) { return zone() == Z_WOODS && at_compost(px()) && compost_empty(); }   /* the same at the empty compost pile (Silver, Dec 25) */
-static int worm_fish(void)                 /* the one the pack opens at: a burnt one, a raw one, a cooked one; -1 = none */
+/* A fish is a fish (Dec 25, from the players), however it was made: the worms, the compost pile, the bear and the
+ * werewolf take any. The one to give away first: burnt, then raw, cooked, smoked or dried, the smallest of
+ * them, and a salmon last of all, as the werewolf wants one; -1 = none. */
+static int spare_fish(void)
 {
-    int i = find_item(IT_B);
-    if (i < 0) i = first_raw();
-    return i < 0 ? first_cooked() : i;
+    int best = -1, g = 0;
+    for (int i = 0; i < S.npack; i++) {
+        const Item *it = &S.pack[i];
+        int w = it->g[0] | it->g[1] << 8;
+        if (!w) w = fish_food_min(item_fish(it->k));   /* as in raw_big */
+        w += (it->k == IT_B ? 0 : item_fish(it->k) == F_SALMON ? 4 : is_raw(it->k) ? 1 : is_cooked(it->k) ? 2 : 3) << 20;
+        if (best < 0 || w < g) { g = w; best = i; }
+    }
+    return best;
+}
+static int salmon_at(void)                 /* a salmon in the pack, a raw one first; -1 = none */
+{
+    int i = find_item(IT_AR);
+    if (i < 0) i = find_item(IT_AC);
+    if (i < 0) i = find_item(IT_AS);
+    return i < 0 ? find_item((uint8_t)dried_of(F_SALMON)) : i;
 }
 static void wbed_up(void)
 {
     if (!heap_fish() && !wbed_room()) { say("THE WORMS HAVE ENOUGH TO EAT"); return; }
-    if (worm_fish() < 0) { say("NO FISH FOR THE WORMS"); sfx(SFX_BAD, 2); return; }
+    if (spare_fish() < 0) { say("NO FISH FOR THE WORMS"); sfx(SFX_BAD, 2); return; }
     R.show_pack = 1; R.walking = 0; R.auto_dir = 0; R.run = 0;
-    pack_pick(worm_fish());
+    pack_pick(spare_fish());
 }
 static void compost_feed(void);
 static void wbed_give(int i)
 {
     int k = S.pack[i].k;
-    if (!worm_food(k)) { say(is_dried(k) ? "WORMS WON'T EAT DRIED FISH" : "WORMS WON'T EAT SMOKED FISH"); sfx(SFX_BAD, 2); return; }
     int n = heap_fish() ? 0 : fish_worms(k);
     remove_item(i);
     if (!n) { R.show_pack = 0; R.pack_card = 0; compost_feed(); return; }
     wbed_feed(n);
-    if (!wbed_room() || worm_fish() < 0) { R.show_pack = 0; R.pack_card = 0; }   /* full, or no more fish: back to the bed */
-    else R.pack_sel = (uint8_t)(i < S.npack && worm_food(S.pack[i].k) ? i : worm_fish());
+    if (!wbed_room() || spare_fish() < 0) { R.show_pack = 0; R.pack_card = 0; }   /* full, or no more fish: back to the bed */
+    else R.pack_sel = (uint8_t)(i < S.npack ? i : spare_fish());
 }
 __attribute__((noinline)) static void wbed_a(void)
 {
@@ -2718,18 +2733,6 @@ static int raw_big(void)
     }
     return best;
 }
-static int raw_small(void)                /* the smallest raw fish: the bear's bait */
-{
-    int best = -1, g = 0;
-    for (int i = 0; i < S.npack; i++) {
-        const Item *it = &S.pack[i];
-        int w = it->g[0] | it->g[1] << 8;
-        if (!is_raw(it->k)) continue;
-        if (!w) w = fish_food_min(item_fish(it->k));   /* as in raw_big */
-        if (best < 0 || w < g) { g = w; best = i; }
-    }
-    return best;
-}
 static void cook_next(int burnt_last)
 {
     int f = item_fish(S.pack[raw_big()].k), left = raw_count() - 1;
@@ -3115,7 +3118,7 @@ static const char *const TIPS[] = {
     "THE WOLF TAKES 3 ARROWS. GO UNDERGROUND AND IT GIVES UP.",
     "THE FIRST WOLF OF THE WINTER GIVES A PIECE OF SILVER. IT TIPS 10 ARROWS.",
     "THE CAVE BEAR'S HIDE STOPS A SPRUCE ARROW. BRING A MAPLE BOW.",
-    "THE CAVE BEAR SLEEPS DEEP IN ITS DEN. LAY 3 RAW FISH BEFORE IT, THEN BACK OFF.",
+    "THE CAVE BEAR SLEEPS DEEP IN ITS DEN. LAY 3 FISH BEFORE IT, THEN BACK OFF.",
     "THERE IS SILVER IN THE WALL OF THE BEAR'S CAVE. SMELT IT IN THE SMOKE SAUNA. ONE SILVER ARROW FELLS A WOLF, FOUR THE CAVE BEAR.",
     "A BURROW GOES ON BEHIND THE BEAR'S DEN. WHAT LIVES THERE LOVES SALMON AND FEARS ONLY SILVER.",
     "GIVE THE WILD CAT 3 FISH AND IT MOVES IN WITH YOU.",
@@ -3551,7 +3554,7 @@ static int bear_asleep(void) { return bear_alive() && (S.bear_dead || (!S.bear_h
 static int at_lair(int x) { return x <= BAIT_X + 30; }
 static void burrow_a(void)
 {
-    if (find_item(IT_AR) < 0) { say("WHAT LIVES HERE WANTS A RAW SALMON"); sfx(SFX_BAD, 2); return; }
+    if (salmon_at() < 0) { say("WHAT LIVES HERE WANTS A SALMON"); sfx(SFX_BAD, 2); return; }
     if (S.sil_arrows < TUN.were_arrows) {      /* nothing else hurts it, so don't let it out without them */
         SB b = sb(R.msg, sizeof R.msg); ss(&b, "SILVER ARROWS FIRST: "); si(&b, S.sil_arrows); ss(&b, "/"); si(&b, TUN.were_arrows); sfx(SFX_BAD, 2); return;
     }
@@ -3597,7 +3600,7 @@ static void bait_a(void)
 {
     R.act_flag = 0;
     if (R.bear_wake) { say("BACK OFF! IT WAKES UP"); return; }
-    if (raw_small() < 0) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "BAIT "); si(&b, S.bear_bait); ss(&b, "/"); si(&b, TUN.bear_bait); ss(&b, ": IT WANTS RAW FISH"); sfx(SFX_BAD, 2); return; }
+    if (spare_fish() < 0) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "BAIT "); si(&b, S.bear_bait); ss(&b, "/"); si(&b, TUN.bear_bait); ss(&b, ": IT WANTS FISH"); sfx(SFX_BAD, 2); return; }
     set_px(BAIT_X + 14); S.face = -1;
     say("LAYING OUT A FISH...");
     start_act(ACT_BAIT, &SPR_a_addlog, 900);
@@ -3605,7 +3608,7 @@ static void bait_a(void)
 static void bait_finish(void)
 {
     if (R.act_flag == 1) {                 /* the salmon, before the burrow */
-        int k = find_item(IT_AR);
+        int k = salmon_at();
         if (k < 0 || !burrow_open()) return;
         remove_item(k);
         S.were = 1; S.were_hits = 0; R.were_mad = 0;
@@ -3613,7 +3616,7 @@ static void bait_finish(void)
         say("SOMETHING COMES! BACK OFF"); sfx(SFX_GROWL, 3);
         return;
     }
-    int i = raw_small();
+    int i = spare_fish();
     if (i < 0 || !bear_asleep()) return;
     remove_item(i);
     S.bear_bait++;
@@ -7943,7 +7946,7 @@ static void draw_item_card(const Item *it, int x, int xr)   /* in the pack, or i
     b = sb(buf, sizeof buf); if (fv) dur(&b, fv / DRAIN_WARM); else ss(&b, "COOK IT");
     row(x, xr, y + 14, "FOOD", buf, fv ? C_W : C_I);
     b = sb(buf, sizeof buf); ss(&b, "+");
-    if ((wbed_fish() || heap_fish()) && worm_food(k)) { si(&b, heap_fish() ? TUN.worm_dig : fish_worms(k)); row(x, xr, y + 28, "WORMS", buf, C_G1); }
+    if (wbed_fish() || heap_fish()) { si(&b, heap_fish() ? TUN.worm_dig : fish_worms(k)); row(x, xr, y + 28, "WORMS", buf, C_G1); }
     else { si(&b, fish_bones(k)); ss(&b, " EATEN"); row(x, xr, y + 28, "BONES", buf, C_W); }
     if (R.show_pack == 2) {                         /* nothing goes bad down there: the room in the pack instead */
         b = sb(buf, sizeof buf); si(&b, pack_grid()); ss(&b, "/"); si(&b, pack_size());
@@ -9060,7 +9063,7 @@ static const char *hint(void)
     if (R.shop_open) return R.shop_sel || R.shop_open == 2 ? "A:BUY B:BACK" : "A:SELL B:BACK";
     if (R.radio_open) return R.radio_rec ? "↑↓:PICK <>:PAGE B:CLOSE" : "<>:PAGE A:NEXT B:CLOSE";
     if (R.show_pack == 2) return "A:TAKE B:BACK";
-    if (R.show_pack) return !R.pack_card ? (pack_cards() ? "D-PAD:PICK B:BACK" : "B:BACK") : sel_bottle() || (sel_tea() && S.thermos == 1) ? "A:DRINK B:BACK" : R.pack_sel < S.npack && (wbed_fish() || heap_fish()) ? (worm_food(S.pack[R.pack_sel].k) ? "A:TO WORMS B:BACK" : "B:BACK") : sel_roe() || (R.pack_sel < S.npack && food_value(S.pack[R.pack_sel].k, 0)) ? "A:EAT B:BACK" : "B:BACK";
+    if (R.show_pack) return !R.pack_card ? (pack_cards() ? "D-PAD:PICK B:BACK" : "B:BACK") : sel_bottle() || (sel_tea() && S.thermos == 1) ? "A:DRINK B:BACK" : R.pack_sel < S.npack && (wbed_fish() || heap_fish()) ? "A:TO WORMS B:BACK" : sel_roe() || (R.pack_sel < S.npack && food_value(S.pack[R.pack_sel].k, 0)) ? "A:EAT B:BACK" : "B:BACK";
     if (R.away) return "A:OK";
     if (R.info) return "B:CLOSE";
     if (R.nest_pop == NP_NOTE) return "B:CLOSE";   /* A too, once you had time to read: you may be tapping it to jig */
@@ -9073,7 +9076,7 @@ static const char *hint(void)
     if (busy()) return "...";
     if (R.jig_x) return "A:FAST B:STOP";
     int z = zone(), x = px();
-    if (z == Z_CAVE) return iabs(x - CAVE_X) <= 8 ? "↑:CLIMB OUT" : at_ore(x) && ore_left() && !R.bear_mad && !R.were_mad && !bear_asleep() ? "A:MINE" : at_lair(x) && bear_asleep() ? (R.bear_wake ? "" : raw_small() >= 0 ? "A:LAY A FISH" : "BRING RAW FISH") : at_lair(x) && burrow_open() ? (find_item(IT_AR) >= 0 && S.sil_arrows >= TUN.were_arrows ? "A:LAY SALMON" : "A BURROW...") : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
+    if (z == Z_CAVE) return iabs(x - CAVE_X) <= 8 ? "↑:CLIMB OUT" : at_ore(x) && ore_left() && !R.bear_mad && !R.were_mad && !bear_asleep() ? "A:MINE" : at_lair(x) && bear_asleep() ? (R.bear_wake ? "" : spare_fish() >= 0 ? "A:LAY A FISH" : "BRING FISH") : at_lair(x) && burrow_open() ? (salmon_at() >= 0 && S.sil_arrows >= TUN.were_arrows ? "A:LAY SALMON" : "A BURROW...") : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
     if (z == Z_WOODS && iabs(x - CAVE_X) <= 10 && !game_ahead()) return "↓:CAVE";
     if (z == Z_WOODS) {
         if (nest_at(x) >= 0 && S.npack >= pack_cap()) {

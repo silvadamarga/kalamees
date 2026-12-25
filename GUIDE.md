@@ -120,7 +120,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   the rest a short message. It comes instead of the fish, but the fish stays at the hole and the worm on the hook.
 - **Worms** make the jig twice as fast, on the lake and in the river. Dig them from the compost pile in the bog, just east of
   the potatoes: A digs out the whole pile: 5 worms, and the compost goes on the potatoes (see Potatoes). Then the pile is empty.
-  Feed it 5 bones with A, or a raw, cooked or burnt fish from the pack with UP, and it has 5 worms again 1 hour later, also while the game is off. The first pile of a winter is full. The jig uses a worm by itself if you have one, one for each bite, and
+  Feed it 5 bones with A, or any fish from the pack with UP, and it has 5 worms again 1 hour later, also while the game is off. The first pile of a winter is full. The jig uses a worm by itself if you have one, one for each bite, and
   otherwise your lure. A worm replaces the lure's bonus. You can also grow them at home in the worm room (see The lower floor). The wolf and the bear take your worms too.
 - **Baited line** (UP at a hole) on the lake: it takes a raw roach or perch from your pack as bait. A pike or burbot
   bites in about 48 min of real time. Then go and land it: a hooked fish gets away after 3 h.
@@ -252,8 +252,8 @@ Hunting turns arrows into bones. B shoots: hold B to draw and let go to loose. A
 doesn't shoot. About 1 arrow in 4 breaks. Every other one stays where it landed, also while the game is closed: walk over it to
 pick it up. One that hits the fox, the wolf or the bear sticks in it, and you get them all back where it falls. The pack page shows how many arrows you have.
 
-Each big animal gives you what the next one takes. The winter's first **wolf** gives silver for 10 arrows. The **bear** sleeps until you lay out 3 raw fish,
-and 4 silver arrows bring it down. Behind its den lives the **werewolf**, which takes 5 more and a raw salmon.
+Each big animal gives you what the next one takes. The winter's first **wolf** gives silver for 10 arrows. The **bear** sleeps until you lay out 3 fish,
+and 4 silver arrows bring it down. Behind its den lives the **werewolf**, which takes 5 more and a salmon.
 
 | Game | Arrows | Bones | Comes back |
 |---|---|---|---|
@@ -277,7 +277,7 @@ again: 4 maple, 4 bones). The bunker, cellar, log box, other gear and skills sta
 ## The cave bear
 
 The cave is at the far end of the dark forest. The bear sleeps deep in its den at the cave's west end, where no arrow
-reaches it. **Lay 3 raw fish before the den** (A lays one, the smallest first; any kind will do) and it wakes. You have 4 seconds
+reaches it. **Lay 3 fish before the den** (A lays one, burnt and raw ones first, the smallest of them; any fish will do, however it was made) and it wakes. You have 4 seconds
 to back off before it comes out. The fish stay there if you leave, and a bear that is out stays out until you kill it. The next one sleeps again.
 
 Outside its den it pads about and notices you within 120 px. It rears up and roars, comes at you slower than you walk (run and you are faster still), and swipes a heart
@@ -305,7 +305,7 @@ If the wolf, the bear or the werewolf gets you, you lose the ore and the silver 
 ## The werewolf
 
 A burrow goes on behind the bear's den. With the winter's first bear shot and the den empty, two red eyes look out of it: a **werewolf** (libahunt)
-lives there, and only **silver arrows** hurt it. It takes 5, and you can't lure it out with fewer on you. Lay a raw **salmon** before the burrow (A), so you
+lives there, and only **silver arrows** hurt it. It takes 5, and you can't lure it out with fewer on you. Lay a **salmon** before the burrow (A; raw, cooked, smoked or dried), so you
 need Fishing 15, and back off: 4 seconds later it comes, wherever you are in the cave. It howls first, which gives you a moment more. Before each blow it draws its arm back. It is nearly as fast as you walk and claws a heart every 1.2 s.
 Plain arrows fall off it, and the silver ones are used up.
 
@@ -352,7 +352,7 @@ The lower floor has four side rooms. Walk to the wall and press A: it shows the 
 - **Worm room** (left of the sauna once that is dug, 8 spruce, 8 birch). Grow your own worms for the jig: A feeds the bed
   5 bones, and 5 worms grow from them, also while the game is off. The bed holds 25, so you can tap A 5 times
   in a row (25 bones). They come one by one, and all are grown 1 hour after the last feeding, 5 or 25. A takes the grown ones. A fish does a little better than 5 bones: UP opens the pack
-  at your fish and A gives the picked one to the worms, raw, cooked or burnt. 5 worms and one more for each bone in it: 6 from a perch, 8 from a pike, 9 from a salmon.
+  at your fish and A gives the picked one to the worms, however it was made. 5 worms and one more for each bone in it: 6 from a perch, 8 from a pike, 9 from a salmon.
   Without food no new worms come, but the ones in the bed stay, and the wolf and the bear can't take them.
 
 **Trophy fish.** About one catch in 40 to 50 (a high Fishing level helps only a little) outgrows its kind's usual
