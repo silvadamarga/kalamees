@@ -18,7 +18,7 @@
 #define SAVE_MAGIC 0x4B4C4D31u /* "KLM1" */
 /* Save format rule: never move or resize a field; add new ones at the END of Save and
  * bump SAVE_VERSION, then give them defaults in migrate(). Saves from SAVE_OLDEST on load. */
-#define SAVE_VERSION 47
+#define SAVE_VERSION 48
 #define SAVE_OLDEST 5
 #define SEC_PER_MIN 60
 #define DAY 1440
@@ -541,6 +541,7 @@ typedef struct {
     Item smoke[MAX_SMOKE];
     uint8_t nsmoke, smoke_paid; uint16_t net_min;   /* net_min (Dec 25; was pad bytes, zero in every older save): 0 = not made, else 1 + the minutes the net has fished since it was last empty */
     int32_t shut_at;                        /* the last game minute you were out: how long the hatch has been shut, for the snow on it (Silver, Dec 25) */
+    int32_t were_min;                       /* v48: minutes from the winter's start to its werewolf (the werewolf speedrun, Dec 25), 0 = not yet */
 } Save;
 /* gw/main_kalamees.c keeps the save in a buffer of SAVE_MAX (3584) bytes in a 4 KB flash slot */
 _Static_assert(sizeof(Save) <= 3584, "the save no longer fits the Game & Watch save buffer");
@@ -2518,7 +2519,14 @@ static void send_bear(void)
     if (S.tampered) return;   /* an edited save stays off the air */
     if (nm[0] && S.bear_min) plat_send_bear(winter_id(), nm, S.mode % 3, S.bear_min);
 }
-static void online_sync(void) { for (int f = F_PERCH; f < NFISH; f++) send_record(f); send_bear(); R.winter_sent = -100000; }
+static void send_were(void)
+{
+    char nm[6];
+    name_str(nm);
+    if (S.tampered) return;   /* an edited save stays off the air */
+    if (nm[0] && S.were_min) plat_send_were(winter_id(), nm, S.mode % 3, S.were_min);
+}
+static void online_sync(void) { for (int f = F_PERCH; f < NFISH; f++) send_record(f); send_bear(); send_were(); R.winter_sent = -100000; }
 /* When this winter ends if you don't come back (Silver, Dec 22: the hiscores should know a player who died
  * with the game closed): the same minutes catch_up() would run, on a copy. No chance in sim_minute(), so
  * it is what you will find when you open the game. Winter minutes at the death, 0 = not within MAX_CATCHUP. */
@@ -3761,7 +3769,9 @@ static int arrow_hits(int ax)
             R.were_body = 1; R.wolf_mad = 0;
             S.bones = (uint16_t)imin(9999, S.bones + TUN.bones_were);
             ss(&b, "+"); si(&b, TUN.bones_were); ss(&b, " BONES AND ITS HEAD. WOLVES WILL LET YOU BE");
-            SB bb = sb(R.banner, sizeof R.banner); ss(&bb, "THE WEREWOLF IS DEAD!"); R.banner_until = R.now + 6000;
+            S.were_min = imax(1, S.t - S.born);       /* one a winter, so this is its speedrun time */
+            SB bb = sb(R.banner, sizeof R.banner); ss(&bb, "WEREWOLF SPEEDRUN "); dur(&bb, S.were_min); R.banner_until = R.now + 6000;
+            send_were();
             sfx(SFX_LEVEL, 4);
         } else {
             ss(&b, "SILVER BURNS IT "); si(&b, S.were_hits); ss(&b, "/"); si(&b, TUN.were_arrows);
@@ -8340,12 +8350,15 @@ static void draw_records(void)
 /* Which of the radio's five pages is on: five dots at the top (Silver). */
 static void radio_dots(void)
 {
-    for (int i = 0; i < 5; i++) gfx_rect(160 + i * 8, 32, 4, 4, i == R.radio_rec ? C_Y : C_B1);
+    for (int i = 0; i < 5; i++) gfx_rect(170 + i * 8, 32, 4, 4, i == R.radio_rec ? C_Y : C_B1);
 }
 /* The longest winters (Silver, Dec 20): everyone's best, UP/DOWN scrolls (Dec 22) and the picked row's
  * facts are under the list; your own place is in the corner. Still going = green, yours = yellow.
- * list 0 winters not harsh all the way (with E/N/H; Silver, Dec 23), 1 harsh, 2 bear speedrun. */
+ * list 0 winters not harsh all the way (with E/N/H; Silver, Dec 23), 1 harsh, 2 bear speedrun, 4 werewolf speedrun
+ * (3 is the record fish in plat_top_info). */
 #define WIN_ROWS 9
+#define LIST_BEAR 2
+#define LIST_WERE 4
 static int winters_n(int list, int *own)
 {
     char nm[6]; int32_t min; int mode, fl, n = 0;
@@ -8353,11 +8366,17 @@ static int winters_n(int list, int *own)
     for (int r; n < TOP_MAX && (r = plat_top_winter(list, n, nm, &min, &mode, &fl)); n++) if (fl & 2) *own = r;
     return n;
 }
+/* The list on the radio's page. The last page is the werewolf speedrun; until somebody is on it, the bear's stays there. */
+static int radio_list(void)
+{
+    int own;
+    return R.radio_rec < 4 ? R.radio_rec - 2 : winters_n(LIST_WERE, &own) ? LIST_WERE : LIST_BEAR;
+}
 /* What UP/DOWN moves through on the radio's page. */
 static int radio_rows(void)
 {
     int own;
-    return R.radio_rec == 1 ? REC_ROWS : R.radio_rec ? winters_n(R.radio_rec - 2, &own) : 0;
+    return R.radio_rec == 1 ? REC_ROWS : R.radio_rec ? winters_n(radio_list(), &own) : 0;
 }
 static void winter_info(int list, int i, int mode, int fl)
 {
@@ -8367,11 +8386,11 @@ static void winter_info(int list, int i, int mode, int fl)
     int known = plat_top_info(list, i, v);
     SB b = sb(buf, sizeof buf);
     ss(&b, MODE[list == 1 ? 2 : mode % 3]);
-    if (list != 2) { ss_raw(&b, ", "); ss(&b, (fl & 1) ? "STILL GOING" : "ENDED"); }
+    if (list < LIST_BEAR) { ss_raw(&b, ", "); ss(&b, (fl & 1) ? "STILL GOING" : "ENDED"); }
     gfx_text(14, 170, buf, (fl & 1) ? C_G1 : C_W);
     if (!known) return;                          /* the server's older lists have no more to tell */
     b = sb(buf, sizeof buf);
-    if (list == 2) { ss(&b, "BEAR KILLED "); ago(&b, v[1]); }
+    if (list >= LIST_BEAR) { ss(&b, list == LIST_WERE ? "WEREWOLF KILLED " : "BEAR KILLED "); ago(&b, v[1]); }
     else { ss(&b, "BEGAN "); ago(&b, v[0]); ss_raw(&b, ", "); ss(&b, "SEEN "); ago(&b, v[1]); }
     gfx_text(14, 183, buf, C_L);
     if (S.tampered || v[2] < 0) return;
@@ -8383,7 +8402,7 @@ static void draw_winters(int list)
 {
     static const char MODE_C[3] = {'N', 'E', 'H'};
     char buf[24], nm[6];
-    gfx_text(14, 30, list == 2 ? "BEAR SPEEDRUN" : list ? "LONGEST HARSH" : "LONGEST WINTER", C_Y);
+    gfx_text(14, 30, list == LIST_WERE ? "WEREWOLF SPEEDRUN" : list == LIST_BEAR ? "BEAR SPEEDRUN" : list ? "LONGEST HARSH" : "LONGEST WINTER", C_Y);
     int own, n = winters_n(list, &own);
     SB h = sb(buf, sizeof buf); ss(&h, "YOU: "); si(&h, own);
     gfx_text_right(306, 30, own ? buf : "KALAMEES FM", own ? C_Y : C_L);
@@ -8424,7 +8443,7 @@ static void draw_radio(void)
     draw_box(6, 22, 308, 190, C_K, C_B1);
     radio_dots();
     if (R.radio_rec == 1) { draw_records(); return; }
-    if (R.radio_rec) { draw_winters(R.radio_rec - 2); return; }
+    if (R.radio_rec) { draw_winters(radio_list()); return; }
     gfx_text(14, 30, "RADIO KALAMEES", C_Y);
     b = sb(buf, sizeof buf); ss(&b, "DAY "); si(&b, gt() / DAY + 1); ss(&b, " "); si2(&b, (gt() % DAY) / 60); ss(&b, ":"); si2(&b, gt() % 60);
     gfx_text_right(306, 30, buf, C_L);
@@ -9002,7 +9021,8 @@ static void draw(void)
         if (!R.show_pack && !R.away && !R.craft_open && !R.shop_open && !R.radio_open) draw_land_panel();
         if ((int32_t)(R.banner_until - R.now) > 0) {
             const int y = (int32_t)(R.catch_until - R.now) > 0 ? 104 : TUN.banner_y;   /* the catch card has the top */
-            draw_box(50, y, 220, 20, C_Y, C_K);
+            const int w = imax(220, gfx_text_w(R.banner) + 16);
+            draw_box(160 - w / 2, y, w, 20, C_Y, C_K);
             gfx_text_center(160, y + 6, R.banner, C_K);
         }
         if (R.show_pack) draw_pack();

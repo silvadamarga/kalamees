@@ -1,3 +1,6 @@
+-- Supabase project "kalamees": the online lists. Run the whole file in the dashboard's SQL editor; safe to run again.
+begin;
+
 alter table public.winters add column if not exists dies integer;
 
 -- submit_winter with the forecast; the one without p_dies stays for old pages
@@ -14,10 +17,44 @@ end $function$;
 revoke all on function public.submit_winter(uuid, bigint, text, integer, boolean, integer, boolean, integer) from public;
 grant execute on function public.submit_winter(uuid, bigint, text, integer, boolean, integer, boolean, integer) to anon, authenticated;
 
+-- Werewolf speedrun (Dec 25): minutes from a winter's start to its werewolf. Only submit_were writes here and only
+-- hiscores() reads it (RLS on, no policies). The first time of a winter is kept; the game sends it again at every start
+-- and when the player changes the name.
+create table if not exists public.were_runs (
+  player uuid not null,
+  winter bigint not null,
+  name text not null,
+  mode smallint not null,
+  minutes integer not null,
+  at timestamptz not null default now(),
+  primary key (player, winter)
+);
+alter table public.were_runs enable row level security;
+revoke all on public.were_runs from public, anon, authenticated;
+
+create or replace function public.submit_were(p_player uuid, p_winter bigint, p_name text, p_mode integer, p_minutes integer)
+returns void language plpgsql security definer set search_path to 'public'
+as $function$
+begin
+  if p_player is null or p_winter is null or p_name is null or p_name !~ '^[A-Z0-9 ]{1,5}$' or p_mode is null or p_mode not between 0 and 2
+    or p_minutes is null or p_minutes < 1 then return; end if;
+  insert into were_runs as w (player, winter, name, mode, minutes) values (p_player, p_winter, p_name, p_mode, p_minutes)
+    on conflict (player, winter) do update set name = excluded.name where w.name <> excluded.name;
+end $function$;
+revoke all on function public.submit_were(uuid, bigint, text, integer, integer) from public;
+grant execute on function public.submit_were(uuid, bigint, text, integer, integer) to anon, authenticated;
+
+-- which address a time came from, as for the other tables (docs/player_ips.sql)
+do $$ begin
+  if to_regprocedure('public.log_player_ip()') is not null then
+    create or replace trigger log_player_ip after insert or update on public.were_runs for each row execute function public.log_player_ip();
+  end if;
+end $$;
+
 -- The radio's online lists in one call (Silver, Dec 22): list 0 longest winters that were not harsh
 -- all the way, 1 longest harsh (Silver, Dec 23: split, so that a player who died in a harsh winter gets a second
--- chance with a normal one; before, list 0 had every winter), 2 bear speedrun (the best 50 of each, each player once, plus the caller's own row), 3 the record fish (rank = fish).
--- began_h / seen_h: hours since the winter began / the player was last seen (bear: killed, fish: caught).
+-- chance with a normal one; before, list 0 had every winter), 2 bear speedrun (the best 50 of each, each player once, plus the caller's own row), 3 the record fish (rank = fish), 4 werewolf speedrun (as 2).
+-- began_h / seen_h: hours since the winter began / the player was last seen (bear, werewolf: killed, fish: caught).
 -- winters.dies: the minutes a winter will last if its player stays away, worked out by the game when it is put
 -- away (winter_dies() in src/game.c). It is only a forecast: until then the time grows with the clock, after it
 -- the winter shows as ended, and nothing is stored, so a player who comes back alive (or kept playing offline)
@@ -48,6 +85,9 @@ as $function$
     union all
     select 2, a.player, a.name, a.minutes, a.mode, a.at, null, false, -a.minutes
     from (select distinct on (b.player) * from bear_runs b order by b.player, b.minutes, b.at) a
+    union all
+    select 4, a.player, a.name, a.minutes, a.mode, a.at, null, false, -a.minutes
+    from (select distinct on (b.player) * from were_runs b order by b.player, b.minutes, b.at) a
   ), ranked as (
     select b.*, (row_number() over (partition by b.list order by b.score desc, b.at))::int as rk from best b
   ), big as (
@@ -67,3 +107,5 @@ as $function$
 $function$;
 revoke all on function public.hiscores(uuid) from public;
 grant execute on function public.hiscores(uuid) to anon, authenticated;
+
+commit;

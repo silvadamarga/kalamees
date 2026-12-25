@@ -271,7 +271,8 @@ const env = {
     return r.mine ? 2 : 1;
   },
   js_send_winter: (id, p, mode, harsh, min, alive, dies) => online.winter(id >>> 0, cstr(p), mode, !!harsh, min, !!alive, dies),
-  js_send_bear: (id, p, mode, min) => online.bear(id >>> 0, cstr(p), mode, min),
+  js_send_bear: (id, p, mode, min) => online.run('submit_bear', id >>> 0, cstr(p), mode, min),
+  js_send_were: (id, p, mode, min) => online.run('submit_were', id >>> 0, cstr(p), mode, min),
   js_top_winter: (list, i, p, v) => {
     const r = (online.top[list] || [])[i]; if (!r) return 0;
     const u = new Uint8Array(mem.buffer, p, 6); u.fill(0);
@@ -294,7 +295,7 @@ const cstr = (p) => { const u = new Uint8Array(mem.buffer, p, 8); let s = ''; fo
 const online = {
   url: 'https://sojgudqwywecoctevxzs.supabase.co/rest/v1/rpc/',
   key: 'sb_publishable_xwYDPKYv9xqsc8UQzX4P6g_3c3oR-lm',
-  best: {}, top: [[], [], []], timer: 0, last: 0,
+  best: {}, top: [[], [], [], [], []], timer: 0, last: 0,
   player() {
     let id = store.get('kalamees.player.v1');
     if (!id) {
@@ -311,10 +312,10 @@ const online = {
   },
   load() {
     this.last = Date.now();
-    /* every list in one call (Dec 22): the best 50 with facts for the picked row; list 3 is the record fish */
+    /* every list in one call (Dec 22): the best 50 with facts for the picked row; list 3 is the record fish, 4 the werewolf speedrun */
     this.call('hiscores', { p_player: this.player() }).then((rows) => {
       if (!Array.isArray(rows)) { this.loadOld(); return; }
-      const t = [[], [], []], b = {};
+      const t = [[], [], [], [], []], b = {};
       for (const r of rows) if (r.list === 3) b[r.fish] = r; else (t[r.list] || []).push(r);
       this.top = t; this.best = b;
     });
@@ -324,15 +325,15 @@ const online = {
       if (Array.isArray(rows)) { const b = {}; for (const r of rows) b[r.fish] = r; this.best = b; }
     });
     this.call('top_winters', { p_player: this.player() }).then((rows) => {
-      if (Array.isArray(rows)) { const t = [[], [], this.top[2]]; for (const r of rows) (t[r.list] || []).push(r); this.top = t; }
+      if (Array.isArray(rows)) { const t = [[], [], this.top[2], [], this.top[4]]; for (const r of rows) (t[r.list] || []).push(r); this.top = t; }
     });
     this.call('top_bears', { p_player: this.player() }).then((rows) => {
       if (Array.isArray(rows)) this.top[2] = rows.map((r) => ({ ...r, alive: false }));
     });
   },
-  bear(id, name, mode, min) {
+  run(fn, id, name, mode, min) {   /* a speedrun's time: the winter's first bear, its werewolf */
     if (!/^[A-Z0-9 ]{1,5}$/.test(name) || min < 1) return;
-    this.call('submit_bear', { p_player: this.player(), p_winter: id, p_name: name, p_mode: mode, p_minutes: min });
+    this.call(fn, { p_player: this.player(), p_winter: id, p_name: name, p_mode: mode, p_minutes: min });
     clearTimeout(this.timer); this.timer = setTimeout(() => this.load(), 3000);
   },
   winter(id, name, mode, harsh, min, alive, dies) {
