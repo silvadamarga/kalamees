@@ -31,6 +31,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+          fetch-depth: 0   # tools/staging.sh merges each pull request into main
       - name: Install clang and wasm-ld
         run: sudo apt-get update && sudo apt-get install -y clang lld
       - uses: actions/setup-python@v5

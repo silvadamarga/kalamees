@@ -517,11 +517,14 @@ Staging page (Silver, Dec 21): https://silvadamarga.github.io/kalamees/staging/ 
 (main when none), rebuilt by .github/workflows/pages.yml on every PR push and on main. It has its own save, player id
 and settings (localStorage keys start with staging.) and never submits online records; a yellow tag names the PR.
 Every open PR (Dec 25) is at /staging/pr-N/ and main at /staging/main/; the picker top left (web/staging_pick.js) changes between them.
-tools/staging.sh builds them all and puts main's picker into each page, so an old branch has it too. Each PR has its own save
+The PR's text from GitHub is under the game, and INFO top right goes to it (in phone landscape INFO opens it over the game, and it
+opens by itself the first time you play a PR). tools/staging.sh builds each PR as it would be merged into main, so an old branch has the newest
+cheats too; one with conflicts is built from its branch alone, and its text says so. Each PR has its own save
 (keys start with staging.pr-N.), because two PRs can give the same new SAVE_VERSION different fields; main has the plain staging. keys.
 A PR that doesn't build is greyed out in the picker and stops neither the live game nor the others.
 Cheats (Silver, Dec 23): a tap on the yellow tag opens them: skill levels, every live save field, teleports, time skips,
-a treasure map in the pack or in a nest by the nearest tree (Silver, Dec 24: clue scroll spawn). They are the
+a treasure map in the pack or in a nest by the nearest tree (Silver, Dec 24: clue scroll spawn). Quick buttons (Silver, Dec 25) dig all rooms,
+give all gear and upgrades, fill the stocks or do everything at once; "Go to" a room not dug yet digs them all. They are the
 dev build's hooks (src/dev.inc), so only the staging build has them: build_web.sh with STAGING=1 adds
 -DKALAMEES_DEV; the live game is built without. Skipped time is kept (kalamees.skew.v1) so the clock never runs backwards.
 Try it locally: STAGING=1 ./build_web.sh, then open build/staging/index.html. All of staging, with the picker: tools/staging.sh DIR/staging, then serve DIR.

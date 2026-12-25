@@ -31,4 +31,5 @@ When a rule or number changes, search for the old one and update every place tha
 ## Pull requests
 Pull requests go to `main`, and merging to `main` publishes the live game. The
 [staging page](https://silvadamarga.github.io/kalamees/staging/) opens the newest open pull request; the picker top left
-changes to another one or to main, and the yellow tag names the one you are playing.
+changes to another one or to main, and the yellow tag names the one you are playing. The page also shows the pull request's
+text, so write it for the people who play it.

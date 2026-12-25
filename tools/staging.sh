@@ -1,7 +1,9 @@
 #!/bin/bash
 # The staging pages: tools/staging.sh OUT builds every open pull request of this repo (no forks) into OUT/pr-N/ and
 # the checked-out commit into OUT/main/. OUT/index.html goes to the newest one, OUT/builds.json is the picker's list
-# (web/staging_pick.js). Needs gh. A pull request that doesn't build is marked in the list and stops nothing else.
+# (web/staging_pick.js), with the text of each. A pull request is built as it would be merged into the checked-out
+# commit, so it has the newest cheats too; one with conflicts is built from its branch alone and says so. Needs gh and
+# the full git history. A pull request that doesn't build is marked in the list and stops nothing else.
 set -euo pipefail
 mkdir -p "$1"
 OUT=$(cd "$1" && pwd)
@@ -28,8 +30,9 @@ build() {   # commit, folder, page title
   mv "$TMP/$2.html" "$to/index.html"
 }
 
-gh api "repos/{owner}/{repo}/pulls?state=open&sort=updated&direction=desc&per_page=30" \
-  --jq '[.[] | select(.head.repo.full_name == .base.repo.full_name) | {num: .number, sha: .head.sha, dir: "pr-\(.number)", title: .title}]' > "$TMP/prs.json"
+# html: GitHub renders the text and cleans it
+gh api -H 'Accept: application/vnd.github.html+json' "repos/{owner}/{repo}/pulls?state=open&sort=updated&direction=desc&per_page=30" \
+  --jq '[.[] | select(.head.repo.full_name == .base.repo.full_name) | {num: .number, sha: .head.sha, dir: "pr-\(.number)", title, url: .html_url, html: (.body_html // "")}]' > "$TMP/prs.json"
 
 # one fetch for all: several at once trip over each other in CI's shallow clone
 mapfile -t refs < <(jq -r '.[] | "refs/pull/\(.num)/head"' "$TMP/prs.json")
@@ -37,7 +40,9 @@ if [ ${#refs[@]} -gt 0 ]; then git fetch -q origin "${refs[@]}"; fi
 
 declare -A pid
 (build HEAD main "Kalamees staging: same as live") > "$TMP/main.log" 2>&1 & pid[main]=$!
+conflict='[]'
 while read -r num sha; do
+  if tree=$(git merge-tree --write-tree HEAD "$sha"); then sha=$tree; else conflict=$(jq -c --arg d "pr-$num" '. + [$d]' <<< "$conflict"); fi
   while [ "$(jobs -rp | wc -l)" -ge "$(nproc)" ]; do sleep 0.2; done
   (build "$sha" "pr-$num" "Kalamees staging: PR #$num") > "$TMP/pr-$num.log" 2>&1 & pid[pr-$num]=$!
 done < <(jq -r '.[] | "\(.num) \(.sha)"' "$TMP/prs.json")
@@ -49,7 +54,8 @@ for d in "${!pid[@]}"; do
 done
 jq -e 'index("main")' <<< "$ok" > /dev/null   # main not building is a real failure
 
-jq --argjson ok "$ok" '[.[] | {num, dir, title}] + [{num: 0, dir: "main", title: "main"}] | map(.dir as $d | . + {ok: ($ok | index($d) != null)})' "$TMP/prs.json" > "$OUT/builds.json"
+jq --argjson ok "$ok" --argjson conflict "$conflict" '[.[] | del(.sha)] + [{num: 0, dir: "main", title: "main"}]
+  | map(.dir as $d | . + {ok: ($ok | index($d) != null), conflict: ($conflict | index($d) != null)})' "$TMP/prs.json" > "$OUT/builds.json"
 cp web/staging.html "$OUT/index.html"
 cp web/staging_pick.js "$OUT/pick.js"
 cp "$OUT/main/sw.js" "$OUT"/main/icon-*.png "$OUT/"   # sw.js: a page still open from before the folders reloads into them
