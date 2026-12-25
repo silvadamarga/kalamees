@@ -238,6 +238,10 @@ Fibres and cord (Dec 25, an idea from the players: nettle, willow bast and spruc
 it does the nettle's job. All numbers are Claude's, tune section Cord): fibre_at says what you stand at (FB_ROOTS, FB_NETTLE at NETTLE_X, FB_WILLOW at WILLOW_X), ACT_FIBRE
 gathers it. UP_CORD at the bench turns cord_fibres 3 into S.cord, the first bow takes bow_cord (cord_cost); a bow you have stays. No save bump, all in old pad bytes: S.fibres
 (carried, beasts take them), S.cord (at home), S.nettle_wait and S.willow_wait (minutes left, counted down in sim_minute), Tree.roots (this stump is dug; cleared when the tree is back).
+Fish trap and net (Dec 25, an idea from the players: fishing should count for more; all numbers are Claude's, tune section Traps): UP_TRAP and UP_NET at the bench, made once
+a winter for cord (cord_cost) and a Fishing level (fish_need). They stand at TRAP_X (nearer the shore than a hole may be) and NET_X. S.trap_min and S.net_min (old pad bytes, no save
+bump) are 0 = not made, else 1 + the minutes fished: sim_minute counts them up to set_every * set_hold, so they work with the game closed. lift_finish draws the fish when you
+lift them, takes what fits in the pack and leaves the rest. Ordinary sizes, no trophies, no records sent, trap_xp_pct 50 % of the XP. near_set keeps new holes away; one from before is served first (set_at).
 Spoons (Silver, Dec 24: a wood sink that levels Crafting, any wood, 1 log 1 spoon, to collect, and soup needs one; few designs to keep
 the size down; the numbers are Claude's): UP_SPOON, spoon_finish, can_soup. Save v45: S.spoon[wood][design], this winter only like the rest. What is on the
 handle is luck (spoon_heart_pct 20, spoon_fish_pct 8, spoon_star_pct 2). It goes on by itself (spoon_ms 3600 each) until the wood is

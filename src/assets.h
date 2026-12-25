@@ -208,6 +208,8 @@ extern const Sprite SPR_a_compost;
 extern const Sprite SPR_a_worm;
 extern const Sprite SPR_a_nettle;
 extern const Sprite SPR_a_willow;
+extern const Sprite SPR_a_trap;
+extern const Sprite SPR_a_net;
 extern const Sprite SPR_a_frog;
 extern const Sprite SPR_a_nest;
 extern const Sprite SPR_a_bottle;

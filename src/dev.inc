@@ -78,7 +78,7 @@ static void dev_build(void)
         DEV_FIELD(0, dev_str2(tn[i], ".hi_ms"), "Trees", "Whole-tree chop time, slowest (ms at the required level)", t->hi_ms, 0, 0, 65535);
     }
     /* tuning: recipes, item.tier.field */
-    static const char *const un[NUP] = {"rod", "sled", "bow", "arrows", "skis", "bucket", [UP_TENT] = "tent", [UP_CORD] = "cord"};
+    static const char *const un[NUP] = {"rod", "sled", "bow", "arrows", "skis", "bucket", [UP_TENT] = "tent", [UP_CORD] = "cord", [UP_TRAP] = "trap", [UP_NET] = "net"};
     static const char *const tiers[3] = {".1.", ".2.", ".3."};
     for (int u = 0; u < NUP; u++)
         for (int t = 0; t < 3; t++) {
@@ -117,6 +117,8 @@ static void dev_build(void)
     DEV_FIELD(1, "box_maple", "Stuff", "Maple logs in the box", S.box_maple, 0, 0, 999);
     DEV_FIELD(1, "water", "Stuff", "Water in the bucket at home (quarters)", S.water, 0, 0, 8);
     DEV_FIELD(1, "bones", "Stuff", "Bones", S.bones, 0, 0, 9999);
+    DEV_FIELD(1, "trap_min", "Stuff", "Fish trap: 0 not made, else 1 + minutes it has fished", S.trap_min, 0, 0, 65535);
+    DEV_FIELD(1, "net_min", "Stuff", "Net: 0 not made, else 1 + minutes it has fished", S.net_min, 0, 0, 65535);
     DEV_FIELD(1, "fibres", "Stuff", "Fibres for cord", S.fibres, 0, 0, 99);
     DEV_FIELD(1, "cord", "Stuff", "Cord at home", S.cord, 0, 0, 99);
     DEV_FIELD(1, "worms", "Stuff", "Worms for the kirp", S.worms, 0, 0, 99);

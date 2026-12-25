@@ -130,6 +130,9 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   rod tier. A salmon that got away stays in the river and can bite again. Legendary fish never get away.
 - **Far ice** (east of the lake): the fish bite as well as by the shore, but the very biggest keep to the deep
   here, and there are more bream and zander.
+- **Fish trap** and **net** (from the workbench) catch fish by themselves, also with the game closed. The trap lies by the lake's shore: a fish every 2 hours, 4 at most,
+  mostly perch and roach, about 1 in 7 a burbot. The net hangs under the far ice, past the neighbour: a fish every hour and a half, 8 at most, 3 in 10 whitefish and 3 in 10
+  pike, burbot or zander. When full they stop until you lift them: stand there and press A. They give half the XP, and their fish set no records. You can't drill a hole right where they are.
 - Each hole gives 10 fish, then it is fished out for an hour. Holes freeze over after a day, but one with a line or a hooked fish in it
   stays open until you take the line out or the fish gets away, and a fished-out one stays open until its hour is up.
 - You get 2 lines, 3 at Fishing 5, 4 at 20 and 5 at 30. You can have one hole more than your lines
@@ -189,6 +192,7 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
 - **Cord**: 3 fibres, as many as you like. The first bow needs one for its string. Three things in the forest give fibres: the **roots** of a spruce
   you felled (A at the stump, 1 fibre, once a stump), the **dry nettles** beside the bog's compost pile (3, again after a day) and the **willow** on the
   river's west bank (2, again after 12 hours). The wolf and the bear take the fibres you carry; the cord stays at home.
+- **Fish trap** (Fishing 3): 4 spruce + 2 cord. **Net** (Fishing 12): 4 pine + 6 cord. Made once each, they fish by themselves, see [Fishing](#fishing).
 - **Bow**: 4 spruce + 1 cord. Then the **maple bow** (level 2): 3 maple + 6 bones. A full draw takes 0.6 s
   instead of 1 s and the arrow flies about 185 px instead of 134.
 - **Arrows**: 5 for 1 spruce + 2 bones, up to 99.
