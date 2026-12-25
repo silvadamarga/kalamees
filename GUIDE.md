@@ -186,7 +186,8 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
   The spoons stay at home, so no animal takes them, and a new winter starts without any.
 - **Rod** (the jig bites 10% faster a tier, lines 10%, then 6%, then 3%): 4 spruce + 2 bones, then 4 pine + 6 bones, then 4 birch + 12 bones.
 - **Sled** (+5 logs a tier, 4 tiers, 10 → 15 → 20 → 25 → 30): 6 spruce, then 6 pine (Crafting 3), then 6 birch (Crafting 6), last 8 birch + 6 smelted silver (Crafting 8).
-- **Bow**: 4 spruce. Then the **maple bow** (level 2): 3 maple + 6 bones. A full draw takes 0.6 s
+- **Bow**: 4 spruce. Then the **maple bow** (level 2): 3 maple + 6 bones + 1 raw trout from the pack, the smallest, for its
+  trout-skin string. So it takes Fishing 10 as well as Woodcutting 20. A full draw takes 0.6 s
   instead of 1 s and the arrow flies about 185 px instead of 134.
 - **Arrows**: 5 for 1 spruce + 2 bones, up to 99.
 - **Silver tips** (1 silver for 10 plain arrows) and the **silver kirp** (3 stars, 3 silver each): see [Silver](#silver).
@@ -246,7 +247,7 @@ pick it up. One that hits the fox, the wolf or the bear sticks in it, and you ge
 | Hare (3 around the woods) | 1 | 2 | 1 h |
 | Fox (deep woods, runs from you) | 2 | 4 | 1 h |
 | Wolf (dark forest) | 3 | 8 | 1 h |
-| Cave bear (maple bow only) | 10 | 10 | 4 h |
+| Cave bear (maple bow only, so Fishing 10) | 10 | 10 | 4 h |
 
 The **wolf** stares at you until you shoot it. Then it charges (faster than you walk) and bites a heart
 every 1 s, so have 3 arrows ready and don't stop. Going underground or getting 250 px away makes it give

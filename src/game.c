@@ -2978,6 +2978,7 @@ static const char *const TIPS[] = {
     "A HOLE GIVES 10 FISH, THEN NEEDS AN HOUR OF REST.",
     "THE WOLF TAKES 3 ARROWS. GO UNDERGROUND AND IT GIVES UP.",
     "THE CAVE BEAR'S HIDE STOPS A SPRUCE ARROW. BRING A MAPLE BOW.",
+    "THE MAPLE BOW'S STRING IS TROUT SKIN. CATCH A TROUT IN THE RIVER AND KEEP IT RAW.",
     "GIVE THE WILD CAT 3 FISH AND IT MOVES IN WITH YOU.",
     "NO CAT AT HOME? MICE TAKE A FISH FROM THE CELLAR EVERY 8 HOURS.",
     "THE LONGER THE FISH, THE MORE IT FILLS YOU.",
@@ -4338,6 +4339,19 @@ static int silver_cost(int u) { return u == UP_TIPS ? TUN.silver_per_tips : u ==
 static int store_dug(int u) { return u == UP_CELLAR ? S.rooms > RM_CELLAR : u == UP_SHED ? S.rooms > RM_SHED : u == UP_STILL ? S.rooms > RM_STILL : 1; }
 static const char *dig_first(int u) { return u == UP_CELLAR ? "DIG THE FISH CELLAR FIRST" : u == UP_SHED ? "DIG THE WOODSHED FIRST" : "DIG THE PUSKAR ROOM FIRST"; }
 static const Recipe *recipe(int u) { return u == UP_SLED && tier_of(u) == 3 ? &SLED_LAST : &RECIPE[u][imin(tier_of(u), 2)]; }
+/* The maple bow's string is trout skin: raw trout from the pack, so it takes Fishing trout_lv too, not only Woodcutting. */
+static int trout_cost(int u) { return u == UP_BOW && tier_of(u) == 1 ? imax(0, TUN.bow2_trout) : 0; }
+static int trout_small(int *n)                  /* the smallest raw trout in the pack (-1: none), and how many there are */
+{
+    int best = -1, g = 0;
+    *n = 0;
+    for (int i = 0; i < S.npack; i++) {
+        int w = S.pack[i].g[0] | S.pack[i].g[1] << 8;
+        if (S.pack[i].k != IT_TR) continue;
+        if (!(*n)++ || w < g) { best = i; g = w; }
+    }
+    return best;
+}
 static int can_craft(int u, int report)
 {
     if (u == UP_ARROWS && S.arrows > 99 - TUN.arrows_made) { if (report) say("THE QUIVER IS FULL"); return 0; }
@@ -4349,6 +4363,14 @@ static int can_craft(int u, int report)
     if (S.box[TR_SPRUCE] < r->spruce || S.box[TR_PINE] < r->pine || S.box[TR_BIRCH] < r->birch) { if (report) say("NOT ENOUGH LOGS"); return 0; }
     if (S.box_maple < r->maple) { if (report) say("NOT ENOUGH MAPLE"); return 0; }
     if (S.bones < r->bones) { if (report) say("NOT ENOUGH BONES"); return 0; }
+    int trout; trout_small(&trout);
+    if (trout < trout_cost(u)) {
+        if (report) {
+            SB b = sb(R.msg, sizeof R.msg); ss(&b, "THE STRING NEEDS A RAW TROUT");
+            if (lv(S.fish_xp) < TUN.trout_lv) { ss(&b, ": FISHING "); si(&b, TUN.trout_lv); }
+        }
+        return 0;
+    }
     if (S.silver < silver_cost(u)) { if (report) say(S.ore ? "SMELT THE ORE IN THE SAUNA" : "SILVER IS IN THE BEAR'S CAVE"); return 0; }
     if (u == UP_TIPS && !plain_arrows()) { if (report) say("MAKE PLAIN ARROWS FIRST"); return 0; }
     return 1;
@@ -4377,6 +4399,7 @@ static void craft_finish(int u)
     const Recipe *r = recipe(u);
     S.box[TR_SPRUCE] -= r->spruce; S.box[TR_PINE] -= r->pine; S.box[TR_BIRCH] -= r->birch; S.box_maple -= r->maple; S.bones -= r->bones;
     S.silver = (uint8_t)(S.silver - silver_cost(u));
+    for (int n, left = trout_cost(u); left > 0; left--) remove_item(trout_small(&n));
     int l0 = lv(S.craft_xp);
     S.craft_xp += r->xp;
     SB b = sb(R.msg, sizeof R.msg);
@@ -7668,6 +7691,7 @@ static void draw_craft(void)
         const Recipe *r = recipe(u);
         b = sb(buf, sizeof buf); ss(&b, "LV"); si(&b, r->lv); ss(&b, " "); cost_text(&b, r);
         if (silver_cost(u)) { if (r->spruce + r->pine + r->birch + r->maple + r->bones) ss(&b, " "); si(&b, silver_cost(u)); ss(&b, " SILVER"); }
+        if (trout_cost(u)) { ss(&b, " "); si(&b, trout_cost(u)); ss(&b, " RAW TROUT"); }
         if (u == UP_SPOON) { int w = WOOD_ORDER[R.spoon_wood]; ss(&b, sel ? "< 1 " : "1 "); ss(&b, TREE[w].name); if (sel) ss(&b, " >"); ss(&b, " +"); si(&b, spoon_xp(w)); ss(&b, " XP"); }
         if (u == UP_TIPS) { ss(&b, " "); si(&b, TUN.silver_tips); ss(&b, " ARROWS"); }
         gfx_text(20, y + 15, buf, can_craft(u, 0) ? C_G1 : C_R);

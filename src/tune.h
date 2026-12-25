@@ -307,6 +307,7 @@
     X(draw_ms,          1000, "Bunker", "Bow: hold A this long (ms) for a full draw = full range") \
     X(bow2_draw_ms,      600, "Bunker", "Maple bow (level 2, Silver): ms for a full draw") \
     X(arrow_loss_pct,     25, "Bunker", "Bow: % of shot arrows that break; the others stay to be picked up (Silver, Dec 23)") \
+    X(bow2_trout,          1, "Bunker", "Maple bow: raw trout from the pack that its trout-skin string takes, the smallest first (0 = none; number Claude's)") \
     X(bow2_speed,        330, "Bunker", "Maple bow: arrow speed (px/s); it flies as long, so further") \
     X(draw_min_pct,       60, "Bunker", "Bow: the arrow can't leave before this % of a full draw") \
     X(bones_hare,          2, "Hunting", "Bones from a hare shot with the bow") \
