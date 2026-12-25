@@ -322,19 +322,14 @@
     X(fibre_ms,          1800, "Cord", "Stripping the willow takes (ms)") \
     X(nest_fibre_pct,      15, "Cord", "Bird's nest: % with fibres, out of the empty ones") \
     X(nest_fibres,          3, "Cord", "Fibres in a bird's nest") \
-    X(trap_lv,              3, "Traps", "Fishing level for the fish trap (all of this section: Dec 25, numbers Claude's)") \
-    X(trap_cord,            2, "Traps", "Cords in the fish trap") \
-    X(trap_every_min,     120, "Traps", "The fish trap catches one after (game min), also with the game closed") \
-    X(trap_hold,            4, "Traps", "Fish the trap holds until you lift it") \
-    X(trap_burbot_pct,     15, "Traps", "% of the trap's fish that are burbot, the rest small lake fish") \
-    X(net_lv,              12, "Traps", "Fishing level for the net") \
-    X(net_cord,             6, "Traps", "Cords in the net") \
-    X(net_every_min,       90, "Traps", "The net catches one after (game min), also with the game closed") \
-    X(net_hold,             8, "Traps", "Fish the net holds until you lift it") \
-    X(net_span,            80, "Traps", "The net's two holes are at most this far apart (px; hole_gap at least)") \
-    X(net_white_pct,       30, "Traps", "% of the net's fish that are whitefish") \
-    X(net_big_pct,         30, "Traps", "% of the net's fish that are pike, burbot or zander, the rest small lake fish") \
-    X(trap_xp_pct,         50, "Traps", "Fishing XP for a fish from the trap or the net, % of one you caught yourself") \
+    X(net_lv,              12, "Net", "Fishing level for the net (all of this section: Dec 25, numbers Claude's)") \
+    X(net_cord,             6, "Net", "Cords in the net") \
+    X(net_every_min,       90, "Net", "The net catches one after (game min), also with the game closed") \
+    X(net_hold,             8, "Net", "Fish the net holds until you lift it") \
+    X(net_span,            80, "Net", "The net's two holes are at most this far apart (px; hole_gap at least)") \
+    X(net_white_pct,       30, "Net", "% of the net's fish that are whitefish") \
+    X(net_big_pct,         30, "Net", "% of the net's fish that are pike, burbot or zander, the rest small lake fish") \
+    X(net_xp_pct,          50, "Net", "Fishing XP for a fish from the net, % of one you caught yourself") \
     X(ore_pieces,          3, "Silver", "Pieces of ore in the silver veins in the bear's cave") \
     X(ore_regrow_min,    120, "Silver", "Mined out veins have silver again after (game min; Silver, Dec 23: 2 h, was a day)") \
     X(mine_ms,         10400, "Silver", "Breaking off one piece of ore takes (ms, before act_speed_pct) (Silver, Dec 23: longer, was 2400)") \

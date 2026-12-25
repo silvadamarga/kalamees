@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
-"""What cord makes for the lake (Dec 25), in the palette's own colours:
-trap.png    2 of 30 x 14: the fish trap (mõrd) woven of roots, empty and with a fish in it. Anchor (0, 0)
-net.png     1 of 56 x 34: the net, for the wiki; the game draws its own as wide as its holes are apart (draw_net)
-Run: python3 art/scripts/traps.py"""
+"""net.png, 1 of 56 x 34: the net under the lake's ice (Dec 25), in the palette's own colours. Only the wiki shows it;
+the game draws its own as wide as its holes are apart (draw_net). Run: python3 art/scripts/net.py"""
 import math, os
 import numpy as np
 from PIL import Image
@@ -30,24 +28,6 @@ class Pic:
     def save(s, name):
         Image.fromarray(s.a).save(os.path.join(HERE, '..', 'png', name + '.png')); print(name, s.a.shape[1], s.h)
 
-
-p = Pic(30, 14, 2)
-for f in (0, 1):
-    for x in range(1, 29):                                         # a long basket: mouth left, tied off right
-        r = 6 if x < 7 else 6 - (x - 7) * 5 / 21
-        for y in range(14):
-            d = abs(y - 6.5)
-            if d > r + .5:
-                continue
-            edge = d > r - .6
-            p.put(f, x, y, 'K' if edge and (x // 2) % 3 == 0 else 'O' if edge or x in (1, 7, 14, 21) else 'M' if (x + y) % 3 == 0 else 'B' if (x - y) % 4 == 0 else 'K')
-    if f:
-        for x in range(9, 17):
-            for y in range(5, 9):
-                if abs(y - 6.5) < 2.4 - abs(x - 12) * .4:
-                    p.put(f, x, y, 'S' if y < 7 else 'I')
-        p.put(f, 10, 6, 'K'); p.put(f, 17, 5, 'I'); p.put(f, 17, 8, 'I')
-p.save('trap')
 
 p = Pic(56, 34)
 for x in range(56):
