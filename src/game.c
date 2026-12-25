@@ -3533,7 +3533,6 @@ static int in_cave(void) { return S.under && S.px >= DARK_X; }
  * in it. It comes back out whenever you climb down until it is dead, wounds and all. Its pelt keeps the wolf off you. */
 #define WERE_REACH 34                /* its claws reach you from here */
 #define WERE_HOWL_MS 1600            /* it comes out howling: time to back off */
-#define WERE_HURT_MS 500             /* silver stops it this long */
 static int burrow_open(void) { return S.were == 0 && S.bear_suit && !bear_alive(); }
 static int were_out(void) { return S.were == 1 && !R.were_wake; }
 static int were_ahead(void)
@@ -3870,7 +3869,7 @@ static int arrow_hits(int ax)
             sfx(SFX_LEVEL, 4);
         } else {
             ss(&b, "SILVER BURNS IT "); si(&b, S.were_hits); ss(&b, "/"); si(&b, TUN.were_arrows);
-            R.were.until = R.now + WERE_HURT_MS; R.were.moving = 0;
+            R.were.until = R.now + (uint32_t)TUN.were_hurt_ms; R.were.moving = 0;
             R.were.xf += R.arr_dir * 10 * 256;               /* knocked back a little */
             sfx(SFX_GROWL, 3);
         }
@@ -6324,7 +6323,7 @@ static const Sprite *were_sprite(int *f)
         while (*f < 6 && t >= AT[*f]) ++*f;
         return &SPR_a_were_die;
     }
-    if (R.were_hurt_at && (t = R.now - R.were_hurt_at) < WERE_HURT_MS) { *f = t > 260; return &SPR_a_were_hurt; }
+    if (R.were_hurt_at && (t = R.now - R.were_hurt_at) < (uint32_t)TUN.were_hurt_ms) { *f = t * 2 > (uint32_t)TUN.were_hurt_ms; return &SPR_a_were_hurt; }
     if ((int32_t)(R.were_howl - R.now) > 0) {            /* down, up, and the head thrown back */
         t = WERE_HOWL_MS - (R.were_howl - R.now);
         *f = t < 560 ? (int)(t / 112) : 5 + (int)(R.now / 80 & 1);

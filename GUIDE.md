@@ -253,7 +253,7 @@ doesn't shoot. About 1 arrow in 4 breaks. Every other one stays where it landed,
 pick it up. One that hits the fox, the wolf or the bear sticks in it, and you get them all back where it falls. The pack page shows how many arrows you have.
 
 Each big animal gives you what the next one takes. The winter's first **wolf** gives silver for 10 arrows. The **bear** sleeps until you lay out 3 fish,
-and 4 silver arrows bring it down. Behind its den lives the **werewolf**, which takes 5 more and a salmon.
+and 4 silver arrows bring it down. Behind its den lives the **werewolf**, which takes 13 more and a salmon.
 
 | Game | Arrows | Bones | Comes back |
 |---|---|---|---|
@@ -261,7 +261,7 @@ and 4 silver arrows bring it down. Behind its den lives the **werewolf**, which 
 | Fox (deep woods, runs from you) | 2 | 4 | 1 h |
 | Wolf (dark forest) | 3 | 8 | 1 h |
 | Cave bear (maple bow only) | 10, or 4 with silver tips | 10 | 4 h |
-| Werewolf (behind the bear's den) | 5, silver only | 20 | one a winter |
+| Werewolf (behind the bear's den) | 13, silver only | 20 | one a winter |
 
 The **wolf** stares at you until you shoot it. Then it charges (faster than you walk) and bites a heart
 every 1 s, so have 3 arrows ready and don't stop. Going underground or getting 250 px away makes it give
@@ -305,8 +305,9 @@ If the wolf, the bear or the werewolf gets you, you lose the ore and the silver 
 ## The werewolf
 
 A burrow goes on behind the bear's den. With the winter's first bear shot and the den empty, two red eyes look out of it: a **werewolf** (libahunt)
-lives there, and only **silver arrows** hurt it. It takes 5, and you can't lure it out with fewer on you. Lay a **salmon** before the burrow (A; raw, cooked, smoked or dried), so you
-need Fishing 15, and back off: 4 seconds later it comes, wherever you are in the cave. It howls first, which gives you a moment more. Before each blow it draws its arm back. It is nearly as fast as you walk and claws a heart every 1.2 s.
+lives there, and only **silver arrows** hurt it. It takes 13, and you can't lure it out with fewer on you. Lay a **salmon** before the burrow (A; raw, cooked, smoked or dried), so you
+need Fishing 15, and back off: 4 seconds later it comes, wherever you are in the cave. It howls first, which gives you a moment more. Before each blow it draws its arm back. It is faster than you walk and a little slower than you run, and claws a heart every 1.2 s.
+A silver arrow stops it only for a moment, so you won't get all 13 into it in one go: shoot, run for the rope before it is on you, climb out, and come back for more.
 Plain arrows fall off it, and the silver ones are used up.
 
 Its wounds stay. If you leave, it waits in the den and comes when you are within 180 px. The silver veins are just far enough away to mine meanwhile,
