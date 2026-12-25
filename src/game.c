@@ -2380,8 +2380,8 @@ static void drink_tea(void)
     R.dirty = 1;
 }
 /* Fish cellar: A stores every fish in the pack that is cooked or smoked; the raw ones stay in
- * the pack for the stove, burnt ones too (Silver, Dec 22). UP takes one out (raw first, then burnt,
- * cooked, smoked). Food does not go bad in the cellar. */
+ * the pack for the stove, burnt ones too (Silver, Dec 22). UP opens it and A takes out the fish you
+ * pick. Food does not go bad in the cellar. */
 static int first_raw(void);
 static void cellar_store(void)
 {
@@ -2399,26 +2399,58 @@ static void cellar_store(void)
     sfx(SFX_LOG, 2);
     R.dirty = 1;
 }
-static void cellar_take(void)
+/* UP at the cellar opens it like the pack (Dec 25: pick which fish to take out), R.show_pack 2: a place for each kind and
+ * how many there are, in this order. The first one is what UP used to take at once: the raw and burnt fish left from
+ * before the cellar refused them (Silver, Dec 22), then cooked, smoked and dried, the big ones first. */
+static const uint8_t PILE_ORDER[] = {IT_AR, IT_KR, IT_ZR, IT_LR, IT_ER, IT_TR, IT_GR, IT_WR, IT_PR, IT_RR, IT_UR, IT_B,
+    IT_AC, IT_KC, IT_ZC, IT_LC, IT_EC, IT_TC, IT_GC, IT_WC, IT_PC, IT_RC, IT_UC, IT_AS, IT_KS, IT_ZS, IT_LS, IT_ES, IT_TS, IT_GS, IT_WS, IT_PS, IT_RS, IT_US,
+    IT_D1 + F_SALMON - 1, IT_D1 + F_PIKE - 1, IT_D1 + F_ZANDER - 1, IT_D1 + F_BURBOT - 1, IT_D1 + F_BREAM - 1, IT_D1 + F_TROUT - 1, IT_D1 + F_GRAYLING - 1, IT_D1 + F_WHITEFISH - 1, IT_D1 + F_PERCH - 1, IT_D1 + F_ROACH - 1, IT_D1 + F_RUFF - 1};
+#define CELLAR_ROWS 8                  /* rows of places on the screen, it scrolls when there are more */
+static int cellar_piles(uint8_t *kind, uint8_t *n)     /* the kinds down there and how many of each; both NITEMS long */
 {
-    /* Silver (Dec 22): the raw and burnt fish left from before the cellar refused them come out first */
-    static const uint8_t ORDER[] = {IT_AR, IT_KR, IT_ZR, IT_LR, IT_ER, IT_TR, IT_GR, IT_WR, IT_PR, IT_RR, IT_UR, IT_B,
-                                    IT_AC, IT_KC, IT_ZC, IT_LC, IT_EC, IT_TC, IT_GC, IT_WC, IT_PC, IT_RC, IT_UC, IT_AS, IT_KS, IT_ZS, IT_LS, IT_ES, IT_TS, IT_GS, IT_WS, IT_PS, IT_RS, IT_US,
-                                    IT_D1 + F_SALMON - 1, IT_D1 + F_PIKE - 1, IT_D1 + F_ZANDER - 1, IT_D1 + F_BURBOT - 1, IT_D1 + F_BREAM - 1, IT_D1 + F_TROUT - 1, IT_D1 + F_GRAYLING - 1, IT_D1 + F_WHITEFISH - 1, IT_D1 + F_PERCH - 1, IT_D1 + F_ROACH - 1, IT_D1 + F_RUFF - 1};
-    if (!S.ncellar) { say("THE CELLAR IS EMPTY"); return; }
-    if (S.npack >= pack_cap()) { say("PACK FULL"); return; }
-    for (int o = 0; o < (int)sizeof ORDER; o++)
-        for (int i = 0; i < S.ncellar; i++) {
-            if (S.cellar[i].k != ORDER[o]) continue;
-            Item it = S.cellar[i];
-            for (int j = i; j < S.ncellar - 1; j++) S.cellar[j] = S.cellar[j + 1];
-            S.ncellar--;
-            it.made = S.t - it.made;
-            S.pack[S.npack++] = it;
-            SB b = sb(R.msg, sizeof R.msg); ss(&b, "TOOK A FISH. "); si(&b, S.ncellar); ss(&b, " LEFT");
-            R.dirty = 1;
-            return;
-        }
+    uint8_t c[NITEMS];
+    int m = 0;
+    mset(c, 0, sizeof c);
+    for (int i = 0; i < S.ncellar; i++) if (S.cellar[i].k < NITEMS) c[S.cellar[i].k]++;
+    for (int o = 0; o < (int)sizeof PILE_ORDER; o++) if (c[PILE_ORDER[o]]) { kind[m] = PILE_ORDER[o]; n[m++] = c[PILE_ORDER[o]]; }
+    return m;
+}
+static int cellar_at(int k) { for (int i = 0; i < S.ncellar; i++) if (S.cellar[i].k == k) return i; return -1; }   /* the next one of a kind: the longest there */
+static const char *item_name(int k);
+static void cellar_pick(int p)
+{
+    uint8_t k[NITEMS], n[NITEMS];
+    int m = cellar_piles(k, n);
+    if (!m) { R.show_pack = 0; R.pack_card = 0; say("THE CELLAR IS EMPTY"); return; }
+    R.show_pack = 2; R.pack_card = 1; R.pack_sel = (uint8_t)iclamp(p, 0, m - 1);
+    say(item_name(k[R.pack_sel]));
+}
+static void cellar_open(void) { R.walking = 0; R.auto_dir = 0; R.run = 0; cellar_pick(0); }
+static void cellar_take(int k)
+{
+    int i = cellar_at(k);
+    if (i < 0) return;
+    if (S.npack >= pack_cap()) { say("PACK FULL"); sfx(SFX_BAD, 2); return; }
+    Item it = S.cellar[i];
+    for (int j = i; j < S.ncellar - 1; j++) S.cellar[j] = S.cellar[j + 1];
+    S.ncellar--;
+    it.made = S.t - it.made;
+    S.pack[S.npack++] = it;
+    cellar_pick(R.pack_sel);           /* the last of its kind: the next one moves into its place */
+    SB b = sb(R.msg, sizeof R.msg); ss(&b, "TOOK A FISH. "); si(&b, S.ncellar); ss(&b, " LEFT");
+    sfx(SFX_LOG, 2);
+    R.dirty = 1;
+}
+static void cellar_input(uint32_t pr)
+{
+    uint8_t k[NITEMS], n[NITEMS];
+    int m = cellar_piles(k, n), i = imin(R.pack_sel, m - 1);     /* the mice may have been here meanwhile */
+    if ((pr & BTN_B) || !m) { R.show_pack = 0; R.pack_card = 0; R.msg[0] = 0; return; }
+    if (pr & BTN_LEFT) cellar_pick(i - 1);
+    if (pr & BTN_RIGHT) cellar_pick(i + 1);
+    if (pr & BTN_UP) cellar_pick(i - PACK_COLS >= 0 ? i - PACK_COLS : i);
+    if (pr & BTN_DOWN) cellar_pick(i / PACK_COLS < (m - 1) / PACK_COLS ? i + PACK_COLS : i);
+    if ((pr & BTN_A) && !busy()) cellar_take(k[i]);
 }
 
 /* ------------------------------------------------------------------ actions */
@@ -4499,7 +4531,7 @@ static void press_up(void)
             start_act(ACT_CLIMB_UP, &SPR_a_climb, 900);
             return;
         }
-        if (spot(x) == SP_CELLAR) { cellar_take(); return; }
+        if (spot(x) == SP_CELLAR) { cellar_open(); return; }
         if (spot(x) == SP_SHOP) { R.craft_open = 2; R.msg[0] = 0; return; }
         if (spot(x) == SP_STOVE) { dry_up(); return; }
         if (spot(x) == SP_SMOKE) { smoke_a(); return; }   /* UP as at the stove, or A */
@@ -5333,7 +5365,7 @@ static void input(uint32_t dt)
     if (R.chop >= 0 && (pr & BTN_B) && !busy()) { R.chop = -1; say("STOPPED"); return; }
     if (R.jig_x && (pr & (BTN_B | BTN_UP | BTN_DOWN | BTN_LEFT | BTN_RIGHT))) { jig_stop("STOPPED JIGGING"); return; }
     if (pr & BTN_TIME) { R.show_pack = !R.show_pack; R.pack_card = 0; R.msg[0] = 0; R.walking = 0; R.auto_dir = 0; R.run = 0; return; }
-    if (R.show_pack) { pack_input(pr); return; }
+    if (R.show_pack) { if (R.show_pack == 2) cellar_input(pr); else pack_input(pr); return; }
 
     /* Silver: double tap left or right to walk on by itself; any other press stops it */
     if (pr & (BTN_LEFT | BTN_RIGHT)) {
@@ -7889,11 +7921,10 @@ static void fish_lut_init(void)
             }
         }
 }
-static void draw_item_card(int x, int xr)
+static void draw_item_card(const Item *it, int x, int xr)   /* in the pack, or in the cellar (R.show_pack 2) */
 {
     char buf[32];
     SB b;
-    const Item *it = &S.pack[R.pack_sel];
     int k = it->k, g = it->g[0] | it->g[1] << 8;
     /* Silver: the same fish as in the water, big (raw ones keep swimming); cooked, smoked and
      * burnt ones are that fish recoloured. */
@@ -7914,6 +7945,11 @@ static void draw_item_card(int x, int xr)
     b = sb(buf, sizeof buf); ss(&b, "+");
     if ((wbed_fish() || heap_fish()) && worm_food(k)) { si(&b, heap_fish() ? TUN.worm_dig : fish_worms(k)); row(x, xr, y + 28, "WORMS", buf, C_G1); }
     else { si(&b, fish_bones(k)); ss(&b, " EATEN"); row(x, xr, y + 28, "BONES", buf, C_W); }
+    if (R.show_pack == 2) {                         /* nothing goes bad down there: the room in the pack instead */
+        b = sb(buf, sizeof buf); si(&b, pack_grid()); ss(&b, "/"); si(&b, pack_size());
+        row(x, xr, y + 42, "PACK", buf, S.npack >= pack_cap() ? C_R : C_W);
+        return;
+    }
     b = sb(buf, sizeof buf);
     if (is_cooked(k)) {
         int left = it->made + TUN.spoil_min - S.t;
@@ -8084,6 +8120,28 @@ static void draw_map_card(int x, int xr)
     SB b = sb(buf, sizeof buf); si(&b, R.pack_sel + 1); ss(&b, " OF "); si(&b, pack_cards());
     gfx_text_right(xr, 196, buf, C_I);
 }
+static void draw_cellar(void)                          /* R.show_pack 2, cellar_open() */
+{
+    char buf[32];
+    uint8_t k[NITEMS], n[NITEMS];
+    int m = cellar_piles(k, n), sel = imin(R.pack_sel, m - 1), rows = (m + PACK_COLS - 1) / PACK_COLS, top = imax(0, sel / PACK_COLS - CELLAR_ROWS + 1);
+    SB b;
+    draw_box(6, 22, 308, 198, C_K, C_B1);
+    gfx_text(14, 30, "CELLAR", C_Y);
+    b = sb(buf, sizeof buf); si(&b, S.ncellar); ss(&b, "/"); si(&b, cellar_cap());
+    gfx_text_right(138, 30, buf, S.ncellar >= cellar_cap() ? C_R : C_I);
+    gfx_rect(144, 30, 1, 180, C_B1);
+    for (int i = top * PACK_COLS; i < imin(m, (top + CELLAR_ROWS) * PACK_COLS); i++) {
+        int cx = 14 + (i % PACK_COLS) * 42, cy = 42 + (i / PACK_COLS - top) * 21;
+        draw_box(cx, cy, 40, 20, i == sel ? C_B1 : C_B2, i == sel ? C_Y : C_B1);
+        draw_fish_item(k[i], cx + 20, cy + 9, 1);
+        b = sb(buf, sizeof buf); si(&b, n[i]);
+        gfx_text_small_c(cx + 38 - gfx_text_small_w(buf) / 2, cy + 13, buf, C_W, C_K);
+    }
+    if (top > 0) gfx_text_center(72, 30, "↑", C_Y);                          /* more above, more below */
+    if (top + CELLAR_ROWS < rows) gfx_text_center(76, 209, "↓", C_Y);
+    if (m) draw_item_card(&S.cellar[cellar_at(k[sel])], 152, 306);
+}
 static void draw_pack(void)
 {
     char buf[32];
@@ -8137,7 +8195,7 @@ static void draw_pack(void)
     if (R.pack_card && jar_at(R.pack_sel) >= 0) { draw_jar_card(x, xr); return; }
     if (R.pack_card && map_at(R.pack_sel)) { draw_map_card(x, xr); return; }
     if (R.pack_card && pocket_at(R.pack_sel) >= 0) { draw_bottle_card(x, xr); return; }
-    if (R.pack_card && R.pack_sel < S.npack) { draw_item_card(x, xr); return; }
+    if (R.pack_card && R.pack_sel < S.npack) { draw_item_card(&S.pack[R.pack_sel], x, xr); return; }
     /* One row under another, as far apart as this many rows allow (9..11 px); the log box is shown in the
      * woodshed. FOOD STOCK / WOOD STOCK = idle time the stores give (Silver). */
     uint8_t KIND[11] = {F_PERCH, F_ROACH, F_RUFF, F_BREAM, F_PIKE, F_ZANDER, F_BURBOT, F_TROUT, F_GRAYLING};
@@ -9001,6 +9059,7 @@ static const char *hint(void)
     if (R.craft_open) return CRAFT_ORDER[R.craft_sel] == UP_SPOON ? "<>:WOOD A:CARVE B:BACK" : "↑↓:PICK A:MAKE B:BACK";
     if (R.shop_open) return R.shop_sel || R.shop_open == 2 ? "A:BUY B:BACK" : "A:SELL B:BACK";
     if (R.radio_open) return R.radio_rec ? "↑↓:PICK <>:PAGE B:CLOSE" : "<>:PAGE A:NEXT B:CLOSE";
+    if (R.show_pack == 2) return "A:TAKE B:BACK";
     if (R.show_pack) return !R.pack_card ? (pack_cards() ? "D-PAD:PICK B:BACK" : "B:BACK") : sel_bottle() || (sel_tea() && S.thermos == 1) ? "A:DRINK B:BACK" : R.pack_sel < S.npack && (wbed_fish() || heap_fish()) ? (worm_food(S.pack[R.pack_sel].k) ? "A:TO WORMS B:BACK" : "B:BACK") : sel_roe() || (R.pack_sel < S.npack && food_value(S.pack[R.pack_sel].k, 0)) ? "A:EAT B:BACK" : "B:BACK";
     if (R.away) return "A:OK";
     if (R.info) return "B:CLOSE";
@@ -9121,7 +9180,7 @@ static void draw(void)
             draw_box(160 - w / 2, y, w, 20, C_Y, C_K);
             gfx_text_center(160, y + 6, R.banner, C_K);
         }
-        if (R.show_pack) draw_pack();
+        if (R.show_pack == 2) draw_cellar(); else if (R.show_pack) draw_pack();
         if (R.craft_open == 2) draw_rack(); else if (R.craft_open) draw_craft();
         if (R.shop_open == 2) draw_rshop(); else if (R.shop_open) draw_shop();
         if (R.radio_open) draw_radio();

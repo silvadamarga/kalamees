@@ -181,7 +181,7 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
 |---|---|---|
 | Workshop | 6 spruce | crafting |
 | Woodshed | 10 spruce | log box 30 → 60 (up to 150 with upgrades) |
-| Fish cellar | 8 spruce, 2 pine | 60 cooked or smoked fish that never go bad (up to 150 with upgrades); raw and burnt fish stay in the pack (old ones still in the cellar come out first); standing there shows what is in it |
+| Fish cellar | 8 spruce, 2 pine | 60 cooked or smoked fish that never go bad (up to 150 with upgrades); raw and burnt fish stay in the pack (old ones may still be in the cellar). A stores all it can, UP opens the cellar: pick a kind with the arrows, A takes one out |
 | Smokehouse | 4 pine, 6 birch | hang raw fish to smoke, 1 log for 4 fish, 1 h: +25% food, never goes bad |
 | Puskar room | 4 pine, 8 birch | 3 potatoes a bottle + 1 log a run → ready in 1 h; an upgraded still makes 2 or 3 at once |
 
