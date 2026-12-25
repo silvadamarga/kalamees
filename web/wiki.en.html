@@ -40,7 +40,7 @@
 <h2>The world from west to east</h2>
 <p>Read left to right, row by row, in the order you walk through it.</p>
 <ul class="map">
-<li><b>Bog</b>No snow. Wild potatoes, birches, the broken watchtower.</li>
+<li><b>Bog</b>No snow. Wild potatoes, birches, an old willow, the broken watchtower.</li>
 <li><b>Mixed woods</b>Spruce, birch, pine. The wild cat.</li>
 <li><b>River</b>Trout, grayling, salmon. The river neighbour.</li>
 <li><b>Old forest</b>Big spruces, pines.</li>
@@ -122,7 +122,7 @@
 <ul>
 <li>Every tree gives {{tree_logs}} logs. A new one grows in its place: a spruce in {{dur(regrow_spruce)}}, a pine in {{dur(regrow_pine)}}, a birch in {{dur(regrow_birch)}}, a maple in {{dur(regrow_maple)}}.</li>
 <li>When a tree falls you walk on to the next one of its kind by yourself, until the sled is full. B stops.</li>
-<li><b>Bird's nests:</b> about one log in {{nest_one_in}} brings a nest down. Press A by it within {{nest_min}} minutes: {{nest_silver_pct}}% have 1 silver, {{nest_bones_pct}}% have {{nest_bones}} bones, {{nest_worms_pct}}% have {{nest_worms}} worms, {{nest_map_pct}}% have a treasure map if you carry none, and the rest are empty. You can't pick one up with a full pack.</li>
+<li><b>Bird's nests:</b> about one log in {{nest_one_in}} brings a nest down. Press A by it within {{nest_min}} minutes: {{nest_silver_pct}}% have 1 silver, {{nest_bones_pct}}% have {{nest_bones}} bones, {{nest_worms_pct}}% have {{nest_worms}} worms, {{nest_fibre_pct}}% have {{nest_fibres}} fibres for cord, {{nest_map_pct}}% have a treasure map, or nothing if you already carry one. You can't pick one up with a full pack.</li>
 <li><b>Christmas:</b> from December 1 to January 6 the spruces wear a star, baubles and lights. They chop as usual.</li>
 <li><b>Treasure maps</b> {{pic('hatchet')}} show a place in the woods. A map takes one place in the pack. Look at it there, stand on the X and dig with A. The first chest of a winter has Kalev's hatchet, which chops {{hatchet_pct}}% faster and is yours until the winter ends. The second has his mittens (outside you tire {{mittens_pct}}% slower), the third his thermos {{pic('i_thermos')}}: hot tea fills your energy, and {{dur(thermos_min)}} later it is full again. Pick it in the pack and press A. Later chests have one of these: {{map_silver}} silver, {{chest_bones}} bones, {{chest_worms}} worms, {{chest_puskar}} puskar or, rarely, a spoon with a star.</li>
 <li>Every level above the required one makes chopping {{chop_lvl_pct}}% faster.</li>
@@ -164,6 +164,12 @@
 <tbody>
 {{gear_table()}}
 </tbody></table></div>
+<h3>Cord</h3>
+<p>{{cord_fibres}} fibres make a cord, and your first bow needs one for its string. The forest gives the fibres:</p>
+<ul>
+<li>{{pic('willow', 60, 2)}} <b>The old willow</b> between the frog's pool and the watchtower: {{fibre_willow}} fibres from its bark, again after {{dur(willow_back_min)}}.</li>
+<li>{{pic('nest')}} <b>Bird's nests:</b> {{nest_fibre_pct}}% have {{nest_fibres}} fibres.</li>
+</ul>
 <h3>Spoons</h3>
 <p>Carve spoons from any wood, one log each. Pick the wood with ◀ and ▶. You need one spoon to cook fish soup, and the rest are to collect. There are 16 kinds: in each of the four woods a plain one, a heart ({{spoon_heart_pct}}%), a fish ({{spoon_fish_pct}}%) and a star ({{spoon_star_pct}}%). ▲ at the workbench shows your spoons.</p>
 <ul>

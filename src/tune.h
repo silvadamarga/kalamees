@@ -315,6 +315,13 @@
     X(fox_arrows,          2, "Hunting", "Arrows it takes to bring the fox down") \
     X(fox_flee_px,        70, "Hunting", "The fox runs off when you come this close (px)") \
     X(fox_respawn_min,    60, "Hunting", "A new fox turns up after (game min) (Silver, Dec 21: 1 h)") \
+    X(cord_fibres,          3, "Cord", "Fibres in one cord (all of this section: Dec 25, numbers Claude's)") \
+    X(bow_cord,             1, "Cord", "Cords in the first bow (0 = none)") \
+    X(fibre_willow,         3, "Cord", "Fibres from the bark of the willow in the bog") \
+    X(willow_back_min,    480, "Cord", "The willow's bark can be stripped again after (game min)") \
+    X(fibre_ms,          1800, "Cord", "Stripping the willow takes (ms)") \
+    X(nest_fibre_pct,      15, "Cord", "Bird's nest: % with fibres, out of the empty ones") \
+    X(nest_fibres,          3, "Cord", "Fibres in a bird's nest") \
     X(ore_pieces,          3, "Silver", "Pieces of ore in the silver veins in the bear's cave") \
     X(ore_regrow_min,    120, "Silver", "Mined out veins have silver again after (game min; Silver, Dec 23: 2 h, was a day)") \
     X(mine_ms,         10400, "Silver", "Breaking off one piece of ore takes (ms, before act_speed_pct) (Silver, Dec 23: longer, was 2400)") \
