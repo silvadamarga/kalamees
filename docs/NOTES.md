@@ -508,6 +508,9 @@ row. The page reads all the lists at start, every 5 minutes, 3 s after sending s
 comes back to the game (Dec 22: phones freeze the 5 minute timer, so short visits kept an old list).
 Bear speedrun (Silver, Dec 20): Save.bear_min (v33) = minutes from S.born to the winter's first bear; table bear_runs,
 submit_bear (first value kept), top_bears(p_player) (fastest first); the radio's 5th page (list 2 of plat_top_winter).
+Werewolf speedrun (Dec 25): since the hunting ladder the bear has to be baited and falls to silver, so its old times don't compare. The werewolf takes fishing, crafting and
+all three hunts. Save.were_min (v48), table were_runs and submit_were in docs/hiscores.sql (first value kept, a new name is taken over), list 4. radio_list() shows it on the 5th page as soon as
+it has a row; until then, and on a server without the new SQL, the bear's list stays there. Bear times are still sent. A werewolf killed before v48 has no time.
 Scrolling and facts (Silver, Dec 22): hiscores(p_player), docs/hiscores.sql, gives every list in one call: the best 50
 plus your own row, with the hours since the winter began and the player was seen, and their biggest fish
 (plat_top_info). The page falls back to best_fish / top_winters / top_bears (top tens, no facts) when hiscores fails.
@@ -530,7 +533,7 @@ removed by hand. So the server only caps a winter's growth to its own clock afte
 the first report, trusted), caps a bear time to the winter it saw, and checks fish against land()'s formula and
 top sizes (fish_ok mirrors GK and tune.h: change both together).
 
-IP addresses (Silver, Dec 23, to tell bots from players): docs/player_ips.sql. Triggers on winters, bear_runs, fish_records and
+IP addresses (Silver, Dec 23, to tell bots from players): docs/player_ips.sql. Triggers on winters, bear_runs, were_runs, fish_records and
 save_backups write (player, ip) into the private table player_ips, and a nightly pg_cron job deletes an address 30 days after that
 player last used it. The page sends nothing new and no function returns it. src says cf (Cloudflare's header) or xff (a client can fake it).
 

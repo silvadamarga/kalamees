@@ -47,8 +47,10 @@ int plat_top_winter(int list, int i, char *name, int32_t *minutes, int *mode, in
 /* Bear speedrun (Silver): minutes from a winter's start to its first bear. Read it as list 2 of
  * plat_top_winter (fastest first). */
 void plat_send_bear(uint32_t id, const char *name, int mode, int32_t minutes);
+/* The same to the winter's werewolf: list 4 of plat_top_winter. */
+void plat_send_were(uint32_t id, const char *name, int mode, int32_t minutes);
 /* More about row i of those lists, or list 3 row = fish kind for the record fish (Silver, Dec 22).
- * v: hours since the winter began, hours since the player was last seen (bear: killed, fish: caught),
+ * v: hours since the winter began, hours since the player was last seen (bear, werewolf: killed, fish: caught),
  * the player's biggest fish: kind, cm, g; -1 = unknown. Returns 0 when nothing is known. */
 int plat_top_info(int list, int i, int32_t v[5]);
 /* Online save backup (Silver, Dec 21: iOS wiped the home screen app). The web uploads every save
