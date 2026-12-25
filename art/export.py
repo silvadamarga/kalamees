@@ -133,6 +133,9 @@ SKY_MIX = [('B2', (0x4f, 0xd6, 0xa4), i * 11 - 3) for i in range(1, 7)] \
     + [(c, (0xc3, 0xd4, 0xea), p) for p in (7, 14, 21) for c in ('K', 'B2')] \
     + [(c, (0x65, 0x73, 0x8f), p) for p in (30, 55) for c in ('K', 'B2', 'B1', 'L')]
 
+# The darkest forest's own colours, near black to pale mist, and two of a glow: game.c (NIGHT_RGB) draws with them.
+NIGHT = (0x05080e, 0x0a111a, 0x0e1a25, 0x13242f, 0x19313d, 0x21414d, 0x2b5460, 0x3d8a8c, 0x86e0d2)
+
 SKY_ART = ('world_v8.png', 'band_old.png', 'band_mix.png', 'band_bog.png', 'band_river.png')
 
 
@@ -551,6 +554,8 @@ def main():
     # darker (l < 0, a little cooler) or brighter (l > 0, warmer, like lamp light).
     for base, to, pct in SKY_MIX:                  # last, so the art's own colours keep their numbers
         cidx(tuple(int(a + (b - a) * pct / 100) for a, b in zip(PAL[PAL_NAMES.index(base)], to)), 'sky mix')
+    for rgb in NIGHT:
+        cidx((rgb >> 16, rgb >> 8 & 255, rgb & 255), 'night')
     P = np.array(PAL, float)
     shade = []
     for l in range(-SHADE_LEVELS, SHADE_LEVELS + 1):

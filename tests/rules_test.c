@@ -89,12 +89,68 @@ static void clock_set_back(void)
     CHECK(S.holes[0].fish == F_PIKE && S.holes[0].flag);
 }
 
+/* The darkest forest: its headlamp needs nothing, lights by itself and is out again elsewhere.
+ * You see a little without it and a little more in its beam ahead of you: the snow is darker behind you, but not black. */
+static int bright_of(uint32_t q) { return (int)((q >> 16 & 255) + (q >> 8 & 255) + (q & 255)); }
+static int snow_ahead(int at)               /* how bright the ground is 45 to 75 px east of there, on average */
+{
+    int sum = 0;
+    for (int x = at + 45; x < at + 75; x++) for (int y = -4; y <= 1; y++) sum += bright_of(PALETTE_RGB[g_fb[vy(GROUND_Y + y) * SCREEN_W + x - cam]]);
+    return sum / 180;
+}
+static void headlamp_lights_itself(void)
+{
+    winter();
+    S.food = FOOD_MAX;
+    set_px(DARK_X + 500); frames(2);
+    CHECK(!lamp_on());
+    set_px(DARKER_X + 600); m_btn = BTN_RIGHT; frames(20); m_btn = 0; frames(2);
+    CHECK(R.area == 8 && lamp_on());
+    while (gutter_t() < 700) frames(1);   /* the flame is all but out, and then burns again */
+    CHECK(lamp_r() < 20);
+    while (gutter_t() >= 0) frames(1);
+    frames(2);
+    CHECK(lamp_r() > 35);
+    int black = bright_of(NIGHT_RGB[0]), at = px(), lit = snow_ahead(at);
+    S.face = -1; frames(2);                 /* turned round: the same snow is behind you now */
+    int dark = snow_ahead(at);
+    CHECK(px() == at && lit > dark * 6 / 5 && dark > black * 3 / 2);
+    S.face = 1; frames(2);
+    CHECK(S.hp == hp_max());
+    /* the thing comes nearer while you stand, is gone when you walk, and never touches you */
+    int in; frames(60 * 20);
+    CHECK(stalk(&in) == STALK_N && S.hp == hp_max());
+    m_btn = BTN_RIGHT; frames(3); m_btn = 0; frames(1);
+    CHECK(stalk(&in) == 0);
+    set_px(WORLD_W - 60); m_btn = BTN_RIGHT; frames(120); m_btn = 0;
+    CHECK(px() == WORLD_W - 12 && R.at_end);
+}
+
+/* Bats sleep till you walk under them, do no harm, and are back when you have been away. */
+static void bats_wake_and_come_back(void)
+{
+    winter();
+    S.food = FOOD_MAX;
+    _Static_assert(sizeof R.bat_ms / sizeof R.bat_ms[0] == NROOST, "one time for each roost");
+    for (int i = 0; i < NROOST; i++) CHECK(roost_x(i) > DARKER_X && roost_x(i) < WORLD_W - 30);
+    set_px(roost_x(3) - 60); frames(5);
+    CHECK(!R.bat_ms[3]);
+    m_btn = BTN_RIGHT; frames(60); m_btn = 0; frames(1);
+    CHECK(R.bat_ms[3] && !R.bat_ms[4]);
+    frames(200);
+    CHECK(S.hp == hp_max());
+    set_px(DARK_X + 300); frames(60 * 22);
+    CHECK(!R.bat_ms[3]);
+}
+
 int main(void)
 {
     newer_save_stays_offline();
     harsh_and_back_is_harsh();
     easier_is_not_harsh();
     clock_set_back();
+    headlamp_lights_itself();
+    bats_wake_and_come_back();
     printf("rules: %d checks, %d wrong\n", checks, bad);
     return bad > 0;
 }

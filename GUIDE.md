@@ -275,6 +275,13 @@ If the wolf, the bear or the werewolf takes your last heart, the winter doesn't 
 **lose everything you carry**: pack, sled logs, arrows, potatoes, bones, bottles, roe and your skis (make them
 again: 4 maple, 4 bones). The bunker, cellar, log box, other gear and skills stay. So store fish and logs before you go hunting.
 
+## The darkest forest
+
+Past the cave's mouth the trees are giants and their crowns close overhead, so no moonlight gets in: you see just a little. You have a headlamp for it from the start. It lights by itself when you
+come and never runs out. Its beam shows a little more, only the way you face, and reaches less far the deeper you go; behind you it stays dark. Now and then its flame nearly dies.
+
+Mushrooms glow at the foot of a few trees; they are only to look at. Bats sleep in bunches under the crowns and fly up when you walk under them. They are harmless. Something else lives there too. It does nothing to you, but a wolf you have hit can follow you in.
+
 ## The cave bear
 
 The cave is at the far end of the dark forest. The bear sleeps deep in its den at the cave's west end, where no arrow
