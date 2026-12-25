@@ -68,12 +68,13 @@ static const uint8_t *rle_skip_row(const uint8_t *p, int w)
  * skipped run by run, rows below it not read at all, and only the visible part of a run is
  * written. The art is read from external flash on the Game & Watch, so every byte not
  * decoded counts (the dark forest drew 2.8 screens of sprite pixels a frame before this). */
-int gfx_clip_x0 = 0, gfx_clip_x1 = 0x7fff;
+int gfx_clip_x0 = 0, gfx_clip_x1 = 0x7fff, gfx_clip_y1 = 0x7fff;
 void gfx_sprite_into(uint8_t *dst, int dw, int dh, const Sprite *s, int f, int x, int y, int flip)
 {
     int w = s->fw, h = s->h;
     if (x >= dw || x + w <= 0 || y >= dh || y + h <= 0) return;
     const uint8_t *p = frame_data(s, f);
+    if (dh > gfx_clip_y1) dh = gfx_clip_y1;
     int j = 0, j1 = dh - y < h ? dh - y : h;
     for (; j < j1 && y + j < 0; j++) p = rle_skip_row(p, w);
     /* the run index range [k0, k1) that lands on screen */

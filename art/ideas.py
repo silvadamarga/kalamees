@@ -33,7 +33,7 @@ PNG = os.path.join(HERE, 'png')
 OUT = os.path.join(HERE, 'ideas')
 
 ANGLER = ['idle', 'walk', 'chop', 'climb', 'drill', 'setline', 'pull', 'jig', 'jig_hook', 'hold', 'cook',
-          'cook_burn', 'addlog', 'eat', 'shoot', 'sit', 'ski', 'soup', 'still', 'smoke_hang', 'run', 'dig', 'pet']
+          'cook_burn', 'addlog', 'eat', 'shoot', 'sit', 'ski', 'soup', 'still', 'smoke_hang', 'run', 'dig', 'pet', 'bark']
 PERCH = ['perch_swim', 'perch_hooked', 'perch_flop']
 PIKE = ['pike_swim', 'pike_hooked', 'pike_flop']
 

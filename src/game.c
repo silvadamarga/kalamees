@@ -32,7 +32,8 @@
 #define MAX_SLED 30                /* sled holds 10 + 5 per upgrade, 4 of them (Silver, Dec 24: a last one for silver; 25 before) */
 #define OLD_SLED 25                /* the places Save.sled had before that */
 #define NTREES 17                 /* trees in Save.trees (v1..v8); the western ones are in Save.trees_w */
-#define NTREES_W 15               /* v9: bog and old forest trees, Save.trees_w */
+#define NTREES_W 14               /* v9: bog and old forest trees, Save.trees_w */
+#define NTREES_W_SAVED 15         /* Save.trees_w keeps its 15 slots; slot 0 was the birch where the willow stands now (Silver, Dec 25) */
 #define NTREES_W2 6               /* v10: mixed woods trees, Save.trees_w2 */
 #define NTREES_M 2                /* v24: maples at the dark forest's edge, Save.trees_m (v27: two) */
 #define NTREES_M_SAVED 3          /* Save.trees_m keeps its 3 slots; slot 0 is the maple taken off the ice in v27 */
@@ -48,7 +49,7 @@
 #define BOG_CUT 216               /* v40: BOG_NEW px went into the bog here, right after the potato field */
 #define BOG_NEW 160
 #define COMPOST_X 246             /* the middle of the compost pile with the worms (Silver, Dec 23) */
-#define WILLOW_X 368              /* the old willow between the bog's two pools, its bark is fibre for cord (Dec 25) */
+#define WILLOW_X 40               /* the old willow at the bog's west end, its bark is fibre for cord (Dec 25; a birch stood here before) */
 #define NPLOTS 4                  /* v13: potato plots on the bog's field (Silver) */
 static const int16_t PLOT_X[NPLOTS] = {158, 174, 190, 206};
 #define RIVER_X (MIX_X + 320)               /* v12: frozen river for trout between the mixed woods and the old forest */
@@ -225,7 +226,7 @@ static const struct { int16_t x; uint8_t kind; } TREE_POS[NTREES_ALL] = {
     {OFS + 250, TR_SPRUCE}, {OFS + 290, TR_SPRUCE},
     /* v9: the bog, only birch (Silver; the watchtower is at 172). v27: the two birches by the potato
      * patch (140, 224) are gone; their two slots hold pines in the mixed woods, between the spruces. */
-    {40, TR_BIRCH}, {96, TR_BIRCH}, {MIX_X + 108, TR_PINE}, {MIX_X + 266, TR_PINE}, {BOG_CUT + BOG_NEW + 66, TR_BIRCH},
+    {96, TR_BIRCH}, {MIX_X + 108, TR_PINE}, {MIX_X + 266, TR_PINE}, {BOG_CUT + BOG_NEW + 66, TR_BIRCH},
     /* v9: old forest, mostly big spruce */
     {OLD_X + 32, TR_SPRUCE}, {OLD_X + 90, TR_PINE}, {OLD_X + 148, TR_SPRUCE}, {OLD_X + 206, TR_SPRUCE}, {OLD_X + 270, TR_PINE},
     {OLD_X + 330, TR_SPRUCE}, {OLD_X + 392, TR_SPRUCE}, {OLD_X + 454, TR_PINE}, {OLD_X + 516, TR_SPRUCE}, {OLD_X + 580, TR_SPRUCE},
@@ -326,7 +327,7 @@ static TUNE_CONST Recipe RECIPE[NUP][3] = {
     {{1, 0, 0, 4, 0, 60, 0}, {0}, {0}},
     /* spoons (Silver, Dec 24): one log of any wood each, as many as you like; the log and the XP are spoon_craft()'s */
     {{1, 0, 0, 0, 0, 0, 0}, {0}, {0}},
-    /* cord (Dec 25): cord_fibres fibres, as often as you like; the first bow takes bow_cord of them, cord_cost() */
+    /* cord (Dec 25): cord_fibres fibres, as often as you like; each bow takes bow_cord of them, cord_cost() */
     {{1, 0, 0, 0, 0, 8, 0}, {0}, {0}},
     /* the net (Dec 25), made once: also cord, cord_cost(), and a Fishing level, fish_need() */
     {{1, 0, 4, 0, 0, 100, 0}, {0}, {0}},
@@ -371,7 +372,7 @@ static const Seg SEGS[] = {
 
 /* ------------------------------------------------------------------ saved state */
 typedef struct { uint8_t k, cm; uint8_t g[2]; int32_t made; } Item;   /* cm/g: size when caught, 0 = unknown */
-typedef struct { int8_t left; uint8_t kind; uint8_t nest, pad; int32_t back; } Tree;   /* nest: a bird's nest lies by it, for this many more minutes (Silver, Dec 24; was a pad byte, zero in every older save) */
+typedef struct { int8_t left; uint8_t kind; uint8_t nest, nest_l; int32_t back; } Tree;   /* nest: a bird's nest lies by it, for this many more minutes (Silver, Dec 24); nest_l: on its left side (Dec 25). Both were pad bytes, zero in every older save */
 /* ready_s: device time (s) when the fish bites. Line waits are in real seconds. */
 typedef struct { int16_t x; uint8_t fish, flag; int32_t made, empty; uint8_t catches, bait, kfish, kleg; int64_t ready_s; } Hole;   /* bait: F_ kind on the und's hook, 0 = unknown (lines set before Dec 22);
  * kfish, kleg: the F_ kind (and LEG_FISH index + 1) waiting here for the kirp, 0 = none yet (Silver, Dec 23; were pad bytes, 0) */
@@ -421,7 +422,7 @@ typedef struct {
     int32_t dig_until;                      /* game minute the room being dug is ready, 0 = not digging */
     Item cellar12[12];                      /* v28: the old 12 slots, only read to move them to cellar60. made = the item's age when stored: food keeps in the cellar */
     /* v9: the bog and the old forest (world x moved east by WEST) */
-    Tree trees_w[NTREES_W];
+    Tree trees_w[NTREES_W_SAVED];
     /* v10: the mixed woods (world x moved east by another 320) */
     Tree trees_w2[NTREES_W2];
     /* v11: fish ground into bone meal, fertilizer for the potato room to come (Silver) */
@@ -555,7 +556,7 @@ static int river_good(int u) { return S.lures >> (NLURES + u) & 1; }
 /* Tree i of TREE_POS: the first NTREES live where they always did, the western ones after. */
 static Tree *tree(int i)
 {
-    return i < NTREES ? &S.trees[i] : i < NTREES + NTREES_W ? &S.trees_w[i - NTREES] :
+    return i < NTREES ? &S.trees[i] : i < NTREES + NTREES_W ? &S.trees_w[i - NTREES + 1] :   /* +1: slot 0 is unused */
            i < NTREES + NTREES_W + NTREES_W2 ? &S.trees_w2[i - NTREES - NTREES_W] : &S.trees_m[i - NTREES - NTREES_W - NTREES_W2 + 1];   /* +1: slot 0 is unused */
 }
 /* Logs of a kind in the log box (maple is kept in box_maple, v24), all of them, and the kind the
@@ -590,7 +591,7 @@ _Static_assert(PIC_STARVED_W == SCREEN_W && PIC_STARVED_H == SCREEN_H, "starved 
 /* An animal in the woods: x in 1/256 px, facing, 1 = hopping/trotting, until = next change (ms) */
 typedef struct { int32_t xf; int8_t dir; uint8_t moving, seen, pad; int16_t target; uint32_t until; } Beast;
 enum { ACT_NONE, ACT_DRILL, ACT_SETLINE, ACT_LAND, ACT_COOK, ACT_ADDLOG, ACT_EAT, ACT_CLIMB_DOWN, ACT_CLIMB_UP, ACT_FIBRE, ACT_LIFT, ACT_CRAFT,
-       ACT_DIG, ACT_SMOKE, ACT_FARM, ACT_BAKE, ACT_STILL, ACT_SHOOT, ACT_WATER, ACT_OFFER, ACT_RELEASE, ACT_SAUNA, ACT_MINE, ACT_WORM, ACT_TREASURE, ACT_FEED, ACT_HANG, ACT_BAIT };
+       ACT_DIG, ACT_SMOKE, ACT_FARM, ACT_BAKE, ACT_STILL, ACT_SHOOT, ACT_WATER, ACT_OFFER, ACT_RELEASE, ACT_SAUNA, ACT_MINE, ACT_TREASURE, ACT_FEED, ACT_HANG, ACT_SPREAD, ACT_BAIT };
 
 #define NBIRDS 12                  /* tiny birds in the trees, scenery (Silver, Dec 24) */
 static struct {
@@ -613,12 +614,14 @@ static struct {
     int act_hole;
     /* chopping */
     int chop;
-    uint8_t chop_to;              /* walking on to this tree (TREE_POS index + 1) to chop it, 0 = not */
+    uint8_t chop_to;              /* walking on to this tree (TREE_POS index + 1) to chop it, or TO_WILLOW, 0 = not */
     uint8_t cook_n, cook_burnt, cook_stop;   /* cooking the whole pack: done so far, burnt of them, stop after this one */
+    uint32_t chop_go;             /* ...and sets off at this R.now: the last tree comes down first */
     uint32_t chop_start;
     int swings, need;
     uint8_t area;
     int falling;
+    uint8_t fall_left;            /* it falls away from you: to the left */
     uint32_t fall_start;
     /* landing */
     uint8_t esc;                  /* a river fish that gets away while it is pulled up: its kind, else 0 */
@@ -804,6 +807,7 @@ static void sfx(const uint16_t *notes, int n)
 }
 static const uint16_t SFX_CHOP[] = {140, 35};
 static const uint16_t SFX_LOG[] = {520, 40, 780, 50};
+static const uint16_t SFX_BARK[] = {420, 14, 0, 22, 380, 14, 0, 22, 440, 14, 0, 22, 360, 14, 0, 22, 330, 14, 0, 22, 250, 30};   /* a strip of bark tears off */
 static const uint16_t SFX_HATCH[] = {190, 30, 110, 60};                              /* the lid falls shut */
 static const uint16_t SFX_FELL[] = {300, 60, 220, 60, 160, 90, 0, 40, 90, 120};
 static const uint16_t SFX_FLAG[] = {880, 80, 0, 60, 880, 80, 0, 60, 1175, 140};
@@ -1008,9 +1012,9 @@ static int chop_secs(int kind) { return (TREE[kind].lo_ms + TREE[kind].hi_ms) / 
 /* Swings (TUN.swing_ms each, Silver: faster than the old 1.2 s) until the next log. */
 #define BASE_SWING_MS imax(200, TUN.swing_ms)
 #define SWING_MS (S.hatchet ? BASE_SWING_MS * 100 / (100 + TUN.hatchet_pct) : BASE_SWING_MS)   /* Kalev's hatchet swings faster, whichever look is on (Silver, Dec 24) */
-/* The chop strip hits the tree at 850 of its 1200 ms; drawn this far ahead, the axe hits as
+/* The chop strip hits the tree at 800 of its 1200 ms; drawn this far ahead, the axe hits as
  * each swing counts (and the chop sound plays), also when tapping A makes it swing faster. */
-#define CHOP_LEAD ((uint32_t)SWING_MS * 850 / 1200)
+#define CHOP_LEAD ((uint32_t)SWING_MS * 800 / 1200)
 static int log_swings(int kind)
 {
     const TreeInfo *t = &TREE[kind];
@@ -1126,7 +1130,7 @@ static void migrate(int from)
         for (int i = 0; i < S.nholes; i++) if (S.holes[i].x >= from_x) S.holes[i].x = (int16_t)(S.holes[i].x + shift);
         int first = from < 9 ? NTREES : NTREES + NTREES_W;
         for (int i = first; i < NTREES_ALL; i++) { tree(i)->kind = TREE_POS[i].kind; tree(i)->left = (int8_t)tree_logs(tree(i)->kind); }
-        for (int i = NTREES; i < NTREES + 5; i++) tree(i)->kind = TR_BIRCH;   /* v9 bog pines are birches now */
+        for (int i = NTREES; i < NTREES + 3; i++) tree(i)->kind = TR_BIRCH;   /* v9 bog pines are birches now */
     }
     if (from < 12) {                        /* the river went in at RIVER_X: east of it moved east */
         if (S.px >= 640) S.px = (int16_t)(S.px + RIVER_W);   /* where RIVER_X was then */
@@ -1163,7 +1167,7 @@ static void migrate(int from)
     /* v36 (Silver, Dec 21): winters wrongly marked edited when unsigned saves stopped counting get one clean start */
     if (from < 36) S.tampered = 0;
     if (from < 27)                          /* the potato patch's two birches became pines in the mixed woods */
-        for (int i = NTREES + 2; i <= NTREES + 3; i++) { tree(i)->kind = TREE_POS[i].kind; tree(i)->left = (int8_t)tree_logs(tree(i)->kind); }
+        for (int i = NTREES + 1; i <= NTREES + 2; i++) { tree(i)->kind = TREE_POS[i].kind; tree(i)->left = (int8_t)tree_logs(tree(i)->kind); }
     if (from < 40) {                        /* the bog grew: east of it moved east */
         if (S.px >= BOG_CUT) S.px = (int16_t)(S.px + BOG_NEW);
         for (int i = 0; i < S.nholes; i++) if (S.holes[i].x >= BOG_CUT) S.holes[i].x = (int16_t)(S.holes[i].x + BOG_NEW);
@@ -1686,15 +1690,32 @@ static int zone(void)
     if (x >= OFS + 616) return Z_ICE;
     return Z_HOME;
 }
-static int tree_at(int x) { for (int i = 0; i < NTREES_ALL; i++) if (iabs(TREE_POS[i].x - x) <= 14) return i; return -1; }
+/* The tree A works on from here (Silver, Dec 25: just pick the closest): the nearest standing one within
+ * chop_reach_px, or the stump you are at. With a treasure map A digs on open ground, so then only a tree you are at. */
+static int tree_at(int x)
+{
+    int best = -1, stump = -1, d = (S.tmap ? 14 : TUN.chop_reach_px) + 1;
+    for (int i = 0; i < NTREES_ALL; i++) {
+        int di = iabs(TREE_POS[i].x - x);
+        if (tree(i)->left > 0) { if (di < d) { d = di; best = i; } }
+        else if (di <= 14) stump = i;
+    }
+    return best >= 0 ? best : stump;
+}
+/* Where you stand to chop tree i: 13 px from it, on the side you are on (Silver, Dec 25: from both sides). */
+static int chop_side(int i) { int d = px() - TREE_POS[i].x; return d < 0 || (d == 0 && S.face > 0) ? -1 : 1; }
+static int chop_spot(int i) { return TREE_POS[i].x + 13 * chop_side(i); }
 static int nest_at(int x) { if (zone() == Z_WOODS) for (int i = 0; i < NTREES_ALL; i++) if (tree(i)->nest && iabs(TREE_POS[i].x - x) <= 20) return i; return -1; }
 /* Holes are hole_gap apart, 24+ in older saves. The tent's reaches less far to the left: there you are at its stove. */
 static int hole_at(int x) { for (int i = 0; i < S.nholes; i++) if (iabs(S.holes[i].x - x) <= 12 && !(S.tent && S.holes[i].x == TENT_X && x < TENT_X - 4)) return i; return -1; }
 static int busy(void) { return R.act != ACT_NONE; }
 static int plot_at(int x) { for (int i = 0; i < NPLOTS; i++) if (iabs(PLOT_X[i] - x) <= 7) return i; return -1; }
 static int at_compost(int x) { return iabs(x - COMPOST_X) <= 26; }
-static int worm_wait(void) { return S.worm_out ? imax(0, S.worm_out + TUN.worm_back_min - S.t) : 0; }   /* minutes till the pile is full again */
-static int worms_left(void) { return worm_wait() ? imax(0, TUN.worm_dig - S.worm_used) : TUN.worm_dig; }
+/* The pile (Silver, Dec 25: it needs bones or fish like the worm room): dug out it stays empty until you feed it, and
+ * worm_back_min later it has worm_dig worms. worm_out is the minute it was fed; the first pile of a winter is full. */
+static int compost_empty(void) { return S.worm_used >= TUN.worm_dig; }
+static int worm_wait(void) { return S.worm_out && !compost_empty() ? imax(0, S.worm_out + TUN.worm_back_min - S.t) : 0; }   /* minutes till it is ready */
+static int worms_left(void) { return worm_wait() ? 0 : imax(0, TUN.worm_dig - S.worm_used); }
 /* Potatoes grow wild in the bog (Silver): 1 sprout, 2 leafy, 3 flowering, 4 ripe; dug up, they start again. */
 static int plot_stage(int i)
 {
@@ -2146,6 +2167,7 @@ static void pack_pick(int i);
 static int worm_food(int k) { return is_raw(k) || is_cooked(k) || k == IT_B; }
 static int fish_worms(int k) { return imin(TUN.wroom_fish + fish_bones(k), TUN.wroom_cap - S.wbed - S.wgrow); }
 static int wbed_fish(void) { return zone() == Z_LOW && at_wbed(px()) && wbed_room(); }
+static int heap_fish(void) { return zone() == Z_WOODS && at_compost(px()) && compost_empty(); }   /* the same at the empty compost pile (Silver, Dec 25) */
 static int worm_fish(void)                 /* the one the pack opens at: a burnt one, a raw one, a cooked one; -1 = none */
 {
     int i = find_item(IT_B);
@@ -2154,17 +2176,19 @@ static int worm_fish(void)                 /* the one the pack opens at: a burnt
 }
 static void wbed_up(void)
 {
-    if (!wbed_room()) { say("THE WORMS HAVE ENOUGH TO EAT"); return; }
+    if (!heap_fish() && !wbed_room()) { say("THE WORMS HAVE ENOUGH TO EAT"); return; }
     if (worm_fish() < 0) { say("NO FISH FOR THE WORMS"); sfx(SFX_BAD, 2); return; }
     R.show_pack = 1; R.walking = 0; R.auto_dir = 0; R.run = 0;
     pack_pick(worm_fish());
 }
+static void compost_feed(void);
 static void wbed_give(int i)
 {
     int k = S.pack[i].k;
     if (!worm_food(k)) { say(is_dried(k) ? "WORMS WON'T EAT DRIED FISH" : "WORMS WON'T EAT SMOKED FISH"); sfx(SFX_BAD, 2); return; }
-    int n = fish_worms(k);
+    int n = heap_fish() ? 0 : fish_worms(k);
     remove_item(i);
+    if (!n) { R.show_pack = 0; R.pack_card = 0; compost_feed(); return; }
     wbed_feed(n);
     if (!wbed_room() || worm_fish() < 0) { R.show_pack = 0; R.pack_card = 0; }   /* full, or no more fish: back to the bed */
     else R.pack_sel = (uint8_t)(i < S.npack && worm_food(S.pack[i].k) ? i : worm_fish());
@@ -2742,18 +2766,29 @@ static void smoke_a(void)
 }
 
 static void jig_start(int hi);
-static void worm_finish(void);
+static int bark_step(void);
+static void spread_dig(int k);
 static void willow_finish(void);
 static void net_lift_finish(void);
 static void net_lift(void);
 static int net_at(int x);
 static void treasure_finish(void);
+/* Digging out the pile (Silver, Dec 25: one animation for the worms and the potatoes): a spadeful for each plant, the
+ * nearest first: 0..49, ten a spadeful, which leaves the spade at 7 (spread_dig) and lands at 17. */
+static int spread_at(void) { return iclamp((int)((R.now - R.phase_start) * 50 / (uint32_t)imax(1, (int)R.phase_ms)), 0, 49); }
+static int plot_fed(int i)                 /* not while its compost is still in the air */
+{
+    int k = NPLOTS - 1 - i;
+    return S.plots[i].fed && !(R.act == ACT_SPREAD && R.swings > k && spread_at() < k * 10 + 17);
+}
 static void act_update(void)
 {
     if (R.act == ACT_MINE) {         /* every blow of the 1.2 s swing rings */
         int n = (int)(((R.now - R.act_start) * (uint32_t)imax(10, TUN.act_speed_pct) / 100 + 1200 - 850) / 1200);
         if (n > R.swings) { R.swings = n; sfx(SFX_CHOP, 1); }
     }
+    if (R.act == ACT_FIBRE && (bark_step() + 7) / 8 > R.swings) { R.swings++; SFX(SFX_BARK); }   /* each strip as it comes off */
+    if (R.act == ACT_SPREAD && R.swings < NPLOTS && spread_at() >= R.swings * 10 + 7) spread_dig(R.swings++);   /* each spadeful */
     if (!R.act || R.now - R.phase_start < R.phase_ms) return;
     int again = -1;                  /* a kirp catch: the hole to keep jigging at */
     switch (R.act) {
@@ -2838,9 +2873,9 @@ static void act_update(void)
         if (R.phase < 2) { R.phase++; sfx(SFX_LOG, 1); start_phase(&SPR_a_dig, 900); return; }
         treasure_finish();
         break;
-    case ACT_WORM:
-        worm_finish();
-        if (worms_left() && S.worms < 99) { start_act(ACT_WORM, &SPR_a_dig, (uint32_t)imax(200, TUN.worm_ms)); return; }
+    case ACT_SPREAD:                  /* a frame that took too long skips no spadeful */
+        while (R.swings < NPLOTS) spread_dig(R.swings++);
+        say("POTATOES FED");
         break;
     case ACT_FEED: feed_finish(); break;
     case ACT_BAIT: bait_finish(); break;
@@ -3037,7 +3072,7 @@ static const char *const TIPS[] = {
     "THE FISH LIKE THE SHORE WELL, BUT THE BIGGEST KEEP TO THE DEEP UNDER THE FAR ICE. SO DO THE BREAM.",
     "TIRED? SIT ON THE BENCH BY A LIT STOVE, OR SLEEP.",
     "OUT IN THE COLD YOU GET HUNGRY TWICE AS FAST.",
-    "FEED A WILD POTATO 2 BONES AND IT GIVES 5 POTATOES, NOT 2.",
+    "FEED THE COMPOST PILE 5 BONES OR A FISH. DIG IT OUT FOR 5 WORMS AND THE POTATOES GIVE 5 EACH, NOT 2.",
     "A BOW NEEDS A CORD. FIBRES FOR IT: BARK OF THE WILLOW IN THE BOG, OR LUCK WITH A BIRD'S NEST.",
     "A NET CATCHES FISH WHILE YOU ARE AWAY. IT IS MADE OF CORD AT THE WORKBENCH.",
     "THE NET HANGS BETWEEN TWO LAKE HOLES CLOSE TOGETHER. PRESS UP AT EACH, IT NEEDS NO BAIT.",
@@ -3195,7 +3230,7 @@ static void set_line(int hi, int fish)
     start_act(ACT_SETLINE, &SPR_a_setline, 600);
 }
 
-/* A at a wild potato plant: feed it bones (once: more potatoes), dig it up when ripe. */
+/* A at a wild potato plant: dig it up when ripe. The compost pile feeds it (spread_dig). */
 static void plot_act(int i)
 {
     Plot *p = &S.plots[i];
@@ -3204,11 +3239,9 @@ static void plot_act(int i)
     R.chop = -1;
     if (st < 4) {
         int left = p->planted + TUN.potato_grow_min - S.t;
-        if (p->fed) { ss(&b, "GROWING. RIPE IN "); dur(&b, left); return; }
-        if (S.bones < TUN.meal_per_feed) { ss(&b, "RIPE IN "); dur(&b, left); ss(&b, ". "); si(&b, TUN.meal_per_feed); ss(&b, " BONES FEED IT"); return; }
-        S.bones = (uint16_t)(S.bones - TUN.meal_per_feed);
-        p->fed = 1;
-        ss(&b, "FED IT BONES: "); si(&b, TUN.potato_fed_yield); ss(&b, " POTATOES");
+        ss(&b, p->fed ? "GROWING. RIPE IN " : "RIPE IN "); dur(&b, left);
+        if (!p->fed) { ss(&b, ". "); ss(&b, "NO COMPOST"); }
+        return;
     } else {
         int n = p->fed ? TUN.potato_fed_yield : TUN.potato_yield;
         S.potatoes = (uint16_t)imin(999, S.potatoes + n);
@@ -3217,25 +3250,35 @@ static void plot_act(int i)
         sfx(SFX_CATCH, 3);
         start_act(ACT_FARM, &SPR_a_pull, 1040);
         R.dirty = 1;
-        return;
     }
-    sfx(SFX_LOG, 2);
-    start_act(ACT_FARM, &SPR_a_addlog, 660);
 }
 
 /* Fibres for cord (Dec 25, an idea from the players): bark from the old willow in the bog, again after
  * willow_back_min; a bird's nest has some now and then too (nest_take). */
-static int at_willow(int x) { return !S.under && iabs(x - WILLOW_X) <= 14; }
+#define TO_WILLOW 255                  /* R.chop_to: walking to the willow */
+static int at_willow(int x)                /* as near as a tree, tree_at, and no standing tree nearer */
+{
+    int d = iabs(x - WILLOW_X), t = tree_at(x);
+    return !S.under && d <= (S.tmap ? 14 : TUN.chop_reach_px) && (t < 0 || tree(t)->left <= 0 || iabs(TREE_POS[t].x - x) >= d);
+}
+static int willow_side(void) { int d = px() - WILLOW_X; return d < 0 || (d == 0 && S.face > 0) ? -1 : 1; }
+/* Stripping it (Silver, Dec 25: an animation for it) is three pulls of 8 frames (anim.py 'bark'): 0..23. */
+static int bark_step(void) { return iclamp((int)((R.now - R.phase_start) * 24 / (uint32_t)imax(1, (int)R.phase_ms)), 0, 23); }
 static void willow_act(void)
 {
     SB b = sb(R.msg, sizeof R.msg);
     R.chop = -1;
     if (S.willow_wait) { ss(&b, "STRIPPED BARE. MORE BARK IN "); dur(&b, S.willow_wait); return; }
     if (S.fibres >= 99) { ss(&b, "YOU HAVE PLENTY OF FIBRES"); return; }
-    ss(&b, "STRIPPING BARK...");
-    R.walking = 0; R.auto_dir = 0;
-    sfx(SFX_LOG, 1);
-    start_act(ACT_FIBRE, &SPR_a_addlog, (uint32_t)imax(200, TUN.fibre_ms));
+    R.chop_to = TO_WILLOW; R.chop_go = R.now;              /* input() walks there and starts */
+}
+static void willow_start(void)
+{
+    int side = willow_side();
+    set_px(WILLOW_X + 12 * side); S.face = (int8_t)-side;
+    R.chop_to = 0; R.walking = 0; R.auto_dir = 0; R.swings = 0;
+    say("STRIPPING BARK...");
+    start_act(ACT_FIBRE, &SPR_a_bark, (uint32_t)imax(200, TUN.fibre_ms));
 }
 static void willow_finish(void)
 {
@@ -3247,28 +3290,45 @@ static void willow_finish(void)
     R.dirty = 1;
 }
 
-/* A at the compost pile (Silver, Dec 23: "a quick dig animation for each worm"): digs worm after worm until
- * the pile is empty; B or walking stops it. It is full again worm_back_min after the last dig. */
+/* A at the compost pile (Silver, Dec 23) digs it all out: every spadeful has worms in it and goes on a potato plant.
+ * Then the pile needs food again: A gives it compost_bones, UP a fish from the pack (wbed_up). */
+static void compost_side(void)
+{
+    S.face = px() <= COMPOST_X ? 1 : -1;
+    R.walking = 0; R.auto_dir = 0; set_px(COMPOST_X - 23 * S.face);   /* beside the pile, the spade in its flank */
+}
+static void compost_feed(void)
+{
+    S.worm_used = 0; S.worm_out = imax(1, S.t);
+    compost_side();
+    SB b = sb(R.msg, sizeof R.msg); si(&b, TUN.worm_dig); ss(&b, " WORMS IN "); dur(&b, worm_wait());
+    sfx(SFX_LOG, 2);
+    R.dirty = 1;
+    start_act(ACT_FARM, &SPR_a_addlog, 660);
+}
 static void compost_act(void)
 {
     SB b = sb(R.msg, sizeof R.msg);
     R.chop = -1;
+    if (compost_empty()) {
+        if (S.bones < TUN.compost_bones) { ss(&b, "NOT ENOUGH BONES"); sfx(SFX_BAD, 2); return; }
+        S.bones = (uint16_t)(S.bones - TUN.compost_bones);
+        compost_feed();
+        return;
+    }
     if (!worms_left()) { ss(&b, "NO WORMS YET. MORE IN "); dur(&b, worm_wait()); return; }
-    if (S.worms >= 99) { ss(&b, "YOU HAVE PLENTY OF WORMS"); return; }
     ss(&b, "DIGGING FOR WORMS...");
-    S.face = px() <= COMPOST_X ? 1 : -1;
-    R.walking = 0; R.auto_dir = 0; set_px(COMPOST_X - 23 * S.face);   /* beside the pile, the spade in its flank */
+    compost_side();
     sfx(SFX_LOG, 1);
-    start_act(ACT_WORM, &SPR_a_dig, (uint32_t)imax(200, TUN.worm_ms));
+    R.swings = 0;
+    start_act(ACT_SPREAD, &SPR_a_dig, (uint32_t)imax(500, TUN.spread_ms));
 }
-static void worm_finish(void)
+static void spread_dig(int k)              /* spadeful k of NPLOTS: its share of the worms, the last one takes the rest */
 {
-    if (!worms_left() || S.worms >= 99) return;
-    if (!worm_wait()) S.worm_used = 0;
-    S.worms++; S.worm_used++;
-    S.worm_out = imax(1, S.t);
-    SB b = sb(R.msg, sizeof R.msg); ss(&b, "WORMS FOR THE KIRP: "); si(&b, S.worms);
-    sfx(SFX_CATCH, 2);
+    int used = imax(S.worm_used, TUN.worm_dig * (k + 1) / NPLOTS);
+    S.worms = (uint8_t)imin(99, S.worms + used - S.worm_used); S.worm_used = (uint8_t)used;
+    S.plots[NPLOTS - 1 - k].fed = 1;
+    sfx(SFX_LOG, 1);
     R.dirty = 1;
 }
 static int near_shop(int x) { return SPR_a_neighbour_jig.frames && iabs(x - NEIGH_X) < 16; }
@@ -3936,7 +3996,8 @@ static void chop_start(int i)
 {
     R.chop_to = 0; R.walking = 0;
     R.chop = i; R.chop_start = R.now; R.swings = 0; R.need = log_swings(tree(i)->kind);
-    set_px(TREE_POS[i].x - 13); S.face = 1;
+    int side = chop_side(i);
+    set_px(TREE_POS[i].x + 13 * side); S.face = (int8_t)-side;
     SB b = sb(R.msg, sizeof R.msg); ss(&b, "CHOPPING "); ss(&b, TREE[tree(i)->kind].name); ss(&b, "...");
 }
 static int next_tree(int from)
@@ -4074,7 +4135,7 @@ static void press_a(void)
         if (lv(S.wc_xp) < info->req) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "NEED WOODCUT "); si(&b, info->req); return; }
         if (S.nsled >= sled_cap()) { say("THE SLED IS FULL"); return; }
         if (R.chop == i) { R.chop = -1; say("STOPPED"); return; }
-        chop_start(i);
+        R.chop_to = (uint8_t)(i + 1); R.chop_go = R.now; R.msg[0] = 0;   /* input() walks there and starts */
         return;
     }
     if (net_at(x)) { net_lift(); return; }
@@ -4444,6 +4505,7 @@ static void press_up(void)
         if (spot(x) == SP_SMOKE) { smoke_a(); return; }   /* UP as at the stove, or A */
         return;
     }
+    if (heap_fish()) { wbed_up(); return; }
     if (z != Z_ICE) return;
     int hi = hole_at(x);
     if (hi < 0 && in_tent(x)) { tent_log(); return; }   /* UP adds a log (at home it is DOWN now): anywhere in the tent but at its hole (Silver, Dec 23: A is for drilling) */
@@ -4662,7 +4724,7 @@ static void eat_item(int i)
  * skis once. */
 static int tier_max(int u) { return u == UP_TIPS || u == UP_SPOON || u == UP_CORD ? 99 : u == UP_TENT || u == UP_NET ? 1 : u == UP_SLED ? 4 : u == UP_KIRP || u == UP_CELLAR || u == UP_SHED || u < UP_BOW ? 3 : u == UP_BOW || u >= UP_BUCKET ? 2 : u == UP_SKIS ? 1 : 99; }
 static int tier_of(int u) { return u == UP_NET ? S.net_min > 0 : u == UP_SKIS ? S.skis : u == UP_TENT ? S.tent : u == UP_BUCKET ? S.bucket : u == UP_CELLAR ? S.cellar_tier : u == UP_SHED ? S.shed_tier : u == UP_PACK ? S.pack_tier : u == UP_STILL ? S.still_tier : u == UP_KIRP ? S.sil_kirp : u == UP_ARROWS || u == UP_TIPS || u == UP_SPOON || u == UP_CORD ? 0 : S.tier[u]; }
-static int cord_cost(int u) { return u == UP_BOW && !S.tier[UP_BOW] ? TUN.bow_cord : u == UP_NET ? TUN.net_cord : 0; }   /* the bowstring and the net (Dec 25) */
+static int cord_cost(int u) { return u == UP_BOW ? TUN.bow_cord : u == UP_NET ? TUN.net_cord : 0; }   /* the bowstring and the net (Dec 25) */
 static int fish_need(int u) { return u == UP_NET ? TUN.net_lv : 0; }
 static int silver_cost(int u) { return u == UP_TIPS ? TUN.silver_per_tips : u == UP_KIRP ? TUN.silver_per_kirp : (u == UP_CELLAR || u == UP_SHED) && tier_of(u) == 2 ? TUN.silver_per_store : u == UP_SLED && tier_of(u) == 3 ? TUN.silver_per_sled : 0; }
 /* the stores grow only once their room is dug */
@@ -4780,12 +4842,13 @@ static void swing_update(void)
     tr->left--;
     int fell = tr->left <= 0, full = S.nsled >= sled_cap(), on = fell && !full ? next_tree(R.chop) : -1;
     int nest = !tr->nest && rndn(imax(1, TUN.nest_one_in)) == 0;
-    if (fell) { tr->back = S.t + regrow_min(tr->kind); R.falling = R.chop; R.fall_start = R.now; sfx(SFX_FELL, 5); }
+    if (fell) { tr->back = S.t + regrow_min(tr->kind); R.falling = R.chop; R.fall_left = S.face < 0; R.fall_start = R.now; sfx(SFX_FELL, 5); }
     else sfx(SFX_LOG, 2);
     pop_xp(info->xp);
     if (nest) {
         if (R.nest_map == R.chop + 1) R.nest_map = 0;
         tr->nest = (uint8_t)iclamp(TUN.nest_min + 1, 1, 255);   /* + 1: this minute has already begun */
+        tr->nest_l = S.face < 0;                                /* behind the tree, not under your boots */
         say("A BIRD'S NEST FELL DOWN!"); SFX(SFX_GIFT);
     }
     else if (full) say("THE SLED IS FULL");
@@ -4793,7 +4856,7 @@ static void swing_update(void)
     else if (fell) say("THE TREE FALLS");
     else { SB b = sb(R.msg, sizeof R.msg); ss(&b, info->name); ss(&b, " LOG"); }
     if (fell || full) R.chop = -1;
-    R.chop_to = (uint8_t)(on + 1);
+    R.chop_to = (uint8_t)(on + 1); R.chop_go = R.now + 1650;
     if (lv(S.wc_xp) > l0) banner("WOODCUTTING", lv(S.wc_xp));
     R.dirty = 1;
 }
@@ -5039,7 +5102,7 @@ static void pack_input(uint32_t pr)
     }
     if ((pr & BTN_A) && R.pack_sel < S.npack) {   /* A on the card: eat this one */
         int k = S.pack[R.pack_sel].k;
-        if (wbed_fish()) { if (!busy()) wbed_give(R.pack_sel); return; }
+        if (wbed_fish() || heap_fish()) { if (!busy()) wbed_give(R.pack_sel); return; }
         if (!food_value(k, S.pack[R.pack_sel].cm)) { say("COOK IT FIRST"); return; }
         if (busy()) return;
         eat_item(R.pack_sel);
@@ -5251,7 +5314,7 @@ static void input(uint32_t dt)
     }
     if (R.act == ACT_COOK && !R.show_pack && !R.cook_stop && raw_count() > 1 && (pr & ~(BTN_A | BTN_TIME))) { R.cook_stop = 1; say("THE REST STAY RAW"); return; }
     if (R.act == ACT_CRAFT && R.act_flag == UP_SPOON && !R.show_pack && !R.spoon_stop && (pr & ~(BTN_A | BTN_TIME))) { R.spoon_stop = 1; say("THE LAST ONE"); return; }
-    if (R.chop_to && !R.show_pack) {         /* on the way to the next tree: A is only a tap too many, the pack only a pause */
+    if (R.chop_to && !R.show_pack) {         /* on the way to a tree: A is only a tap too many, the pack only a pause */
         if ((pr & ~(BTN_A | BTN_TIME)) || (b & (BTN_LEFT | BTN_RIGHT))) { R.chop_to = 0; say("STOPPED"); if (pr & BTN_B) return; }
         pr &= ~BTN_A;
     }
@@ -5263,7 +5326,7 @@ static void input(uint32_t dt)
         if (R.chop < 0) jig_scare();
         pr &= ~BTN_A;
     }
-    if ((R.act == ACT_MINE || R.act == ACT_WORM) && (pr & ~BTN_A)) {     /* it takes a while and the bear is near: anything but A stops it */
+    if (R.act == ACT_MINE && (pr & ~BTN_A)) {     /* it takes a while and the bear is near: anything but A stops it */
         R.act = ACT_NONE; say("STOPPED");
         if (pr & BTN_B) return;
     }
@@ -5288,8 +5351,8 @@ static void input(uint32_t dt)
     if ((pr & ~(BTN_LEFT | BTN_RIGHT)) || busy()) R.auto_dir = 0;
     if (R.run && R.auto_dir && !can_run()) say("TOO TIRED TO RUN");
     if (!R.auto_dir || !can_run()) R.run = 0;
-    int to = R.chop_to ? TREE_POS[R.chop_to - 1].x - 13 : 0;
-    int dir = (b & BTN_LEFT) ? -1 : (b & BTN_RIGHT) ? 1 : !R.chop_to ? R.auto_dir : R.now - R.fall_start < 1650 ? 0 : to < px() ? -1 : 1;   /* the tree comes down first */
+    int to = R.chop_to == TO_WILLOW ? WILLOW_X + 12 * willow_side() : R.chop_to ? chop_spot(R.chop_to - 1) : 0;
+    int dir = (b & BTN_LEFT) ? -1 : (b & BTN_RIGHT) ? 1 : !R.chop_to ? R.auto_dir : (int32_t)(R.now - R.chop_go) < 0 ? 0 : to < px() ? -1 : 1;   /* the tree comes down first */
     if (dir && !busy()) {
         int lo = S.under ? (S.px >= DARK_X ? CAVE_L + 24 : S.under == 2 ? low_left() : bunker_left() + 8) : 12, hi = S.under ? (S.px >= DARK_X ? CAVE_R - 24 : S.under == 2 ? low_right() : S.radio == 1 ? RADIO_X + RADIO_W - 6 : RADIO_X - 3) : WORLD_W - 12;
         if (!R.walking) { R.walking = 1; R.walk_start = R.now; }
@@ -5312,7 +5375,7 @@ static void input(uint32_t dt)
             else if (area == 7) say("THE DARK FOREST. KEEP CLOSE");
             R.area = (uint8_t)area;
         }
-        if (R.chop_to && (dir < 0 ? px() <= to : px() >= to)) chop_start(R.chop_to - 1);
+        if (R.chop_to && (dir < 0 ? px() <= to : px() >= to)) { if (R.chop_to == TO_WILLOW) willow_start(); else chop_start(R.chop_to - 1); }
     } else {
         R.walking = 0;
     }
@@ -6070,7 +6133,7 @@ static void draw_potato(int x, int y, int w, int h, int v)
 static void draw_tubers(int i, int st)
 {
     static const int8_t OX[5] = {-5, 3, -1, 6, -8}, OY[5] = {61, 63, 67, 68, 66};
-    int full = S.plots[i].fed ? TUN.potato_fed_yield : TUN.potato_yield;
+    int full = plot_fed(i) ? TUN.potato_fed_yield : TUN.potato_yield;
     int n = imin(5, st >= 4 ? full : (full * st + 3) / 4 - (st == 1));
     int big = st >= 3, x0 = PLOT_X[i] - cam;
     if (x0 < -12 || x0 > SCREEN_W + 12) return;
@@ -6633,7 +6696,7 @@ __attribute__((noinline)) static void wx_breath(void)
     if (S.under || S.asleep || tent_warm() || R.act == ACT_CLIMB_DOWN || R.act == ACT_CLIMB_UP) return;
     uint32_t t = R.now % 2000u;
     if (t > 900) return;
-    int dir = R.chop >= 0 ? 1 : S.face > 0 ? 1 : -1, sit = R.jig_x && !R.act;
+    int dir = S.face > 0 ? 1 : -1, sit = R.jig_x && !R.act;
     int mx = px() + dir * 5 - cam, my = vy(GROUND_Y - (sit ? 23 : 31));
     int k = (int)t / 150;                                       /* 0..6: grows, rises, thins out */
     for (int i = 0; i < 1 + k / 3; i++) {
@@ -6824,23 +6887,39 @@ static void draw_log_stack(int x0, int y0, int per, int shift, const uint8_t *or
     }
 }
 
-/* The compost pile shrinks with every worm dug out of it; the ones left wriggle, each in its own time. */
+/* The compost pile shrinks with every worm dug out of it; the ones left wriggle, each in its own time. Fed, it
+ * grows again as the bones in it go. */
 static void draw_compost(void)
 {
     static const int8_t WORM_AT[5][2] = {{25, 4}, {18, 9}, {33, 11}, {11, 15}, {35, 17}};   /* from art/scripts/lava.py */
     const Sprite *s = &SPR_a_compost;
-    int left = worms_left(), dug = left <= 0 ? 5 : iclamp(5 - (left * 5 + TUN.worm_dig - 1) / imax(1, TUN.worm_dig), 0, 4);
+    int left = worms_left(), wait = worm_wait(), food = imin(5, (wait * 5 + TUN.worm_back_min - 1) / imax(1, TUN.worm_back_min)), dug = left <= 0 ? wait ? food : 5 : iclamp(5 - (left * 5 + TUN.worm_dig - 1) / imax(1, TUN.worm_dig), 0, 4);
     int x = COMPOST_X - s->ax, y = GROUND_Y + 1 - s->ay;
     if (x >= cam + SCREEN_W || x + s->fw <= cam) return;
     spr_world(s, dug, x, y, 0);
-    for (int i = dug; i < 5; i++)
+    static const int8_t BONE_AT[5][2] = {{25, 20}, {10, 19}, {43, 19}, {17, 17}, {35, 17}};
+    for (int i = 0; i < food; i++) {
+        int bx = x + BONE_AT[i][0] - cam, by = vy(y + BONE_AT[i][1]);
+        gfx_rect(bx, by, 5, 1, C_W); gfx_rect(bx, by - 1, 1, 3, C_W); gfx_rect(bx + 4, by - 1, 1, 3, C_S);
+    }
+    for (int i = dug; i < 5 && !wait; i++)
         spr_world(&SPR_a_worm, (int)((R.now + (uint32_t)i * 370u) / (uint32_t)(520 + i * 90) % 2), x + WORM_AT[i][0], y + WORM_AT[i][1], 0);
 }
 
 /* The old willow in the bog, with its bark or stripped (art/scripts/willow.py). */
 static void draw_willow(void)
 {
-    if (iabs(WILLOW_X - cam - SCREEN_W / 2) < SCREEN_W / 2 + 32) spr_anchor(&SPR_a_willow, S.willow_wait > 0, WILLOW_X, GROUND_Y, 0);
+    static const uint8_t BARK_ROW[8] = {0, 43, 46, 50, 54, 58, 64, 64}, COL[4] = {25, 29, 32, 36};   /* a pull bares a third of the trunk down to this row of the picture, frame by frame */
+    if (iabs(WILLOW_X - cam - SCREEN_W / 2) >= SCREEN_W / 2 + 32) return;
+    spr_anchor(&SPR_a_willow, S.willow_wait > 0, WILLOW_X, GROUND_Y, 0);
+    if (R.act != ACT_FIBRE) return;
+    int st = bark_step(), x0 = WILLOW_X - SPR_a_willow.ax - cam, y0 = vy(GROUND_Y - SPR_a_willow.ay + SPR_a_willow.h) - SPR_a_willow.h;
+    for (int k = 0; k <= st / 8; k++) {
+        int c = S.face > 0 ? k : 2 - k;                    /* his side first */
+        gfx_clip_x0 = imax(0, x0 + COL[c]); gfx_clip_x1 = imax(0, x0 + COL[c + 1]); gfx_clip_y1 = imax(0, y0 + (k < st / 8 ? 64 : BARK_ROW[st % 8]));
+        spr_anchor(&SPR_a_willow, 1, WILLOW_X, GROUND_Y, 0);
+    }
+    gfx_clip_x0 = 0; gfx_clip_x1 = gfx_clip_y1 = 0x7fff;
 }
 
 /* Christmas (Silver, Dec 24): from xmas_from to xmas_to (month * 100 + day, by the device's own date) the spruces
@@ -7253,7 +7332,7 @@ static void draw_world(void)
         if (falling) {
             const Sprite *s = tr->kind == TR_SPRUCE ? &SPR_a_fall_spruce : tr->kind == TR_BIRCH ? &SPR_a_fall_birch :
                               tr->kind == TR_MAPLE ? &SPR_a_fall_maple : &SPR_a_fall_pine;
-            spr_world(s, anim_frame(s, R.fall_start), tx - 24, -12, 0);
+            spr_world(s, anim_frame(s, R.fall_start), R.fall_left ? tx + 24 - s->fw : tx - 24, -12, R.fall_left);
             if (noel && tr->kind == TR_SPRUCE) draw_xmas(i, tx - 16, (int)(R.now - R.fall_start));
         }
     }
@@ -7268,7 +7347,7 @@ static void draw_world(void)
         else if (in) spr_world(in, 0, R.chest_x - in->fw / 2, up - in->h + 1, 0);
         for (uint32_t i = 0; i < 4; i++) glint(R.chest_x - 9 + (int)i * 6 - cam, vy(GROUND_Y - 12 - (int)(i * 7 % 13)), i + 40u, C_Y);
     }
-    for (int i = 0; i < NTREES_ALL; i++) if (tree(i)->nest) spr_anchor(&SPR_a_nest, 0, TREE_POS[i].x + 13, GROUND_Y, 0);
+    for (int i = 0; i < NTREES_ALL; i++) if (tree(i)->nest) spr_anchor(&SPR_a_nest, 0, TREE_POS[i].x + (tree(i)->nest_l ? -13 : 13), GROUND_Y, 0);
     draw_dark_forest();
     draw_wolf_eyes();
     if (!bear_front()) draw_bear_eyes();
@@ -7281,7 +7360,7 @@ static void draw_world(void)
     for (int i = 0; i < NPLOTS; i++) {
         int st = plot_stage(i);
         spr_world(&SPR_a_potato, st, PLOT_X[i] - 8, 40, 0);
-        if (S.plots[i].fed && st > 0 && st < 4) spr_world(&SPR_a_potato, 5, PLOT_X[i] - 8, 40, 0);
+        if (plot_fed(i) && st > 0) spr_world(&SPR_a_potato, 5, PLOT_X[i] - 8, 40, 0);
         draw_tubers(i, st);
     }
     draw_lava_light();
@@ -7382,7 +7461,7 @@ static void draw_world(void)
     draw_hatch();
     /* sled and logs */
     int sit = ((R.jig_x && !R.act) || (R.act == ACT_LAND && R.land_jig && R.phase == 0)) && !(in_tent(x) && x == TSEAT_X);   /* jigging: he sits on the sled, in the tent on the bench */
-    int sx = S.under ? (S.px >= DARK_X ? CAVE_X - 34 : OFS + 425) : sit ? (S.face > 0 ? x - 13 : x - 4) : (R.chop >= 0 ? x - 30 : (S.face > 0 ? x - 28 : x + 10));
+    int sx = S.under ? (S.px >= DARK_X ? CAVE_X - 34 : OFS + 425) : sit ? (S.face > 0 ? x - 13 : x - 4) : (S.face > 0 ? x - (R.chop >= 0 ? 30 : 28) : x + (R.chop >= 0 ? 12 : 10));
     spr_world(S.face > 0 || S.under ? &SPR_sled_r : &SPR_sled_l, 0, sx, 43, 0);
     for (int i = 0; i < imin(3, S.nsled); i++) spr_world(&SPR_log, 0, sx + 2, 40 - i * 5, 0);
     int load = S.nsled ? 46 - 5 * imin(3, S.nsled) : 48;
@@ -7404,7 +7483,7 @@ static void draw_world(void)
     else if (R.chop >= 0) { a = &SPR_a_chop; st = R.chop_start - CHOP_LEAD; }
     else if (R.walking) { a = on_skis() ? &SPR_a_ski : running() ? &SPR_a_run : &SPR_a_walk; st = R.walk_start; }   /* Silver: skiing has its own */
     else if (R.jig_x) a = &SPR_a_jig;
-    int flip = R.chop < 0 && S.face < 0 && a != &SPR_a_climb;
+    int flip = S.face < 0 && a != &SPR_a_climb;
     int low = S.px >= DARK_X ? CAVE_FLOOR - 40 : S.under == 2 ? LOW_TOP : 112;   /* top row when down: the cave is deeper than the bunker */
     int top = S.under ? low : 11;
     if (R.sitting && S.under && S.px == STOOL_X) top -= STOOL_UP;   /* the stool is taller than the bench */
@@ -7431,6 +7510,12 @@ static void draw_world(void)
         if (R.act == ACT_SHOOT)            /* hold B: nock, half, full draw; let go: loose, follow through */
             fr = R.phase == 0 ? (int)imin(2, (int)(draw_held() * 3 / (uint32_t)draw_full_ms()))
                               : 3 + (int)imin(1, (int)((R.now - R.phase_start) * 2 / LOOSE_MS));
+    if (R.act == ACT_FIBRE) fr = bark_step() % 8;
+    if (R.act == ACT_SPREAD) {              /* stab, lift, and a toss over to the potatoes in the west */
+        int t = spread_at(), u = t % 10;
+        fr = t >= 40 ? 0 : u < 3 ? 1 : u < 5 ? 2 : u < 7 ? 3 : 4;
+        if (fr == 4) flip = 1;
+    }
     if (R.act == ACT_OFFER || R.act == ACT_RELEASE || R.act == ACT_FEED) fr = 5;   /* the arm held out, without the log of this strip */
     if (S.under && S.px < DARK_X) draw_shadow(a, fr, x - (flip ? 28 : 20) - cam, vy(top + a->h) - a->h, flip, x, top);
     draw_angler(a, fr, x - (flip ? 28 : 20) - cam, vy(top + a->h) - a->h, flip, 1);
@@ -7448,12 +7533,19 @@ static void draw_world(void)
             }
         }
     }
+    for (int k = 0; R.act == ACT_SPREAD && k < NPLOTS; k++) {     /* the compost in the air */
+        int t = (int)((R.now - R.phase_start) * 500 / (uint32_t)imax(1, (int)R.phase_ms)) - k * 100 - 70;   /* 0..99 on its way */
+        if (t < 0 || t > 99) continue;
+        int x0 = x - 22, y0 = GROUND_Y - 20, cx = x0 + (PLOT_X[NPLOTS - 1 - k] - x0) * t / 100 - cam, cy = vy(y0 + 14 * t / 100 - 22 * 4 * t * (100 - t) / 10000);
+        gfx_rect(cx - 2, cy - 2, 5, 4, C_K); gfx_rect(cx - 1, cy - 1, 3, 2, C_M); gfx_rect(cx, cy - 1, 1, 1, C_G1);
+        gfx_rect(cx + 5, cy + 2, 1, 1, C_M); gfx_rect(cx + 7, cy - 1, 1, 1, C_O); gfx_rect(cx + 4, cy - 4, 1, 1, C_M);
+    }
     if (a == &SPR_a_chop && working_fast()) {      /* tapping A: chips fly from every hit */
         static const uint8_t CHIP[] = {C_O, C_Y, C_W, C_O, C_S, C_Y};
         int t = (int)((R.now - R.chop_start) % (uint32_t)SWING_MS) * 800 / SWING_MS;
         for (int i = 0; t < 300 && i < 6; i++) {
             int dir = i & 1 ? -1 : 1, v = 30 + i * 9, up = 50 + (i * 23) % 40;
-            gfx_rect(x + 14 + dir * v * t / 1000 - cam, vy(top + 19 - up * t / 1000 + t * t / 2500), 1 + (i < 2), 1, CHIP[i]);
+            gfx_rect(x + (flip ? -15 : 14) + dir * v * t / 1000 - cam, vy(top + 19 - up * t / 1000 + t * t / 2500), 1 + (i < 2), 1, CHIP[i]);
         }
     }
     if (a == &SPR_a_hold && R.act == ACT_LAND) {   /* the fish in his hand, its own kind (one pose for all) */
@@ -7661,7 +7753,7 @@ static void draw_land_panel(void)
     if (px() >= DARK_X) return;        /* nothing to chop in the dark forest: keep the view clear */
     char t[32], r[16], a[40], bb[24];
     SB b;
-    int ti = tree_at(px()), pi = plot_at(px());
+    int ti = R.chop >= 0 ? R.chop : R.chop_to ? R.chop_to - 1 : tree_at(px()), pi = plot_at(px());
     if (pi >= 0) {
         const Plot *p = &S.plots[pi];
         int st = plot_stage(pi), el = S.t - p->planted;
@@ -7672,7 +7764,7 @@ static void draw_land_panel(void)
         else { ss(&b, "RIPE IN "); dur(&b, p->planted + TUN.potato_grow_min - S.t); }
         b = sb(bb, sizeof bb);
         if (p->fed) ss(&b, "FED");
-        else { ss(&b, "BONES "); si(&b, S.bones); }
+        else ss(&b, "NO COMPOST");
         int pct = imin(100, el * 100 / imax(1, TUN.potato_grow_min));
         int y = TUN.panel_y;
         int x0 = TUN.panel_x, w = imax(8, TUN.panel_w), l = x0 + TUN.panel_pad, rt = x0 + w - TUN.panel_pad;
@@ -7690,9 +7782,13 @@ static void draw_land_panel(void)
         draw_box(x0, y, w, imax(6, TUN.panel_h), C_K, C_B1);
         gfx_text(l, y + TUN.panel_title_dy, "COMPOST PILE", C_Y);
         b = sb(r, sizeof r); ss(&b, "WORMS "); si(&b, S.worms); gfx_text_right(rt, y + TUN.panel_title_dy, r, C_I);
-        draw_bar(l, y + TUN.panel_bar_dy, imax(3, rt - l), imax(3, TUN.panel_bar_h), left ? left * 100 / imax(1, TUN.worm_dig) : 100 - wait * 100 / imax(1, TUN.worm_back_min), left ? C_G1 : C_B1);
+        draw_bar(l, y + TUN.panel_bar_dy, imax(3, rt - l), imax(3, TUN.panel_bar_h), left ? left * 100 / imax(1, TUN.worm_dig) : compost_empty() ? 0 : 100 - wait * 100 / imax(1, TUN.worm_back_min), left ? C_G1 : C_B1);
         b = sb(a, sizeof a);
-        if (left) { ss(&b, "IN THE PILE: "); si(&b, left); } else { ss(&b, "MORE WORMS IN "); dur(&b, wait); }
+        if (left) { ss(&b, "IN THE PILE: "); si(&b, left); }
+        else if (compost_empty()) {
+            ss(&b, "EMPTY: "); si(&b, TUN.compost_bones); ss(&b, " BONES OR A FISH");
+            SB c = sb(bb, sizeof bb); ss(&c, "BONES "); si(&c, S.bones); gfx_text_right(rt, y + TUN.panel_row_dy, bb, S.bones < TUN.compost_bones ? C_R : C_W);
+        } else { ss(&b, "MORE WORMS IN "); dur(&b, wait); }
         gfx_text(l, y + TUN.panel_row_dy, a, C_W);
         return;
     }
@@ -7816,7 +7912,7 @@ static void draw_item_card(int x, int xr)
     b = sb(buf, sizeof buf); if (fv) dur(&b, fv / DRAIN_WARM); else ss(&b, "COOK IT");
     row(x, xr, y + 14, "FOOD", buf, fv ? C_W : C_I);
     b = sb(buf, sizeof buf); ss(&b, "+");
-    if (wbed_fish() && worm_food(k)) { si(&b, fish_worms(k)); row(x, xr, y + 28, "WORMS", buf, C_G1); }
+    if ((wbed_fish() || heap_fish()) && worm_food(k)) { si(&b, heap_fish() ? TUN.worm_dig : fish_worms(k)); row(x, xr, y + 28, "WORMS", buf, C_G1); }
     else { si(&b, fish_bones(k)); ss(&b, " EATEN"); row(x, xr, y + 28, "BONES", buf, C_W); }
     b = sb(buf, sizeof buf);
     if (is_cooked(k)) {
@@ -8905,14 +9001,14 @@ static const char *hint(void)
     if (R.craft_open) return CRAFT_ORDER[R.craft_sel] == UP_SPOON ? "<>:WOOD A:CARVE B:BACK" : "↑↓:PICK A:MAKE B:BACK";
     if (R.shop_open) return R.shop_sel || R.shop_open == 2 ? "A:BUY B:BACK" : "A:SELL B:BACK";
     if (R.radio_open) return R.radio_rec ? "↑↓:PICK <>:PAGE B:CLOSE" : "<>:PAGE A:NEXT B:CLOSE";
-    if (R.show_pack) return !R.pack_card ? (pack_cards() ? "D-PAD:PICK B:BACK" : "B:BACK") : sel_bottle() || (sel_tea() && S.thermos == 1) ? "A:DRINK B:BACK" : R.pack_sel < S.npack && wbed_fish() ? (worm_food(S.pack[R.pack_sel].k) ? "A:TO WORMS B:BACK" : "B:BACK") : sel_roe() || (R.pack_sel < S.npack && food_value(S.pack[R.pack_sel].k, 0)) ? "A:EAT B:BACK" : "B:BACK";
+    if (R.show_pack) return !R.pack_card ? (pack_cards() ? "D-PAD:PICK B:BACK" : "B:BACK") : sel_bottle() || (sel_tea() && S.thermos == 1) ? "A:DRINK B:BACK" : R.pack_sel < S.npack && (wbed_fish() || heap_fish()) ? (worm_food(S.pack[R.pack_sel].k) ? "A:TO WORMS B:BACK" : "B:BACK") : sel_roe() || (R.pack_sel < S.npack && food_value(S.pack[R.pack_sel].k, 0)) ? "A:EAT B:BACK" : "B:BACK";
     if (R.away) return "A:OK";
     if (R.info) return "B:CLOSE";
     if (R.nest_pop == NP_NOTE) return "B:CLOSE";   /* A too, once you had time to read: you may be tapping it to jig */
     if (R.nest_pop) return R.nest_pop == NP_MAP || R.nest_pop == NP_BOTTLE_MAP ? "TIME:LOOK A:OK" : "A:OK";
     if (S.asleep) return "ANY KEY:WAKE";
     if (R.act == ACT_SHOOT && R.phase == 0) return "LET GO:SHOOT";
-    if (R.act == ACT_MINE || R.act == ACT_WORM) return "B:STOP";
+    if (R.act == ACT_MINE) return "B:STOP";
     if (R.act == ACT_COOK && !R.cook_stop && raw_count() > 1) return "B:STOP";
     if (R.act == ACT_CRAFT && R.act_flag == UP_SPOON && !R.spoon_stop) return "B:STOP";
     if (busy()) return "...";
@@ -8931,8 +9027,8 @@ static const char *hint(void)
         if (near_cat(x)) return "A:GIVE FISH";
         if (near_rshop(x)) return "A:RIVER SHOP";
         int pi = plot_at(x);
-        if (pi >= 0) { int st = plot_stage(pi); return st == 4 ? "A:DIG UP" : S.plots[pi].fed ? "GROWING" : "A:FEED BONES"; }
-        if (at_compost(x)) return worms_left() ? "A:DIG WORMS" : "";
+        if (pi >= 0) { int st = plot_stage(pi); return st == 4 ? "A:DIG UP" : "GROWING"; }
+        if (at_compost(x)) return worms_left() ? "A:DIG WORMS" : compost_empty() ? "A:FEED BONES ↑:FISH" : "";
         if (at_willow(x) && !game_ahead()) return S.willow_wait ? "" : "A:STRIP BARK";
         if (R.chop < 0 && game_ahead()) return tree_at(x) >= 0 ? "A:CHOP B:SHOOT" : "B:SHOOT";
         return tree_at(x) >= 0 ? "A:CHOP" : S.tmap ? "A:DIG" : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";

@@ -85,7 +85,7 @@
 <h3>Kirp ja und</h3>
 <ul>
 <li><b>Kirp (▼)</b> on kiire: kala umbes iga {{dur(jig_wait_s / 60)}} järel, kõrgema tasemega kiiremini. Seisa paigal, kuni kott on täis. Töötab ainult siis, kui mäng on lahti.</li>
-<li><b>Ussiga</b> {{pic('i_worm')}} võtab kirp {{worm_pct}}% varem. Kaeva raba kompostihunnikust {{worm_dig}} ussi, uued tulevad {{dur(worm_back_min)}} pärast, või kasvata neid ussitoas. Iga näkk võtab ühe ussi. Kui usse pole, kirbutad landiga.</li>
+<li><b>Ussiga</b> {{pic('i_worm')}} võtab kirp {{worm_pct}}% varem. Kaeva raba kompostihunnikust {{worm_dig}} ussi või kasvata neid ussitoas. Anna tühjale hunnikule {{compost_bones}} konti (A) või toores, küps või kõrbenud kala (▲), siis on seal {{dur(worm_back_min)}} pärast jälle {{worm_dig}} ussi. Iga näkk võtab ühe ussi. Kui usse pole, kirbutad landiga.</li>
 <li><b>Und (▲)</b> püüab sinu eest ka siis, kui mäng on kinni. Tule {{dur(escape_s / 60)}} jooksul välja võtma, muidu kala pääseb.</li>
 <li>Alguses on sul {{lines_start}} unda. Ühe saad juurde Kalapüügi tasemetel {{line2_lv}}, {{line3_lv}} ja {{line4_lv}}.</li>
 <li>{{pic('net')}} <b>Võrk</b> (Kalapüük {{net_lv}}) käib kahe lähestikku järveaugu vahele. Puuri augud ja vajuta kummagi juures ▲: auku läheb und võrgu otsaga, söödakala pole vaja. Võrk võtab 2 unda. See püüab kala iga {{dur(net_every_min)}} järel, kuni {{net_hold}} tükki. {{net_white_pct}}% on siiad ning {{net_big_pct}}% haugid, lutsud või kohad.</li>
@@ -123,6 +123,7 @@
 </tbody></table></div>
 <ul>
 <li>Iga puu annab {{tree_logs}} palki. Uus puu kasvab asemele: kuusk {{dur(regrow_spruce)}}, mänd {{dur(regrow_pine)}}, kask {{dur(regrow_birch)}} ja vaher {{dur(regrow_maple)}} pärast.</li>
+<li>A valib lähima puu mõne sammu raadiuses, viib su selle juurde ja raiub sealt poolt, kus sa oled. Kui kotis on aardekaart, seisa otse puu juures: lagedal kaevab A maad.</li>
 <li>Kui puu kukub, lähed ise järgmise sama liiki puu juurde, kuni kelk on täis. B lõpetab.</li>
 <li><b>Linnupesad:</b> umbes iga {{nest_one_in}}. palgiga kukub alla linnupesa. Vajuta selle juures {{nest_min}} minuti jooksul A: {{nest_silver_pct}}% pesadest on 1 hõbe, {{nest_bones_pct}}% {{nest_bones}} konti, {{nest_worms_pct}}% {{nest_worms}} ussi, {{nest_fibre_pct}}% {{nest_fibres}} kiudu nööri jaoks, {{nest_map_pct}}% aardekaart või mitte midagi, kui sul kaart juba on. Täis kotiga pesa võtta ei saa.</li>
 <li><b>Jõulud:</b> 1. detsembrist 6. jaanuarini on kuuskedel täht, kuulid ja tuled. Raiuda saab neid nagu ikka.</li>
@@ -167,9 +168,9 @@
 {{gear_table()}}
 </tbody></table></div>
 <h3>Nöör</h3>
-<p>{{cord_fibres}} kiust saab nööri. Seda on vaja esimesele vibule ja võrgule. Kiudu annab mets:</p>
+<p>{{cord_fibres}} kiust saab nööri. Seda on vaja mõlemale vibule ja võrgule. Kiudu annab mets:</p>
 <ul>
-<li>{{pic('willow', 60, 2)}} <b>Vana paju</b> raba laugaste vahel: koorest {{fibre_willow}} kiudu, uuesti {{dur(willow_back_min)}} pärast.</li>
+<li>{{pic('willow', 60, 2)}} <b>Vana paju</b> raba läänepoolses otsas: koorest {{fibre_willow}} kiudu, uuesti {{dur(willow_back_min)}} pärast.</li>
 <li>{{pic('nest')}} <b>Linnupesad:</b> {{nest_fibre_pct}}% pesadest on {{nest_fibres}} kiudu.</li>
 </ul>
 <h3>Lusikad</h3>
@@ -192,7 +193,7 @@
 <section id="kaubad">
 <h2>Kartul, puskar ja naabrid</h2>
 <div class="game">{{pic('potato', 16, 4, 64)}} {{pic('i_puskar', 0, 4)}} {{pic('river_npc', 26, 4)}}</div>
-<p><b>Kartul on raha, mitte toit.</b> Rabas, kus maa all on laava ja lund pole, kasvab 4 metsikut taime, mis valmivad {{dur(potato_grow_min)}} pärast. Taim annab {{potato_yield}} kartulit. Kui väetad seda kasvu ajal {{meal_per_feed}} luuga, saad {{potato_fed_yield}}.</p>
+<p><b>Kartul on raha, mitte toit.</b> Rabas, kus maa all on laava ja lund pole, kasvab 4 metsikut taime, mis valmivad {{dur(potato_grow_min)}} pärast. Taim annab {{potato_yield}} kartulit. Kompostiga annab {{potato_fed_yield}}: kaeva kõrval olev kompostihunnik tühjaks ja viskad komposti kõigile 4 taimele.</p>
 <p><b>Puskar</b> ravib kohe {{puskar_hearts}} südant, täidab energia ja on raha jõenaabri juures. Enne jahti tasub paar pudelit varuda.</p>
 <h3>Naaber kaugel jääl</h3>
 <p>Iga päev ostab ta ühte liiki toorest kala ja maksab {{ORDERS[0][2]}} kartulit. Mida ta täna tahab, ütleb raadio: {{order_list()}}. Landid ostad korra ja need kehtivad talve lõpuni.</p>

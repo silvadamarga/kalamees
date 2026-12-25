@@ -225,6 +225,7 @@
     X(regrow_pine,        45, "Stove & wood", "A pine stump grows back after (game min; Silver, Dec 24: was 60)") \
     X(regrow_birch,       60, "Stove & wood", "A birch stump grows back after (game min)") \
     X(regrow_maple,       60, "Stove & wood", "A maple stump grows back after (game min)") \
+    X(chop_reach_px,      32, "Stove & wood", "A picks the nearest standing tree this near (px) and walks to it; with a treasure map in the pack only 14, as A digs on open ground (Silver, Dec 25; number Claude's)") \
     X(chop_walk_px,      360, "Stove & wood", "A tree falls: walk on to the next one of its kind this near (px), till the sled is full; 0 = stop (Silver, Dec 24; number Claude's)") \
     X(nest_one_in,        40, "Stove & wood", "A bird's nest comes down with one log in this many (Silver, Dec 24: 30 was too common; number Claude's)") \
     X(nest_min,            8, "Stove & wood", "A bird's nest is gone after (game min), also while the game is off (Silver, Dec 24)") \
@@ -317,10 +318,10 @@
     X(fox_flee_px,        70, "Hunting", "The fox runs off when you come this close (px)") \
     X(fox_respawn_min,    60, "Hunting", "A new fox turns up after (game min) (Silver, Dec 21: 1 h)") \
     X(cord_fibres,          3, "Cord", "Fibres in one cord (all of this section: Dec 25, numbers Claude's)") \
-    X(bow_cord,             1, "Cord", "Cords in the first bow (0 = none)") \
-    X(fibre_willow,         3, "Cord", "Fibres from the bark of the willow in the bog") \
-    X(willow_back_min,    480, "Cord", "The willow's bark can be stripped again after (game min)") \
-    X(fibre_ms,          1800, "Cord", "Stripping the willow takes (ms)") \
+    X(bow_cord,             1, "Cord", "Cords in a bow, the first one and the maple one (0 = none; Silver, Dec 25: the maple bow too)") \
+    X(fibre_willow,         6, "Cord", "Fibres from the bark of the willow in the bog (Silver, Dec 25: 6, enough for both bows; was 5, first 3)") \
+    X(willow_back_min,    480, "Cord", "The willow's bark can be stripped again after (game min; Silver, Dec 25: 8 h)") \
+    X(fibre_ms,          4000, "Cord", "Stripping the willow takes (ms), three pulls") \
     X(nest_fibre_pct,      15, "Cord", "Bird's nest: % with fibres, out of the empty ones") \
     X(nest_fibres,          3, "Cord", "Fibres in a bird's nest") \
     X(net_lv,              12, "Net", "Fishing level for the net (all of this section: Dec 25, numbers Claude's)") \
@@ -377,18 +378,19 @@
     X(dig_box_top,        66, "Bunker", "Outline of the next room to dig: top picture row") \
     X(dig_box_bot,       153, "Bunker", "Outline of the next room to dig: bottom picture row") \
     X(flicker_pct,       100, "Bunker", "Lamp and fire flicker strength (%, 0 = steady)") \
-    /* potatoes in the bog (v13, Silver): plant, feed bone meal for more, dig up */ \
+    /* potatoes in the bog (v13, Silver): they grow by themselves, compost for more (Dec 25; it was bones), dig up */ \
     X(potato_grow_min,   360, "Potatoes", "Wild potato plants are ripe after (game min), then grow again") \
     X(potato_yield,        2, "Potatoes", "Potatoes dug up from a plant") \
-    X(potato_fed_yield,    5, "Potatoes", "Potatoes dug up when it was fed bones") \
-    X(meal_per_feed,       2, "Potatoes", "Bones to feed one plant") \
+    X(potato_fed_yield,    5, "Potatoes", "Potatoes dug up when it got compost") \
     X(potato_food_min,    45, "Potatoes", "Baked potato = this many minutes of warm drain") \
     X(cook_potato_xp,      4, "Potatoes", "Cooking XP for baking a potato") \
     /* the compost pile in the bog (Silver, Dec 23: worms that make the kirp fast; 5 a pile and 1 h are Silver's numbers) */ \
     X(lava_glow,          75, "View", "Light the lava under the bog throws on the soil, % (0 = none)") \
     X(worm_dig,            5, "Fishing", "Worms in the compost pile each time") \
-    X(worm_back_min,      60, "Fishing", "The compost pile is full again this long after the last dig (game min)") \
-    X(worm_ms,           630, "Fishing", "Digging out one worm (ms)") \
+    X(compost_bones,       5, "Fishing", "Bones the empty compost pile takes, or any one fish (Silver, Dec 25: it needs food like the worm room; number as there)") \
+    X(spread_ms,        5200, "Fishing", "Digging out the compost pile (ms): four spadefuls on the potatoes, the worms on the way") \
+    X(worm_back_min,      60, "Fishing", "The compost pile is full again this long after it was fed (game min)") \
+    X(worm_ms,           630, "Fishing", "Taking the grown worms out of the worm bed (ms)") \
     X(worm_pct,           50, "Fishing", "Kirp with a worm: bites come this % sooner, instead of the lure's bonus") \
     /* cooking */ \
     X(burn_start_pct10, 350, "Cooking", "Burn chance at cooking lv 1 (tenths of %)") \

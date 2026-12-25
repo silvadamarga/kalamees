@@ -164,6 +164,7 @@ extern const Sprite SPR_a_whitefish_hooked;
 extern const Sprite SPR_a_whitefish_flop;
 extern const Sprite SPR_a_pile_whitefish;
 extern const Sprite SPR_a_hang_whitefish;
+extern const Sprite SPR_a_bark;
 extern const Sprite SPR_a_neighbour_jig;
 extern const Sprite SPR_a_fox_trot;
 extern const Sprite SPR_a_raven_hop;
@@ -201,6 +202,7 @@ extern const Sprite SPR_p_smoke_hang;
 extern const Sprite SPR_p_run;
 extern const Sprite SPR_p_dig;
 extern const Sprite SPR_p_pet;
+extern const Sprite SPR_p_bark;
 
 extern const Sprite SPR_a_river_npc;
 extern const Sprite SPR_a_sleep;

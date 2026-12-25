@@ -55,19 +55,23 @@ stream, a big lava pocket, a vent and a repainted bog were tried and dropped). T
 the pools set into it (Silver: no planks; the boardwalk is gone).
 A frog (Silver, Dec 23; art/scripts/frog.py) sits at FROG_X by the third pool, croaks, leaps in when you come within 34 px and
 climbs out once you are 64 px away. Only to look at, not saved. The one asleep in the soil (u_frog) stays.
-Compost pile, 54 px, middle at COMPOST_X 246: A digs worm after worm (ACT_WORM, anim 'dig', worm_ms 630 each) until the pile is
-empty; B or walking stops it. worm_dig 5 a pile, full again worm_back_min 60 after the last dig (Silver's numbers); it shrinks a
-step per worm (compost.png, draw_compost; WORM_AT is in lava.py and game.c). Save.worms, worm_out, worm_used. The kirp
+Compost pile, 54 px, middle at COMPOST_X 246: A digs it all out (ACT_SPREAD, anim 'dig', spread_ms 5200; until Dec 25 worm after worm), and
+it can't be stopped. worm_dig 5 a pile (Silver); it shrinks a step per worm (compost.png, draw_compost; WORM_AT is in lava.py and game.c). Save.worms, worm_out, worm_used. Since Dec 25 (Silver:
+needs bones or fish like the worm room) a dug out pile stays empty (compost_empty: worm_used at worm_dig) until compost_feed: A gives compost_bones 5, UP opens the pack for one fish
+(heap_fish, through the worm bed's wbed_up and wbed_give), any fish 5 worms. worm_out is now the minute it was fed, ready worm_back_min 60 later; a new winter's pile is full (Claude's).
+One animation for the worms and the potatoes (Silver): four spadefuls, each (spread_dig) has its share of the worms, 1, 1, 1 and 2, and sets Plot.fed on one plant, ripe ones too. spread_at says where he is;
+plot_fed hides the compost while it is in the air. Closed halfway, A digs out what is left and all four plants get theirs.
+With 99 worms he digs on and the rest are lost, so the potatoes still get their compost. No save version bump: an older save's pile that was dug empty wants food. The kirp
 takes a worm by itself when you have one (R.jig_worm): bites come worm_pct (50) % sooner, instead of the lure's bonus, not on
 top of it; without worms it is the lure as before. The bite takes the worm, stopping early keeps it. The 50 % is Claude's.
 How the kirps look (Silver, Dec 23; the old spoon is gone): kirp.png, a frame each (art/scripts/kirps.py, kirp_look): willow
 leaf to start with, silver kirp a crescent moon (2 stars: a gold star in it, 3 stars: a full ring edged in gold), BLOODWORM JIG a gold bead with red tails, SILVER MINNOW a small fish. The
 silver kirp shows whenever you have one (Silver, Dec 23: the upgrade looked the same, as the neighbour's lure went first), else the
 neighbour's lure in its own water; the lure's bonus counts all the same. A worm on the hook hides them: anim 'bait', the compost worm wriggling.
-Potatoes (v13, Silver: they grow wild in the bog, no seeds; bone meal for more): 4 wild plants on the bog field at
-x 158/174/190/206 (art/scripts/potato.py: mound, sprout, leafy, flowering, ripe + a bone-meal overlay). They grow by
+Potatoes (v13, Silver: they grow wild in the bog, no seeds; compost for more): 4 wild plants on the bog field at
+x 158/174/190/206 (art/scripts/potato.py: mound, sprout, leafy, flowering, ripe + a compost overlay). They grow by
 themselves to ripe in 6 h of game time (also while the game is off) and start again after you dig them up.
-A on a growing plant feeds it bone meal (once, 2 meal): 5 potatoes instead of 2. A when ripe digs them up.
+With compost (Plot.fed, from the pile; 2 bones a plant until Dec 25) 5 potatoes instead of 2. A when ripe digs them up.
 The potatoes show in the soil under each plant (draw_tubers): more and bigger as it grows, the whole harvest when ripe.
 Potatoes are money (lure shop) and later moonshine (Silver, Dec 17), not food: the stove no longer bakes them.
 Baked potatoes from older saves can still be eaten with B; the pack shows them only while you have some.
@@ -247,8 +251,10 @@ Rooms, the dig and the cellar are part of the winter (save v8) and start over wi
 Crafting: workbench in the workshop, the angler hammers for craft_ms (4.8 s, before act_speed_pct). Bones come from cooking and smoking (perch 1, pike 2). The bench top is 16 px above the floor, at the angler's chest (Silver, Dec 24: 6 px lower than before; bunker.py draw_workshop).
 Workbench list (Silver, Dec 20, one scrolling list since Dec 22): CRAFT_ORDER, CRAFT_ROWS of them on screen, UP/DOWN moves R.craft_sel (held: every 120 ms, stops at the ends; a new press wraps), a scroll bar on the right.
 Fibres and cord (Dec 25, an idea from the players; all numbers are Claude's, tune section Cord): the bark of the old willow in the bog, and a bird's nest with luck (nest_fibre_pct 15,
-nest_fibres 3, out of the empty nests). The first version's nettles, river willow and spruce roots at a stump are gone. at_willow is the bank between the two pools (WILLOW_X), ACT_FIBRE strips the bark. The willow is not in TREE_POS: it can't be chopped, and birds and nests leave it alone. willow.png has it whole and stripped (art/scripts/willow.py). Keep WILLOW_X off the X of a
-treasure map (TMAP): A strips bark there and would never dig. UP_CORD at the bench turns cord_fibres 3 into S.cord, the first bow takes bow_cord (cord_cost); a bow you have stays.
+nest_fibres 3, out of the empty nests). The first version's nettles, river willow and spruce roots at a stump are gone. The willow stood between the two pools; since Dec 25 (Silver) it stands at the bog's west end (WILLOW_X 40) in place of the outer of the two birches there:
+NTREES_W is 14, Save.trees_w keeps 15 slots and tree() skips slot 0. at_willow gives way to a standing tree that is nearer (the birch at 96). It gives fibre_willow 6, enough for both bows (5 left you one short, an 8 h wait in the middle of the werewolf speedrun), and its bark is back after willow_back_min 480 (both Silver). A within chop_reach_px walks you to it (R.chop_to = TO_WILLOW) and
+ACT_FIBRE strips it: three pulls of anim.py's 'bark' (row appended to the committed atlas), bark_step says where he is and draw_willow bares the trunk along with his hands, a third a pull, from the stripped picture (gfx_clip_y1). The willow is not in TREE_POS: it can't be chopped, and birds and nests leave it alone. willow.png has it whole and stripped (art/scripts/willow.py). Keep WILLOW_X off the X of a
+treasure map (TMAP): A strips bark there and would never dig. UP_CORD at the bench turns cord_fibres 3 into S.cord, each bow, the maple one too (Silver, Dec 25), takes bow_cord (cord_cost); a bow you have stays.
 No save bump, all in old pad bytes: S.fibres (carried, beasts take them), S.cord (at home), S.willow_wait (minutes left, counted down in sim_minute).
 Fish net (Dec 25, an idea from the players: fishing should count for more; all numbers are Claude's, tune section Net): UP_NET at the bench, made once a winter for cord
 (cord_cost) and a Fishing level (fish_need). S.net_min (old pad bytes, no save bump) is 0 = not made, else 1 + the minutes fished: sim_minute counts it up to net_every * net_cap,
@@ -285,6 +291,12 @@ spoon_ms 3600, twice and for spoons three times what they were, Claude's numbers
 Chop till the sled is full (Silver, Dec 24): when a tree falls swing_update picks next_tree (nearest standing one of the kind
 within chop_walk_px 360, Claude's number) into R.chop_to; input() waits for the fall, walks there and calls chop_start. A is
 ignored on the way, opening the pack only pauses it, anything else stops it. Not saved.
+The nearest tree (Silver, Dec 25: no "walk to a tree" when one is close, A walks there; chop from both sides): tree_at is the nearest standing tree
+within chop_reach_px 32 (Claude's number, about half the gap between two trees), else the stump you are at (14 px); the panel, the hint and A all use it. With a treasure map
+in the pack the reach is 14, or A could never dig on open ground. A sets R.chop_to as after a felled tree, R.chop_go says when he may set off. chop_spot is 13 px from the tree
+on your side, S.face is the side while chopping. R.fall_left and Tree.nest_l (the last pad byte, no save version bump): the tree and its nest come down on the far side.
+The chop strip (Dec 25, redrawn: the blade flipped over in mid-swing, had holes when turned, and an arm hid the face): 8 frames of 150 ms, impact on frame 5, so CHOP_LEAD is 800 of 1200.
+anim.py has the axe's head drawn by hand at three angles (AXE_HEAD), both hands are on the handle, the edge is left out while it is in the wood. Only its row was put into the committed atlas.
 Bird's nests (Silver, Dec 24: A picks it up, not an item; 10% silver, 30% bones, 30% worms, 30% nothing; since Dec 25 15 of those 30 have fibres and 15 a map, so a nest is empty only when you carry a map): one log in nest_one_in (40, Claude's; 30 was too common:
 Silver), gone after nest_min (8, Silver; sim_minute counts it down, so also while away). Tree.nest holds the minutes left (was a pad byte, so no save version bump), at most one a tree, art/scripts/nest.py. The silver is smelted.
 Taking one opens a popup with what was in it (Silver, Dec 24): R.nest_pop, draw_nest_pop. The game goes on behind it, any button shuts it, A only after nest_pop_ms.
@@ -294,7 +306,7 @@ odds and the 2 silver after that are Claude's): S.tmap (TMAP index + 1) and S.ha
 winter starts without the hatchet (Silver, Dec 24). The map is an item in the pack like a jar (Silver, Dec 24): map_at, one place after the jars, lost to the wolf and the bear.
 R.nest_map: the nest the staging cheat put a map in. draw_tmap inks the map from TREE_POS, DARK_TREES and the landmarks at half size, so a moved tree moves on the map too: check
 the X is still on open ground (over 14 px from a tree). The dig is ACT_TREASURE. The golden blade is a_axe, a strip drawn over a_chop
-(art/scripts/treasure.py cuts it from the atlas: run it again if chop changes). hatchet_pct shortens SWING_MS, the swings a log takes stay.
+(art/scripts/treasure.py finds the blade by drawing anim.py's chop in another steel, LOOK 'axe': run it again if chop changes). hatchet_pct shortens SWING_MS, the swings a log takes stay.
 lang_hash went to 2048 slots, up to 1800 texts.
 Kalev's things (Silver, Dec 24): the chests give the hatchet, the mittens, the thermos, in this order, then something by luck (chest_*, odds and amounts Claude's; a star spoon
 is what is left of 100). S.thermos and S.mittens are in v44's pad bytes, no save version bump; for one winter, and no animal takes them, like the hatchet. Mittens: mittens_pct 15 off
