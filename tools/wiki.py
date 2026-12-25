@@ -199,7 +199,8 @@ GEAR = {  # RECIPE's order (the UP_ enum in game.c): what each step gives, in Es
                    + [('kirp võtab veel {silver_kirp_step_pct}% varem', 'the jig bites another {silver_kirp_step_pct}% sooner')] * 2,
     'TENT': [('kaugel jääl: kuni selle ahi põleb, energiat ei kulu', 'on the far ice: no energy used while its stove burns')],
     'SPOON': [('vaja kalasupi keetmiseks; kogumiseks', 'needed to cook fish soup; to collect')],
-    'CORD': [('esimese vibu nöör', 'the string of the first bow')]}
+    'CORD': [('esimesele vibule ja võrgule', 'for the first bow and the net')],
+    'FISH NET': [('püüab ise kahe lähestikku augu vahel', 'fishes by itself between two holes close together')]}
 
 
 def gear_table():
@@ -212,6 +213,7 @@ def gear_table():
               'SILVER KIRP': tx('hõbe {silver_per_kirp}', 'silver {silver_per_kirp}').format(**TUNE)}
     silver['CORD'] = tx('{cord_fibres} kiudu', '{cord_fibres} fibres').format(**TUNE)
     bow = tx(', {bow_cord} nöör', ', {bow_cord} cord').format(**TUNE) if TUNE['bow_cord'] else ''
+    cords = {'FISH NET': 'net'}
     silver['SPOON'] = tx('1 palk, mis tahes puit', '1 log of any wood')
     store = tx('hõbe {silver_per_store}', 'silver {silver_per_store}').format(**TUNE)   # the last cellar and woodshed step: logs and silver
     sled = tx('hõbe {silver_per_sled}', 'silver {silver_per_sled}').format(**TUNE)
@@ -219,7 +221,7 @@ def gear_table():
         for t, g in enumerate(gives):
             lv, spruce, pine, birch, bones, _, maple = steps[3 * i + t] if t < 3 else sled4
             out.append((f'<b>{word(name)}</b>' + (f' {t + 1}' if len(gives) > 1 else ''), lv,
-                        (cost(spruce, pine, birch, maple, bones) or silver[name]) + (f', {store}' if t == 2 and name in ('FISH CELLAR', 'WOODSHED') else f', {sled}' if t == 3 else bow if name == 'BOW' and t == 0 else ''), tx(*g).format(**TUNE)))
+                        (cost(spruce, pine, birch, maple, bones) or silver[name]) + (f', {store}' if t == 2 and name in ('FISH CELLAR', 'WOODSHED') else f', {sled}' if t == 3 else bow if name == 'BOW' and t == 0 else tx(', {%s_cord} nööri, Kalapüük {%s_lv}', ', {%s_cord} cords, Fishing {%s_lv}').replace('%s', cords[name]).format(**TUNE) if name in cords else ''), tx(*g).format(**TUNE)))
     return rows(out)
 
 

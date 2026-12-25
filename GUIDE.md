@@ -130,6 +130,10 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   rod tier. A salmon that got away stays in the river and can bite again. Legendary fish never get away.
 - **Far ice** (east of the lake): the fish bite as well as by the shore, but the very biggest keep to the deep
   here, and there are more bream and zander.
+- **Net** (from the workbench): it catches fish by itself, also with the game closed. It hangs between two holes: drill two on the lake close together (as near as the game lets you,
+  or a little further) and press ↑ at each. Each gets an und with an end of the net and no bait fish, and takes one of your lines. Then it catches a fish every hour and a half,
+  3 in 10 whitefish and 3 in 10 pike, burbot or zander. At 8 fish it is full and stops until you lift it: stand there and press A. Its fish give half the XP and set no records.
+  ↑ at an empty net takes it out, so you can set it elsewhere. Its holes don't freeze over while it is in.
 - Each hole gives 10 fish, then it is fished out for an hour. Holes freeze over after a day, but one with a line or a hooked fish in it
   stays open until you take the line out or the fish gets away, and a fished-out one stays open until its hour is up.
 - You get 2 lines, 3 at Fishing 5, 4 at 20 and 5 at 30. You can have one hole more than your lines
@@ -188,6 +192,7 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
 - **Sled** (+5 logs a tier, 4 tiers, 10 → 15 → 20 → 25 → 30): 6 spruce, then 6 pine (Crafting 3), then 6 birch (Crafting 6), last 8 birch + 6 smelted silver (Crafting 8).
 - **Cord**: 3 fibres, as many as you like. The first bow needs one for its string. The fibres come from the bark of the old
   **willow** between the bog's pools (A, 3 fibres, again after 8 hours), and 3 bird's nests in 20 have 3. The wolf and the bear take the fibres you carry; the cord stays at home.
+- **Net** (Fishing 12): 4 pine + 6 cord. Made once, it fishes by itself, see [Fishing](#fishing).
 - **Bow**: 4 spruce + 1 cord. Then the **maple bow** (level 2): 3 maple + 6 bones. A full draw takes 0.6 s
   instead of 1 s and the arrow flies about 185 px instead of 134.
 - **Arrows**: 5 for 1 spruce + 2 bones, up to 99.
