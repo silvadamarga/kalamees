@@ -513,14 +513,18 @@ IP addresses (Silver, Dec 23, to tell bots from players): docs/player_ips.sql. T
 save_backups write (player, ip) into the private table player_ips, and a nightly pg_cron job deletes an address 30 days after that
 player last used it. The page sends nothing new and no function returns it. src says cf (Cloudflare's header) or xff (a client can fake it).
 
-Staging page (Silver, Dec 21): https://silvadamarga.github.io/kalamees/staging/ is the newest open PR from this repo
+Staging page (Silver, Dec 21): https://silvadamarga.github.io/kalamees/staging/ goes to the newest open PR from this repo
 (main when none), rebuilt by .github/workflows/pages.yml on every PR push and on main. It has its own save, player id
 and settings (localStorage keys start with staging.) and never submits online records; a yellow tag names the PR.
+Every open PR (Dec 25) is at /staging/pr-N/ and main at /staging/main/; the picker top left (web/staging_pick.js) changes between them.
+tools/staging.sh builds them all and puts main's picker into each page, so an old branch has it too. Each PR has its own save
+(keys start with staging.pr-N.), because two PRs can give the same new SAVE_VERSION different fields; main has the plain staging. keys.
+A PR that doesn't build is greyed out in the picker and stops neither the live game nor the others.
 Cheats (Silver, Dec 23): a tap on the yellow tag opens them: skill levels, every live save field, teleports, time skips,
 a treasure map in the pack or in a nest by the nearest tree (Silver, Dec 24: clue scroll spawn). They are the
-dev build's hooks (src/dev.inc), so only the staging build has them: build_web.sh with STAGING=1, or in the workflow's stg folder, adds
+dev build's hooks (src/dev.inc), so only the staging build has them: build_web.sh with STAGING=1 adds
 -DKALAMEES_DEV; the live game is built without. Skipped time is kept (kalamees.skew.v1) so the clock never runs backwards.
-Try it locally: STAGING=1 ./build_web.sh, then open build/staging/index.html.
+Try it locally: STAGING=1 ./build_web.sh, then open build/staging/index.html. All of staging, with the picker: tools/staging.sh DIR/staging, then serve DIR.
 Dec 21 (Silver): smoking a fish took smoke_ms 900 (was 2720) until Dec 25, when the smokehouse got lines like the stove's. One-shot action strips
 now always play whole within their phase. CHARACTER left the GAME menu: A at the coat peg and boots left of the
 ladder in the ladder room (at_clothes, hint A:CLOTHES / A:RIIDED) opens it, so it needs the ladder room dug.
