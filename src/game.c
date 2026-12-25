@@ -3529,7 +3529,7 @@ static int fox_alive(void) { return !S.fox_dead || S.t - S.fox_dead >= TUN.fox_r
 static int bear_alive(void) { return !S.bear_dead || (S.were != 1 && S.t - S.bear_dead >= TUN.bear_respawn_min); }
 static int in_cave(void) { return S.under && S.px >= DARK_X; }
 /* The werewolf (libahunt; Dec 25, an idea from the players): behind the bear's den goes a burrow. With the winter's first bear shot
- * and the den empty, a raw salmon laid there brings it out. Only silver hurts it, were_arrows of them, and the tips stay
+ * and the den empty, a salmon laid there brings it out. Only silver hurts it, were_arrows of them, and the tips stay
  * in it. It comes back out whenever you climb down until it is dead, wounds and all. Its pelt keeps the wolf off you. */
 #define WERE_REACH 34                /* its claws reach you from here */
 #define WERE_HOWL_MS 1600            /* it comes out howling: time to back off */
