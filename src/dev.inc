@@ -307,7 +307,7 @@ DEV_EXPORT(dev_action) int dev_action(int a, int arg, int arg2)
     case DA_GAME_BACK:                 /* hares, fox, wolf, bear and the silver veins are back */
         for (int i = 0; i < NHARES; i++) S.hare_dead[i] = imin(S.hare_dead[i], S.t - 100000);
         S.fox_dead = S.wolf_dead = S.bear_dead = S.t - 100000;
-        S.nettle_wait = S.willow_wait = 0; S.ore_out = 0; S.ore_used = 0; S.worm_out = 0; S.worm_used = 0;
+        S.willow_wait = 0; S.ore_out = 0; S.ore_used = 0; S.worm_out = 0; S.worm_used = 0;
         return 1;
     case DA_MAP:                       /* a treasure map in the pack; again: the next place's */
         if (!S.tmap && S.npack >= pack_cap()) return 0;
