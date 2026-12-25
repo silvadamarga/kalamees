@@ -297,6 +297,7 @@ are knobs too, left at the old pace (100%, 23) after Silver said only woodcuttin
 Dec 21 (Silver: "animations so slow it feels the game is lagging"): act_speed_pct 160, then ("a bit too fast")
 130 (landing a fish 3.2 s -> 2.5 s; Dec 24, Silver: cooking and crafting slower per item, cook_ms 5440, craft_ms 4800 and
 spoon_ms 3600, twice and for spoons three times what they were, Claude's numbers), +XP text pop_ms 2400 -> 1100 -> 1500, rising 12 px.
+Dec 25 (Silver: catching a tiny bit slower): land_time_pct 115 stretches ACT_LAND only, its times and its strips (act_pct), 2.5 s -> 2.8 s.
 Chop till the sled is full (Silver, Dec 24): when a tree falls swing_update picks next_tree (nearest standing one of the kind
 within chop_walk_px 360, Claude's number) into R.chop_to; input() waits for the fall, walks there and calls chop_start. A is
 ignored on the way, opening the pack only pauses it, anything else stops it. Not saved.
@@ -715,7 +716,10 @@ the room to come, marked NOT DUG YET. Any button closes it; A and B do nothing m
 B no longer draws the bow on the lower floor. Lines are at most 32 letters in both languages. When a room's rule
 changes in tune.h, change its text too. +3.8 KB wasm.
 
-Live bait (Silver, Dec 22): an und shows the small fish that baits it, hooked through the back and swimming on the line (draw_bait_fish), at bait_fish_pct 75 % of its size (Silver, Dec 23: a bit smaller; the number is Claude's).
+Sizes (Silver, Dec 25): the fish swimming under the ice are each up to fish_size_var 12 % smaller or bigger than their picture (swim, draw_sized_fish),
+always the same one for the same fish. Only looks: the catch has nothing to do with it, and a fish at the bait is drawn as it is.
+
+Live bait (Silver, Dec 22): an und shows the small fish that baits it, hooked through the back and swimming on the line (draw_bait_fish), at bait_fish_pct 75 % of its drawn size (Silver, Dec 23: a bit smaller; the number is Claude's).
 Hole.bait remembers its kind (a former pad byte, so no new save version; 0 = an older line, drawn as a roach). In the last 30 s it pulls
 away from the big fish; once the flag is up it is gone.
 

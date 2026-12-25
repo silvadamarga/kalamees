@@ -424,6 +424,7 @@
     X(jig_spam_pct,      200, "Skills", "...the jig works at this % speed while you keep tapping (Silver, Dec 22: too fast, was 300)") \
     X(mine_spam_pct,     200, "Skills", "...mining silver runs at this % speed while you keep tapping (Silver, Dec 25; the number is the chopping's)") \
     X(act_speed_pct,     130, "Skills", "Actions (drill, set line, land, cook, climb, eat...) play at this % speed (Silver, Dec 21: 100 laggy, 160 a bit too fast)") \
+    X(land_time_pct,     115, "Skills", "Landing a fish (reeling in, the flop, holding it up) takes this % of the time it would at act_speed_pct (Silver, Dec 25: a tiny bit slower; number Claude's)") \
     /* view: how the 240-row world picture sits on the screen (no game rules) */ \
     X(view_lift,          30, "View: world", "World moved down by (px); the gap on top is new night sky") \
     X(view_cut_y,        102, "View: world", "Picture row where the cut starts (bunker interior is rows 70-153)") \
@@ -455,6 +456,7 @@
     /* other screen text and boxes */ \
     X(hole_box_dy,         6, "View: boxes & text", "Line timer box: px below the bait") \
     X(hole_box_y,         75, "View: boxes & text", "LEFT / OUT box top (picture row)") \
+    X(fish_size_var,      12, "View: boxes & text", "Fish swimming under the ice are up to this % smaller or bigger than drawn, each its own size (Silver, Dec 25; number Claude's)") \
     X(bait_fish_pct,      75, "View: boxes & text", "The small fish on a baited line: % of its swimming size (Silver, Dec 23: a bit smaller; was 100)") \
     X(hole_box_w,         44, "View: boxes & text", "Hole box width") \
     X(hole_box_h,         22, "View: boxes & text", "Hole box height (text rows at +3 and +12)") \
