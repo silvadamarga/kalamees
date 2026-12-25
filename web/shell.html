@@ -276,6 +276,7 @@ const env = {
     const w = new Int32Array(mem.buffer, v, 2); w[0] = r.cm; w[1] = r.g;
     return r.mine ? 2 : 1;
   },
+  js_send_catch: (f, p, cm, g) => online.landed(f, cstr(p), cm, g >>> 0),
   js_send_winter: (id, p, mode, harsh, min, alive, dies) => online.winter(id >>> 0, cstr(p), mode, !!harsh, min, !!alive, dies),
   js_send_bear: (id, p, mode, min) => online.run('submit_bear', id >>> 0, cstr(p), mode, min),
   js_send_were: (id, p, mode, min) => online.run('submit_were', id >>> 0, cstr(p), mode, min),
@@ -301,7 +302,7 @@ const cstr = (p) => { const u = new Uint8Array(mem.buffer, p, 8); let s = ''; fo
 const online = {
   url: 'https://sojgudqwywecoctevxzs.supabase.co/rest/v1/rpc/',
   key: 'sb_publishable_xwYDPKYv9xqsc8UQzX4P6g_3c3oR-lm',
-  best: {}, top: [[], [], [], [], []], timer: 0, last: 0,
+  best: {}, top: [[], [], [], [], [], []], timer: 0, last: 0,
   player() {
     let id = store.get('kalamees.player.v1');
     if (!id) {
@@ -318,12 +319,14 @@ const online = {
   },
   load() {
     this.last = Date.now();
-    /* every list in one call (Dec 22): the best 50 with facts for the picked row; list 3 is the record fish, 4 the werewolf speedrun */
+    /* every list in one call (Dec 22): the best 50 with facts for the picked row; list 3 is the record fish, 4 the werewolf speedrun, 5 this week's biggest fish */
     this.call('hiscores', { p_player: this.player() }).then((rows) => {
       if (!Array.isArray(rows)) { this.loadOld(); return; }
-      const t = [[], [], [], [], []], b = {};
+      const t = [[], [], [], [], [], []], b = {};
       for (const r of rows) if (r.list === 3) b[r.fish] = r; else (t[r.list] || []).push(r);
       this.top = t; this.best = b;
+      const c = this.weekBest(), mine = t[5].find((r) => r.mine);
+      if (c && !(mine && mine.g >= c.g)) this.sendWeek();   /* caught offline */
     });
   },
   loadOld() {   /* a server without hiscores(): top tens, no facts */
@@ -331,7 +334,7 @@ const online = {
       if (Array.isArray(rows)) { const b = {}; for (const r of rows) b[r.fish] = r; this.best = b; }
     });
     this.call('top_winters', { p_player: this.player() }).then((rows) => {
-      if (Array.isArray(rows)) { const t = [[], [], this.top[2], [], this.top[4]]; for (const r of rows) (t[r.list] || []).push(r); this.top = t; }
+      if (Array.isArray(rows)) { const t = [[], [], this.top[2], [], this.top[4], []]; for (const r of rows) (t[r.list] || []).push(r); this.top = t; }
     });
     this.call('top_bears', { p_player: this.player() }).then((rows) => {
       if (Array.isArray(rows)) this.top[2] = rows.map((r) => ({ ...r, alive: false }));
@@ -345,6 +348,23 @@ const online = {
   winter(id, name, mode, harsh, min, alive, dies) {
     if (!/^[A-Z0-9 ]{1,5}$/.test(name)) return;
     this.call('submit_winter', { p_player: this.player(), p_winter: id, p_name: name, p_mode: mode, p_harsh: harsh, p_minutes: min, p_alive: alive, p_dies: dies });
+    clearTimeout(this.timer); this.timer = setTimeout(() => this.load(), 3000);
+  },
+  /* This week's biggest fish (Silver, Dec 26): the player's heaviest of the week waits here until the server has it.
+   * Weeks are counted from Monday 00:00 UTC, as in submit_week (docs/hiscores.sql). */
+  week: () => Math.floor((Date.now() / 864e5 + 3) / 7),
+  weekBest() {
+    try { const c = JSON.parse(store.get('kalamees.week.v1')); return c && c.week === this.week() ? c : null; } catch (e) { return null; }
+  },
+  sendWeek() {
+    const c = this.weekBest(); if (!c) return;
+    this.call('submit_week', { p_player: this.player(), p_week: c.week, p_name: c.name, p_fish: c.f, p_cm: c.cm, p_g: c.g });
+  },
+  landed(f, name, cm, g) {
+    if (!/^[A-Z0-9 ]{1,5}$/.test(name) || !g) return;
+    const c = this.weekBest(); if (c && c.g >= g) return;
+    store.set('kalamees.week.v1', JSON.stringify({ week: this.week(), f, name, cm, g }));
+    this.sendWeek();
     clearTimeout(this.timer); this.timer = setTimeout(() => this.load(), 3000);
   },
   send(f, name, cm, g) {

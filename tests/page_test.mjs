@@ -5,7 +5,7 @@ const html = fs.readFileSync('web/shell.html', 'utf8');
 const cut = (from, to) => { const a = html.indexOf(from), b = html.indexOf(to, a); if (a < 0 || b < 0) throw new Error(`web/shell.html has no "${from}" ... "${to}" any more`); return html.slice(a, b); };
 const code = cut("const SAVE_KEY =", '\n') + cut('const BAK_KEY =', '/* not in Firefox') + cut('const b64 =', '/* seconds skipped')
   + cut('const env = {', 'const cstr =') + '\nreturn { load: env.js_load, ver: () => savedVer };';
-const good = fs.readFileSync('tests/saves/v48.sav'), older = fs.readFileSync('tests/saves/v47.sav');
+const good = fs.readFileSync('tests/saves/v49.sav'), older = fs.readFileSync('tests/saves/v48.sav');
 const b64 = (u) => Buffer.from(u).toString('base64');
 const MAIN = 'kalamees.save.v1', BAK = 'kalamees.save.bak';
 let bad = 0, checks = 0;

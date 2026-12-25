@@ -37,3 +37,5 @@ F(caught_whitefish, 7) F(best_whitefish_cm, 49) F(ever_whitefish_cm, 52) F(secon
 /* v42 to v48 */
 A(stuck, i) A(stuck_sil, 0) F(tent_heat, 20) A(fed_at, 8000 + i) F(freed, 1) F(thermos, 1) F(mittens, 1) F(fangs, 1)
 F(were, 1) F(were_hits, 3) F(were_rest, 0) F(smoke_paid, 2) F(net_min, 0) F(shut_at, 8990) F(were_min, 0)
+/* v49 */
+F(heap, 10)

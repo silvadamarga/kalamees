@@ -44,16 +44,50 @@ end $function$;
 revoke all on function public.submit_were(uuid, bigint, text, integer, integer) from public;
 grant execute on function public.submit_were(uuid, bigint, text, integer, integer) to anon, authenticated;
 
+-- This week's biggest fish (Dec 26): each player's heaviest fish of any kind in a week. Weeks run from Monday 00:00 UTC and
+-- are counted from 1970, as online.week() in web/shell.html does. Only submit_week writes here and only hiscores() reads it.
+create table if not exists public.week_fish (
+  player uuid not null,
+  week integer not null,
+  name text not null,
+  fish smallint not null,
+  cm smallint not null,
+  g integer not null,
+  at timestamptz not null default now(),
+  primary key (player, week)
+);
+create index if not exists week_fish_week on public.week_fish (week, g desc);
+alter table public.week_fish enable row level security;
+revoke all on public.week_fish from public, anon, authenticated;
+
+create or replace function public.this_week() returns integer language sql stable
+as $function$ select floor((extract(epoch from now()) / 86400 + 3) / 7)::int $function$;
+
+create or replace function public.submit_week(p_player uuid, p_week integer, p_name text, p_fish integer, p_cm integer, p_g integer)
+returns void language plpgsql security definer set search_path to 'public'
+as $function$
+begin
+  if p_player is null or p_name is null or p_name !~ '^[A-Z0-9 ]{1,5}$' or p_week is distinct from this_week()
+    or fish_ok(p_fish, p_cm, p_g) is not true then return; end if;      -- fish_ok: docs/fish_ok.sql
+  insert into week_fish as w (player, week, name, fish, cm, g) values (p_player, p_week, p_name, p_fish, p_cm, p_g)
+    on conflict (player, week) do update set name = excluded.name, fish = excluded.fish, cm = excluded.cm, g = excluded.g, at = now()
+    where excluded.g > w.g;
+end $function$;
+revoke all on function public.submit_week(uuid, integer, text, integer, integer, integer) from public;
+grant execute on function public.submit_week(uuid, integer, text, integer, integer, integer) to anon, authenticated;
+
 -- which address a time came from, as for the other tables (docs/player_ips.sql)
 do $$ begin
   if to_regprocedure('public.log_player_ip()') is not null then
     create or replace trigger log_player_ip after insert or update on public.were_runs for each row execute function public.log_player_ip();
+    create or replace trigger log_player_ip after insert or update on public.week_fish for each row execute function public.log_player_ip();
   end if;
 end $$;
 
 -- The radio's online lists in one call (Silver, Dec 22): list 0 longest winters that were not harsh
--- all the way, 1 longest harsh (Silver, Dec 23: split, so that a player who died in a harsh winter gets a second
--- chance with a normal one; before, list 0 had every winter), 2 bear speedrun (the best 50 of each, each player once, plus the caller's own row), 3 the record fish (rank = fish), 4 werewolf speedrun (as 2).
+-- all the way (only old pages show it since Dec 26), 1 longest harsh (Silver, Dec 23: split, so that a player who died in a harsh winter gets a second
+-- chance with a normal one; before, list 0 had every winter), 2 bear speedrun (the best 50 of each, each player once, plus the caller's own row), 3 the record fish (rank = fish), 4 werewolf speedrun (as 2),
+-- 5 this week's biggest fish (the best 50 and the caller's own row).
 -- began_h / seen_h: hours since the winter began / the player was last seen (bear, werewolf: killed, fish: caught).
 -- winters.dies: the minutes a winter will last if its player stays away, worked out by the game when it is put
 -- away (winter_dies() in src/game.c). It is only a forecast: until then the time grows with the clock, after it
@@ -94,6 +128,8 @@ as $function$
     select distinct on (f.player) f.player, f.fish, f.cm, f.g from fish_records f order by f.player, f.g desc, f.at
   ), rec as (
     select distinct on (f.fish) f.* from fish_records f order by f.fish, f.g desc, f.at
+  ), wk as (
+    select f.*, (row_number() over (order by f.g desc, f.at))::int as rk from week_fish f where f.week = this_week()
   )
   select * from (
     select r.list::smallint, r.rk, r.name, r.minutes, r.mode, r.alive, coalesce(r.player = p_player, false),
@@ -102,6 +138,11 @@ as $function$
     union all
     select 3::smallint, rec.fish::int, rec.name, null, null, false, coalesce(rec.player = p_player, false),
       null, floor(extract(epoch from now() - rec.at) / 3600)::int, rec.fish, rec.cm, rec.g from rec
+    union all
+    select 5::smallint, wk.rk, coalesce((select n.name from winters n where n.player = wk.player order by n.at desc limit 1), wk.name),
+      null, null, false, coalesce(wk.player = p_player, false),
+      null, floor(extract(epoch from now() - wk.at) / 3600)::int, wk.fish, wk.cm, wk.g
+    from wk where wk.rk <= 50 or wk.player = p_player
   ) q(list, rank, name, minutes, mode, alive, mine, began_h, seen_h, fish, cm, g)
   order by q.list, q.rank
 $function$;

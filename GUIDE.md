@@ -120,7 +120,9 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   the rest a short message. It comes instead of the fish, but the fish stays at the hole and the worm on the hook.
 - **Worms** make the jig twice as fast, on the lake and in the river. Dig them from the compost pile in the bog, just east of
   the potatoes: A digs out the whole pile: 5 worms, and the compost goes on the potatoes (see Potatoes). Then the pile is empty.
-  Feed it 5 bones with A, or any fish from the pack with UP, and it has 5 worms again 1 hour later, also while the game is off. The first pile of a winter is full. The jig uses a worm by itself if you have one, one for each bite, and
+  Feed it 5 bones with A for 5 worms, or fish from the pack with UP, as many as you like: 5 worms for each, whatever fish it is. The worms are there 1 hour after the last feeding,
+  also while the game is off. While they grow you can add more fish. The first pile of a winter has 5 worms. You can carry 999 worms.
+  The jig uses a worm by itself if you have one, one for each bite, and
   otherwise your lure. A worm replaces the lure's bonus. You can also grow them at home in the worm room (see The lower floor). The wolf and the bear take your worms too.
 - **Baited line** (UP at a hole) on the lake: it takes a raw roach or perch from your pack as bait. A pike or burbot
   bites in about 48 min of real time. Then go and land it: a hooked fish gets away after 3 h.
@@ -364,10 +366,10 @@ The lower floor has four side rooms. Walk to the wall and press A: it shows the 
 - **Smoke sauna** (left of the altar once that is dug, 8 pine, 8 birch). A heats it with 3 birch logs and a quarter of
   the home bucket, and your energy is full at once. It also smelts the silver ore you carry. With full energy and no ore it takes nothing.
 - **Worm room** (left of the sauna once that is dug, 8 spruce, 8 birch). Grow your own worms for the jig: A feeds the bed
-  5 bones, and 5 worms grow from them, also while the game is off. The bed holds 25, so you can tap A 5 times
-  in a row (25 bones). They come one by one, and all are grown 1 hour after the last feeding, 5 or 25. A takes the grown ones. A fish does a little better than 5 bones: UP opens the pack
+  5 bones, and 5 worms grow from them, also while the game is off. The bed holds any number, so tap A as often
+  as you have bones for. They come one by one, and all are grown 1 hour after the last feeding, 5 or 100. A takes the grown ones. A fish does a little better than 5 bones: UP opens the pack
   at your fish and A gives the picked one to the worms, however it was made. 5 worms and one more for each bone in it: 6 from a perch, 8 from a pike, 9 from a salmon.
-  Without food no new worms come, but the ones in the bed stay, and the wolf and the bear can't take them.
+  You can give one fish after another. Without food no new worms come, but the ones in the bed stay, and the wolf and the bear can't take them.
 
 **Trophy fish.** About one catch in 40 to 50 (a high Fishing level helps only a little) outgrows its kind's usual
 size. Every bit longer is rarer still, so a record can always be beaten, but the top ones take luck and many fish.
@@ -390,17 +392,17 @@ The radio also says what the neighbour buys today: every day he wants some raw f
 (say 3 perch, or 1 pike) for potatoes. Go to him on the far ice, A opens his shop, and A on the top row
 sells, once a day. Trout and grayling orders come only once you can fish the river.
 B shows the record fish: every kind's biggest this winter, and in the EVER column the biggest anyone
-has caught online, with the angler's name (yellow when it is yours; offline, your own biggest).
+has caught online and the angler's name (yellow when it is yours; offline, your own biggest).
 You start with a random 5-letter name; change it under NAME in the GAME menu or in the clothes corner of the ladder room.
-The radio has five pages, < and > turn them: the news (A: next), the record fish, LONGEST WINTER (the best 50
-of everyone, with E/N/H for easy, normal and harsh) and LONGEST HARSH (only winters played harsh
-all the way; those are not in LONGEST WINTER). Each player is once in each, with their best winter there. After a second
-chance (see Food) a harsh winter goes on in LONGEST WINTER, and its harsh part keeps its place. Winters still going are green, yours is
+The radio has five pages, < and > turn them: the news (A: next), the record fish, BIGGEST THIS WEEK (the 50 players
+with the heaviest fish of the week, whatever kind it is; a new list starts every Monday), LONGEST HARSH (the 50 longest winters
+played harsh all the way) and a speedrun. Each player is once in each, with their best there. After a second
+chance (see Food) a harsh winter is no longer in the list, but its harsh part keeps its place. Winters still going are green, yours is
 yellow, and your own place is in the top corner. UP/DOWN picks a row (hold to scroll), and under the list you see
-about it: the kind of winter, still going or ended, when it began, when the player was last seen and their
+about it: who caught the fish, how long it was and when, or the kind of winter, still going or ended, when it began, when the player was last seen and their
 biggest fish. On the record fish page it tells who caught the fish, how long it was and when. A player who stays away is shown as ended
 when their food and hearts would have run out, and is back at once if they turn out to be alive. B closes the radio. Winters where the
-old testing tools sped up, skipped or paused time are not sent. The starved screen shows your place in both.
+old testing tools sped up, skipped or paused time are not sent. The starved screen shows your place in LONGEST HARSH.
 The fifth page, WEREWOLF SPEEDRUN, is the 50 fastest from a winter's start to its werewolf (each player
 once, their best, with E/N/H). Its last message shows your time. Until somebody has killed one, the page is BEAR SPEEDRUN, the same to the first cave bear. B again closes the radio (it keeps playing until you climb out).
 

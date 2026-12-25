@@ -18,7 +18,7 @@
 #define SAVE_MAGIC 0x4B4C4D31u /* "KLM1" */
 /* Save format rule: never move or resize a field; add new ones at the END of Save and
  * bump SAVE_VERSION, then give them defaults in migrate(). Saves from SAVE_OLDEST on load. */
-#define SAVE_VERSION 48
+#define SAVE_VERSION 49
 #define SAVE_OLDEST 5
 #define SEC_PER_MIN 60
 #define DAY 1440
@@ -517,13 +517,13 @@ typedef struct {
      * pieces taken from them; ore carried, smelted silver at home, how many of S.arrows have silver tips, the silver kirp's tier (0 = none) */
     int32_t ore_out;
     uint8_t ore_used, ore, silver, sil_arrows, sil_kirp;
-    uint8_t wbed, wgrow, wgrow_min;         /* the worm room's bed (Silver, Dec 23): worms grown, worms still to come from the bones, minutes since the last feeding; in v39's pad bytes (zero in every older save) */
-    /* v40: worms from the compost pile (Silver, Dec 23): game minute of the last dig (0 = never), worms
-     * carried, worms dug from the pile since it was last full. The bog also grew by BOG_NEW px at BOG_CUT: world
+    uint8_t wbed8, wgrow8, wgrow_min;       /* the worm room's bed (Silver, Dec 23): wgrow_min: minutes since the last feeding; in v39's pad bytes (zero in every older save). wbed8, wgrow8: only read to move them (v49) */
+    /* v40: worms from the compost pile (Silver, Dec 23): game minute it was last fed (0 = never). worms8 (carried) and
+     * worm_used (dug from the pile's 5) are only read to move them (v49). The bog also grew by BOG_NEW px at BOG_CUT: world
      * x east of that moved east */
     int32_t worm_out;
-    uint8_t worms, worm_used;
-    uint8_t wroom, wfed;                    /* the worm room, 0/1/2 like aqua; worms growing at the last feeding (0 = not known). In v40's pad bytes */
+    uint8_t worms8, worm_used;
+    uint8_t wroom, wfed8;                   /* the worm room, 0/1/2 like aqua. In v40's pad bytes. wfed8: only read to move it (v49) */
     /* v41: whitefish (siig; Silver, Dec 23): caught this winter, the biggest this winter and ever */
     uint16_t caught_whitefish, best_whitefish_cm, ever_whitefish_cm;
     uint8_t second, tent;                   /* this winter's second chance was used; the ice fishing tent is made (Silver, Dec 23). In v41's pad bytes (zero in every older save) */
@@ -548,6 +548,9 @@ typedef struct {
     uint8_t nsmoke, smoke_paid; uint16_t net_min;   /* net_min (Dec 25; was pad bytes, zero in every older save): 0 = not made, else 1 + the minutes the net has fished since it was last empty */
     int32_t shut_at;                        /* the last game minute you were out: how long the hatch has been shut, for the snow on it (Silver, Dec 25) */
     int32_t were_min;                       /* v48: minutes from the winter's start to its werewolf (the werewolf speedrun, Dec 25), 0 = not yet */
+    /* v49: many more worms (Silver, Dec 26; they were bytes): carried, in the compost pile, and in the worm bed: grown,
+     * still to come, and still to come at the last feeding (0 = not known) */
+    uint16_t worms, heap, wbed, wgrow, wfed, pad49;
 } Save;
 /* gw/main_kalamees.c keeps the save in a buffer of SAVE_MAX (3584) bytes in a 4 KB flash slot */
 _Static_assert(sizeof(Save) <= 3584, "the save no longer fits the Game & Watch save buffer");
@@ -698,7 +701,7 @@ static struct {
     uint8_t radio_open, news_k;   /* the radio's panel; news_k: how many times A turned to the next news */
     uint8_t radio_sel;            /* the picked row on the radio's record pages (Silver); UP/DOWN */
     uint32_t radio_rep;           /* when a held UP/DOWN next moves it */
-    uint8_t radio_rec;            /* the radio's page (Silver): 0 news, 1 record fish, 2 longest winters, 3 longest harsh winters; <> turns */
+    uint8_t radio_rec;            /* the radio's page (Silver): 0 news, 1 record fish, 2 this week's biggest fish, 3 longest harsh winters, 4 speedrun; <> turns */
     uint8_t winter_dead_sent;     /* this ended winter went to the online table */
     uint8_t soft_min;             /* minutes in a row not played harsh, with the menu open (sim_minute) */
     int32_t winter_sent;          /* S.t when this winter was last sent (every 15 game minutes) */
@@ -1082,6 +1085,7 @@ static void new_winter(int64_t clock)
     S.pack[1].k = IT_PC; S.pack[1].made = 480;
     S.box[TR_SPRUCE] = (uint16_t)imax(0, TUN.start_logs);
     S.water = WATER_FULL;                 /* the bucket at home starts full (my call) */
+    S.heap = (uint16_t)TUN.worm_dig;      /* and so does the compost pile */
     for (int i = 0; i < NPLOTS; i++) S.plots[i].planted = S.t - TUN.potato_grow_min / 2 - i * 40;   /* wild, half grown */
 #ifdef KALAMEES_TEST
     S.box[TR_SPRUCE] = S.box[TR_PINE] = S.box[TR_BIRCH] = S.box_maple = 20; S.bones = 40; S.water = 1;   /* headless tests only: one soup left */
@@ -1184,6 +1188,11 @@ static void migrate(int from)
         for (int i = 0; i < S.nholes; i++) if (S.holes[i].x >= BOG_CUT) S.holes[i].x = (int16_t)(S.holes[i].x + BOG_NEW);
     }
     if (from < 47) S.shut_at = S.t;
+    if (from < 49) {                        /* the worms' bytes got wider; the pile held 5 */
+        S.worms = S.worms8; S.wbed = S.wbed8; S.wgrow = S.wgrow8; S.wfed = S.wfed8;
+        S.heap = (uint16_t)imax(0, 5 - S.worm_used);
+        S.worms8 = S.wbed8 = S.wgrow8 = S.wfed8 = S.worm_used = 0;
+    }
     S.version = SAVE_VERSION; S.size = sizeof S;
 }
 
@@ -1442,6 +1451,8 @@ static void net_free(void)                      /* both ends come out; the net i
     S.net_min = S.net_min > 0;
 }
 static int net_fish(void) { return S.net_min ? imin(net_cap(), (S.net_min - 1) / net_every()) : 0; }
+#define WORMS_MAX 999                       /* carried, as potatoes (Silver, Dec 26); the pile and the bed hold any number */
+static void worms_add(int n) { S.worms = (uint16_t)imin(WORMS_MAX, S.worms + n); }
 static void sim_minute(SimOut *o)
 {
     S.t++;
@@ -1504,7 +1515,7 @@ static void sim_minute(SimOut *o)
         if (S.wfed < S.wgrow) S.wfed = S.wgrow;
         S.wgrow_min++;
         left = imin(S.wgrow, S.wfed - S.wfed * imin(S.wgrow_min, all) / all);
-        S.wbed = (uint8_t)(S.wbed + S.wgrow - left); S.wgrow = (uint8_t)left;
+        S.wbed = (uint16_t)imin(65535, S.wbed + S.wgrow - left); S.wgrow = (uint16_t)left;
     }
     if (S.food <= 0) {
         S.food = 0; S.regen_acc = 0;
@@ -1624,7 +1635,7 @@ static const char *const ROOM_TEXT[NRT][4] = {
     {"AQUARIUM", "JIG FOR SIX LEGENDARY FISH.", "FEED THEM WORMS. LET THEM GO", "WHEN THEY OUTGROW THE TANK."},
     {"BONE ALTAR", "5 BONES: 30 MIN OF FISH LUCK.", "BIG AND LEGENDARY FISH", "COME MORE OFTEN."},
     {"SMOKE SAUNA", "FULL ENERGY, AND SMELTS SILVER.", "HEATING IT TAKES 3 BIRCH LOGS", "AND SOME WATER FROM THE BUCKET."},
-    {"WORM ROOM", "5 BONES GROW 5 WORMS IN AN HOUR.", "A FISH GROWS A FEW MORE.", "THE BED HOLDS 25."},
+    {"WORM ROOM", "5 BONES GROW 5 WORMS IN AN HOUR.", "A FISH GROWS A FEW MORE.", "THE BED HOLDS ANY NUMBER."},
     {"STOVE", "COOK FISH, OR HANG IT TO DRY.", "WITH NO FIRE YOU GET HUNGRY", "FASTER. THE BENCH GIVES ENERGY."},
     {"BED", "SLEEP GIVES ENERGY, SAVES FOOD.", "WHEN FED, RESTING HEALS", "A HEART EVERY 2 HOURS."},
     {"BUNKER", "YOUR HOME: A STOVE AND A BED.", "DIG MORE ROOMS WITH LOGS.", "B TELLS WHAT A ROOM IS FOR."},
@@ -1730,10 +1741,11 @@ static int busy(void) { return R.act != ACT_NONE; }
 static int plot_at(int x) { for (int i = 0; i < NPLOTS; i++) if (iabs(PLOT_X[i] - x) <= 7) return i; return -1; }
 static int at_compost(int x) { return iabs(x - COMPOST_X) <= 26; }
 /* The pile (Silver, Dec 25: it needs bones or fish like the worm room): dug out it stays empty until you feed it, and
- * worm_back_min later it has worm_dig worms. worm_out is the minute it was fed; the first pile of a winter is full. */
-static int compost_empty(void) { return S.worm_used >= TUN.worm_dig; }
+ * worm_back_min later it has worm_dig worms. Until they are there it takes more fish, worm_dig worms for each (Dec 26).
+ * worm_out is the minute it was last fed; the first pile of a winter is full. */
+static int compost_empty(void) { return !S.heap; }
 static int worm_wait(void) { return S.worm_out && !compost_empty() ? imax(0, S.worm_out + TUN.worm_back_min - S.t) : 0; }   /* minutes till it is ready */
-static int worms_left(void) { return worm_wait() ? 0 : imax(0, TUN.worm_dig - S.worm_used); }
+static int worms_left(void) { return worm_wait() ? 0 : S.heap; }
 /* Potatoes grow wild in the bog (Silver): 1 sprout, 2 leafy, 3 flowering, 4 ripe; dug up, they start again. */
 static int plot_stage(int i)
 {
@@ -2162,14 +2174,12 @@ __attribute__((noinline)) static void sauna_a(void)
 }
 /* The worm room (Silver, Dec 23: "a worm growing room that needs bones to feed the worms"): a feeding of
  * wroom_bones bones grows wroom_worms worms, all within wroom_min minutes of the last feeding, also while the game is off
- * (sim_minute). A takes the grown ones, and with none to take it feeds the bed, tap after tap until
- * wroom_cap are in it. Without bones nothing grows,
- * but nothing dies either. */
-static int wbed_room(void) { return S.wbed + S.wgrow + TUN.wroom_worms <= imax(TUN.wroom_worms, TUN.wroom_cap); }   /* room for one more feeding */
+ * (sim_minute). A takes the grown ones, and with none to take it feeds the bed, tap after tap: it holds any number
+ * (Silver, Dec 26; it was 25). Without bones nothing grows, but nothing dies either. */
 static int wbed_wait(void) { return S.wgrow ? imax(0, TUN.wroom_min - S.wgrow_min) : 0; }   /* minutes till all the fed ones have grown */
 static void wbed_feed(int n)               /* n more worms to grow, and the hour starts over */
 {
-    S.wgrow = S.wfed = (uint8_t)(S.wgrow + n); S.wgrow_min = 0;
+    S.wgrow = S.wfed = (uint16_t)imin(65535, S.wgrow + n); S.wgrow_min = 0;
     set_px(WBED_X + 59); S.face = -1;
     SB b = sb(R.msg, sizeof R.msg);
     si(&b, S.wgrow); ss(&b, " WORMS IN "); dur(&b, wbed_wait());
@@ -2178,14 +2188,14 @@ static void wbed_feed(int n)               /* n more worms to grow, and the hour
     start_act(ACT_FARM, &SPR_a_addlog, 660);
 }
 /* A fish feeds the bed too (Silver, Dec 24), a little better than bones: raw, cooked or burnt, picked in the pack.
- * wbed_fish: at the bed with room in it, so A in the pack gives the fish to the worms and eats nothing. */
+ * wbed_fish: at the bed, so A in the pack gives the fish to the worms and eats nothing. */
 static int fish_bones(int k);
 static int fish_food_min(int f);
 static int first_raw(void);
 static void pack_pick(int i);
-static int fish_worms(int k) { return imin(TUN.wroom_fish + fish_bones(k), TUN.wroom_cap - S.wbed - S.wgrow); }
-static int wbed_fish(void) { return zone() == Z_LOW && at_wbed(px()) && wbed_room(); }
-static int heap_fish(void) { return zone() == Z_WOODS && at_compost(px()) && compost_empty(); }   /* the same at the empty compost pile (Silver, Dec 25) */
+static int fish_worms(int k) { return TUN.wroom_fish + fish_bones(k); }
+static int wbed_fish(void) { return zone() == Z_LOW && at_wbed(px()); }
+static int heap_fish(void) { return zone() == Z_WOODS && at_compost(px()) && !worms_left(); }   /* the same at the compost pile, empty or fed (Silver, Dec 25) */
 /* A fish is a fish (Dec 25, from the players), however it was made: the worms, the compost pile, the bear and the
  * werewolf take any. The one to give away first: burnt, then raw, cooked, smoked or dried, the smallest of
  * them, and a salmon last of all, as the werewolf wants one; -1 = none. */
@@ -2210,7 +2220,6 @@ static int salmon_at(void)                 /* a salmon in the pack, a raw one fi
 }
 static void wbed_up(void)
 {
-    if (!heap_fish() && !wbed_room()) { say("THE WORMS HAVE ENOUGH TO EAT"); return; }
     if (spare_fish() < 0) { say("NO FISH FOR THE WORMS"); sfx(SFX_BAD, 2); return; }
     R.show_pack = 1; R.walking = 0; R.auto_dir = 0; R.run = 0;
     pack_pick(spare_fish());
@@ -2219,24 +2228,21 @@ static void compost_feed(void);
 static void wbed_give(int i)
 {
     int k = S.pack[i].k;
-    int n = heap_fish() ? 0 : fish_worms(k);
     remove_item(i);
-    if (!n) { R.show_pack = 0; R.pack_card = 0; compost_feed(); return; }
-    wbed_feed(n);
-    if (!wbed_room() || spare_fish() < 0) { R.show_pack = 0; R.pack_card = 0; }   /* full, or no more fish: back to the bed */
+    if (heap_fish()) compost_feed(); else wbed_feed(fish_worms(k));
+    if (spare_fish() < 0) { R.show_pack = 0; R.pack_card = 0; }   /* no more fish: back to the bed */
     else R.pack_sel = (uint8_t)(i < S.npack ? i : spare_fish());
 }
 __attribute__((noinline)) static void wbed_a(void)
 {
     SB b = sb(R.msg, sizeof R.msg);
-    int n = imin(S.wbed, 99 - S.worms);
+    int n = imin(S.wbed, WORMS_MAX - S.worms);
     if (S.wbed && n <= 0) { ss(&b, "YOU HAVE PLENTY OF WORMS"); return; }
-    if (!n && !wbed_room()) { ss(&b, "THE WORMS HAVE ENOUGH TO EAT"); return; }
     if (!n && S.bones < TUN.wroom_bones) { ss(&b, "THE WORMS EAT "); si(&b, TUN.wroom_bones); ss(&b, " BONES"); sfx(SFX_BAD, 2); return; }
     set_px(WBED_X + 59); S.face = -1;
     R.dirty = 1;
     if (n) {
-        S.wbed = (uint8_t)(S.wbed - n); S.worms = (uint8_t)(S.worms + n);
+        S.wbed = (uint16_t)(S.wbed - n); worms_add(n);
         ss(&b, "WORMS FOR THE KIRP: "); si(&b, S.worms);
         sfx(SFX_CATCH, 2);
         start_act(ACT_FARM, &SPR_a_dig, (uint32_t)imax(200, TUN.worm_ms));
@@ -2604,6 +2610,13 @@ static void send_record(int f)
     if (off_air()) return;
     if (nm[0] && *ever_g(f)) plat_send_record(f, nm, *ever_cm(f), *ever_g(f));
 }
+/* This week's biggest fish (Silver, Dec 26): every fish landed; the page keeps the week's heaviest and sends that. */
+static void send_catch(int f)
+{
+    char nm[6];
+    name_str(nm);
+    if (!off_air() && nm[0] && R.fish_g > 0) plat_send_catch(f, nm, R.fish_cm, (uint32_t)R.fish_g);
+}
 static void name_open(void)
 {
     R.name_open = 1; R.name_pos = 0; R.walking = 0; R.code_mode = 0;
@@ -2719,6 +2732,7 @@ static void land_finish(void)
         char nm[6] = {0}; int wcm = 0; uint32_t wg = 0;
         if (R.fish_g > (int)*ever_g(fk) && !S.tampered && plat_world_record(fk, nm, &wcm, &wg) && R.fish_g > (int)wg) R.catch_rec = 2;
         if (R.fish_g > (int)*ever_g(fk)) { *ever_g(fk) = (uint32_t)R.fish_g; *ever_cm(fk) = (uint16_t)R.fish_cm; send_record(fk); }
+        send_catch(fk);
     }
     if (bc) { pike = 2; if (R.fish_g > (int)*bg) { *bg = (uint32_t)R.fish_g; *bc = (uint16_t)R.fish_cm; } }   /* below: neither perch nor pike */
     if (trout) {
@@ -3137,7 +3151,7 @@ static const char *const TIPS[] = {
     "THE FISH LIKE THE SHORE WELL, BUT THE BIGGEST KEEP TO THE DEEP UNDER THE FAR ICE. SO DO THE BREAM.",
     "TIRED? SIT ON THE BENCH BY A LIT STOVE, OR SLEEP.",
     "OUT IN THE COLD YOU GET HUNGRY TWICE AS FAST.",
-    "FEED THE COMPOST PILE 5 BONES OR A FISH. DIG IT OUT FOR 5 WORMS AND THE POTATOES GIVE 5 EACH, NOT 2.",
+    "FEED THE COMPOST PILE 5 BONES OR SOME FISH. DIG OUT 5 WORMS FOR EACH FISH, AND THE POTATOES GIVE 5 EACH, NOT 2.",
     "A BOW NEEDS A CORD. FIBRES FOR IT: BARK OF THE WILLOW IN THE BOG, OR LUCK WITH A BIRD'S NEST.",
     "A NET CATCHES FISH WHILE YOU ARE AWAY. IT IS MADE OF CORD AT THE WORKBENCH.",
     "THE NET HANGS BETWEEN TWO LAKE HOLES CLOSE TOGETHER. PRESS UP AT EACH, IT NEEDS NO BAIT.",
@@ -3358,7 +3372,7 @@ static void willow_finish(void)
 }
 
 /* A at the compost pile (Silver, Dec 23) digs it all out: every spadeful has worms in it and goes on a potato plant.
- * Then the pile needs food again: A gives it compost_bones, UP a fish from the pack (wbed_up). */
+ * Then the pile needs food again: A gives it compost_bones, UP a fish from the pack, and one more, and one more (wbed_up). */
 static void compost_side(void)
 {
     S.face = px() <= COMPOST_X ? 1 : -1;
@@ -3366,9 +3380,9 @@ static void compost_side(void)
 }
 static void compost_feed(void)
 {
-    S.worm_used = 0; S.worm_out = imax(1, S.t);
+    S.heap = (uint16_t)imin(65535, S.heap + TUN.worm_dig); S.worm_out = imax(1, S.t);
     compost_side();
-    SB b = sb(R.msg, sizeof R.msg); si(&b, TUN.worm_dig); ss(&b, " WORMS IN "); dur(&b, worm_wait());
+    SB b = sb(R.msg, sizeof R.msg); si(&b, S.heap); ss(&b, " WORMS IN "); dur(&b, worm_wait());
     sfx(SFX_LOG, 2);
     R.dirty = 1;
     start_act(ACT_FARM, &SPR_a_addlog, 660);
@@ -3392,8 +3406,8 @@ static void compost_act(void)
 }
 static void spread_dig(int k)              /* spadeful k of NPLOTS: its share of the worms, the last one takes the rest */
 {
-    int used = imax(S.worm_used, TUN.worm_dig * (k + 1) / NPLOTS);
-    S.worms = (uint8_t)imin(99, S.worms + used - S.worm_used); S.worm_used = (uint8_t)used;
+    int n = S.heap / (NPLOTS - k);
+    worms_add(n); S.heap = (uint16_t)(S.heap - n);
     S.plots[NPLOTS - 1 - k].fed = 1;
     sfx(SFX_LOG, 1);
     R.dirty = 1;
@@ -4132,7 +4146,7 @@ static void treasure_finish(void)
         int r = rndn(100);
         if ((r -= TUN.chest_silver_pct) < 0) { R.chest_has = CH_SILVER; S.silver = (uint8_t)imin(99, S.silver + TUN.map_silver); ss(&b, "+"); si(&b, TUN.map_silver); ss(&b, " SILVER"); }
         else if ((r -= TUN.chest_bones_pct) < 0) { R.chest_has = CH_BONES; S.bones = (uint16_t)imin(9999, S.bones + TUN.chest_bones); ss(&b, "+"); si(&b, TUN.chest_bones); ss(&b, " BONES"); }
-        else if ((r -= TUN.chest_worms_pct) < 0) { R.chest_has = CH_WORMS; S.worms = (uint8_t)imin(99, S.worms + TUN.chest_worms); ss(&b, "+"); si(&b, TUN.chest_worms); ss(&b, " WORMS"); }
+        else if ((r -= TUN.chest_worms_pct) < 0) { R.chest_has = CH_WORMS; worms_add(TUN.chest_worms); ss(&b, "+"); si(&b, TUN.chest_worms); ss(&b, " WORMS"); }
         else if ((r -= TUN.chest_puskar_pct) < 0) { R.chest_has = CH_PUSKAR; S.puskar = (uint8_t)imin(99, S.puskar + TUN.chest_puskar); ss(&b, "+"); si(&b, TUN.chest_puskar); ss(&b, " PUSKAR"); }
         else {                                       /* the rarest spoon, of any wood; it goes to the rack */
             uint16_t *n = &S.spoon[rndn(NTR)][SPN_STAR];
@@ -4194,7 +4208,7 @@ static void nest_take(int i)
     if (map) { map_found(); R.nest_pop = NP_MAP; }
     else if (r < 0) { S.silver = (uint8_t)imin(99, S.silver + 1); R.nest_pop = NP_SILVER; SFX(SFX_LEVEL); }
     else if ((r -= TUN.nest_bones_pct) < 0) { S.bones = (uint16_t)imin(9999, S.bones + TUN.nest_bones); R.nest_pop = NP_BONES; SFX(SFX_GIFT); }
-    else if ((r -= TUN.nest_worms_pct) < 0) { S.worms = (uint8_t)imin(99, S.worms + TUN.nest_worms); R.nest_pop = NP_WORMS; SFX(SFX_GIFT); }
+    else if ((r -= TUN.nest_worms_pct) < 0) { worms_add(TUN.nest_worms); R.nest_pop = NP_WORMS; SFX(SFX_GIFT); }
     else if ((r -= TUN.nest_fibre_pct) < 0) { S.fibres = (uint8_t)imin(99, S.fibres + TUN.nest_fibres); R.nest_pop = NP_FIBRES; SFX(SFX_GIFT); }
     else { R.nest_pop = NP_EMPTY; sfx(SFX_LOG, 1); }
     R.dirty = 1;
@@ -5373,7 +5387,7 @@ static void input(uint32_t dt)
     }
     if (R.radio_open) {
         /* Silver: B shows the record fish; B again (or any way out) closes, A goes back to the news */
-        /* Silver: four pages, <> turns them round, A the next news, B closes (it keeps playing) */
+        /* Silver: five pages, <> turns them round, A the next news, B closes (it keeps playing) */
         if (pr & (BTN_LEFT | BTN_RIGHT)) { R.radio_rec = (uint8_t)((R.radio_rec + ((pr & BTN_LEFT) ? 4 : 1)) % 5); R.radio_sel = 0; sfx(SFX_LOG, 1); }
         if (b & (BTN_UP | BTN_DOWN)) {   /* Silver (Dec 22): scroll the records; held, it keeps going */
             int n = radio_rows();
@@ -7510,13 +7524,13 @@ static void draw_log_stack(int x0, int y0, int per, int shift, const uint8_t *or
     }
 }
 
-/* The compost pile shrinks with every worm dug out of it; the ones left wriggle, each in its own time. Fed, it
+/* The compost pile shrinks with every spadeful dug out of it; the ones left wriggle, each in its own time. Fed, it
  * grows again as the bones in it go. */
 static void draw_compost(void)
 {
     static const int8_t WORM_AT[5][2] = {{25, 4}, {18, 9}, {33, 11}, {11, 15}, {35, 17}};   /* from art/scripts/lava.py */
     const Sprite *s = &SPR_a_compost;
-    int left = worms_left(), wait = worm_wait(), food = imin(5, (wait * 5 + TUN.worm_back_min - 1) / imax(1, TUN.worm_back_min)), dug = left <= 0 ? wait ? food : 5 : iclamp(5 - (left * 5 + TUN.worm_dig - 1) / imax(1, TUN.worm_dig), 0, 4);
+    int left = worms_left(), wait = worm_wait(), food = imin(5, (wait * 5 + TUN.worm_back_min - 1) / imax(1, TUN.worm_back_min)), dug = left <= 0 ? wait ? food : 5 : R.act == ACT_SPREAD ? iclamp(R.swings, 0, 4) : 5 - imin(5, left);
     int x = COMPOST_X - s->ax, y = GROUND_Y + 1 - s->ay;
     if (x >= cam + SCREEN_W || x + s->fw <= cam) return;
     spr_world(s, dug, x, y, 0);
@@ -8364,7 +8378,7 @@ static void draw_wbed_panel(void)
 {
     char a[32];
     int cx = WORMS_X + WORMS_W / 2 - 6 - cam, y = vy(LOW_CEIL + 1);   /* on the ceiling beam, clear of the shelf */
-    SB b = sb(a, sizeof a); ss(&b, "WORMS "); si(&b, S.wbed); ss(&b, "/"); si(&b, TUN.wroom_cap);
+    SB b = sb(a, sizeof a); ss(&b, "WORMS "); si(&b, S.wbed);
     gfx_text_small_c(cx, y, a, S.wbed ? C_G1 : C_Y, C_K);
     if (!S.wgrow) return;
     b = sb(a, sizeof a); ss(&b, "+"); si(&b, S.wgrow); ss(&b, " IN "); dur(&b, wbed_wait());
@@ -8411,13 +8425,13 @@ static void draw_land_panel(void)
         draw_box(x0, y, w, imax(6, TUN.panel_h), C_K, C_B1);
         gfx_text(l, y + TUN.panel_title_dy, "COMPOST PILE", C_Y);
         b = sb(r, sizeof r); ss(&b, "WORMS "); si(&b, S.worms); gfx_text_right(rt, y + TUN.panel_title_dy, r, C_I);
-        draw_bar(l, y + TUN.panel_bar_dy, imax(3, rt - l), imax(3, TUN.panel_bar_h), left ? left * 100 / imax(1, TUN.worm_dig) : compost_empty() ? 0 : 100 - wait * 100 / imax(1, TUN.worm_back_min), left ? C_G1 : C_B1);
+        draw_bar(l, y + TUN.panel_bar_dy, imax(3, rt - l), imax(3, TUN.panel_bar_h), left ? R.act == ACT_SPREAD ? 100 - R.swings * 100 / NPLOTS : 100 : compost_empty() ? 0 : 100 - wait * 100 / imax(1, TUN.worm_back_min), left ? C_G1 : C_B1);
         b = sb(a, sizeof a);
         if (left) { ss(&b, "IN THE PILE: "); si(&b, left); }
         else if (compost_empty()) {
-            ss(&b, "EMPTY: "); si(&b, TUN.compost_bones); ss(&b, " BONES OR A FISH");
+            ss(&b, "EMPTY: "); si(&b, TUN.compost_bones); ss(&b, " BONES OR FISH");
             SB c = sb(bb, sizeof bb); ss(&c, "BONES "); si(&c, S.bones); gfx_text_right(rt, y + TUN.panel_row_dy, bb, S.bones < TUN.compost_bones ? C_R : C_W);
-        } else { ss(&b, "MORE WORMS IN "); dur(&b, wait); }
+        } else { si(&b, S.heap); ss(&b, " WORMS IN "); dur(&b, wait); }
         gfx_text(l, y + TUN.panel_row_dy, a, C_W);
         return;
     }
@@ -9077,14 +9091,15 @@ static void draw_records(void)
         SB b = sb(buf, sizeof buf);
         if (g) { si(&b, cm); ss(&b, "CM "); weight(&b, (int)g); } else ss(&b, "-");
         gfx_text(96, y, buf, g && g >= *ever_g(f) ? C_Y : C_W);
-        /* EVER (Silver): who caught the biggest one anywhere, and its weight; offline, your own */
+        /* EVER (Silver): the weight of the biggest one anywhere, then who caught it (Dec 26); offline, your own */
         char nm[6] = {0}; int wcm = 0; uint32_t wg = 0;
         int w = plat_world_record(f, nm, &wcm, &wg);
         if (!w || wg < *ever_g(f)) { name_str(nm); wg = *ever_g(f); w = 2; wcm = 0; }   /* yours, until the server has it */
         b = sb(buf, sizeof buf);
-        if (wg) { ss_raw(&b, nm); ss_raw(&b, " "); weight_fine(&b, (int)wg); } else ss(&b, "-");
+        if (wg) weight_fine(&b, (int)wg); else ss(&b, "-");
         const char *(*keep)(const char *) = gfx_tr; gfx_tr = 0;
-        gfx_text_right(306, y, buf, w == 2 && wg ? C_Y : C_I);
+        gfx_text_right(260, y, buf, w == 2 && wg ? C_Y : C_I);
+        if (wg) gfx_text(267, y, nm, w == 2 ? C_Y : C_I);
         gfx_tr = keep;
         if (!sel) continue;
         int32_t v[5];
@@ -9106,13 +9121,14 @@ static void radio_dots(void)
 {
     for (int i = 0; i < 5; i++) gfx_rect(170 + i * 8, 32, 4, 4, i == R.radio_rec ? C_Y : C_B1);
 }
-/* The longest winters (Silver, Dec 20): everyone's best, UP/DOWN scrolls (Dec 22) and the picked row's
+/* This week's biggest fish and the longest winters (Silver, Dec 20): everyone's best, UP/DOWN scrolls (Dec 22) and the picked row's
  * facts are under the list; your own place is in the corner. Still going = green, yours = yellow.
- * list 0 winters not harsh all the way (with E/N/H; Silver, Dec 23), 1 harsh, 2 bear speedrun, 4 werewolf speedrun
- * (3 is the record fish in plat_top_info). */
+ * list 1 harsh winters, 2 bear speedrun, 4 werewolf speedrun, 5 this week's biggest fish, a player's heaviest of any kind
+ * (Silver, Dec 26: instead of list 0, the winters not harsh all the way; 3 is the record fish in plat_top_info). */
 #define WIN_ROWS 9
 #define LIST_BEAR 2
 #define LIST_WERE 4
+#define LIST_WEEK 5
 static int winters_n(int list, int *own)
 {
     char nm[6]; int32_t min; int mode, fl, n = 0;
@@ -9124,7 +9140,7 @@ static int winters_n(int list, int *own)
 static int radio_list(void)
 {
     int own;
-    return R.radio_rec < 4 ? R.radio_rec - 2 : winters_n(LIST_WERE, &own) ? LIST_WERE : LIST_BEAR;
+    return R.radio_rec == 2 ? LIST_WEEK : R.radio_rec == 3 ? 1 : winters_n(LIST_WERE, &own) ? LIST_WERE : LIST_BEAR;
 }
 /* What UP/DOWN moves through on the radio's page. */
 static int radio_rows(void)
@@ -9152,11 +9168,27 @@ static void winter_info(int list, int i, int mode, int fl)
     si(&b, v[3]); ss(&b, "CM "); weight_fine(&b, v[4]);
     gfx_text(14, 196, buf, C_L);
 }
+/* A fish of the week: the kind and the weight in its row, who and when under the list. */
+static void week_row(int i, int y, const char *nm, uint8_t c, int sel)
+{
+    char buf[64];
+    int32_t v[5];
+    if (!plat_top_info(LIST_WEEK, i, v) || v[2] < 0) return;
+    gfx_text(112, y, FISH_NAME[fish_ok(v[2])], c);
+    SB b = sb(buf, sizeof buf); weight_fine(&b, v[4]);
+    gfx_text_right(298, y, buf, c);
+    if (!sel) return;
+    b = sb(buf, sizeof buf);
+    ss(&b, "CAUGHT BY "); ss_raw(&b, nm); ss_raw(&b, ", "); si(&b, v[3]); ss(&b, "CM");
+    if (v[1] >= 0) { ss_raw(&b, ", "); ago(&b, v[1]); }
+    gfx_text(14, 170, buf, C_W);
+    gfx_text(14, 183, "A NEW LIST STARTS EVERY MONDAY", C_L);
+}
 static void draw_winters(int list)
 {
     static const char MODE_C[3] = {'N', 'E', 'H'};
     char buf[24], nm[6];
-    gfx_text(14, 30, list == LIST_WERE ? "WEREWOLF SPEEDRUN" : list == LIST_BEAR ? "BEAR SPEEDRUN" : list ? "LONGEST HARSH" : "LONGEST WINTER", C_Y);
+    gfx_text(14, 30, list == LIST_WERE ? "WEREWOLF SPEEDRUN" : list == LIST_BEAR ? "BEAR SPEEDRUN" : list == LIST_WEEK ? "BIGGEST THIS WEEK" : "LONGEST HARSH", C_Y);
     int own, n = winters_n(list, &own);
     SB h = sb(buf, sizeof buf); ss(&h, "YOU: "); si(&h, own);
     gfx_text_right(306, 30, own ? buf : "KALAMEES FM", own ? C_Y : C_L);
@@ -9173,19 +9205,20 @@ static void draw_winters(int list)
         int rank = plat_top_winter(list, i, nm, &min, &mode, &fl);
         if (!rank) break;
         int y = 49 + (i - top) * 13;
-        if (i == sel) { gfx_rect(11, y - 2, 292, 12, C_B2); winter_info(list, i, mode, fl); }
+        if (i == sel) { gfx_rect(11, y - 2, 292, 12, C_B2); if (list != LIST_WEEK) winter_info(list, i, mode, fl); }
         uint8_t c = (fl & 2) ? C_Y : (fl & 1) ? C_G1 : C_W;
         const char *(*keep)(const char *) = gfx_tr; gfx_tr = 0;   /* names and E/N/H are never translated */
         SB b = sb(buf, sizeof buf); si(&b, rank); ss_raw(&b, ".");
         gfx_text_right(46, y, buf, c);
         gfx_text(56, y, nm, c);
-        if (list != 1) { char m[2] = {MODE_C[mode % 3], 0}; gfx_text(290, y, m, c); }
+        if (list == LIST_BEAR || list == LIST_WERE) { char m[2] = {MODE_C[mode % 3], 0}; gfx_text(290, y, m, c); }
         gfx_tr = keep;
+        if (list == LIST_WEEK) { week_row(i, y, nm, c, i == sel); continue; }
         b = sb(buf, sizeof buf); dur(&b, min);
         gfx_text_right(list == 1 ? 298 : 274, y, buf, c);
     }
     if (n) gfx_rect(14, 165, 292, 1, C_B1);
-    else gfx_text_center(160, 100, "NO SIGNAL. TRY LATER.", C_L);
+    else gfx_text_center(160, 100, list == LIST_WEEK && winters_n(1, &own) ? "NO FISH YET THIS WEEK" : "NO SIGNAL. TRY LATER.", C_L);
     if (S.tampered) gfx_text_center(160, 196, "YOUR SAVE WAS CHANGED: OFF THE AIR", C_R);
 }
 static void draw_radio(void)
@@ -9352,14 +9385,14 @@ static void draw_dead(void)
     fish_row(143, "BIG PIKE", S.best_pike_cm, S.best_pike_g, *ever_g(F_PIKE));
     if (S.caught_salmon) fish_row(154, "BIG SALMON", S.best_salmon_cm, S.best_salmon_g, S.ever_salmon_g);
     else fish_row(154, "BIG TROUT", S.best_trout_cm, S.best_trout_g, *ever_g(F_TROUT));
-    for (int l = 0; l < 2; l++) {   /* your place in the longest-winter tables (Silver); the radio shows them */
+    {   /* your place in the longest harsh winters (Silver); the radio shows them */
         char nm[6]; int32_t min; int mode, fl, rank = 0;
-        for (int i = 0; i < TOP_MAX && !rank; i++) { int r = plat_top_winter(l, i, nm, &min, &mode, &fl); if (!r) break; if (fl & 2) rank = r; }
+        for (int i = 0; i < TOP_MAX && !rank; i++) { int r = plat_top_winter(1, i, nm, &min, &mode, &fl); if (!r) break; if (fl & 2) rank = r; }
         b = sb(buf, sizeof buf); if (rank) { si(&b, rank); ss_raw(&b, "."); } else ss(&b, "-");
-        row(44, 276, 166 + l * 11, l ? "PLACE, HARSH WINTERS" : "PLACE, NORMAL WINTERS", buf, C_I);
+        row(44, 276, 166, "PLACE, HARSH WINTERS", buf, C_I);
     }
-    if (S.hard_record) { b = sb(buf, sizeof buf); dur(&b, S.hard_record); row(44, 276, 188, "HARSH WINTER BEST", buf, C_R); }
-    gfx_text_center(160, S.hard_record ? 200 : 192, second_ok() ? "A:SECOND CHANCE B:NEW WINTER" : "A: NEW WINTER", C_Y);
+    if (S.hard_record) { b = sb(buf, sizeof buf); dur(&b, S.hard_record); row(44, 276, 177, "HARSH WINTER BEST", buf, C_R); }
+    gfx_text_center(160, 192, second_ok() ? "A:SECOND CHANCE B:NEW WINTER" : "A: NEW WINTER", C_Y);
 }
 
 /* The GAME button menu. Time keeps running behind it: the clock is the device's. */
@@ -9696,12 +9729,12 @@ static const char *hint(void)
         if (near_rshop(x)) return "A:RIVER SHOP";
         int pi = plot_at(x);
         if (pi >= 0) { int st = plot_stage(pi); return st == 4 ? "A:DIG UP" : "GROWING"; }
-        if (at_compost(x)) return worms_left() ? "A:DIG WORMS" : compost_empty() ? "A:FEED BONES ↑:FISH" : "";
+        if (at_compost(x)) return worms_left() ? "A:DIG WORMS" : compost_empty() ? "A:FEED BONES ↑:FISH" : "↑:FISH";
         if (at_willow(x) && !game_ahead()) return S.willow_wait ? "" : "A:STRIP BARK";
         if (R.chop < 0 && game_ahead()) return tree_at(x) >= 0 ? "A:CHOP B:SHOOT" : "B:SHOOT";
         return tree_at(x) >= 0 ? "A:CHOP" : S.tmap ? "A:DIG" : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
     }
-    if (z == Z_LOW) return lroom_dig_at(x) >= 0 ? "A:DIG" : iabs(x - HATCH_X) <= 8 ? "↑:CLIMB" : at_tank(x) ? tank_hint() : at_altar(x) ? "A:OFFER BONES" : at_sauna(x) ? (S.ore ? "A:SMELT ORE" : "A:SAUNA") : at_wbed(x) ? (S.wbed ? (wbed_room() ? "A:TAKE WORMS ↑:FISH" : "A:TAKE WORMS") : wbed_room() ? "A:FEED BONES ↑:FISH" : "GROWING") : at_clothes(x) ? "A:CLOTHES" : "";
+    if (z == Z_LOW) return lroom_dig_at(x) >= 0 ? "A:DIG" : iabs(x - HATCH_X) <= 8 ? "↑:CLIMB" : at_tank(x) ? tank_hint() : at_altar(x) ? "A:OFFER BONES" : at_sauna(x) ? (S.ore ? "A:SMELT ORE" : "A:SAUNA") : at_wbed(x) ? (S.wbed ? "A:TAKE WORMS ↑:FISH" : "A:FEED BONES ↑:FISH") : at_clothes(x) ? "A:CLOTHES" : "";
     if (net_at(x)) return net_fish() ? "A:LIFT" : hole_at(x) >= 0 ? "NO FISH YET ↑:TAKE OUT" : "NO FISH YET";
     if (z == Z_HOME) return iabs(x - HATCH_X) <= 8 ? "↓:ENTER" : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
     if (z == Z_BUNKER) {

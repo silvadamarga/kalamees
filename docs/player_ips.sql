@@ -1,7 +1,7 @@
 -- Supabase project "kalamees": which IP address each player's saves and records come from (Silver, Dec 23), to tell bots
 -- from players. Private: RLS on with no policies and no grants, so the game's key can't read it, only the dashboard can.
 -- An address is deleted 30 days after that player last used it (a pg_cron job, every night).
--- player is the id in winters, bear_runs, were_runs, fish_records and save_backups. The page needs no change: triggers on those
+-- player is the id in winters, bear_runs, were_runs, week_fish, fish_records and save_backups. The page needs no change: triggers on those
 -- tables write it. Safe to run again.
 begin;
 
@@ -40,6 +40,7 @@ revoke all on function public.log_player_ip() from public, anon, authenticated;
 create or replace trigger log_player_ip after insert or update on public.winters for each row execute function public.log_player_ip();
 create or replace trigger log_player_ip after insert or update on public.bear_runs for each row execute function public.log_player_ip();
 create or replace trigger log_player_ip after insert or update on public.were_runs for each row execute function public.log_player_ip();   -- the table is made in hiscores.sql
+create or replace trigger log_player_ip after insert or update on public.week_fish for each row execute function public.log_player_ip();   -- this one too
 create or replace trigger log_player_ip after insert or update on public.fish_records for each row execute function public.log_player_ip();
 create or replace trigger log_player_ip after insert or update on public.save_backups for each row execute function public.log_player_ip();
 

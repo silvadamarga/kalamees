@@ -86,7 +86,7 @@
 <h3>Jigging and baited lines</h3>
 <ul>
 <li><b>Jigging (▼)</b> is quick: a fish about every {{dur(jig_wait_s / 60)}}, faster at higher levels. Stand still until the pack is full. It works only while the game is open.</li>
-<li><b>Worms</b> {{pic('i_worm')}} make jigging {{worm_pct}}% quicker. Dig {{worm_dig}} from the compost pile in the bog, or grow them in the worm room. Feed the empty pile {{compost_bones}} bones (A) or any fish (▲), and it has {{worm_dig}} worms again {{dur(worm_back_min)}} later. Each bite takes one worm. Without worms you jig with your lure.</li>
+<li><b>Worms</b> {{pic('i_worm')}} make jigging {{worm_pct}}% quicker. Dig {{worm_dig}} from the compost pile in the bog, or grow them in the worm room. Feed the empty pile {{compost_bones}} bones (A) for {{worm_dig}} worms, or as many fish as you like (▲), {{worm_dig}} worms for each. They are there {{dur(worm_back_min)}} after the last feeding. Each bite takes one worm. Without worms you jig with your lure.</li>
 <li><b>A baited line (▲)</b>, called “und” in the game, fishes for you even when the game is closed. Come and land the fish within {{dur(escape_s / 60)}}, or it gets away.</li>
 <li>You start with {{lines_start}} lines. You get one more at Fishing levels {{line2_lv}}, {{line3_lv}} and {{line4_lv}}.</li>
 <li>{{pic('net')}} <b>The net</b> (Fishing {{net_lv}}) hangs between two lake holes close together. Drill them, then press ▲ at each: an und goes in with an end of the net, no bait fish needed. The net takes 2 of your lines. It catches a fish every {{dur(net_every_min)}}, {{net_hold}} at most. {{net_white_pct}}% are whitefish and {{net_big_pct}}% pike, burbot or zander.</li>
@@ -152,7 +152,7 @@
 ('<b>Aquarium</b><br>lower floor, on the right', cost(aqua_spruce, aqua_pine), 'A home for legendary fish. Feed them worms and they grow.'),
 ('<b>Bone altar</b><br>lower floor, on the left', cost(altar_spruce, altar_pine), f'{altar_bones} bones give {dur(luck_min)} of fish luck, up to {dur(luck_max_min)} in all. Big and legendary fish come more often.'),
 ('<b>Smoke sauna</b><br>lower floor, left of the altar', cost(0, sauna_pine, sauna_birch), f'Fills your energy at once. One heating takes {sauna_logs} birch logs and {sauna_water * 25}% of a bucket of water. It also smelts silver ore. Dig the altar first.'),
-('<b>Worm room</b><br>lower floor, left of the sauna', cost(wroom_spruce, 0, wroom_birch), f'{wroom_bones} bones grow {wroom_worms} worms in {dur(wroom_min)}. The bed holds {wroom_cap}, and a full one takes just as long. Any fish from the pack (▲) grows {wroom_fish} worms and one more for each bone in it. Dig the sauna first.'),
+('<b>Worm room</b><br>lower floor, left of the sauna', cost(wroom_spruce, 0, wroom_birch), f'{wroom_bones} bones grow {wroom_worms} worms in {dur(wroom_min)}. Any fish from the pack (▲) grows {wroom_fish} worms and one more for each bone in it. The bed holds any number, and many take just as long as a few. Dig the sauna first.'),
 ])}}
 </tbody></table></div>
 <h3>The cat and the mice</h3>
@@ -277,7 +277,7 @@
 <ul>
 <li>weather, news and tips</li>
 <li>record fish: the biggest of each kind this winter and among all players</li>
-<li>longest winter: easy and normal ones, and those not played harsh all the way</li>
+<li>biggest this week: each player's heaviest fish of the week, of any kind. A new list starts every Monday</li>
 <li>longest harsh winter: only those played harsh all the way</li>
 <li>werewolf speedrun: who killed the werewolf soonest after the start of the winter. Until somebody has, it is the bear speedrun: the same with the first cave bear</li>
 </ul>

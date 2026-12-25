@@ -72,8 +72,7 @@
     X(wroom_bones,         5, "Bunker", "Bones for one feeding of the worm bed, an A tap (Silver, Dec 23; was 3)") \
     X(wroom_worms,         5, "Bunker", "Worms that grow from one feeding") \
     X(wroom_fish,          5, "Bunker", "Worms that grow from a fish in the worm bed, and one more for every bone it has (Silver, Dec 24: a little better than bones; number Claude's)") \
-    X(wroom_min,          60, "Bunker", "All the fed worms grow in this long, 5 or 25 (game min, 255 at most; Silver, Dec 23)") \
-    X(wroom_cap,          25, "Bunker", "Worms the bed holds, grown and growing together (Silver, Dec 23: 5 taps; was 10)") \
+    X(wroom_min,          60, "Bunker", "All the fed worms grow in this long, however many (game min, 255 at most; Silver, Dec 23)") \
     X(altar_bones,         5, "Bunker", "Bones for one offering at the altar") \
     X(luck_min,           30, "Bunker", "One offering brings fish luck for (game min; Silver: 30)") \
     X(luck_max_min,      120, "Bunker", "Offerings add up to at most (game min) of fish luck") \
@@ -394,10 +393,10 @@
     X(cook_potato_xp,      4, "Potatoes", "Cooking XP for baking a potato") \
     /* the compost pile in the bog (Silver, Dec 23: worms that make the kirp fast; 5 a pile and 1 h are Silver's numbers) */ \
     X(lava_glow,          75, "View", "Light the lava under the bog throws on the soil, % (0 = none)") \
-    X(worm_dig,            5, "Fishing", "Worms in the compost pile each time") \
-    X(compost_bones,       5, "Fishing", "Bones the empty compost pile takes, or any one fish (Silver, Dec 25: it needs food like the worm room; number as there)") \
+    X(worm_dig,            5, "Fishing", "Worms in the compost pile for its bones, and for every fish (Silver, Dec 26: any number of fish)") \
+    X(compost_bones,       5, "Fishing", "Bones the empty compost pile takes, or fish instead (Silver, Dec 25: it needs food like the worm room; number as there)") \
     X(spread_ms,        5200, "Fishing", "Digging out the compost pile (ms): four spadefuls on the potatoes, the worms on the way") \
-    X(worm_back_min,      60, "Fishing", "The compost pile is full again this long after it was fed (game min)") \
+    X(worm_back_min,      60, "Fishing", "The compost pile's worms are there this long after it was last fed (game min)") \
     X(worm_ms,           630, "Fishing", "Taking the grown worms out of the worm bed (ms)") \
     X(worm_pct,           50, "Fishing", "Kirp with a worm: bites come this % sooner, instead of the lure's bonus") \
     /* cooking */ \
