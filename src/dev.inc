@@ -117,6 +117,9 @@ static void dev_build(void)
     DEV_FIELD(1, "box_maple", "Stuff", "Maple logs in the box", S.box_maple, 0, 0, 999);
     DEV_FIELD(1, "water", "Stuff", "Water in the bucket at home (quarters)", S.water, 0, 0, 8);
     DEV_FIELD(1, "bones", "Stuff", "Bones", S.bones, 0, 0, 9999);
+    DEV_FIELD(1, "werewolf", "Stuff", "The werewolf: 0 in its burrow, 1 lured out, 2 dead", S.were, 0, 0, 2);
+    DEV_FIELD(1, "wolf_head", "Stuff", "The werewolf's head: 0 none, 1 got it, 2 wearing it", S.wolf_head, 0, 0, 2);
+    DEV_FIELD(1, "were_hits", "Stuff", "Silver arrows in the werewolf", S.were_hits, 0, 0, 99);
     DEV_FIELD(1, "net_min", "Stuff", "Net: 0 not made, else 1 + minutes it has fished between its two holes", S.net_min, 0, 0, 65535);
     DEV_FIELD(1, "fibres", "Stuff", "Fibres for cord", S.fibres, 0, 0, 99);
     DEV_FIELD(1, "cord", "Stuff", "Cord at home", S.cord, 0, 0, 99);
@@ -136,6 +139,7 @@ static void dev_build(void)
     DEV_FIELD(1, "arrows", "Gear", "Arrows carried", S.arrows, 0, 0, 99);
     DEV_FIELD(1, "silver_arrows", "Gear", "How many of the arrows have silver tips", S.sil_arrows, 0, 0, 99);
     DEV_FIELD(1, "arrow_bundles", "Gear", "Places where arrows lie to be picked up", S.nlying, 0, 0, 24);
+    DEV_FIELD(1, "bear_bait", "Gear", "Raw fish laid before the cave bear's den; 3 = it is out", S.bear_bait, 0, 0, 9);
     DEV_FIELD(1, "stuck_bear", "Gear", "Arrows stuck in the bear", S.stuck[0], 0, 0, 99);
     DEV_FIELD(1, "stuck_wolf", "Gear", "Arrows stuck in the wolf", S.stuck[1], 0, 0, 99);
     DEV_FIELD(1, "stuck_fox", "Gear", "Arrows stuck in the fox", S.stuck[2], 0, 0, 99);
@@ -309,6 +313,7 @@ DEV_EXPORT(dev_action) int dev_action(int a, int arg, int arg2)
     case DA_GAME_BACK:                 /* hares, fox, wolf, bear and the silver veins are back */
         for (int i = 0; i < NHARES; i++) S.hare_dead[i] = imin(S.hare_dead[i], S.t - 100000);
         S.fox_dead = S.wolf_dead = S.bear_dead = S.t - 100000;
+        S.were = S.were_hits = 0;
         S.willow_wait = 0; S.ore_out = 0; S.ore_used = 0; S.worm_out = 0; S.worm_used = 0;
         return 1;
     case DA_MAP:                       /* a treasure map in the pack; again: the next place's */

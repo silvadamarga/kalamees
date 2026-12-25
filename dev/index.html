@@ -352,7 +352,7 @@ const env = {
   },
   js_tone: (f, ms) => tone(f, ms),
   js_voice: () => {},
-  js_send_record: () => {}, js_world_record: () => 0, js_send_winter: () => {}, js_top_winter: () => 0, js_top_info: () => 0, js_send_bear: () => {}, js_backup_code: () => 0, js_restore: () => {}, js_restore_status: () => 3,   /* the dashboard stays offline */
+  js_send_record: () => {}, js_world_record: () => 0, js_send_winter: () => {}, js_top_winter: () => 0, js_top_info: () => 0, js_send_bear: () => {}, js_send_were: () => {}, js_backup_code: () => 0, js_restore: () => {}, js_restore_status: () => 3,   /* the dashboard stays offline */
 };
 const cstr = (p) => { const u = new Uint8Array(mem.buffer); let n = p; while (u[n]) n++; return new TextDecoder().decode(u.subarray(p, n)); };
 
