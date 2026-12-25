@@ -38,6 +38,18 @@
     X(salmon_esc_pct,     40, "Fishing", "River: % of salmon that get away while you pull them up; it stays in the river and can bite again") \
     X(rod_hold_pct,        5, "Fishing", "River: each rod tier takes this off the chance to get away") \
     X(salmon_lv,          15, "Fishing", "Fishing level needed for the river's salmon (Silver)") \
+    X(black_lv,           20, "Fishing", "Fishing level needed for the black river in the darkest forest (all of its numbers: Dec 26, Claude's)") \
+    X(black_jig_s,       240, "Fishing", "Black river jigging: a bite after (real s, fishing lv 1), as in the other river") \
+    X(asp_pct,             6, "Fishing", "Black river kirp: % asp (tõugjas) when you don't tap A during that jig, the rest ide (säinas)") \
+    X(asp_tap_pct,        25, "Fishing", "...and when you do: the asp hunts what runs") \
+    X(asp_line_pct,       40, "Fishing", "Black river und (baited line): % asp, the rest burbot") \
+    X(asp_esc_pct,        45, "Fishing", "Black river: % of asp that get away while you pull them up (ide and burbot: river_esc_pct)") \
+    X(ide_xp,             32, "Fishing", "Fishing XP for an ide") \
+    X(asp_xp,             80, "Fishing", "Fishing XP for an asp") \
+    X(ide_cm_lo,          28, "Fishing", "Smallest ide (cm)") \
+    X(ide_cm_hi,          55, "Fishing", "Biggest ide (cm)") \
+    X(asp_cm_lo,          45, "Fishing", "Smallest asp (cm)") \
+    X(asp_cm_hi,          85, "Fishing", "Biggest asp (cm)") \
     X(trout_lv,           10, "Fishing", "Fishing level needed for river trout") \
     X(wait_jitter_pct,    10, "Fishing", "Bite waits vary by +- this %") \
     X(wait_lvl_pct,        4, "Fishing", "Und: bite wait -% per fishing level, up to level wait_knee_lv") \
@@ -203,6 +215,8 @@
     X(grayling_food_min, 140, "Food", "Cooked grayling = this many minutes of warm drain (Silver, Dec 22: river fish feed a lot)") \
     X(food_by_cm,          1, "Food", "1: a fish's length sets its food (the kind's food at the middle of its size range; Silver)") \
     X(salmon_food_min,   360, "Food", "Cooked salmon = this many minutes of warm drain (Silver: a lot; twice a pike)") \
+    X(ide_food_min,      130, "Food", "Cooked ide = this many minutes of warm drain (Claude's)") \
+    X(asp_food_min,      270, "Food", "Cooked asp = this many minutes of warm drain: between a pike and a salmon (Claude's)") \
     X(roe_food_min,       60, "Food", "One salmon roe eaten raw = this many minutes of warm drain (Silver: roe can be eaten; number mine)") \
     X(raw_river_pct,      80, "Food", "River fish eaten raw: food as % of cooked (Silver: river fish can be eaten raw; number mine)") \
     X(trout_food_min,    180, "Food", "Cooked trout = this many minutes of warm drain (Silver, Dec 22: river fish feed a lot)") \
@@ -293,6 +307,8 @@
     X(bones_whitefish,     1, "Bunker", "Bones from eating a whitefish (Claude's)") \
     X(bones_zander,        3, "Bunker", "Bones from eating a zander") \
     X(bones_grayling,      1, "Bunker", "Bones from eating a grayling") \
+    X(bones_ide,           2, "Bunker", "Bones from eating an ide (Claude's)") \
+    X(bones_asp,           4, "Bunker", "Bones from eating an asp (Claude's)") \
     X(bones_salmon,        4, "Bunker", "Bones from eating a salmon") \
     X(bones_trout,         2, "Bunker", "Bones from eating a trout") \
     X(still_spuds,         3, "Bunker", "Puskar: potatoes for each bottle, upgraded still too (a run also takes 1 log and a full bucket of water)") \
@@ -412,6 +428,8 @@
     X(cook_whitefish_xp,  16, "Cooking", "Cooking XP for a whitefish (Claude's)") \
     X(cook_zander_xp,     26, "Cooking", "Cooking XP for a zander") \
     X(cook_grayling_xp,   14, "Cooking", "Cooking XP for a grayling") \
+    X(cook_ide_xp,        18, "Cooking", "Cooking XP for an ide (Claude's)") \
+    X(cook_asp_xp,        34, "Cooking", "Cooking XP for an asp (Claude's)") \
     X(cook_salmon_xp,     40, "Cooking", "Cooking XP for a salmon") \
     X(cook_trout_xp,     18, "Cooking", "Cooking XP for a trout") \
     X(cook_burnt_xp,      2, "Cooking", "Cooking XP for burning one") \

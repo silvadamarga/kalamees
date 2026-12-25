@@ -40,7 +40,7 @@ TREE and RECIPE tables in src/game.c. The dev dashboard (below) changes them liv
 A hole gives 10 fish (8 until Dec 23, Silver), then is fished out for 1 h. Cooked perch = 1 h of food (pike 80 points, burnt 15 min).
 Trees give 3 logs: spruce (WC 1) 10-20 s, 45 min heat; pine (WC 10) 10-20 s, 66 min; birch (WC 15) ~30 s, 90 min (Dec 18: 15/22/30 min a log).
 World: the bog (0-480) | mixed woods (480-800) | the river (800-1120) | old forest (1120-1760) |
-deep woods (1760-2400) | the picture (2400-3756) | far ice (3756-4396, then the dark forest to 5356 and the darkest forest to 6956; the biggest fish). The western ones are the
+deep woods (1760-2400) | the picture (2400-3756) | far ice (3756-4396, then the dark forest to 5356 and the darkest forest to 6956, with the black river at 6126-6346; the biggest fish). The western ones are the
 deep-woods soil with their own 320x56 sky-and-treeline band on top (band_bog/mix/old/river.png from art/scripts/west.py,
 about 30 KB together): old forest = giant snowy spruces in front of a moonlit blue forest, spruce and pine to chop;
 mixed woods = white birches among dark spruces, spruce and birch to chop; the bog = open raised bog with stunted
@@ -146,7 +146,7 @@ LAMP_GLOW px round his head; nothing behind him. lamp_r: it reaches lamp_px 124 
 The thing (draw_stalker, darkest_update) is only a pair of red eyes, never more than one, from 160 px in: right behind you while the flame gutters (gutter_t, once in FLAME_MS 17 s, with a low sound), and when you have stood still for 5 s
 it comes a step nearer with every blink (stalk, R.stood_ms), your heart beating faster from the third. Walk and it is gone. It does no harm.
 Bats (Silver, Dec 26; how they behave is Claude's): NROOST 5 bunches of 3 to 6 asleep under the canopy. Within 24 px of one it wakes with squeaks (bats_update, R.bat_ms, not saved), drops round the lamp and is gone in BAT_MS;
-it hangs there again when you have been over 220 px away and 20 s have passed. Once in 11 s one crosses the light. draw_bats comes after draw_darkest: bpx gives them their colour in the light, black before the mist and a pale one before the black. Nothing is to be done there yet; ideas not taken up: a black lake with its own fish, a hook
+it hangs there again when you have been over 220 px away and 20 s have passed. Once in 11 s one crosses the light. draw_bats comes after draw_darkest: bpx gives them their colour in the light, black before the mist and a pale one before the black. Nothing is to be done there yet; the first thing to do there came the same day, the black river (see its own part); ideas not taken up: a hook
 of the werewolf's fang, Näkk. A frame takes a little under twice as long as in the dark forest (measured on a PC). At first it was 2.7 times, more than the 16.7 ms a frame has on the Game & Watch, and its screen stood still in there (Dec 26, see "Pace" in the Game & Watch part).
 
 Maple, skis and the maple bow (Silver, Dec 18, save v24): a fourth tree, MAPLE (TR_MAPLE, Woodcutting 20 = the top level), three of them where the dark forest begins (TREE_POS DARK_X+86/130/172; the scenery spruce at 180 went). ~35 s a tree, 60 XP, 40 min of heat a log. Maple logs are Save.box_maple (box[] holds the first three kinds; box_of(k), box_total()); the stove, smoker and still burn spruce, pine, birch, maple last (burn_kind). Art: art/scripts/maple.py (tree + an 8-frame fall at 206 ms, ~8 KB). Workbench: SKIS (UP_SKIS, Save.skis, 4 maple + 4 bones, Craft 4): outside on snow and ice (not the bog, not underground) you go skis_pct 150% (on_skis, ski_pct), with their own kick-and-glide animation with poles (anim.py "ski", appended to the atlas; standing still the same boards are drawn by draw_skis). BOW tier 2 = the maple bow (3 maple + 6 bones, Craft 5): full draw bow2_draw_ms 600, arrows fly bow2_speed 330 px/s for as long, so ~185 px instead of 134. Save.tier keeps its 4 slots (NUP_SAVED); the craft list is 5 rows. Numbers mine, tune.h.
@@ -727,6 +727,26 @@ Claude's numbers: 15% and 3%, 26 XP, 25-52 cm (GK 90), 110 food minutes, 1 bone,
 Art: anim.py 'whitefish'. Its rows were appended to the committed atlas; a full rerun of anim.py redraws the older
 hang_ rows differently, so copy only new rows over.
 The server's fish_ok must know fish 11 (docs/fish_ok.sql) before whitefish records count online.
+
+## The black river, ide and asp (säinas, tõugjas)
+
+Dec 26 (Silver: a river in the darkest forest with its own fish, "for example asp"; the ide, the rules and all numbers are Claude's), save v50.
+Ice from BLACK_ICE0 to BLACK_ICE1 (DARKER_X + 770 to 990), on_black(x). Three waters now: on_river is the first river only, on_far the far ice
+only, on_lake all that is neither river, so don't test x >= FAR_X alone for the far ice. zone() gives Z_ICE there.
+Rules: Fishing black_lv 20. Kirp: ide, or an asp in asp_pct 6 % of the jigs, asp_tap_pct 25 % of those where A was tapped, the whitefish's rule turned
+round. black_small settles it from a hash of the weather's seed, fish_xp, the hour and the hole, so stopping and starting the jig can't draw again;
+a first tap (jig_scare) may turn the ide into an asp, never the other way. Und: live bait, asp_line_pct 40 % asp, else burbot (the forecast's burbot counts).
+Getting away: asp_esc_pct 45 % for the asp, river_esc_pct for the others, less rod_hold_pct a rod tier. No net, no legendary fish, and none can be let go there.
+The neighbour does not order them, and they are not eaten raw. Ide 28-55 cm (GK 140), 32 XP; asp 45-85 cm (GK 100), 80 XP.
+Items IT_IR to IT_QD come after the dried ones, so dried_of() has two exceptions. Counts and records are at the save's end (caught_black and so on, index f - F_IDE).
+Drawing: draw_black_river, called from draw_darker_trees after the soil, in NIGHT's colours: ice as thick as the hole's picture, a bed, streaks and glowing specks
+of the current, then its free fish. giant_ok keeps the trees off it. black_light, from draw_darkest, is the headlamp through the ice: a cone under where you
+look, where NIGHT's water gets paler and the fish get their colours back. The boxes under lines there (hole_box) are put aside and drawn after the dark
+(hole_boxes), or nobody could read them. The red eyes don't come while you are on the ice (stalk).
+Art: anim.py 'ide' and 'asp', rows appended to the committed atlas like the whitefish's; no new palette colours.
+Cost: about 9 KB more code and data (game.c compiled for the Cortex-M7 with clang before and after), so about 10 KB of the Game & Watch's memory should be left;
+not built for the device yet. A frame on the river takes 5 % longer than elsewhere in the darkest forest (PC).
+The server's fish_ok must know fish 12 and 13 (docs/fish_ok.sql) before their records and the week's list count online.
 
 ## Salmon and the river neighbour
 

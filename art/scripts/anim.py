@@ -373,6 +373,10 @@ def fish_img(kind, bend=None, flip=False, scale=1.0, cooked=None):
         L, T, H = int(44 * scale), max(3, int(8 * scale)), 5.8 * scale   # nearly twice a trout
     elif kind == 'whitefish':   # siig (Silver, Dec 23): slim silver, a grey-green back, a small pointed head
         L, T, H = int(20 * scale), max(3, int(5 * scale)), 2.9 * scale
+    elif kind == 'ide':      # säinas (Dec 26, the black river): a stout carp fish, dark grey back, silver sides with a gold glint, red fins
+        L, T, H = int(20 * scale), max(3, int(5 * scale)), 3.9 * scale
+    elif kind == 'asp':      # tõugjas (Dec 26, the black river): long, silver, a big mouth that opens upwards, a wide forked tail
+        L, T, H = int(29 * scale), max(3, int(7 * scale)), 3.7 * scale
     else:
         L, T, H = 7, 2, 1.6
     fc = lk(kind, {}) if kind in ('perch', 'pike') else {}
@@ -394,6 +398,10 @@ def fish_img(kind, bend=None, flip=False, scale=1.0, cooked=None):
         BACK, SIDE, BELLY, MARK, FIN = 'B1', 'S', 'W', 'K', 'B1'
     elif kind == 'whitefish':
         BACK, SIDE, BELLY, MARK, FIN = 'Q1', 'S', 'W', 'I', 'L'
+    elif kind == 'ide':
+        BACK, SIDE, BELLY, MARK, FIN = 'B2', 'S', 'W', 'Y', 'R'
+    elif kind == 'asp':
+        BACK, SIDE, BELLY, MARK, FIN = 'B1', 'S', 'W', 'I', 'M'
     W = L + T + 6
     Hh = int(H * 2 + 12)
     c = Cell(W, Hh)
@@ -438,6 +446,14 @@ def fish_img(kind, bend=None, flip=False, scale=1.0, cooked=None):
             if t > 0.8:
                 v *= 1 - (t - 0.8) * 2.9
             return max(0.7, v)
+        if kind == 'ide':       # tallest in the middle, a blunt head
+            v = H * math.sin(math.pi * (0.07 + 0.82 * t)) ** 0.7
+            return max(0.9, v)
+        if kind == 'asp':       # a thin tail root, flat along the back, the head tapers late
+            v = H * math.sin(math.pi * (0.08 + 0.76 * t)) ** 0.75
+            if t > 0.84:
+                v *= 1 - (t - 0.84) * 1.9
+            return max(1.0, v)
         if kind == 'zander':
             v = 0.9 + (H - 0.9) * min(1, t * 2.0) ** 0.6
             if t > 0.8:
@@ -501,20 +517,30 @@ def fish_img(kind, bend=None, flip=False, scale=1.0, cooked=None):
                 col = BACK if f < 0.3 else (SIDE if f < 0.7 else BELLY)
                 if 0.3 <= f < 0.7 and t < 0.76 and (i + yy * 2) % 5 == 0:
                     col = MARK
+            elif kind == 'ide':       # dark grey back, silver scales, a few of them gold
+                col = BACK if f < 0.24 else ('L' if f < 0.4 else SIDE if f < 0.74 else BELLY)
+                if 0.4 <= f < 0.74 and t < 0.78 and (i + yy * 2) % 4 == 0:
+                    col = MARK
+            elif kind == 'asp':       # blue-grey back, plain silver, a faint line of scales
+                col = BACK if f < 0.26 else (MARK if f < 0.4 else SIDE if f < 0.74 else BELLY)
+                if 0.4 <= f < 0.74 and t < 0.76 and (i + yy * 2) % 6 == 0:
+                    col = MARK
             else:
                 col = 'O'
             c.put(x, cy + yy + dy(x), col)
     # tail fork
-    tc = FIN if kind in ('perch', 'pike', 'trout', 'ruff', 'bream', 'zander', 'grayling', 'salmon', 'whitefish') else 'O'
+    tc = FIN if kind in ('perch', 'pike', 'trout', 'ruff', 'bream', 'zander', 'grayling', 'salmon', 'whitefish', 'ide', 'asp') else 'O'
     if cooked:
         tc = 'M' if cooked != 'burnt' else 'K'
     for k in range(T):
         x = x0 - 1 - k
         spread = 0.6 + k * (0.85 if kind in ('pike', 'zander') else 1.5 if kind == 'bream' else 1.1)
         for yy in range(-int(spread), int(spread) + 1):
+            if kind == 'asp' and not cooked and k > 1 and abs(yy) < (k - 1) * 0.9:      # forked deep
+                continue
             if k >= T - 1 and T > 2 and abs(yy) < spread * 0.45:
                 continue
-            c.put(x, cy + yy + dy(x), tc)
+            c.put(x, cy + yy + dy(x), 'B1' if kind == 'asp' and not cooked else tc)
     # fins
     if not cooked and kind != 'mini':
         if kind == 'perch':
@@ -538,6 +564,16 @@ def fish_img(kind, bend=None, flip=False, scale=1.0, cooked=None):
             x = x0 + int(L * .18)                           # the little adipose fin near the tail
             c.put(x, cy - math.ceil(prof(.18)) - 1 + dy(x), BACK)
             for u in (.24, .5, .76):                        # anal, pelvic and pectoral fins
+                x = x0 + int(L * u)
+                c.put(x, cy + math.ceil(prof(u)) + 1 + dy(x), FIN)
+        elif kind in ('ide', 'asp'):   # one short, tall dorsal (the asp's stands up in a point) and three red or brown fins below
+            a0, a1 = int(L * .42), int(L * .6)
+            for i in range(a0, a1):
+                x = x0 + i
+                hh = prof(i / (L - 1))
+                for k2 in range(1, (1 if kind == 'ide' else 2) + 1 + (i - a0) * 2 // (a1 - a0)):
+                    c.put(x, cy - math.ceil(hh) - k2 + dy(x), 'B1' if kind == 'asp' else BACK)
+            for u in ((.2, .24, .28, .5, .54, .74) if kind == 'ide' else (.2, .23, .26, .3, .5, .53, .74)):
                 x = x0 + int(L * u)
                 c.put(x, cy + math.ceil(prof(u)) + 1 + dy(x), FIN)
         elif kind == 'ruff':       # one long spiny dorsal, spotted, and the pelvic fins
@@ -613,6 +649,9 @@ def fish_img(kind, bend=None, flip=False, scale=1.0, cooked=None):
                 c.put(x, cy + 1 + dy(x), 'K')
             if not cooked:
                 c.put(x0 + L - 2, cy + 2 + dy(x0 + L - 2), 'W')
+        if kind == 'asp':                     # the mouth goes far back and up
+            for n, x in enumerate(range(x0 + int(L * .88), x0 + L + 1)):
+                c.put(x, cy + 1 - n // 2 + dy(x), 'K')
         if kind == 'pike':
             for x in range(x0 + int(L * .86), x0 + L):
                 c.put(x, cy + 1 + dy(x), 'K')
@@ -891,7 +930,7 @@ def hold_fish(kind):
     out = []
     for k in range(4):
         amp = [2, 0, -2, 0][k]
-        out.append(trim(np.rot90(fish_img(kind, scale=.55 if kind == 'salmon' else 1.0, bend=lambda u, a=amp: a * (1 - u) ** 2), 1)))
+        out.append(trim(np.rot90(fish_img(kind, scale={'salmon': .55, 'asp': .72}.get(kind, 1.0), bend=lambda u, a=amp: a * (1 - u) ** 2), 1)))
     return out
 
 
@@ -909,7 +948,7 @@ def idea_fish(name):
     return [trim(np.rot90(a[m['y']:m['y'] + m['h'], k * m['w']:(k + 1) * m['w']], 1)) for k in range(4)]
 
 
-HANG_KINDS = ['perch', 'pike', 'trout', 'ruff', 'bream', 'zander', 'roach', 'burbot', 'grayling', 'salmon', 'whitefish']
+HANG_KINDS = ['perch', 'pike', 'trout', 'ruff', 'bream', 'zander', 'roach', 'burbot', 'grayling', 'salmon', 'whitefish', 'ide', 'asp']
 
 
 def add_hangs():
@@ -1260,7 +1299,7 @@ def fish_cells(kind, mode, n):
     return out, w, h
 
 
-for kind in ('perch', 'pike', 'trout', 'ruff', 'bream', 'zander', 'grayling', 'salmon', 'whitefish'):
+for kind in ('perch', 'pike', 'trout', 'ruff', 'bream', 'zander', 'grayling', 'salmon', 'whitefish', 'ide', 'asp'):
     cs, w, h = fish_cells(kind, 'swim', 6)
     add(kind + '_swim', cs, 120, anchor=[w // 2, h // 2])
     cs, w, h = fish_cells(kind, 'hooked', 4)
@@ -1450,6 +1489,19 @@ add('pile_whitefish', [rows_to_rgba([
     "llkssississsk.",
     "l..kwwwwwwkk..",
 ], dict(PILE_LEG, l='L', i='I', q='Q1'))], 1000, loop=False, anchor=[0, 0])
+add('pile_ide', [rows_to_rgba([
+    ".....qqq.....",
+    "r..kqqqqqqk..",
+    "rrksysisyisyk",
+    "r..krwwwwrk..",
+], dict(PILE_LEG, i='L', q='B2'))], 1000, loop=False, anchor=[0, 0])
+add('pile_asp', [rows_to_rgba([
+    "b.....bb.......",
+    ".b.kbbbbbbbkk..",
+    "..bisisisissbkw",
+    ".b.kswwwwwwwkk.",
+    "b..m...m.......",
+], dict(PILE_LEG, b='B1', i='I'))], 1000, loop=False, anchor=[0, 0])
 add('salmon_pack', [trim(fish_img('salmon', scale=.64))], 1000, loop=False, anchor=[0, 0])   # fits a place in the pack
 add_hangs()
 
@@ -1504,7 +1556,8 @@ ORDER = ['idle', 'walk', 'chop', 'climb', 'drill', 'setline', 'pull', 'jig', 'co
          'dig',   # Dec 23 (Silver): a worm from the compost pile
          'pet',   # Dec 23 (Silver): the cat on his lap
          'whitefish_swim', 'whitefish_hooked', 'whitefish_flop', 'pile_whitefish', 'hang_whitefish',   # Dec 23 (Silver): siig
-         'bark']   # Dec 25 (Silver): the willow's bark
+         'bark',   # Dec 25 (Silver): the willow's bark
+         'ide_swim', 'ide_hooked', 'ide_flop', 'pile_ide', 'hang_ide', 'asp_swim', 'asp_hooked', 'asp_flop', 'pile_asp', 'hang_asp']   # Dec 26: the black river
 y = 0
 W = 0
 meta = {}
