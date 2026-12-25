@@ -1453,6 +1453,37 @@ add('pile_whitefish', [rows_to_rgba([
 add('salmon_pack', [trim(fish_img('salmon', scale=.64))], 1000, loop=False, anchor=[0, 0])   # fits a place in the pack
 add_hangs()
 
+# bark: strips off the old willow in the bog (Silver, Dec 25). One pull in 8 frames, game.c plays it three times and
+# peels the trunk along (BARK_ROW): grip high up, pull the strip down with his weight, tear it off, put it by.
+def bark_strip(pts, torn):
+    """The strip: from the trunk down to the hand with its pale inside out, or torn off, hanging from the hand."""
+    def f(c, hb, hf):
+        p = [(round(hf[0]) + x, round(hf[1]) + y) for x, y in pts]
+        c.thick(p, 3 if torn else 4, 'K')
+        c.thick(p, 1, 'M')
+        if not torn:
+            for (x0, y0), (x1, y1) in zip(p, p[1:]):
+                c.line(x0 - 1, y0, x1 - 1, y1, 'Y')
+    return f
+
+
+bark = []
+for hf, hb, cr, ln, strip, torn in (
+        ((8, -21), (6, -18), 0, 1, None, 0),
+        ((7, -18), (5, -16), 0, 1, ((2, -3), (1, -2), (0, 0)), 0),
+        ((6, -14), (4, -13), 0, 0, ((3, -5), (1, -4), (0, 0)), 0),
+        ((5, -11), (3, -10), 1, -1, ((4, -6), (1, -4), (0, 0)), 0),
+        ((5, -8), (2, -8), 2, -2, ((4, -6), (1, -4), (0, 0)), 0),
+        ((4, -6), (1, -7), 3, -3, ((5, -5), (2, -4), (0, 0)), 0),
+        ((6, -14), (0, -9), 0, -2, ((0, -2), (0, 1), (1, 5), (0, 9)), 1),
+        ((3, -10), (-1, -8), 0, 0, ((0, -2), (0, 1), (-1, 4), (-3, 7)), 1)):
+    q = dict(hand_f=(CX + hf[0], FY + hf[1]), hand_b=(CX + hb[0], FY + hb[1]), crouch=cr, lean=ln,
+             foot_f=(CX + 4, FY - 1), foot_b=(CX - 4, FY - 1), tool_mid=True)
+    if strip:
+        q['tool'] = bark_strip(strip, torn)
+    bark.append(angler(q))
+add('bark', bark, 110, anchor=ANG['anchor'])
+
 # --------------------------------------------------------------- pack it
 ORDER = ['idle', 'walk', 'chop', 'climb', 'drill', 'setline', 'pull', 'jig', 'cook', 'cook_burn',
          'addlog', 'eat', 'perch_swim', 'pike_swim', 'perch_hooked', 'pike_hooked', 'perch_flop', 'pike_flop',
@@ -1472,7 +1503,8 @@ ORDER = ['idle', 'walk', 'chop', 'climb', 'drill', 'setline', 'pull', 'jig', 'co
          'run',   # Dec 23 (Silver)
          'dig',   # Dec 23 (Silver): a worm from the compost pile
          'pet',   # Dec 23 (Silver): the cat on his lap
-         'whitefish_swim', 'whitefish_hooked', 'whitefish_flop', 'pile_whitefish', 'hang_whitefish']   # Dec 23 (Silver): siig
+         'whitefish_swim', 'whitefish_hooked', 'whitefish_flop', 'pile_whitefish', 'hang_whitefish',   # Dec 23 (Silver): siig
+         'bark']   # Dec 25 (Silver): the willow's bark
 y = 0
 W = 0
 meta = {}

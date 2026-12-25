@@ -85,7 +85,7 @@
 <h3>Jigging and baited lines</h3>
 <ul>
 <li><b>Jigging (▼)</b> is quick: a fish about every {{dur(jig_wait_s / 60)}}, faster at higher levels. Stand still until the pack is full. It works only while the game is open.</li>
-<li><b>Worms</b> {{pic('i_worm')}} make jigging {{worm_pct}}% quicker. Dig {{worm_dig}} from the compost pile in the bog, more after {{dur(worm_back_min)}}, or grow them in the worm room. Each bite takes one worm. Without worms you jig with your lure.</li>
+<li><b>Worms</b> {{pic('i_worm')}} make jigging {{worm_pct}}% quicker. Dig {{worm_dig}} from the compost pile in the bog, or grow them in the worm room. Feed the empty pile {{compost_bones}} bones (A) or a raw, cooked or burnt fish (▲), and it has {{worm_dig}} worms again {{dur(worm_back_min)}} later. Each bite takes one worm. Without worms you jig with your lure.</li>
 <li><b>A baited line (▲)</b>, called “und” in the game, fishes for you even when the game is closed. Come and land the fish within {{dur(escape_s / 60)}}, or it gets away.</li>
 <li>You start with {{lines_start}} lines. You get one more at Fishing levels {{line2_lv}}, {{line3_lv}} and {{line4_lv}}.</li>
 <li>{{pic('net')}} <b>The net</b> (Fishing {{net_lv}}) hangs between two lake holes close together. Drill them, then press ▲ at each: an und goes in with an end of the net, no bait fish needed. The net takes 2 of your lines. It catches a fish every {{dur(net_every_min)}}, {{net_hold}} at most. {{net_white_pct}}% are whitefish and {{net_big_pct}}% pike, burbot or zander.</li>
@@ -168,9 +168,9 @@
 {{gear_table()}}
 </tbody></table></div>
 <h3>Cord</h3>
-<p>{{cord_fibres}} fibres make a cord. Your first bow and the net need it. The forest gives the fibres:</p>
+<p>{{cord_fibres}} fibres make a cord. Both bows and the net need it. The forest gives the fibres:</p>
 <ul>
-<li>{{pic('willow', 60, 2)}} <b>The old willow</b> between the bog's pools: {{fibre_willow}} fibres from its bark, again after {{dur(willow_back_min)}}.</li>
+<li>{{pic('willow', 60, 2)}} <b>The old willow</b> at the bog's east edge: {{fibre_willow}} fibres from its bark, again after {{dur(willow_back_min)}}.</li>
 <li>{{pic('nest')}} <b>Bird's nests:</b> {{nest_fibre_pct}}% have {{nest_fibres}} fibres.</li>
 </ul>
 <h3>Spoons</h3>
@@ -193,7 +193,7 @@
 <section id="kaubad">
 <h2>Potatoes, puskar and neighbours</h2>
 <div class="game">{{pic('potato', 16, 4, 64)}} {{pic('i_puskar', 0, 4)}} {{pic('river_npc', 26, 4)}}</div>
-<p><b>Potatoes are money, not food.</b> 4 wild plants grow in the bog, where lava below keeps the snow away, and ripen in {{dur(potato_grow_min)}}. A plant gives {{potato_yield}} potatoes. Feed it {{meal_per_feed}} bones while it grows and you get {{potato_fed_yield}}.</p>
+<p><b>Potatoes are money, not food.</b> 4 wild plants grow in the bog, where lava below keeps the snow away, and ripen in {{dur(potato_grow_min)}}. A plant gives {{potato_yield}} potatoes. With compost it gives {{potato_fed_yield}}: dig out the whole compost pile next to them, and you throw the compost on all 4 plants.</p>
 <p><b>Puskar</b>, the home-made moonshine, heals {{puskar_hearts}} hearts, fills your energy at once and is money at the river neighbour's. Keep a couple of bottles ready before you go hunting.</p>
 <h3>The neighbour on the far ice</h3>
 <p>Every day he buys one kind of raw fish and pays {{ORDERS[0][2]}} potatoes. The radio says what he wants today: {{order_list()}}. You buy a lure once and it works until the end of the winter.</p>

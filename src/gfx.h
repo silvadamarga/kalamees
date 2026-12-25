@@ -33,6 +33,7 @@ void gfx_sprite(const Sprite *s, int f, int x, int y, int flip);
 void gfx_sprite_into(uint8_t *dst, int dw, int dh, const Sprite *s, int f, int x, int y, int flip);
 /* gfx_sprite_into draws only into dst columns clip_x0 .. clip_x1 - 1 (reset them to 0, 0x7fff after) */
 extern int gfx_clip_x0, gfx_clip_x1;
+extern int gfx_clip_y1;   /* ...and only into rows above this one (0x7fff after) */
 /* Same, with recoloured parts: `parts` is a sprite of the same size whose pixels name a part
  * (0 = none, 1..; NULL = no parts); a pixel of part p and colour c is drawn as map[p - 1][c]. scale 1 or more. */
 /* parts 0 and map given: every colour c drawn as map[0][c] */
