@@ -2481,10 +2481,15 @@ static void cellar_input(uint32_t pr)
 
 /* ------------------------------------------------------------------ actions */
 /* Silver (Dec 17): animations felt slow. Every action's phases (and their animation, see
- * anim_at) run TUN.act_speed_pct faster than the times written here. */
+ * anim_at) run at act_pct() % of the speed written here: TUN.act_speed_pct, landing a fish a little slower. */
+static int act_pct(void)
+{
+    int pct = imax(10, TUN.act_speed_pct);
+    return R.act == ACT_LAND ? imax(10, pct * 100 / imax(10, TUN.land_time_pct)) : pct;
+}
 static void start_phase(const Sprite *anim, uint32_t ms)
 {
-    R.act_anim = anim; R.phase_ms = ms * 100 / (uint32_t)imax(10, TUN.act_speed_pct); R.phase_start = R.now;
+    R.act_anim = anim; R.phase_ms = ms * 100 / (uint32_t)act_pct(); R.phase_start = R.now;
 }
 static void start_act(int act, const Sprite *anim, uint32_t ms)
 {
@@ -5604,21 +5609,19 @@ static void water_life(void)
         }
     }
 }
-/* A fish going to and fro over d px (Silver: "not all the same direction", "speed as well"):
- * each on its own clock and speed (seed), every leg glides, darts or dashes, resting a moment, and drifting up and down a little.
- * A school shares a seed so it turns together. */
 /* A fish in the water like spr_water, at pct % of its size */
-static void draw_small_fish(const Sprite *s, int f, int x, int y, int flip, int pct)
+static void draw_sized_fish(const Sprite *s, int f, int x, int y, int flip, int pct)
 {
-    static uint8_t px_[32 * 32];
-    if (s->fw > 32 || s->h > 32) return;
-    mset(px_, GFX_KEY, sizeof px_);
-    gfx_sprite_into(px_, 32, 32, s, f, 0, 0, flip);
+    enum { PW = 64, PH = 32 };                             /* the salmon is the longest, 60 px */
+    static uint8_t px_[PW * PH];
     int w = s->fw * pct / 100, h = s->h * pct / 100, top = vy(y + h) - h;
+    if (s->fw > PW || s->h > PH || x + w <= cam || x >= cam + SCREEN_W) return;
+    mset(px_, GFX_KEY, sizeof px_);
+    gfx_sprite_into(px_, PW, PH, s, f, 0, 0, flip);
     const uint8_t *map = water_map(y + h / 2);
     for (int j = 0; j < h; j++)
         for (int i = 0; i < w; i++) {
-            uint8_t c = px_[(2 * j + 1) * s->h / (2 * h) * 32 + (2 * i + 1) * s->fw / (2 * w)];
+            uint8_t c = px_[(2 * j + 1) * s->h / (2 * h) * PW + (2 * i + 1) * s->fw / (2 * w)];
             int sx = x + i - cam, sy = top + j;
             if (c != GFX_KEY && sx >= 0 && sx < SCREEN_W && sy >= 0 && sy < SCREEN_H) g_fb[sy * SCREEN_W + sx] = map[c];
         }
@@ -5639,9 +5642,12 @@ static int draw_bait_fish(int kind, int hx, int end, uint32_t seed, int scared)
     if (scared) { back = 0; dx = 4 + (int)(R.now / 90 & 1); dy = (int)(R.now / 130 & 1); }
     for (int y = 65; y < end; y++) gfx_rect(hx + dx * imax(0, y - (end - 14)) / 14 - cam, vy(y), 1, 1, C_I);
     int pct = iclamp(TUN.bait_fish_pct, 20, 100);          /* Silver (Dec 23): a bit smaller than its own kind swimming free */
-    draw_small_fish(s, anim_frame(s, scared || tug ? 0u - R.now : seed * 137u), hx + dx - (back ? s->fw - 1 - px_ : px_) * pct / 100, end + dy - py_ * pct / 100, back, pct);
+    draw_sized_fish(s, anim_frame(s, scared || tug ? 0u - R.now : seed * 137u), hx + dx - (back ? s->fw - 1 - px_ : px_) * pct / 100, end + dy - py_ * pct / 100, back, pct);
     return hx + dx;
 }
+/* A fish going to and fro over d px (Silver: "not all the same direction", "speed as well"):
+ * each on its own clock and speed (seed), every leg glides, darts or dashes, resting a moment, and drifting up and down a little.
+ * A school shares a seed so it turns together; every fish still has its own size (fish_size_var, from its x). */
 static void swim(const Sprite *s, int x, int y, int d, int dur_s, uint32_t seed)
 {
     if (!s->frames) return;
@@ -5659,7 +5665,8 @@ static void swim(const Sprite *s, int x, int y, int d, int dur_s, uint32_t seed)
     int off = (back ? 1024 - e : e) * d / 1024;
     if (h & 1) { off = d - off; back = !back; }                                    /* half start the other way */
     int dy = sway(9000 + h % 6000, 2 + (int)(h >> 8 & 1), h);
-    spr_water(s, anim_frame(s, 0), x - s->fw / 2 + off, y - s->h / 2 + dy, back);
+    int var = iclamp(TUN.fish_size_var, 0, 50), pct = 100 - var + (int)(hash32(seed + (uint32_t)x * 2654435761u) % (uint32_t)(2 * var + 1));
+    draw_sized_fish(s, anim_frame(s, 0), x - s->fw * pct / 200 + off, y - s->h * pct / 200 + dy, back, pct);
 }
 
 /* New sky above the picture: its top rows are a B2/K dither, so carry that on and fade it
@@ -7588,7 +7595,7 @@ static void draw_world(void)
             gfx_text_shadow(OFS + 481 + t / 20 - cam, vy(118 - t / 12), t < 150 ? "z" : "Z", C_W, C_K);
         }
     } else {
-        int pct = R.act && a == R.act_anim ? (a->loop ? TUN.act_speed_pct   /* a one-shot strip plays whole in its phase */
+        int pct = R.act && a == R.act_anim ? (a->loop ? act_pct()   /* a one-shot strip plays whole in its phase */
                                                      : (int)((uint32_t)a->ms * a->frames * 100 / imax(1, (int)R.phase_ms))) : a == &SPR_a_walk || a == &SPR_a_run ? TUN.walk_speed * 100 / 23 : a == &SPR_a_ski ? run_pct() :
                   a == &SPR_a_chop ? 1200 * 100 / SWING_MS : 100;   /* the chop strip is drawn for a 1.2 s swing */
         int fr = R.jig_x && !R.act ? (int)((R.now - R.jig_start) / 350 % 4) : anim_at(a, st, pct);
@@ -7668,7 +7675,7 @@ static void draw_world(void)
         int hop = (int)((R.now - R.phase_start) % 300u);
         if (R.bottle) spr_world(&SPR_a_bottle, 0, R.flop_x - 3, 52 - SPR_a_bottle.h + 1 - 3 * hop * (300 - hop) / 22500, S.face < 0);
         else if (R.leg) draw_legend(R.leg - 1, 0, R.flop_x - cam, vy(52) - 3 - 6 * hop * (300 - hop) / 22500, S.face < 0, 3);
-        else spr_world(s, anim_at(s, R.phase_start, TUN.act_speed_pct), R.flop_x - s->fw / 2, 52 - s->h + 1, S.face < 0);
+        else spr_world(s, anim_at(s, R.phase_start, act_pct()), R.flop_x - s->fw / 2, 52 - s->h + 1, S.face < 0);
     }
     smoke_rooms();
     bunker_lights();

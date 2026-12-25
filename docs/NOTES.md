@@ -297,6 +297,7 @@ are knobs too, left at the old pace (100%, 23) after Silver said only woodcuttin
 Dec 21 (Silver: "animations so slow it feels the game is lagging"): act_speed_pct 160, then ("a bit too fast")
 130 (landing a fish 3.2 s -> 2.5 s; Dec 24, Silver: cooking and crafting slower per item, cook_ms 5440, craft_ms 4800 and
 spoon_ms 3600, twice and for spoons three times what they were, Claude's numbers), +XP text pop_ms 2400 -> 1100 -> 1500, rising 12 px.
+Dec 25 (Silver: catching a tiny bit slower): land_time_pct 115 stretches ACT_LAND only, its times and its strips (act_pct), 2.5 s -> 2.8 s.
 Chop till the sled is full (Silver, Dec 24): when a tree falls swing_update picks next_tree (nearest standing one of the kind
 within chop_walk_px 360, Claude's number) into R.chop_to; input() waits for the fall, walks there and calls chop_start. A is
 ignored on the way, opening the pack only pauses it, anything else stops it. Not saved.
@@ -374,6 +375,15 @@ screen's * compares with ever_g(), as the rec_* fields have been 0 since v30. Th
 Found and left alone: reaching Fishing 10 can change the neighbour's order of the day; a maple bow arrow can pass a hare in a
 frame over ~40 ms; a salmon landed in a later hour uses up that hour's
 salmon; load_save doesn't check the counts in a damaged save.
+
+Open from the code review of Dec 25 (its four about lost winters are fixed, see tests/rules_test.c and page_test.mjs). Take a line out when it is fixed:
+- Boat hint (input(), at_boat): the area's name replaces A BOAT, SNOWED IN TILL SPRING as soon as you are 12 px past it, about 0.3 s. Hold the name back a few seconds.
+- Records of an edited save: new_winter() clears S.tampered but keeps ever_cm / ever_g. Don't carry them over from a tampered save.
+- submit_were in docs/hiscores.sql has no lowest believable time and no limit on rows per player.
+- web/shell.html keydown: game keys are taken with Cmd, Ctrl or Alt held too. On a Mac no keyup follows Cmd + a letter, so he walks on by himself. Skip keys with a modifier.
+- web/shell.html keydown: Space and Enter pass only for `.dbg button`, so the Wiki link (`.dbg a`) and VÄRV (`#col`) don't work from the keyboard.
+- Dashboard: DEV_MAX_KNOBS (384) is less than tune.h's 435 numbers; dev_add() drops the rest and all tree and recipe knobs, and buildTables() then stops on a missing one (cellInput in dev/index.html).
+- Dashboard: dev_restore() moves the net's ready_s too and overflows it. Skip F_NET. Dev and staging builds only.
 
 Save format: Save in src/game.c is append-only. Add new fields at the end, bump SAVE_VERSION and give
 them defaults in migrate(); saves from SAVE_OLDEST (5) upward load and upgrade. A save newer than the
@@ -706,7 +716,10 @@ the room to come, marked NOT DUG YET. Any button closes it; A and B do nothing m
 B no longer draws the bow on the lower floor. Lines are at most 32 letters in both languages. When a room's rule
 changes in tune.h, change its text too. +3.8 KB wasm.
 
-Live bait (Silver, Dec 22): an und shows the small fish that baits it, hooked through the back and swimming on the line (draw_bait_fish), at bait_fish_pct 75 % of its size (Silver, Dec 23: a bit smaller; the number is Claude's).
+Sizes (Silver, Dec 25): the fish swimming under the ice are each up to fish_size_var 12 % smaller or bigger than their picture (swim, draw_sized_fish),
+always the same one for the same fish. Only looks: the catch has nothing to do with it, and a fish at the bait is drawn as it is.
+
+Live bait (Silver, Dec 22): an und shows the small fish that baits it, hooked through the back and swimming on the line (draw_bait_fish), at bait_fish_pct 75 % of its drawn size (Silver, Dec 23: a bit smaller; the number is Claude's).
 Hole.bait remembers its kind (a former pad byte, so no new save version; 0 = an older line, drawn as a roach). In the last 30 s it pulls
 away from the big fish; once the flag is up it is gone.
 
