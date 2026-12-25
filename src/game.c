@@ -368,7 +368,7 @@ static const Seg SEGS[] = {
 
 /* ------------------------------------------------------------------ saved state */
 typedef struct { uint8_t k, cm; uint8_t g[2]; int32_t made; } Item;   /* cm/g: size when caught, 0 = unknown */
-typedef struct { int8_t left; uint8_t kind; uint8_t nest, roots; int32_t back; } Tree;   /* roots (Dec 25; was a pad byte, zero in every older save): 1 = dug from this stump */    /* nest: a bird's nest lies by it, for this many more minutes (Silver, Dec 24; was a pad byte, zero in every older save) */
+typedef struct { int8_t left; uint8_t kind; uint8_t nest, pad; int32_t back; } Tree;   /* nest: a bird's nest lies by it, for this many more minutes (Silver, Dec 24; was a pad byte, zero in every older save) */
 /* ready_s: device time (s) when the fish bites. Line waits are in real seconds. */
 typedef struct { int16_t x; uint8_t fish, flag; int32_t made, empty; uint8_t catches, bait, kfish, kleg; int64_t ready_s; } Hole;   /* bait: F_ kind on the und's hook, 0 = unknown (lines set before Dec 22);
  * kfish, kleg: the F_ kind (and LEG_FISH index + 1) waiting here for the kirp, 0 = none yet (Silver, Dec 23; were pad bytes, 0) */
@@ -1479,7 +1479,7 @@ static void sim_minute(SimOut *o)
     S.nholes = (uint8_t)n;
     for (int i = 0; i < NTREES_ALL; i++) {
         if (tree(i)->nest) tree(i)->nest--;
-        if (tree(i)->left <= 0 && S.t >= tree(i)->back) { tree(i)->left = (int8_t)tree_logs(tree(i)->kind); tree(i)->roots = 0; }
+        if (tree(i)->left <= 0 && S.t >= tree(i)->back) tree(i)->left = (int8_t)tree_logs(tree(i)->kind);
     }
     n = 0;
     for (int i = 0; i < S.npack; i++) {
@@ -2688,7 +2688,7 @@ static void smoke_a(void)
 
 static void jig_start(int hi);
 static void worm_finish(void);
-static void fibre_finish(void);
+static void willow_finish(void);
 static void treasure_finish(void);
 static void act_update(void)
 {
@@ -2762,7 +2762,7 @@ static void act_update(void)
         if (spoon_finish()) { start_act(ACT_CRAFT, &SPR_a_chop, (uint32_t)imax(200, TUN.spoon_ms)); return; }
         break;
     case ACT_DIG: if (S.radio == 2 || S.rooms >= NROOMS || !ROOM[S.rooms].dig_min) break; { SB b = sb(R.msg, sizeof R.msg); ss(&b, ROOM[S.rooms].name); ss(&b, " READY IN "); hm(&b, S.dig_until - S.t); break; }
-    case ACT_FIBRE: fibre_finish(); break;
+    case ACT_FIBRE: willow_finish(); break;
     case ACT_FARM: break;
     case ACT_OFFER: {
         SB b = sb(R.msg, sizeof R.msg); ss(&b, "FISH LUCK FOR "); si(&b, imax(0, S.luck_until - S.t)); ss(&b, " MIN");
@@ -2978,7 +2978,7 @@ static const char *const TIPS[] = {
     "TIRED? SIT ON THE BENCH BY A LIT STOVE, OR SLEEP.",
     "OUT IN THE COLD YOU GET HUNGRY TWICE AS FAST.",
     "FEED A WILD POTATO 2 BONES AND IT GIVES 5 POTATOES, NOT 2.",
-    "A BOW NEEDS A CORD. FIBRES FOR IT: ROOTS AT A SPRUCE STUMP, BARK OF THE WILLOW IN THE BOG.",
+    "A BOW NEEDS A CORD. FIBRES FOR IT: BARK OF THE WILLOW IN THE BOG, OR LUCK WITH A BIRD'S NEST.",
     "DIG WORMS FROM THE COMPOST PILE IN THE BOG. THE KIRP CATCHES TWICE AS FAST WITH ONE.",
     "WORMS EAT BONES. DIG A WORM ROOM BESIDE THE SAUNA AND GROW YOUR OWN.",
     "TROUT AND GRAYLING TAKE A FISHING LEVEL OF 10.",
@@ -3158,35 +3158,25 @@ static void plot_act(int i)
     start_act(ACT_FARM, &SPR_a_addlog, 660);
 }
 
-/* Fibres for cord (Dec 25, an idea from the players): the roots of a felled spruce, once a stump, and
- * bark from the old willow in the bog. Each FB_ gives a different number and has its own way back. */
-enum { FB_NONE, FB_ROOTS, FB_WILLOW };
-static int fibre_at(int x)
-{
-    if (S.under) return FB_NONE;
-    if (iabs(x - WILLOW_X) <= 14) return FB_WILLOW;
-    int i = tree_at(x);
-    return i >= 0 && tree(i)->kind == TR_SPRUCE && tree(i)->left <= 0 && !tree(i)->roots && R.falling != i ? FB_ROOTS : FB_NONE;
-}
-static int fibre_wait(int k) { return k == FB_WILLOW ? S.willow_wait : 0; }
-static void fibre_act(int k)
+/* Fibres for cord (Dec 25, an idea from the players): bark from the old willow in the bog, again after
+ * willow_back_min; a bird's nest has some now and then too (nest_take). */
+static int at_willow(int x) { return !S.under && iabs(x - WILLOW_X) <= 14; }
+static void willow_act(void)
 {
     SB b = sb(R.msg, sizeof R.msg);
     R.chop = -1;
-    if (fibre_wait(k)) { ss(&b, "STRIPPED BARE. MORE BARK IN "); dur(&b, fibre_wait(k)); return; }
+    if (S.willow_wait) { ss(&b, "STRIPPED BARE. MORE BARK IN "); dur(&b, S.willow_wait); return; }
     if (S.fibres >= 99) { ss(&b, "YOU HAVE PLENTY OF FIBRES"); return; }
-    ss(&b, k == FB_ROOTS ? "DIGGING UP ROOTS..." : "STRIPPING BARK...");
+    ss(&b, "STRIPPING BARK...");
     R.walking = 0; R.auto_dir = 0;
     sfx(SFX_LOG, 1);
-    start_act(ACT_FIBRE, k == FB_ROOTS ? &SPR_a_dig : &SPR_a_addlog, (uint32_t)imax(200, TUN.fibre_ms));
+    start_act(ACT_FIBRE, &SPR_a_addlog, (uint32_t)imax(200, TUN.fibre_ms));
 }
-static void fibre_finish(void)
+static void willow_finish(void)
 {
-    int k = fibre_at(px()), n = k == FB_ROOTS ? TUN.fibre_roots : TUN.fibre_willow;
-    if (!k || fibre_wait(k)) return;
-    if (k == FB_ROOTS) tree(tree_at(px()))->roots = 1;
-    else S.willow_wait = (uint16_t)iclamp(TUN.willow_back_min, 0, 65535);
-    S.fibres = (uint8_t)imin(99, S.fibres + n);
+    if (!at_willow(px()) || S.willow_wait) return;
+    S.willow_wait = (uint16_t)iclamp(TUN.willow_back_min, 0, 65535);
+    S.fibres = (uint8_t)imin(99, S.fibres + TUN.fibre_willow);
     SB b = sb(R.msg, sizeof R.msg); ss(&b, "FIBRES FOR CORD: "); si(&b, S.fibres);
     sfx(SFX_CATCH, 2);
     R.dirty = 1;
@@ -3793,7 +3783,7 @@ static void treasure_finish(void)
 }
 /* A by a bird's nest (Silver, Dec 24): what is in it is yours at once, and a popup says what it was (draw_nest_pop).
  * Chopping goes on meanwhile. With a full pack it stays where it is, whatever is in it (Silver, Dec 24). */
-enum { NP_NONE, NP_EMPTY, NP_SILVER, NP_BONES, NP_WORMS, NP_MAP, NP_NOTE, NP_BOTTLE_MAP };   /* the last two: from a bottle */
+enum { NP_NONE, NP_EMPTY, NP_SILVER, NP_BONES, NP_WORMS, NP_FIBRES, NP_MAP, NP_NOTE, NP_BOTTLE_MAP };   /* the last two: from a bottle */
 static void map_found(void)
 {
     R.pack_sel = (uint8_t)pack_grid();                     /* the pack opens on it */
@@ -3836,7 +3826,7 @@ static void nest_take(int i)
 {
     int r = rndn(100) - TUN.nest_silver_pct, map = R.nest_map == i + 1;
     if (S.tmap) map = 0;
-    else if (!map) { int m = r - TUN.nest_bones_pct - TUN.nest_worms_pct; map = m >= 0 && m < TUN.nest_map_pct; }
+    else if (!map) { int m = r - TUN.nest_bones_pct - TUN.nest_worms_pct - TUN.nest_fibre_pct; map = m >= 0 && m < TUN.nest_map_pct; }
     R.nest_pop_t = R.now; R.msg[0] = 0;
     R.walking = 0; R.auto_dir = 0; R.run = 0;
     R.nest_map = 0; tree(i)->nest = 0;
@@ -3844,6 +3834,7 @@ static void nest_take(int i)
     else if (r < 0) { S.silver = (uint8_t)imin(99, S.silver + 1); R.nest_pop = NP_SILVER; SFX(SFX_LEVEL); }
     else if ((r -= TUN.nest_bones_pct) < 0) { S.bones = (uint16_t)imin(9999, S.bones + TUN.nest_bones); R.nest_pop = NP_BONES; SFX(SFX_GIFT); }
     else if ((r -= TUN.nest_worms_pct) < 0) { S.worms = (uint8_t)imin(99, S.worms + TUN.nest_worms); R.nest_pop = NP_WORMS; SFX(SFX_GIFT); }
+    else if ((r -= TUN.nest_fibre_pct) < 0) { S.fibres = (uint8_t)imin(99, S.fibres + TUN.nest_fibres); R.nest_pop = NP_FIBRES; SFX(SFX_GIFT); }
     else { R.nest_pop = NP_EMPTY; sfx(SFX_LOG, 1); }
     R.dirty = 1;
 }
@@ -3858,7 +3849,7 @@ static void press_a(void)
         int pi = plot_at(x);
         if (pi >= 0) { plot_act(pi); return; }
         if (at_compost(x)) { compost_act(); return; }
-        { int fb = fibre_at(x); if (fb) { fibre_act(fb); return; } }
+        if (at_willow(x)) { willow_act(); return; }
         if (iabs(x - CAVE_X) <= 10) { say("A CAVE. ↓:CLIMB IN"); return; }
         int i = tree_at(x);
         if (i < 0 && S.tmap) { say("DIGGING..."); sfx(SFX_LOG, 1); start_act(ACT_TREASURE, &SPR_a_dig, 900); return; }
@@ -4389,7 +4380,7 @@ static int can_craft(int u, int report)
     if (!store_dug(u)) { if (report) say(dig_first(u)); return 0; }
     const Recipe *r = recipe(u);
     if (lv(S.craft_xp) < r->lv) { if (report) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "NEED CRAFTING "); si(&b, r->lv); } return 0; }
-    if (u == UP_CORD && S.fibres < TUN.cord_fibres) { if (report) say("FIBRES: SPRUCE ROOTS, WILLOW BARK"); return 0; }
+    if (u == UP_CORD && S.fibres < TUN.cord_fibres) { if (report) say("FIBRES: WILLOW BARK, BIRD'S NESTS"); return 0; }
     if (S.cord < cord_cost(u)) { if (report) say("IT NEEDS A CORD FOR THE STRING"); return 0; }
     if (u == UP_SPOON && !*box_of(WOOD_ORDER[R.spoon_wood])) { if (report) say("NOT ENOUGH LOGS"); return 0; }
     if (S.box[TR_SPRUCE] < r->spruce || S.box[TR_PINE] < r->pine || S.box[TR_BIRCH] < r->birch) { if (report) say("NOT ENOUGH LOGS"); return 0; }
@@ -7275,7 +7266,7 @@ static void draw_land_panel(void)
         gfx_text(l, y + TUN.panel_row_dy, a, C_W);
         return;
     }
-    if (fibre_at(px()) == FB_WILLOW) {
+    if (at_willow(px())) {
         int wait = S.willow_wait, full = imax(1, TUN.willow_back_min), y = TUN.panel_y;
         int x0 = TUN.panel_x, w = imax(8, TUN.panel_w), l = x0 + TUN.panel_pad, rt = x0 + w - TUN.panel_pad;
         draw_box(x0, y, w, imax(6, TUN.panel_h), C_K, C_B1);
@@ -8400,8 +8391,8 @@ static void draw_nest_pop(void)
     if (R.nest_pop == NP_EMPTY) { gfx_text_center(cx, y + 30, "THE NEST IS EMPTY", C_L); return; }
     gfx_text_center(cx, y + 22, "YOU FOUND:", C_L);
     if (R.nest_pop == NP_MAP) { gfx_text_center(cx, y + 36, "TREASURE MAP", C_W); return; }
-    si(&b, R.nest_pop == NP_SILVER ? 1 : R.nest_pop == NP_BONES ? TUN.nest_bones : TUN.nest_worms);
-    ss(&b, R.nest_pop == NP_SILVER ? " SILVER" : R.nest_pop == NP_BONES ? " BONES" : " WORMS");
+    si(&b, R.nest_pop == NP_SILVER ? 1 : R.nest_pop == NP_BONES ? TUN.nest_bones : R.nest_pop == NP_FIBRES ? TUN.nest_fibres : TUN.nest_worms);
+    ss(&b, R.nest_pop == NP_SILVER ? " SILVER" : R.nest_pop == NP_BONES ? " BONES" : R.nest_pop == NP_FIBRES ? " FIBRES" : " WORMS");
     gfx_text_center(cx, y + 36, buf, C_W);
 }
 static void draw_code_pop(void)
@@ -8503,10 +8494,7 @@ static const char *hint(void)
         int pi = plot_at(x);
         if (pi >= 0) { int st = plot_stage(pi); return st == 4 ? "A:DIG UP" : S.plots[pi].fed ? "GROWING" : "A:FEED BONES"; }
         if (at_compost(x)) return worms_left() ? "A:DIG WORMS" : "";
-        if (R.chop < 0 && !game_ahead()) {
-            int fb = fibre_at(x);
-            if (fb) return fibre_wait(fb) ? "" : fb == FB_ROOTS ? "A:DIG ROOTS" : "A:STRIP BARK";
-        }
+        if (at_willow(x) && !game_ahead()) return S.willow_wait ? "" : "A:STRIP BARK";
         if (R.chop < 0 && game_ahead()) return tree_at(x) >= 0 ? "A:CHOP B:SHOOT" : "B:SHOOT";
         return tree_at(x) >= 0 ? "A:CHOP" : S.tmap ? "A:DIG" : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
     }

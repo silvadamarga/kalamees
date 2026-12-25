@@ -234,11 +234,10 @@ and is kept for a potato-growing room to come. B or TIME closes the pack.
 Rooms, the dig and the cellar are part of the winter (save v8) and start over with a new one.
 Crafting: workbench in the workshop, the angler hammers for craft_ms (4.8 s, before act_speed_pct). Bones come from cooking and smoking (perch 1, pike 2). The bench top is 16 px above the floor, at the angler's chest (Silver, Dec 24: 6 px lower than before; bunker.py draw_workshop).
 Workbench list (Silver, Dec 20, one scrolling list since Dec 22): CRAFT_ORDER, CRAFT_ROWS of them on screen, UP/DOWN moves R.craft_sel (held: every 120 ms, stops at the ends; a new press wraps), a scroll bar on the right.
-Fibres and cord (Dec 25, an idea from the players; all numbers are Claude's, tune section Cord): two sources, spruce roots at a stump and the bark of the old willow in the bog
-(the dry nettles and a willow bush on the river bank of the first version are gone). fibre_at says what you stand at (FB_ROOTS, or FB_WILLOW at WILLOW_X, the bank between the two pools), ACT_FIBRE
-gathers it. The willow is not in TREE_POS: it can't be chopped, and birds and nests leave it alone. willow.png has it whole and stripped (art/scripts/willow.py). Keep WILLOW_X off the X of a
+Fibres and cord (Dec 25, an idea from the players; all numbers are Claude's, tune section Cord): the bark of the old willow in the bog, and a bird's nest with luck (nest_fibre_pct 10,
+nest_fibres 3, out of the empty nests). The first version's nettles, river willow and spruce roots at a stump are gone. at_willow is the bank between the two pools (WILLOW_X), ACT_FIBRE strips the bark. The willow is not in TREE_POS: it can't be chopped, and birds and nests leave it alone. willow.png has it whole and stripped (art/scripts/willow.py). Keep WILLOW_X off the X of a
 treasure map (TMAP): A strips bark there and would never dig. UP_CORD at the bench turns cord_fibres 3 into S.cord, the first bow takes bow_cord (cord_cost); a bow you have stays.
-No save bump, all in old pad bytes: S.fibres (carried, beasts take them), S.cord (at home), S.willow_wait (minutes left, counted down in sim_minute), Tree.roots (this stump is dug; cleared when the tree is back).
+No save bump, all in old pad bytes: S.fibres (carried, beasts take them), S.cord (at home), S.willow_wait (minutes left, counted down in sim_minute).
 Spoons (Silver, Dec 24: a wood sink that levels Crafting, any wood, 1 log 1 spoon, to collect, and soup needs one; few designs to keep
 the size down; the numbers are Claude's): UP_SPOON, spoon_finish, can_soup. Save v45: S.spoon[wood][design], this winter only like the rest. What is on the
 handle is luck (spoon_heart_pct 20, spoon_fish_pct 8, spoon_star_pct 2). It goes on by itself (spoon_ms 3600 each) until the wood is
@@ -266,7 +265,7 @@ spoon_ms 3600, twice and for spoons three times what they were, Claude's numbers
 Chop till the sled is full (Silver, Dec 24): when a tree falls swing_update picks next_tree (nearest standing one of the kind
 within chop_walk_px 360, Claude's number) into R.chop_to; input() waits for the fall, walks there and calls chop_start. A is
 ignored on the way, opening the pack only pauses it, anything else stops it. Not saved.
-Bird's nests (Silver, Dec 24: A picks it up, not an item; 10% silver, 30% bones, 30% worms, 30% nothing): one log in nest_one_in (40, Claude's; 30 was too common:
+Bird's nests (Silver, Dec 24: A picks it up, not an item; 10% silver, 30% bones, 30% worms, 30% nothing; since Dec 25 10 of those 30 have fibres): one log in nest_one_in (40, Claude's; 30 was too common:
 Silver), gone after nest_min (8, Silver; sim_minute counts it down, so also while away). Tree.nest holds the minutes left (was a pad byte, so no save version bump), at most one a tree, art/scripts/nest.py. The silver is smelted.
 Taking one opens a popup with what was in it (Silver, Dec 24): R.nest_pop, draw_nest_pop. The game goes on behind it, any button shuts it, A only after nest_pop_ms.
 With a full pack a nest is not picked up, whatever is in it (Silver, Dec 24); the hint says so and A chops as usual.
