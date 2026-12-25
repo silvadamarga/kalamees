@@ -530,7 +530,7 @@ typedef struct {
     uint16_t spoon[NTR][NSPOON];
     /* v46: the fish on the lines over the stove (Silver, Dec 24). made: a raw one's minutes left till it is dry */
     Item dry[MAX_DRY];
-    uint8_t ndry, pad46[3];
+    uint8_t ndry, were, were_hits, pad46;   /* were (Dec 25; these were pad bytes, zero in every older save): the werewolf behind the bear's den: 0 in its burrow, 1 lured out, 2 dead this winter (you wear its pelt) */
     /* v47: the fish on the smokehouse's lines (Silver, Dec 25), made as in dry; how many more the last log pays for */
     Item smoke[MAX_SMOKE];
     uint8_t nsmoke, smoke_paid, pad47[2];
@@ -647,12 +647,14 @@ static struct {
     /* the arrow in the air (not saved): arr_state 1 = flying from arr_x0 since arr_t0; arr_px: where you were last frame, to pick up what you pass */
     uint8_t arr_state; int8_t arr_dir; int16_t arr_x0, arr_px; uint32_t arr_t0; uint16_t arr_fly;   /* arr_fly: ms in the air */
     /* game in the woods: x in 1/256 px, facing, 1 = hopping/trotting, until = next change (ms) */
-    Beast hare[3], wolf, fox, bear;
+    Beast hare[3], wolf, fox, bear, were;
     uint8_t beasts_ok, wolf_mad, sitting, catching;   /* sitting: on the bench by the fire; catching: catch_up runs */
     int64_t rest_at;                 /* rest_update() has counted the energy up to here (s), 0 = not resting */
     uint32_t still_ms, sit_start;    /* last time a button was down or you were busy; sat down at */     /* wolf_mad: hit by an arrow, it comes for you */
     uint32_t wolf_bite;              /* when its next bite lands (ms) */
     uint8_t bear_mad, arr_ug, arr_sil, pad_b;   /* bear_mad: it comes for you; arr_ug: the arrow was shot in the cave; arr_sil: it has a silver tip */
+    uint8_t were_mad, were_body;     /* the werewolf comes for you; it lies dead where it fell (not saved) */
+    uint32_t were_wake, were_swipe, were_hit_at, were_howl;   /* as the bear's below */
     uint32_t bear_wake;              /* it has smelled the fish and comes out of its den then (ms), 0 = no */
     uint32_t bear_swipe, bear_hit_at, bear_roar;  /* when its next swipe lands; when the last one did; roaring until (ms) */
     uint8_t away;
@@ -3008,6 +3010,7 @@ static const char *const TIPS[] = {
     "WEARY? A SMOKE SAUNA BRINGS ALL YOUR STRENGTH BACK AT ONCE.",
     "MAKE A BIRCH TENT FOR THE FAR ICE. WHILE ITS STOVE BURNS, FISHING THERE TAKES NO ENERGY.",
     "THE CAVE BEAR SLEEPS DEEP IN ITS DEN. LAY 3 RAW FISH BEFORE IT, THEN BACK OFF.",
+    "A BURROW GOES ON BEHIND THE BEAR'S DEN. WHAT LIVES THERE LOVES SALMON AND FEARS ONLY SILVER.",
     "THERE IS SILVER IN THE WALL OF THE BEAR'S CAVE. SMELT IT IN THE SMOKE SAUNA. ONE SILVER ARROW FELLS A WOLF.",
     "A HOOKED FISH WAITS 3 HOURS FOR YOU, THEN IT IS GONE. MIND YOUR FLAGS.",
     "WHITEFISH ARE SHY. IN THE LAKE THEY LIKE A CALM KIRP: DON'T TAP A.",
@@ -3310,6 +3313,7 @@ static int shoot(void)
  * in front of you, or when there are no plain ones left; other game gets the plain ones. */
 static int plain_arrows(void) { return imax(0, S.arrows - S.sil_arrows); }
 static int wolf_ahead(void);
+static int were_ahead(void);
 static void arrow_drop(void);
 static uint32_t draw_held(void) { return R.now - R.phase_start; }
 /* Called every frame while drawing: once B is up and the draw is long enough, the arrow goes. */
@@ -3320,7 +3324,7 @@ static void bow_update(uint32_t b)
     if ((b & BTN_B) || held < full * (uint32_t)TUN.draw_min_pct / 100) return;
     uint32_t pct = (uint32_t)imin(100, (int)(held * 100 / full));
     arrow_drop();
-    R.arr_sil = S.sil_arrows && (!plain_arrows() || wolf_ahead());
+    R.arr_sil = S.sil_arrows && (!plain_arrows() || wolf_ahead() || were_ahead());
     S.sil_arrows = (uint8_t)(S.sil_arrows - R.arr_sil);
     S.arrows--;
     R.arr_state = 1; R.arr_dir = S.face; R.arr_ug = S.under;
@@ -3352,6 +3356,20 @@ static int fox_alive(void) { return !S.fox_dead || S.t - S.fox_dead >= TUN.fox_r
 #define BEAR_REAR_MS 500             /* it rears up this long before a swipe lands */
 static int bear_alive(void) { return !S.bear_dead || S.t - S.bear_dead >= TUN.bear_respawn_min; }
 static int in_cave(void) { return S.under && S.px >= DARK_X; }
+/* The werewolf (libahunt; Dec 25, an idea from the players): behind the bear's den goes a burrow. With the winter's first bear shot
+ * and the den empty, a raw salmon laid there brings it out. Only silver hurts it, were_arrows of them, and the tips stay
+ * in it. It comes back out whenever you climb down until it is dead, wounds and all. Its pelt keeps the wolf off you. */
+#define WERE_REACH 24
+static int burrow_open(void) { return S.were == 0 && S.bear_suit && !bear_alive(); }
+static int were_out(void) { return S.were == 1 && !R.were_wake; }
+static int were_ahead(void)
+{
+    int d = ((R.were.xf >> 8) - px()) * (S.face < 0 ? -1 : 1);
+    return in_cave() && were_out() && d > 0;
+}
+static void burrow_a(void);
+static void beast_got_you(const char *msg);
+static void were_update(uint32_t dt, int x);
 /* It sleeps deep in its den (Dec 25), where no arrow reaches, until you have laid bear_bait raw fish before it: bots
  * killed it on day 1 without fishing at all. bear_wake_ms after the last one it comes out, and stays out until it is
  * killed. A wounded one is always out. */
@@ -3360,8 +3378,51 @@ static int in_cave(void) { return S.under && S.px >= DARK_X; }
 #define BAIT_X (CAVE_L + 104)        /* the first fish lies here, the others nearer the den */
 static int bear_asleep(void) { return bear_alive() && (S.bear_dead || (!S.bear_hits && (S.bear_bait < TUN.bear_bait || R.bear_wake))); }
 static int at_lair(int x) { return x <= BAIT_X + 30; }
+static void burrow_a(void)
+{
+    if (find_item(IT_AR) < 0) { say("WHAT LIVES HERE WANTS A RAW SALMON"); sfx(SFX_BAD, 2); return; }
+    set_px(BAIT_X + 14); S.face = -1;
+    say("LAYING OUT THE SALMON...");
+    R.act_flag = 1;
+    start_act(ACT_BAIT, &SPR_a_addlog, 900);
+}
+static void were_update(uint32_t dt, int x)
+{
+    int near = TUN.were_notice_px;
+    if (S.were != 1) return;
+    if (!in_cave()) { R.were_mad = 0; R.were_wake = 0; R.were.xf = LAIR_CX << 8; return; }
+    if (R.were_wake) {
+        if ((int32_t)(R.now - R.were_wake) < 0) return;
+        R.were_wake = 0; R.were.xf = LAIR_CX << 8; near = 100000;       /* lured, it comes at once, wherever you are down there */
+    }
+    int d = x - (R.were.xf >> 8);
+    R.were.dir = (int8_t)(d < 0 ? -1 : 1);
+    if (!R.were_mad) {
+        R.were.moving = 0;
+        if (iabs(d) >= near || S.dead) return;
+        R.were_mad = 1; R.were.until = R.were_howl = R.now + 1100;
+        say("A WEREWOLF! ONLY SILVER HURTS IT"); sfx(SFX_GROWL, 3);
+    }
+    if ((int32_t)(R.now - R.were.until) < 0) { R.were.moving = 0; return; }   /* howling, or stung by silver */
+    if (iabs(d) > WERE_REACH) {
+        R.were.moving = 1;
+        R.were.xf += R.were.dir * (int32_t)dt * TUN.were_charge * 256 / 1000;
+        R.were_swipe = R.now + 350;
+        return;
+    }
+    R.were.moving = 0;
+    if ((int32_t)(R.now - R.were_swipe) < 0) return;
+    R.were_swipe = R.now + (uint32_t)TUN.were_swipe_ms; R.were_hit_at = R.now;
+    if (S.hp > 0) S.hp--;
+    sfx(SFX_GROWL, 3);
+    if (S.hp <= 0) beast_got_you("THE WEREWOLF TOOK ALL YOU CARRIED");
+    else say("THE WEREWOLF CLAWS! -1 HEART");
+    R.dirty = 1;
+}
 static void bait_a(void)
 {
+    if (S.were == 1) { say("NOT WHILE THE WEREWOLF IS ABOUT"); return; }
+    R.act_flag = 0;
     if (R.bear_wake) { say("BACK OFF! IT WAKES UP"); return; }
     if (raw_small() < 0) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "BAIT "); si(&b, S.bear_bait); ss(&b, "/"); si(&b, TUN.bear_bait); ss(&b, ": IT WANTS RAW FISH"); sfx(SFX_BAD, 2); return; }
     set_px(BAIT_X + 14); S.face = -1;
@@ -3370,6 +3431,15 @@ static void bait_a(void)
 }
 static void bait_finish(void)
 {
+    if (R.act_flag == 1) {                 /* the salmon, before the burrow */
+        int k = find_item(IT_AR);
+        if (k < 0 || !burrow_open()) return;
+        remove_item(k);
+        S.were = 1; S.were_hits = 0; R.were_mad = 0;
+        R.were_wake = (R.now + (uint32_t)imax(0, TUN.were_wake_ms)) | 1;
+        say("SOMETHING COMES! BACK OFF"); sfx(SFX_GROWL, 3);
+        return;
+    }
     int i = raw_small();
     if (i < 0 || !bear_asleep()) return;
     remove_item(i);
@@ -3394,7 +3464,7 @@ static void beast_got_you(const char *msg)
     S.hp = 1; S.starve_acc = 0; S.regen_acc = 0; S.wolf_hits = 0;   /* one whole heart */
     S.under = 1; S.asleep = 1; set_px(OFS + 484); S.face = -1;
     R.wolf_mad = 0; R.wolf.xf = WOLF_HOME << 8; R.wolf.moving = 1; R.wolf.seen = 0;
-    R.bear_mad = 0; R.bear.xf = BEAR_HOME << 8; R.bear.moving = 1;
+    R.bear_mad = 0; R.bear.xf = BEAR_HOME << 8; R.bear.moving = 1; R.were_mad = 0;
     R.arr_state = 0; R.chop = -1; R.chop_to = 0; R.act = ACT_NONE; R.jig_x = 0; R.land_jig = 0; R.esc = 0; R.bottle = 0; R.flop_kind = 0; R.walking = 0; R.auto_dir = 0; R.sitting = 0;
     R.show_pack = 0; R.craft_open = 0; R.shop_open = 0; R.radio_open = 0; R.nest_pop = 0;
     say(msg);
@@ -3502,6 +3572,7 @@ static void beasts_update(uint32_t dt)
         R.wolf.xf = WOLF_HOME << 8; R.wolf.dir = 1;
         R.fox.xf = FOX_HOME << 8; R.fox.dir = -1; R.fox.moving = 1;
         R.bear.xf = BEAR_HOME << 8; R.bear.dir = 1;
+        R.were.xf = LAIR_CX << 8; R.were.dir = 1;
         R.beasts_ok = 1;
     }
     int x = px(), out = !S.under;
@@ -3540,6 +3611,7 @@ static void beasts_update(uint32_t dt)
         if (R.fox.xf > (FOX_HOME + FOX_RANGE) << 8) { R.fox.xf = (FOX_HOME + FOX_RANGE) << 8; R.fox.dir = -1; }
     }
     bear_update(dt, x);
+    were_update(dt, x);
     if (!wolf_alive()) return;
     if (S.wolf_dead) { S.wolf_dead = 0; S.wolf_hits = 0; R.wolf.xf = WOLF_HOME << 8; R.wolf_mad = 0; }
     int wx = R.wolf.xf >> 8, d = x - wx;
@@ -3566,7 +3638,7 @@ static void beasts_update(uint32_t dt)
     }
     if (out && iabs(d) < TUN.wolf_stare_px && (int32_t)(R.now - R.wolf.until) >= 0) {   /* stop and stare */
         R.wolf.moving = 0; R.wolf.dir = (int8_t)(d < 0 ? -1 : 1);
-        if (!R.wolf.seen) { R.wolf.seen = 1; say("A WOLF! ITS EYES BURN"); sfx(SFX_GROWL, 3); }
+        if (!R.wolf.seen) { R.wolf.seen = 1; say(S.were == 2 ? "THE WOLF TAKES YOU FOR ITS OWN" : "A WOLF! ITS EYES BURN"); sfx(SFX_GROWL, 3); }
         return;
     }
     if (iabs(d) > TUN.wolf_stare_px + 60) R.wolf.seen = 0;
@@ -3597,10 +3669,27 @@ static int game_ahead(void)
 }
 /* An arrow in flight at world x ax: does it hit something? 0 no, AH_FALLS it drops there,
  * AH_STUCK + ST_* it sticks in that one. */
-enum { AH_FALLS = 1, AH_STUCK };
+enum { AH_FALLS = 1, AH_GONE /* used up: silver in the werewolf */, AH_STUCK };
 static int arrow_hits(int ax)
 {
-    if (R.arr_ug) {                           /* shot in the cave: only the bear is down there */
+    if (R.arr_ug && were_out() && iabs((R.were.xf >> 8) - ax) <= 12) {
+        SB b = sb(R.msg, sizeof R.msg);
+        if (!R.arr_sil) { ss(&b, "IT DOESN'T FEEL IT. ONLY SILVER HURTS"); sfx(SFX_GROWL, 3); return AH_FALLS; }
+        if (++S.were_hits >= TUN.were_arrows) {
+            S.were = 2; R.were_mad = 0; R.were_body = 1; R.wolf_mad = 0;
+            S.bones = (uint16_t)imin(9999, S.bones + TUN.bones_were);
+            ss(&b, "+"); si(&b, TUN.bones_were); ss(&b, " BONES. WOLVES WILL LET YOU BE");
+            SB bb = sb(R.banner, sizeof R.banner); ss(&bb, "THE WEREWOLF IS DEAD!"); R.banner_until = R.now + 6000;
+            sfx(SFX_LEVEL, 4);
+        } else {
+            ss(&b, "SILVER BURNS IT "); si(&b, S.were_hits); ss(&b, "/"); si(&b, TUN.were_arrows);
+            R.were.until = R.now + 500; R.were.moving = 0;
+            R.were.xf += R.arr_dir * 10 * 256;               /* knocked back a little */
+            sfx(SFX_GROWL, 3);
+        }
+        return AH_GONE;
+    }
+    if (R.arr_ug) {                           /* shot in the cave: else only the bear is down there */
         if (!bear_alive() || S.bear_dead || bear_asleep() || iabs((R.bear.xf >> 8) - ax) > 16) return 0;
         SB b = sb(R.msg, sizeof R.msg);
         if (!maple_bow()) {                    /* Silver: the first bow can't take the bear, its arrows bounce off */
@@ -3663,8 +3752,9 @@ static int arrow_hits(int ax)
             if (!S.bed_fur) { S.bed_fur = 1; S.wolf_head = 2; ss(&b, ", FUR AND HEAD"); }   /* Silver: its fur goes on the bed, its head on yours */
             sfx(SFX_LEVEL, 4);
         } else {
-            ss(&b, R.wolf_mad ? "HIT THE WOLF " : "THE WOLF ATTACKS! "); si(&b, S.wolf_hits); ss(&b, "/"); si(&b, TUN.wolf_arrows);
-            R.wolf_mad = 1; R.wolf.until = R.now + 200; R.wolf.moving = 0;   /* a short flinch, then at you */
+            ss(&b, R.wolf_mad || S.were == 2 ? "HIT THE WOLF " : "THE WOLF ATTACKS! "); si(&b, S.wolf_hits); ss(&b, "/"); si(&b, TUN.wolf_arrows);
+            R.wolf_mad = S.were != 2; R.wolf.until = R.now + 200;   /* in the werewolf's pelt you are one of its own */
+            R.wolf.moving = 0;   /* a short flinch, then at you */
             sfx(SFX_GROWL, 3);
         }
         return AH_STUCK + ST_WOLF;
@@ -3705,6 +3795,7 @@ static void arrow_end(int x, int hit)
 {
     int k = hit - AH_STUCK;
     R.arr_state = 0; R.dirty = 1;
+    if (hit == AH_GONE) { R.arr_sil = 0; return; }
     if (rndn(100) < TUN.arrow_loss_pct) { if (!hit) say("THE ARROW BROKE"); }
     else if (k < 0) arrow_lie(x, R.arr_ug, R.arr_dir < 0, 1, R.arr_sil);
     else { S.stuck[k]++; S.stuck_sil[k] = (uint8_t)(S.stuck_sil[k] + R.arr_sil); }
@@ -3886,7 +3977,7 @@ static void press_a(void)
         return;
     }
     if (z == Z_HOME) { if (iabs(x - HATCH_X) <= 8) say("↓:CLIMB IN"); else say("THE HATCH >"); return; }
-    if (z == Z_CAVE) { if (iabs(x - CAVE_X) <= 8) say("↑:CLIMB OUT"); else if (at_ore(x)) mine_a(); else if (at_lair(x) && bear_asleep()) bait_a(); else say("COLD, DARK AND QUIET"); return; }
+    if (z == Z_CAVE) { if (iabs(x - CAVE_X) <= 8) say("↑:CLIMB OUT"); else if (at_ore(x)) mine_a(); else if (at_lair(x) && bear_asleep()) bait_a(); else if (at_lair(x) && burrow_open()) burrow_a(); else say("COLD, DARK AND QUIET"); return; }
     if (z == Z_LOW) {
         int lk = lroom_dig_at(x);
         if (lk < 0) R.dig_ask = 0;
@@ -5930,6 +6021,27 @@ static void draw_bear_eyes(void)
     for (int k = 0; k < 2; k++)
         gfx_rect((flip ? ex - k : ex + k) - cam, vy(y), 1, 1, sway(520, 1, (uint32_t)k * 90u) >= 0 ? C_Y : C_O);
 }
+/* The werewolf (art/scripts/libahunt.py): frames stand, two strides, claws up, dead. Always in front: it is only out to get you. */
+static void draw_were(void)
+{
+    if (!in_cave() || !(were_out() || (S.were == 2 && R.were_body))) return;
+    int x = R.were.xf >> 8, f = 0;
+    if (S.were == 2) f = 4;
+    else if ((R.were_mad && (int32_t)(R.now - R.were_howl) < 0) || (R.were_hit_at && R.now - R.were_hit_at < 300)) f = 3;
+    else if (R.were.moving) f = 1 + (int)(R.now / 150 & 1);
+    spr_anchor(&SPR_a_libahunt, f, x, CAVE_FLOOR, R.were.dir < 0);
+}
+static void draw_were_bar(void)
+{
+    if (!in_cave() || !were_out() || !(R.were_mad || S.were_hits)) return;
+    int n = imax(1, TUN.were_arrows), w = 180, x = (SCREEN_W - w) / 2, y = TUN.hud_h + 5, bx = x + 78, bw = w - 84;
+    draw_box(x, y, w, 16, C_K, C_R);
+    gfx_text(x + 6, y + 4, "WEREWOLF", C_Y);
+    for (int i = 0; i < n; i++) {
+        int x0 = bx + i * bw / n, x1 = bx + (i + 1) * bw / n - 1;
+        gfx_rect(x0, y + 5, x1 - x0, 6, i < n - S.were_hits ? C_S : C_B2);
+    }
+}
 /* The boss bar (Silver: a real boss): while the bear is after you, or wounded and you are down there. */
 static void draw_boss_bar(void)
 {
@@ -6027,6 +6139,11 @@ static void draw_cave(void)
         if (dx + d->w > cam && dx < cam + SCREEN_W) spr_world(d, 0, dx, CAVE_DECO[i].row - d->h + 1, 0);
     }
     spr_world(ore_left() ? &SPR_c_ore : &SPR_c_ore_e, 0, ORE_X - 22, CAVE_FLOOR - 40, 0);
+    if (burrow_open() || (S.were == 1 && R.were_wake)) {   /* red eyes deep in the empty den */
+        if ((R.now / 90) % 17) for (int k = 0; k < 2; k++) gfx_rect(LAIR_CX + 4 + k * 7 - cam, vy(CAVE_FLOOR - 27), 2, 1, C_R);
+        if (S.were == 1) { const Sprite *s = swim_spr(F_SALMON); spr_world(s, 0, BAIT_X - s->fw, CAVE_FLOOR - s->h + 2, 0); }
+        return;
+    }
     if (!bear_asleep()) return;
     for (int i = 0; i < S.bear_bait; i++) spr_world(swim_spr(F_ROACH), 0, BAIT_X - i * 13 - 8, CAVE_FLOOR - 6 + (i & 1), i & 1);
     if (R.bear_wake) {                        /* two eyes open in the dark */
@@ -7060,6 +7177,7 @@ static void draw_world(void)
     if (!S.under == !R.arr_ug) draw_arrow();
     if (!S.under && wolf_front()) { draw_wolf(); draw_wolf_eyes(); }
     if (bear_front()) { draw_bear(); draw_bear_eyes(); }
+    draw_were();
     /* the cat (Silver), in front of you: wild in the mixed woods, then on the hearth; asleep while the stove is warm */
     if (!S.cat_home) spr_anchor(&SPR_a_cat_sit, anim_frame(&SPR_a_cat_sit, 0), CAT_X, GROUND_Y, x < CAT_X);
     else if (R.lap == LAP_ON && R.sitting) {                      /* on your lap, drawn with you; it purrs */
@@ -8477,7 +8595,7 @@ static const char *hint(void)
     if (busy()) return "...";
     if (R.jig_x) return "A:FAST B:STOP";
     int z = zone(), x = px();
-    if (z == Z_CAVE) return iabs(x - CAVE_X) <= 8 ? "↑:CLIMB OUT" : at_ore(x) && ore_left() && !R.bear_mad && !bear_asleep() ? "A:MINE" : at_lair(x) && bear_asleep() ? (R.bear_wake ? "" : raw_small() >= 0 ? "A:LAY A FISH" : "BRING RAW FISH") : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
+    if (z == Z_CAVE) return iabs(x - CAVE_X) <= 8 ? "↑:CLIMB OUT" : at_ore(x) && ore_left() && !R.bear_mad && !bear_asleep() ? "A:MINE" : at_lair(x) && bear_asleep() ? (R.bear_wake ? "" : raw_small() >= 0 ? "A:LAY A FISH" : "BRING RAW FISH") : at_lair(x) && burrow_open() ? (find_item(IT_AR) >= 0 ? "A:LAY SALMON" : "A BURROW...") : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
     if (z == Z_WOODS && iabs(x - CAVE_X) <= 10 && !game_ahead()) return "↓:CAVE";
     if (z == Z_WOODS) {
         if (nest_at(x) >= 0 && S.npack >= pack_cap()) {
@@ -8590,7 +8708,7 @@ static void draw(void)
         draw_bite_flags();
         draw_catch_card();
         draw_spoon_card();
-        draw_boss_bar();
+        if (were_out()) draw_were_bar(); else draw_boss_bar();
         if (R.menu_open) draw_menu();
         if (R.char_open) draw_char();
         if (R.name_open) draw_name();

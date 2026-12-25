@@ -234,6 +234,7 @@ extern const Sprite SPR_a_bear_run;
 extern const Sprite SPR_a_bear_stand;
 extern const Sprite SPR_a_bear_swipe;
 extern const Sprite SPR_a_bear_dead;
+extern const Sprite SPR_a_libahunt;
 extern const Sprite SPR_a_fall_maple;
 extern const Sprite SPR_a_log_ends;
 extern const Sprite SPR_a_legend;

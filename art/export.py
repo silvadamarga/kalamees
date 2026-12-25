@@ -112,6 +112,7 @@ EXTRA_ANIMS = [('river_npc', 'river_npc.png', 4, 700, 1, 12, 27),   # art/script
                ('bear_walk', 'bear_walk.png', 6, 230, 1, 48, 71), ('bear_run', 'bear_run.png', 6, 110, 1, 48, 71),
                ('bear_stand', 'bear_stand.png', 2, 700, 1, 48, 71), ('bear_swipe', 'bear_swipe.png', 3, 300, 0, 48, 71),
                ('bear_dead', 'bear_dead.png', 1, 1000, 0, 48, 71),
+               ('libahunt', 'libahunt.png', 5, 1000, 0, 24, 51),   # art/scripts/libahunt.py
                ('fall_maple', 'fall_maple.png', 8, 206, 0, 24, 66),   # art/scripts/maple.py
                ('log_ends', 'log_ends.png', 8, 1000, 0, 0, 0),   # art/scripts/log_ends.py: the woodshed's stack (Silver)
                ('legend', 'legend.png', 12, 180, 1, 0, 0),   # art/bunker.py aqua: the legendary fish, two frames a kind

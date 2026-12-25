@@ -270,6 +270,13 @@ Outside its den it pads about and notices you within 120 px. It rears up and roa
 every 1.4 s once it reaches you. Ten arrows bring it down, and its wounds stay if you leave. So you can
 shoot, back off, climb out to rest, and come back. The first kill gives the bear suit (GAME > CHARACTER).
 
+**The burrow behind the den.** With the winter's first bear shot and the den empty, two red eyes look out of it: a burrow goes on from there, and a
+**werewolf** (libahunt) lives in it. Lay a raw **salmon** before it (A), so you need Fishing 15, and back off: 4 seconds later it comes, wherever you are in the cave.
+Only **silver arrows** hurt it, plain ones do nothing. It takes 5, and their tips stay in it. It is nearly as fast as you walk and claws a heart every 1.2 s.
+Once lured out it comes back whenever you climb down, and its wounds stay. If it gets you, you lose what you carry, as with the bear.
+It gives 20 bones and its **pelt**: for the rest of the winter the wolf takes you for its own and doesn't attack, even when you shoot it. There is one a winter.
+A new bear moves into the den 4 hours after the last one died, and while it sleeps there you can't get at the burrow.
+
 ## Silver
 
 Bright veins of silver run in the wall of the bear's cave, just past where the bear pads about, so it will smell you there.
@@ -280,7 +287,7 @@ Take the ore to the **smoke sauna**: one heating (3 birch logs, a quarter of the
 and fills your energy as usual. At the workshop bench the silver makes:
 
 - **Silver tips**: 1 silver tips 10 of your plain arrows, or all of them if you have fewer. One hit fells the wolf. The bow takes a silver arrow by itself
-  when the wolf is in front of you, or when you have no others. The tip stays in the wolf; an arrow that missed and didn't break can be picked up as it was.
+  when the wolf or the werewolf is in front of you, or when you have no others. The tip stays in the wolf; an arrow that missed and didn't break can be picked up as it was.
 - **Silver kirp**: 3 silver a star, up to 3 stars (the 2nd needs Crafting 3, the 3rd Crafting 6). Kirp bites come 20%, 30%, then 40% sooner
   in the lake and the river, on top of the neighbour's lures. Each star looks different on the line, and it shows instead of the neighbour's lure. A worm on the hook hides it.
 - The **last upgrade of the fish cellar and of the woodshed**: 3 silver and 8 birch each (Crafting 8), 120 → 150.
