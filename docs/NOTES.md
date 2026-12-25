@@ -159,7 +159,7 @@ full-grown one on its way out. tune leg_worms 10, leg_feed_min 480, a timer for 
 (ACT_FEED, feed_finish), put a full-grown one back, or look. DOWN is tank_take; A at a hole in its own water leg_free (R.act_flag of ACT_RELEASE: 0 in, 1 out, 2 let go). land() rolls
 the size of a freed kind twice, every time, on top of the altar's luck; the ranges stay, so the server's fish_ok does too. Freed kinds count as had (leg_have) and don't bite.
 Art: legend_s.png 12x7, legend.png 16x9, legend_b.png 26x15 (bunker.py legend_strip, legend_big), picked by leg_size in LEG_SPR.
-Altar: dug with 8 spruce and 4 maple (Silver: maple; RoomInfo.maple), altar_bones (5) for luck_min
+Altar: dug with 8 spruce and 4 pine (Silver, Dec 25; was 4 maple, and RoomInfo.maple is gone with it), altar_bones (5) for luck_min
 (30, Silver) up to luck_max_min; luck_pct (50) of catches roll their size twice in land() and keep the bigger, and trophy fish
 (below) come 1.5x as often. Size: art +10 KB, wasm +22 KB.
 All bunker rooms have plank walls (Silver, Dec 23); the fish cellar and the altar used to be fieldstone.
@@ -224,7 +224,7 @@ picture (room_*.png) that bunker_build() stamps into the unpacked world, with th
 - Woodshed: the log box holds 60 logs instead of 30 (tune.h box_cap, shed_cap); logs fill its racks. Sled
   logs that do not fit stay on the sled. Digging a room (all of them, room_pay) takes logs from the sled first, then the box (Silver, Dec 24).
 - Fish cellar: A stores every fish in the pack but the raw ones (Silver, Dec 22: they stay for the stove) and the burnt ones, UP takes one out (cooked first; burnt and raw fish from older saves last). Up to 60 (150 with upgrades: the last tier of the cellar and the woodshed, Silver, Dec 23, takes silver_per_store 3 silver + 8 birch at Crafting 8, numbers Claude's. Save v43: S.cellar grew in place to 150, load_save moves what comes after it; SAVE_MAX 3584); nothing goes bad there.
-- Smokehouse: A smokes a raw fish for 1 log. Smoked fish never goes bad and gives 25% more food (smoke_food_pct).
+- Smokehouse: A hangs a raw fish on the lines, a log pays for smoke_per_log 4, smoked after smoke_min (see Smoking fish). Smoked fish never goes bad and gives 25% more food (smoke_food_pct).
 Item card: in the pack (TIME) the first D-pad or A press picks an item and shows it 4x big with its size
 (fish caught from now on remember cm and weight in the item's spare bytes, no save change), food, bone meal
 and time until it goes bad. B leaves the card, B again closes the pack.
@@ -285,14 +285,24 @@ Christmas spruces (Silver, Dec 24): from xmas_from to xmas_to (Dec 1 to Jan 6, C
 and blinking lights over every spruce in TREE_POS. All in code, no pictures. When one falls they drop off it. Bare: the dark forest's spruces and those on the treasure map.
 Tiny birds in the trees (Silver, Dec 24): draw_birds, NBIRDS 12 over all the woods, great tits and bullfinches (art/scripts/birds.py).
 They flit between trees within 260 px and leave a tree you chop. Scenery only: R.bird is not saved and hash32 moves them, not S.rng.
-Cook all (Silver, Dec 24: the bigger fish first): ACT_COOK chains through cook_next, raw_big picks by weight. The smoker still takes small ones first (first_raw).
+Cook all (Silver, Dec 24: the bigger fish first): ACT_COOK chains through cook_next, raw_big picks by weight. The lines over the stove and in the smokehouse take them the same way.
 Drying fish (Silver, Dec 24: "lines that go over the stove that you can attach fish to, that dry for an hour, max 12"): UP at the stove (Silver; DOWN adds a log), dry_up: takes the dry ones down if there are any
 and room in the pack, else hangs the raw ones one a press (Silver: one by one; ACT_HANG, raw_big first). Save v46: S.dry[12] and S.ndry; a raw one's Item.made is its minutes left (dry_min 60), counted
-in dry_minute only while the stove burns (Claude's), also with the game off. Items IT_D1 + F_ kind - 1, ITEM_STATE 4. Claude's numbers: dry_food_pct 110 (smoked 125), dry_xp_pct 50, hang_ms 500. Staying
+in hung_minute only while the stove burns (Claude's), also with the game off. Items IT_D1 + F_ kind - 1, ITEM_STATE 4. Claude's numbers: dry_food_pct 110 (smoked 125), dry_xp_pct 50, hang_ms 500. Staying
 home eats from the lines too, after the pack and cellar (eat_choose), and FOOD STOCK counts them; the cat and the mice leave them alone. draw_dry_lines draws lines and fish in screen rows, as the
 picture's rows over the stove are partly cut out (view_cut); the painted fish string there is gone (art/bunker.py lines).
+Smoking fish (Silver, Dec 25: "smokeroom should function similar to fish drying"; it was instant): smoke_a, on A or UP, takes the smoked ones down, else hangs one raw fish (raw_big first, was small ones first).
+Save v47: S.smoke[12], S.nsmoke, and S.smoke_paid, how many more fish the last log pays for (a log is smoke_per_log 4 fish; Silver: "approx 3 logs per set"; taken when a fish is hung with nothing paid). hung_minute, take_down and draw_hung are shared
+with the drying. The smokehouse's two upgrades at the workbench are gone (Silver, Dec 25; UP_SMOKE, one more fish a log each), S.smoke_tier stays in the save unused. Claude's: smoke_min 60, 12 fish, and that they smoke without a fire to keep, as the log is paid. Cooking XP is full, given when taken down. smoke_ms is gone, hang_ms does both. The painted fish are gone from the
+room's lines (art/bunker.py room smoke); draw_smoke_lines hangs the real ones, and the hearth glows while there is raw fish on them (smoking()). Staying home eats from these lines last, FOOD STOCK counts them.
 The bedroom's wall (Silver, Dec 24: "the ladder in the main stove room and a wall between the bedroom"): the post left of the ladder moved to its right (art/bunker.py wall); the ladder and the hatch
 did not move. The bed's head is against the wall, the sleeper 3 px further right.
+The hatch (Silver, Dec 25: "redesign the hatch and make it close when u go inside", "add snow on top", "depending how long the player has been inside"): art/scripts/hatch.py draws hatch.png, a curb of round logs
+and a plank lid hinged at the back, and takes the old pole and frame out of world_v7 and world_v8. draw_hatch works the frame out from S.under and the climb (it opens at the start of the way up,
+shuts over your head on the way down, SFX_HATCH). While you are out the curb has its log front, so you walk past it and not over a hole; climbing or inside it is cut open. No weather in the shaft (shaft_px). The snow is drawn in code: S.shut_at (v47) is the last game minute you were out; the first layer lies after hatch_snow_min (10, Claude's), each of the next 4 takes twice
+as long (30, 70, 150, 310 min), whatever the weather, also with the game off. It slides off as the lid goes up. Looks only, nothing depends on it.
+The floor by the ladder (Silver, Dec 25: "make the floor between second floor visible climb through"): ladder_only (art/bunker.py ladder) carries the bunker floor's front edge on over the hole, and floor_put lays it
+back over the angler during the climb, so you pass behind it. A new look for the ladder itself was tried and dropped (Silver: keep the old style).
 Walls in front of the angler (Silver, Dec 24): the posts between the rooms, on both floors, are laid back over the angler (walls_keep, walls_put in draw_world), so you walk behind them.
 More depth (Silver, Dec 24; the walls stay thin): draw_shadow darkens the angler's shape on the back wall, pushed away from the lamps and the fire (shadow_max), and a patch under the feet. Things on the front edge
 of the floor were tried and dropped (Silver). Round log walls (log_wall in art/bunker.py) in the woodshed, the bedroom and the ladder room; the sauna had its own.
@@ -511,7 +521,7 @@ a treasure map in the pack or in a nest by the nearest tree (Silver, Dec 24: clu
 dev build's hooks (src/dev.inc), so only the staging build has them: build_web.sh with STAGING=1, or in the workflow's stg folder, adds
 -DKALAMEES_DEV; the live game is built without. Skipped time is kept (kalamees.skew.v1) so the clock never runs backwards.
 Try it locally: STAGING=1 ./build_web.sh, then open build/staging/index.html.
-Dec 21 (Silver): smoking a fish takes tune smoke_ms 900 (was 2720; ~0.7 s at act_speed_pct 130). One fish an animation: the upgraded smokehouse's one A hangs its 2 or 3 fish one after the other on one log (Silver, Dec 23). One-shot action strips
+Dec 21 (Silver): smoking a fish took smoke_ms 900 (was 2720) until Dec 25, when the smokehouse got lines like the stove's. One-shot action strips
 now always play whole within their phase. CHARACTER left the GAME menu: A at the coat peg and boots left of the
 ladder in the ladder room (at_clothes, hint A:CLOTHES / A:RIIDED) opens it, so it needs the ladder room dug.
 +XP text (Silver "still too slow, add frames"): pop_ms 1200, rises pop_rise 18 px with ease-out from pop_y 12, so it
@@ -523,7 +533,7 @@ before the angler when awake and over the sleeper's legs when asleep. Wolf head:
 anchor as the bear's suit_head), worn over a grey hat; it replaces the bear's head if both are on. Character menu row WOLF
 ON/OFF (8 rows max now, step 18). Numbers mine.
 
-Dec 21 (Silver: smoke room full of smoke, no chimney, fish on strings): art/bunker.py draw_smoke has no chimney and no smoke cabinet any more; sooty walls, a low stone hearth with smouldering chips, three sagging clothes lines (clothes_line) with line_fish hung by their heads (Silver), the low one over the hearth, and a baked haze (Art.haze). `python3 art/bunker.py room smoke` (or room workshop/shed/cellar) redraws only that room picture snapped to the current palette (no other picture or palette change). The moving smoke is smoke_room() in game.c, drawn before bunker_lights: per pixel a density (pool under the ceiling, a plume over the hearth, a rolling band at the beam, two value-noise layers with the slow one warping the fast one, drifting up and right) dithered into 5 steps of smoke_lut (palette pulled 13..65 % toward a warm grey, built once in RAM), thin spill past the right post. Hanging a fish sets R.smoke_puff: thicker for 6 s. Tune smoke_room_pct (0 = off). ~1.6 KB wasm, 1.3 KB RAM.
+Dec 21 (Silver: smoke room full of smoke, no chimney, fish on strings): art/bunker.py draw_smoke has no chimney and no smoke cabinet any more; sooty walls, a low stone hearth with smouldering chips, three sagging clothes lines (clothes_line), the low one over the hearth (the game hangs the fish since Dec 25), and a baked haze (Art.haze). `python3 art/bunker.py room smoke` (or room workshop/shed/cellar) redraws only that room picture snapped to the current palette (no other picture or palette change). The moving smoke is smoke_room() in game.c, drawn before bunker_lights: per pixel a density (pool under the ceiling, a plume over the hearth, a rolling band at the beam, two value-noise layers with the slow one warping the fast one, drifting up and right) dithered into 5 steps of smoke_lut (palette pulled 13..65 % toward a warm grey, built once in RAM), thin spill past the right post. Hanging a fish sets R.smoke_puff: thicker for 6 s. Tune smoke_room_pct (0 = off). ~1.6 KB wasm, 1.3 KB RAM.
 
 Dec 21 (Silver): the woodshed is dug before the fish cellar again (RM_SHED 1, RM_CELLAR 2; the SP_ spots, ROOM costs, ROOM_SPR and the shed lantern light follow; art/bunker.py ROOMS too). Save v35: a save with exactly 2 rooms (workshop + cellar) gets the woodshed as well, so its cellar and fish stay. The woodshed's logs are whole round logs stacked with their cut ends out (Silver: properly stacked, not split; about the size of the surface trunks): SPR_a_log_ends from art/scripts/log_ends.py, 8 frames of 5x5 = tree kind (TR_ order) x a big or slightly smaller end, bark/sapwood/heartwood snapped to the current palette. Up to 53 ends in rows of 11 and 10 in each other's gaps, dark showing between them. Workshop (Silver): a green desk lamp on the bench's right end; its arm and shade sit at rows 96..101 so on screen they join the base at 126..129 across the view cut.
 

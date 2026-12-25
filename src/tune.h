@@ -60,7 +60,7 @@
     X(aqua_spruce,         8, "Bunker", "Digging the aquarium (right of the ladder room): spruce logs") \
     X(aqua_pine,           8, "Bunker", "Digging the aquarium: pine logs") \
     X(altar_spruce,        8, "Bunker", "Digging the bone altar (left of the ladder room): spruce logs") \
-    X(altar_maple,         4, "Bunker", "Digging the bone altar: maple logs (Silver)") \
+    X(altar_pine,          4, "Bunker", "Digging the bone altar: pine logs (Silver, Dec 25; was maple)") \
     /* the smoke sauna (Silver, Dec 23): energy full at once; the costs are mine */ \
     X(sauna_pine,          8, "Bunker", "Digging the smoke sauna (left of the bone altar): pine logs") \
     X(sauna_birch,         8, "Bunker", "Digging the smoke sauna: birch logs") \
@@ -274,11 +274,14 @@
     X(cellar_step,        30, "Bunker", "Fish cellar upgrade at the workbench: + places per tier (3 tiers, the last for silver)") \
     X(pack_step,           3, "Bunker", "Pack upgrade at the workbench: + places per tier (2 tiers, max 18)") \
     X(smoke_food_pct,    125, "Bunker", "Smoked fish: food as % of cooked (never goes bad)") \
+    X(smoke_per_log,       4, "Bunker", "Fish one log smokes (Silver, Dec 25: about 3 logs for the 12)") \
+    X(smoke_min,          60, "Bunker", "Fish on the smokehouse's lines is smoked after (game min; like dry_min; number Claude's)") \
     X(dry_min,            60, "Food", "Fish on the lines over the lit stove is dry after (game min; Silver, Dec 24)") \
     X(dry_food_pct,      110, "Food", "Dried fish: food % of a cooked one (number Claude's)") \
     X(dry_xp_pct,         50, "Food", "Cooking XP for a dried fish, % of a cooked one's (number Claude's)") \
-    X(hang_ms,           500, "Food", "Hanging one fish on the line takes (ms, before act_speed_pct; number Claude's)") \
+    X(hang_ms,           500, "Food", "Hanging one fish on a line, over the stove or in the smokehouse, takes (ms, before act_speed_pct; number Claude's)") \
     X(smoke_room_pct,    100, "Bunker", "Smoke drifting in the smokehouse: how thick (%, 0 = none)") \
+    X(hatch_snow_min,     10, "View: world", "Snow on the shut hatch: the first layer after this many game min inside, each of the next 4 takes twice as long (Silver, Dec 25; number Claude's)") \
     X(shadow_max,          9, "Bunker", "The angler's shadow on the back wall: how far it moves from the lamps (px, 0 = no shadows; number Claude's)") \
     X(bones_perch,         1, "Bunker", "Bones from eating a perch (any kind, also burnt)") \
     X(bones_pike,          3, "Bunker", "Bones from eating a pike") \
@@ -385,7 +388,6 @@
     X(skis_pct,          150, "Skills", "Skis (Silver: of maple): walking speed on snow and ice, % of walking") \
     X(double_tap_ms,     300, "Skills", "Two taps within this many ms: left/right walk on by itself") \
     X(cook_ms,          5440, "Cooking", "Cooking one fish takes (ms, before act_speed_pct; the animation is 1360 a round) (Silver, Dec 24: slower, was 2720; number Claude's)") \
-    X(smoke_ms,          900, "Cooking", "Hanging a fish in the smokehouse takes (ms, before act_speed_pct) (Silver, Dec 21: 2720 too slow)") \
     X(spam_ms,           450, "Skills", "Tap A over and over while chopping or jigging: each tap keeps the work fast this long (ms) (Silver, Dec 21)") \
     X(chop_spam_pct,     200, "Skills", "...chopping runs at this % speed while you keep tapping (was double tap, ~2x)") \
     X(jig_spam_pct,      200, "Skills", "...the jig works at this % speed while you keep tapping (Silver, Dec 22: too fast, was 300)") \

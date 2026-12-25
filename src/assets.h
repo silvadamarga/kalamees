@@ -213,6 +213,7 @@ extern const Sprite SPR_a_spoon;
 extern const Sprite SPR_a_birds;
 extern const Sprite SPR_a_chest;
 extern const Sprite SPR_a_hatchet;
+extern const Sprite SPR_a_hatch;
 extern const Sprite SPR_a_axe;
 extern const Sprite SPR_a_kirp;
 extern const Sprite SPR_a_roach_flop;

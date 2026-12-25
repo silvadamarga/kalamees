@@ -44,6 +44,9 @@ What a cooked, middle-sized fish is worth, in time with the stove lit (normal wi
 the stove lit, also with the game off; with a cold stove they wait. UP again takes the dry ones into the pack. Dried fish never goes bad, gives 10% more
 food than cooked and half its Cooking XP, and never burns.
 
+**The smokehouse works the same way:** A (or UP) hangs one raw fish on its lines, the heaviest first, 12 at most. A log from the box pays for 4 fish, so 3 logs
+fill the lines. After an hour they are smoked, also with the game off, and there is no fire to keep. A again takes the smoked ones into the pack, for full Cooking XP.
+
 To eat, open the pack (TIME), select the fish and press A. B is the bow. So small fish are mostly bait and bones. Pike and burbot are what feed you. Smoked fish gives 25% more
 food and never goes bad. Cooked fish goes bad after 2 days. Raw fish keeps. **River fish (trout, grayling, salmon) can
 be eaten raw**, right on the ice, for 80% of the cooked food. So can salmon roe: 1 roe is about 45 min of food (TIME, pick the roe, A). Raw lake fish you can't eat yourself: only the stay-at-home upkeep (below) eats it, as a last resort.
@@ -172,7 +175,7 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
 | Workshop | 6 spruce | crafting |
 | Woodshed | 10 spruce | log box 30 → 60 (up to 150 with upgrades) |
 | Fish cellar | 8 spruce, 2 pine | 60 cooked or smoked fish that never go bad (up to 150 with upgrades); raw and burnt fish stay in the pack (old ones still in the cellar come out first); standing there shows what is in it |
-| Smokehouse | 4 pine, 6 birch | smoke a fish for 1 log: +25% food, never goes bad |
+| Smokehouse | 4 pine, 6 birch | hang raw fish to smoke, 1 log for 4 fish, 1 h: +25% food, never goes bad |
 | Puskar room | 4 pine, 8 birch | 3 potatoes a bottle + 1 log a run → ready in 1 h; an upgraded still makes 2 or 3 at once |
 
 **Gear** at the workshop bench:
@@ -198,7 +201,6 @@ The bench is one list: UP/DOWN scrolls it (hold to go faster). The gear above co
 - **Fish cellar** (+30 places a tier, 3 tiers, 60 → 90 → 120 → 150): 6 pine + 10 bones (Crafting 3), then 6 birch + 20 bones (Crafting 6), last 8 birch + 3 smelted silver (Crafting 8). Dig the cellar first.
 - **Pack** (+3 places a tier, 12 → 15 → 18): 3 birch + 4 bones (Crafting 3), then 6 birch + 8 bones (Crafting 6).
 - **Woodshed** (+30 logs a tier, 3 tiers, 60 → 90 → 120 → 150): 8 spruce (Crafting 2), then 8 pine (Crafting 5), last 8 birch + 3 smelted silver (Crafting 8). Dig the woodshed first.
-- **Smokehouse** (one log smokes 1 more raw fish a tier, up to 3): 6 pine (Crafting 4), then 6 birch + 10 bones (Crafting 7). Dig it first.
 - **Puskar still** (1 more bottle a run a tier, up to 3): 6 birch (Crafting 5), then 4 birch + 2 maple (Crafting 8). Dig the puskar room first.
 
 **Staying home** runs itself. A log goes into the stove from the box when the fire is about to go out, and
@@ -309,7 +311,7 @@ The lower floor has four side rooms. Walk to the wall and press A: it shows the 
     the lake or the river, lets it go. For the rest of the winter every fish of that kind (perch for the golden perch, and so on)
     gets a second try at its size and keeps the bigger one. A legend you let go doesn't come back that winter.
     If the wolf or the bear gets you on the way, the fish is lost, and that kind can be caught again, small.
-- **Bone altar** (left wall, 8 spruce, 4 maple). A offers 5 bones for 30 min of **fish luck**; offerings add up
+- **Bone altar** (left wall, 8 spruce, 4 pine). A offers 5 bones for 30 min of **fish luck**; offerings add up
   to 2 h. With luck on, half of your catches, by kirp or und, get a second try at their size and keep the
   bigger one. The biggest fish can be caught without it too, they just come about half again as often.
   Fish luck also makes a legendary fish likelier: one in 40, the same as harsh weather, or one in 30 with both.
