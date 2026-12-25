@@ -271,7 +271,8 @@ const env = {
     return r.mine ? 2 : 1;
   },
   js_send_winter: (id, p, mode, harsh, min, alive, dies) => online.winter(id >>> 0, cstr(p), mode, !!harsh, min, !!alive, dies),
-  js_send_bear: (id, p, mode, min) => online.bear(id >>> 0, cstr(p), mode, min),
+  js_send_bear: (id, p, mode, min) => online.run('submit_bear', id >>> 0, cstr(p), mode, min),
+  js_send_were: (id, p, mode, min) => online.run('submit_were', id >>> 0, cstr(p), mode, min),
   js_top_winter: (list, i, p, v) => {
     const r = (online.top[list] || [])[i]; if (!r) return 0;
     const u = new Uint8Array(mem.buffer, p, 6); u.fill(0);
@@ -294,7 +295,7 @@ const cstr = (p) => { const u = new Uint8Array(mem.buffer, p, 8); let s = ''; fo
 const online = {
   url: 'https://sojgudqwywecoctevxzs.supabase.co/rest/v1/rpc/',
   key: 'sb_publishable_xwYDPKYv9xqsc8UQzX4P6g_3c3oR-lm',
-  best: {}, top: [[], [], []], timer: 0, last: 0,
+  best: {}, top: [[], [], [], [], []], timer: 0, last: 0,
   player() {
     let id = store.get('kalamees.player.v1');
     if (!id) {
@@ -311,10 +312,10 @@ const online = {
   },
   load() {
     this.last = Date.now();
-    /* every list in one call (Dec 22): the best 50 with facts for the picked row; list 3 is the record fish */
+    /* every list in one call (Dec 22): the best 50 with facts for the picked row; list 3 is the record fish, 4 the werewolf speedrun */
     this.call('hiscores', { p_player: this.player() }).then((rows) => {
       if (!Array.isArray(rows)) { this.loadOld(); return; }
-      const t = [[], [], []], b = {};
+      const t = [[], [], [], [], []], b = {};
       for (const r of rows) if (r.list === 3) b[r.fish] = r; else (t[r.list] || []).push(r);
       this.top = t; this.best = b;
     });
@@ -324,15 +325,15 @@ const online = {
       if (Array.isArray(rows)) { const b = {}; for (const r of rows) b[r.fish] = r; this.best = b; }
     });
     this.call('top_winters', { p_player: this.player() }).then((rows) => {
-      if (Array.isArray(rows)) { const t = [[], [], this.top[2]]; for (const r of rows) (t[r.list] || []).push(r); this.top = t; }
+      if (Array.isArray(rows)) { const t = [[], [], this.top[2], [], this.top[4]]; for (const r of rows) (t[r.list] || []).push(r); this.top = t; }
     });
     this.call('top_bears', { p_player: this.player() }).then((rows) => {
       if (Array.isArray(rows)) this.top[2] = rows.map((r) => ({ ...r, alive: false }));
     });
   },
-  bear(id, name, mode, min) {
+  run(fn, id, name, mode, min) {   /* a speedrun's time: the winter's first bear, its werewolf */
     if (!/^[A-Z0-9 ]{1,5}$/.test(name) || min < 1) return;
-    this.call('submit_bear', { p_player: this.player(), p_winter: id, p_name: name, p_mode: mode, p_minutes: min });
+    this.call(fn, { p_player: this.player(), p_winter: id, p_name: name, p_mode: mode, p_minutes: min });
     clearTimeout(this.timer); this.timer = setTimeout(() => this.load(), 3000);
   },
   winter(id, name, mode, harsh, min, alive, dies) {
@@ -570,7 +571,8 @@ function cheats() {
   const el = (n, text, up) => { const e = document.createElement(n); if (text) e.textContent = text; if (up) up.appendChild(e); return e; };
   const rowOf = (title) => { el('h2', title, box); const r = el('div', '', box); r.className = 'row'; return r; };
   const gridOf = (title) => { el('h2', title, box); const g = el('div', '', box); g.className = 'grid'; return g; };
-  const button = (up, text, f) => { el('button', text, up).onclick = () => { f(); show(); }; };
+  let done = '';   /* the button just pressed gets a tick, 'no' when it couldn't: most of them change nothing you see here */
+  const button = (up, text, f) => { el('button', text + (done === text ? ' ✓' : done === '!' + text ? ' (no)' : ''), up).onclick = () => { done = f() === 0 ? '!' + text : text; show(); done = ''; }; };
   const number = (up, name, help, lo, hi, get, set) => {
     const l = el('label', name, up), i = el('input', '', l); l.title = help;
     i.type = 'number'; i.inputMode = 'numeric'; i.min = lo; i.max = hi; i.value = get();
@@ -579,25 +581,31 @@ function cheats() {
   const act = (a, x = 0, y = 0) => ex.dev_action(a, x, y);
   const skip = (h) => { skew += h * 3600; store.set('kalamees.skew.v1', String(skew)); };
   const PLACES = ['Bunker', 'Lake', 'Far ice', 'River', 'Wolf', 'Bear cave', 'Sauna', 'Bog', 'Worm room', 'Aquarium'];   /* DA_PLACE's order */
+  const FOOD = [['Raw perch', 1], ['Raw pike', 3], ['Raw trout', 8], ['Raw salmon', 29], ['Raw whitefish', 32], ['Cooked perch', 2]];   /* IT_ numbers */
   function show() {
     const top = box.scrollTop; box.textContent = '';
     button(rowOf('Cheats, staging only'), 'Close', () => { box.hidden = true; });
-    const lv = gridOf('Skill levels');
-    let maxLv = 30; for (let i = 0, n = ex.dev_count(0); i < n; i++) if (str(ex.dev_name(0, i)) === 'max_lvl') maxLv = ex.dev_get(0, i);
-    ['Fishing', 'Cooking', 'Woodcutting', 'Crafting'].forEach((n, k) => number(lv, n, '', 1, maxLv, () => ex.dev_info(2 + k), (v) => act(18, k, v)));
+    const q = rowOf('Quick');
+    button(q, 'Everything', () => [9, 24, 25, 26, 27].forEach((a) => act(a)));   /* the five after it; the gear before the stock, it makes the box bigger */
+    button(q, 'Max skills', () => act(9)); button(q, 'Max rooms', () => act(24)); button(q, 'Max gear and upgrades', () => act(25));
+    button(q, 'Full stocks', () => act(26)); button(q, 'Full health and stove', () => act(27)); button(q, 'New winter', () => act(3));
     const go = rowOf('Go to');
-    PLACES.forEach((n, i) => button(go, n, () => { if (act(19, i)) box.hidden = true; }));
+    PLACES.forEach((n, i) => button(go, n, () => { if (act(19, i) || (act(24) && act(19, i))) box.hidden = true; }));   /* a room not dug yet: dig them all */
     const t = rowOf('Skip time');
     [[1, '1 h'], [6, '6 h'], [24, '1 day'], [168, '1 week']].forEach(([h, n]) => button(t, n, () => skip(h)));
-    const q = rowOf('Quick');
-    button(q, 'Max skills', () => act(9)); button(q, 'All gear, 20 arrows', () => act(14)); button(q, 'Bite now', () => { act(1); act(13); });
-    button(q, 'Animals and silver back', () => act(20)); button(q, 'Trees back', () => act(2)); button(q, 'Holes fresh', () => act(17));
-    button(q, 'Full stove', () => act(6)); button(q, 'Revive', () => act(5)); button(q, 'New winter', () => act(3));
+    const w = rowOf('World');
+    button(w, 'Bite now', () => { act(1); act(13); }); button(w, 'Holes fresh', () => act(17)); button(w, 'Trees back', () => act(2));
+    button(w, 'Animals and silver back', () => act(20)); button(w, 'Fill the sled', () => act(12));
+    const f = rowOf('Into the pack');
+    FOOD.forEach(([n, k]) => button(f, n, () => act(0, k))); button(f, 'Empty the pack', () => act(10));
     const c = rowOf('Clue scroll (treasure map)');
     button(c, 'In the pack', () => { if (act(21)) box.hidden = true; else alert('The pack is full'); });
     button(c, "In a bird's nest by a tree", () => { if (act(22)) box.hidden = true; });
     button(c, 'In a bottle on the next jig', () => { if (act(23, 2)) box.hidden = true; });
     button(c, 'Bottle with a message', () => { if (act(23, 1)) box.hidden = true; });
+    const lv = gridOf('Skill levels');
+    let maxLv = 30; for (let i = 0, n = ex.dev_count(0); i < n; i++) if (str(ex.dev_name(0, i)) === 'max_lvl') maxLv = ex.dev_get(0, i);
+    ['Fishing', 'Cooking', 'Woodcutting', 'Crafting'].forEach((n, k) => number(lv, n, '', 1, maxLv, () => ex.dev_info(2 + k), (v) => act(18, k, v)));
     const groups = {};
     for (let i = 0, n = ex.dev_count(1); i < n; i++) if (!ex.dev_ro(1, i)) (groups[str(ex.dev_group(1, i))] ||= []).push(i);
     for (const g in groups) {

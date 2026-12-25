@@ -78,7 +78,7 @@ static void dev_build(void)
         DEV_FIELD(0, dev_str2(tn[i], ".hi_ms"), "Trees", "Whole-tree chop time, slowest (ms at the required level)", t->hi_ms, 0, 0, 65535);
     }
     /* tuning: recipes, item.tier.field */
-    static const char *const un[NUP] = {"rod", "sled", "bow", "arrows", "skis", "bucket", [UP_TENT] = "tent"};
+    static const char *const un[NUP] = {"rod", "sled", "bow", "arrows", "skis", "bucket", [UP_TENT] = "tent", [UP_CORD] = "cord", [UP_NET] = "net"};
     static const char *const tiers[3] = {".1.", ".2.", ".3."};
     for (int u = 0; u < NUP; u++)
         for (int t = 0; t < 3; t++) {
@@ -117,6 +117,12 @@ static void dev_build(void)
     DEV_FIELD(1, "box_maple", "Stuff", "Maple logs in the box", S.box_maple, 0, 0, 999);
     DEV_FIELD(1, "water", "Stuff", "Water in the bucket at home (quarters)", S.water, 0, 0, 8);
     DEV_FIELD(1, "bones", "Stuff", "Bones", S.bones, 0, 0, 9999);
+    DEV_FIELD(1, "werewolf", "Stuff", "The werewolf: 0 in its burrow, 1 lured out, 2 dead", S.were, 0, 0, 2);
+    DEV_FIELD(1, "wolf_head", "Stuff", "The werewolf's head: 0 none, 1 got it, 2 wearing it", S.wolf_head, 0, 0, 2);
+    DEV_FIELD(1, "were_hits", "Stuff", "Silver arrows in the werewolf", S.were_hits, 0, 0, 99);
+    DEV_FIELD(1, "net_min", "Stuff", "Net: 0 not made, else 1 + minutes it has fished between its two holes", S.net_min, 0, 0, 65535);
+    DEV_FIELD(1, "fibres", "Stuff", "Fibres for cord", S.fibres, 0, 0, 99);
+    DEV_FIELD(1, "cord", "Stuff", "Cord at home", S.cord, 0, 0, 99);
     DEV_FIELD(1, "worms", "Stuff", "Worms for the kirp", S.worms, 0, 0, 99);
     DEV_FIELD(1, "cat_fed", "Stuff", "Fish given to the wild cat", S.cat_fed, 0, 0, 9);
     DEV_FIELD(1, "cat_home", "Stuff", "Cat lives in the bunker (0/1)", S.cat_home, 0, 0, 1);
@@ -133,6 +139,7 @@ static void dev_build(void)
     DEV_FIELD(1, "arrows", "Gear", "Arrows carried", S.arrows, 0, 0, 99);
     DEV_FIELD(1, "silver_arrows", "Gear", "How many of the arrows have silver tips", S.sil_arrows, 0, 0, 99);
     DEV_FIELD(1, "arrow_bundles", "Gear", "Places where arrows lie to be picked up", S.nlying, 0, 0, 24);
+    DEV_FIELD(1, "bear_bait", "Gear", "Raw fish laid before the cave bear's den; 3 = it is out", S.bear_bait, 0, 0, 9);
     DEV_FIELD(1, "stuck_bear", "Gear", "Arrows stuck in the bear", S.stuck[0], 0, 0, 99);
     DEV_FIELD(1, "stuck_wolf", "Gear", "Arrows stuck in the wolf", S.stuck[1], 0, 0, 99);
     DEV_FIELD(1, "stuck_fox", "Gear", "Arrows stuck in the fox", S.stuck[2], 0, 0, 99);
@@ -250,14 +257,15 @@ static void dev_teleport(int x, int under)
 enum {
     DA_GIVE, DA_BITE_NOW, DA_TREES_BACK, DA_NEW_WINTER, DA_KILL, DA_REVIVE, DA_FILL_STOVE, DA_GOTO, DA_GOTO_BUNKER,
     DA_MAX_SKILLS, DA_CLEAR_PACK, DA_RESET_TIPS, DA_FILL_SLED, DA_JIG_NOW, DA_ALL_GEAR, DA_STARVE, DA_CLEAR_HOLES,
-    DA_UNFISH_HOLES, DA_SET_LEVEL, DA_PLACE, DA_GAME_BACK, DA_MAP, DA_MAP_NEST, DA_BOTTLE
+    DA_UNFISH_HOLES, DA_SET_LEVEL, DA_PLACE, DA_GAME_BACK, DA_MAP, DA_MAP_NEST, DA_BOTTLE,
+    DA_MAX_ROOMS, DA_MAX_GEAR, DA_STOCK, DA_FULL
 };
 DEV_EXPORT(dev_action) int dev_action(int a, int arg, int arg2)
 {
     R.dirty = 1;
     switch (a) {
     case DA_GIVE:
-        if (arg < IT_PR || arg >= NITEMS || S.npack >= MAX_PACK) return 0;
+        if (arg < IT_PR || arg >= NITEMS || S.npack >= pack_cap()) return 0;
         add_item((uint8_t)arg);
         return 1;
     case DA_BITE_NOW:
@@ -305,7 +313,8 @@ DEV_EXPORT(dev_action) int dev_action(int a, int arg, int arg2)
     case DA_GAME_BACK:                 /* hares, fox, wolf, bear and the silver veins are back */
         for (int i = 0; i < NHARES; i++) S.hare_dead[i] = imin(S.hare_dead[i], S.t - 100000);
         S.fox_dead = S.wolf_dead = S.bear_dead = S.t - 100000;
-        S.ore_out = 0; S.ore_used = 0; S.worm_out = 0; S.worm_used = 0;
+        S.were = S.were_hits = 0;
+        S.willow_wait = 0; S.ore_out = 0; S.ore_used = 0; S.worm_out = 0; S.worm_used = 0;
         return 1;
     case DA_MAP:                       /* a treasure map in the pack; again: the next place's */
         if (!S.tmap && S.npack >= pack_cap()) return 0;
@@ -323,6 +332,30 @@ DEV_EXPORT(dev_action) int dev_action(int a, int arg, int arg2)
         if (arg == 2) S.tmap = 0;
         R.bottle_next = (uint8_t)iclamp(arg, 1, 2);
         if (R.jig_x) R.jig_end = R.now;
+        return 1;
+    case DA_MAX_ROOMS:                 /* both floors all dug */
+        S.rooms = NROOMS; S.dig_until = 0;
+        S.radio = S.low = S.aqua = S.altar = S.sauna = S.wroom = 1;
+        return 1;
+    case DA_MAX_GEAR:                  /* everything the workbench and the two neighbours have, at its last tier */
+        S.tier[UP_ROD] = (uint8_t)tier_max(UP_ROD); S.tier[UP_SLED] = (uint8_t)tier_max(UP_SLED); S.tier[UP_BOW] = (uint8_t)tier_max(UP_BOW);
+        S.bucket = (uint8_t)tier_max(UP_BUCKET); S.pack_tier = (uint8_t)tier_max(UP_PACK); S.still_tier = (uint8_t)tier_max(UP_STILL);
+        S.cellar_tier = (uint8_t)tier_max(UP_CELLAR); S.shed_tier = (uint8_t)tier_max(UP_SHED); S.sil_kirp = (uint8_t)tier_max(UP_KIRP);
+        S.skis = S.tent = 1; tent_ice();
+        S.arrows = (uint8_t)imax(S.arrows, 40); S.sil_arrows = (uint8_t)imax(S.sil_arrows, 20);
+        S.lures = 255;
+        return 1;
+    case DA_STOCK: {                   /* the box full, a quarter of each wood, and plenty of the rest */
+        int n = box_cap() / NTR;
+        for (int i = 0; i < NTR; i++) *box_of(i) = (uint16_t)imax(*box_of(i), n);
+        S.bones = (uint16_t)imax(S.bones, 200); S.potatoes = (uint16_t)imax(S.potatoes, 30); S.baked = (uint16_t)imax(S.baked, 10);
+        S.silver = (uint8_t)imax(S.silver, 30); S.worms = (uint8_t)imax(S.worms, 20); S.puskar = (uint8_t)imax(S.puskar, 5);
+        S.water = (uint8_t)water_cap();
+        if (!spoon_total()) S.spoon[TR_SPRUCE][SPN_PLAIN] = 1;   /* soup needs one */
+        return 1;
+    }
+    case DA_FULL:                      /* fed, rested, whole and warm */
+        S.dead = 0; S.hp = (int8_t)hp_max(); S.food = FOOD_MAX; S.energy = ENERGY_MAX; S.starve_acc = 0; S.stove = STOVE_MAX;
         return 1;
     default: return 0;
     }

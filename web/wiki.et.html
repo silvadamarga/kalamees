@@ -40,7 +40,7 @@
 <h2>Maailm läänest itta</h2>
 <p>Vasakult paremale, rida rea järel, nii nagu mängus kõnnid.</p>
 <ul class="map">
-<li><b>Raba</b>Lund pole. Metsik kartul, kased.</li>
+<li><b>Raba</b>Lund pole. Metsik kartul, kased, vana paju.</li>
 <li><b>Segamets</b>Kuusk, kask, mänd. Metskass.</li>
 <li><b>Jõgi</b>Forell, harjus, lõhe. Jõenaaber.</li>
 <li><b>Vana mets</b>Suured kuused, männid.</li>
@@ -49,7 +49,7 @@
 <li><b>Järv</b>Kirp ja und.</li>
 <li><b>Kauge jää</b>Suurimad kalad. Naabri pood.</li>
 <li class="dark"><b>Pime mets</b>Vahtrad ja hunt.</li>
-<li class="dark"><b>Koobas</b>Koopakaru.</li>
+<li class="dark"><b>Koobas</b>Koopakaru ja keegi tema pesa taga.</li>
 </ul>
 </section>
 
@@ -85,9 +85,11 @@
 <h3>Kirp ja und</h3>
 <ul>
 <li><b>Kirp (▼)</b> on kiire: kala umbes iga {{dur(jig_wait_s / 60)}} järel, kõrgema tasemega kiiremini. Seisa paigal, kuni kott on täis. Töötab ainult siis, kui mäng on lahti.</li>
-<li><b>Ussiga</b> {{pic('i_worm')}} võtab kirp {{worm_pct}}% varem. Kaeva raba kompostihunnikust {{worm_dig}} ussi, uued tulevad {{dur(worm_back_min)}} pärast, või kasvata neid ussitoas. Iga näkk võtab ühe ussi. Kui usse pole, kirbutad landiga.</li>
+<li><b>Ussiga</b> {{pic('i_worm')}} võtab kirp {{worm_pct}}% varem. Kaeva raba kompostihunnikust {{worm_dig}} ussi või kasvata neid ussitoas. Anna tühjale hunnikule {{compost_bones}} konti (A) või toores, küps või kõrbenud kala (▲), siis on seal {{dur(worm_back_min)}} pärast jälle {{worm_dig}} ussi. Iga näkk võtab ühe ussi. Kui usse pole, kirbutad landiga.</li>
 <li><b>Und (▲)</b> püüab sinu eest ka siis, kui mäng on kinni. Tule {{dur(escape_s / 60)}} jooksul välja võtma, muidu kala pääseb.</li>
 <li>Alguses on sul {{lines_start}} unda. Ühe saad juurde Kalapüügi tasemetel {{line2_lv}}, {{line3_lv}} ja {{line4_lv}}.</li>
+<li>{{pic('net')}} <b>Võrk</b> (Kalapüük {{net_lv}}) käib kahe lähestikku järveaugu vahele. Puuri augud ja vajuta kummagi juures ▲: auku läheb und võrgu otsaga, söödakala pole vaja. Võrk võtab 2 unda. See püüab kala iga {{dur(net_every_min)}} järel, kuni {{net_hold}} tükki. {{net_white_pct}}% on siiad ning {{net_big_pct}}% haugid, lutsud või kohad.</li>
+<li>Võrk püüab ka siis, kui mäng on kinni. Tõsta see välja nupuga A. Tühja võrgu juures võtab ▲ selle välja ja saad ta mujale panna. Võrgukala annab {{net_xp_pct}}% XP-d ja rekordeid ei tee. Võrgu teed töölaual nöörist.</li>
 <li>Esimene kirbutamine augu juures otsustab, milline kala seal ootab. Kui lõpetad ja alustad uuesti, on kala sama, kuni saad ta kätte või ta pääseb.</li>
 <li><b>Pudelid:</b> umbes iga {{bottle_one_in}}. kala asemel tuleb kirbuga välja pudel. {{bottle_map_pct}}% pudelitest on aardekaart, kui sul seda veel pole, ülejäänutes lühike kiri. Kala jääb augu juurde alles.</li>
 <li><b>Siig</b> on arg ja eelistab järves rahulikku kirpu: {{whitefish_pct}}% saagist, kui sa A-d ei klõpsi, ja ainult {{whitefish_tap_pct}}%, kui klõpsid. Juba üks klõps peletab siia enamasti minema.</li>
@@ -121,8 +123,9 @@
 </tbody></table></div>
 <ul>
 <li>Iga puu annab {{tree_logs}} palki. Uus puu kasvab asemele: kuusk {{dur(regrow_spruce)}}, mänd {{dur(regrow_pine)}}, kask {{dur(regrow_birch)}} ja vaher {{dur(regrow_maple)}} pärast.</li>
+<li>A valib lähima puu mõne sammu raadiuses, viib su selle juurde ja raiub sealt poolt, kus sa oled. Kui kotis on aardekaart, seisa otse puu juures: lagedal kaevab A maad.</li>
 <li>Kui puu kukub, lähed ise järgmise sama liiki puu juurde, kuni kelk on täis. B lõpetab.</li>
-<li><b>Linnupesad:</b> umbes iga {{nest_one_in}}. palgiga kukub alla linnupesa. Vajuta selle juures {{nest_min}} minuti jooksul A: {{nest_silver_pct}}% pesadest on 1 hõbe, {{nest_bones_pct}}% {{nest_bones}} konti, {{nest_worms_pct}}% {{nest_worms}} ussi, {{nest_map_pct}}% aardekaart, kui sul seda veel pole, ja ülejäänud on tühjad. Täis kotiga pesa võtta ei saa.</li>
+<li><b>Linnupesad:</b> umbes iga {{nest_one_in}}. palgiga kukub alla linnupesa. Vajuta selle juures {{nest_min}} minuti jooksul A: {{nest_silver_pct}}% pesadest on 1 hõbe, {{nest_bones_pct}}% {{nest_bones}} konti, {{nest_worms_pct}}% {{nest_worms}} ussi, {{nest_fibre_pct}}% {{nest_fibres}} kiudu nööri jaoks, {{nest_map_pct}}% aardekaart või mitte midagi, kui sul kaart juba on. Täis kotiga pesa võtta ei saa.</li>
 <li><b>Jõulud:</b> 1. detsembrist 6. jaanuarini on kuuskedel täht, kuulid ja tuled. Raiuda saab neid nagu ikka.</li>
 <li><b>Aardekaart</b> {{pic('hatchet')}} näitab üht kohta metsas. Kaart võtab kotis ühe koha. Vaata seda sealt, seisa risti kohal ja kaeva nupuga A. Talve esimeses kirstus on Kalevi kirves, mis raiub {{hatchet_pct}}% kiiremini ja jääb sulle talve lõpuni. Teises on tema kindad (õues väsid {{mittens_pct}}% aeglasemalt), kolmandas termos {{pic('i_thermos')}}: kuum tee annab energia täis ja {{dur(thermos_min)}} pärast on termos jälle täis. Vali see kotis ja vajuta A. Järgmistes on üks neist: {{map_silver}} hõbedat, {{chest_bones}} konti, {{chest_worms}} ussi, {{chest_puskar}} puskarit või harva tähega lusikas.</li>
 <li>Iga tase üle nõutava teeb raiumise {{chop_lvl_pct}}% kiiremaks.</li>
@@ -164,6 +167,12 @@
 <tbody>
 {{gear_table()}}
 </tbody></table></div>
+<h3>Nöör</h3>
+<p>{{cord_fibres}} kiust saab nööri. Seda on vaja mõlemale vibule ja võrgule. Kiudu annab mets:</p>
+<ul>
+<li>{{pic('willow', 60, 2)}} <b>Vana paju</b> raba läänepoolses otsas: koorest {{fibre_willow}} kiudu, uuesti {{dur(willow_back_min)}} pärast.</li>
+<li>{{pic('nest')}} <b>Linnupesad:</b> {{nest_fibre_pct}}% pesadest on {{nest_fibres}} kiudu.</li>
+</ul>
 <h3>Lusikad</h3>
 <p>Lusikaid voolid igast puidust, üks palk lusika kohta. Puidu valid nuppudega ◀ ja ▶. Üht lusikat on vaja kalasupi keetmiseks, ülejäänud on kogumiseks. Kokku on 16 eri lusikat: igast neljast puidust tavaline, südamega ({{spoon_heart_pct}}%), kalaga ({{spoon_fish_pct}}%) ja tähega ({{spoon_star_pct}}%). ▲ tööpingi juures näitab su lusikaid.</p>
 <ul>
@@ -190,7 +199,7 @@
 <section id="kaubad">
 <h2>Kartul, puskar ja naabrid</h2>
 <div class="game">{{pic('potato', 16, 4, 64)}} {{pic('i_puskar', 0, 4)}} {{pic('river_npc', 26, 4)}}</div>
-<p><b>Kartul on raha, mitte toit.</b> Rabas, kus maa all on laava ja lund pole, kasvab 4 metsikut taime, mis valmivad {{dur(potato_grow_min)}} pärast. Taim annab {{potato_yield}} kartulit. Kui väetad seda kasvu ajal {{meal_per_feed}} luuga, saad {{potato_fed_yield}}.</p>
+<p><b>Kartul on raha, mitte toit.</b> Rabas, kus maa all on laava ja lund pole, kasvab 4 metsikut taime, mis valmivad {{dur(potato_grow_min)}} pärast. Taim annab {{potato_yield}} kartulit. Kompostiga annab {{potato_fed_yield}}: kaeva kõrval olev kompostihunnik tühjaks ja viskad komposti kõigile 4 taimele.</p>
 <p><b>Puskar</b> ravib kohe {{puskar_hearts}} südant, täidab energia ja on raha jõenaabri juures. Enne jahti tasub paar pudelit varuda.</p>
 <h3>Naaber kaugel jääl</h3>
 <p>Iga päev ostab ta ühte liiki toorest kala ja maksab {{ORDERS[0][2]}} kartulit. Mida ta täna tahab, ütleb raadio: {{order_list()}}. Landid ostad korra ja need kehtivad talve lõpuni.</p>
@@ -218,13 +227,17 @@
 ('<b>Rebane</b>', 'sügav mets', fox_arrows, bones_fox, dur(fox_respawn_min)),
 ('<b>Hunt</b>', 'pime mets', wolf_arrows, bones_wolf, dur(wolf_respawn_min)),
 ('<b>Koopakaru</b>', 'koobas, pimeda metsa lõpus', bear_arrows, bones_bear, dur(bear_respawn_min)),
+('<b>Libahunt</b>', 'urg karupesa taga', f'{were_arrows}, ainult hõbe', bones_were, 'üks talve jooksul'),
 ])}}
 </tbody></table></div>
+<p><b>Iga suur loom annab sulle selle, mida järgmise jaoks vaja.</b> Talve esimene hunt annab hõbedat nooleotsteks, hõbedaga langeb koopakaru kiiremini ja karupesa taga elab libahunt, keda haavab ainult hõbe.</p>
 <ul>
-<li><b>Hunt</b> ründab pärast esimest noolt, on sinust kiirem ja iga hammustus võtab ühe südame. Hoia {{wolf_arrows}} noolt valmis või põgene maa alla. Esimene hunt annab naha voodile (uni kosutab rohkem) ja pea peakatteks.</li>
+<li><b>Hunt</b> ründab pärast esimest noolt, on sinust kiirem ja iga hammustus võtab ühe südame. Hoia {{wolf_arrows}} noolt valmis või põgene maa alla. Talve esimene hunt annab {{wolf_silver}} hõbeda ja naha voodile (uni kosutab rohkem).</li>
 <li><b>Koopakarule on vaja vahtravibu,</b> tavalise vibu nooled põrkavad tagasi. Ta on sinust aeglasem ja haavad jäävad alles, nii et lase, tagane ja tule tagasi. Esimene karu annab karukostüümi.</li>
-<li><b>Hõbe.</b> {{pic('c_ore')}} Karukoopa seina hõbesoontest saad {{ore_pieces}} tükki maaki, uut on seal {{dur(ore_regrow_min)}} pärast. Sulata maak suitsusaunas ja kasuta hõbedat töölaual. Üks hõbeotsaga nool tapab hundi, vibu võtab selle ise, kui hunt on su ees.</li>
-<li><b>Kui hunt või karu su maha murrab,</b> talv ei lõpe. Ärkad voodis 1 südamega, aga kaotad kõik, mis kaasas oli: koti, palgid, nooled, kartulid, luud, puskari ja suusad. Vii varud enne jahti koju.</li>
+<li><b>Koopakaru magab sügaval pesas.</b> Pane pesa ette {{bear_bait}} toorest kala (A) ja tagane: {{dec(bear_wake_ms)}} sekundit pärast viimast tuleb ta välja. Kuni ta seal magab, hõbedat kaevandada ei saa. Ka iga uus karu magab.</li>
+<li><b>Hõbe.</b> {{pic('c_ore')}} Karukoopa seina hõbesoontest saad {{ore_pieces}} tükki maaki, uut on seal {{dur(ore_regrow_min)}} pärast. Sulata maak suitsusaunas ja kasuta hõbedat töölaual. Üks hõbeotsaga nool tapab hundi ja loeb koopakaru puhul {{bear_silver_pts}} noole eest, nii et karuks piisab {{-(-bear_arrows // bear_silver_pts)}}-st. Vibu võtab selle ise, kui hunt, karu või libahunt on su ees.</li>
+<li>{{pic('libahunt', 48, 2)}} <b>Libahunt</b> elab karupesa taga urus. Kui talve esimene karu on lastud ja pesa tühi, pane sinna toores lõhe (A) ja tagane: {{dec(were_wake_ms)}} sekundi pärast tuleb ta välja, ulub ja tormab siis sulle kallale. Teda haavavad ainult hõbeotsaga nooled. Neid kulub {{were_arrows}}, tagasi neid ei saa ja vähemaga teda välja meelitada ei saa. Ta on peaaegu sama kiire kui sina kõndides ja tema haavad jäävad alles. Kuni ta väljas on, uut karu pessa ei koli, nii et saad hõbedat juurde kaevandada. Saad {{bones_were}} konti ja tema pea peakatteks ning talve lõpuni hunt sind ei ründa.</li>
+<li><b>Kui hunt, karu või libahunt su maha murrab,</b> talv ei lõpe. Ärkad voodis 1 südamega, aga kaotad kõik, mis kaasas oli: koti, palgid, nooled, kartulid, luud, puskari ja suusad. Vii varud enne jahti koju.</li>
 </ul>
 </section>
 
@@ -264,7 +277,7 @@
 <li>rekordkalad: iga liigi suurim sellel talvel ja kõigi mängijate seas</li>
 <li>pikim talv: kerged ja tavalised ning need, mis polnud algusest lõpuni karmid</li>
 <li>pikim karm talv: ainult algusest lõpuni karmid</li>
-<li>karu kiirjooks: kes sai talve algusest kõige kiiremini koopakaru kätte</li>
+<li>libahundi kiirjooks: kes tappis talve algusest kõige kiiremini libahundi. Kuni keegi pole seda teinud, on seal karu kiirjooks: sama esimese koopakaruga</li>
 </ul>
 <p>Rekordite lehtedel valid nuppudega ▲ ja ▼ rea ja selle info on nimekirja all. Roheline talv alles kestab, kollane oled sina.</p>
 <p><b>Varukood.</b> Mäng annab sulle kuuetähelise koodi. Leiad selle GAME-menüüst VARUKOODI alt või redelitoa riidenurgast. Kui telefon mängu kaotab, ava menüüst VARUKOOD, vajuta GAME, sisesta vana kood ja talv tuleb tagasi.</p>

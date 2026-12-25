@@ -225,6 +225,7 @@
     X(regrow_pine,        45, "Stove & wood", "A pine stump grows back after (game min; Silver, Dec 24: was 60)") \
     X(regrow_birch,       60, "Stove & wood", "A birch stump grows back after (game min)") \
     X(regrow_maple,       60, "Stove & wood", "A maple stump grows back after (game min)") \
+    X(chop_reach_px,      32, "Stove & wood", "A picks the nearest standing tree this near (px) and walks to it; with a treasure map in the pack only 14, as A digs on open ground (Silver, Dec 25; number Claude's)") \
     X(chop_walk_px,      360, "Stove & wood", "A tree falls: walk on to the next one of its kind this near (px), till the sled is full; 0 = stop (Silver, Dec 24; number Claude's)") \
     X(nest_one_in,        40, "Stove & wood", "A bird's nest comes down with one log in this many (Silver, Dec 24: 30 was too common; number Claude's)") \
     X(nest_min,            8, "Stove & wood", "A bird's nest is gone after (game min), also while the game is off (Silver, Dec 24)") \
@@ -310,11 +311,27 @@
     X(bow2_speed,        330, "Bunker", "Maple bow: arrow speed (px/s); it flies as long, so further") \
     X(draw_min_pct,       60, "Bunker", "Bow: the arrow can't leave before this % of a full draw") \
     X(bones_hare,          2, "Hunting", "Bones from a hare shot with the bow") \
+    X(wolf_silver,          1, "Silver", "Silver from the first wolf of a winter, smelted (0 = none; number Claude's)") \
     X(bones_wolf,          8, "Hunting", "Bones from the wolf") \
     X(bones_fox,           4, "Hunting", "Bones from the fox") \
     X(fox_arrows,          2, "Hunting", "Arrows it takes to bring the fox down") \
     X(fox_flee_px,        70, "Hunting", "The fox runs off when you come this close (px)") \
     X(fox_respawn_min,    60, "Hunting", "A new fox turns up after (game min) (Silver, Dec 21: 1 h)") \
+    X(cord_fibres,          3, "Cord", "Fibres in one cord (all of this section: Dec 25, numbers Claude's)") \
+    X(bow_cord,             1, "Cord", "Cords in a bow, the first one and the maple one (0 = none; Silver, Dec 25: the maple bow too)") \
+    X(fibre_willow,         6, "Cord", "Fibres from the bark of the willow in the bog (Silver, Dec 25: 6, enough for both bows; was 5, first 3)") \
+    X(willow_back_min,    480, "Cord", "The willow's bark can be stripped again after (game min; Silver, Dec 25: 8 h)") \
+    X(fibre_ms,          4000, "Cord", "Stripping the willow takes (ms), three pulls") \
+    X(nest_fibre_pct,      15, "Cord", "Bird's nest: % with fibres, out of the empty ones") \
+    X(nest_fibres,          3, "Cord", "Fibres in a bird's nest") \
+    X(net_lv,              12, "Net", "Fishing level for the net (all of this section: Dec 25, numbers Claude's)") \
+    X(net_cord,             6, "Net", "Cords in the net") \
+    X(net_every_min,       90, "Net", "The net catches one after (game min), also with the game closed") \
+    X(net_hold,             8, "Net", "Fish the net holds until you lift it") \
+    X(net_span,            80, "Net", "The net's two holes are at most this far apart (px; hole_gap at least)") \
+    X(net_white_pct,       30, "Net", "% of the net's fish that are whitefish") \
+    X(net_big_pct,         30, "Net", "% of the net's fish that are pike, burbot or zander, the rest small lake fish") \
+    X(net_xp_pct,          50, "Net", "Fishing XP for a fish from the net, % of one you caught yourself") \
     X(ore_pieces,          3, "Silver", "Pieces of ore in the silver veins in the bear's cave") \
     X(ore_regrow_min,    120, "Silver", "Mined out veins have silver again after (game min; Silver, Dec 23: 2 h, was a day)") \
     X(mine_ms,         10400, "Silver", "Breaking off one piece of ore takes (ms, before act_speed_pct) (Silver, Dec 23: longer, was 2400)") \
@@ -333,7 +350,10 @@
     X(wolf_give_px,      250, "Hunting", "The angry wolf gives up when you are this far, or underground (px)") \
     X(dark_lvl,          150, "Hunting", "Dark forest: how much darker (64 = one shade, max 192)") \
     X(bear_arrows,        10, "Hunting", "Arrows it takes to bring the cave bear down (Silver: 10)") \
+    X(bear_silver_pts,     3, "Hunting", "...a silver arrow counts as this many (Silver, Dec 23: 3, so 4 of them)") \
     X(bones_bear,         10, "Hunting", "Bones from the cave bear (Silver: 10)") \
+    X(bear_bait,            3, "Hunting", "Raw fish to lay before the den until the cave bear wakes and comes out (0 = it is always out; number Claude's)") \
+    X(bear_wake_ms,      4000, "Hunting", "...and it comes this long after the last one: time to back off (ms; number Claude's)") \
     X(bear_speed,         18, "Hunting", "The cave bear pads about at (px/s)") \
     X(bear_charge,        70, "Hunting", "An angry bear comes at you at (px/s; you walk ~86) (Silver, Dec 23: faster now that you can run, was 40)") \
     X(run_pct,           120, "Hunting", "Three quick taps left or right: you run at this % of walking speed (Silver, Dec 23)") \
@@ -342,6 +362,12 @@
     X(run_stop,           20, "Hunting", "Running stops at this much energy, you walk on (Silver, Dec 23); below energy_tired the walk is slower too") \
     X(bear_swipe_ms,    1400, "Hunting", "A bear at your side swipes every ms (each swipe -1 heart)") \
     X(bear_notice_px,    120, "Hunting", "The bear smells you in the cave this close and comes (px)") \
+    X(were_arrows,          5, "Hunting", "Silver arrows it takes to bring the werewolf down (all were_ numbers: Dec 25, Claude's)") \
+    X(were_charge,         80, "Hunting", "The werewolf comes at you at (px/s; you walk ~86)") \
+    X(were_swipe_ms,     1200, "Hunting", "A werewolf at your side claws every ms (each time -1 heart)") \
+    X(were_notice_px,     180, "Hunting", "The werewolf comes for you this close in the cave (px; under 214 you can mine silver while it waits in the den)") \
+    X(were_wake_ms,      4000, "Hunting", "It comes out of its burrow this long after the salmon is laid (ms)") \
+    X(bones_were,          20, "Hunting", "Bones from the werewolf") \
     X(bear_give_px,      300, "Hunting", "The angry bear gives up when you are this far or out of the cave (px)") \
     X(bear_respawn_min,  240, "Hunting", "A new bear moves into the cave after (game min) (Silver, Dec 21: 4 h)") \
     X(hare_respawn_min,   60, "Hunting", "A new hare turns up after (game min) (Silver, Dec 21: 1 h)") \
@@ -352,18 +378,19 @@
     X(dig_box_top,        66, "Bunker", "Outline of the next room to dig: top picture row") \
     X(dig_box_bot,       153, "Bunker", "Outline of the next room to dig: bottom picture row") \
     X(flicker_pct,       100, "Bunker", "Lamp and fire flicker strength (%, 0 = steady)") \
-    /* potatoes in the bog (v13, Silver): plant, feed bone meal for more, dig up */ \
+    /* potatoes in the bog (v13, Silver): they grow by themselves, compost for more (Dec 25; it was bones), dig up */ \
     X(potato_grow_min,   360, "Potatoes", "Wild potato plants are ripe after (game min), then grow again") \
     X(potato_yield,        2, "Potatoes", "Potatoes dug up from a plant") \
-    X(potato_fed_yield,    5, "Potatoes", "Potatoes dug up when it was fed bones") \
-    X(meal_per_feed,       2, "Potatoes", "Bones to feed one plant") \
+    X(potato_fed_yield,    5, "Potatoes", "Potatoes dug up when it got compost") \
     X(potato_food_min,    45, "Potatoes", "Baked potato = this many minutes of warm drain") \
     X(cook_potato_xp,      4, "Potatoes", "Cooking XP for baking a potato") \
     /* the compost pile in the bog (Silver, Dec 23: worms that make the kirp fast; 5 a pile and 1 h are Silver's numbers) */ \
     X(lava_glow,          75, "View", "Light the lava under the bog throws on the soil, % (0 = none)") \
     X(worm_dig,            5, "Fishing", "Worms in the compost pile each time") \
-    X(worm_back_min,      60, "Fishing", "The compost pile is full again this long after the last dig (game min)") \
-    X(worm_ms,           630, "Fishing", "Digging out one worm (ms)") \
+    X(compost_bones,       5, "Fishing", "Bones the empty compost pile takes, or any one fish (Silver, Dec 25: it needs food like the worm room; number as there)") \
+    X(spread_ms,        5200, "Fishing", "Digging out the compost pile (ms): four spadefuls on the potatoes, the worms on the way") \
+    X(worm_back_min,      60, "Fishing", "The compost pile is full again this long after it was fed (game min)") \
+    X(worm_ms,           630, "Fishing", "Taking the grown worms out of the worm bed (ms)") \
     X(worm_pct,           50, "Fishing", "Kirp with a worm: bites come this % sooner, instead of the lure's bonus") \
     /* cooking */ \
     X(burn_start_pct10, 350, "Cooking", "Burn chance at cooking lv 1 (tenths of %)") \
