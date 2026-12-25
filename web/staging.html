@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kalamees staging</title>
+<link rel="manifest" href="manifest.webmanifest">
+</head>
+<body>
+<p><a href="main/">Kalamees staging</a></p>
+<script>
+/* /staging/ itself (tools/staging.sh): on to the newest open pull request that built, or main when there is none. */
+fetch('builds.json', { cache: 'no-cache' }).then((r) => r.json()).then((l) => location.replace(l.find((b) => b.ok).dir + '/')).catch(() => location.replace('main/'));
+</script>
+</body>
+</html>

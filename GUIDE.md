@@ -86,7 +86,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 - **Chopping goes on by itself.** When a tree falls you walk on to the nearest one of the same kind and chop that, until
   the sled is full or none stands within a few seconds' walk. B or an arrow stops. Only while the game is open.
 - **Bird's nests**: about one log in 40 brings a nest down. Press A by it within 8 minutes, then it is gone, also while the
-  game is off. 1 nest in 10 has 1 silver (smelted, straight to your store), 3 in 10 have 3 bones, 3 in 10 have 3 worms, and the rest are empty or hold a treasure map.
+  game is off. 1 nest in 10 has 1 silver (smelted, straight to your store), 3 in 10 have 3 bones, 3 in 10 have 3 worms, 3 in 20 have 3 fibres for cord, and the rest hold a treasure map, or nothing if you already carry one.
   With a full pack you can't pick a nest up: it stays there until you make room or its time is up.
 - **Christmas**: from December 1 to January 6 (your device's date) the spruces in the woods wear a star, baubles and lights. They chop as usual.
 - **Treasure maps**: about 1 nest in 7 has one, and every other bottle from the kirp (see Fishing), if you carry none. It is an item in the pack and takes one place.
@@ -186,7 +186,9 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
   The spoons stay at home, so no animal takes them, and a new winter starts without any.
 - **Rod** (the jig bites 10% faster a tier, lines 10%, then 6%, then 3%): 4 spruce + 2 bones, then 4 pine + 6 bones, then 4 birch + 12 bones.
 - **Sled** (+5 logs a tier, 4 tiers, 10 → 15 → 20 → 25 → 30): 6 spruce, then 6 pine (Crafting 3), then 6 birch (Crafting 6), last 8 birch + 6 smelted silver (Crafting 8).
-- **Bow**: 4 spruce. Then the **maple bow** (level 2): 3 maple + 6 bones. A full draw takes 0.6 s
+- **Cord**: 3 fibres, as many as you like. The first bow needs one for its string. The fibres come from the bark of the old
+  **willow** between the bog's pools (A, 3 fibres, again after 8 hours), and 3 bird's nests in 20 have 3. The wolf and the bear take the fibres you carry; the cord stays at home.
+- **Bow**: 4 spruce + 1 cord. Then the **maple bow** (level 2): 3 maple + 6 bones. A full draw takes 0.6 s
   instead of 1 s and the arrow flies about 185 px instead of 134.
 - **Arrows**: 5 for 1 spruce + 2 bones, up to 99.
 - **Silver tips** (1 silver for 10 plain arrows) and the **silver kirp** (3 stars, 3 silver each): see [Silver](#silver).
