@@ -364,7 +364,7 @@
     X(were_arrows,          5, "Hunting", "Silver arrows it takes to bring the werewolf down (all were_ numbers: Dec 25, Claude's)") \
     X(were_charge,         80, "Hunting", "The werewolf comes at you at (px/s; you walk ~86)") \
     X(were_swipe_ms,     1200, "Hunting", "A werewolf at your side claws every ms (each time -1 heart)") \
-    X(were_notice_px,     220, "Hunting", "The werewolf comes for you this close in the cave (px)") \
+    X(were_notice_px,     180, "Hunting", "The werewolf comes for you this close in the cave (px; under 214 you can mine silver while it waits in the den)") \
     X(were_wake_ms,      4000, "Hunting", "It comes out of its burrow this long after the salmon is laid (ms)") \
     X(bones_were,          20, "Hunting", "Bones from the werewolf") \
     X(bear_give_px,      300, "Hunting", "The angry bear gives up when you are this far or out of the cave (px)") \

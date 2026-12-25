@@ -3036,7 +3036,11 @@ static const char *const TIPS[] = {
     "TROUT AND GRAYLING TAKE A FISHING LEVEL OF 10.",
     "A HOLE GIVES 10 FISH, THEN NEEDS AN HOUR OF REST.",
     "THE WOLF TAKES 3 ARROWS. GO UNDERGROUND AND IT GIVES UP.",
+    "THE FIRST WOLF OF THE WINTER GIVES A PIECE OF SILVER. IT TIPS 10 ARROWS.",
     "THE CAVE BEAR'S HIDE STOPS A SPRUCE ARROW. BRING A MAPLE BOW.",
+    "THE CAVE BEAR SLEEPS DEEP IN ITS DEN. LAY 3 RAW FISH BEFORE IT, THEN BACK OFF.",
+    "THERE IS SILVER IN THE WALL OF THE BEAR'S CAVE. SMELT IT IN THE SMOKE SAUNA. ONE SILVER ARROW FELLS A WOLF, FOUR THE CAVE BEAR.",
+    "A BURROW GOES ON BEHIND THE BEAR'S DEN. WHAT LIVES THERE LOVES SALMON AND FEARS ONLY SILVER.",
     "GIVE THE WILD CAT 3 FISH AND IT MOVES IN WITH YOU.",
     "NO CAT AT HOME? MICE TAKE A FISH FROM THE CELLAR EVERY 8 HOURS.",
     "THE LONGER THE FISH, THE MORE IT FILLS YOU.",
@@ -3048,10 +3052,6 @@ static const char *const TIPS[] = {
     "IN HARD FROST AND BLIZZARDS THE LEGENDARY FISH TAKE THE KIRP TWICE AS OFTEN.",
     "WEARY? A SMOKE SAUNA BRINGS ALL YOUR STRENGTH BACK AT ONCE.",
     "MAKE A BIRCH TENT FOR THE FAR ICE. WHILE ITS STOVE BURNS, FISHING THERE TAKES NO ENERGY.",
-    "THE CAVE BEAR SLEEPS DEEP IN ITS DEN. LAY 3 RAW FISH BEFORE IT, THEN BACK OFF.",
-    "A BURROW GOES ON BEHIND THE BEAR'S DEN. WHAT LIVES THERE LOVES SALMON AND FEARS ONLY SILVER.",
-    "THE FIRST WOLF OF THE WINTER GIVES A PIECE OF SILVER. IT TIPS 10 ARROWS.",
-    "THERE IS SILVER IN THE WALL OF THE BEAR'S CAVE. SMELT IT IN THE SMOKE SAUNA. ONE SILVER ARROW FELLS A WOLF, FOUR THE CAVE BEAR.",
     "A HOOKED FISH WAITS 3 HOURS FOR YOU, THEN IT IS GONE. MIND YOUR FLAGS.",
     "WHITEFISH ARE SHY. IN THE LAKE THEY LIKE A CALM KIRP: DON'T TAP A.",
 };
@@ -3420,7 +3420,8 @@ static int fox_alive(void) { return !S.fox_dead || S.t - S.fox_dead >= TUN.fox_r
 #define BEAR_RANGE 110
 #define BEAR_REACH 34                /* it stops this far from you to strike: reared up, its paws reach you */
 #define BEAR_REAR_MS 500             /* it rears up this long before a swipe lands */
-static int bear_alive(void) { return !S.bear_dead || S.t - S.bear_dead >= TUN.bear_respawn_min; }
+/* No new bear moves in while the werewolf is out: asleep in the den it would shut off the silver you need for it. */
+static int bear_alive(void) { return !S.bear_dead || (S.were != 1 && S.t - S.bear_dead >= TUN.bear_respawn_min); }
 static int in_cave(void) { return S.under && S.px >= DARK_X; }
 /* The werewolf (libahunt; Dec 25, an idea from the players): behind the bear's den goes a burrow. With the winter's first bear shot
  * and the den empty, a raw salmon laid there brings it out. Only silver hurts it, were_arrows of them, and the tips stay
@@ -3447,6 +3448,9 @@ static int at_lair(int x) { return x <= BAIT_X + 30; }
 static void burrow_a(void)
 {
     if (find_item(IT_AR) < 0) { say("WHAT LIVES HERE WANTS A RAW SALMON"); sfx(SFX_BAD, 2); return; }
+    if (S.sil_arrows < TUN.were_arrows) {      /* nothing else hurts it, so don't let it out without them */
+        SB b = sb(R.msg, sizeof R.msg); ss(&b, "SILVER ARROWS FIRST: "); si(&b, S.sil_arrows); ss(&b, "/"); si(&b, TUN.were_arrows); sfx(SFX_BAD, 2); return;
+    }
     set_px(BAIT_X + 14); S.face = -1;
     say("LAYING OUT THE SALMON...");
     R.act_flag = 1;
@@ -3487,7 +3491,6 @@ static void were_update(uint32_t dt, int x)
 }
 static void bait_a(void)
 {
-    if (S.were == 1) { say("NOT WHILE THE WEREWOLF IS ABOUT"); return; }
     R.act_flag = 0;
     if (R.bear_wake) { say("BACK OFF! IT WAKES UP"); return; }
     if (raw_small() < 0) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "BAIT "); si(&b, S.bear_bait); ss(&b, "/"); si(&b, TUN.bear_bait); ss(&b, ": IT WANTS RAW FISH"); sfx(SFX_BAD, 2); return; }
@@ -3518,11 +3521,11 @@ static void bait_finish(void)
     SB b = sb(R.msg, sizeof R.msg); ss(&b, "BAIT "); si(&b, S.bear_bait); ss(&b, "/"); si(&b, TUN.bear_bait); ss(&b, ". IT SNIFFS IN ITS SLEEP");
     sfx(SFX_LOG, 1);
 }
-/* The bear within an arrow's flight in front of you, and a bow that can hurt it. */
+/* The bear within an arrow's flight in front of you, out of its den, and a bow that can hurt it. */
 static int bear_ahead(void)
 {
     int d = ((R.bear.xf >> 8) - px()) * (S.face < 0 ? -1 : 1);
-    return in_cave() && maple_bow() && R.beasts_ok && bear_alive() && !S.bear_dead && d > -16 && d < TUN.arrow_ms * arrow_speed() / 1000 + 30;
+    return in_cave() && maple_bow() && R.beasts_ok && bear_alive() && !S.bear_dead && !bear_asleep() && d > -16 && d < TUN.arrow_ms * arrow_speed() / 1000 + 30;
 }
 /* Silver: the wolf doesn't end the winter. You lose everything you carry (pack, sled, arrows,
  * potatoes, bones, bottles, v27: the skis you wore) and wake up in the bunker bed with one heart;
@@ -8837,7 +8840,7 @@ static const char *hint(void)
     if (busy()) return "...";
     if (R.jig_x) return "A:FAST B:STOP";
     int z = zone(), x = px();
-    if (z == Z_CAVE) return iabs(x - CAVE_X) <= 8 ? "↑:CLIMB OUT" : at_ore(x) && ore_left() && !R.bear_mad && !bear_asleep() ? "A:MINE" : at_lair(x) && bear_asleep() ? (R.bear_wake ? "" : raw_small() >= 0 ? "A:LAY A FISH" : "BRING RAW FISH") : at_lair(x) && burrow_open() ? (find_item(IT_AR) >= 0 ? "A:LAY SALMON" : "A BURROW...") : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
+    if (z == Z_CAVE) return iabs(x - CAVE_X) <= 8 ? "↑:CLIMB OUT" : at_ore(x) && ore_left() && !R.bear_mad && !R.were_mad && !bear_asleep() ? "A:MINE" : at_lair(x) && bear_asleep() ? (R.bear_wake ? "" : raw_small() >= 0 ? "A:LAY A FISH" : "BRING RAW FISH") : at_lair(x) && burrow_open() ? (find_item(IT_AR) >= 0 && S.sil_arrows >= TUN.were_arrows ? "A:LAY SALMON" : "A BURROW...") : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
     if (z == Z_WOODS && iabs(x - CAVE_X) <= 10 && !game_ahead()) return "↓:CAVE";
     if (z == Z_WOODS) {
         if (nest_at(x) >= 0 && S.npack >= pack_cap()) {

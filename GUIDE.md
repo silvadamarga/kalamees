@@ -248,12 +248,16 @@ Hunting turns arrows into bones. B shoots: hold B to draw and let go to loose. A
 doesn't shoot. About 1 arrow in 4 breaks. Every other one stays where it landed, also while the game is closed: walk over it to
 pick it up. One that hits the fox, the wolf or the bear sticks in it, and you get them all back where it falls. The pack page shows how many arrows you have.
 
+Each big animal gives you what the next one takes. The winter's first **wolf** gives silver for 10 arrows. The **bear** sleeps until you lay out 3 raw fish,
+and 4 silver arrows bring it down. Behind its den lives the **werewolf**, which takes 5 more and a raw salmon.
+
 | Game | Arrows | Bones | Comes back |
 |---|---|---|---|
 | Hare (3 around the woods) | 1 | 2 | 1 h |
 | Fox (deep woods, runs from you) | 2 | 4 | 1 h |
 | Wolf (dark forest) | 3 | 8 | 1 h |
 | Cave bear (maple bow only) | 10, or 4 with silver tips | 10 | 4 h |
+| Werewolf (behind the bear's den) | 5, silver only | 20 | one a winter |
 
 The **wolf** stares at you until you shoot it. Then it charges (faster than you walk) and bites a heart
 every 1 s, so have 3 arrows ready and don't stop. Going underground or getting 250 px away makes it give
@@ -263,7 +267,7 @@ The first wolf you kill gives **1 silver** (already smelted, enough to tip 10 ar
 lasts longer (drains at 50% instead of 75%) and the last 20 of your energy fill in 4 min instead of 6. The head is a
 headdress you can wear (character menu, at the clothes in the ladder room: WOLF ON/OFF).
 
-If the wolf or the bear takes your last heart, the winter doesn't end. You wake in bed with 1 heart and
+If the wolf, the bear or the werewolf takes your last heart, the winter doesn't end. You wake in bed with 1 heart and
 **lose everything you carry**: pack, sled logs, arrows, potatoes, bones, bottles, roe and your skis (make them
 again: 4 maple, 4 bones). The bunker, cellar, log box, other gear and skills stay. So store fish and logs before you go hunting.
 
@@ -274,15 +278,8 @@ reaches it. **Lay 3 raw fish before the den** (A lays one, the smallest first; a
 to back off before it comes out. The fish stay there if you leave, and a bear that is out stays out until you kill it. The next one sleeps again.
 
 Outside its den it pads about and notices you within 120 px. It rears up and roars, comes at you slower than you walk (run and you are faster still), and swipes a heart
-every 1.4 s once it reaches you. Ten arrows bring it down, and its wounds stay if you leave. So you can
+every 1.4 s once it reaches you. Ten arrows bring it down, or 4 with silver tips, and its wounds stay if you leave. So you can
 shoot, back off, climb out to rest, and come back. The first kill gives the bear suit (GAME > CHARACTER).
-
-**The burrow behind the den.** With the winter's first bear shot and the den empty, two red eyes look out of it: a burrow goes on from there, and a
-**werewolf** (libahunt) lives in it. Lay a raw **salmon** before it (A), so you need Fishing 15, and back off: 4 seconds later it comes, wherever you are in the cave.
-Only **silver arrows** hurt it, plain ones do nothing. It takes 5, and their tips stay in it. It is nearly as fast as you walk and claws a heart every 1.2 s.
-Once lured out it comes back whenever you climb down, and its wounds stay. If it gets you, you lose what you carry, as with the bear.
-It gives 20 bones and its **pelt**: for the rest of the winter the wolf takes you for its own and doesn't attack, even when you shoot it. There is one a winter.
-A new bear moves into the den 4 hours after the last one died, and while it sleeps there you can't get at the burrow.
 
 ## Silver
 
@@ -300,7 +297,20 @@ and fills your energy as usual. At the workshop bench the silver makes:
 - The **last upgrade of the fish cellar and of the woodshed**: 3 silver and 8 birch each (Crafting 8), 120 → 150.
 - The **last upgrade of the sled**: 6 silver and 8 birch (Crafting 8), 25 → 30 logs.
 
-If the wolf or the bear gets you, you lose the ore and the silver arrows you carry. Smelted silver and the kirp stay.
+If the wolf, the bear or the werewolf gets you, you lose the ore and the silver arrows you carry. Smelted silver and the kirp stay.
+
+## The werewolf
+
+A burrow goes on behind the bear's den. With the winter's first bear shot and the den empty, two red eyes look out of it: a **werewolf** (libahunt)
+lives there, and only **silver arrows** hurt it. It takes 5, and you can't lure it out with fewer on you. Lay a raw **salmon** before the burrow (A), so you
+need Fishing 15, and back off: 4 seconds later it comes, wherever you are in the cave. It is nearly as fast as you walk and claws a heart every 1.2 s.
+Plain arrows fall off it, and the silver ones are used up.
+
+Its wounds stay. If you leave, it waits in the den and comes when you are within 180 px. The silver veins are just far enough away to mine meanwhile,
+and no new bear moves in until it is dead. If it gets you, you lose what you carry, as with the bear.
+
+It gives 20 bones and its **pelt**: for the rest of the winter the wolf takes you for its own and doesn't attack, even when you shoot it. There is one a winter.
+While a bear sleeps in the den you can't get at the burrow.
 
 ## The clock
 

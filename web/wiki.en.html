@@ -220,14 +220,16 @@
 ('<b>Fox</b>', 'deep woods', fox_arrows, bones_fox, dur(fox_respawn_min)),
 ('<b>Wolf</b>', 'dark forest', wolf_arrows, bones_wolf, dur(wolf_respawn_min)),
 ('<b>Cave bear</b>', 'the cave at the end of the dark forest', bear_arrows, bones_bear, dur(bear_respawn_min)),
+('<b>Werewolf</b>', 'a burrow behind the bear’s den', f'{were_arrows}, silver only', bones_were, 'one a winter'),
 ])}}
 </tbody></table></div>
+<p><b>Each big animal gives you what the next one takes.</b> The winter's first wolf gives silver for arrow tips, silver brings the cave bear down faster, and behind the bear's den lives the werewolf, which only silver hurts.</p>
 <ul>
 <li><b>The wolf</b> attacks after the first arrow, is faster than you, and every bite takes a heart. Have {{wolf_arrows}} arrows ready or escape underground. The first wolf of a winter gives {{wolf_silver}} silver, a fur for the bed (sleep restores more) and a head to wear as a hat.</li>
 <li><b>The cave bear needs the maple bow.</b> Arrows from the plain bow bounce off. It is slower than you and its wounds stay, so shoot, back off and return. The first bear gives you the bear suit.</li>
-<li><b>Silver.</b> {{pic('c_ore')}} The veins in the wall of the bear's cave give {{ore_pieces}} pieces of ore, then have more after {{dur(ore_regrow_min)}}. Smelt the ore in the smoke sauna and use the silver at the workbench. One arrow with a silver tip fells the wolf and counts as {{bear_silver_pts}} on the cave bear, so {{-(-bear_arrows // bear_silver_pts)}} bring it down. The bow picks it by itself when either is in front of you.</li>
 <li><b>The cave bear sleeps deep in its den.</b> Lay {{bear_bait}} raw fish before it (A) and back off: {{dec(bear_wake_ms)}} s after the last one it comes out. You can't mine silver while it sleeps there. Every new bear sleeps too.</li>
-<li>{{pic('libahunt', 48, 2)}} <b>The werewolf (libahunt)</b> lives in a burrow behind the bear's den. With the winter's first bear shot and the den empty, lay a raw salmon there (A) and back off: {{dec(were_wake_ms)}} s later it comes. Only silver arrows hurt it. It takes {{were_arrows}}, and they are used up. It is nearly as fast as you walk, and its wounds stay. You get {{bones_were}} bones and its pelt: for the rest of the winter the wolf doesn't attack you.</li>
+<li><b>Silver.</b> {{pic('c_ore')}} The veins in the wall of the bear's cave give {{ore_pieces}} pieces of ore, then have more after {{dur(ore_regrow_min)}}. Smelt the ore in the smoke sauna and use the silver at the workbench. One arrow with a silver tip fells the wolf and counts as {{bear_silver_pts}} on the cave bear, so {{-(-bear_arrows // bear_silver_pts)}} bring it down. The bow picks it by itself when either of them or the werewolf is in front of you.</li>
+<li>{{pic('libahunt', 48, 2)}} <b>The werewolf (libahunt)</b> lives in a burrow behind the bear's den. With the winter's first bear shot and the den empty, lay a raw salmon there (A) and back off: {{dec(were_wake_ms)}} s later it comes. Only silver arrows hurt it. It takes {{were_arrows}}, they are used up, and you can't lure it out with fewer on you. It is nearly as fast as you walk. Its wounds stay, and no new bear moves in while it is out, so you can go and mine more silver. You get {{bones_were}} bones and its pelt: for the rest of the winter the wolf doesn't attack you.</li>
 <li><b>If the wolf, the bear or the werewolf brings you down,</b> the winter does not end. You wake up in bed with 1 heart, but lose everything you carried: the pack, logs, arrows, potatoes, bones, puskar and skis. Take your supplies home before you hunt.</li>
 </ul>
 </section>

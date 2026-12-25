@@ -183,10 +183,12 @@ three rooms with a few pixels changed: git checkout those.
 Running (Silver, Dec 23), everywhere: double tap left or right walks on by itself, triple tap runs on by itself (R.run with auto_dir, taps
 within spam_ms), stopped the same way. run_energy 6 points a second (8 was a bit much, Silver), at run_stop 20 (Silver, Dec 23; was 0) back to a walk, which goes on. Art: anim.py 'run' (row appended to the committed atlas),
 run_pct 120 of the walk, on skis run_ski_pct 125 of skiing (Silver). bear_charge went from 40 to 50, then 70 (faster still, now that you can run). Both numbers Claude's.
+The hunting ladder (Dec 25; PRs 92, 95, 98 and 102 joined): each animal gives what the next one takes. The first wolf's silver (wolf_silver 1) tips 10 arrows, 4 fell the bear and 5 the werewolf.
 Werewolf (Dec 25, an idea from the players: something worse behind the bear's cave that only silver hurts, a libahunt rather than a vampire as it is Estonian; the numbers are
 Claude's): burrow_open = the winter's first bear is shot (S.bear_suit) and the den is empty. A raw salmon there (burrow_a, ACT_BAIT with act_flag 1) sets S.were 1, and it comes were_wake_ms later
 from anywhere in the cave. On later visits it waits in the den until you are within were_notice_px. S.were 0 in its burrow, 1 out, 2 dead this winter; S.were_hits; both old pad bytes, no save
-bump. arrow_hits: a plain arrow falls off, a silver one is used up (AH_GONE). S.were 2 is the pelt too: the wolf never gets mad (arrow_hits). While it is out the bear can't be baited.
+bump. arrow_hits: a plain arrow falls off, a silver one is used up (AH_GONE). S.were 2 is the pelt too: the wolf never gets mad (arrow_hits). burrow_a refuses the salmon with fewer than were_arrows silver arrows on you. While it is out (S.were 1) no new bear moves in (bear_alive):
+one asleep in the den shut off both the veins and the bait, so without silver left you were stuck. were_notice_px 180 (was 220) is under the 214 px from the den to where you mine, so you can get more silver while it waits.
 Sprite: art/scripts/libahunt.py, one strip (stand, 2 strides, claws, dead), draw_were.
 Bear bait (Dec 25; the numbers are Claude's): the bear sleeps in its den (LAIR_X, c_lair from art/scripts/lair.py) until bear_bait 3 raw fish lie before it, as bots killed it on day 1 without fishing at all. bait_a / bait_finish (ACT_BAIT) take the smallest raw fish (raw_small). S.bear_bait is v23's pad byte, zero in every older save, so no version bump. bear_wake_ms 4000 after the last one (R.bear_wake, not saved: reopen the game and it is out) it comes out at LAIR_CX and is the old bear from there on. bear_asleep() is the one test: no arrow hits it, it is not drawn and does not notice you; a wounded bear is never asleep, so one half killed in an older save stays out. mine_a refuses while it sleeps, or the silver would be free. Killed, the count goes back to 0, so every new bear sleeps.
 Silver (Silver, Dec 23: "silver rock in the bear cave that you can mine and smelt at the smoke sauna to craft silver arrow tips that 1hit a
@@ -194,7 +196,7 @@ wolf and can be smelted into kirp lures"; the numbers are Claude's). Save v39: o
 older saves, which means full veins. They are in the cave's back wall (Silver: not a boulder). ORE_X, mine_a / mine_finish (ACT_MINE, mine_ms 10400 a piece; any button but A stops it, as the bear is near), art c_ore and c_ore_e in art/scripts/cave.py. sauna_a smelts
 all the ore in one heating. Workbench rows UP_TIPS and UP_KIRP; the silver they take is silver_cost(), not in RECIPE. The kirp has 3 tiers (Silver, Dec 23; S.sil_kirp is the tier,
 so older saves with one have tier 1): kirp_pct 20/30/40 % sooner, 3 silver each, Crafting 1/3/6; these numbers are Claude's. S.sil_arrows counts
-how many of S.arrows have tips; bow_update nocks one only with the wolf ahead (wolf_ahead), the bear ahead of the maple bow (bear_ahead) or no plain ones left, so there is no
+how many of S.arrows have tips; bow_update nocks one only with the wolf ahead (wolf_ahead), the bear out of its den and ahead of the maple bow (bear_ahead), the werewolf ahead (were_ahead) or no plain ones left, so there is no
 button for it. A tip that hits the wolf or the bear is used up (R.arr_sil), the arrow lands as a plain one.
 On the bear a silver arrow counts as bear_silver_pts (3; Silver, Dec 23), so 4 fell it instead of 10. It still needs the maple bow.
 Trophy fish (Silver, Dec 21: the hiscores' top fish must be rare, not shared by everyone): sizes used to stop at a fixed
