@@ -145,7 +145,7 @@ The thing (draw_stalker, darkest_update) is only a pair of red eyes, never more 
 it comes a step nearer with every blink (stalk, R.stood_ms), your heart beating faster from the third. Walk and it is gone. It does no harm.
 Bats (Silver, Dec 26; how they behave is Claude's): NROOST 5 bunches of 3 to 6 asleep under the canopy. Within 24 px of one it wakes with squeaks (bats_update, R.bat_ms, not saved), drops round the lamp and is gone in BAT_MS;
 it hangs there again when you have been over 220 px away and 20 s have passed. Once in 11 s one crosses the light. draw_bats comes after draw_darkest: bpx gives them their colour in the light, black before the mist and a pale one before the black. Nothing is to be done there yet; ideas not taken up: a black lake with its own fish, a hook
-of the werewolf's fang, Näkk. A frame takes about two and a half times as long as in the dark forest (measured on a PC; not tried on the Game & Watch).
+of the werewolf's fang, Näkk. A frame takes a little under twice as long as in the dark forest (measured on a PC). At first it was 2.7 times, more than the 16.7 ms a frame has on the Game & Watch, and its screen stood still in there (Dec 26, see "Pace" in the Game & Watch part).
 
 Maple, skis and the maple bow (Silver, Dec 18, save v24): a fourth tree, MAPLE (TR_MAPLE, Woodcutting 20 = the top level), three of them where the dark forest begins (TREE_POS DARK_X+86/130/172; the scenery spruce at 180 went). ~35 s a tree, 60 XP, 40 min of heat a log. Maple logs are Save.box_maple (box[] holds the first three kinds; box_of(k), box_total()); the stove, smoker and still burn spruce, pine, birch, maple last (burn_kind). Art: art/scripts/maple.py (tree + an 8-frame fall at 206 ms, ~8 KB). Workbench: SKIS (UP_SKIS, Save.skis, 4 maple + 4 bones, Craft 4): outside on snow and ice (not the bog, not underground) you go skis_pct 150% (on_skis, ski_pct), with their own kick-and-glide animation with poles (anim.py "ski", appended to the atlas; standing still the same boards are drawn by draw_skis). BOW tier 2 = the maple bow (3 maple + 6 bones, Craft 5): full draw bow2_draw_ms 600, arrows fly bow2_speed 330 px/s for as long, so ~185 px instead of 134. Save.tier keeps its 4 slots (NUP_SAVED); the craft list is 5 rows. Numbers mine, tune.h.
 Ruff, bream and zander (Silver, Dec 18, save v25): kiisk, latikas and koha, drawn by anim.py's fish_img like perch,
@@ -512,6 +512,10 @@ On the device:
   from the menu's save entries, and every 5 minutes. A build older than the save never writes over it: flash the newer build
   again and the winter goes on. Builds from before Dec 23 don't have this check and do wipe it.
 - Game time follows the RTC, so set the clock in retro-go first.
+- Pace: 60 frames a second, 16.7 ms each. The main loop shows every frame, however late, and the sound's DMA keeps the pace. It used
+  to follow retro-go's common_emu_frame_loop(), which skips pictures until the game has caught up: where every frame was late
+  it never did, so the screen froze while the game went on, and came back on the way out. As a rule of thumb the device takes
+  about 30 times what a frame takes on Silver's PC (from one set of CPU samples), so keep a frame under about 400 us there.
 - Memory: the overlay area (RAM_EMU) is 724 KB, and the link fails with `KALAMEES BSS overflow`
   when the game outgrows it. Since Dec 18 (build of 6f80749 was 8 KB over) two things live outside it:
   - The packed art and the font (`ART_DATA` arrays in assets.c, about 222 KB) stay in memory-mapped
@@ -523,7 +527,7 @@ On the device:
   Nearly full: 21 KB of the 724 is free (Dec 26, build of db6f485 with the darkest forest, which takes about 21 KB itself;
   Dec 18 had about 250 KB free). The web build has no such limit, so check the device build before merging anything big:
   `./deploy-kalamees.sh --no-pull --no-flash`, then on the Pi
-  `grep -E "_OVERLAY_KALAMEES_BSS_END =" build/gw_retro_go.map`: it must stay below 0x24100000 (0x240fac28 now).
+  `grep -E "_OVERLAY_KALAMEES_BSS_END =" build/gw_retro_go.map`: it must stay below 0x24100000 (0x240fb220 with the faster drawing of the darkest forest, 19 KB free).
 
   | In the overlay | Dec 18 | Dec 26 |
   |---|---|---|
@@ -532,8 +536,7 @@ On the device:
   | Free | about 250 KB | 21 KB |
 
   So it is code that fills it, not pictures: a new picture goes to external flash (about 696 KB free there), a new system
-  costs RAM. The palette is the other limit: 249 of 255 colours are used. Drawing time on the device has not been measured
-  (the darkest forest takes about twice the dark forest's time on a PC).
+  costs RAM. The palette is the second limit: 249 of 255 colours are used. Drawing time is the third, see Pace above.
 
   Where the 724 KB comes from: the STM32H7B0 has 1 MB of AXI SRAM (0x24000000-0x24100000), plus
   DTCM 128 KB, AHB SRAM 128 KB and ITCM 64 KB; none of it can be added to. retro-go gives the first

@@ -2490,6 +2490,8 @@ static void cellar_input(uint32_t pr)
 /* Silver (Dec 17): animations felt slow. Every action's phases (and their animation, see
  * anim_at) run at act_pct() % of the speed written here: TUN.act_speed_pct, landing a fish a little slower. */
 static void darkest_update(void);
+static void night_init(void);
+static void night_luts(void);
 static int act_pct(void)
 {
     int pct = imax(10, TUN.act_speed_pct);
@@ -6126,14 +6128,16 @@ static void draw_ground(void)
             s_lo = imin(s_lo, i); s_hi = i;
         }
     }
+    const int seen = iclamp(DARKER_X - 8 - cam, 0, SCREEN_W);   /* from GATE_X on the darkest forest covers it all, but for the row under the bar */
     for (int y = 0; y < SCREEN_H; y++) {
         uint8_t *dst = g_fb + y * SCREEN_W;
-        int r = y - lift;
-        if (r < 0) { for (int i = 0; i < SCREEN_W; i++) dst[i] = sky_px(cam + i, -r); continue; }
+        int r = y - lift, sw = y > TUN.hud_h ? seen : SCREEN_W;
+        if (!sw) continue;
+        if (r < 0) { for (int i = 0; i < sw; i++) dst[i] = sky_px(cam + i, -r); continue; }
         if (r >= cut_y) r += cut_h;
         if (r >= ph) { mset(dst, C_K, SCREEN_W); continue; }
         const uint8_t *src = world_pix + r * stride;
-        for (int i = 0; i < SCREEN_W; i++) dst[i] = src[cols[i]];
+        for (int i = 0; i < sw; i++) dst[i] = src[cols[i]];
         if (s_hi >= 0 && r >= SEAM_ROW) {
             static const uint8_t B[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
             for (int i = s_lo; i <= s_hi; i++)
@@ -6726,6 +6730,7 @@ static int crown(int wx) { return imax(clumps(wx, 27, 77, 6), 5 + wave(wx * 5) /
 static int canopy_low(int wx) { return TUN.hud_h + 1 + crown(wx); }   /* screen row just under them */
 static int giant_x(int i) { return i < 0 ? GATE_X : DARKER_X + 62 + i * GIANT_GAP + (int)(hash32((uint32_t)i * 2654435761u + 9u) % 34u); }
 static int giant_w(int i) { return i < 0 ? GATE_W : 13 + (int)(hash32((uint32_t)i * 2654435761u + 9u) >> 8) % 12; }
+static uint8_t crown_px[SCREEN_W];                          /* crown() of every column on the screen, worked out once a frame */
 #define NGIANTS ((WORLD_W - DARKER_X - 60) / GIANT_GAP)
 /* The mist, and what stands in it */
 static void draw_mist(int i0, int g)
@@ -6738,6 +6743,8 @@ static void draw_mist(int i0, int g)
     static uint8_t lowt[MIST_H], basev[MIST_H];
     for (int d = 0; d < H && d < MIST_H; d++) { lowt[d] = (uint8_t)(d * d / H); basev[d] = (uint8_t)(9 + lowt[d] * 48 / H); }
     int cf = -1, cm = -1, slope = 16384 / (H * 5);
+    uint8_t tone[128];                                      /* shade_at's colour of v + dither */
+    for (int k = 0; k < 128; k++) tone[k] = night[imin(k >> 4, 6)];
     uint32_t hf = 0, hm = 0;
     for (int i = i0; i < SCREEN_W; i++) {
         int wx = cam + i, fx = i + cam * 3 / 10 + 4000, mx = i + cam * 6 / 10 + 4000;
@@ -6746,7 +6753,17 @@ static void draw_mist(int i0, int g)
         if (mx / 46 != cm) { cm = mx / 46; hm = hash32((uint32_t)cm * 2654435761u + 13u); }
         int f0 = (int)(hf >> 4 & 7), fw = 2 + (int)(hf & 3), m0 = 8 + (int)(hm >> 4 & 15), mw = 6 + (int)(hm & 3), lean = (int)(hm >> 9 & 7) - 3;
         int fu = fx % 15 - f0, mx0 = mx % 46 - m0, c0 = wx / 290, s0 = wx % 290;
-        for (int y = top + imax(0, canopy_in(wx) == 256 ? crown(wx) - 1 : 0); y < g; y++) {   /* not what the canopy hides */
+        int y0 = top + imax(0, canopy_in(wx) == 256 ? crown_px[i] - 1 : 0), s1 = s0 - shaft_x[c0 & 7];   /* not what the canopy hides */
+        if ((s1 >= 15 || s1 + H * 2 / 5 < 0 || (c0 * 7 & 3) == 1) && fu >= fw && (mx0 < -4 - H / 10 || mx0 > mw + 2 + H / 10)) {   /* mist and nothing in it: most columns */
+            uint8_t *to = g_fb + y0 * SCREEN_W + i, *mp = &mist_px[y0][i >> 3], bit = (uint8_t)(1 << (i & 7));
+            for (int y = y0; y < g; y++, to += SCREEN_W, mp += sizeof mist_px[0]) {
+                int d = y - top, v = d < far_low ? d > far_low - 2 ? 19 : 11 + ((d * 5 + fx) % 9 == 0) * 5 : basev[d] + ((m1 * d + m2 * lowt[d]) * slope >> 14);
+                *to = tone[iclamp(v, 2, 111) + BAY[y & 3][wx & 3]];
+                *mp |= bit;
+            }
+            continue;
+        }
+        for (int y = y0; y < g; y++) {
             int d = y - top, low = lowt[d], fog = imax(0, d - H + 30) * 7;      /* 0..210 near the ground */
             int v = basev[d] + ((m1 * d + m2 * low) * slope >> 14);
             int s = s0 + d * 2 / 5 - shaft_x[c0 & 7], shaft = s >= 0 && s < 15 && (c0 * 7 & 3) != 1 ? shaft_on[c0 & 7] * imin(s + 1, 15 - s) / 8 : 0;
@@ -6765,13 +6782,17 @@ static void draw_giant(int k, int g)
     uint32_t h = hash32((uint32_t)k * 7919u + 3u);
     int w = giant_w(k), x = giant_x(k) - cam, top = TUN.hud_h + 1;
     if (x + w + 26 < 0 || x - w - 26 >= SCREEN_W) return;
+    int hid = 99;                                           /* rows the canopy will cover anyway */
+    for (int i = imax(0, x - w - 26); i <= imin(SCREEN_W - 1, x + w + 26); i++) hid = imin(hid, cam + i < CANOPY_X ? 0 : crown_px[i]);
     int hole = k >= 0 && (h & 3) == 1 ? g - 34 - (int)(h >> 5 & 7) : -99;       /* an old hollow */
-    for (int y = top; y <= g; y++) {
+    for (int y = top + imax(0, hid); y <= g; y++) {
+        int bark = -99, spot = 0;
         int up = g - y, foot = up < 14 ? (14 - up) * (14 - up) * (w + 8) / 420 : 0, d = y - top;
         int hw = w / 2 + foot + (d < 24 ? (24 - d) * (24 - d) / 70 : 0), cx = x + wave(y * 3 + (int)(h & 255)) * 2 / 64;
         for (int i = -hw; i <= hw; i++) {
             int u = i * 64 / hw, bend = wave(y * 4 + u * 3) / 16;                /* the bark's ridges widen with the trunk */
-            int ridge = ((u + bend + 128) * w / 128) % 4, v = 8 + (ridge == 0 ? 13 : ridge == 2 ? 5 : 0) + (hash32((uint32_t)(u / 9 * 31 + y / 5 * 97) + h) % 5 == 0 ? 7 : 0);
+            if (u / 9 != bark) { bark = u / 9; spot = hash32((uint32_t)(bark * 31 + y / 5 * 97) + h) % 5 == 0 ? 7 : 0; }
+            int ridge = ((u + bend + 128) * w / 128) % 4, v = 8 + (ridge == 0 ? 13 : ridge == 2 ? 5 : 0) + spot;
             if (i == -hw) v = 40 - d / 4; else if (i == -hw + 1) v = 22;          /* the mist behind catches its edge */
             else if (i >= hw - 1) v = 0;
             if (foot > 5 && iabs(u) % 26 < 5) v = up < 5 ? 0 : v / 2;             /* between the feet */
@@ -6785,7 +6806,7 @@ static void draw_canopy(int i0)
 {
     int top = TUN.hud_h + 1;
     for (int i = imax(0, CANOPY_X - cam); i < SCREEN_W; i++) {
-        int wx = cam + i, e = crown(wx), back = (clumps(wx, 35, 31, 12) + 2) * canopy_in(wx) / 256;
+        int wx = cam + i, e = crown_px[i], back = (clumps(wx, 35, 31, 12) + 2) * canopy_in(wx) / 256;
         uint32_t q = hash32((uint32_t)wx * 389u + 3u);
         for (int d = 0; d < imax(e, back); d++) {
             int in = e - 1 - d, v = d >= e ? (d == back - 1 ? 18 : 9) : 2;         /* the crowns behind are a little paler */
@@ -6805,22 +6826,32 @@ static void draw_soil(int i0, int g)
 {
     static uint8_t mott[256];
     static int16_t snow0[SCREEN_W], snow1[SCREEN_W], bed1[SCREEN_W], bed2[SCREEN_W];
+    int snow_lo = 0, bed1_lo = 999, bed1_hi = 0, bed2_lo = 999, bed2_hi = 0;
     for (int k = 0; k < 256; k++) mott[k] = (uint8_t)(wave(k) / 26 + 8);
     for (int i = i0; i < SCREEN_W; i++) {
         int wx = cam + i;
         snow0[i] = (int16_t)(g - 1 - (wave(wx * 3) / 40 + wave(wx * 7 + 40) / 50 > 1)); snow1[i] = (int16_t)(g + 3 + wave(wx * 4 + 99) / 40);
         bed1[i] = (int16_t)(g + 34 + wave(wx) / 9 + wave(wx * 3) / 24); bed2[i] = (int16_t)(g + 82 + wave(wx + 120) / 7);
+        snow_lo = imax(snow_lo, snow1[i]);
+        bed1_lo = imin(bed1_lo, bed1[i]); bed1_hi = imax(bed1_hi, bed1[i]); bed2_lo = imin(bed2_lo, bed2[i]); bed2_hi = imax(bed2_hi, bed2[i]);
         for (int y = snow0[i]; y <= snow1[i]; y++) npx(i, y, y == snow1[i] ? 6 : y < g ? 84 : y == g ? 100 : 84 - (y - g) * 14);
     }
     for (int y = g + 2; y < SCREEN_H; y++) {                /* row by row, straight into the frame: most of the screen is this */
         uint8_t *row = g_fb + y * SCREEN_W;
         const uint8_t *b = BAY[y & 3];
         int v0 = 27 - imin(19, (y - g) / 6) - 8;
-        for (int i = i0; i < SCREEN_W; i++) {
-            if (y <= snow1[i]) continue;
-            int wx = cam + i, v = v0 + mott[(wx * 2 + y * 5) & 255] + (y == bed1[i] || y == bed2[i] ? 9 : y > bed2[i] ? -5 : y > bed1[i] ? -3 : 0);
-            row[i] = night[v < 0 ? 0 : (v + b[wx & 3]) >> 4];
+        int band = y > snow_lo && y < bed1_lo ? 0 : y > bed1_hi && y < bed2_lo ? 1 : y > bed2_hi ? 2 : -1;
+        static const int8_t PALER[4] = {0, -3, -5, 9};      /* over, between and under the beds, and a bed itself */
+        uint8_t tone[4][32];
+        for (int n = 0; n < 4; n++) if (band < 0 || n == band) for (int k = 0; k < 32; k++) tone[n][k] = night[imax(0, v0 + PALER[n] + k) >> 4];
+        if (band >= 0) {                                    /* the same soil all the way across, and its grain comes again every 128 px */
+            int n = SCREEN_W - i0, done = imin(n, 128);
+            for (int i = i0; i < i0 + done; i++) row[i] = tone[band][mott[((cam + i) * 2 + y * 5) & 255] + b[(cam + i) & 3]];
+            for (; done < n; done += 128) mcpy(row + i0 + done, row + i0, (uint32_t)imin(128, n - done));
+            continue;
         }
+        for (int i = i0; i < SCREEN_W; i++)
+            if (y > snow1[i]) row[i] = tone[y == bed1[i] || y == bed2[i] ? 3 : y > bed2[i] ? 2 : y > bed1[i]][mott[((cam + i) * 2 + y * 5) & 255] + b[(cam + i) & 3]];
     }
     for (int row = 0; row < 5; row++) for (int c = (cam + i0) / 58 - 1; c <= (cam + SCREEN_W) / 58; c++) {   /* stones */
         uint32_t h = hash32((uint32_t)(c * 131 + row * 7) + 17u);
@@ -6833,8 +6864,10 @@ static void draw_soil(int i0, int g)
 }
 static void draw_root(int x0, int y0, int len, int reach, int w, uint32_t h, int kids)
 {
-    int me = px() - cam;
+    int me = px() - cam, far_ = iabs(reach) + 5 + w + kids * 50;   /* as far as it and its own roots can get */
+    if (x0 + far_ < 0 || x0 - far_ >= SCREEN_W) return;
     for (int s = 0; s < len; s++) {
+        if (y0 + s >= SCREEN_H) return;
         int t = s * 256 / len, out = reach * (512 - t) / 512 * t * 2 / 256;         /* out fast at first, then down */
         int x = x0 + out + wave(s * 5 + (int)(h & 255)) * 3 / 64, y = y0 + s, hw = w * (256 - t) / 512;
         for (int i = -hw; i <= hw; i++) npx(x + i, y, (i == -hw ? 44 : i == hw && hw ? 12 : 30) - t / 16);
@@ -6971,6 +7004,7 @@ static void draw_darker_trees(void)
     mset(mist_px, 0, sizeof mist_px);
     if (cam + SCREEN_W <= CANOPY_X) return;
     int i0 = imax(0, GATE_X - cam), g = vy(GROUND_Y);
+    for (int i = 0; i < SCREEN_W; i++) crown_px[i] = (uint8_t)crown(cam + i);
     draw_mist(i0, g);
     draw_stag(g);
     draw_soil(i0, g);
@@ -7042,10 +7076,13 @@ static void draw_darkest(void)
     int i0 = imax(0, GATE_X - DUSK_W - cam), on = lamp_on(), dir = lamp_dir(), lx = lamp_wx() - cam, ly = vy(lamp_wy()), rad = on ? lamp_r() : 1, g = vy(GROUND_Y);
     for (int y = TUN.hud_h + 1; y < SCREEN_H; y++) {
         uint8_t *row = g_fb + y * SCREEN_W;
-        int dy = y - ly, under = imax(0, y - g - 3);
-        for (int i = i0; i < SCREEN_W; i++) {
-            int dx = (i - lx) * dir, b = BAY[y & 3][(cam + i) & 3], l = 0, n = night_no[row[i]];
-            if (on && under < 12 && dx > -LAMP_GLOW && dx < imax(rad, LAMP_GLOW)) {
+        int dy = y - ly, under = imax(0, y - g - 3), i1 = under >= 12 ? iclamp(GATE_X - cam, 0, SCREEN_W) : SCREEN_W;   /* deep in the ground it is all night's own colours */
+        for (int i = i0; i < i1; i++) {
+            int dx = (i - lx) * dir, n = night_no[row[i]];
+            int lit = on && under < 12 && dx > -LAMP_GLOW && dx < imax(rad, LAMP_GLOW);
+            if (!lit && n != 255) continue;
+            int b = BAY[y & 3][(cam + i) & 3], l = 0;
+            if (lit) {
                 int q = lamp_q(dx, dy, rad) + under * 24;    /* it hardly gets into the ground */
                 if (q < 256) l = ((256 - q) * LAMP_STEPS * TUN.lamp_pct / 100 + b * 16) >> 8;
             }
@@ -9830,6 +9867,7 @@ void game_init(void)
         R.banner_until = R.now + 15000; R.menu_open = 0;
     }
     R.prev_btn = plat_buttons();
+    night_init(); night_luts();               /* the darkest forest's light: about 50 ms on the Game & Watch, too long to do on the way in */
 }
 
 void game_frame(void)
