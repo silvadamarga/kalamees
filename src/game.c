@@ -537,7 +537,8 @@ typedef struct {
     uint16_t spoon[NTR][NSPOON];
     /* v46: the fish on the lines over the stove (Silver, Dec 24). made: a raw one's minutes left till it is dry */
     Item dry[MAX_DRY];
-    uint8_t ndry, were, were_hits, pad46;   /* were (Dec 25; these were pad bytes, zero in every older save): the werewolf behind the bear's den: 0 in its burrow, 1 lured out, 2 dead this winter (you wear its pelt) */
+    uint8_t ndry, were, were_hits, were_rest;   /* were (Dec 25; these were pad bytes, zero in every older save): the werewolf behind the bear's den: 0 in its burrow, 1 lured out, 2 dead (you have its pelt), 3 back again; were_rest: time since it died, in WERE_REST_MIN steps */
+    #define WERE_REST_MIN 4                 /* a byte of these is 17 hours */
     /* v47: the fish on the smokehouse's lines (Silver, Dec 25), made as in dry; how many more the last log pays for */
     Item smoke[MAX_SMOKE];
     uint8_t nsmoke, smoke_paid; uint16_t net_min;   /* net_min (Dec 25; was pad bytes, zero in every older save): 0 = not made, else 1 + the minutes the net has fished since it was last empty */
@@ -601,7 +602,7 @@ static struct {
     int32_t pxf;              /* player x in 1/256 px */
     uint8_t walking;
     int8_t auto_dir, tap_dir;           /* double tap left/right: walk on by itself (Silver) */
-    uint32_t boost_ms, work_last;       /* last A tap while chopping or jigging (keep tapping: work faster, Silver) */
+    uint32_t boost_ms, work_last;       /* last A tap while chopping, jigging or mining (keep tapping: work faster, Silver) */
     uint32_t tap_ms;
     uint8_t tap_n, run;                 /* quick taps the same way in a row; the third set you running */
     uint32_t walk_start;
@@ -1434,6 +1435,7 @@ static int net_fish(void) { return S.net_min ? imin(net_cap(), (S.net_min - 1) /
 static void sim_minute(SimOut *o)
 {
     S.t++;
+    if (S.were == 2 && S.were_rest < 255 && S.t % WERE_REST_MIN == 0) S.were_rest++;
     if (!S.under) S.shut_at = S.t;
     neighbour_gift();
     if (gt() % DAY == 0 && TUN.day_cold_pct > 0) {             /* midnight: a colder day (Silver) */
@@ -3525,17 +3527,18 @@ static int fox_alive(void) { return !S.fox_dead || S.t - S.fox_dead >= TUN.fox_r
 #define BEAR_RANGE 110
 #define BEAR_REACH 34                /* it stops this far from you to strike: reared up, its paws reach you */
 #define BEAR_REAR_MS 500             /* it rears up this long before a swipe lands */
-/* No new bear moves in while the werewolf is out: asleep in the den it would shut off the silver you need for it. */
-static int bear_alive(void) { return !S.bear_dead || (S.were != 1 && S.t - S.bear_dead >= TUN.bear_respawn_min); }
+/* Once the werewolf is lured out the cave is its own, and no new bear moves in that winter: asleep in the den it would shut off the silver you need. */
+static int bear_alive(void) { return !S.bear_dead || (!S.were && S.t - S.bear_dead >= TUN.bear_respawn_min); }
 static int in_cave(void) { return S.under && S.px >= DARK_X; }
 /* The werewolf (libahunt; Dec 25, an idea from the players): behind the bear's den goes a burrow. With the winter's first bear shot
  * and the den empty, a salmon laid there brings it out. Only silver hurts it, were_arrows of them, and the tips stay
- * in it. It comes back out whenever you climb down until it is dead, wounds and all. Its pelt keeps the wolf off you. */
+ * in it. Once out it prowls the cave as the bear did (prowl) until it is dead, wounds and all, and
+ * were_respawn_min later it is back and prowls again, with no salmon. Its pelt keeps the wolf off you. */
 #define WERE_REACH 34                /* its claws reach you from here */
 #define WERE_HOWL_MS 1600            /* it comes out howling: time to back off */
-#define WERE_HURT_MS 500             /* silver stops it this long */
 static int burrow_open(void) { return S.were == 0 && S.bear_suit && !bear_alive(); }
-static int were_out(void) { return S.were == 1 && !R.were_wake; }
+static int were_up(void) { return S.were == 1 || S.were == 3; }
+static int were_out(void) { return were_up() && !R.were_wake; }
 static int were_ahead(void)
 {
     int d = ((R.were.xf >> 8) - px()) * (S.face < 0 ? -1 : 1);
@@ -3563,23 +3566,42 @@ static void burrow_a(void)
     R.act_flag = 1;
     start_act(ACT_BAIT, &SPR_a_addlog, 900);
 }
+/* The bear, and the werewolf after it, pads about near the den, stopping now and then. */
+static void prowl(Beast *b, uint32_t dt, int speed)
+{
+    if ((int32_t)(R.now - b->until) >= 0) {
+        b->moving = !b->moving;
+        b->until = R.now + (b->moving ? 4000 + (uint32_t)rndn(5000) : 2500 + (uint32_t)rndn(3000));
+        if (b->moving && rndn(2)) b->dir = (int8_t)-b->dir;
+    }
+    if (!b->moving) return;
+    b->xf += b->dir * (int32_t)dt * speed * 256 / 1000;
+    if (b->xf < (BEAR_HOME - BEAR_RANGE) << 8) b->dir = 1;
+    if (b->xf > (BEAR_HOME + BEAR_RANGE) << 8) b->dir = -1;
+}
 static void were_update(uint32_t dt, int x)
 {
     int near = TUN.were_notice_px;
-    if (S.were != 1) return;
-    if (!in_cave()) { R.were_mad = 0; R.were_wake = 0; R.were.xf = LAIR_CX << 8; return; }
+    if (S.were == 2 && S.were_rest >= imin(255, TUN.were_respawn_min / WERE_REST_MIN) && !bear_alive()) {      /* back again (a bear from before the werewolf had the cave goes first) */
+        S.were = 3; S.were_hits = 0;
+        R.were_mad = 0; R.were_body = 0; R.were_hurt_at = 0; R.were.xf = LAIR_CX << 8; R.were.dir = 1; R.were.moving = 0; R.were.until = R.now + 3000;
+    }
+    if (!were_up()) return;
+    if (!in_cave() && (R.were_mad || R.were_wake)) {       /* you got away: back to its den, and from there it prowls */
+        R.were_mad = 0; R.were_wake = 0; R.were.xf = LAIR_CX << 8; R.were.dir = 1; R.were.moving = 0; R.were.until = R.now + 3000;
+    }
     if (R.were_wake) {
         if ((int32_t)(R.now - R.were_wake) < 0) return;
         R.were_wake = 0; R.were.xf = LAIR_CX << 8; near = 100000;       /* lured, it comes at once, wherever you are down there */
     }
     int d = x - (R.were.xf >> 8);
-    R.were.dir = (int8_t)(d < 0 ? -1 : 1);
     if (!R.were_mad) {
+        if (!in_cave() || iabs(d) >= near || S.dead) { prowl(&R.were, dt, TUN.were_speed); return; }
         R.were.moving = 0;
-        if (iabs(d) >= near || S.dead) return;
         R.were_mad = 1; R.were.until = R.were_howl = R.were_look = R.now + WERE_HOWL_MS; R.were_hit_at = R.were_hurt_at = 0;
         say("A WEREWOLF! ONLY SILVER HURTS IT"); SFX(SFX_HOWL);
     }
+    R.were.dir = (int8_t)(d < 0 ? -1 : 1);
     if ((int32_t)(R.now - R.were.until) < 0) { R.were.moving = 0; return; }   /* howling, or stung by silver */
     if (iabs(d) > WERE_REACH) {
         R.were.moving = 1;
@@ -3646,7 +3668,7 @@ static void beast_got_you(const char *msg)
     S.hp = 1; S.starve_acc = 0; S.regen_acc = 0; S.wolf_hits = 0;   /* one whole heart */
     S.under = 1; S.asleep = 1; set_px(OFS + 484); S.face = -1;
     R.wolf_mad = 0; R.wolf.xf = WOLF_HOME << 8; R.wolf.moving = 1; R.wolf.seen = 0;
-    R.bear_mad = 0; R.bear.xf = BEAR_HOME << 8; R.bear.moving = 1; R.were_mad = 0;
+    R.bear_mad = 0; R.bear.xf = BEAR_HOME << 8; R.bear.moving = 1; R.were_mad = 0; R.were.xf = LAIR_CX << 8;
     R.arr_state = 0; R.chop = -1; R.chop_to = 0; R.act = ACT_NONE; R.jig_x = 0; R.land_jig = 0; R.esc = 0; R.bottle = 0; R.flop_kind = 0; R.walking = 0; R.auto_dir = 0; R.sitting = 0;
     R.show_pack = 0; R.craft_open = 0; R.shop_open = 0; R.radio_open = 0; R.nest_pop = 0;
     say(msg);
@@ -3700,16 +3722,7 @@ static void bear_update(uint32_t dt, int x)
         }
         return;
     }
-    /* it pads about near its den, stopping now and then */
-    if ((int32_t)(R.now - R.bear.until) >= 0) {
-        R.bear.moving = !R.bear.moving;
-        R.bear.until = R.now + (R.bear.moving ? 4000 + (uint32_t)rndn(5000) : 2500 + (uint32_t)rndn(3000));
-        if (R.bear.moving && rndn(2)) R.bear.dir = (int8_t)-R.bear.dir;
-    }
-    if (!R.bear.moving) return;
-    R.bear.xf += R.bear.dir * (int32_t)dt * TUN.bear_speed * 256 / 1000;
-    if (R.bear.xf < (BEAR_HOME - BEAR_RANGE) << 8) R.bear.dir = 1;
-    if (R.bear.xf > (BEAR_HOME + BEAR_RANGE) << 8) R.bear.dir = -1;
+    prowl(&R.bear, dt, TUN.bear_speed);
 }
 /* The frog by the bog's warm pool (Silver, Dec 23: "add a frog to the bog"; awake, the lava keeps the pool
  * open). It sits on the bank and croaks; come close and it leaps in, only its eyes showing, until you leave.
@@ -3820,7 +3833,7 @@ static void beasts_update(uint32_t dt)
     }
     if (out && iabs(d) < TUN.wolf_stare_px && (int32_t)(R.now - R.wolf.until) >= 0) {   /* stop and stare */
         R.wolf.moving = 0; R.wolf.dir = (int8_t)(d < 0 ? -1 : 1);
-        if (!R.wolf.seen) { R.wolf.seen = 1; say(S.were == 2 ? "THE WOLF TAKES YOU FOR ITS OWN" : "A WOLF! ITS EYES BURN"); sfx(SFX_GROWL, 3); }
+        if (!R.wolf.seen) { R.wolf.seen = 1; say(S.were >= 2 ? "THE WOLF TAKES YOU FOR ITS OWN" : "A WOLF! ITS EYES BURN"); sfx(SFX_GROWL, 3); }
         return;
     }
     if (iabs(d) > TUN.wolf_stare_px + 60) R.wolf.seen = 0;
@@ -3860,17 +3873,20 @@ static int arrow_hits(int ax)
         R.were_hurt_at = R.now | 1; R.were_howl = R.now; R.were_mad = 1;
         if (++S.were_hits >= TUN.were_arrows) {
             R.were_die_at = R.now;
-            S.were = 2; S.wolf_head = 2; R.were_mad = 0;   /* its head goes on yours (it was the wolf's until Dec 25) */
+            int first = S.were == 1;
+            S.were = 2; S.were_rest = 0; R.were_mad = 0;
             R.were_body = 1; R.wolf_mad = 0;
             S.bones = (uint16_t)imin(9999, S.bones + TUN.bones_were);
+            sfx(SFX_LEVEL, 4);
+            if (!first) { ss(&b, "THE WEREWOLF IS DOWN! +"); si(&b, TUN.bones_were); ss(&b, " BONES"); return AH_GONE; }
+            S.wolf_head = 2;                          /* its head goes on yours (it was the wolf's until Dec 25) */
             ss(&b, "+"); si(&b, TUN.bones_were); ss(&b, " BONES AND ITS HEAD. WOLVES WILL LET YOU BE");
-            S.were_min = imax(1, S.t - S.born);       /* one a winter, so this is its speedrun time */
+            S.were_min = imax(1, S.t - S.born);       /* the winter's first is its speedrun time */
             SB bb = sb(R.banner, sizeof R.banner); ss(&bb, "WEREWOLF SPEEDRUN "); dur(&bb, S.were_min); R.banner_until = R.now + 6000;
             send_were();
-            sfx(SFX_LEVEL, 4);
         } else {
             ss(&b, "SILVER BURNS IT "); si(&b, S.were_hits); ss(&b, "/"); si(&b, TUN.were_arrows);
-            R.were.until = R.now + WERE_HURT_MS; R.were.moving = 0;
+            R.were.until = R.now + (uint32_t)TUN.were_hurt_ms; R.were.moving = 0;
             R.were.xf += R.arr_dir * 10 * 256;               /* knocked back a little */
             sfx(SFX_GROWL, 3);
         }
@@ -3946,8 +3962,8 @@ static int arrow_hits(int ax)
             }   /* Silver: its fur goes on the bed */
             sfx(SFX_LEVEL, 4);
         } else {
-            ss(&b, R.wolf_mad || S.were == 2 ? "HIT THE WOLF " : "THE WOLF ATTACKS! "); si(&b, S.wolf_hits); ss(&b, "/"); si(&b, TUN.wolf_arrows);
-            R.wolf_mad = S.were != 2; R.wolf.until = R.now + 200;   /* in the werewolf's pelt you are one of its own */
+            ss(&b, R.wolf_mad || S.were >= 2 ? "HIT THE WOLF " : "THE WOLF ATTACKS! "); si(&b, S.wolf_hits); ss(&b, "/"); si(&b, TUN.wolf_arrows);
+            R.wolf_mad = S.were < 2; R.wolf.until = R.now + 200;   /* in the werewolf's pelt you are one of its own */
             R.wolf.moving = 0;   /* a short flinch, then at you */
             sfx(SFX_GROWL, 3);
         }
@@ -4456,14 +4472,17 @@ static void jig_start(int hi)
 /* Tap A over and over while chopping or jigging (Silver, Dec 21: "more like spam click to work
  * faster"): each tap keeps the work fast for TUN.spam_ms. Fast chopping runs the swing clock at
  * chop_spam_pct, so the axe really swings faster and every hit still lands on the impact frame;
- * fast jigging runs the jig (and its bite timer) at jig_spam_pct. */
+ * fast jigging runs the jig (and its bite timer) at jig_spam_pct, mining the silver at mine_spam_pct (Dec 25). */
 static void work_fast_update(void)
 {
     uint32_t dt = R.now - R.work_last;
     R.work_last = R.now;
     if (dt > 200 || !working_fast()) return;
     if (R.chop >= 0) R.chop_start -= dt * (uint32_t)imax(0, TUN.chop_spam_pct - 100) / 100;
-    else if (R.jig_x && !R.act) {
+    else if (R.act == ACT_MINE) {
+        uint32_t k = dt * (uint32_t)imax(0, TUN.mine_spam_pct - 100) / 100;
+        R.act_start -= k; R.phase_start -= k;   /* the blows ring and swing faster too */
+    } else if (R.jig_x && !R.act) {
         uint32_t k = dt * (uint32_t)imax(0, TUN.jig_spam_pct - 100) / 100;
         R.jig_start -= k;   /* the lure bobs faster too */
         R.jig_end = (int32_t)(R.jig_end - R.now) > (int32_t)k ? R.jig_end - k : R.now;
@@ -5361,6 +5380,7 @@ static void input(uint32_t dt)
         if (R.chop < 0) jig_scare();
         pr &= ~BTN_A;
     }
+    if (R.act == ACT_MINE && (pr & BTN_A)) { R.boost_ms = R.now; pr &= ~BTN_A; }
     if (R.act == ACT_MINE && (pr & ~BTN_A)) {     /* it takes a while and the bear is near: anything but A stops it */
         R.act = ACT_NONE; say("STOPPED");
         if (pr & BTN_B) return;
@@ -6311,8 +6331,8 @@ static void draw_bear_eyes(void)
     for (int k = 0; k < 2; k++)
         gfx_rect((flip ? ex - k : ex + k) - cam, vy(y), 1, 1, sway(520, 1, (uint32_t)k * 90u) >= 0 ? C_Y : C_O);
 }
-/* The werewolf (art/scripts/libahunt.py). Always in front: it is only out to get you. Until it comes for you, there are only
- * its eyes in the den (draw_cave). It howls, charges on all fours, gets up on its hind legs when it is near, draws its arm
+/* The werewolf (art/scripts/libahunt.py). Always in front. Until it is lured out, there are only
+ * its eyes in the den (draw_cave). It prowls on its hind legs, howls, charges on all fours, gets up on its hind legs when it is near, draws its arm
  * back before each blow, flinches from silver, and falls down dead. */
 static const Sprite *were_sprite(int *f)
 {
@@ -6324,11 +6344,16 @@ static const Sprite *were_sprite(int *f)
         while (*f < 6 && t >= AT[*f]) ++*f;
         return &SPR_a_were_die;
     }
-    if (R.were_hurt_at && (t = R.now - R.were_hurt_at) < WERE_HURT_MS) { *f = t > 260; return &SPR_a_were_hurt; }
+    if (R.were_hurt_at && (t = R.now - R.were_hurt_at) < (uint32_t)TUN.were_hurt_ms) { *f = t * 2 > (uint32_t)TUN.were_hurt_ms; return &SPR_a_were_hurt; }
     if ((int32_t)(R.were_howl - R.now) > 0) {            /* down, up, and the head thrown back */
         t = WERE_HOWL_MS - (R.were_howl - R.now);
         *f = t < 560 ? (int)(t / 112) : 5 + (int)(R.now / 80 & 1);
         return &SPR_a_were_howl;
+    }
+    if (!R.were_mad) {                                   /* prowling: a step for every 9 px, so its feet don't slide */
+        const Sprite *s = R.were.moving ? &SPR_a_were_walk : &SPR_a_were_idle;
+        *f = R.were.moving ? (R.were.dir < 0 ? WORLD_W - (R.were.xf >> 8) : R.were.xf >> 8) / 9 % s->frames : anim_frame(s, 0);
+        return s;
     }
     if (R.were.moving) {
         const Sprite *s = iabs(px() - (R.were.xf >> 8)) > WERE_REACH + 34 ? &SPR_a_were_run : &SPR_a_were_walk;
@@ -6344,7 +6369,7 @@ static const Sprite *were_sprite(int *f)
 static int were_down(void) { return S.were == 2 && R.now - R.were_die_at > 1000; }   /* it lies there: behind you */
 static void draw_were(void)
 {
-    if (!in_cave() || !((were_out() && R.were_mad) || (S.were == 2 && R.were_body))) return;
+    if (!in_cave() || !(were_out() || (S.were == 2 && R.were_body))) return;
     int x = R.were.xf >> 8, f;
     const Sprite *s = were_sprite(&f);
     spr_anchor(s, f, x, CAVE_FLOOR, R.were.dir < 0);
@@ -6468,7 +6493,7 @@ static void draw_cave(void)
         if (dx + d->w > cam && dx < cam + SCREEN_W) spr_world(d, 0, dx, CAVE_DECO[i].row - d->h + 1, 0);
     }
     spr_world(ore_left() ? &SPR_c_ore : &SPR_c_ore_e, 0, ORE_X - 22, CAVE_FLOOR - 40, 0);
-    if (burrow_open() || (S.were == 1 && !R.were_mad)) {   /* red eyes deep in the empty den; they narrow, blink and turn after you */
+    if (burrow_open() || (S.were == 1 && R.were_wake)) {   /* red eyes deep in the empty den; they narrow, blink and turn after you */
         int look = iclamp((px() - LAIR_CX) / 40, -2, 3), y = CAVE_FLOOR - 27 + sway(1900, 1, 0);
         if ((R.now / 90) % 37 > 1) for (int k = 0; k < 2; k++) {
             int ex = LAIR_CX + 2 + look + k * 8 - cam;
@@ -9070,7 +9095,7 @@ static const char *hint(void)
     if (R.nest_pop) return R.nest_pop == NP_MAP || R.nest_pop == NP_BOTTLE_MAP ? "TIME:LOOK A:OK" : "A:OK";
     if (S.asleep) return "ANY KEY:WAKE";
     if (R.act == ACT_SHOOT && R.phase == 0) return "LET GO:SHOOT";
-    if (R.act == ACT_MINE) return "B:STOP";
+    if (R.act == ACT_MINE) return "A:FASTER B:STOP";
     if (R.act == ACT_COOK && !R.cook_stop && raw_count() > 1) return "B:STOP";
     if (R.act == ACT_CRAFT && R.act_flag == UP_SPOON && !R.spoon_stop) return "B:STOP";
     if (busy()) return "...";
