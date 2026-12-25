@@ -114,6 +114,7 @@ Outside the bunker food drains 2x as fast (tune.h outside_pct 200; also while th
 Energy (Silver, Dec 18, save v17; faster Dec 18, twice as fast outside again Dec 23): outside a full bar lasts 1 h, inside the bunker 6 h; it only comes back sitting on the bench by the lit stove (while the game is off at home you count as sitting there) or sleeping: empty to rest_fast_to 80 in rest_fast_min 2 in both (Silver, Dec 24), the last 20 at the old pace (energy_rest_min 60, energy_sleep_min 30, fur_energy_min 20 as empty to full, so 12, 6 and 4 min; Claude's, so that bed, fur, sauna and puskar keep a point). rest_update() counts it by the second while you play, sim_minute() by the minute for the time away; each meal +15; puskar fills it (puskar_energy 100, was 40), also with full hearts below puskar_below 90 (drink); below 20 you walk slower. Food now lasts 12 h warm / 8 h cold (2x faster outside).
 Game modes (Silver, Dec 18, save v18): GAME menu MODE: MEDIUM / HARD / EASY, kept across winters. Easy drains food and energy at 60%, hard at 150% (tune easy_pct, hard_pct).
 The menu goes normal, harsh, easy. The hearts are cut to a harsh winter's 3 in input(), once the menu is shut (Dec 23), so passing harsh costs none.
+The same for a winter played harsh all the way (hard_all, Dec 25): stepping round to harsh again keeps it. It ends when the menu shuts on another winter, or after two minutes on one with the menu left open (sim_minute).
 Pack screen FOOD STOCK / WOOD STOCK (Silver, Dec 18): idle time if you stay home. Wood = stove heat + all logs in the box. Food = bar + every fish in pack and cellar (raw counted as cooked), eaten at the warm rate while wood lasts, then cold.
 Bones (Silver, Dec 18, save v19): bones and bone meal are one resource, BONES. You get them by EATING a fish (perch/roach/burnt 1, burbot/trout 2, pike 3: tune bones_*), not by cooking; grinding is gone. Bones pay for crafting, potato feeding and lures. Eating always works, even with full food and energy. Older notes below that say bone meal or grind are out of date.
 Cat (Silver, Dec 18, save v20): a wild cat sits in the mixed woods (CAT_X). A with a fish in the pack gives it one (small raw fish first), at most once an hour; after 3 fish it moves into the bunker and sleeps in front of the stove (sits when the stove is cold). It eats one fish a day, cellar first; after 2 days with no fish it goes back to the woods. tune.h Cat group; art/scripts/cat.py. On your lap (Silver, Dec 23): 0.9 s after you sit on the bench it hops up and you stroke it (cat_update, R.lap; anim.py 'pet', the cat drawn in the strip between his arms), it purrs, and hops down when you stand up. For show.
@@ -371,7 +372,7 @@ Fixes from a code review of game.c (Dec 23): a dig face asks for itself (dig_sur
 another. A hole with a line or a hooked fish in it doesn't freeze over after hole_life_min; it does once that is out. The same for a fished-out hole until its rest ends (Dec 24). The death
 screen's * compares with ever_g(), as the rec_* fields have been 0 since v30. The hint while chopping and jigging is A:FAST B:STOP.
 Found and left alone: reaching Fishing 10 can change the neighbour's order of the day; a maple bow arrow can pass a hare in a
-frame over ~40 ms; ready_s of the lines doesn't follow a clock set back; a salmon landed in a later hour uses up that hour's
+frame over ~40 ms; a salmon landed in a later hour uses up that hour's
 salmon; load_save doesn't check the counts in a damaged save.
 
 Save format: Save in src/game.c is append-only. Add new fields at the end, bump SAVE_VERSION and give
@@ -399,11 +400,13 @@ the dev dashboard (build_dev.sh) is the place for fast time and skips. An old st
 
 ## Tests
 
-`tests/run.sh` runs three side by side, all offline (Dec 25; about half a minute, PLAY=20000 plays longer). CI runs them on every pull request (tests.yml) and before every deploy (pages.yml).
+`tests/run.sh` runs these side by side, all offline (Dec 25; about half a minute, PLAY=20000 plays longer). CI runs them on every pull request (tests.yml) and before every deploy (pages.yml).
 - save_test.c: tests/saves/ has a save of every SAVE_VERSION from 6 on, each written by that version's last game.c out of the git
   history (make_save.sh COMMIT), with known values in every field (fields.h, save_state.h). Today's game.c must load them all with
   everything there except what migrate() changes on purpose (moved() lists that), and save and load again without a difference.
   v5 is older than the history and is made from the v6 save. Values are written with names like IT_PC, so renumbering an enum fails too.
+- rules_test.c: single rules that broke once, played with buttons and a clock. A bug fixed in game.c gets a function here.
+- page_test.mjs: the page's own js_load on missing and damaged saves.
 - play_test.c: random buttons, gifts and places, from every test save and 12 new winters, built with the address and undefined
   behaviour sanitizers; sane() checks the state after every frame. It reaches about 87% of game.c's lines, but not lifting the net, mining or the shops. A failure
   names the game and the frame; the same run fails at the same place. gifts() must keep to what the game itself could give, or it finds faults of its own.
@@ -555,6 +558,8 @@ Deaths while away (Silver, Dec 22): submit_winter also gets p_dies = winter_dies
 the death, sent every 15 minutes and when the game is put away (winter_away in game_suspend). sim_minute must stay
 free of rnd(), or the forecast is wrong. hiscores() lets the time grow until then and shows the winter as ended after;
 it stores nothing, so a player who comes back alive, or played on offline, is alive again with the next send.
+An old cached page that can't read a newer save sends nothing (off_air, Dec 25): the winter it makes up instead was taken for
+the player's newest, and the real one for ended.
 Second chance (Silver, Dec 23): once a winter (Save.second), the starved screen offers A:SECOND CHANCE. It is like being
 killed by the bear (second_chance calls beast_got_you): in bed, 1 heart, what you carried is gone, food stays at 0, the
 mode stays. The winter goes on but is not harsh any more (hard_all 0). Time while dead doesn't count. Once a winter and
@@ -612,7 +617,8 @@ Dec 21 (Silver): the woodshed is dug before the fish cellar again (RM_SHED 1, RM
 
 Dec 21: iOS wiped a home screen app's storage (name asked again). The web page now:
 - asks for persistent storage (`navigator.storage.persist()`), so the browser keeps it when space runs low (not in Firefox, which shows a permission popup for it);
-- keeps the save as it was at start under `kalamees.save.bak` and loads it if the main copy is missing;
+- keeps the save as it was at start under `kalamees.save.bak` and loads it if the main copy is missing or damaged (readSave, Dec 25;
+  before, a damaged copy was written over the backup first and the winter was gone);
 - never writes an older save version over a newer one (a stale cached build would otherwise start a new winter
   over it); it reloads once for the newest build instead. `sw.js` fetches with `cache: 'no-cache'` for the same reason.
 - updates itself (Dec 22): build_web.sh puts one build id into index.html and sw.js; an open page reads sw.js every
