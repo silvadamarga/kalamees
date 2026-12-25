@@ -3050,6 +3050,7 @@ static const char *const TIPS[] = {
     "MAKE A BIRCH TENT FOR THE FAR ICE. WHILE ITS STOVE BURNS, FISHING THERE TAKES NO ENERGY.",
     "THE CAVE BEAR SLEEPS DEEP IN ITS DEN. LAY 3 RAW FISH BEFORE IT, THEN BACK OFF.",
     "A BURROW GOES ON BEHIND THE BEAR'S DEN. WHAT LIVES THERE LOVES SALMON AND FEARS ONLY SILVER.",
+    "THE FIRST WOLF OF THE WINTER GIVES A PIECE OF SILVER. IT TIPS 10 ARROWS.",
     "THERE IS SILVER IN THE WALL OF THE BEAR'S CAVE. SMELT IT IN THE SMOKE SAUNA. ONE SILVER ARROW FELLS A WOLF.",
     "A HOOKED FISH WAITS 3 HOURS FOR YOU, THEN IT IS GONE. MIND YOUR FLAGS.",
     "WHITEFISH ARE SHY. IN THE LAKE THEY LIKE A CALM KIRP: DON'T TAP A.",
@@ -3812,7 +3813,11 @@ static int arrow_hits(int ax)
             S.wolf_dead = S.t | 1; R.wolf_mad = 0;
             S.bones = (uint16_t)imin(9999, S.bones + TUN.bones_wolf);
             ss(&b, "THE WOLF IS DOWN! +"); si(&b, TUN.bones_wolf); ss(&b, " BONES");
-            if (!S.bed_fur) { S.bed_fur = 1; S.wolf_head = 2; ss(&b, ", FUR AND HEAD"); }   /* Silver: its fur goes on the bed, its head on yours */
+            if (!S.bed_fur) { S.bed_fur = 1; S.wolf_head = 2;
+                S.silver = (uint8_t)imin(99, S.silver + TUN.wolf_silver);   /* Dec 25: silver before the bear, enough for a batch of tips. Only the first: a wolf comes back every hour */
+                if (TUN.wolf_silver) { ss(&b, ", "); si(&b, TUN.wolf_silver); ss(&b, " SILVER"); }
+                ss(&b, ", FUR AND HEAD");
+            }   /* Silver: its fur goes on the bed, its head on yours */
             sfx(SFX_LEVEL, 4);
         } else {
             ss(&b, R.wolf_mad || S.were == 2 ? "HIT THE WOLF " : "THE WOLF ATTACKS! "); si(&b, S.wolf_hits); ss(&b, "/"); si(&b, TUN.wolf_arrows);
@@ -4648,7 +4653,7 @@ static int can_craft(int u, int report)
     if (S.box[TR_SPRUCE] < r->spruce || S.box[TR_PINE] < r->pine || S.box[TR_BIRCH] < r->birch) { if (report) say("NOT ENOUGH LOGS"); return 0; }
     if (S.box_maple < r->maple) { if (report) say("NOT ENOUGH MAPLE"); return 0; }
     if (S.bones < r->bones) { if (report) say("NOT ENOUGH BONES"); return 0; }
-    if (S.silver < silver_cost(u)) { if (report) say(S.ore ? "SMELT THE ORE IN THE SAUNA" : "SILVER IS IN THE BEAR'S CAVE"); return 0; }
+    if (S.silver < silver_cost(u)) { if (report) say(S.ore ? "SMELT THE ORE IN THE SAUNA" : !S.bed_fur && TUN.wolf_silver ? "YOUR FIRST WOLF GIVES SILVER" : "SILVER IS IN THE BEAR'S CAVE"); return 0; }
     if (u == UP_TIPS && !plain_arrows()) { if (report) say("MAKE PLAIN ARROWS FIRST"); return 0; }
     return 1;
 }

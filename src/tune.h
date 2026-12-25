@@ -310,6 +310,7 @@
     X(bow2_speed,        330, "Bunker", "Maple bow: arrow speed (px/s); it flies as long, so further") \
     X(draw_min_pct,       60, "Bunker", "Bow: the arrow can't leave before this % of a full draw") \
     X(bones_hare,          2, "Hunting", "Bones from a hare shot with the bow") \
+    X(wolf_silver,          1, "Silver", "Silver from the first wolf of a winter, smelted (0 = none; number Claude's)") \
     X(bones_wolf,          8, "Hunting", "Bones from the wolf") \
     X(bones_fox,           4, "Hunting", "Bones from the fox") \
     X(fox_arrows,          2, "Hunting", "Arrows it takes to bring the fox down") \

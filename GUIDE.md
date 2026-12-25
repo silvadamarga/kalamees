@@ -259,7 +259,7 @@ The **wolf** stares at you until you shoot it. Then it charges (faster than you 
 every 1 s, so have 3 arrows ready and don't stop. Going underground or getting 250 px away makes it give
 up.
 
-The first wolf you kill gives its **fur** and its **head**. The fur goes on your bed: asleep under it, food
+The first wolf you kill gives **1 silver** (already smelted, enough to tip 10 arrows), its **fur** and its **head**. Later wolves of the same winter give only bones. The fur goes on your bed: asleep under it, food
 lasts longer (drains at 50% instead of 75%) and the last 20 of your energy fill in 4 min instead of 6. The head is a
 headdress you can wear (character menu, at the clothes in the ladder room: WOLF ON/OFF).
 
@@ -290,7 +290,7 @@ Bright veins of silver run in the wall of the bear's cave, just past where the b
 While it sleeps in its den you can't mine: lure it out and kill it first.
 A breaks off a piece of ore, which takes about 8 seconds; B or walking stops it. The veins give 3 pieces, then have silver again after 2 hours.
 
-Take the ore to the **smoke sauna**: one heating (3 birch logs, a quarter of the home bucket) smelts all the ore you carry
+Your first piece of silver comes from the first wolf (see Hunting). Take the ore to the **smoke sauna**: one heating (3 birch logs, a quarter of the home bucket) smelts all the ore you carry
 and fills your energy as usual. At the workshop bench the silver makes:
 
 - **Silver tips**: 1 silver tips 10 of your plain arrows, or all of them if you have fewer. One hit fells the wolf. The bow takes a silver arrow by itself
