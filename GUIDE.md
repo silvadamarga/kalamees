@@ -85,6 +85,9 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   makes chopping it 4% faster, down to 40% of the time.
 - **Chopping goes on by itself.** When a tree falls you walk on to the nearest one of the same kind and chop that, until
   the sled is full or none stands within a few seconds' walk. B or an arrow stops. Only while the game is open.
+- **Splitting**: the woodshed has a chopping block. A there splits the box's spruce, one log after another, about 2 s each and twice as fast
+  if you keep tapping A; B or an arrow stops. Each log gives 5 Woodcutting XP, half of felling it, and burns 20% longer in the stove at home. A log can be split
+  only once. Digging, crafting and smoking take the whole ones first, the stove the split ones. UP counts the logs.
 - **Bird's nests**: about one log in 40 brings a nest down. Press A by it within 8 minutes, then it is gone, also while the
   game is off. 1 nest in 10 has 1 silver (smelted, straight to your store), 3 in 10 have 3 bones, 3 in 10 have 3 worms, and the rest are empty or hold a treasure map.
   With a full pack you can't pick a nest up: it stays there until you make room or its time is up.
@@ -173,7 +176,7 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
 | Room | Logs | What it is for |
 |---|---|---|
 | Workshop | 6 spruce | crafting |
-| Woodshed | 10 spruce | log box 30 → 60 (up to 150 with upgrades) |
+| Woodshed | 10 spruce | log box 30 → 60 (up to 150 with upgrades), and a chopping block to split spruce |
 | Fish cellar | 8 spruce, 2 pine | 60 cooked or smoked fish that never go bad (up to 150 with upgrades); raw and burnt fish stay in the pack (old ones still in the cellar come out first); standing there shows what is in it |
 | Smokehouse | 4 pine, 6 birch | hang raw fish to smoke, 1 log for 4 fish, 1 h: +25% food, never goes bad |
 | Puskar room | 4 pine, 8 birch | 3 potatoes a bottle + 1 log a run → ready in 1 h; an upgraded still makes 2 or 3 at once |

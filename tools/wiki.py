@@ -172,7 +172,7 @@ def room_table():
     more, smoke, spuds, still = TUNE['smoke_food_pct'] - 100, dur(TUNE['smoke_min']), TUNE['still_spuds'], dur(TUNE['still_min'])
     per = TUNE['smoke_per_log']
     use = {'WORKSHOP': tx('Varustuse meisterdamine ja parandamine.', 'Making and upgrading gear.'),
-           'WOODSHED': tx(f'Puukasti mahub {box} asemel {shed} palki.', f'The log box holds {shed} logs instead of {box}.'),
+           'WOODSHED': tx(f'Puukasti mahub {box} asemel {shed} palki. Pakul saad kuuske lõhkuda.', f'The log box holds {shed} logs instead of {box}. Split spruce on its chopping block.'),
            'FISH CELLAR': tx(f'{cellar} küpset või suitsutatud kala, mis ei rikne kunagi. Toores ja kõrbenud kala jääb kotti.',
                              f'{cellar} cooked or smoked fish that never go bad. Raw and burnt fish stay in the pack.'),
            'SMOKEHOUSE': tx(f'Riputa toored kalad nööridele, kuni 12. Üks palk suitsutab {per} kala, aega kulub {smoke}: {more}% rohkem toitu, ei rikne.',

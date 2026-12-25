@@ -112,6 +112,7 @@ static void dev_build(void)
     DEV_FIELD(1, "wc_xp", "Skills", "Woodcutting XP", S.wc_xp, 1, 0, 1000000);
     DEV_FIELD(1, "craft_xp", "Skills", "Crafting XP", S.craft_xp, 1, 0, 1000000);
     DEV_FIELD(1, "box_spruce", "Stuff", "Spruce logs in the box", S.box[TR_SPRUCE], 0, 0, 999);
+    DEV_FIELD(1, "split", "Stuff", "How many of the box's spruce logs are split", S.split, 0, 0, 255);
     DEV_FIELD(1, "box_pine", "Stuff", "Pine logs in the box", S.box[TR_PINE], 0, 0, 999);
     DEV_FIELD(1, "box_birch", "Stuff", "Birch logs in the box", S.box[TR_BIRCH], 0, 0, 999);
     DEV_FIELD(1, "box_maple", "Stuff", "Maple logs in the box", S.box_maple, 0, 0, 999);

@@ -250,6 +250,9 @@
     X(hatchet_pct,        10, "Stove & wood", "Kalev's hatchet from the treasure: the axe swings this % faster (Silver, Dec 24)") \
     X(nest_bones,          3, "Stove & wood", "Bones in a bird's nest (Claude's)") \
     X(nest_worms,          3, "Stove & wood", "Worms in a bird's nest (Claude's)") \
+    X(split_ms,          2400, "Stove & wood", "Splitting a spruce log on the woodshed's block takes (ms, before act_speed_pct; tapping A chop_spam_pct faster; number Claude's)") \
+    X(split_xp,             5, "Stove & wood", "Woodcutting XP for splitting a spruce log, half of felling one (number Claude's)") \
+    X(split_heat_pct,      20, "Stove & wood", "A split spruce log burns this % longer in the stove at home (number Claude's)") \
     X(craft_ms,         4800, "Stove & wood", "Making a thing at the workbench takes (ms, before act_speed_pct; a swing is 1200) (Silver, Dec 24: slower, was 2400; number Claude's)") \
     X(spoon_ms,         3600, "Stove & wood", "Carving a spoon takes (ms, before act_speed_pct; a swing is 1200) (Silver, Dec 24: slower, was 1200; number Claude's)") \
     X(spoon_keep,         10, "Stove & wood", "Carving goes on by itself till this many logs are left in the box (number Claude's)") \

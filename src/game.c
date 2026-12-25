@@ -461,7 +461,7 @@ typedef struct {
     uint32_t best_ruff_g, best_bream_g, best_zander_g;
     uint16_t caught_grayling, best_grayling_cm; uint32_t best_grayling_g;   /* grayling (harjus), the river */
     /* v26: the radio room (Silver): 0 not dug, 1 dug, 2 being dug; the winter's weather seed */
-    uint8_t radio, pad26[3];
+    uint8_t radio, split, pad26[2];           /* split (Dec 25; was a pad byte, zero in older saves): how many of box[TR_SPRUCE] are split, see spruce_split */
     uint32_t wx_seed;
     int32_t t_ofs;                          /* S.t + t_ofs = the real local time in minutes (Silver: the game clock is the device's) */
     /* v28: the fish cellar, 60 places (Silver); ncellar counts them */
@@ -553,6 +553,10 @@ static Tree *tree(int i)
 /* Logs of a kind in the log box (maple is kept in box_maple, v24), all of them, and the kind the
  * smoker and still burn next, and the one you put in the stove yourself: the plain woods first, maple last. */
 static uint16_t *box_of(int k) { return k == TR_MAPLE ? &S.box_maple : &S.box[k]; }
+/* Spruce logs in the box that are split (Dec 25). Digging, crafting and the smoker take whole ones first, so there are
+ * never more split than logs; split_fit() writes that down before new logs come in. */
+static int spruce_split(void) { return S.split < S.box[TR_SPRUCE] ? S.split : S.box[TR_SPRUCE]; }
+static void split_fit(void) { S.split = (uint8_t)spruce_split(); }
 static int box_total(void) { return S.box[0] + S.box[1] + S.box[2] + S.box_maple; }
 __attribute__((noinline)) static int spoon_total(void) { int n = 0; for (int i = 0; i < NTR * NSPOON; i++) n += S.spoon[i / NSPOON][i % NSPOON]; return n; }
 __attribute__((noinline)) static int spoon_kinds(void) { int n = 0; for (int i = 0; i < NTR * NSPOON; i++) n += S.spoon[i / NSPOON][i % NSPOON] > 0; return n; }
@@ -582,7 +586,7 @@ _Static_assert(PIC_STARVED_W == SCREEN_W && PIC_STARVED_H == SCREEN_H, "starved 
 /* An animal in the woods: x in 1/256 px, facing, 1 = hopping/trotting, until = next change (ms) */
 typedef struct { int32_t xf; int8_t dir; uint8_t moving, seen, pad; int16_t target; uint32_t until; } Beast;
 enum { ACT_NONE, ACT_DRILL, ACT_SETLINE, ACT_LAND, ACT_COOK, ACT_ADDLOG, ACT_EAT, ACT_CLIMB_DOWN, ACT_CLIMB_UP, ACT_CRAFT,
-       ACT_DIG, ACT_SMOKE, ACT_FARM, ACT_BAKE, ACT_STILL, ACT_SHOOT, ACT_WATER, ACT_OFFER, ACT_RELEASE, ACT_SAUNA, ACT_MINE, ACT_WORM, ACT_TREASURE, ACT_FEED, ACT_HANG };
+       ACT_DIG, ACT_SMOKE, ACT_FARM, ACT_BAKE, ACT_STILL, ACT_SHOOT, ACT_WATER, ACT_OFFER, ACT_RELEASE, ACT_SAUNA, ACT_MINE, ACT_WORM, ACT_TREASURE, ACT_FEED, ACT_HANG, ACT_SPLIT };
 
 #define NBIRDS 12                  /* tiny birds in the trees, scenery (Silver, Dec 24) */
 static struct {
@@ -1007,7 +1011,19 @@ static int log_swings(int kind)
 static int tree_logs(int kind) { (void)kind; return iclamp(TUN.tree_logs, 1, 100); }
 static int sled_cap(void) { return iclamp(TUN.sled_base + TUN.sled_tier * S.tier[UP_SLED], 1, MAX_SLED); }
 static int log_heat(int kind) { return TREE[kind].heat; }
+/* The stove at home takes the split spruce first; they burn split_heat_pct longer. The next log's heat, and taking it. */
+static int box_heat(int kind) { return log_heat(kind) * (kind == TR_SPRUCE && spruce_split() ? 100 + TUN.split_heat_pct : 100) / 100; }
+static int box_burn(int kind)
+{
+    int h = box_heat(kind);
+    split_fit();
+    if (kind == TR_SPRUCE && S.split) S.split--;
+    (*box_of(kind))--;
+    return h;
+}
 
+static void split_start(void);
+static int split_finish(void);
 static void banner(const char *skill, int level)
 {
     SB b = sb(R.banner, sizeof R.banner);
@@ -1341,8 +1357,7 @@ static void home_upkeep(SimOut *o)
     if (!S.under || S.px >= DARK_X) return;      /* at home, not down in the cave */
     if (S.stove <= stove_pct() / 100 + 1 && box_total() > 0) {   /* before the next minute burns it out: no heat lost */
         int k = auto_kind();
-        (*box_of(k))--;
-        S.stove = imin(STOVE_MAX, S.stove + log_heat(k));
+        S.stove = imin(STOVE_MAX, S.stove + box_burn(k));
         o->logs++;
     }
     if (S.food > 0) return;
@@ -1371,7 +1386,7 @@ static void neighbour_gift(void)
     if (S.mode != 1 || (S.t + S.t_ofs) % DAY != TUN.gift_hour * 60) return;
     int day = (S.t + S.t_ofs) / DAY;
     if ((day & 1) && S.npack < pack_cap()) { add_item(IT_PS); say("THE NEIGHBOUR LEFT A SMOKED PERCH"); SFX(SFX_GIFT); }
-    else if (box_total() < box_cap()) { S.box[TR_SPRUCE] = (uint16_t)(S.box[TR_SPRUCE] + imin(2, box_cap() - box_total())); say("THE NEIGHBOUR LEFT LOGS AT THE HATCH"); SFX(SFX_GIFT); }
+    else if (box_total() < box_cap()) { split_fit(); S.box[TR_SPRUCE] = (uint16_t)(S.box[TR_SPRUCE] + imin(2, box_cap() - box_total())); say("THE NEIGHBOUR LEFT LOGS AT THE HATCH"); SFX(SFX_GIFT); }
 }
 /* Heat a fire uses up this minute: cold weather burns faster (Silver), stove_pct % of a minute, no fraction kept. */
 static int burn_min(void)
@@ -1557,7 +1572,7 @@ static const char *const INTRO[][6] = {
 enum { RT_RADIO = NROOMS, RT_LADDER, RT_AQUA, RT_ALTAR, RT_SAUNA, RT_WORMS, RT_STOVE, RT_BED, RT_HOME, NRT };
 static const char *const ROOM_TEXT[NRT][4] = {
     {"WORKSHOP", "MAKE AND UPGRADE YOUR GEAR:", "ROD, SLED, BOW, BUCKET, SKIS.", "IT TAKES LOGS AND BONES."},
-    {"WOODSHED", "HOLDS 60 LOGS INSTEAD OF 30.", "THE STOVE'S LOGS COME FROM HERE.", "THE WORKSHOP CAN MAKE IT BIGGER."},
+    {"WOODSHED", "HOLDS 60 LOGS INSTEAD OF 30.", "SPLIT SPRUCE HERE: BURNS LONGER.", "THE WORKSHOP CAN MAKE IT BIGGER."},
     {"FISH CELLAR", "60 COOKED FISH FIT, NONE SPOIL.", "WITH NO CAT AT HOME, MICE EAT", "A FISH EVERY 8 HOURS."},
     {"SMOKEHOUSE", "A LOG SMOKES THE FISH YOU HANG.", "SMOKED FISH NEVER GOES BAD", "AND GIVES 25% MORE FOOD."},
     {"PUSKAR ROOM", "3 POTATOES A BOTTLE. ONE RUN:", "LOG, BUCKET OF WATER, AN HOUR.", "HEALS 2 HEARTS, FILLS ENERGY."},
@@ -1700,6 +1715,7 @@ static int cellar_cap(void) { return iclamp(TUN.cellar_cap + TUN.cellar_step * S
 static int unload_sled(void)
 {
     int n = 0, w = S.sled_water;                     /* Silver: the bucket comes off the sled; what doesn't fit is spilt */
+    split_fit();
     while (S.nsled && box_total() < box_cap()) (*box_of(S.sled[--S.nsled]))++, n++;
     S.water = (uint8_t)imin(water_cap(), S.water + w); S.sled_water = 0;
     if (!n && !w) { if (S.nsled) say("THE LOG BOX IS FULL"); return 0; }
@@ -2778,6 +2794,7 @@ static void act_update(void)
         if (worms_left() && S.worms < 99) { start_act(ACT_WORM, &SPR_a_dig, (uint32_t)imax(200, TUN.worm_ms)); return; }
         break;
     case ACT_FEED: feed_finish(); break;
+    case ACT_SPLIT: if (split_finish()) { split_start(); return; } break;
     case ACT_RELEASE: {
         int n = 0, k = imax(0, R.leg_show - 1);
         for (int i = 0; i < NLEG; i++) n += S.tank[i] || S.freed >> i & 1;
@@ -2963,6 +2980,7 @@ static const char *const NEWS[] = {
 /* Silver: tips that fit our game, and little-known facts, between the news. */
 static const char *const TIPS[] = {
     "COLD WEATHER BURNS LOGS FASTER. FILL THE LOG BOX BEFORE A BLIZZARD.",
+    "TREES STILL GROWING? SPLIT SPRUCE IN THE WOODSHED. IT BURNS LONGER AND TEACHES WOODCUTTING.",
     "SMOKED FISH NEVER GOES BAD AND FILLS A QUARTER MORE.",
     "COOKED FISH DON'T GO BAD IN THE CELLAR. STORE THEM BEFORE YOU GO HUNTING.",
     "FED AND RESTING IN BED OR BY THE STOVE, A HEART COMES BACK EVERY 2 HOURS.",
@@ -3807,6 +3825,30 @@ static void nest_take(int i)
     R.dirty = 1;
 }
 static void dip_water(int hi, int x);
+/* The chopping block in the woodshed (Dec 25): something to do while the trees grow back, and a use for spare spruce.
+ * A splits one spruce log after another for a little Woodcutting; each log only once (S.split). */
+static void split_start(void)
+{
+    set_px(room_x(RM_SHED) + 32); S.face = 1;
+    start_act(ACT_SPLIT, &SPR_a_chop, (uint32_t)imax(200, TUN.split_ms));
+}
+static void split_a(void)
+{
+    if (S.box[TR_SPRUCE] <= spruce_split()) { say(S.box[TR_SPRUCE] ? "ALL THE SPRUCE IS SPLIT" : "NO SPRUCE TO SPLIT"); return; }
+    say("SPLITTING SPRUCE...");
+    split_start();
+}
+static int split_finish(void)                   /* 1: on to the next one */
+{
+    if (S.box[TR_SPRUCE] <= spruce_split() || S.split >= 255) return 0;   /* the stove took it meanwhile */
+    int l0 = lv(S.wc_xp);
+    split_fit(); S.split++;
+    S.wc_xp += TUN.split_xp; pop_xp(TUN.split_xp);
+    sfx(SFX_LOG, 2);
+    if (lv(S.wc_xp) > l0) banner("WOODCUTTING", lv(S.wc_xp));
+    SB b = sb(R.msg, sizeof R.msg); ss(&b, "SPLIT SPRUCE: "); si(&b, S.split); ss(&b, "/"); si(&b, S.box[TR_SPRUCE]);
+    return S.box[TR_SPRUCE] > S.split && S.split < 255;
+}
 static void press_a(void)
 {
     if (busy()) return;
@@ -3851,7 +3893,7 @@ static void press_a(void)
         switch (sp) {
         case SP_DIG: dig(); return;
         case SP_SHOP: R.craft_open = 1; return;
-        case SP_SHED: { SB b = sb(R.msg, sizeof R.msg); log_counts(&b); return; }
+        case SP_SHED: split_a(); return;
         case SP_CELLAR: cellar_store(); return;
         case SP_SMOKE: smoke_a(); return;
         case SP_STILL: still_a(); return;
@@ -4078,11 +4120,11 @@ static void stove_log(void)               /* DOWN at the stove at home (Silver, 
 {
     if (box_total() <= 0) { say("NO LOGS IN THE BOX"); return; }
     int k = burn_kind();
-    if (S.stove > STOVE_MAX - log_heat(k)) { say("THE STOVE IS FULL"); return; }
-    (*box_of(k))--;
-    S.stove = imin(STOVE_MAX, S.stove + log_heat(k));
+    int heat = box_heat(k);
+    if (S.stove > STOVE_MAX - heat) { say("THE STOVE IS FULL"); return; }
+    S.stove = imin(STOVE_MAX, S.stove + box_burn(k));
     set_px(OFS + 404); S.face = -1;
-    SB b = sb(R.msg, sizeof R.msg); ss(&b, "ADDED A LOG +"); si(&b, burn_time(log_heat(k))); ss(&b, "M");
+    SB b = sb(R.msg, sizeof R.msg); ss(&b, "ADDED A LOG +"); si(&b, burn_time(heat)); ss(&b, "M");
     start_act(ACT_ADDLOG, &SPR_a_addlog, 660);
 }
 
@@ -4112,6 +4154,7 @@ static void press_up(void)
             return;
         }
         if (spot(x) == SP_CELLAR) { cellar_take(); return; }
+        if (spot(x) == SP_SHED) { SB b = sb(R.msg, sizeof R.msg); log_counts(&b); return; }
         if (spot(x) == SP_SHOP) { R.craft_open = 2; R.msg[0] = 0; return; }
         if (spot(x) == SP_STOVE) { dry_up(); return; }
         if (spot(x) == SP_SMOKE) { smoke_a(); return; }   /* UP as at the stove, or A */
@@ -4205,6 +4248,7 @@ __attribute__((noinline)) static int wood_idle_min(void)        /* Silver (Dec 2
 {
     int h = S.stove, t = gt(), end = t + 100 * DAY, per = imax(30, TUN.wx_period_min);
     for (int k = 0; k < NTR; k++) h += *box_of(k) * log_heat(k);
+    h += spruce_split() * (box_heat(TR_SPRUCE) - log_heat(TR_SPRUCE));
     h *= 100;
     for (;;) {
         int w = stove_pct_at(t), left = imin(per - t % per, DAY - t % DAY);   /* to the next weather or midnight */
@@ -4925,7 +4969,12 @@ static void input(uint32_t dt)
         if (R.chop < 0) jig_scare();
         pr &= ~BTN_A;
     }
-    if ((R.act == ACT_MINE || R.act == ACT_WORM) && (pr & ~BTN_A)) {     /* it takes a while and the bear is near: anything but A stops it */
+    if (R.act == ACT_SPLIT) {                /* keep tapping A, as at a tree */
+        if (pr & BTN_A) R.boost_ms = R.now;
+        pr &= ~BTN_A;
+        if (working_fast()) R.phase_start -= dt * (uint32_t)imax(0, TUN.chop_spam_pct - 100) / 100;
+    }
+    if ((R.act == ACT_MINE || R.act == ACT_WORM || R.act == ACT_SPLIT) && (pr & ~BTN_A)) {     /* it takes a while and the bear is near: anything but A stops it */
         R.act = ACT_NONE; say("STOPPED");
         if (pr & BTN_B) return;
     }
@@ -6394,6 +6443,7 @@ static void draw_haze(void)
  * per - 1, each in the gaps of the one below, the bottom row first, in its tree's bark, the dark of
  * the pile showing between them. cnt: logs by order[]; more than show of them fill it in proportion. */
 #define BOX_SHOW 30                                 /* the box by the stove: 7 + 6 + 7 + 6 + 4 */
+static void draw_block(void);
 static void draw_log_stack(int x0, int y0, int per, int shift, const uint8_t *order, const int *cnt, int show)
 {
     int n = 0, k = 0, acc = 0;
@@ -6674,6 +6724,7 @@ static void draw_world(void)
             int more = imax(1, box_cap() - TUN.box_cap - 40);
             draw_log_stack(room_x(RM_SHED) + 9, 145, 11, 3, ORDER, far, n <= 40 ? n : imin(53, 40 + imax(1, (n - 40) * 13 / imax(13, more))));
         }
+        draw_block();
     }
     if (S.rooms > RM_CELLAR)
     {   /* up to 12 fish as before, then a third row: 18 shown for a full cellar */
@@ -7101,6 +7152,7 @@ static void log_counts(SB *b)
     for (int i = 0; i < NTR; i++) {
         if (i) ss(b, " ");
         ss(b, TREE[ORDER[i]].name); ss(b, " "); si(b, *box_of(ORDER[i]));
+        if (ORDER[i] == TR_SPRUCE && spruce_split()) { ss(b, " (SPLIT "); si(b, spruce_split()); ss(b, ")"); }
     }
 }
 /* Silver: no panels along the bottom in the bunker (room for a floor further down later):
@@ -7172,6 +7224,19 @@ static void draw_wbed_panel(void)
     if (!S.wgrow) return;
     b = sb(a, sizeof a); ss(&b, "+"); si(&b, S.wgrow); ss(&b, " IN "); dur(&b, wbed_wait());
     gfx_text_small_c(cx, y + 8, a, C_W, C_K);
+}
+/* The block, and the log on it while he splits: it stands until the axe comes down, then falls in two. */
+static void draw_block(void)
+{
+    int x = room_x(RM_SHED) + 47 - cam, y = vy(151);
+    if (S.rooms <= RM_SHED || S.under != 1 || x < -20 || x > SCREEN_W + 8) return;
+    gfx_rect(x, y - 5, 11, 6, C_M); gfx_rect(x + 2, y - 4, 1, 5, C_K); gfx_rect(x + 7, y - 4, 1, 4, C_K);
+    gfx_rect(x, y - 6, 11, 1, C_O); gfx_rect(x + 3, y - 6, 4, 1, C_Y);
+    if (R.act != ACT_SPLIT) return;
+    int p = (int)((R.now - R.phase_start) * 100 / (uint32_t)imax(1, (int)R.phase_ms)), d = p < 82 ? 0 : imin(4, (p - 82) / 4 + 1);
+    gfx_rect(x + 2 - d, y - 14 + d, 3, 8, C_M); gfx_rect(x + 5 + d, y - 14 + d, 3, 8, C_M);
+    gfx_rect(x + 2 - d, y - 14 + d, 3, 1, C_O); gfx_rect(x + 5 + d, y - 14 + d, 3, 1, C_O);
+    if (d) { gfx_rect(x + 4 - d, y - 13 + d, 1, 7, C_Y); gfx_rect(x + 5 + d, y - 13 + d, 1, 7, C_Y); }
 }
 static void draw_land_panel(void)
 {
@@ -8408,6 +8473,7 @@ static const char *hint(void)
     if (S.asleep) return "ANY KEY:WAKE";
     if (R.act == ACT_SHOOT && R.phase == 0) return "LET GO:SHOOT";
     if (R.act == ACT_MINE || R.act == ACT_WORM) return "B:STOP";
+    if (R.act == ACT_SPLIT) return "A:FAST B:STOP";
     if (R.act == ACT_COOK && !R.cook_stop && raw_count() > 1) return "B:STOP";
     if (R.act == ACT_CRAFT && R.act_flag == UP_SPOON && !R.spoon_stop) return "B:STOP";
     if (busy()) return "...";
@@ -8445,7 +8511,7 @@ static const char *hint(void)
         case SP_RDIG: return S.radio == 2 ? "DIGGING" : "A:DIG";
         case SP_RADIO: return "A:RADIO";
         case SP_SHOP: return "A:CRAFT ↑:SPOONS";
-        case SP_SHED: return "A:COUNT";
+        case SP_SHED: return S.box[TR_SPRUCE] > spruce_split() ? "A:SPLIT ↑:COUNT" : "↑:COUNT";
         case SP_CELLAR: return "A:STORE ↑:TAKE";
         case SP_SMOKE: return smoke_can_take() ? "A:TAKE" : smoke_can_hang() || !S.nsmoke ? "A:SMOKE" : hung_done(S.smoke, S.nsmoke) ? "PACK FULL" : "SMOKING";
         case SP_STILL: return still_on() ? "DISTILLING" : S.still_until ? "A:TAKE BOTTLE" : "A:DISTILL";
