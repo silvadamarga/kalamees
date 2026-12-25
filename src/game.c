@@ -1133,7 +1133,7 @@ static void migrate(int from)
         for (int i = 0; i < S.nholes; i++) if (S.holes[i].x >= from_x) S.holes[i].x = (int16_t)(S.holes[i].x + shift);
         int first = from < 9 ? NTREES : NTREES + NTREES_W;
         for (int i = first; i < NTREES_ALL; i++) { tree(i)->kind = TREE_POS[i].kind; tree(i)->left = (int8_t)tree_logs(tree(i)->kind); }
-        for (int i = NTREES; i < NTREES + 3; i++) tree(i)->kind = TR_BIRCH;   /* v9 bog pines are birches now */
+        for (int i = NTREES; i < NTREES + 4; i++) tree(i)->kind = TR_BIRCH;   /* v9 bog pines are birches now */
     }
     if (from < 12) {                        /* the river went in at RIVER_X: east of it moved east */
         if (S.px >= 640) S.px = (int16_t)(S.px + RIVER_W);   /* where RIVER_X was then */

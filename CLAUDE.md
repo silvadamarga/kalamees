@@ -16,6 +16,12 @@ A normal build sends to the live server: a new player, their winter and a save b
 - Generated, don't edit by hand: `src/assets.c` and `src/assets.h` (`art/export.py`), `src/lang_et.inc` (`tools/lang.py`
   from `lang/et.py`). The build scripts run these; commit the result with the change.
 
+## Tests
+- `tests/run.sh` (after `./build_web.sh`, about half a minute, nothing goes online): old saves, random play, the built wasm.
+  CI runs it on every pull request and before every deploy; a failure stops the deploy.
+- A new field of `Save` needs a line in `tests/fields.h`. After a new `SAVE_VERSION` run `tests/make_save.sh` once and
+  commit the save it makes. Never change the saves or values already there: they are what players have.
+
 ## Code
 - The core uses no malloc, no libc and integer maths only.
 - Balance numbers go in `src/tune.h`, one line each.
