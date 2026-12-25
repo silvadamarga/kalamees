@@ -78,7 +78,7 @@ static void dev_build(void)
         DEV_FIELD(0, dev_str2(tn[i], ".hi_ms"), "Trees", "Whole-tree chop time, slowest (ms at the required level)", t->hi_ms, 0, 0, 65535);
     }
     /* tuning: recipes, item.tier.field */
-    static const char *const un[NUP] = {"rod", "sled", "bow", "arrows", "skis", "bucket", [UP_TENT] = "tent", [UP_CORD] = "cord"};
+    static const char *const un[NUP] = {"rod", "sled", "bow", "arrows", "skis", "bucket", [UP_TENT] = "tent", [UP_CORD] = "cord", [UP_NET] = "net"};
     static const char *const tiers[3] = {".1.", ".2.", ".3."};
     for (int u = 0; u < NUP; u++)
         for (int t = 0; t < 3; t++) {
@@ -119,6 +119,7 @@ static void dev_build(void)
     DEV_FIELD(1, "bones", "Stuff", "Bones", S.bones, 0, 0, 9999);
     DEV_FIELD(1, "werewolf", "Stuff", "The werewolf: 0 in its burrow, 1 lured out, 2 dead", S.were, 0, 0, 2);
     DEV_FIELD(1, "were_hits", "Stuff", "Silver arrows in the werewolf", S.were_hits, 0, 0, 99);
+    DEV_FIELD(1, "net_min", "Stuff", "Net: 0 not made, else 1 + minutes it has fished between its two holes", S.net_min, 0, 0, 65535);
     DEV_FIELD(1, "fibres", "Stuff", "Fibres for cord", S.fibres, 0, 0, 99);
     DEV_FIELD(1, "cord", "Stuff", "Cord at home", S.cord, 0, 0, 99);
     DEV_FIELD(1, "worms", "Stuff", "Worms for the kirp", S.worms, 0, 0, 99);
