@@ -18,7 +18,7 @@
 #define SAVE_MAGIC 0x4B4C4D31u /* "KLM1" */
 /* Save format rule: never move or resize a field; add new ones at the END of Save and
  * bump SAVE_VERSION, then give them defaults in migrate(). Saves from SAVE_OLDEST on load. */
-#define SAVE_VERSION 49
+#define SAVE_VERSION 50
 #define SAVE_OLDEST 5
 #define SEC_PER_MIN 60
 #define DAY 1440
@@ -137,6 +137,8 @@ static const int16_t PLOT_X[NPLOTS] = {158, 174, 190, 206};
 #define ORE_X (CAVE_L + 282)      /* the silver veins in the cave wall (Silver, Dec 23), just past where the bear pads about */
 #define DARKER_X (DARK_X + 960)   /* the darkest forest (Silver, Dec 26): you see a little, and a little more by your headlamp */
 #define WORLD_W (DARKER_X + 1600)
+#define BLACK_ICE0 (DARKER_X + 770) /* the black river in it (Dec 26): its ice, drill and fish between these */
+#define BLACK_ICE1 (DARKER_X + 990)
 #define MAX_CATCHUP (30 * DAY)
 /* ---- pace: the numbers that decide how the game feels on the device ----
  * They live in tune.h (perch/pike/jig waits, food values, drain, chop times...) as TUN.name.
@@ -165,10 +167,12 @@ enum { IT_NONE, IT_PR, IT_PC, IT_KR, IT_KC, IT_B, IT_PS, IT_KS,    /* raw/cooked
        IT_GR, IT_GC, IT_GS,                                         /* v25: grayling (harjus, the river) */
        IT_AR, IT_AC, IT_AS,                                         /* v38: salmon (lohe, the river's rare big fish) */
        IT_WR, IT_WC, IT_WS,                               /* v41: whitefish (siig, the lake's kirp, mostly when you don't tap A) */
-       IT_D1, NITEMS = IT_D1 + 11 };                                /* v46: dried on the lines over the stove, in the order of the F_ kinds */
+       IT_D1,                                                       /* v46: dried on the lines over the stove, in the order of the F_ kinds up to the whitefish */
+       IT_IR = IT_D1 + 11, IT_IC, IT_IS, IT_ID, IT_QR, IT_QC, IT_QS, IT_QD,   /* v50: ide (säinas) and asp (tõugjas), the black river: raw, cooked, smoked, dried */
+       NITEMS };
 enum { TR_SPRUCE, TR_BIRCH, TR_PINE, TR_MAPLE, NTR };   /* v24: maple (Silver) */
-enum { F_NONE, F_PERCH, F_PIKE, F_TROUT, F_ROACH, F_BURBOT, F_RUFF, F_BREAM, F_ZANDER, F_GRAYLING, F_SALMON, F_WHITEFISH, NFISH };
-#define NFISH_V30 10                      /* kinds in Save.ever_cm / ever_g; the salmon's and the whitefish's are at the save's end */
+enum { F_NONE, F_PERCH, F_PIKE, F_TROUT, F_ROACH, F_BURBOT, F_RUFF, F_BREAM, F_ZANDER, F_GRAYLING, F_SALMON, F_WHITEFISH, F_IDE, F_ASP, NFISH };
+#define NFISH_V30 10                      /* kinds in Save.ever_cm / ever_g; the later ones' are at the save's end: ever_cm(), ever_g() */
 /* Fish kind of an item (burnt fish counts as perch), its state (0 raw, 1 cooked, 2 smoked,
  * 3 burnt, 4 dried) and the items of a kind. */
 static const uint8_t ITEM_FISH[NITEMS] = {F_PERCH, F_PERCH, F_PERCH, F_PIKE, F_PIKE, F_PERCH, F_PERCH, F_PIKE,
@@ -176,27 +180,31 @@ static const uint8_t ITEM_FISH[NITEMS] = {F_PERCH, F_PERCH, F_PERCH, F_PIKE, F_P
                                           F_RUFF, F_RUFF, F_RUFF, F_BREAM, F_BREAM, F_BREAM, F_ZANDER, F_ZANDER, F_ZANDER,
                                           F_GRAYLING, F_GRAYLING, F_GRAYLING, F_SALMON, F_SALMON, F_SALMON,
                                           F_WHITEFISH, F_WHITEFISH, F_WHITEFISH,
-                                          F_PERCH, F_PIKE, F_TROUT, F_ROACH, F_BURBOT, F_RUFF, F_BREAM, F_ZANDER, F_GRAYLING, F_SALMON, F_WHITEFISH};
-_Static_assert(IT_D1 + NFISH - 1 == NITEMS, "a dried item for each kind of fish");
+                                          F_PERCH, F_PIKE, F_TROUT, F_ROACH, F_BURBOT, F_RUFF, F_BREAM, F_ZANDER, F_GRAYLING, F_SALMON, F_WHITEFISH,
+                                          F_IDE, F_IDE, F_IDE, F_IDE, F_ASP, F_ASP, F_ASP, F_ASP};
+_Static_assert(IT_IR == IT_D1 + F_WHITEFISH && NITEMS == IT_IR + 4 * (NFISH - F_IDE), "items for each kind of fish");
 static const uint8_t ITEM_STATE[NITEMS] = {3, 0, 1, 0, 1, 3, 2, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2,
-                                           4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4};
+                                           4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 0, 1, 2, 4, 0, 1, 2, 4};
 static int item_fish(int k) { return k > 0 && k < NITEMS ? ITEM_FISH[k] : F_PERCH; }
-static const uint8_t RAW_OF[NFISH] = {IT_PR, IT_PR, IT_KR, IT_TR, IT_RR, IT_LR, IT_UR, IT_ER, IT_ZR, IT_GR, IT_AR, IT_WR},
-                     COOKED_OF[NFISH] = {IT_PC, IT_PC, IT_KC, IT_TC, IT_RC, IT_LC, IT_UC, IT_EC, IT_ZC, IT_GC, IT_AC, IT_WC},
-                     SMOKED_OF[NFISH] = {IT_PS, IT_PS, IT_KS, IT_TS, IT_RS, IT_LS, IT_US, IT_ES, IT_ZS, IT_GS, IT_AS, IT_WS};
-static const char *const FISH_NAME[NFISH] = {"PERCH", "PERCH", "PIKE", "TROUT", "ROACH", "BURBOT", "RUFF", "BREAM", "ZANDER", "GRAYLING", "SALMON", "WHITEFISH"};
+static const uint8_t RAW_OF[NFISH] = {IT_PR, IT_PR, IT_KR, IT_TR, IT_RR, IT_LR, IT_UR, IT_ER, IT_ZR, IT_GR, IT_AR, IT_WR, IT_IR, IT_QR},
+                     COOKED_OF[NFISH] = {IT_PC, IT_PC, IT_KC, IT_TC, IT_RC, IT_LC, IT_UC, IT_EC, IT_ZC, IT_GC, IT_AC, IT_WC, IT_IC, IT_QC},
+                     SMOKED_OF[NFISH] = {IT_PS, IT_PS, IT_KS, IT_TS, IT_RS, IT_LS, IT_US, IT_ES, IT_ZS, IT_GS, IT_AS, IT_WS, IT_IS, IT_QS};
+static const char *const FISH_NAME[NFISH] = {"PERCH", "PERCH", "PIKE", "TROUT", "ROACH", "BURBOT", "RUFF", "BREAM", "ZANDER", "GRAYLING", "SALMON", "WHITEFISH", "IDE", "ASP"};
 static int is_raw(int k) { return k > 0 && k < NITEMS && k != IT_B && ITEM_STATE[k] == 0; }
 static int is_cooked(int k) { return k > 0 && k < NITEMS && ITEM_STATE[k] == 1; }
 static int is_smoked(int k) { return k > 0 && k < NITEMS && ITEM_STATE[k] == 2; }
 static int is_dried(int k) { return k > 0 && k < NITEMS && ITEM_STATE[k] == 4; }
-static int dried_of(int f) { return IT_D1 + (f > 0 && f < NFISH ? f : F_PERCH) - 1; }
+static int dried_of(int f) { return f == F_IDE ? IT_ID : f == F_ASP ? IT_QD : IT_D1 + (f > 0 && f < NFISH ? f : F_PERCH) - 1; }
 /* The kirp's small legendary fish (Silver, Dec 21: "väikseid legendary kirbukalu", in a special colour):
  * one of each jigged kind. They go home alive in a jar and swim in the aquarium. */
 enum { NLEG = 6, NLEG_LAKE = 4 };         /* the first four bite on the lake, the rest in the river */
 static const uint8_t LEG_FISH[NLEG] = {F_PERCH, F_ROACH, F_RUFF, F_BREAM, F_TROUT, F_GRAYLING};   /* art/bunker.py LEGENDS order */
 static const char *const LEG_NAME[NLEG] = {"GOLDEN PERCH", "EMERALD ROACH", "FIRE RUFF", "MOON BREAM", "AURORA TROUT", "ICE GRAYLING"};
-static int big_fish(int f) { return f == F_PIKE || f == F_BURBOT || f == F_ZANDER; }   /* the bait (und) catches */
+static int big_fish(int f) { return f == F_PIKE || f == F_BURBOT || f == F_ZANDER || f == F_ASP; }   /* the bait (und) catches */
 static int on_river(int x) { return x >= RIVER_X && x < RIVER_X + RIVER_W; }
+static int on_black(int x) { return x >= BLACK_ICE0 && x <= BLACK_ICE1; }   /* the black river */
+static int on_far(int x) { return x >= FAR_X && x < DARK_X + 100; }   /* the lake's far ice */
+static int on_lake(int x) { return !on_river(x) && !on_black(x); }
 enum { Z_WOODS, Z_HOME, Z_BUNKER, Z_ICE, Z_CAVE, Z_LOW };   /* Z_LOW: the lower floor (S.under 2) */
 
 /* Silver (Dec 17): every tree gives 3 logs. Whole-tree chop time at the required level:
@@ -551,6 +559,9 @@ typedef struct {
     /* v49: many more worms (Silver, Dec 26; they were bytes): carried, in the compost pile, and in the worm bed: grown,
      * still to come, and still to come at the last feeding (0 = not known) */
     uint16_t worms, heap, wbed, wgrow, wfed, pad49;
+    /* v50: the black river's fish, ide and asp (Dec 26; f - F_IDE): caught this winter, the biggest this winter and ever */
+    uint16_t caught_black[2], best_black_cm[2], ever_black_cm[2];
+    uint32_t best_black_g[2], ever_black_g[2];
 } Save;
 /* gw/main_kalamees.c keeps the save in a buffer of SAVE_MAX (3584) bytes in a 4 KB flash slot */
 _Static_assert(sizeof(Save) <= 3584, "the save no longer fits the Game & Watch save buffer");
@@ -558,8 +569,8 @@ _Static_assert(sizeof(Save) <= 3584, "the save no longer fits the Game & Watch s
 static Save S;
 /* The biggest of a kind ever (kept across winters). */
 static int imax(int a, int b);
-static uint16_t *ever_cm(int f) { return f == F_SALMON ? &S.ever_salmon_cm : f == F_WHITEFISH ? &S.ever_whitefish_cm : &S.ever_cm[f]; }
-static uint32_t *ever_g(int f) { return f == F_SALMON ? &S.ever_salmon_g : f == F_WHITEFISH ? &S.ever_whitefish_g : &S.ever_g[f]; }
+static uint16_t *ever_cm(int f) { return f == F_SALMON ? &S.ever_salmon_cm : f == F_WHITEFISH ? &S.ever_whitefish_cm : f >= F_IDE ? &S.ever_black_cm[f - F_IDE] : &S.ever_cm[f]; }
+static uint32_t *ever_g(int f) { return f == F_SALMON ? &S.ever_salmon_g : f == F_WHITEFISH ? &S.ever_whitefish_g : f >= F_IDE ? &S.ever_black_g[f - F_IDE] : &S.ever_g[f]; }
 static int river_good(int u) { return S.lures >> (NLURES + u) & 1; }
 /* Tree i of TREE_POS: the first NTREES live where they always did, the western ones after. */
 static Tree *tree(int i)
@@ -1063,12 +1074,12 @@ static void new_winter(int64_t clock)
     uint32_t seed = S.rng ^ (uint32_t)clock ^ R.now;
     uint8_t look[4], lang = S.lang, mode = S.mode, notes = S.notes;
     char name[5]; mcpy(name, S.name, sizeof name);
-    uint16_t ecm[NFISH_V30], esc = S.ever_salmon_cm, ewc = S.ever_whitefish_cm; uint32_t eg[NFISH_V30], esg = S.ever_salmon_g, ewg = S.ever_whitefish_g; int32_t hard_rec = S.hard_record;
+    uint16_t ecm[NFISH_V30], esc = S.ever_salmon_cm, ewc = S.ever_whitefish_cm, ebc[2] = {S.ever_black_cm[0], S.ever_black_cm[1]}; uint32_t eg[NFISH_V30], esg = S.ever_salmon_g, ewg = S.ever_whitefish_g, ebg[2] = {S.ever_black_g[0], S.ever_black_g[1]}; int32_t hard_rec = S.hard_record;
     mcpy(look, S.look, sizeof look); mcpy(ecm, S.ever_cm, sizeof ecm); mcpy(eg, S.ever_g, sizeof eg);
     mset(&S, 0, sizeof S);             /* Silver: a new winter is a new game (the wolf only takes what you carry) */
     mcpy(S.look, look, sizeof look); mcpy(S.name, name, sizeof name);   /* tampered is not kept: a new winter is a clean one (Silver, Dec 21; clearing storage did the same anyway) */
     S.lang = lang; S.mode = mode; S.notes = notes;
-    mcpy(S.ever_cm, ecm, sizeof ecm); mcpy(S.ever_g, eg, sizeof eg); S.ever_salmon_cm = esc; S.ever_salmon_g = esg; S.ever_whitefish_cm = ewc; S.ever_whitefish_g = ewg; S.hard_record = hard_rec;
+    mcpy(S.ever_cm, ecm, sizeof ecm); mcpy(S.ever_g, eg, sizeof eg); S.ever_salmon_cm = esc; S.ever_salmon_g = esg; S.ever_whitefish_cm = ewc; S.ever_whitefish_g = ewg; mcpy(S.ever_black_cm, ebc, sizeof ebc); mcpy(S.ever_black_g, ebg, sizeof ebg); S.hard_record = hard_rec;
     S.hard_all = mode == 2;
     S.tips = tips;
     S.magic = SAVE_MAGIC; S.version = SAVE_VERSION; S.size = sizeof S;
@@ -1713,7 +1724,7 @@ static int zone(void)
 {
     int x = px();
     if (S.under) return x >= DARK_X ? Z_CAVE : S.under == 2 ? Z_LOW : Z_BUNKER;
-    if (x >= DARK_X + 70) return Z_WOODS;
+    if (x >= DARK_X + 70) return on_black(x) ? Z_ICE : Z_WOODS;
     if (x >= RIVER_ICE0 && x <= RIVER_ICE1) return Z_ICE;
     if (x < OFS + 318) return Z_WOODS;
     if (x >= OFS + 616) return Z_ICE;
@@ -1771,9 +1782,9 @@ static void add_item(uint8_t k) { if (S.npack < pack_cap()) { Item *it = &S.pack
 /* The cat likes small fish: raw roach and perch first, pike last. Index into arr or -1. */
 static int cat_pick(const Item *arr, int n)
 {
-    static const uint8_t ORDER[] = {IT_UR, IT_RR, IT_PR, IT_B, IT_UC, IT_RC, IT_PC, IT_US, IT_RS, IT_PS, IT_WR, IT_GR, IT_TR, IT_ER, IT_LR, IT_WC, IT_GC, IT_TC, IT_EC, IT_LC, IT_WS, IT_GS, IT_TS, IT_ES, IT_LS,
-                                    IT_D1 + F_RUFF - 1, IT_D1 + F_ROACH - 1, IT_D1 + F_PERCH - 1, IT_D1 + F_WHITEFISH - 1, IT_D1 + F_GRAYLING - 1, IT_D1 + F_TROUT - 1, IT_D1 + F_BREAM - 1, IT_D1 + F_BURBOT - 1,
-                                    IT_ZR, IT_KR, IT_ZC, IT_KC, IT_ZS, IT_KS, IT_D1 + F_ZANDER - 1, IT_D1 + F_PIKE - 1, IT_AR, IT_AC, IT_AS, IT_D1 + F_SALMON - 1};
+    static const uint8_t ORDER[] = {IT_UR, IT_RR, IT_PR, IT_B, IT_UC, IT_RC, IT_PC, IT_US, IT_RS, IT_PS, IT_WR, IT_GR, IT_TR, IT_ER, IT_IR, IT_LR, IT_WC, IT_GC, IT_TC, IT_EC, IT_IC, IT_LC, IT_WS, IT_GS, IT_TS, IT_ES, IT_IS, IT_LS,
+                                    IT_D1 + F_RUFF - 1, IT_D1 + F_ROACH - 1, IT_D1 + F_PERCH - 1, IT_D1 + F_WHITEFISH - 1, IT_D1 + F_GRAYLING - 1, IT_D1 + F_TROUT - 1, IT_D1 + F_BREAM - 1, IT_ID, IT_D1 + F_BURBOT - 1,
+                                    IT_ZR, IT_KR, IT_ZC, IT_KC, IT_ZS, IT_KS, IT_D1 + F_ZANDER - 1, IT_D1 + F_PIKE - 1, IT_QR, IT_QC, IT_QS, IT_QD, IT_AR, IT_AC, IT_AS, IT_D1 + F_SALMON - 1};
     for (int o = 0; o < (int)sizeof ORDER; o++)
         for (int i = 0; i < n; i++) if (arr[i].k == ORDER[o]) return i;
     return -1;
@@ -1905,8 +1916,10 @@ __attribute__((noinline)) static int tank_count(int what)   /* fish in the tank:
     return n;
 }
 __attribute__((noinline)) static int jars_new(void) { int n = 0; for (int k = 0; k < NLEG; k++) n += S.jar[k] == 1; return n; }   /* just caught, not yet in the tank */
-static int leg_out(int river)                   /* the full-grown legend carried whose own water this is, or -1 */
+static int leg_out(int x)                       /* the full-grown legend carried whose own water is at x, or -1; the black river is none's */
 {
+    int river = on_river(x);
+    if (on_black(x)) return -1;
     for (int k = river ? NLEG_LAKE : 0; k < (river ? NLEG : NLEG_LAKE); k++) if (S.jar[k] == 2) return k;
     return -1;
 }
@@ -2441,9 +2454,9 @@ static void cellar_store(void)
 /* UP at the cellar opens it like the pack (Dec 25: pick which fish to take out), R.show_pack 2: a place for each kind and
  * how many there are, in this order. The first one is what UP used to take at once: the raw and burnt fish left from
  * before the cellar refused them (Silver, Dec 22), then cooked, smoked and dried, the big ones first. */
-static const uint8_t PILE_ORDER[] = {IT_AR, IT_KR, IT_ZR, IT_LR, IT_ER, IT_TR, IT_GR, IT_WR, IT_PR, IT_RR, IT_UR, IT_B,
-    IT_AC, IT_KC, IT_ZC, IT_LC, IT_EC, IT_TC, IT_GC, IT_WC, IT_PC, IT_RC, IT_UC, IT_AS, IT_KS, IT_ZS, IT_LS, IT_ES, IT_TS, IT_GS, IT_WS, IT_PS, IT_RS, IT_US,
-    IT_D1 + F_SALMON - 1, IT_D1 + F_PIKE - 1, IT_D1 + F_ZANDER - 1, IT_D1 + F_BURBOT - 1, IT_D1 + F_BREAM - 1, IT_D1 + F_TROUT - 1, IT_D1 + F_GRAYLING - 1, IT_D1 + F_WHITEFISH - 1, IT_D1 + F_PERCH - 1, IT_D1 + F_ROACH - 1, IT_D1 + F_RUFF - 1};
+static const uint8_t PILE_ORDER[] = {IT_AR, IT_QR, IT_KR, IT_ZR, IT_LR, IT_IR, IT_ER, IT_TR, IT_GR, IT_WR, IT_PR, IT_RR, IT_UR, IT_B,
+    IT_AC, IT_QC, IT_KC, IT_ZC, IT_LC, IT_IC, IT_EC, IT_TC, IT_GC, IT_WC, IT_PC, IT_RC, IT_UC, IT_AS, IT_QS, IT_KS, IT_ZS, IT_LS, IT_IS, IT_ES, IT_TS, IT_GS, IT_WS, IT_PS, IT_RS, IT_US,
+    IT_D1 + F_SALMON - 1, IT_QD, IT_D1 + F_PIKE - 1, IT_D1 + F_ZANDER - 1, IT_D1 + F_BURBOT - 1, IT_ID, IT_D1 + F_BREAM - 1, IT_D1 + F_TROUT - 1, IT_D1 + F_GRAYLING - 1, IT_D1 + F_WHITEFISH - 1, IT_D1 + F_PERCH - 1, IT_D1 + F_ROACH - 1, IT_D1 + F_RUFF - 1};
 #define CELLAR_ROWS 8                  /* rows of places on the screen, it scrolls when there are more */
 static int cellar_piles(uint8_t *kind, uint8_t *n)     /* the kinds down there and how many of each; both NITEMS long */
 {
@@ -2526,7 +2539,7 @@ static void start_act(int act, const Sprite *anim, uint32_t ms)
 /* A raw fish in the pack: small ones first. */
 static int first_raw(void)
 {
-    static const uint8_t ORDER[] = {IT_UR, IT_PR, IT_RR, IT_WR, IT_GR, IT_TR, IT_ER, IT_LR, IT_ZR, IT_KR, IT_AR};
+    static const uint8_t ORDER[] = {IT_UR, IT_PR, IT_RR, IT_WR, IT_GR, IT_TR, IT_ER, IT_IR, IT_LR, IT_ZR, IT_KR, IT_QR, IT_AR};
     for (int o = 0; o < (int)sizeof ORDER; o++) { int i = find_item(ORDER[o]); if (i >= 0) return i; }
     return -1;
 }
@@ -2535,7 +2548,7 @@ static int cook_xp_of(int f)
     switch (f) {
     case F_PIKE: return TUN.cook_pike_xp; case F_TROUT: return TUN.cook_trout_xp; case F_ROACH: return TUN.cook_roach_xp;
     case F_BURBOT: return TUN.cook_burbot_xp; case F_RUFF: return TUN.cook_ruff_xp; case F_BREAM: return TUN.cook_bream_xp;
-    case F_ZANDER: return TUN.cook_zander_xp; case F_GRAYLING: return TUN.cook_grayling_xp; case F_SALMON: return TUN.cook_salmon_xp; case F_WHITEFISH: return TUN.cook_whitefish_xp; default: return TUN.cook_perch_xp;
+    case F_ZANDER: return TUN.cook_zander_xp; case F_GRAYLING: return TUN.cook_grayling_xp; case F_SALMON: return TUN.cook_salmon_xp; case F_WHITEFISH: return TUN.cook_whitefish_xp; case F_IDE: return TUN.cook_ide_xp; case F_ASP: return TUN.cook_asp_xp; default: return TUN.cook_perch_xp;
     }
 }
 static int fish_xp_of(int f)
@@ -2543,7 +2556,7 @@ static int fish_xp_of(int f)
     switch (f) {
     case F_PIKE: return TUN.pike_xp; case F_TROUT: return TUN.trout_xp; case F_ROACH: return TUN.roach_xp;
     case F_BURBOT: return TUN.burbot_xp; case F_RUFF: return TUN.ruff_xp; case F_BREAM: return TUN.bream_xp;
-    case F_ZANDER: return TUN.zander_xp; case F_GRAYLING: return TUN.grayling_xp; case F_SALMON: return TUN.salmon_xp; case F_WHITEFISH: return TUN.whitefish_xp; default: return TUN.perch_xp;
+    case F_ZANDER: return TUN.zander_xp; case F_GRAYLING: return TUN.grayling_xp; case F_SALMON: return TUN.salmon_xp; case F_WHITEFISH: return TUN.whitefish_xp; case F_IDE: return TUN.ide_xp; case F_ASP: return TUN.asp_xp; default: return TUN.perch_xp;
     }
 }
 /* Size range of a kind (cm, before the far-ice bonus) and its cooked food in minutes of warm drain. */
@@ -2560,6 +2573,8 @@ static void fish_cm_range(int f, int *lo, int *hi)
     case F_GRAYLING: *lo = TUN.grayling_cm_lo; *hi = TUN.grayling_cm_hi; break;
     case F_SALMON: *lo = TUN.salmon_cm_lo; *hi = TUN.salmon_cm_hi; break;
     case F_WHITEFISH: *lo = TUN.whitefish_cm_lo; *hi = TUN.whitefish_cm_hi; break;
+    case F_IDE: *lo = TUN.ide_cm_lo; *hi = TUN.ide_cm_hi; break;
+    case F_ASP: *lo = TUN.asp_cm_lo; *hi = TUN.asp_cm_hi; break;
     default: *lo = TUN.perch_cm_lo; *hi = TUN.perch_cm_hi; break;
     }
 }
@@ -2568,20 +2583,20 @@ static int fish_food_min(int f)
     switch (f) {
     case F_PIKE: return TUN.pike_food_min; case F_TROUT: return TUN.trout_food_min; case F_ROACH: return TUN.roach_food_min;
     case F_BURBOT: return TUN.burbot_food_min; case F_RUFF: return TUN.ruff_food_min; case F_BREAM: return TUN.bream_food_min;
-    case F_ZANDER: return TUN.zander_food_min; case F_GRAYLING: return TUN.grayling_food_min; case F_SALMON: return TUN.salmon_food_min; case F_WHITEFISH: return TUN.whitefish_food_min; default: return TUN.perch_food_min;
+    case F_ZANDER: return TUN.zander_food_min; case F_GRAYLING: return TUN.grayling_food_min; case F_SALMON: return TUN.salmon_food_min; case F_WHITEFISH: return TUN.whitefish_food_min; case F_IDE: return TUN.ide_food_min; case F_ASP: return TUN.asp_food_min; default: return TUN.perch_food_min;
     }
 }
 /* Animations of a kind. Every kind is held up the same way (SPR_a_hold, Silver): its own fish
  * (hang) is drawn over the angler's raised hand. Roach and burbot swim as the picked graphics ideas
  * (perch / pike when none is picked) and pile like perch and pike in the cellar. */
 static const Sprite *const HANG[NFISH] = {&SPR_a_hang_perch, &SPR_a_hang_perch, &SPR_a_hang_pike, &SPR_a_hang_trout,
-    &SPR_a_hang_roach, &SPR_a_hang_burbot, &SPR_a_hang_ruff, &SPR_a_hang_bream, &SPR_a_hang_zander, &SPR_a_hang_grayling, &SPR_a_hang_salmon, &SPR_a_hang_whitefish};
+    &SPR_a_hang_roach, &SPR_a_hang_burbot, &SPR_a_hang_ruff, &SPR_a_hang_bream, &SPR_a_hang_zander, &SPR_a_hang_grayling, &SPR_a_hang_salmon, &SPR_a_hang_whitefish, &SPR_a_hang_ide, &SPR_a_hang_asp};
 static const Sprite *const SWIM_SPR[NFISH] = {&SPR_a_perch_swim, &SPR_a_perch_swim, &SPR_a_pike_swim, &SPR_a_trout_swim,
-    &SPR_a_perch_swim, &SPR_a_pike_swim, &SPR_a_ruff_swim, &SPR_a_bream_swim, &SPR_a_zander_swim, &SPR_a_grayling_swim, &SPR_a_salmon_swim, &SPR_a_whitefish_swim};
+    &SPR_a_perch_swim, &SPR_a_pike_swim, &SPR_a_ruff_swim, &SPR_a_bream_swim, &SPR_a_zander_swim, &SPR_a_grayling_swim, &SPR_a_salmon_swim, &SPR_a_whitefish_swim, &SPR_a_ide_swim, &SPR_a_asp_swim};
 static const Sprite *const HOOKED[NFISH] = {&SPR_a_perch_hooked, &SPR_a_perch_hooked, &SPR_a_pike_hooked, &SPR_a_trout_hooked,
-    0, 0, &SPR_a_ruff_hooked, &SPR_a_bream_hooked, &SPR_a_zander_hooked, &SPR_a_grayling_hooked, &SPR_a_salmon_hooked, &SPR_a_whitefish_hooked};
+    0, 0, &SPR_a_ruff_hooked, &SPR_a_bream_hooked, &SPR_a_zander_hooked, &SPR_a_grayling_hooked, &SPR_a_salmon_hooked, &SPR_a_whitefish_hooked, &SPR_a_ide_hooked, &SPR_a_asp_hooked};
 static const Sprite *const FLOP[NFISH] = {&SPR_a_perch_flop, &SPR_a_perch_flop, &SPR_a_pike_flop, &SPR_a_trout_flop,
-    &SPR_a_roach_flop, &SPR_a_burbot_flop, &SPR_a_ruff_flop, &SPR_a_bream_flop, &SPR_a_zander_flop, &SPR_a_grayling_flop, &SPR_a_salmon_flop, &SPR_a_whitefish_flop};
+    &SPR_a_roach_flop, &SPR_a_burbot_flop, &SPR_a_ruff_flop, &SPR_a_bream_flop, &SPR_a_zander_flop, &SPR_a_grayling_flop, &SPR_a_salmon_flop, &SPR_a_whitefish_flop, &SPR_a_ide_flop, &SPR_a_asp_flop};
 static int fish_ok(int f) { return f > 0 && f < NFISH ? f : F_PERCH; }
 /* Online records (Silver): the name as a C string without the trailing spaces. */
 /* Nobody is asked for a name (Silver, Dec 22): a new player gets a random one, like KALEV or SUVEL.
@@ -2720,11 +2735,11 @@ static void land_finish(void)
     if (f == F_PIKE) S.caught_pike++; else if (trout) S.caught_trout++; else if (f == F_ROACH) S.caught_roach++;
     else if (f == F_BURBOT) S.caught_burbot++; else if (f == F_PERCH) S.caught_perch++;
     else if (f == F_RUFF) S.caught_ruff++; else if (f == F_BREAM) S.caught_bream++; else if (f == F_ZANDER) S.caught_zander++; else if (f == F_GRAYLING) S.caught_grayling++;
-    else if (f == F_SALMON) S.caught_salmon++; else if (f == F_WHITEFISH) S.caught_whitefish++;
+    else if (f == F_SALMON) S.caught_salmon++; else if (f == F_WHITEFISH) S.caught_whitefish++; else if (f >= F_IDE) S.caught_black[f - F_IDE]++;
     uint16_t *bc = f == F_ROACH ? &S.best_roach_cm : f == F_BURBOT ? &S.best_burbot_cm : f == F_RUFF ? &S.best_ruff_cm :
-                   f == F_BREAM ? &S.best_bream_cm : f == F_ZANDER ? &S.best_zander_cm : f == F_GRAYLING ? &S.best_grayling_cm : f == F_SALMON ? &S.best_salmon_cm : f == F_WHITEFISH ? &S.best_whitefish_cm : 0;
+                   f == F_BREAM ? &S.best_bream_cm : f == F_ZANDER ? &S.best_zander_cm : f == F_GRAYLING ? &S.best_grayling_cm : f == F_SALMON ? &S.best_salmon_cm : f == F_WHITEFISH ? &S.best_whitefish_cm : f >= F_IDE ? &S.best_black_cm[f - F_IDE] : 0;
     uint32_t *bg = f == F_ROACH ? &S.best_roach_g : f == F_BURBOT ? &S.best_burbot_g : f == F_RUFF ? &S.best_ruff_g :
-                   f == F_BREAM ? &S.best_bream_g : f == F_ZANDER ? &S.best_zander_g : f == F_GRAYLING ? &S.best_grayling_g : f == F_SALMON ? &S.best_salmon_g : f == F_WHITEFISH ? &S.best_whitefish_g : 0;
+                   f == F_BREAM ? &S.best_bream_g : f == F_ZANDER ? &S.best_zander_g : f == F_GRAYLING ? &S.best_grayling_g : f == F_SALMON ? &S.best_salmon_g : f == F_WHITEFISH ? &S.best_whitefish_g : f >= F_IDE ? &S.best_black_g[f - F_IDE] : 0;
     {   /* a new record: heavier than the biggest ever of its kind (v30); the first of a kind is not */
         int fk = fish_ok(f);
         R.catch_rec = *ever_g(fk) > 0 && R.fish_g > (int)*ever_g(fk);
@@ -3030,6 +3045,13 @@ static int trout_ok(void)
     return 0;
 }
 
+static int black_ok(void)                  /* and the black river's more */
+{
+    if (lv(S.fish_xp) >= TUN.black_lv) return 1;
+    SB b = sb(R.msg, sizeof R.msg); ss(&b, "THE BLACK RIVER NEEDS FISHING "); si(&b, TUN.black_lv);
+    return 0;
+}
+
 /* ------------------------------------------------------------------ weather and the radio
  * Silver (Dec 18): a radio room whose forecast tells which fish bites well now, and funny news.
  * The weather changes every TUN.wx_period_min game minutes, drawn from this winter's seed (no
@@ -3179,6 +3201,7 @@ static const char *const TIPS[] = {
     "MAKE A BIRCH TENT FOR THE FAR ICE. WHILE ITS STOVE BURNS, FISHING THERE TAKES NO ENERGY.",
     "A HOOKED FISH WAITS 3 HOURS FOR YOU, THEN IT IS GONE. MIND YOUR FLAGS.",
     "WHITEFISH ARE SHY. IN THE LAKE THEY LIKE A CALM KIRP: DON'T TAP A.",
+    "IN THE BLACK RIVER, DEEP IN THE DARKEST FOREST, THE ASP HUNTS WHAT RUNS. TAP A AND KEEP THE KIRP FAST.",
 };
 #define NTIPS ((int)(sizeof TIPS / sizeof TIPS[0]))
 static const char *const FACTS[] = {
@@ -3189,6 +3212,7 @@ static const char *const FACTS[] = {
     "FRESH GRAYLING SMELL OF THYME. ITS LATIN NAME COMES FROM IT.",
     "PERCH LAY THEIR EGGS IN LONG SLIMY RIBBONS.",
     "A BREAM CAN LIVE FOR MORE THAN 20 YEARS.",
+    "THE ASP IS THE ONLY CARP FISH HERE THAT LIVES BY HUNTING. IT HAS NO TEETH IN ITS MOUTH, THEY ARE IN ITS THROAT.",
     "RUFF ARE COVERED IN SLIME THAT KEEPS THEM SAFE.",
     "A ROACH'S EYES TURN RED AS IT GROWS OLD.",
     "A FISH'S AGE CAN BE READ FROM RINGS ON ITS SCALES, LIKE A TREE.",
@@ -3211,7 +3235,7 @@ static int news_text(SB *b, int k, int *kind)
     if (S.bear_suit == 2) ids[n++] = 103;
     if (S.cat_home) ids[n++] = 104;
     int caught = S.caught_perch + S.caught_pike + S.caught_trout + S.caught_roach + S.caught_burbot + S.caught_ruff +
-                 S.caught_bream + S.caught_zander + S.caught_grayling + S.caught_salmon + S.caught_whitefish;
+                 S.caught_bream + S.caught_zander + S.caught_grayling + S.caught_salmon + S.caught_whitefish + S.caught_black[0] + S.caught_black[1];
     if (caught >= 10) ids[n++] = 105;
     int id = ids[(int)((wx_hash(S.wx_seed ^ (uint32_t)wx_period(S.t + S.t_ofs) * 31u) + (uint32_t)k) % (uint32_t)n)];
     *kind = id >= 300 ? NK_FACT : id >= 200 || id == 106 ? NK_TIP : NK_NEWS;
@@ -3274,6 +3298,20 @@ static int river_fish(int und)  /* the und: mostly trout, the kirp: mostly grayl
     int h = hot_pick(POOL);
     return h ? h : rndn(100) < TUN.grayling_line_pct ? F_GRAYLING : F_TROUT;
 }
+/* The black river in the darkest forest (Dec 26). The kirp: ide, and an asp now and then. The asp hunts what runs, so tapping A,
+ * which scares a whitefish off, brings it (jig_scare). Whether one is by the hole is settled for the hour and until your next catch:
+ * starting the jig again changes nothing, and one that got away may take it again. The und: asp or burbot, on live bait. */
+static int black_small(int x, int fast)
+{
+    uint32_t h = wx_hash(S.wx_seed ^ (uint32_t)S.fish_xp * 2654435761u ^ (uint32_t)(x + wx_now() * 8192) * 0x9E3779B1u);
+    return (int)(h % 100u) < (fast ? TUN.asp_tap_pct : TUN.asp_pct) ? F_ASP : F_IDE;
+}
+static int black_big(void)
+{
+    static const uint8_t POOL[] = {F_BURBOT, F_NONE};
+    int h = hot_pick(POOL);
+    return h ? h : rndn(100) < TUN.asp_line_pct ? F_ASP : F_BURBOT;
+}
 static void set_line(int hi, int fish)
 {
     Hole *h = &S.holes[hi];
@@ -3283,6 +3321,7 @@ static void set_line(int hi, int fish)
     }
     if (lines_out() >= max_lines()) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "MAX "); si(&b, max_lines()); ss(&b, max_lines() > 1 ? " LINES" : " LINE"); return; }
     if (fish == F_TROUT && !trout_ok()) return;
+    if (on_black(h->x) && !black_ok()) return;
     if (S.npack >= pack_cap()) { say("PACK FULL"); return; }   /* Silver: no und with a full pack */
     if (fish == F_PIKE) {
         int i = find_item(IT_RR);                   /* live bait: a roach, a ruff, else a perch */
@@ -3294,12 +3333,12 @@ static void set_line(int hi, int fish)
     }
     int bait = fish == F_PIKE;
     int wait = (bait ? TUN.pike_wait_s : fish == F_TROUT ? TUN.trout_wait_s : TUN.perch_wait_s) * jitter_pct() / 100 * wait_pct() / 100;
-    if (h->x >= FAR_X) wait = wait * TUN.far_wait_pct / 100;
+    if (on_far(h->x)) wait = wait * TUN.far_wait_pct / 100;
     { int off = 0; for (int t = 1; t <= S.tier[UP_ROD]; t++) off += rod_und_pct(t); wait = wait * imax(0, 100 - off) / 100; }
     int lu = fish == F_TROUT ? LU_MINNOW : LU_SPINNER;
-    if (bait) fish = lake_big(h->x >= FAR_X);
+    if (bait) fish = on_black(h->x) ? black_big() : lake_big(on_far(h->x));
     if (bait && fish != F_PIKE) lu = LU_SPOON;      /* the und's other fish (there are no plain perch lines any more) */
-    else if (fish == F_PERCH) fish = lake_small(h->x >= FAR_X);
+    else if (fish == F_PERCH) fish = lake_small(on_far(h->x));
     else if (fish == F_TROUT) fish = river_fish(1);   /* Silver: grayling in the river too */
     wait = hot_wait(fish, wait);                    /* the radio's fish bites sooner */
     if (S.lures & (1 << lu)) wait = wait * (100 - SHOP[lu].pct) / 100;
@@ -4297,7 +4336,7 @@ static void press_a(void)
         if (in_tent(x)) { if (tent_hole()) { say("TOO CLOSE"); return; } x = TENT_X; }   /* always its middle */
         else for (int i = 0; i < S.nholes; i++) if (iabs(S.holes[i].x - x) < TUN.hole_gap) { say("TOO CLOSE"); return; }
         if (SPR_a_neighbour_jig.frames && iabs(x - NEIGH_HOLE) < TUN.hole_gap) { say("THAT IS HIS SPOT"); return; }
-        if (!on_river(x) && x < OFS + 628) { say("FURTHER OUT"); return; }   /* before the limit: no hole freezes for nothing */
+        if (on_lake(x) && x < OFS + 628) { say("FURTHER OUT"); return; }   /* before the limit: no hole freezes for nothing */
         int old = drill_room();
         if (old == -1) {
             SB b = sb(R.msg, sizeof R.msg);
@@ -4324,18 +4363,18 @@ static void press_a(void)
     if (h->flag) { R.land_jig = 0; land(hi); return; }
     if (h->fish == F_NET) { say("THE OTHER END GOES IN A HOLE CLOSE BY"); return; }
     if (h->fish) { say("WAITING..."); return; }
-    { int k = leg_out(on_river(h->x)); if (k >= 0) { leg_free(k, h->x); return; } }
+    { int k = leg_out(h->x); if (k >= 0) { leg_free(k, h->x); return; } }
     dip_water(hi, x);                     /* Silver (Dec 20): A draws water, UP sets the und */
 }
 
-static const uint8_t GK[NFISH] = {135, 135, 63, 95, 140, 60, 120, 156, 93, 105, 100, 90};   /* g = cm^3 * GK / 10000, +-5% */
+static const uint8_t GK[NFISH] = {135, 135, 63, 95, 140, 60, 120, 156, 93, 105, 100, 90, 140, 100};   /* g = cm^3 * GK / 10000, +-5% */
 static int net_at(int x)                        /* standing at the net: at either of its holes or between them */
 {
     int a, b;
     return !S.under && net_ends(&a, &b) == 2 && x >= S.holes[a].x - 12 && x <= S.holes[b].x + 12;
 }
 /* A hole the net can hang from: on the lake, not the tent's, not fished out. */
-static int net_hole(const Hole *h) { return !on_river(h->x) && !(S.tent && h->x == TENT_X) && !hole_resting(h); }
+static int net_hole(const Hole *h) { return on_lake(h->x) && !(S.tent && h->x == TENT_X) && !hole_resting(h); }
 /* The free hole, or the one with the first end in it, close enough to x for the net; -1: none, or the net is out or not made. hi: the hole at x itself, -1 none yet */
 static int net_pair(int x, int hi)
 {
@@ -4349,7 +4388,7 @@ static int net_pair(int x, int hi)
     }
     return best;
 }
-static int net_drill(int x) { int i = on_river(x) ? -1 : net_pair(x, -1); return i >= 0 && iabs(S.holes[i].x - x) >= TUN.hole_gap; }   /* a hole drilled here would do for the net */
+static int net_drill(int x) { int i = on_lake(x) ? net_pair(x, -1) : -1; return i >= 0 && iabs(S.holes[i].x - x) >= TUN.hole_gap; }   /* a hole drilled here would do for the net */
 static int net_fits(int hi) { return !S.holes[hi].fish && net_hole(&S.holes[hi]) && net_pair(S.holes[hi].x, hi) >= 0; }
 static void net_set(int hi)                     /* UP at such a hole: an und with an end of the net, no bait. Each end is one of your lines */
 {
@@ -4413,7 +4452,7 @@ static void land(int hi)
     {
         if (S.npack >= pack_cap()) { say("PACK FULL"); return; }
         int f = h->fish, l = lv(S.fish_xp);
-        int far = h->x >= FAR_X && !on_river(h->x), lo, hi2;
+        int far = on_far(h->x), lo, hi2;
         fish_cm_range(f, &lo, &hi2);
         hi2 += far * (hi2 - lo) / 10;               /* Silver, Dec 22: the fish like the shore too, only the biggest keep to the deep */
         int r = rndn(1000);
@@ -4439,7 +4478,7 @@ static void land(int hi)
         if (R.leg) { R.fish_cm = 5 + rndn(5); R.fish_g = imax(1, R.fish_cm * R.fish_cm * R.fish_cm * GK[fish_ok(f)] / 10000); }   /* small (Silver) */
         /* Silver, Dec 22: river fish fight in the current and can get away; a better rod holds them. Legendary ones stay on. */
         R.bottle = R.land_jig && !R.leg && (R.bottle_next || rndn(imax(1, TUN.bottle_one_in)) == 0);
-        int esc = !on_river(h->x) || R.leg || R.bottle ? 0 : imax(0, (f == F_SALMON ? TUN.salmon_esc_pct : TUN.river_esc_pct) - TUN.rod_hold_pct * S.tier[UP_ROD]);
+        int esc = on_lake(h->x) || R.leg || R.bottle ? 0 : imax(0, (f == F_SALMON ? TUN.salmon_esc_pct : f == F_ASP ? TUN.asp_esc_pct : TUN.river_esc_pct) - TUN.rod_hold_pct * S.tier[UP_ROD]);
         R.esc = (uint8_t)(rndn(100) < esc ? f : 0);
         R.flop_kind = R.esc || R.bottle ? 0 : (uint8_t)h->fish;
         R.flop_x = h->x + (S.face > 0 ? 14 : -14);
@@ -4483,24 +4522,25 @@ static void jig_start(int hi)
     Hole *h = &S.holes[hi];
     if (hole_resting(h)) { say("FISHED OUT"); return; }
     if (on_river(h->x) && !trout_ok()) return;
+    if (on_black(h->x) && !black_ok()) return;
     if (S.npack >= pack_cap()) { say("PACK FULL"); return; }   /* Silver: no jigging with a full pack */
-    int river = on_river(h->x), lu = river ? LU_MINNOW : LU_JIG;   /* each water its own lure */
+    int river = !on_lake(h->x), black = on_black(h->x), lu = river ? LU_MINNOW : LU_JIG;   /* each water its own lure, the two rivers the same */
     int l = lv(S.fish_xp) - 1, top = imax(1, TUN.max_lvl - 1);
-    int wait = river ? TUN.trout_jig_s * jitter_pct() / 100 * imax(0, 100 - TUN.jig_lvl_pct * l) / 100
+    int wait = river ? (black ? TUN.black_jig_s : TUN.trout_jig_s) * jitter_pct() / 100 * imax(0, 100 - TUN.jig_lvl_pct * l) / 100
                      : (TUN.jig_wait_s * top - (TUN.jig_wait_s - TUN.jig_top_s) * l) * jitter_pct() / (100 * top);
     R.jig_worm = S.worms > 0;               /* Silver, Dec 23: a worm on the hook if you have one, else the lure */
     if (R.jig_worm) wait = wait * imax(0, 100 - TUN.worm_pct) / 100;
     else if (S.lures & (1 << lu)) wait = wait * (100 - SHOP[lu].pct) / 100;
     wait = wait * (100 - kirp_pct(S.sil_kirp)) / 100;   /* Silver, Dec 23: in the lake and the river */
-    if (h->x >= FAR_X) wait = wait * TUN.far_wait_pct / 100;
+    if (on_far(h->x)) wait = wait * TUN.far_wait_pct / 100;
     wait = imax(5, wait * (100 - TUN.rod_pct * S.tier[UP_ROD]) / 100);
     int kept = jig_kept(h);                 /* stopping and starting again is no new draw */
     R.jig_tapped = !kept && working_fast();   /* the last tap still counts */
-    R.jig_fish = kept ? h->kfish : (uint8_t)(on_river(h->x) ? river_fish(0) : jig_lake_fish(h->x >= FAR_X));   /* the one nibbling at the end */
+    R.jig_fish = kept ? h->kfish : (uint8_t)(black ? black_small(h->x, R.jig_tapped) : river ? river_fish(0) : jig_lake_fish(on_far(h->x)));   /* the one nibbling at the end */
     R.jig_leg = kept ? h->kleg : 0;
     int harsh = wx_h(wx_now()) == 3;        /* Silver: harsh weather and the altar's fish luck bring them out */
     int one_in = harsh && luck_on() ? TUN.leg_both_in : harsh ? TUN.leg_harsh_in : luck_on() ? TUN.leg_luck_in : TUN.leg_one_in;
-    int k0 = on_river(h->x) ? NLEG_LAKE : 0, k1 = on_river(h->x) ? NLEG : NLEG_LAKE, left = 0;
+    int k0 = river ? NLEG_LAKE : 0, k1 = black ? k0 : river ? NLEG : NLEG_LAKE, left = 0;
     for (int k = k0; k < k1; k++) left += !leg_have(k);
     if (!kept && left && rndn(imax(1, one_in)) == 0) {   /* a legendary one: a kind of this water you don't have yet (Silver: one of each) */
         int k = k0;
@@ -4541,9 +4581,17 @@ static void jig_scare(void)              /* A was tapped: a whitefish seldom sta
 {
     int first = !R.jig_tapped;
     R.jig_tapped = 1;
+    if (first && on_black(R.jig_x)) {     /* the other way round: the asp comes for a kirp that runs */
+        int hi = hole_at(R.jig_x);
+        if (R.jig_fish != F_IDE || black_small(hi >= 0 ? S.holes[hi].x : R.jig_x, 1) != F_ASP) return;
+        if ((int32_t)(R.jig_end - R.now) / 1000 <= JIG_SEEN_S) say("AN ASP CHASES THE IDE OFF");
+        R.jig_fish = F_ASP;
+        if (hi >= 0) { S.holes[hi].kfish = F_ASP; R.dirty = 1; }
+        return;
+    }
     if (!first || R.jig_fish != F_WHITEFISH || rndn(imax(1, TUN.whitefish_pct)) < TUN.whitefish_tap_pct) return;
     if ((int32_t)(R.jig_end - R.now) / 1000 <= JIG_SEEN_S) say("WHITEFISH SCARED OFF");   /* you saw it */
-    R.jig_fish = (uint8_t)lake_small(R.jig_x >= FAR_X);
+    R.jig_fish = (uint8_t)lake_small(on_far(R.jig_x));
     int hi = hole_at(R.jig_x);
     if (hi >= 0) { S.holes[hi].kfish = R.jig_fish; R.dirty = 1; }
 }
@@ -4758,7 +4806,7 @@ static int fish_bones(int k)
     switch (f) {
     case F_PIKE: return TUN.bones_pike; case F_TROUT: return TUN.bones_trout; case F_ROACH: return TUN.bones_roach;
     case F_BURBOT: return TUN.bones_burbot; case F_RUFF: return TUN.bones_ruff; case F_BREAM: return TUN.bones_bream;
-    case F_ZANDER: return TUN.bones_zander; case F_GRAYLING: return TUN.bones_grayling; case F_SALMON: return TUN.bones_salmon; case F_WHITEFISH: return TUN.bones_whitefish; default: return TUN.bones_perch;
+    case F_ZANDER: return TUN.bones_zander; case F_GRAYLING: return TUN.bones_grayling; case F_SALMON: return TUN.bones_salmon; case F_WHITEFISH: return TUN.bones_whitefish; case F_IDE: return TUN.bones_ide; case F_ASP: return TUN.bones_asp; default: return TUN.bones_perch;
     }
 }
 
@@ -5140,6 +5188,8 @@ static const char *item_name(int k)
     case IT_D1 + F_ROACH - 1: return "DRIED ROACH"; case IT_D1 + F_BURBOT - 1: return "DRIED BURBOT"; case IT_D1 + F_RUFF - 1: return "DRIED RUFF";
     case IT_D1 + F_BREAM - 1: return "DRIED BREAM"; case IT_D1 + F_ZANDER - 1: return "DRIED ZANDER"; case IT_D1 + F_GRAYLING - 1: return "DRIED GRAYLING";
     case IT_D1 + F_SALMON - 1: return "DRIED SALMON"; case IT_D1 + F_WHITEFISH - 1: return "DRIED WHITEFISH";
+    case IT_IR: return "RAW IDE"; case IT_IC: return "COOKED IDE"; case IT_IS: return "SMOKED IDE"; case IT_ID: return "DRIED IDE";
+    case IT_QR: return "RAW ASP"; case IT_QC: return "COOKED ASP"; case IT_QS: return "SMOKED ASP"; case IT_QD: return "DRIED ASP";
     default: return "BURNT FISH";
     }
 }
@@ -5470,7 +5520,7 @@ static void input(uint32_t dt)
         if (R.pxf <= lo << 8 || R.pxf >= hi << 8) R.auto_dir = 0;
         R.pxf = iclamp(R.pxf, lo << 8, hi << 8);
         S.px = (int16_t)(R.pxf >> 8);
-        int area = S.under ? 0 : S.px < BOG_W ? 4 : S.px < RIVER_X ? 5 : S.px < OLD_X ? 6 : S.px < WEST ? 3 : S.px < OFS ? 1 : S.px >= DARKER_X ? 8 : S.px >= DARK_X + 70 ? 7 : S.px >= FAR_X ? 2 : 0;
+        int area = S.under ? 0 : S.px < BOG_W ? 4 : S.px < RIVER_X ? 5 : S.px < OLD_X ? 6 : S.px < WEST ? 3 : S.px < OFS ? 1 : on_black(S.px) ? 9 : S.px >= DARKER_X ? 8 : S.px >= DARK_X + 70 ? 7 : S.px >= FAR_X ? 2 : 0;
         int by = !S.under && iabs(S.px - BOAT_X) <= 12;      /* a hint each time you come to it */
         if (by && !R.at_boat) say("A BOAT, SNOWED IN TILL SPRING");
         R.at_boat = (uint8_t)by;
@@ -5486,7 +5536,12 @@ static void input(uint32_t dt)
             else if (area == 6) say(salmon_here() ? "A SALMON IS IN THE RIVER!" : "THE RIVER: TROUT UNDER THE ICE");
             else if (area == 5) say("MIXED WOODS: SPRUCE, BIRCH, PINE");
             else if (area == 7) say("THE DARK FOREST. KEEP CLOSE");
-            else if (area == 8) say("THE DARKEST FOREST. HEADLAMP ON");
+            else if (area == 8 && R.area != 9) say("THE DARKEST FOREST. HEADLAMP ON");
+            else if (area == 9) {
+                static const uint16_t SFX_ICE[] = {180, 40, 120, 60, 84, 160, 0, 70, 70, 260};   /* the ice groans under you */
+                SFX(SFX_ICE);
+                if (black_ok()) say("THE BLACK RIVER. SOMETHING HUNTS UNDER THE ICE");
+            }
             R.area = (uint8_t)area;
         }
         if (R.chop_to && (dir < 0 ? px() <= to : px() >= to)) { if (R.chop_to == TO_WILLOW) willow_start(); else chop_start(R.chop_to - 1); }
@@ -5713,7 +5768,7 @@ static const Sprite *pile_spr(int k)
 {
     int f = item_fish(k);
     static const Sprite *const PILE[NFISH] = {&SPR_a_pile_perch, &SPR_a_pile_perch, &SPR_a_pile_pike, &SPR_a_pile_trout,
-        &SPR_a_pile_roach, &SPR_a_pile_burbot, &SPR_a_pile_ruff, &SPR_a_pile_bream, &SPR_a_pile_zander, &SPR_a_pile_grayling, &SPR_a_pile_salmon, &SPR_a_pile_whitefish};
+        &SPR_a_pile_roach, &SPR_a_pile_burbot, &SPR_a_pile_ruff, &SPR_a_pile_bream, &SPR_a_pile_zander, &SPR_a_pile_grayling, &SPR_a_pile_salmon, &SPR_a_pile_whitefish, &SPR_a_pile_ide, &SPR_a_pile_asp};
     return PILE[fish_ok(f)];
 }
 
@@ -5723,7 +5778,7 @@ static void draw_hung(int k, int x, int y)
 {
     static const char FISH[9][6] = {".KBK.", "KeBBK", "KaBBK", "KaaBK", "KaaBK", ".KaB.", "..K..", ".BKB.", "B...B"};   /* back, belly, eye */
     static const uint8_t COL[NFISH][2] = {{C_G1, C_Y}, {C_G1, C_Y}, {C_G2, C_G1}, {C_M, C_O}, {C_I, C_S}, {C_M, C_Y}, {C_M, C_G1},
-                                          {C_B1, C_I}, {C_B1, C_S}, {C_B1, C_L}, {C_I, C_O}, {C_L, C_W}};
+                                          {C_B1, C_I}, {C_B1, C_S}, {C_B1, C_L}, {C_I, C_O}, {C_L, C_W}, {C_L, C_S}, {C_B1, C_S}};
     static const uint8_t DONE[2][2] = {{C_O, C_Y}, {C_O, C_M}};
     const uint8_t *c = is_raw(k) ? COL[fish_ok(item_fish(k))] : DONE[is_smoked(k)];
     for (int v = 0; v < 9; v++)
@@ -6661,7 +6716,7 @@ static int stalk(int *in)
 {
     int t = (int)imin(60000, (int)((R.now - R.stood_ms) & 0x7fffffff)) - 5000;
     *in = t < 0 ? 0 : t % STALK_MS;
-    return !lamp_on() || px() < DARKER_X + 160 || t < 0 ? 0 : imin(STALK_N, 1 + t / STALK_MS);
+    return !lamp_on() || px() < DARKER_X + 160 || on_black(px()) || t < 0 ? 0 : imin(STALK_N, 1 + t / STALK_MS);
 }
 /* Bats (Silver, Dec 26): they sleep in bunches under the canopy. Come under one and it wakes, drops round your lamp and is
  * off into the dark; it hangs there again once you have been well away. And now and then one flits through the light. */
@@ -6728,6 +6783,7 @@ static void glow_round(int cx, int cy, int r, int amt)      /* light on what is 
             if (d2 < r * r && n < 6) g_fb[y * SCREEN_W + x] = shade_at(x, y, n * 16 + amt * (r * r - d2) / (r * r));
         }
 }
+static int off_screen(int x0, int x1) { return x1 < cam || x0 >= cam + SCREEN_W; }
 static int canopy_in(int wx) { return iclamp((wx - CANOPY_X) * 256 / 170, 0, 256); }   /* 0..256: how closed it is */
 /* How far the crowns hang down over column x (px under the top bar): the lowest of the round clumps by it */
 static int clumps(int x, int cell, int seed, int least)
@@ -6791,6 +6847,8 @@ static void draw_mist(int i0, int g)
         }
     }
 }
+static int by_black(int x, int pad) { return x > BLACK_ICE0 - pad && x < BLACK_ICE1 + pad; }
+static int giant_ok(int i) { return !by_black(giant_x(i), giant_w(i) + 16); }   /* none stand in the black river */
 static void draw_giant(int k, int g)
 {
     uint32_t h = hash32((uint32_t)k * 7919u + 3u);
@@ -6876,6 +6934,65 @@ static void draw_soil(int i0, int g)
             if (a * a * ry * ry + b * b * rx * rx <= rx * rx * ry * ry) npx(x + a, y + b, b == -ry || (b == 1 - ry && a < 0) ? v + 24 : v + 9);
     }
 }
+/* The black river (Dec 26): bare ice, under it water that is black but for the current's streaks, a few glowing specks it carries and
+ * the banks. black_in: how far from the ice's ends its bed is, d rows under the ice. */
+#define BLACK_D 122
+#define BLACK_ICE 11                    /* rows of ice, as thick as the hole's picture has it */
+static int black_in(int d) { return d < 6 ? 0 : (d - 6) * (d - 6) * 92 / (BLACK_D * BLACK_D) + wave(d * 7) / 24 + 2; }
+static void swim(const Sprite *s, int x, int y, int d, int dur_s, uint32_t seed);
+static void draw_got_away(void);
+static void draw_black_river(int g)
+{
+    if (off_screen(BLACK_ICE0 - 4, BLACK_ICE1 + 4)) return;
+    const int W = BLACK_ICE1 - BLACK_ICE0, x0 = BLACK_ICE0 - cam;
+    static uint8_t ripple[256];
+    for (int k = 0; k < 256; k++) ripple[k] = (uint8_t)(wave(k) / 18 + 4);
+    for (int y = g - 2; y < SCREEN_H; y++) {
+        int d = y - g, in = black_in(d), a = x0 + in, b = x0 + W - in, flow = (int)(R.now / 160);
+        const uint8_t *q = BAY[y & 3];
+        if (d >= 3 && d < BLACK_D) for (int e = 1; e < 5; e++) { npx(a - e, y, 60 - e * 10 - d / 5); npx(b + e, y, 60 - e * 10 - d / 5); }   /* the bank, washed pale */
+        if (d >= BLACK_D) {                                 /* the bed */
+            if (d < BLACK_D + 3) for (int i = imax(0, a - 3); i <= imin(SCREEN_W - 1, b + 3); i++) npx(i, y, 30 - (d - BLACK_D) * 7 + wave(cam + i) / 12);
+            continue;
+        }
+        uint8_t *row = g_fb + y * SCREEN_W;
+        int base = 22 - imin(18, (d - BLACK_ICE) * 2 / 3);
+        const int i0 = imax(0, a), i1 = imin(SCREEN_W - 1, b);
+        if (d >= BLACK_ICE) {                               /* the water: its ripple comes again every 128 px, like the soil's grain */
+            uint8_t tone[32];
+            int n = i1 + 1 - i0, done = imin(n, 128);
+            for (int k = 0; k < 32; k++) tone[k] = night[iclamp((base + k - 4) >> 4, 0, 6)];
+            for (int i = i0; i < i0 + done; i++) row[i] = tone[ripple[((cam + i) * 2 + d * 9 - flow) & 255] + q[(cam + i) & 3]];
+            for (; done < n; done += 128) mcpy(row + i0 + done, row + i0, (uint32_t)imin(128, n - done));
+            continue;
+        }
+        for (int i = i0; i <= i1; i++) {                    /* the ice: a skin of light on top, blown snow here and there, dark below, a crack now and then */
+            int wx = cam + i, v;
+            int snow = d <= 0 && wave(wx * 3 + 50) + wave(wx * 7) > 62;
+            if (d < 0 && !(snow && d == -1)) continue;
+            v = d <= 0 ? (snow ? 100 : 78) : d == BLACK_ICE - 1 ? 52 : 52 - d * 3 + (wave(wx * 3 + d * 40) > 52) * 10;
+            if (d > 0 && d < 8 && (wx + d * (wx / 53 & 1 ? 1 : -1)) % 53 == 0) v = 74 - d * 3;
+            row[i] = night[iclamp((v + q[wx & 3]) >> 4, 0, 6)];
+        }
+    }
+    for (int k = 0; k < 16; k++) {                          /* the current: streaks gliding east */
+        uint32_t h = hash32((uint32_t)k * 389u + 23u);
+        int d = 9 + (int)(h >> 5) % (BLACK_D - 16), len = 7 + (int)(h >> 14 & 15), x = x0 + (int)((h & 1023) + R.now / (38 + (h >> 20 & 31))) % W, in = black_in(d);
+        for (int i = 0; i < len; i++) if (x + i > x0 + in && x + i < x0 + W - in) npx(x + i, g + d, 30 - iabs(2 * i - len) - d / 12);
+    }
+    swim(&SPR_a_burbot_swim, BLACK_ICE0 + 88, 176, 34, 44, 8017u);
+    swim(&SPR_a_ide_swim, BLACK_ICE0 + 52, 90, 70, 27, 9001u); swim(&SPR_a_ide_swim, BLACK_ICE0 + 66, 98, 70, 27, 9001u); swim(&SPR_a_ide_swim, BLACK_ICE0 + 48, 104 + 24, 70, 27, 9001u);
+    swim(&SPR_a_asp_swim, BLACK_ICE0 + 60, 142, 92, 13, 60013u);
+    draw_got_away();
+    for (int k = 0; k < 13; k++) {                          /* glowing specks, carried along; they come and go */
+        uint32_t h = hash32((uint32_t)k * 7717u + 5u), t = R.now + (h & 0xffff);
+        int d = 12 + (int)(h >> 8) % (BLACK_D - 20) + wave((int)(t / 40)) / 24, x = x0 + (int)((h & 1023) + R.now / (90 + (h >> 22 & 63))) % W, in = black_in(d) + 1;
+        int on = wave((int)(t / 26));
+        if (on < -30 || x < x0 + in || x > x0 + W - in) continue;
+        glow_px(x, g + d, on > 40 ? N_GLOW : on > 0 ? N_GLOW_DIM : 5);
+        if (on > 40 && k % 3 == 0) { glow_px(x - 1, g + d, 5); glow_px(x + 1, g + d, 5); glow_px(x, g + d - 1, 5); glow_px(x, g + d + 1, 5); }
+    }
+}
 static void draw_root(int x0, int y0, int len, int reach, int w, uint32_t h, int kids)
 {
     int me = px() - cam, far_ = iabs(reach) + 5 + w + kids * 50;   /* as far as it and its own roots can get */
@@ -6920,7 +7037,6 @@ static void draw_foot(int k, int g)                         /* what grows at a g
  * under the roots the bones of something big. */
 #define STAG_X (DARKER_X + 1090)             /* you see it ahead of you when you are about here */
 #define BONES_X (DARKER_X + 1230)
-static int off_screen(int x0, int x1) { return x1 < cam || x0 >= cam + SCREEN_W; }
 static void draw_stag(int g)                                /* it goes with the middle trunks, and is not there when you get near */
 {
     static const char STAG[29][31] = {
@@ -7022,10 +7138,11 @@ static void draw_darker_trees(void)
     draw_mist(i0, g);
     draw_stag(g);
     draw_soil(i0, g);
+    draw_black_river(g);
     draw_bones(g);
     for (int k = -1; k < NGIANTS; k++) {
         int x = giant_x(k) - cam, w = giant_w(k);
-        if (x < -110 || x > SCREEN_W + 110) continue;
+        if (x < -110 || x > SCREEN_W + 110 || !giant_ok(k)) continue;
         uint32_t h = hash32((uint32_t)k * 4051u + 7u);
         for (int r = 0; r < 4; r++) {
             uint32_t q = hash32(h + (uint32_t)r * 13u);
@@ -7033,9 +7150,9 @@ static void draw_darker_trees(void)
             draw_root(x + side * w / 6, g + 3, 55 + (int)(q % 70u), side * (11 + (int)(q >> 8 & 15)), imax(3, w / 4), q, 2);
         }
     }
-    for (int k = -1; k < NGIANTS; k++) draw_giant(k, g);
+    for (int k = -1; k < NGIANTS; k++) if (giant_ok(k)) draw_giant(k, g);
     draw_canopy(i0);
-    for (int k = 0; k < NGIANTS; k++) draw_foot(k, g);
+    for (int k = 0; k < NGIANTS; k++) if (giant_ok(k)) draw_foot(k, g);
 }
 /* The thing: only its eyes, taller than you. Behind you while the flame is down, else out in front as you stand still. */
 static void draw_stalker(int lx, int rad)
@@ -7083,6 +7200,26 @@ static void night_luts(void)
         }
     }
 }
+/* Into the black river the headlamp shines through the ice: a cone under where you look, paler water in it and the fish's own colours. */
+static void black_light(int on, int lx, int g, int rad)
+{
+    if (off_screen(BLACK_ICE0, BLACK_ICE1)) return;
+    int cx = lx + lamp_dir() * 7, reach = 100 * rad / imax(1, TUN.lamp_deep_px);
+    on = on && on_black(cx + cam);
+    for (int y = g + 4; y < SCREEN_H; y++) {
+        uint8_t *row = g_fb + y * SCREEN_W;
+        int d = y - g, half = 15 + d * 2 / 5, in = d < BLACK_D ? black_in(d) : SCREEN_W;
+        int a = BLACK_ICE0 + in - cam, b = BLACK_ICE1 - in - cam;
+        for (int i = imax(0, BLACK_ICE0 - cam); i <= imin(SCREEN_W - 1, BLACK_ICE1 - cam); i++) {
+            int n = night_no[row[i]], dx = i - cx, l = 0;
+            int lit = on && d < reach && iabs(dx) < half && i >= a && i <= b;
+            if (!lit && n != 255) continue;
+            if (lit) l = ((256 - dx * dx * 256 / (half * half)) * (reach - d) / reach * LAMP_STEPS * TUN.lamp_pct / 100 + BAY[y & 3][(cam + i) & 3] * 16) >> 8;
+            if (n == 255) row[i] = thing_lut[l][row[i]];
+            else if (n < 6) row[i] = night[imin(5, n + (l + 1) / 3)];
+        }
+    }
+}
 static void draw_darkest(void)
 {
     if (cam + SCREEN_W <= GATE_X - DUSK_W) return;
@@ -7091,7 +7228,9 @@ static void draw_darkest(void)
     for (int y = TUN.hud_h + 1; y < SCREEN_H; y++) {
         uint8_t *row = g_fb + y * SCREEN_W;
         int dy = y - ly, under = imax(0, y - g - 3), i1 = under >= 12 ? iclamp(GATE_X - cam, 0, SCREEN_W) : SCREEN_W;   /* deep in the ground it is all night's own colours */
+        const int w0 = y > g + 3 ? BLACK_ICE0 - cam : SCREEN_W, w1 = BLACK_ICE1 + 1 - cam;   /* the black river's water is black_light's */
         for (int i = i0; i < i1; i++) {
+            if (i >= w0 && i < w1) { i = w1 - 1; continue; }
             int dx = (i - lx) * dir, n = night_no[row[i]];
             int lit = on && under < 12 && dx > -LAMP_GLOW && dx < imax(rad, LAMP_GLOW);
             if (!lit && n != 255) continue;
@@ -7105,6 +7244,7 @@ static void draw_darkest(void)
             row[i] = k >= DARK_STEPS ? thing_lut[l][row[i]] : dusk_lut[k][row[i]];
         }
     }
+    black_light(on, lx, g, rad);
     if (!on) return;
     draw_stalker(lx, rad);
     if (!R.wolf_mad || (R.wolf.xf >> 8) < DARKER_X - 60) return;
@@ -7671,7 +7811,7 @@ static void draw_frog(void)
  * under the ice how long the stove lasts. */
 static int line_end(int hx)                     /* the picture row a line in a hole at hx hangs down to */
 {
-    return on_river(hx) ? iclamp(118 - iabs(hx - RIVER_X - RIVER_W / 2), 70, 100)   /* deepest mid-river */
+    return on_black(hx) ? iclamp(116 - iabs(hx - (BLACK_ICE0 + BLACK_ICE1) / 2), 70, 100) : on_river(hx) ? iclamp(118 - iabs(hx - RIVER_X - RIVER_W / 2), 70, 100)   /* deepest mid-river */
                         : iclamp(60 + (hx - OFS - 610) * 6 / 10, 70, 100);
 }
 static void draw_net_box(int cx, int y)         /* how many fish are in the net */
@@ -7821,6 +7961,33 @@ static void draw_hatch(void)
         }
     }
 }
+static void draw_got_away(void)                 /* down from the hole and off, faster and faster */
+{
+    if (R.act != ACT_LAND || R.phase != 1 || !R.esc) return;
+    const Sprite *s = swim_spr(R.esc);
+    int t = imin(1000, (int)((R.now - R.phase_start) * 1000 / imax(1, (int)R.phase_ms)));
+    int side = R.flop_x > (R.flop_x > FAR_X ? (BLACK_ICE0 + BLACK_ICE1) / 2 : RIVER_X + RIVER_W / 2) ? -1 : 1;
+    spr_water(s, anim_frame(s, 0), R.flop_x - s->fw / 2 + side * (t * t / 1000) * 120 / 1000, 62 + 34 * (2000 - t) / 1000 * t / 1000 - s->h / 2, side < 0);
+}
+/* The little box under a line or a jig: what is on it and how long. On the black river it waits until the dark is laid over the
+ * picture (hole_boxes), to be readable. */
+typedef struct { int16_t x, y; uint8_t bg, edge, ink; const char *what; char left[8]; } HoleBox;
+static HoleBox box_late[MAX_HOLES];
+static int nbox_late;
+static void put_box(const HoleBox *b)
+{
+    const int bw = imax(8, TUN.hole_box_w), bh = imax(6, TUN.hole_box_h);
+    draw_box(b->x - bw / 2, b->y, bw, bh, b->bg, b->edge);
+    gfx_text_center(b->x, b->y + 3, b->what, b->ink);
+    gfx_text_center(b->x, b->y + 12, b->left, C_W);
+}
+static void hole_box(int hx, int y, uint8_t bg, uint8_t edge, const char *what, uint8_t ink, const char *left)
+{
+    HoleBox b = {(int16_t)(hx - cam), (int16_t)y, bg, edge, ink, what, {0}};
+    for (int i = 0; i < 7 && left[i]; i++) b.left[i] = left[i];
+    if (on_black(hx) && nbox_late < MAX_HOLES) box_late[nbox_late++] = b; else put_box(&b);
+}
+static void hole_boxes(void) { for (int i = 0; i < nbox_late; i++) put_box(&box_late[i]); nbox_late = 0; }
 static void draw_world(void)
 {
     int x = px();
@@ -7915,11 +8082,7 @@ static void draw_world(void)
     for (int i = 0; i < (int)(sizeof NEW_SWIM / sizeof NEW_SWIM[0]); i++)
         swim(swim_spr(NEW_SWIM[i].fish), NEW_SWIM[i].x, NEW_SWIM[i].y, NEW_SWIM[i].d, NEW_SWIM[i].dur,
              NEW_SWIM[i].school ? NEW_SWIM[i].school * 15485863u : (uint32_t)(i + 40) * 7919u + 5u);
-    if (R.act == ACT_LAND && R.phase == 1 && R.esc) {   /* the one that got away: down from the hole and off, faster and faster */
-        const Sprite *s = swim_spr(R.esc);
-        int t = imin(1000, (int)((R.now - R.phase_start) * 1000 / imax(1, (int)R.phase_ms))), side = R.flop_x > RIVER_X + RIVER_W / 2 ? -1 : 1;
-        spr_water(s, anim_frame(s, 0), R.flop_x - s->fw / 2 + side * (t * t / 1000) * 120 / 1000, 62 + 34 * (2000 - t) / 1000 * t / 1000 - s->h / 2, side < 0);
-    }
+    if (!on_black(R.flop_x)) draw_got_away();
     if (salmon_here() && !(R.act == ACT_LAND && (R.esc == F_SALMON || R.flop_kind == F_SALMON))) swim(&SPR_a_salmon_swim, RIVER_X + 118, 104, 84, 30, 271828u);   /* Silver: seldom, and you see it */
     water_light();
     water_life();
@@ -8007,7 +8170,6 @@ static void draw_world(void)
     draw_tent();
     draw_net();
     /* holes, lines, fish on the line */
-    const int bw = imax(8, TUN.hole_box_w), bh = imax(6, TUN.hole_box_h);
     for (int i = 0; i < S.nholes; i++) {
         Hole *h = &S.holes[i];
         int hx = h->x;
@@ -8041,22 +8203,19 @@ static void draw_world(void)
                 else if (jl && R.leg) draw_legend(R.leg - 1, 0, hx - 4 - cam, vy(end) - 1, 0, 3);
                 else spr_water(s, anim_frame(s, 0), hx - s->fw + 6, end - 9, 0);
             }
-            int lx = hx - bw / 2 - cam, ly = vy(end) + TUN.hole_box_dy;
             if (jl) continue;
-            draw_box(lx, ly, bw, bh, h->flag ? C_R : C_K, h->flag ? C_Y : C_B1);
-            gfx_text_center(lx + bw / 2, ly + 3, on_river(hx) ? "TROUT" : bait ? "BAIT" : "LINE", C_W);   /* a surprise until landed */
             SB b = sb(buf, sizeof buf);
             if (h->flag) ss(&b, "BITE!");
             else if (left >= 3600) { si(&b, left / 3600); ss(&b, "H"); si2(&b, left / 60 % 60); }
             else { left = imax(0, left); si(&b, left / 60); ss(&b, ":"); si2(&b, left % 60); }
-            gfx_text_center(lx + bw / 2, ly + 12, buf, C_W);
+            hole_box(hx, vy(end) + TUN.hole_box_dy, h->flag ? C_R : C_K, h->flag ? C_Y : C_B1, on_river(hx) ? "TROUT" : bait ? "BAIT" : "LINE", C_W, buf);   /* a surprise until landed */
         } else if (R.jig_x == hx) {        /* jigging: lure hops, a perch comes in near the end */
             if (luck_on()) for (int i = 0; i < 3; i++) glint(hx - 9 + i * 9 - cam, vy(43) - 3 * (i & 1), (uint32_t)i + 11u, C_Y);   /* fish luck over the hole */
             int bob = (int)((R.now - R.jig_start) / 350 % 4); bob = bob == 3 ? 1 : bob;
             int jend = end - 6 * bob;
             gfx_rect(hx - cam, vy(52), 1, vy(jend) - vy(52), C_I);
             if (R.jig_worm) spr_world(&SPR_a_bait, anim_frame(&SPR_a_bait, 0), hx - 2, jend, 0);
-            else spr_world(&SPR_a_kirp, kirp_look(on_river(hx)), hx - SPR_a_kirp.ax, jend, 0);
+            else spr_world(&SPR_a_kirp, kirp_look(!on_lake(hx)), hx - SPR_a_kirp.ax, jend, 0);
             if (working_fast())                            /* tapping A: bubbles stream off the lure */
                 for (int i = 0; i < 3; i++) {
                     int t = (int)((R.now + i * 170) % 500);
@@ -8069,18 +8228,12 @@ static void draw_world(void)
                 if (R.jig_leg) draw_legend(R.jig_leg - 1, 0, hx - 8 + nib - cam, vy(end) - 1, 0, 3);
                 else spr_water(s, anim_frame(s, 0), hx - s->fw - 2 + nib, end - 8, 0);
             }
-            int lx = hx - bw / 2 - cam, ly = vy(end) + TUN.hole_box_dy;
-            draw_box(lx, ly, bw, bh, C_K, C_Y);
-            gfx_text_center(lx + bw / 2, ly + 3, R.jig_worm ? "WORM" : "JIG", C_Y);
             SB b = sb(buf, sizeof buf); left = imax(0, left); si(&b, left / 60); ss(&b, ":"); si2(&b, left % 60);
-            gfx_text_center(lx + bw / 2, ly + 12, buf, C_W);
+            hole_box(hx, vy(end) + TUN.hole_box_dy, C_K, C_Y, R.jig_worm ? "WORM" : "JIG", C_Y, buf);
         } else if (hole_resting(h)) {
-            int lx = hx - bw / 2 - cam, ly = vy(TUN.hole_box_y);
-            draw_box(lx, ly, bw, bh, C_K, C_B2);
-            gfx_text_center(lx + bw / 2, ly + 3, "OUT", C_I);
             int e = h->empty - S.t;
             SB b = sb(buf, sizeof buf); si(&b, e / 60); ss(&b, ":"); si2(&b, e % 60);
-            gfx_text_center(lx + bw / 2, ly + 12, buf, C_W);
+            hole_box(hx, vy(TUN.hole_box_y), C_K, C_B2, "OUT", C_I, buf);
         }   /* Silver: no "fish left" box */
     }
 
@@ -8268,6 +8421,7 @@ static void draw_world(void)
     draw_darkest();
     draw_bats();
     draw_lamp();
+    hole_boxes();
     if ((int32_t)(R.pop_until - R.now) > 0) {
         /* Silver: "add frames": it shoots up fast and slows down (ease out), so it moves a pixel
          * every frame or two at first instead of one step every 125 ms */
@@ -8809,13 +8963,14 @@ static void draw_pack(void)
     if (R.pack_card && R.pack_sel < S.npack) { draw_item_card(&S.pack[R.pack_sel], x, xr); return; }
     /* One row under another, as far apart as this many rows allow (9..11 px); the log box is shown in the
      * woodshed. FOOD STOCK / WOOD STOCK = idle time the stores give (Silver). */
-    uint8_t KIND[11] = {F_PERCH, F_ROACH, F_RUFF, F_BREAM, F_PIKE, F_ZANDER, F_BURBOT, F_TROUT, F_GRAYLING};
-    uint16_t caught[11] = {S.caught_perch, S.caught_roach, S.caught_ruff, S.caught_bream,
+    uint8_t KIND[13] = {F_PERCH, F_ROACH, F_RUFF, F_BREAM, F_PIKE, F_ZANDER, F_BURBOT, F_TROUT, F_GRAYLING};
+    uint16_t caught[13] = {S.caught_perch, S.caught_roach, S.caught_ruff, S.caught_bream,
                                  S.caught_pike, S.caught_zander, S.caught_burbot, S.caught_trout, S.caught_grayling};
     int kinds = 9, water = S.water || S.sled_water, bow = S.tier[UP_BOW] || S.arrows;
     if (S.caught_salmon) { KIND[kinds] = F_SALMON; caught[kinds++] = S.caught_salmon; }
     if (S.caught_whitefish) { KIND[kinds] = F_WHITEFISH; caught[kinds++] = S.caught_whitefish; }
-    int nrows = 13 + (kinds > 9) + (S.baked > 0) + (S.worms > 0) + bow + water + luck_on() + (S.silver || S.ore) + (S.fibres || S.cord) + (S.fangs > 0), step = iclamp(188 / nrows, 9, 11), y = 30;
+    for (int k = 0; k < 2; k++) if (S.caught_black[k]) { KIND[kinds] = (uint8_t)(F_IDE + k); caught[kinds++] = S.caught_black[k]; }
+    int nrows = 13 + (kinds > 9) + (kinds > 12) + (S.baked > 0) + (S.worms > 0) + bow + water + luck_on() + (S.silver || S.ore) + (S.fibres || S.cord) + (S.fangs > 0), step = iclamp(188 / nrows, 9, 11), y = 30;
     b = sb(buf, sizeof buf); si(&b, S.nsled); ss(&b, "/"); si(&b, sled_cap()); row(x, xr, y, "SLED", buf, C_W); y += step;
     {   /* the logs on the sled by kind (Silver): a log each in its bark colour and how many */
         static const uint8_t ORDER[NTR] = {TR_SPRUCE, TR_PINE, TR_BIRCH, TR_MAPLE};
@@ -8828,7 +8983,7 @@ static void draw_pack(void)
         }
         y += step;
     }
-    for (int i = 0; i < kinds; i++) {   /* catches this winter: each kind's little pile and its count, 3 to a row; the salmon and the whitefish once you got one */
+    for (int i = 0; i < kinds; i++) {   /* catches this winter: each kind's little pile and its count, 3 to a row; the last four once you got one */
         const Sprite *p = pile_spr(RAW_OF[KIND[i]]);
         int cx = x + (i % 3) * 52;
         gfx_sprite(p, 0, cx, y + 3 - p->h / 2, 0);
@@ -9072,10 +9227,10 @@ static void ago(SB *b, int h)
     if (h < 48) { si(b, h); ss(b, " H AGO"); }
     else { si(b, h / 24); ss(b, " D AGO"); }
 }
-#define REC_ROWS 11
+#define REC_ROWS 13
 static void draw_records(void)
 {
-    static const uint8_t K[REC_ROWS] = {F_PERCH, F_ROACH, F_RUFF, F_BREAM, F_WHITEFISH, F_PIKE, F_ZANDER, F_BURBOT, F_TROUT, F_GRAYLING, F_SALMON};
+    static const uint8_t K[REC_ROWS] = {F_PERCH, F_ROACH, F_RUFF, F_BREAM, F_WHITEFISH, F_PIKE, F_ZANDER, F_BURBOT, F_TROUT, F_GRAYLING, F_SALMON, F_IDE, F_ASP};
     char buf[64];
     gfx_text(14, 30, "RECORD FISH", C_Y);
     gfx_text_right(306, 30, "KALAMEES FM", C_L);
@@ -9084,9 +9239,9 @@ static void draw_records(void)
     gfx_text_right(306, 47, "EVER", C_L);
     gfx_rect(14, 181, 292, 1, C_B1);
     for (int i = 0; i < REC_ROWS; i++) {
-        int f = K[i], y = 59 + i * 11, cm = 0, sel = i == R.radio_sel; uint32_t g = 0;
+        int f = K[i], y = 58 + i * 9, cm = 0, sel = i == R.radio_sel; uint32_t g = 0;
         fish_best(f, &cm, &g);
-        if (sel) gfx_rect(11, y - 2, 298, 11, C_B2);
+        if (sel) gfx_rect(11, y - 1, 298, 9, C_B2);
         gfx_text(14, y, FISH_NAME[f], C_W);
         SB b = sb(buf, sizeof buf);
         if (g) { si(&b, cm); ss(&b, "CM "); weight(&b, (int)g); } else ss(&b, "-");
@@ -9342,6 +9497,7 @@ static void fish_best(int f, int *cm, uint32_t *g)
     case F_GRAYLING: *cm = S.best_grayling_cm; *g = S.best_grayling_g; break;
     case F_SALMON: *cm = S.best_salmon_cm; *g = S.best_salmon_g; break;
     case F_WHITEFISH: *cm = S.best_whitefish_cm; *g = S.best_whitefish_g; break;
+    case F_IDE: case F_ASP: *cm = S.best_black_cm[f - F_IDE]; *g = S.best_black_g[f - F_IDE]; break;
     default: *cm = 0; *g = 0; break;
     }
 }
@@ -9373,14 +9529,15 @@ static void draw_dead(void)
     b = sb(buf, sizeof buf); si(&b, life / DAY); ss(&b, life / DAY == 1 ? " DAY " : " DAYS "); si(&b, (life % DAY) / 60); ss(&b, "H");
     row(44, 276, 72, "SURVIVED", buf, life >= S.record ? C_Y : C_W);
     b = sb(buf, sizeof buf); dur(&b, S.record); row(44, 276, 86, "BEST WINTER", buf, C_Y);
-    int st = S.caught_whitefish ? 9 : 10, cy = S.caught_whitefish ? 97 : 100;   /* a 4th row when there were whitefish */
+    int more = S.caught_whitefish || S.caught_black[0] || S.caught_black[1], st = more ? 9 : 10, cy = more ? 97 : 100;   /* a 4th row when there were whitefish, ide or asp */
     b = sb(buf, sizeof buf); si(&b, S.caught_perch); ss(&b, " PERCH "); si(&b, S.caught_pike); ss(&b, " PIKE ");
     si(&b, S.caught_trout); ss(&b, " TROUT"); row(44, 276, cy, "CAUGHT", buf, C_W);
     b = sb(buf, sizeof buf); si(&b, S.caught_roach); ss(&b, " ROACH "); si(&b, S.caught_burbot); ss(&b, " BURBOT ");
     si(&b, S.caught_grayling); ss(&b, " GRAYLING"); row(44, 276, cy + st, "", buf, C_W);
     b = sb(buf, sizeof buf); si(&b, S.caught_ruff); ss(&b, " RUFF "); si(&b, S.caught_bream); ss(&b, " BREAM ");
     si(&b, S.caught_zander); ss(&b, " ZANDER"); row(44, 276, cy + 2 * st, "", buf, C_W);
-    if (S.caught_whitefish) { b = sb(buf, sizeof buf); si(&b, S.caught_whitefish); ss(&b, " WHITEFISH"); row(44, 276, cy + 3 * st, "", buf, C_W); }
+    if (more) { b = sb(buf, sizeof buf); if (S.caught_whitefish) { si(&b, S.caught_whitefish); ss(&b, " WHITEFISH "); } if (S.caught_black[0]) { si(&b, S.caught_black[0]); ss(&b, " IDE "); }
+        if (S.caught_black[1]) { si(&b, S.caught_black[1]); ss(&b, " ASP"); } row(44, 276, cy + 3 * st, "", buf, C_W); }
     fish_row(132, "BIG PERCH", S.best_perch_cm, S.best_perch_g, *ever_g(F_PERCH));
     fish_row(143, "BIG PIKE", S.best_pike_cm, S.best_pike_g, *ever_g(F_PIKE));
     if (S.caught_salmon) fish_row(154, "BIG SALMON", S.best_salmon_cm, S.best_salmon_g, S.ever_salmon_g);
@@ -9767,7 +9924,7 @@ static const char *hint(void)
     if (h->flag) return "A:LAND";
     if (h->fish == F_NET) return "↑:TAKE OUT";
     if (h->fish) return "WAITING...";
-    if (leg_out(on_river(h->x)) >= 0) return "A:LET GO";
+    if (leg_out(h->x) >= 0) return "A:LET GO";
     int w = S.bucket && S.sled_water < water_cap();  /* Silver: A draws water, at every hole */
     if (net_fits(hi)) return w ? "↑:NET ↓:JIG A:WATER" : "↑:NET ↓:JIG";
     if (hole_resting(h)) return w ? "FISHED OUT A:WATER" : "FISHED OUT";
@@ -9777,20 +9934,20 @@ static const char *hint(void)
 }
 
 /* A bite you cannot see (Silver): a small flashing box at the screen's edge when a line is
- * biting out of view. The left edge is for the river, the right edge for the lake and far ice. */
+ * biting out of view, at the edge it is past (Dec 26: there is a river to the east too). */
 static void draw_bite_flags(void)
 {
-    int river = 0, lake = 0;
+    int west = 0, east = 0;
     for (int i = 0; i < S.nholes; i++) {
         const Hole *h = &S.holes[i];
         if (!h->fish || !h->flag) continue;
         int seen = !S.under && h->x - cam >= -12 && h->x - cam < SCREEN_W + 12;   /* its own BITE! box shows */
         if (seen) continue;
-        if (on_river(h->x)) river = 1; else lake = 1;
+        if (h->x < cam + SCREEN_W / 2) west = 1; else east = 1;
     }
     const int w = 19, h = 13, y = TUN.hud_h + 8, on = (R.now / 250) & 1;
-    if (river) { draw_box(0, y, w, h, on ? C_R : C_K, C_Y); gfx_text(3, y + 3, "<!", C_W); }
-    if (lake) { draw_box(SCREEN_W - w, y, w, h, on ? C_R : C_K, C_Y); gfx_text(SCREEN_W - w + 4, y + 3, "!>", C_W); }
+    if (west) { draw_box(0, y, w, h, on ? C_R : C_K, C_Y); gfx_text(3, y + 3, "<!", C_W); }
+    if (east) { draw_box(SCREEN_W - w, y, w, h, on ? C_R : C_K, C_Y); gfx_text(SCREEN_W - w + 4, y + 3, "!>", C_W); }
 }
 /* The catch card (Silver: "say which fish it is"): the fish, its name, its size. */
 static void draw_catch_card(void)
@@ -9854,7 +10011,7 @@ static void draw(void)
         int z = zone();
         int x = px();
         if (SPR_a_neighbour_jig.frames && !S.under && iabs(x - NEIGH_X) < 28) m = "NEIGHBOUR: SLOW DAY, EH?";
-        else m = z == Z_WOODS ? (x < BOG_W ? "THE BOG" : x < RIVER_X ? "MIXED WOODS" : near_rshop(x) ? "RIVER NEIGHBOUR" : x < OLD_X ? "THE RIVER" : x < WEST ? "OLD FOREST" : x < OFS ? "DEEP WOODS" : x >= DARKER_X ? "DARKEST FOREST" : x >= DARK_X ? "DARK FOREST" : "THE WOODS") : z == Z_ICE && x >= FAR_X ? "FAR ICE" : z == Z_ICE && on_river(x) ? "THE RIVER" : z == Z_HOME ? "HOME" : z == Z_BUNKER ? bunker_name(x) : z == Z_CAVE ? "THE CAVE" : z == Z_LOW ? (at_tank(x) ? "THE AQUARIUM" : at_altar(x) ? "THE BONE ALTAR" : at_sauna(x) ? "SMOKE SAUNA" : at_wbed(x) ? "WORM ROOM" : "LADDER ROOM") : in_tent(x) ? (S.tent_heat ? "WARM TENT" : "COLD TENT") : "THE LAKE";
+        else m = z == Z_WOODS ? (x < BOG_W ? "THE BOG" : x < RIVER_X ? "MIXED WOODS" : near_rshop(x) ? "RIVER NEIGHBOUR" : x < OLD_X ? "THE RIVER" : x < WEST ? "OLD FOREST" : x < OFS ? "DEEP WOODS" : x >= DARKER_X ? "DARKEST FOREST" : x >= DARK_X ? "DARK FOREST" : "THE WOODS") : z == Z_ICE && on_black(x) ? "BLACK RIVER" : z == Z_ICE && x >= FAR_X ? "FAR ICE" : z == Z_ICE && on_river(x) ? "THE RIVER" : z == Z_HOME ? "HOME" : z == Z_BUNKER ? bunker_name(x) : z == Z_CAVE ? "THE CAVE" : z == Z_LOW ? (at_tank(x) ? "THE AQUARIUM" : at_altar(x) ? "THE BONE ALTAR" : at_sauna(x) ? "SMOKE SAUNA" : at_wbed(x) ? "WORM ROOM" : "LADDER ROOM") : in_tent(x) ? (S.tent_heat ? "WARM TENT" : "COLD TENT") : "THE LAKE";
     }
     int hw = gfx_text_w(h);
     /* keep the message clear of the hint; one too long for its place scrolls slowly to its end and starts over (Silver, Dec 23) */

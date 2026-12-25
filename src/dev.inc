@@ -160,6 +160,8 @@ static void dev_build(void)
     DEV_FIELD(1, "caught_bream", "Winter", "Bream (latikas) caught this winter", S.caught_bream, 0, 0, 65535);
     DEV_FIELD(1, "caught_zander", "Winter", "Zander (koha) caught this winter", S.caught_zander, 0, 0, 65535);
     DEV_FIELD(1, "caught_grayling", "Winter", "Grayling (harjus) caught this winter", S.caught_grayling, 0, 0, 65535);
+    DEV_FIELD(1, "caught_ide", "Winter", "Ide (säinas) caught this winter", S.caught_black[0], 0, 0, 65535);
+    DEV_FIELD(1, "caught_asp", "Winter", "Asp (tõugjas) caught this winter", S.caught_black[1], 0, 0, 65535);
     DEV_FIELD(1, "caught_whitefish", "Winter", "Whitefish (siig) caught this winter", S.caught_whitefish, 0, 0, 65535);
     DEV_FIELD(1, "second", "Winter", "Second chance used this winter", S.second, 0, 0, 1);
     DEV_FIELD(1, "potatoes", "Winter", "Raw (seed) potatoes", S.potatoes, 0, 0, 999);
@@ -305,7 +307,7 @@ DEV_EXPORT(dev_action) int dev_action(int a, int arg, int arg2)
     case DA_UNFISH_HOLES: for (int i = 0; i < S.nholes; i++) { S.holes[i].empty = 0; S.holes[i].catches = 0; } return 1;
     case DA_PLACE: {                   /* the staging page's teleports, in the order of its PLACES list */
         static const struct { int16_t x; uint8_t under; } P[] = {
-            {HATCH_X, 1}, {OFS + 700, 0}, {FAR_X + 120, 0}, {RIVER_X + 160, 0}, {WOLF_HOME - 170, 0}, {CAVE_X, 1}, {SAUNA_CX + 25, 2}, {PLOT_X[0] - 20, 0}, {WBED_X + 59, 2}, {TANK_X0 - 6, 2}};
+            {HATCH_X, 1}, {OFS + 700, 0}, {FAR_X + 120, 0}, {RIVER_X + 160, 0}, {WOLF_HOME - 170, 0}, {CAVE_X, 1}, {SAUNA_CX + 25, 2}, {PLOT_X[0] - 20, 0}, {WBED_X + 59, 2}, {TANK_X0 - 6, 2}, {BLACK_ICE0 + 100, 0}};
         if (arg < 0 || arg >= (int)(sizeof P / sizeof P[0]) || (P[arg].under == 2 && (P[arg].x > LOW_X ? S.aqua != 1 : S.sauna != 1 || (P[arg].x < SAUNA_X && S.wroom != 1)))) return 0;
         dev_teleport(P[arg].x, 0);
         S.under = P[arg].under; set_px(P[arg].x);

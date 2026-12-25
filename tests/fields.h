@@ -39,3 +39,5 @@ A(stuck, i) A(stuck_sil, 0) F(tent_heat, 20) A(fed_at, 8000 + i) F(freed, 1) F(t
 F(were, 1) F(were_hits, 3) F(were_rest, 0) F(smoke_paid, 2) F(net_min, 0) F(shut_at, 8990) F(were_min, 0)
 /* v49 */
 F(heap, 10)
+/* v50 */
+A(caught_black, 3 + i) A(best_black_cm, 50 + i) A(ever_black_cm, 53 + i) A(best_black_g, 1700 + i) A(ever_black_g, 2000 + i)

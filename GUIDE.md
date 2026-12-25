@@ -32,9 +32,11 @@ What a cooked, middle-sized fish is worth, in time with the stove lit (normal wi
 | Perch | 23 min | 1 | lake, jigging |
 | Whitefish | 1 h 25 min | 1 | lake, jigging, mostly without tapping A |
 | Grayling | 1 h 48 min | 1 | river, from Fishing 10 |
+| Ide | 1 h 40 min | 2 | the black river, jigging, from Fishing 20 |
 | Trout | 2 h 20 min | 2 | river, from Fishing 10 |
 | Pike | 2 h 20 min | 3 | lake, baited line |
 | Burbot | 2 h 20 min | 2 | lake, baited line |
+| Asp | 3 h 28 min | 4 | the black river, baited line or a fast jig, from Fishing 20 |
 | Salmon | 4 h 37 min | 4 | river, seldom, from Fishing 15 |
 | Burnt (any) | 6 min | 1 | the stove at a low Cooking level |
 
@@ -133,6 +135,10 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   at a time. It is 65-110 cm, feeds twice as much as a pike and gives 1 roe, 2 from 80 cm, 3 from 100 cm.
 - **River fish can get away** while you pull them up: trout and grayling 25%, salmon 40%, and 5 points less for each
   rod tier. A salmon that got away stays in the river and can bite again. Legendary fish never get away.
+- **The black river** (deep in the darkest forest, from Fishing 20): ide and asp live only here. The jig brings mostly ide. The asp hunts what runs, so
+  it is the whitefish the other way round: 1 jig in 4 brings one if you tap A, only 6 in 100 if you don't. Worms work too, and
+  otherwise the river neighbour's lure. A baited line takes a raw roach or perch as on the lake, and gets an asp 2 times in 5, else a burbot.
+  Asp get away 45% of the time while you pull them up, ide and burbot 25%, 5 points less for each rod tier. The net doesn't go in here.
 - **Far ice** (east of the lake): the fish bite as well as by the shore, but the very biggest keep to the deep
   here, and there are more bream and zander.
 - **Net** (from the workbench): it catches fish by itself, also with the game closed. It hangs between two holes: drill two on the lake close together (as near as the game lets you,
@@ -281,6 +287,9 @@ again: 4 maple, 4 bones). The bunker, cellar, log box, other gear and skills sta
 
 Past the cave's mouth the trees are giants and their crowns close overhead, so no moonlight gets in: you see just a little. You have a headlamp for it from the start. It lights by itself when you
 come and never runs out. Its beam shows a little more, only the way you face, and reaches less far the deeper you go; behind you it stays dark. Now and then its flame nearly dies.
+
+Deep in the forest you come out on the ice of the **black river** (see Fishing). There are no trees on it, but the crowns still close overhead. Your headlamp
+shines down through the ice, so stand still and look at what swims by. The something else keeps away from the ice.
 
 Mushrooms glow at the foot of a few trees; they are only to look at. Bats sleep in bunches under the crowns and fly up when you walk under them. They are harmless. Something else lives there too. It does nothing to you, but a wolf you have hit can follow you in.
 

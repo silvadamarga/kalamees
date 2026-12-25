@@ -142,7 +142,8 @@ def day_table():
 FISH = [  # name in tune.h, where, how
     ('perch', 'lake', 'jig'), ('roach', 'lake', 'jig'), ('ruff', 'lake', 'jig'), ('bream', 'far', 'jig'), ('whitefish', 'lake', 'jig'),
     ('pike', 'lake', 'line'), ('burbot', 'lake', 'line'), ('zander', 'far', 'line'),
-    ('trout', 'river', 'both'), ('grayling', 'river', 'both'), ('salmon', 'river', 'both')]
+    ('trout', 'river', 'both'), ('grayling', 'river', 'both'), ('salmon', 'river', 'both'),
+    ('ide', 'black', 'jig'), ('asp', 'black', 'asp')]
 
 
 def food(minutes):
@@ -151,8 +152,10 @@ def food(minutes):
 
 
 def fish_table():
-    place = {'lake': tx('järv', 'lake'), 'far': tx('järv, eriti kauge jää', 'lake, above all the far ice'), 'river': tx('jõgi', 'river')}
-    way = {'jig': tx('kirp', 'jig'), 'line': tx('und', 'baited line'), 'both': tx('kirp või und', 'jig or line')}
+    place = {'lake': tx('järv', 'lake'), 'far': tx('järv, eriti kauge jää', 'lake, above all the far ice'), 'river': tx('jõgi', 'river'),
+             'black': tx('must jõgi', 'black river')}
+    way = {'jig': tx('kirp', 'jig'), 'line': tx('und', 'baited line'), 'both': tx('kirp või und', 'jig or line'),
+           'asp': tx('und või kiire kirp', 'baited line or a fast jig')}
     return rows((f'<span class="ic">{fish_pic(f)}</span><b>{word(f.upper())}</b>', place[where], way[how],
                  f"{TUNE[f + '_cm_lo']}–{TUNE[f + '_cm_hi']} cm", food(TUNE[f + '_food_min']), TUNE['bones_' + f])
                 for f, where, how in FISH)
