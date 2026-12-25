@@ -117,7 +117,7 @@ static void dev_build(void)
     DEV_FIELD(1, "box_maple", "Stuff", "Maple logs in the box", S.box_maple, 0, 0, 999);
     DEV_FIELD(1, "water", "Stuff", "Water in the bucket at home (quarters)", S.water, 0, 0, 8);
     DEV_FIELD(1, "bones", "Stuff", "Bones", S.bones, 0, 0, 9999);
-    DEV_FIELD(1, "werewolf", "Stuff", "The werewolf: 0 in its burrow, 1 lured out, 2 dead", S.were, 0, 0, 2);
+    DEV_FIELD(1, "werewolf", "Stuff", "The werewolf: 0 in its burrow, 1 lured out, 2 dead, 3 back again", S.were, 0, 0, 3);
     DEV_FIELD(1, "wolf_head", "Stuff", "The werewolf's head: 0 none, 1 got it, 2 wearing it", S.wolf_head, 0, 0, 2);
     DEV_FIELD(1, "were_hits", "Stuff", "Silver arrows in the werewolf", S.were_hits, 0, 0, 99);
     DEV_FIELD(1, "net_min", "Stuff", "Net: 0 not made, else 1 + minutes it has fished between its two holes", S.net_min, 0, 0, 65535);
@@ -165,6 +165,7 @@ static void dev_build(void)
     DEV_FIELD(1, "potatoes", "Winter", "Raw (seed) potatoes", S.potatoes, 0, 0, 999);
     DEV_FIELD(1, "baked", "Winter", "Baked potatoes", S.baked, 0, 0, 999);
     DEV_FIELD(1, "puskar", "Winter", "Bottles of puskar carried (A on its card in the pack drinks one)", S.puskar, 0, 0, 99);
+    DEV_FIELD(1, "fangs", "Winter", "Werewolf's fangs", S.fangs, 0, 0, 99);
     DEV_FIELD(1, "bunker.low", "Winter", "Lower floor's ladder room (1 = dug)", S.low, 0, 0, 1);
     DEV_FIELD(1, "bunker.aquarium", "Winter", "Aquarium room (1 = dug)", S.aqua, 0, 0, 1);
     DEV_FIELD(1, "bunker.altar", "Winter", "Bone altar (1 = dug)", S.altar, 0, 0, 1);

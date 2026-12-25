@@ -236,6 +236,7 @@
     X(nest_pop_ms,      1000, "Stove & wood", "Bird's nest popup: A shuts it only after this long (ms), so tapping A to chop does not (number Claude's)") \
     X(bottle_one_in,      30, "Fishing", "The kirp brings up a bottle instead of the fish one bite in this many (Silver, Dec 24; number Claude's)") \
     X(bottle_map_pct,     50, "Fishing", "Bottle: % with a treasure map when you carry none, the rest have a message (Silver, Dec 24)") \
+    X(fang_pop_ms,      2000, "Hunting", "Popup with the werewolf's fang: buttons don't shut it before this long (ms), as you were just shooting (number Claude's)") \
     X(note_pop_ms,      3000, "Fishing", "Bottle with a message: A shuts the popup only after this long (ms), so tapping A to jig does not (number Claude's)") \
     X(map_dig_px,          5, "Stove & wood", "Treasure map: dig this near the X (px) (number Claude's)") \
     X(map_silver,          2, "Stove & wood", "Silver in a treasure chest that has silver (number Claude's)") \
@@ -349,8 +350,8 @@
     X(wolf_bite_ms,     1000, "Hunting", "A wolf at your side bites every ms (each bite -1 heart) (Silver, Dec 23: a little slower; was 800)") \
     X(wolf_give_px,      250, "Hunting", "The angry wolf gives up when you are this far, or underground (px)") \
     X(dark_lvl,          150, "Hunting", "Dark forest: how much darker (64 = one shade, max 192)") \
-    X(bear_arrows,        10, "Hunting", "Arrows it takes to bring the cave bear down (Silver: 10)") \
-    X(bear_silver_pts,     3, "Hunting", "...a silver arrow counts as this many (Silver, Dec 23: 3, so 4 of them)") \
+    X(bear_arrows,         8, "Hunting", "Arrows it takes to bring the cave bear down (Silver, Dec 25: 8, was 10)") \
+    X(bear_silver_pts,     3, "Hunting", "...a silver arrow counts as this many (Silver, Dec 23: 3, so 3 of them)") \
     X(bones_bear,         10, "Hunting", "Bones from the cave bear (Silver: 10)") \
     X(bear_bait,            3, "Hunting", "Fish to lay before the den until the cave bear wakes and comes out (0 = it is always out; number Claude's)") \
     X(bear_wake_ms,      4000, "Hunting", "...and it comes this long after the last one: time to back off (ms; number Claude's)") \
