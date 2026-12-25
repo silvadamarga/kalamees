@@ -187,7 +187,7 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
 - **Rod** (the jig bites 10% faster a tier, lines 10%, then 6%, then 3%): 4 spruce + 2 bones, then 4 pine + 6 bones, then 4 birch + 12 bones.
 - **Sled** (+5 logs a tier, 4 tiers, 10 → 15 → 20 → 25 → 30): 6 spruce, then 6 pine (Crafting 3), then 6 birch (Crafting 6), last 8 birch + 6 smelted silver (Crafting 8).
 - **Cord**: 3 fibres, as many as you like. The first bow needs one for its string. Two things in the forest give fibres: the **roots** of a spruce
-  you felled (A at the stump, 1 fibre, once a stump) and the bark of the old **willow** between the bog's pools (3, again after a day). The wolf and the bear take the fibres you carry; the cord stays at home.
+  you felled (A at the stump, 1 fibre, once a stump) and the bark of the old **willow** between the bog's pools (3, again after 5 hours). The wolf and the bear take the fibres you carry; the cord stays at home.
 - **Bow**: 4 spruce + 1 cord. Then the **maple bow** (level 2): 3 maple + 6 bones. A full draw takes 0.6 s
   instead of 1 s and the arrow flies about 185 px instead of 134.
 - **Arrows**: 5 for 1 spruce + 2 bones, up to 99.

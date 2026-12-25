@@ -319,7 +319,7 @@
     X(bow_cord,             1, "Cord", "Cords in the first bow (0 = none)") \
     X(fibre_roots,          1, "Cord", "Fibres from the roots of a felled spruce, once a stump") \
     X(fibre_willow,         3, "Cord", "Fibres from the bark of the willow in the bog") \
-    X(willow_back_min,   1440, "Cord", "The willow's bark can be stripped again after (game min)") \
+    X(willow_back_min,    300, "Cord", "The willow's bark can be stripped again after (game min)") \
     X(fibre_ms,          1800, "Cord", "Gathering fibres takes (ms)") \
     X(ore_pieces,          3, "Silver", "Pieces of ore in the silver veins in the bear's cave") \
     X(ore_regrow_min,    120, "Silver", "Mined out veins have silver again after (game min; Silver, Dec 23: 2 h, was a day)") \
