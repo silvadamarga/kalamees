@@ -423,27 +423,13 @@ def hang_fish(a, x, y, tone=0.0, flip=False):
                         'f': ('smoked', 0.7 + tone), 'h': ('amber', 0.92), 'E': ('beam', 0.05)})
 
 
-def line_fish(a, x, y, tone=0.0, ln=0):
-    """A smoked fish hung by its head from a clothes line (Silver, Dec 21): x is its middle,
-    y the line's row; a bit of twine, the head, the body down to a forked tail. ln adds rows."""
-    rows = ['..s..', '.KFK.', 'KEfFK', 'KffFK', 'KfhFK', '.ffF.'] + ['.ffF.'] * ln + ['.fFF.', '..F..', '.FKF.', 'F...F']
-    a.rows(x - 2, y, rows, {'s': ('straw', 0.5), 'K': ('smoked', 0.25 + tone), 'F': ('smoked', 0.42 + tone),
-                            'f': ('smoked', 0.64 + tone), 'h': ('amber', 0.9), 'E': ('beam', 0.05)})
-
-
-def clothes_line(a, x0, x1, y, sag, fish, skip=()):
-    """Twine strung from nail to nail, sagging in the middle, a fish every few px (fish = the
-    spacing); skip: x ranges left empty (a lantern in the way)."""
+def clothes_line(a, x0, x1, y, sag):
+    """Twine strung from nail to nail, sagging in the middle."""
     for x in range(x0, x1 + 1):
         t = (x - x0) / max(1, x1 - x0)
         a.put(x, y + int(round(sag * (1 - (2 * t - 1) ** 2))), 'straw', 0.38 + 0.08 * (x % 3 == 0))
     a.put(x0, y, 'iron', 0.6)
     a.put(x1, y, 'iron', 0.6)
-    for k, fx in enumerate(range(x0 + 4, x1 - 2, fish)):
-        if any(s0 <= fx <= s1 for s0, s1 in skip):
-            continue
-        t = (fx - x0) / max(1, x1 - x0)
-        line_fish(a, fx, y + int(round(sag * (1 - (2 * t - 1) ** 2))) + 1, 0.05 * (k % 3) - 0.05, ln=(k * 7) % 3)
 
 
 def rag_rug(a, x0, x1, cols=('red', 'blue', 'straw', 'green')):
@@ -739,8 +725,8 @@ def draw_cellar(a, x0):
 
 def draw_smoke(a, x0):
     """A chimneyless smoke room (Silver, Dec 21: like an old suitsusaun, the smoke fills the room
-    and finds its own way out): sooty walls, a low stone hearth, fish tied on strings from the
-    beam at every height. The game draws the moving smoke over it (smoke_room in game.c);
+    and finds its own way out): sooty walls, a low stone hearth, three empty
+    fish lines. The game hangs the fish (draw_smoke_lines) and draws the moving smoke over it (smoke_room in game.c);
     the picture only bakes in a soft haze under the ceiling (Art.haze)."""
     room_frame(a, x0)
     a.layer = WALL                                          # soot: the boards go black towards the ceiling
@@ -764,10 +750,10 @@ def draw_smoke(a, x0):
             hot = a.rng.random() < 0.22 + 0.06 * (y - 140)
             a.put(x, y, 'flame' if hot else 'beam', (0.45 + 0.4 * a.rng.random()) if hot else 0.12 + 0.1 * a.rng.random(), hot)
     a.light(x0 + 21, 148, 50, 0.8, 'ember')
-    # clothes lines across the room, fish hung by their heads (Silver); the low one over the hearth
-    clothes_line(a, x0 + 6, x0 + 69, 77, 3, 7, skip=((x0 + 49, x0 + 59),))
-    clothes_line(a, x0 + 6, x0 + 69, 89, 2, 7)
-    clothes_line(a, x0 + 6, x0 + 37, 127, 1, 7)
+    # clothes lines across the room, the low one over the hearth; the game hangs the fish (draw_smoke_lines in game.c)
+    clothes_line(a, x0 + 6, x0 + 69, 77, 3)
+    clothes_line(a, x0 + 6, x0 + 69, 89, 2)
+    clothes_line(a, x0 + 6, x0 + 37, 127, 1)
     # cleaning table with a board, a knife and a fish
     a.rect(x0 + 40, 136, x0 + 68, 139, 'beam', 0.55)
     a.rect(x0 + 40, 136, x0 + 68, 137, 'beam', 0.72)
@@ -1051,7 +1037,12 @@ def ladder_only():
         d = ((old - c) ** 2).sum(1)
         keep.append(old[d.argmin()] if d.min() < 0.004 else c)
     keep = np.unique(np.array(keep), axis=0)
-    Image.fromarray(snap_map(im, keep)).save(os.path.join(PNG, 'room_ladder.png'))
+    out = snap_map(im, keep)
+    # the bunker floor's front edge goes on over the hole, the lit floor just left of it carried on (Silver, Dec 25);
+    # floor_put in game.c lays it over the climber
+    core = np.array(Image.open(os.path.join(PNG, 'world_v7.png')).convert('RGBA'))
+    out[152 - LOW_Y0:158 - LOW_Y0, 445 - LOW_X0:465 - LOW_X0] = core[152:158, 425:445]
+    Image.fromarray(out).save(os.path.join(PNG, 'room_ladder.png'))
     nnew = len({tuple(k) for k in (keep * 255).round().astype(int)} - {tuple(k) for k in (old * 255).round().astype(int)})
     print('room_ladder.png: %d colours, %d new' % (len(keep), nnew))
 

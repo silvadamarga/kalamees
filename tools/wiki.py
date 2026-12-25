@@ -169,16 +169,17 @@ def tree_table():
 
 def room_table():
     box, shed, cellar = TUNE['box_cap'], TUNE['shed_cap'], TUNE['cellar_cap']
-    more, spuds, still = TUNE['smoke_food_pct'] - 100, TUNE['still_spuds'], dur(TUNE['still_min'])
+    more, smoke, spuds, still = TUNE['smoke_food_pct'] - 100, dur(TUNE['smoke_min']), TUNE['still_spuds'], dur(TUNE['still_min'])
+    per = TUNE['smoke_per_log']
     use = {'WORKSHOP': tx('Varustuse meisterdamine ja parandamine.', 'Making and upgrading gear.'),
            'WOODSHED': tx(f'Puukasti mahub {box} asemel {shed} palki.', f'The log box holds {shed} logs instead of {box}.'),
            'FISH CELLAR': tx(f'{cellar} küpset või suitsutatud kala, mis ei rikne kunagi. Toores ja kõrbenud kala jääb kotti.',
                              f'{cellar} cooked or smoked fish that never go bad. Raw and burnt fish stay in the pack.'),
-           'SMOKEHOUSE': tx(f'Ühe palgiga suitsukala: {more}% rohkem toitu, ei rikne.',
-                            f'Smoked fish for one log: {more}% more food, never goes bad.'),
+           'SMOKEHOUSE': tx(f'Riputa toored kalad nööridele, kuni 12. Üks palk suitsutab {per} kala, aega kulub {smoke}: {more}% rohkem toitu, ei rikne.',
+                            f'Hang raw fish on the lines, 12 at most. One log smokes {per} fish in {smoke}: {more}% more food, never goes bad.'),
            'PUSKAR ROOM': tx(f'Iga pudel puskarit võtab {spuds} kartulit. Üks ajamine võtab 1 palgi, pangetäie vett ja {still}.',
                              f'Each bottle of puskar takes {spuds} potatoes. One run takes 1 log, a bucket of water and {still}.')}
-    return rows((f'<b>{word(n)}</b>', cost(s, p, b, m), use[n]) for n, s, p, b, _, m in ROOM)
+    return rows((f'<b>{word(n)}</b>', cost(s, p, b), use[n]) for n, s, p, b, _ in ROOM)
 
 
 GEAR = {  # RECIPE's order (the UP_ enum in game.c): what each step gives, in Estonian and English
@@ -192,7 +193,6 @@ GEAR = {  # RECIPE's order (the UP_ enum in game.c): what each step gives, in Es
     'BUCKET': [('vesi jääaugust', 'water from an ice hole'), ('suur pang: kaks korda rohkem vett', 'big bucket: twice as much water')],
     'FISH CELLAR': [('+{cellar_step} kohta', '+{cellar_step} places')] * 3, 'WOODSHED': [('+{shed_step} palki', '+{shed_step} logs')] * 3,
     'PACK': [('+{pack_step} kohta', '+{pack_step} places')] * 2,
-    'SMOKEHOUSE': [('+1 kala ühe palgiga', '+1 fish per log')] * 2,
     'PUSKAR STILL': [('+1 pudel korraga ({still_spuds} kartulit pudel)', '+1 bottle at a time ({still_spuds} potatoes each)')] * 2,
     'SILVER TIPS': [('üks tabamus tapab hundi', 'one hit fells a wolf')],
     'SILVER KIRP': [('kirp võtab {silver_kirp_pct}% varem, järvel ja jõel', 'the jig bites {silver_kirp_pct}% sooner, lake and river')]
