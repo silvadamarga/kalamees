@@ -6,9 +6,9 @@ cd "$(dirname "$0")"
 # wasm-ld: from lld; ROCm ships one too
 command -v wasm-ld >/dev/null 2>&1 || { [ -x /opt/rocm/lib/llvm/bin/wasm-ld ] && PATH="$PATH:/opt/rocm/lib/llvm/bin"; }
 mkdir -p build
-# The staging page has cheats: the dev hooks are built in. The Pages workflow builds the PR in a folder named stg.
+# The staging page has cheats: the dev hooks are built in. tools/staging.sh builds every open PR this way for Pages.
 DEV=
-case "${STAGING:-0}:$PWD" in 1:*|*/stg) DEV=-DKALAMEES_DEV; echo "staging build, with cheats" ;; esac
+if [ "${STAGING:-0}" = 1 ]; then DEV=-DKALAMEES_DEV; echo "staging build, with cheats"; fi
 python3 art/export.py
 python3 tools/lang.py
 clang --target=wasm32 -O2 -nostdlib -ffreestanding -fno-builtin -Wall -Wextra -Wno-unused-parameter $DEV \
