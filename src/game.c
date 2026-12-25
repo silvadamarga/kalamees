@@ -456,7 +456,7 @@ typedef struct {
     /* v23: the cave bear (Silver): arrows in it, game minute it died (0 = alive); the bear suit
      * it gives (0 none, 1 got it, 2 wearing it) */
     uint8_t bear_hits, bear_suit, wolf_head, bear_bait;   /* bear_bait (Dec 25; was a pad byte, zero in older saves): raw fish laid before its den */
-      /* wolf_head (Silver, Dec 21; was a pad byte, zero in older saves): 0 none, 1 got it, 2 wearing it */
+      /* wolf_head (Silver, Dec 21; was a pad byte, zero in older saves; from the werewolf since Dec 25, before from the first wolf): 0 none, 1 got it, 2 wearing it */
     int32_t bear_dead;
     /* v24: maple (Silver): its logs in the box (box[] holds the first three kinds), the skis
      * made from it (0 none, 1 made) and the maples at the dark forest's edge */
@@ -662,6 +662,7 @@ static struct {
     uint8_t bear_mad, arr_ug, arr_sil, pad_b;   /* bear_mad: it comes for you; arr_ug: the arrow was shot in the cave; arr_sil: it has a silver tip */
     uint8_t were_mad, were_body;     /* the werewolf comes for you; it lies dead where it fell (not saved) */
     uint32_t were_wake, were_swipe, were_hit_at, were_howl;   /* as the bear's below */
+    uint32_t were_hurt_at, were_die_at, were_look;   /* silver hit it; it fell; you look its way until (ms, 0 = no) */
     uint32_t bear_wake;              /* it has smelled the fish and comes out of its den then (ms), 0 = no */
     uint32_t bear_swipe, bear_hit_at, bear_roar;  /* when its next swipe lands; when the last one did; roaring until (ms) */
     uint8_t away;
@@ -813,6 +814,7 @@ static const uint16_t SFX_BAD[] = {200, 120, 150, 200};
 static const uint16_t SFX_EAT[] = {400, 40, 0, 50, 420, 40, 0, 50, 380, 60};
 static const uint16_t SFX_BOW[] = {0, 330, 900, 25, 600, 60};   /* quiet while drawing, then the twang */
 static const uint16_t SFX_GROWL[] = {90, 120, 70, 160, 60, 220};
+static const uint16_t SFX_HOWL[] = {70, 180, 60, 200, 0, 120, 196, 70, 233, 70, 277, 80, 330, 100, 392, 260, 415, 120, 392, 160, 370, 110, 330, 110, 277, 120, 220, 160};   /* the werewolf */
 /* Silver (Dec 20): "look over the other game sounds, add/fix": the actions that were silent,
  * the panels, hearts, sleep, death and the weather. Mine, all short so they never get in the way. */
 static const uint16_t SFX_TICK[] = {1500, 12};                                       /* a panel's row moves */
@@ -3434,7 +3436,9 @@ static int in_cave(void) { return S.under && S.px >= DARK_X; }
 /* The werewolf (libahunt; Dec 25, an idea from the players): behind the bear's den goes a burrow. With the winter's first bear shot
  * and the den empty, a raw salmon laid there brings it out. Only silver hurts it, were_arrows of them, and the tips stay
  * in it. It comes back out whenever you climb down until it is dead, wounds and all. Its pelt keeps the wolf off you. */
-#define WERE_REACH 24
+#define WERE_REACH 34                /* its claws reach you from here */
+#define WERE_HOWL_MS 1600            /* it comes out howling: time to back off */
+#define WERE_HURT_MS 500             /* silver stops it this long */
 static int burrow_open(void) { return S.were == 0 && S.bear_suit && !bear_alive(); }
 static int were_out(void) { return S.were == 1 && !R.were_wake; }
 static int were_ahead(void)
@@ -3478,14 +3482,14 @@ static void were_update(uint32_t dt, int x)
     if (!R.were_mad) {
         R.were.moving = 0;
         if (iabs(d) >= near || S.dead) return;
-        R.were_mad = 1; R.were.until = R.were_howl = R.now + 1100;
-        say("A WEREWOLF! ONLY SILVER HURTS IT"); sfx(SFX_GROWL, 3);
+        R.were_mad = 1; R.were.until = R.were_howl = R.were_look = R.now + WERE_HOWL_MS; R.were_hit_at = R.were_hurt_at = 0;
+        say("A WEREWOLF! ONLY SILVER HURTS IT"); SFX(SFX_HOWL);
     }
     if ((int32_t)(R.now - R.were.until) < 0) { R.were.moving = 0; return; }   /* howling, or stung by silver */
     if (iabs(d) > WERE_REACH) {
         R.were.moving = 1;
         R.were.xf += R.were.dir * (int32_t)dt * TUN.were_charge * 256 / 1000;
-        R.were_swipe = R.now + 350;
+        R.were_swipe = R.now + 360;      /* the arm goes back first */
         return;
     }
     R.were.moving = 0;
@@ -3755,20 +3759,23 @@ static int game_ahead(void)
 enum { AH_FALLS = 1, AH_GONE /* used up: silver in the werewolf */, AH_STUCK };
 static int arrow_hits(int ax)
 {
-    if (R.arr_ug && were_out() && iabs((R.were.xf >> 8) - ax) <= 12) {
+    if (R.arr_ug && were_out() && iabs((R.were.xf >> 8) - ax) <= 16) {
         SB b = sb(R.msg, sizeof R.msg);
         if (!R.arr_sil) { ss(&b, "IT DOESN'T FEEL IT. ONLY SILVER HURTS"); sfx(SFX_GROWL, 3); return AH_FALLS; }
+        R.were_hurt_at = R.now | 1; R.were_howl = R.now; R.were_mad = 1;
         if (++S.were_hits >= TUN.were_arrows) {
-            S.were = 2; R.were_mad = 0; R.were_body = 1; R.wolf_mad = 0;
+            R.were_die_at = R.now;
+            S.were = 2; S.wolf_head = 2; R.were_mad = 0;   /* its head goes on yours (it was the wolf's until Dec 25) */
+            R.were_body = 1; R.wolf_mad = 0;
             S.bones = (uint16_t)imin(9999, S.bones + TUN.bones_were);
-            ss(&b, "+"); si(&b, TUN.bones_were); ss(&b, " BONES. WOLVES WILL LET YOU BE");
+            ss(&b, "+"); si(&b, TUN.bones_were); ss(&b, " BONES AND ITS HEAD. WOLVES WILL LET YOU BE");
             S.were_min = imax(1, S.t - S.born);       /* one a winter, so this is its speedrun time */
             SB bb = sb(R.banner, sizeof R.banner); ss(&bb, "WEREWOLF SPEEDRUN "); dur(&bb, S.were_min); R.banner_until = R.now + 6000;
             send_were();
             sfx(SFX_LEVEL, 4);
         } else {
             ss(&b, "SILVER BURNS IT "); si(&b, S.were_hits); ss(&b, "/"); si(&b, TUN.were_arrows);
-            R.were.until = R.now + 500; R.were.moving = 0;
+            R.were.until = R.now + WERE_HURT_MS; R.were.moving = 0;
             R.were.xf += R.arr_dir * 10 * 256;               /* knocked back a little */
             sfx(SFX_GROWL, 3);
         }
@@ -3837,11 +3844,11 @@ static int arrow_hits(int ax)
             S.wolf_dead = S.t | 1; R.wolf_mad = 0;
             S.bones = (uint16_t)imin(9999, S.bones + TUN.bones_wolf);
             ss(&b, "THE WOLF IS DOWN! +"); si(&b, TUN.bones_wolf); ss(&b, " BONES");
-            if (!S.bed_fur) { S.bed_fur = 1; S.wolf_head = 2;
+            if (!S.bed_fur) { S.bed_fur = 1;
                 S.silver = (uint8_t)imin(99, S.silver + TUN.wolf_silver);   /* Dec 25: silver before the bear, enough for a batch of tips. Only the first: a wolf comes back every hour */
                 if (TUN.wolf_silver) { ss(&b, ", "); si(&b, TUN.wolf_silver); ss(&b, " SILVER"); }
-                ss(&b, ", FUR AND HEAD");
-            }   /* Silver: its fur goes on the bed, its head on yours */
+                ss(&b, ", FUR");
+            }   /* Silver: its fur goes on the bed */
             sfx(SFX_LEVEL, 4);
         } else {
             ss(&b, R.wolf_mad || S.were == 2 ? "HIT THE WOLF " : "THE WOLF ATTACKS! "); si(&b, S.wolf_hits); ss(&b, "/"); si(&b, TUN.wolf_arrows);
@@ -4904,7 +4911,7 @@ static void draw_angler_body(const Sprite *a, int f, int x, int y, int flip, int
             if (h < 3) *q = *q == fur ? light : fur;
         }
     }
-    const Sprite *hd = whead ? &SPR_wolf_head : &SPR_suit_head;     /* the bear's (or the wolf's, Silver) head, worn as a hood */
+    const Sprite *hd = whead ? &SPR_wolf_head : &SPR_suit_head;     /* the bear's (or the werewolf's, Silver) head, worn as a hood */
     int left = flip ? a->fw - 1 - (x0 - 3) - (hd->fw - 1) : x0 - 3;
     gfx_sprite_parts(hd, 0, 0, 0, x + left * scale, y + (top + 5 - (hd->h - 1)) * scale, flip, scale);
 }
@@ -6206,15 +6213,54 @@ static void draw_bear_eyes(void)
     for (int k = 0; k < 2; k++)
         gfx_rect((flip ? ex - k : ex + k) - cam, vy(y), 1, 1, sway(520, 1, (uint32_t)k * 90u) >= 0 ? C_Y : C_O);
 }
-/* The werewolf (art/scripts/libahunt.py): frames stand, two strides, claws up, dead. Always in front: it is only out to get you. */
+/* The werewolf (art/scripts/libahunt.py). Always in front: it is only out to get you. Until it comes for you, there are only
+ * its eyes in the den (draw_cave). It howls, charges on all fours, gets up on its hind legs when it is near, draws its arm
+ * back before each blow, flinches from silver, and falls down dead. */
+static const Sprite *were_sprite(int *f)
+{
+    uint32_t t;
+    *f = 0;
+    if (S.were == 2) {                                   /* staggers, on its knees, on its face */
+        static const uint16_t AT[6] = {160, 420, 720, 900, 1020, 1900};
+        t = R.now - R.were_die_at;
+        while (*f < 6 && t >= AT[*f]) ++*f;
+        return &SPR_a_were_die;
+    }
+    if (R.were_hurt_at && (t = R.now - R.were_hurt_at) < WERE_HURT_MS) { *f = t > 260; return &SPR_a_were_hurt; }
+    if ((int32_t)(R.were_howl - R.now) > 0) {            /* down, up, and the head thrown back */
+        t = WERE_HOWL_MS - (R.were_howl - R.now);
+        *f = t < 560 ? (int)(t / 112) : 5 + (int)(R.now / 80 & 1);
+        return &SPR_a_were_howl;
+    }
+    if (R.were.moving) {
+        const Sprite *s = iabs(px() - (R.were.xf >> 8)) > WERE_REACH + 34 ? &SPR_a_were_run : &SPR_a_were_walk;
+        *f = anim_frame(s, 0);
+        return s;
+    }
+    if (R.were_hit_at && (t = R.now - R.were_hit_at) < 480) { *f = t < 130 ? 2 : t < 260 ? 3 : t < 370 ? 4 : 5; return &SPR_a_were_claw; }
+    int32_t next = (int32_t)(R.were_swipe - R.now);
+    if (next < 360) { *f = next < 190; return &SPR_a_were_claw; }
+    *f = anim_frame(&SPR_a_were_idle, 0);
+    return &SPR_a_were_idle;
+}
+static int were_down(void) { return S.were == 2 && R.now - R.were_die_at > 1000; }   /* it lies there: behind you */
 static void draw_were(void)
 {
-    if (!in_cave() || !(were_out() || (S.were == 2 && R.were_body))) return;
-    int x = R.were.xf >> 8, f = 0;
-    if (S.were == 2) f = 4;
-    else if ((R.were_mad && (int32_t)(R.now - R.were_howl) < 0) || (R.were_hit_at && R.now - R.were_hit_at < 300)) f = 3;
-    else if (R.were.moving) f = 1 + (int)(R.now / 150 & 1);
-    spr_anchor(&SPR_a_libahunt, f, x, CAVE_FLOOR, R.were.dir < 0);
+    if (!in_cave() || !((were_out() && R.were_mad) || (S.were == 2 && R.were_body))) return;
+    int x = R.were.xf >> 8, f;
+    const Sprite *s = were_sprite(&f);
+    spr_anchor(s, f, x, CAVE_FLOOR, R.were.dir < 0);
+    /* silver smokes in the wound, and longer when it is dead */
+    uint32_t t = R.now - R.were_hurt_at, len = S.were == 2 ? 3200 : 900;
+    if (!R.were_hurt_at || t >= len) return;
+    for (uint32_t i = 0; i < 18; i++) {
+        uint32_t h = (i + 3) * 2654435761u, age = (t + (h >> 8 & 511)) % 640;
+        if (t < age || t - age > len - 640) continue;    /* not before the arrow; the last puffs rise and are gone */
+        int down = S.were == 2 ? imin(30, (int)t / 36) : 0;
+        int sx = x + (4 + down / 2) * R.were.dir + (int)(h >> 18 & 15) - 8 + sway(900, 1 + (int)age / 160, h), sy = CAVE_FLOOR - 46 + down + (int)(h >> 24 & 7) - (int)age / 16;
+        int z = age < 120 ? 1 : age < 420 ? 3 : 2;       /* a spark, a puff, and it thins out */
+        gfx_rect(sx - cam, vy(sy), z, z == 3 ? 2 : 1, age < 120 ? C_W : age < 420 ? C_S : C_L);
+    }
 }
 static void draw_were_bar(void)
 {
@@ -6324,9 +6370,13 @@ static void draw_cave(void)
         if (dx + d->w > cam && dx < cam + SCREEN_W) spr_world(d, 0, dx, CAVE_DECO[i].row - d->h + 1, 0);
     }
     spr_world(ore_left() ? &SPR_c_ore : &SPR_c_ore_e, 0, ORE_X - 22, CAVE_FLOOR - 40, 0);
-    if (burrow_open() || (S.were == 1 && R.were_wake)) {   /* red eyes deep in the empty den */
-        if ((R.now / 90) % 17) for (int k = 0; k < 2; k++) gfx_rect(LAIR_CX + 4 + k * 7 - cam, vy(CAVE_FLOOR - 27), 2, 1, C_R);
-        if (S.were == 1) { const Sprite *s = swim_spr(F_SALMON); spr_world(s, 0, BAIT_X - s->fw, CAVE_FLOOR - s->h + 2, 0); }
+    if (burrow_open() || (S.were == 1 && !R.were_mad)) {   /* red eyes deep in the empty den; they narrow, blink and turn after you */
+        int look = iclamp((px() - LAIR_CX) / 40, -2, 3), y = CAVE_FLOOR - 27 + sway(1900, 1, 0);
+        if ((R.now / 90) % 37 > 1) for (int k = 0; k < 2; k++) {
+            int ex = LAIR_CX + 2 + look + k * 8 - cam;
+            gfx_rect(ex, vy(y), 4, 1, C_R); gfx_rect(ex + 1, vy(y) + 1, 2, 1, C_R); gfx_rect(ex + 1 + (look > 0), vy(y), 1, 1, C_Y);
+        }
+        if (S.were == 1 && R.were_wake) { const Sprite *s = swim_spr(F_SALMON); spr_world(s, 0, BAIT_X - s->fw, CAVE_FLOOR - s->h + 2, 0); }
         return;
     }
     if (!bear_asleep()) return;
@@ -7059,6 +7109,14 @@ static void draw_world(void)
 {
     int x = px();
     cam = iclamp(x - 160, 0, WORLD_W - SCREEN_W);
+    int left = (int32_t)(R.were_look - R.now);
+    if (in_cave() && R.were_look && left > 0 && left <= WERE_HOWL_MS) {   /* you look at the werewolf while it howls; the howl shakes the cave */
+        int w = R.were.xf >> 8, ease = imin(300, imin(left, WERE_HOWL_MS - left));
+        int to = imax(iclamp(cam, w - 240, w - 80), x - 290);
+        cam += (imin(to, x - 30) - cam) * ease / 300;
+        if (left < WERE_HOWL_MS - 560 && left > 200) cam += (int)(R.now / 40 & 1) * 2 - 1;
+        cam = iclamp(cam, 0, WORLD_W - SCREEN_W);
+    }
     {
         int k = wx_kind(wx_now());
         R.cloudy = TUN.wx_fx && (k == WX_BLIZZARD || k == WX_SNOW || k == WX_LOWP || k == WX_FOG);
@@ -7151,6 +7209,7 @@ static void draw_world(void)
     water_life();
 
     /* game in the woods: hares, the wolf (its eyes glow) and the ones shot lately */
+    if (were_down()) draw_were();
     for (int i = 0; i < NHARES && R.beasts_ok; i++) {
         int hx = R.hare[i].xf >> 8, dead = S.hare_dead[i] && !hare_alive(i);
         if (dead && S.t - S.hare_dead[i] > TUN.body_min) continue;
@@ -7412,7 +7471,7 @@ static void draw_world(void)
     if (!S.under == !R.arr_ug) draw_arrow();
     if (!S.under && wolf_front()) { draw_wolf(); draw_wolf_eyes(); }
     if (bear_front()) { draw_bear(); draw_bear_eyes(); }
-    draw_were();
+    if (!were_down()) draw_were();
     /* the cat (Silver), in front of you: wild in the mixed woods, then on the hearth; asleep while the stove is warm */
     if (!S.cat_home) spr_anchor(&SPR_a_cat_sit, anim_frame(&SPR_a_cat_sit, 0), CAT_X, GROUND_Y, x < CAT_X);
     else if (R.lap == LAP_ON && R.sitting) {                      /* on your lap, drawn with you; it purrs */
@@ -8623,7 +8682,7 @@ static void draw_char(void)
         }
         if (sel) { gfx_text(196, y + 7, "<", C_Y); gfx_text(274, y + 7, ">", C_Y); }
         if (p == CR_WOLF) {
-            gfx_text(154, y + 7, "WOLF", C_L);
+            gfx_text(154, y + 7, "WEREWOLF", C_L);
             gfx_text_right(sel ? 272 : 280, y + 7, S.wolf_head == 2 ? "ON" : "OFF", C_W);
             continue;
         }

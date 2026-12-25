@@ -118,6 +118,7 @@ static void dev_build(void)
     DEV_FIELD(1, "water", "Stuff", "Water in the bucket at home (quarters)", S.water, 0, 0, 8);
     DEV_FIELD(1, "bones", "Stuff", "Bones", S.bones, 0, 0, 9999);
     DEV_FIELD(1, "werewolf", "Stuff", "The werewolf: 0 in its burrow, 1 lured out, 2 dead", S.were, 0, 0, 2);
+    DEV_FIELD(1, "wolf_head", "Stuff", "The werewolf's head: 0 none, 1 got it, 2 wearing it", S.wolf_head, 0, 0, 2);
     DEV_FIELD(1, "were_hits", "Stuff", "Silver arrows in the werewolf", S.were_hits, 0, 0, 99);
     DEV_FIELD(1, "net_min", "Stuff", "Net: 0 not made, else 1 + minutes it has fished between its two holes", S.net_min, 0, 0, 65535);
     DEV_FIELD(1, "fibres", "Stuff", "Fibres for cord", S.fibres, 0, 0, 99);
