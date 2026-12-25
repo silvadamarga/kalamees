@@ -250,14 +250,15 @@ static void dev_teleport(int x, int under)
 enum {
     DA_GIVE, DA_BITE_NOW, DA_TREES_BACK, DA_NEW_WINTER, DA_KILL, DA_REVIVE, DA_FILL_STOVE, DA_GOTO, DA_GOTO_BUNKER,
     DA_MAX_SKILLS, DA_CLEAR_PACK, DA_RESET_TIPS, DA_FILL_SLED, DA_JIG_NOW, DA_ALL_GEAR, DA_STARVE, DA_CLEAR_HOLES,
-    DA_UNFISH_HOLES, DA_SET_LEVEL, DA_PLACE, DA_GAME_BACK, DA_MAP, DA_MAP_NEST, DA_BOTTLE
+    DA_UNFISH_HOLES, DA_SET_LEVEL, DA_PLACE, DA_GAME_BACK, DA_MAP, DA_MAP_NEST, DA_BOTTLE,
+    DA_MAX_ROOMS, DA_MAX_GEAR, DA_STOCK, DA_FULL
 };
 DEV_EXPORT(dev_action) int dev_action(int a, int arg, int arg2)
 {
     R.dirty = 1;
     switch (a) {
     case DA_GIVE:
-        if (arg < IT_PR || arg >= NITEMS || S.npack >= MAX_PACK) return 0;
+        if (arg < IT_PR || arg >= NITEMS || S.npack >= pack_cap()) return 0;
         add_item((uint8_t)arg);
         return 1;
     case DA_BITE_NOW:
@@ -323,6 +324,30 @@ DEV_EXPORT(dev_action) int dev_action(int a, int arg, int arg2)
         if (arg == 2) S.tmap = 0;
         R.bottle_next = (uint8_t)iclamp(arg, 1, 2);
         if (R.jig_x) R.jig_end = R.now;
+        return 1;
+    case DA_MAX_ROOMS:                 /* both floors all dug */
+        S.rooms = NROOMS; S.dig_until = 0;
+        S.radio = S.low = S.aqua = S.altar = S.sauna = S.wroom = 1;
+        return 1;
+    case DA_MAX_GEAR:                  /* everything the workbench and the two neighbours have, at its last tier */
+        S.tier[UP_ROD] = (uint8_t)tier_max(UP_ROD); S.tier[UP_SLED] = (uint8_t)tier_max(UP_SLED); S.tier[UP_BOW] = (uint8_t)tier_max(UP_BOW);
+        S.bucket = (uint8_t)tier_max(UP_BUCKET); S.pack_tier = (uint8_t)tier_max(UP_PACK); S.still_tier = (uint8_t)tier_max(UP_STILL);
+        S.cellar_tier = (uint8_t)tier_max(UP_CELLAR); S.shed_tier = (uint8_t)tier_max(UP_SHED); S.sil_kirp = (uint8_t)tier_max(UP_KIRP);
+        S.skis = S.tent = 1; tent_ice();
+        S.arrows = (uint8_t)imax(S.arrows, 40); S.sil_arrows = (uint8_t)imax(S.sil_arrows, 20);
+        S.lures = 255;
+        return 1;
+    case DA_STOCK: {                   /* the box full, a quarter of each wood, and plenty of the rest */
+        int n = box_cap() / NTR;
+        for (int i = 0; i < NTR; i++) *box_of(i) = (uint16_t)imax(*box_of(i), n);
+        S.bones = (uint16_t)imax(S.bones, 200); S.potatoes = (uint16_t)imax(S.potatoes, 30); S.baked = (uint16_t)imax(S.baked, 10);
+        S.silver = (uint8_t)imax(S.silver, 30); S.worms = (uint8_t)imax(S.worms, 20); S.puskar = (uint8_t)imax(S.puskar, 5);
+        S.water = (uint8_t)water_cap();
+        if (!spoon_total()) S.spoon[TR_SPRUCE][SPN_PLAIN] = 1;   /* soup needs one */
+        return 1;
+    }
+    case DA_FULL:                      /* fed, rested, whole and warm */
+        S.dead = 0; S.hp = (int8_t)hp_max(); S.food = FOOD_MAX; S.energy = ENERGY_MAX; S.starve_acc = 0; S.stove = STOVE_MAX;
         return 1;
     default: return 0;
     }
