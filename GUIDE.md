@@ -302,7 +302,7 @@ If the wolf, the bear or the werewolf gets you, you lose the ore and the silver 
 
 A burrow goes on behind the bear's den. With the winter's first bear shot and the den empty, two red eyes look out of it: a **werewolf** (libahunt)
 lives there, and only **silver arrows** hurt it. It takes 5, and you can't lure it out with fewer on you. Lay a raw **salmon** before the burrow (A), so you
-need Fishing 15, and back off: 4 seconds later it comes, wherever you are in the cave. It is nearly as fast as you walk and claws a heart every 1.2 s.
+need Fishing 15, and back off: 4 seconds later it comes, wherever you are in the cave. It howls first, which gives you a moment more. Before each blow it draws its arm back. It is nearly as fast as you walk and claws a heart every 1.2 s.
 Plain arrows fall off it, and the silver ones are used up.
 
 Its wounds stay. If you leave, it waits in the den and comes when you are within 180 px. The silver veins are just far enough away to mine meanwhile,
