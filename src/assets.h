@@ -56,6 +56,7 @@ extern const Sprite SPR_c_mush;
 extern const Sprite SPR_c_mush_ledge;
 extern const Sprite SPR_c_crystal;
 extern const Sprite SPR_c_pool;
+extern const Sprite SPR_c_lair;
 extern const Sprite SPR_c_ore;
 extern const Sprite SPR_c_ore_e;
 extern const Sprite SPR_suit_head;

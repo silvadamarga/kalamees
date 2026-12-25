@@ -262,14 +262,18 @@ again: 4 maple, 4 bones). The bunker, cellar, log box, other gear and skills sta
 
 ## The cave bear
 
-The cave is at the far end of the dark forest. The bear pads about by its den at the cave's west end and
-notices you within 120 px. It rears up and roars, comes at you slower than you walk (run and you are faster still), and swipes a heart
+The cave is at the far end of the dark forest. The bear sleeps deep in its den at the cave's west end, where no arrow
+reaches it. **Lay 3 raw fish before the den** (A lays one, the smallest first; any kind will do) and it wakes. You have 4 seconds
+to back off before it comes out. The fish stay there if you leave, and a bear that is out stays out until you kill it. The next one sleeps again.
+
+Outside its den it pads about and notices you within 120 px. It rears up and roars, comes at you slower than you walk (run and you are faster still), and swipes a heart
 every 1.4 s once it reaches you. Ten arrows bring it down, and its wounds stay if you leave. So you can
 shoot, back off, climb out to rest, and come back. The first kill gives the bear suit (GAME > CHARACTER).
 
 ## Silver
 
 Bright veins of silver run in the wall of the bear's cave, just past where the bear pads about, so it will smell you there.
+While it sleeps in its den you can't mine: lure it out and kill it first.
 A breaks off a piece of ore, which takes about 8 seconds; B or walking stops it. The veins give 3 pieces, then have silver again after 2 hours.
 
 Take the ore to the **smoke sauna**: one heating (3 birch logs, a quarter of the home bucket) smelts all the ore you carry

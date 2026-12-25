@@ -449,7 +449,8 @@ typedef struct {
     int32_t hare_dead[3], wolf_dead, fox_dead;
     /* v23: the cave bear (Silver): arrows in it, game minute it died (0 = alive); the bear suit
      * it gives (0 none, 1 got it, 2 wearing it) */
-    uint8_t bear_hits, bear_suit, wolf_head, pad23;   /* wolf_head (Silver, Dec 21; was a pad byte, zero in older saves): 0 none, 1 got it, 2 wearing it */
+    uint8_t bear_hits, bear_suit, wolf_head, bear_bait;   /* bear_bait (Dec 25; was a pad byte, zero in older saves): raw fish laid before its den */
+      /* wolf_head (Silver, Dec 21; was a pad byte, zero in older saves): 0 none, 1 got it, 2 wearing it */
     int32_t bear_dead;
     /* v24: maple (Silver): its logs in the box (box[] holds the first three kinds), the skis
      * made from it (0 none, 1 made) and the maples at the dark forest's edge */
@@ -582,7 +583,7 @@ _Static_assert(PIC_STARVED_W == SCREEN_W && PIC_STARVED_H == SCREEN_H, "starved 
 /* An animal in the woods: x in 1/256 px, facing, 1 = hopping/trotting, until = next change (ms) */
 typedef struct { int32_t xf; int8_t dir; uint8_t moving, seen, pad; int16_t target; uint32_t until; } Beast;
 enum { ACT_NONE, ACT_DRILL, ACT_SETLINE, ACT_LAND, ACT_COOK, ACT_ADDLOG, ACT_EAT, ACT_CLIMB_DOWN, ACT_CLIMB_UP, ACT_CRAFT,
-       ACT_DIG, ACT_SMOKE, ACT_FARM, ACT_BAKE, ACT_STILL, ACT_SHOOT, ACT_WATER, ACT_OFFER, ACT_RELEASE, ACT_SAUNA, ACT_MINE, ACT_WORM, ACT_TREASURE, ACT_FEED, ACT_HANG };
+       ACT_DIG, ACT_SMOKE, ACT_FARM, ACT_BAKE, ACT_STILL, ACT_SHOOT, ACT_WATER, ACT_OFFER, ACT_RELEASE, ACT_SAUNA, ACT_MINE, ACT_WORM, ACT_TREASURE, ACT_FEED, ACT_HANG, ACT_BAIT };
 
 #define NBIRDS 12                  /* tiny birds in the trees, scenery (Silver, Dec 24) */
 static struct {
@@ -652,6 +653,7 @@ static struct {
     uint32_t still_ms, sit_start;    /* last time a button was down or you were busy; sat down at */     /* wolf_mad: hit by an arrow, it comes for you */
     uint32_t wolf_bite;              /* when its next bite lands (ms) */
     uint8_t bear_mad, arr_ug, arr_sil, pad_b;   /* bear_mad: it comes for you; arr_ug: the arrow was shot in the cave; arr_sil: it has a silver tip */
+    uint32_t bear_wake;              /* it has smelled the fish and comes out of its den then (ms), 0 = no */
     uint32_t bear_swipe, bear_hit_at, bear_roar;  /* when its next swipe lands; when the last one did; roaring until (ms) */
     uint8_t away;
     int32_t away_min;
@@ -2042,11 +2044,14 @@ static int ore_left(void)
     if (S.ore_out) return S.t - S.ore_out < TUN.ore_regrow_min ? 0 : TUN.ore_pieces;
     return imax(0, TUN.ore_pieces - S.ore_used);
 }
+static int bear_asleep(void);
+static void bait_finish(void);
 static int at_ore(int x) { return x >= ORE_X - 26 && x <= ORE_X + 26; }
 static void mine_a(void)
 {
     if (!ore_left()) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "MORE SILVER IN "); dur(&b, S.ore_out + TUN.ore_regrow_min - S.t); return; }
     if (S.ore >= 99) { say("YOU CAN'T CARRY MORE ORE"); return; }
+    if (bear_asleep()) { say("THE BEAR SLEEPS TOO NEAR. LURE IT OUT FIRST"); sfx(SFX_BAD, 2); return; }   /* or the silver would be free */
     set_px(ORE_X - 12); S.face = 1;
     say("MINING SILVER...");
     R.swings = 0;
@@ -2615,6 +2620,18 @@ static int raw_big(void)
     }
     return best;
 }
+static int raw_small(void)                /* the smallest raw fish: the bear's bait */
+{
+    int best = -1, g = 0;
+    for (int i = 0; i < S.npack; i++) {
+        const Item *it = &S.pack[i];
+        int w = it->g[0] | it->g[1] << 8;
+        if (!is_raw(it->k)) continue;
+        if (!w) w = fish_food_min(item_fish(it->k));   /* as in raw_big */
+        if (best < 0 || w < g) { g = w; best = i; }
+    }
+    return best;
+}
 static void cook_next(int burnt_last)
 {
     int f = item_fish(S.pack[raw_big()].k), left = raw_count() - 1;
@@ -2750,7 +2767,7 @@ static void act_update(void)
         if (lv(S.cook_xp) > l0) banner("COOKING", lv(S.cook_xp));
         break;
     }
-    case ACT_CLIMB_DOWN: if (R.climb_low) say("THE LADDER ROOM"); else if (S.px >= DARK_X) say("THE CAVE. SOMETHING DRIPS"); else if (!unload_sled()) { say("HOME"); SFX(SFX_HATCH); } break;
+    case ACT_CLIMB_DOWN: if (R.climb_low) say("THE LADDER ROOM"); else if (S.px >= DARK_X) say(bear_asleep() ? "THE CAVE. SOMETHING SNORES" : "THE CAVE. SOMETHING DRIPS"); else if (!unload_sled()) { say("HOME"); SFX(SFX_HATCH); } break;
     case ACT_CLIMB_UP: say(R.climb_low ? "BUNKER" : "OUT IN THE COLD"); break;
     case ACT_CRAFT:
         if (R.act_flag != UP_SPOON) { craft_finish(R.act_flag); break; }
@@ -2778,6 +2795,7 @@ static void act_update(void)
         if (worms_left() && S.worms < 99) { start_act(ACT_WORM, &SPR_a_dig, (uint32_t)imax(200, TUN.worm_ms)); return; }
         break;
     case ACT_FEED: feed_finish(); break;
+    case ACT_BAIT: bait_finish(); break;
     case ACT_RELEASE: {
         int n = 0, k = imax(0, R.leg_show - 1);
         for (int i = 0; i < NLEG; i++) n += S.tank[i] || S.freed >> i & 1;
@@ -2989,6 +3007,7 @@ static const char *const TIPS[] = {
     "IN HARD FROST AND BLIZZARDS THE LEGENDARY FISH TAKE THE KIRP TWICE AS OFTEN.",
     "WEARY? A SMOKE SAUNA BRINGS ALL YOUR STRENGTH BACK AT ONCE.",
     "MAKE A BIRCH TENT FOR THE FAR ICE. WHILE ITS STOVE BURNS, FISHING THERE TAKES NO ENERGY.",
+    "THE CAVE BEAR SLEEPS DEEP IN ITS DEN. LAY 3 RAW FISH BEFORE IT, THEN BACK OFF.",
     "THERE IS SILVER IN THE WALL OF THE BEAR'S CAVE. SMELT IT IN THE SMOKE SAUNA. ONE SILVER ARROW FELLS A WOLF.",
     "A HOOKED FISH WAITS 3 HOURS FOR YOU, THEN IT IS GONE. MIND YOUR FLAGS.",
     "WHITEFISH ARE SHY. IN THE LAKE THEY LIKE A CALM KIRP: DON'T TAP A.",
@@ -3333,6 +3352,36 @@ static int fox_alive(void) { return !S.fox_dead || S.t - S.fox_dead >= TUN.fox_r
 #define BEAR_REAR_MS 500             /* it rears up this long before a swipe lands */
 static int bear_alive(void) { return !S.bear_dead || S.t - S.bear_dead >= TUN.bear_respawn_min; }
 static int in_cave(void) { return S.under && S.px >= DARK_X; }
+/* It sleeps deep in its den (Dec 25), where no arrow reaches, until you have laid bear_bait raw fish before it: bots
+ * killed it on day 1 without fishing at all. bear_wake_ms after the last one it comes out, and stays out until it is
+ * killed. A wounded one is always out. */
+#define LAIR_X (CAVE_L + 20)         /* the hollow in the wall, c_lair, 72 px wide */
+#define LAIR_CX (LAIR_X + 36)
+#define BAIT_X (CAVE_L + 104)        /* the first fish lies here, the others nearer the den */
+static int bear_asleep(void) { return bear_alive() && (S.bear_dead || (!S.bear_hits && (S.bear_bait < TUN.bear_bait || R.bear_wake))); }
+static int at_lair(int x) { return x <= BAIT_X + 30; }
+static void bait_a(void)
+{
+    if (R.bear_wake) { say("BACK OFF! IT WAKES UP"); return; }
+    if (raw_small() < 0) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "BAIT "); si(&b, S.bear_bait); ss(&b, "/"); si(&b, TUN.bear_bait); ss(&b, ": IT WANTS RAW FISH"); sfx(SFX_BAD, 2); return; }
+    set_px(BAIT_X + 14); S.face = -1;
+    say("LAYING OUT A FISH...");
+    start_act(ACT_BAIT, &SPR_a_addlog, 900);
+}
+static void bait_finish(void)
+{
+    int i = raw_small();
+    if (i < 0 || !bear_asleep()) return;
+    remove_item(i);
+    S.bear_bait++;
+    if (S.bear_bait >= TUN.bear_bait) {
+        R.bear_wake = (R.now + (uint32_t)imax(0, TUN.bear_wake_ms)) | 1;
+        say("THE BEAR SMELLS FISH! BACK OFF"); sfx(SFX_GROWL, 3);
+        return;
+    }
+    SB b = sb(R.msg, sizeof R.msg); ss(&b, "BAIT "); si(&b, S.bear_bait); ss(&b, "/"); si(&b, TUN.bear_bait); ss(&b, ". IT SNIFFS IN ITS SLEEP");
+    sfx(SFX_LOG, 1);
+}
 /* Silver: the wolf doesn't end the winter. You lose everything you carry (pack, sled, arrows,
  * potatoes, bones, bottles, v27: the skis you wore) and wake up in the bunker bed with one heart;
  * the winter, skills, the other upgrades, rooms and what is stored at home (cellar, log box) stay. */
@@ -3366,7 +3415,13 @@ static void second_chance(void)
 static void bear_update(uint32_t dt, int x)
 {
     if (!bear_alive()) return;
-    if (S.bear_dead) { S.bear_dead = 0; S.bear_hits = 0; R.bear.xf = BEAR_HOME << 8; R.bear_mad = 0; }
+    if (S.bear_dead) { S.bear_dead = 0; S.bear_hits = 0; S.bear_bait = 0; R.bear_wake = 0; R.bear.xf = BEAR_HOME << 8; R.bear_mad = 0; }   /* the new one sleeps too */
+    if (R.bear_wake && (int32_t)(R.now - R.bear_wake) >= 0) {        /* out it comes, to eat */
+        R.bear_wake = 0;
+        R.bear.xf = LAIR_CX << 8; R.bear.dir = 1; R.bear.moving = 1; R.bear.until = R.now + 4000;
+        if (in_cave()) { say("THE BEAR IS OUT OF ITS DEN"); sfx(SFX_GROWL, 3); }
+    }
+    if (bear_asleep()) { R.bear_mad = 0; return; }
     int bx = R.bear.xf >> 8, d = x - bx, near = in_cave();
     if (R.bear_mad && (!near || iabs(d) > TUN.bear_give_px || S.dead)) { R.bear_mad = 0; R.bear.until = R.now + 3000; }
     if (!R.bear_mad && near && iabs(d) < TUN.bear_notice_px) {      /* it smells you: Silver's bear is angry */
@@ -3546,7 +3601,7 @@ enum { AH_FALLS = 1, AH_STUCK };
 static int arrow_hits(int ax)
 {
     if (R.arr_ug) {                           /* shot in the cave: only the bear is down there */
-        if (!bear_alive() || S.bear_dead || iabs((R.bear.xf >> 8) - ax) > 16) return 0;
+        if (!bear_alive() || S.bear_dead || bear_asleep() || iabs((R.bear.xf >> 8) - ax) > 16) return 0;
         SB b = sb(R.msg, sizeof R.msg);
         if (!maple_bow()) {                    /* Silver: the first bow can't take the bear, its arrows bounce off */
             ss(&b, "BOUNCED OFF! THE BEAR NEEDS A MAPLE BOW");
@@ -3555,7 +3610,7 @@ static int arrow_hits(int ax)
             return AH_FALLS;
         }
         if (++S.bear_hits >= TUN.bear_arrows) {
-            S.bear_dead = S.t | 1; R.bear_mad = 0;
+            S.bear_dead = S.t | 1; R.bear_mad = 0; S.bear_bait = 0;
             S.bones = (uint16_t)imin(9999, S.bones + TUN.bones_bear);
             if (!S.bear_suit) { S.bear_suit = 2; ss(&b, "+"); si(&b, TUN.bones_bear); ss(&b, " BONES AND A BEAR SUIT!"); }
             else { ss(&b, "THE BEAR IS DOWN! +"); si(&b, TUN.bones_bear); ss(&b, " BONES"); }
@@ -3831,7 +3886,7 @@ static void press_a(void)
         return;
     }
     if (z == Z_HOME) { if (iabs(x - HATCH_X) <= 8) say("↓:CLIMB IN"); else say("THE HATCH >"); return; }
-    if (z == Z_CAVE) { if (iabs(x - CAVE_X) <= 8) say("↑:CLIMB OUT"); else if (at_ore(x)) mine_a(); else say("COLD, DARK AND QUIET"); return; }
+    if (z == Z_CAVE) { if (iabs(x - CAVE_X) <= 8) say("↑:CLIMB OUT"); else if (at_ore(x)) mine_a(); else if (at_lair(x) && bear_asleep()) bait_a(); else say("COLD, DARK AND QUIET"); return; }
     if (z == Z_LOW) {
         int lk = lroom_dig_at(x);
         if (lk < 0) R.dig_ask = 0;
@@ -5850,10 +5905,10 @@ static const Sprite *bear_sprite(int *f)
     *f = anim_frame(s, 0);
     return s;
 }
-static int bear_front(void) { return R.beasts_ok && bear_alive() && !S.bear_dead && (R.bear_mad || iabs(px() - (R.bear.xf >> 8)) <= 60); }
+static int bear_front(void) { return R.beasts_ok && !bear_asleep() && bear_alive() && !S.bear_dead && (R.bear_mad || iabs(px() - (R.bear.xf >> 8)) <= 60); }
 static void draw_bear(void)
 {
-    if (!R.beasts_ok || !(bear_alive() || S.t - S.bear_dead <= TUN.body_min)) return;
+    if (!R.beasts_ok || bear_asleep() || !(bear_alive() || S.t - S.bear_dead <= TUN.body_min)) return;
     int bx = R.bear.xf >> 8, f;
     if (bx < cam - 60 || bx > cam + SCREEN_W + 60) return;
     const Sprite *s = bear_sprite(&f);
@@ -5865,7 +5920,7 @@ static const uint8_t BEAR_EYE[17][2] = {{86, 35}, {86, 36}, {86, 35}, {86, 35}, 
                                         {88, 34}, {86, 38}, {85, 32}, {86, 35}, {86, 36}, {51, 8}, {59, 12}, {65, 20}};
 static void draw_bear_eyes(void)
 {
-    if (!R.beasts_ok || !bear_alive() || S.bear_dead) return;
+    if (!R.beasts_ok || !bear_alive() || S.bear_dead || bear_asleep()) return;
     int bx = R.bear.xf >> 8, flip = R.bear.dir < 0, f;
     if (bx < cam - 60 || bx > cam + SCREEN_W + 60) return;
     const Sprite *s = bear_sprite(&f);
@@ -5968,9 +6023,18 @@ static void draw_cave(void)
     for (int i = 0; i < (int)(sizeof CAVE_DECO / sizeof CAVE_DECO[0]); i++) {
         const Sprite *d = DECO_SPR[CAVE_DECO[i].k];
         int dx = CAVE_L + CAVE_DECO[i].x;
+        if (CAVE_DECO[i].k == DC_DEN) spr_world(&SPR_c_lair, 0, LAIR_X, CAVE_FLOOR - SPR_c_lair.h + 1, 0);   /* behind its bed */
         if (dx + d->w > cam && dx < cam + SCREEN_W) spr_world(d, 0, dx, CAVE_DECO[i].row - d->h + 1, 0);
     }
     spr_world(ore_left() ? &SPR_c_ore : &SPR_c_ore_e, 0, ORE_X - 22, CAVE_FLOOR - 40, 0);
+    if (!bear_asleep()) return;
+    for (int i = 0; i < S.bear_bait; i++) spr_world(swim_spr(F_ROACH), 0, BAIT_X - i * 13 - 8, CAVE_FLOOR - 6 + (i & 1), i & 1);
+    if (R.bear_wake) {                        /* two eyes open in the dark */
+        if ((R.now / 90) % 14) for (int k = 0; k < 2; k++) gfx_rect(LAIR_CX + 2 + k * 9 - cam, vy(CAVE_FLOOR - 21), 2, 2, C_Y);
+        return;
+    }
+    int t = (int)(R.now / 12 % 300);          /* it snores: z's drift out, as over the one under the old forest */
+    gfx_text_shadow(LAIR_CX + 8 + t / 20 - cam, vy(CAVE_FLOOR - 24) - t / 12, t < 150 ? "z" : "Z", C_S, C_K);
 }
 static void draw_dark_forest(void)
 {
@@ -8413,7 +8477,7 @@ static const char *hint(void)
     if (busy()) return "...";
     if (R.jig_x) return "A:FAST B:STOP";
     int z = zone(), x = px();
-    if (z == Z_CAVE) return iabs(x - CAVE_X) <= 8 ? "↑:CLIMB OUT" : at_ore(x) && ore_left() && !R.bear_mad ? "A:MINE" : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
+    if (z == Z_CAVE) return iabs(x - CAVE_X) <= 8 ? "↑:CLIMB OUT" : at_ore(x) && ore_left() && !R.bear_mad && !bear_asleep() ? "A:MINE" : at_lair(x) && bear_asleep() ? (R.bear_wake ? "" : raw_small() >= 0 ? "A:LAY A FISH" : "BRING RAW FISH") : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
     if (z == Z_WOODS && iabs(x - CAVE_X) <= 10 && !game_ahead()) return "↓:CAVE";
     if (z == Z_WOODS) {
         if (nest_at(x) >= 0 && S.npack >= pack_cap()) {

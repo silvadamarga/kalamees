@@ -133,6 +133,7 @@ static void dev_build(void)
     DEV_FIELD(1, "arrows", "Gear", "Arrows carried", S.arrows, 0, 0, 99);
     DEV_FIELD(1, "silver_arrows", "Gear", "How many of the arrows have silver tips", S.sil_arrows, 0, 0, 99);
     DEV_FIELD(1, "arrow_bundles", "Gear", "Places where arrows lie to be picked up", S.nlying, 0, 0, 24);
+    DEV_FIELD(1, "bear_bait", "Gear", "Raw fish laid before the cave bear's den; 3 = it is out", S.bear_bait, 0, 0, 9);
     DEV_FIELD(1, "stuck_bear", "Gear", "Arrows stuck in the bear", S.stuck[0], 0, 0, 99);
     DEV_FIELD(1, "stuck_wolf", "Gear", "Arrows stuck in the wolf", S.stuck[1], 0, 0, 99);
     DEV_FIELD(1, "stuck_fox", "Gear", "Arrows stuck in the fox", S.stuck[2], 0, 0, 99);

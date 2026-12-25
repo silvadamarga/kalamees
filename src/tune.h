@@ -334,6 +334,8 @@
     X(dark_lvl,          150, "Hunting", "Dark forest: how much darker (64 = one shade, max 192)") \
     X(bear_arrows,        10, "Hunting", "Arrows it takes to bring the cave bear down (Silver: 10)") \
     X(bones_bear,         10, "Hunting", "Bones from the cave bear (Silver: 10)") \
+    X(bear_bait,            3, "Hunting", "Raw fish to lay before the den until the cave bear wakes and comes out (0 = it is always out; number Claude's)") \
+    X(bear_wake_ms,      4000, "Hunting", "...and it comes this long after the last one: time to back off (ms; number Claude's)") \
     X(bear_speed,         18, "Hunting", "The cave bear pads about at (px/s)") \
     X(bear_charge,        70, "Hunting", "An angry bear comes at you at (px/s; you walk ~86) (Silver, Dec 23: faster now that you can run, was 40)") \
     X(run_pct,           120, "Hunting", "Three quick taps left or right: you run at this % of walking speed (Silver, Dec 23)") \
