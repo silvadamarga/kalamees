@@ -57,12 +57,14 @@ the pools set into it (Silver: no planks; the boardwalk is gone).
 A frog (Silver, Dec 23; art/scripts/frog.py) sits at FROG_X by the third pool, croaks, leaps in when you come within 34 px and
 climbs out once you are 64 px away. Only to look at, not saved. The one asleep in the soil (u_frog) stays.
 Compost pile, 54 px, middle at COMPOST_X 246: A digs it all out (ACT_SPREAD, anim 'dig', spread_ms 5200; until Dec 25 worm after worm), and
-it can't be stopped. worm_dig 5 a pile (Silver); it shrinks a step per worm (compost.png, draw_compost; WORM_AT is in lava.py and game.c). Save.worms, worm_out, worm_used. Since Dec 25 (Silver:
-needs bones or fish like the worm room) a dug out pile stays empty (compost_empty: worm_used at worm_dig) until compost_feed: A gives compost_bones 5, UP opens the pack for one fish
-(heap_fish, through the worm bed's wbed_up and wbed_give), any fish 5 worms. worm_out is now the minute it was fed, ready worm_back_min 60 later; a new winter's pile is full (Claude's).
+it can't be stopped. worm_dig 5 a pile (Silver); it shrinks a step per spadeful (compost.png, draw_compost; WORM_AT is in lava.py and game.c). Save.worms (carried), heap (in the pile), worm_out. Since Dec 25 (Silver:
+needs bones or fish like the worm room) a dug out pile stays empty (compost_empty: no heap) until compost_feed: A gives compost_bones 5, UP opens the pack for one fish
+(heap_fish, through the worm bed's wbed_up and wbed_give), any fish 5 worms. Since Dec 26 (Silver: more fish for extra worms) it takes fish after fish until the worms are there, worm_dig for each (bones only when empty: Claude's); the pack stays open. worm_out is the minute it was last fed, all ready worm_back_min 60 later; a new winter's pile is full (Claude's).
 One animation for the worms and the potatoes (Silver): four spadefuls, each (spread_dig) has its share of the worms, 1, 1, 1 and 2, and sets Plot.fed on one plant, ripe ones too. spread_at says where he is;
 plot_fed hides the compost while it is in the air. Closed halfway, A digs out what is left and all four plants get theirs.
-With 99 worms he digs on and the rest are lost, so the potatoes still get their compost. No save version bump: an older save's pile that was dug empty wants food. The kirp
+A pile of any size is four spadefuls: each takes heap / the spadefuls left.
+More worms (Silver, Dec 26, save v49; they were bytes, 99 carried and 25 in the bed): 999 carried (WORMS_MAX; from the pile the rest are lost, in the bed they stay), any number in the pile and the bed. worms, heap, wbed, wgrow and wfed are 16 bits at the end of Save, the old bytes (worms8, wbed8 ...) are only read to move them.
+They don't go bad (tried and dropped the same day, Silver). The kirp
 takes a worm by itself when you have one (R.jig_worm): bites come worm_pct (50) % sooner, instead of the lure's bonus, not on
 top of it; without worms it is the lure as before. The bite takes the worm, stopping early keeps it. The 50 % is Claude's.
 How the kirps look (Silver, Dec 23; the old spoon is gone): kirp.png, a frame each (art/scripts/kirps.py, kirp_look): willow
@@ -198,9 +200,9 @@ down the hatch (Silver, Dec 23): walking past no longer does it, and the small w
 The stove at home takes the best wood first when it feeds itself (Silver, Dec 23; auto_kind in home_upkeep): maple, birch, pine, spruce. A log you add by hand (DOWN; UP until Dec 24) is the lowest kind first (Silver; burn_kind), as in the smoker and still.
 Worm room (Silver, Dec 23: "a worm growing room that needs bones to feed the worms"; left of the sauna: Silver; costs and numbers Claude's): LR_WORMS,
 left of the sauna and dug after it (for one commit, 8d40c80, it was right of the aquarium). wbed_a takes the grown worms, or with none feeds the bed
-wroom_bones (5, was 3) for wroom_worms (5), all grown wroom_min (60) after the last feeding, however many (Silver; S.wfed, a v40 pad byte, has how many), at most wroom_cap (25, was 10; Silver, Dec 23: 5 bones a tap, at most 25) grown and growing; sim_minute grows them, so also
-while away. A fish feeds it too (Silver, Dec 24: raw or cooked from the pack, a little better than bones): UP at the bed opens the pack, A gives the picked one (wbed_give; there A never eats while the bed has room);
-wroom_fish 5 worms + its fish_bones (Claude's), cut to what fits under wroom_cap. Any fish, however it was made (Dec 25, spare_fish picks the first one shown). Unfed worms don't die. S.wroom is in v40's pad bytes and S.wbed, wgrow, wgrow_min in v39's, so no save version bump. Room art:
+wroom_bones (5, was 3) for wroom_worms (5), all grown wroom_min (60) after the last feeding, however many (Silver; S.wfed has how many), any number of them (Silver, Dec 26; the limit was 25, wroom_cap); sim_minute grows them, so also
+while away. A fish feeds it too (Silver, Dec 24: raw or cooked from the pack, a little better than bones): UP at the bed opens the pack, A gives the picked one (wbed_give; there A never eats);
+wroom_fish 5 worms + its fish_bones (Claude's). Any fish, however it was made (Dec 25, spare_fish picks the first one shown). Unfed worms don't die. S.wroom is in v40's pad bytes and S.wgrow_min in v39's; the counts moved to v49. Room art:
 bunker.py draw_worms (room_worms.png); draw_wbed puts the worms and the uneaten bones in the earth. `bunker.py aqua` redraws the other
 three rooms with a few pixels changed: git checkout those.
 Running (Silver, Dec 23), everywhere: double tap left or right walks on by itself, triple tap runs on by itself (R.run with auto_dir, taps
@@ -576,7 +578,7 @@ Double tap left or right (within tune.h double_tap_ms, 300) walks on by itself u
 ## Online records
 
 Silver (Dec 20): players have a 5-letter name (Save.name, v32), random at first since Dec 22 (name_random; nobody is asked), changed in the GAME menu (Dec 24) or the clothes corner; the radio's RECORD FISH page shows, in
-the EVER column, who caught the heaviest fish of each kind and its weight. Platform calls
+the EVER column, the weight of the heaviest fish of each kind and who caught it (in that order since Dec 26, Silver). Platform calls
 plat_send_record / plat_world_record (G&W: stubs, shows your own). The browser (web/shell.html, `online`)
 talks to the Supabase project "kalamees" (ref sojgudqwywecoctevxzs, eu-north-1) with the publishable key,
 through two SQL functions only: submit_record(p_player, p_name, p_fish, p_cm, p_g) keeps each player's
@@ -596,6 +598,10 @@ submit_bear (first value kept), top_bears(p_player) (fastest first); the radio's
 Werewolf speedrun (Dec 25): since the hunting ladder the bear has to be baited and falls to silver, so its old times don't compare. The werewolf takes fishing, crafting and
 all three hunts. Save.were_min (v48), table were_runs and submit_were in docs/hiscores.sql (first value kept, a new name is taken over), list 4. radio_list() shows it on the 5th page as soon as
 it has a row; until then, and on a server without the new SQL, the bear's list stays there. Bear times are still sent. A werewolf killed before v48 has no time.
+This week's biggest fish (Silver, Dec 26: instead of the longest normal winter): the radio's 3rd page, list 5, each player's heaviest fish of any kind, the best 50. land_finish gives
+every fish to plat_send_catch; the page (online.landed) keeps the week's heaviest in localStorage kalamees.week.v1 and sends it with submit_week, again at every load until the server
+has it, so a fish caught offline counts if the page is online before the week ends. Weeks run from Monday 00:00 UTC (Claude's), table week_fish, checked with fish_ok. Fish from the net have no records and don't count here either.
+Without the new SQL on the server the page says NO FISH YET THIS WEEK. hiscores() still gives list 0 (winters not harsh all the way) for old pages, the game doesn't show it, nor the place in it on the starved screen.
 Scrolling and facts (Silver, Dec 22): hiscores(p_player), docs/hiscores.sql, gives every list in one call: the best 50
 plus your own row, with the hours since the winter began and the player was seen, and their biggest fish
 (plat_top_info). The page falls back to best_fish / top_winters / top_bears (top tens, no facts) when hiscores fails.

@@ -143,6 +143,53 @@ static void bats_wake_and_come_back(void)
     CHECK(!R.bat_ms[3]);
 }
 
+/* The pile and the worm bed take fish after fish, and the bed keeps what you can't carry. */
+static void worms_without_limit(void)
+{
+    winter();
+    S.under = 0; set_px(COMPOST_X); frames(2);
+    CHECK(S.heap == TUN.worm_dig && S.worms == 0);
+    press(BTN_A); frames(400);
+    CHECK(S.worms == TUN.worm_dig && compost_empty());
+    S.npack = 4;
+    for (int i = 0; i < 4; i++) S.pack[i] = (Item){.k = IT_PR, .made = S.t};
+    press(BTN_UP); CHECK(R.show_pack);
+    for (int i = 0; i < 4; i++) { CHECK(R.show_pack); press(BTN_A); frames(60); }
+    CHECK(S.npack == 0 && !R.show_pack && S.heap == 4 * TUN.worm_dig && !worms_left());
+    S.food = FOOD_MAX; minutes(TUN.worm_back_min + 1);
+    CHECK(worms_left() == 4 * TUN.worm_dig);
+    set_px(COMPOST_X); press(BTN_A); frames(400);
+    CHECK(S.worms == 5 * TUN.worm_dig && compost_empty());
+    for (int i = 0; i < NPLOTS; i++) CHECK(S.plots[i].fed);
+
+    winter();
+    S.low = S.altar = S.sauna = S.wroom = 1; S.under = 2; set_px(WBED_X + 40); S.bones = 100;
+    CHECK(at_wbed(px()));
+    for (int i = 0; i < 20; i++) { press(BTN_A); frames(60); }
+    CHECK(S.bones == 0 && S.wgrow + S.wbed == 100);
+    S.food = FOOD_MAX; minutes(TUN.wroom_min + 1);
+    CHECK(S.wbed == 100 && !S.wgrow);
+    press(BTN_A); frames(60);
+    CHECK(S.worms == 100 && !S.wbed);
+    worms_add(890); S.wbed = 50; press(BTN_A); frames(60);      /* 999 is all you can carry, the rest stay in the bed */
+    CHECK(S.worms == 999 && S.wbed == 41);
+    S.bones = 50; press(BTN_A); frames(60);
+    CHECK(S.worms == 999 && S.wbed == 41 && S.bones == 50);
+}
+
+/* Every fish landed goes to the week's list, also one that is no record; not from an edited save. */
+static void catches_go_to_the_week(void)
+{
+    winter();
+    S.ever_g[F_PIKE] = 9000; S.ever_cm[F_PIKE] = 100;
+    m_catch_g = 0; R.leg = 0; R.flop_kind = F_PIKE; R.fish_cm = 60; R.fish_g = 2500;
+    land_finish();
+    CHECK(m_catch_g == 2500 && S.ever_g[F_PIKE] == 9000);
+    S.tampered = 1; R.fish_g = 2600;
+    land_finish();
+    CHECK(m_catch_g == 2500);
+}
+
 int main(void)
 {
     newer_save_stays_offline();
@@ -151,6 +198,8 @@ int main(void)
     clock_set_back();
     headlamp_lights_itself();
     bats_wake_and_come_back();
+    worms_without_limit();
+    catches_go_to_the_week();
     printf("rules: %d checks, %d wrong\n", checks, bad);
     return bad > 0;
 }

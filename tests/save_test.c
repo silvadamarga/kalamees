@@ -32,6 +32,7 @@ static long long moved(const char *name, int i, long long v)
     if (!strcmp(name, "bonemeal") && from < 19) return 0;
     if (!strcmp(name, "tier") && from < 22 && (i == UP_BOW || i == UP_ARROWS)) return 0;   /* were other upgrades */
     if (!strcmp(name, "tampered") && from < 36) return 0;
+    if (!strcmp(name, "worm_used") && from < 49) return 0;   /* became heap */
     return v;
 }
 #define PUT(name, n, at, v) check(name, n, (long long)(at), (long long)(v))
@@ -85,6 +86,7 @@ static void test_version(int v)
     if (from < 29) check("water", 0, S.water, WATER_FULL);
     if (from < 30) { check("ever perch", 0, S.ever_g[F_PERCH], 1010); check("ever pike", 0, S.ever_g[F_PIKE], 8800); }
     if (from < 47) check("shut_at", 0, S.shut_at, S.t);
+    if (from < 49) check("heap", 0, S.heap, count("worm_used") ? 3 : 5);   /* 2 of the pile's 5 worms were dug out */
 
     /* and it stays that way: save, load */
     static Save was;

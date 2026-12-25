@@ -204,6 +204,7 @@ int plat_online(void) { return 0; }
 int plat_top_info(int list, int i, int32_t v[5]) { (void)list; (void)i; (void)v; return 0; }
 
 void plat_send_bear(uint32_t id, const char *name, int mode, int32_t minutes) { (void)id; (void)name; (void)mode; (void)minutes; }
+void plat_send_catch(int fish, const char *name, int cm, uint32_t g) { (void)fish; (void)name; (void)cm; (void)g; }
 void plat_send_were(uint32_t id, const char *name, int mode, int32_t minutes) { (void)id; (void)name; (void)mode; (void)minutes; }
 
 int plat_save_trusted(void) { return 1; }
