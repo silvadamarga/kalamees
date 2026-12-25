@@ -3,7 +3,7 @@
 
 band_old.png  OLD FOREST: giant old spruces close up, thick trunks, hanging lichen, deep snow.
 band_mix.png  MIXED WOODS: spruce and birch, white trunks among dark spruces.
-band_bog.png  THE BOG: open raised bog, low twilight sky, stunted bog pines, a watchtower,
+band_bog.png  THE BOG: open raised bog, low twilight sky, stunted bog pines,
               mossy hummocks and warm open pools; its right end thickens into forest.
 
 Each is 320 x 56 (the bog 480, Dec 23: 160 more columns after its potato field): picture rows 0..55 (sky, treeline, snow). The game draws it over the
@@ -176,26 +176,13 @@ for cx, h in ((14, 12), (63, 15), (128, 7), (190, 9), (241, 7)):
     bog_pine(bog, cx, 47, h, top='G')
 for cx, t in ((40, 30), (101, 26), (151, 32), (226, 28)):   # dwarf birches: the bog is birch country now
     birch(bog, cx, t, 47, tip='G')
-tx = 172                                   # watchtower: four legs, braces, a roofed lookout
-for y in range(20, 47):
-    for lx in (tx - 6 + (47 - y) // 8, tx + 6 - (47 - y) // 8):
-        put(bog, lx, y, 'K')
-    if y % 8 == 0:
-        for x in range(tx - 6 + (47 - y) // 8, tx + 7 - (47 - y) // 8):
-            put(bog, x, y, 'K')
-for y in range(12, 20):
-    for x in range(tx - 6, tx + 7):
-        put(bog, x, y, 'K')
-for x in range(tx - 8, tx + 9):
-    put(bog, x, 11, 'M' if x % 2 else 'O')        # plank roof, no snow
-put(bog, tx - 2, 15, 'Y'); put(bog, tx - 1, 15, 'O')   # a lit lantern up there
 def steam(a, cx):                                        # warm-spring steam over a pool
     for k in range(3):
         for y in range(40 - k * 2, 47, 2):
             put(a, cx - 6 + k * 6 + (y // 2) % 2, y, 'L' if y > 42 else 'B')
 
 
-for cx in (47, 125, 235):
+for cx in (47, 125):          # the one at 235 made room for the watchtower (tower.py)
     steam(bog, cx)
 
 # Silver (Dec 23): the bog a bit larger, in the same style.
@@ -252,7 +239,7 @@ for x in range(1, BW, 3):                                # short grass
     if (x * 11) % 7 < 4:
         put(bog, x, 45, 'g')
         put(bog, x, 46, 'G')
-for cx, hw in ((47, 19), (125, 14), (339, 19), (395, 15)):      # open pools, warm: they steam
+for cx, hw in ((47, 19), (125, 14), (339, 19)):      # open pools, warm: they steam
     for y, f in ((48, .5), (49, .85), (50, 1), (51, .95), (52, .7)):
         x0, x1 = round(cx - hw * f + np.sin(y * 2.1 + cx)), round(cx + hw * f + np.sin(y * 1.7 + cx * 2))
         for x in range(x0, x1 + 1):

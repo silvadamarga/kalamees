@@ -116,6 +116,7 @@ static void dev_build(void)
     DEV_FIELD(1, "box_birch", "Stuff", "Birch logs in the box", S.box[TR_BIRCH], 0, 0, 999);
     DEV_FIELD(1, "box_maple", "Stuff", "Maple logs in the box", S.box_maple, 0, 0, 999);
     DEV_FIELD(1, "water", "Stuff", "Water in the bucket at home (quarters)", S.water, 0, 0, 8);
+    DEV_FIELD(1, "tower", "Stuff", "Spruce logs put into the bog's watchtower (it stands with tower_spruce)", S.tower, 0, 0, 255);
     DEV_FIELD(1, "bones", "Stuff", "Bones", S.bones, 0, 0, 9999);
     DEV_FIELD(1, "worms", "Stuff", "Worms for the kirp", S.worms, 0, 0, 99);
     DEV_FIELD(1, "cat_fed", "Stuff", "Fish given to the wild cat", S.cat_fed, 0, 0, 9);
@@ -240,7 +241,7 @@ DEV_EXPORT(dev_item) int32_t dev_item(int i, int what)
 
 static void dev_teleport(int x, int under)
 {
-    R.act = ACT_NONE; R.chop = -1; R.jig_x = 0; R.walking = 0; R.craft_open = 0; R.show_pack = 0;
+    R.act = ACT_NONE; R.chop = -1; R.jig_x = 0; R.walking = 0; R.craft_open = 0; R.show_pack = 0; R.tower_up = 0;
     S.asleep = 0;
     S.under = (uint8_t)under;
     set_px(under ? iclamp(x, bunker_left() + 8, OFS + 505) : iclamp(x, 12, WORLD_W - 12));

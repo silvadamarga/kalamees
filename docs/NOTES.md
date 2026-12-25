@@ -43,7 +43,7 @@ deep woods (1760-2400) | the picture (2400-3756) | far ice (3756-4396, then the 
 deep-woods soil with their own 320x56 sky-and-treeline band on top (band_bog/mix/old/river.png from art/scripts/west.py,
 about 30 KB together): old forest = giant snowy spruces in front of a moonlit blue forest, spruce and pine to chop;
 mixed woods = white birches among dark spruces, spruce and birch to chop; the bog = open raised bog with stunted
-pines and dwarf birches, a watchtower, open steaming pools and a tilled patch, only birch to chop (Silver).
+pines and dwarf birches, open steaming pools and a tilled patch, only birch to chop (Silver).
 Since v12 the bog has NO SNOW (Silver: for growing potatoes later): green moss, birches with leaves (tree_birch_bog.png).
 Larger bog, lava, worms (Silver, Dec 23, save v40): 160 px went in at BOG_CUT 216, right after the potato field (which
 stays as it was), in the old bog's own style (west.py); everything east moved, migrate() shifts px and holes. The numbers in
@@ -53,6 +53,10 @@ run it again when world_v8.png changes there), with a steady light round them on
 (draw_lava_light, tune lava_glow; the script prints the light spots), nothing of it on the surface (Silver: subtle, natural, not animated; a flowing
 stream, a big lava pocket, a vent and a repainted bog were tried and dropped). The ground is one mossy, uneven surface with
 the pools set into it (Silver: no planks; the boardwalk is gone).
+The watchtower (Dec 25; the idea's 20 spruce and the rest of the numbers are Claude's; art/scripts/tower.py, 2 frames) was a small painted one in band_bog.png under the
+potato plots; now it stands at TOWER_X 394, clear of the trees, the pool and every TMAP spot, as A there would dig. tower_a takes spruce off the sled (ACT_REPAIR, tower_fix)
+into S.tower until tower_spruce: v14's pad byte, zero in older saves, no version bump. Repaired, A or UP climbs (ACT_TOWER; R.tower_up is not saved, so a reopened game stands
+below) and draw_tower_view shows the salmon (salmon_text, shared with the radio), the wolf and three weathers ahead. input() lets every press but TIME and GAME climb down; new_winter, beast_got_you and dev_teleport clear it.
 A frog (Silver, Dec 23; art/scripts/frog.py) sits at FROG_X by the third pool, croaks, leaps in when you come within 34 px and
 climbs out once you are 64 px away. Only to look at, not saved. The one asleep in the soil (u_frog) stays.
 Compost pile, 54 px, middle at COMPOST_X 246: A digs worm after worm (ACT_WORM, anim 'dig', worm_ms 630 each) until the pile is

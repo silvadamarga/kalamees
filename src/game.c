@@ -47,6 +47,8 @@
 #define MIX_X BOG_W
 #define BOG_CUT 216               /* v40: BOG_NEW px went into the bog here, right after the potato field */
 #define BOG_NEW 160
+#define TOWER_X 394               /* the bog's watchtower (Dec 25), east of the frog's pool; its floor is TOWER_UP rows over the ground */
+#define TOWER_UP 32
 #define COMPOST_X 246             /* the middle of the compost pile with the worms (Silver, Dec 23) */
 #define NPLOTS 4                  /* v13: potato plots on the bog's field (Silver) */
 static const int16_t PLOT_X[NPLOTS] = {158, 174, 190, 206};
@@ -221,7 +223,7 @@ static const struct { int16_t x; uint8_t kind; } TREE_POS[NTREES_ALL] = {
     /* home woods */
     {OFS + 40, TR_PINE}, {OFS + 82, TR_SPRUCE}, {OFS + 122, TR_SPRUCE}, {OFS + 166, TR_SPRUCE}, {OFS + 206, TR_PINE},
     {OFS + 250, TR_SPRUCE}, {OFS + 290, TR_SPRUCE},
-    /* v9: the bog, only birch (Silver; the watchtower is at 172). v27: the two birches by the potato
+    /* v9: the bog, only birch (Silver). v27: the two birches by the potato
      * patch (140, 224) are gone; their two slots hold pines in the mixed woods, between the spruces. */
     {40, TR_BIRCH}, {96, TR_BIRCH}, {MIX_X + 108, TR_PINE}, {MIX_X + 266, TR_PINE}, {BOG_CUT + BOG_NEW + 66, TR_BIRCH},
     /* v9: old forest, mostly big spruce */
@@ -427,7 +429,7 @@ typedef struct {
     Plot plots[NPLOTS];
     uint16_t potatoes, baked;
     /* v14: lures bought from the neighbour this winter (bit per SHOP entry) */
-    uint8_t lures, pad14[3];
+    uint8_t lures, tower, pad14[2];           /* tower (Dec 25; was a pad byte, zero in older saves): spruce logs put into the watchtower */
     /* v15: language, kept across winters (0 English, 1 Estonian) */
     uint8_t lang, pad15[3];
     /* v16: roach and burbot (Silver: the lake gives mostly perch or roach, bait for bigger fish) */
@@ -582,7 +584,7 @@ _Static_assert(PIC_STARVED_W == SCREEN_W && PIC_STARVED_H == SCREEN_H, "starved 
 /* An animal in the woods: x in 1/256 px, facing, 1 = hopping/trotting, until = next change (ms) */
 typedef struct { int32_t xf; int8_t dir; uint8_t moving, seen, pad; int16_t target; uint32_t until; } Beast;
 enum { ACT_NONE, ACT_DRILL, ACT_SETLINE, ACT_LAND, ACT_COOK, ACT_ADDLOG, ACT_EAT, ACT_CLIMB_DOWN, ACT_CLIMB_UP, ACT_CRAFT,
-       ACT_DIG, ACT_SMOKE, ACT_FARM, ACT_BAKE, ACT_STILL, ACT_SHOOT, ACT_WATER, ACT_OFFER, ACT_RELEASE, ACT_SAUNA, ACT_MINE, ACT_WORM, ACT_TREASURE, ACT_FEED, ACT_HANG };
+       ACT_DIG, ACT_SMOKE, ACT_FARM, ACT_BAKE, ACT_STILL, ACT_SHOOT, ACT_WATER, ACT_OFFER, ACT_RELEASE, ACT_SAUNA, ACT_MINE, ACT_WORM, ACT_TREASURE, ACT_FEED, ACT_HANG, ACT_TOWER, ACT_REPAIR };
 
 #define NBIRDS 12                  /* tiny birds in the trees, scenery (Silver, Dec 24) */
 static struct {
@@ -605,6 +607,7 @@ static struct {
     int act_hole;
     /* chopping */
     int chop;
+    uint8_t tower_up;             /* up the watchtower, or climbing it; not saved */
     uint8_t chop_to;              /* walking on to this tree (TREE_POS index + 1) to chop it, 0 = not */
     uint8_t cook_n, cook_burnt, cook_stop;   /* cooking the whole pack: done so far, burnt of them, stop after this one */
     uint32_t chop_start;
@@ -1066,6 +1069,7 @@ static void new_winter(int64_t clock)
     if (!S.ever_g[F_PIKE]) { S.ever_cm[F_PIKE] = 64; S.ever_g[F_PIKE] = 3000; S.ever_cm[F_BREAM] = 41; S.ever_g[F_BREAM] = 1100; }   /* records for the wall picture */
 #endif
     for (int i = 0; i < NTREES_ALL; i++) { tree(i)->kind = TREE_POS[i].kind; tree(i)->left = (int8_t)tree_logs(tree(i)->kind); }
+    R.tower_up = 0;
     R.act = ACT_NONE; R.chop = -1; R.chop_to = 0; R.falling = -1; R.flop_kind = 0; R.land_jig = 0; R.esc = 0; R.bottle = 0; R.jig_x = 0; R.arr_state = 0; R.act_hole = -1; R.sitting = 0; R.walking = 0; R.auto_dir = 0; R.run = 0;
     R.show_pack = 0; R.away = 0; R.craft_open = 0; R.shop_open = 0; R.radio_open = 0; R.menu_open = 0; R.char_open = 0; R.nest_pop = 0; R.banner_until = 0; R.pop_until = 0; R.catch_until = 0;
     R.pxf = S.px << 8;
@@ -1584,6 +1588,8 @@ static int zone(void);
 static int px(void);
 static int hole_at(int x);
 static int busy(void);
+static void tower_fix(void);
+static void tower_a(void);
 static int find_item(uint8_t k);
 static int first_cooked(void);
 static int tip(int bit, const char *t)
@@ -1656,6 +1662,8 @@ static int nest_at(int x) { if (zone() == Z_WOODS) for (int i = 0; i < NTREES_AL
 static int hole_at(int x) { for (int i = 0; i < S.nholes; i++) if (iabs(S.holes[i].x - x) <= 12 && !(S.tent && S.holes[i].x == TENT_X && x < TENT_X - 4)) return i; return -1; }
 static int busy(void) { return R.act != ACT_NONE; }
 static int plot_at(int x) { for (int i = 0; i < NPLOTS; i++) if (iabs(PLOT_X[i] - x) <= 7) return i; return -1; }
+static int at_tower(int x) { return !S.under && iabs(x - TOWER_X) <= 16; }
+static int tower_ok(void) { return S.tower >= TUN.tower_spruce; }
 static int at_compost(int x) { return iabs(x - COMPOST_X) <= 26; }
 static int worm_wait(void) { return S.worm_out ? imax(0, S.worm_out + TUN.worm_back_min - S.t) : 0; }   /* minutes till the pile is full again */
 static int worms_left(void) { return worm_wait() ? imax(0, TUN.worm_dig - S.worm_used) : TUN.worm_dig; }
@@ -2752,6 +2760,8 @@ static void act_update(void)
     }
     case ACT_CLIMB_DOWN: if (R.climb_low) say("THE LADDER ROOM"); else if (S.px >= DARK_X) say("THE CAVE. SOMETHING DRIPS"); else if (!unload_sled()) { say("HOME"); SFX(SFX_HATCH); } break;
     case ACT_CLIMB_UP: say(R.climb_low ? "BUNKER" : "OUT IN THE COLD"); break;
+    case ACT_TOWER: say(R.tower_up ? "YOU SEE FAR FROM HERE" : "THE BOG"); break;
+    case ACT_REPAIR: tower_fix(); break;
     case ACT_CRAFT:
         if (R.act_flag != UP_SPOON) { craft_finish(R.act_flag); break; }
         if (spoon_finish()) { start_act(ACT_CRAFT, &SPR_a_chop, (uint32_t)imax(200, TUN.spoon_ms)); return; }
@@ -2973,6 +2983,7 @@ static const char *const TIPS[] = {
     "OUT IN THE COLD YOU GET HUNGRY TWICE AS FAST.",
     "FEED A WILD POTATO 2 BONES AND IT GIVES 5 POTATOES, NOT 2.",
     "DIG WORMS FROM THE COMPOST PILE IN THE BOG. THE KIRP CATCHES TWICE AS FAST WITH ONE.",
+    "BRING 20 SPRUCE TO THE BROKEN WATCHTOWER IN THE BOG. FROM THE TOP YOU SEE THE WEATHER HOURS AHEAD.",
     "WORMS EAT BONES. DIG A WORM ROOM BESIDE THE SAUNA AND GROW YOUR OWN.",
     "TROUT AND GRAYLING TAKE A FISHING LEVEL OF 10.",
     "A HOLE GIVES 10 FISH, THEN NEEDS AN HOUR OF REST.",
@@ -3340,6 +3351,7 @@ static void beast_got_you(const char *msg)
 {
     arrow_drop();
     S.npack = 0; S.nsled = 0; S.sled_water = 0; S.arrows = 0; S.sil_arrows = 0; S.ore = 0; S.potatoes = 0; S.bones = 0; S.puskar = 0; S.roe = 0; S.worms = 0; S.skis = 0;   /* the skis too: make them again */
+    R.tower_up = 0;
     S.tmap = 0;
     mset(S.jar, 0, sizeof S.jar); R.leg = 0;             /* and the jars; the aquarium's fish are safe at home */
     S.hp = 1; S.starve_acc = 0; S.regen_acc = 0; S.wolf_hits = 0;   /* one whole heart */
@@ -3817,6 +3829,7 @@ static void press_a(void)
         int pi = plot_at(x);
         if (pi >= 0) { plot_act(pi); return; }
         if (at_compost(x)) { compost_act(); return; }
+        if (at_tower(x)) { tower_a(); return; }
         if (iabs(x - CAVE_X) <= 10) { say("A CAVE. ↓:CLIMB IN"); return; }
         int i = tree_at(x);
         if (i < 0 && S.tmap) { say("DIGGING..."); sfx(SFX_LOG, 1); start_act(ACT_TREASURE, &SPR_a_dig, 900); return; }
@@ -4117,6 +4130,7 @@ static void press_up(void)
         if (spot(x) == SP_SMOKE) { smoke_a(); return; }   /* UP as at the stove, or A */
         return;
     }
+    if (z == Z_WOODS && at_tower(x)) { tower_a(); return; }
     if (z != Z_ICE) return;
     int hi = hole_at(x);
     if (hi < 0 && in_tent(x)) { tent_log(); return; }   /* UP adds a log (at home it is DOWN now): anywhere in the tent but at its hole (Silver, Dec 23: A is for drilling) */
@@ -4298,6 +4312,48 @@ static int info_at(int x, int *undug)
 }
 /* B (Silver, Dec 20): the bow, anywhere outside and in the cave; at home the room's info (Silver,
  * Dec 22). Eating is in the pack only (TIME, pick a fish, A); staying home still eats by itself. */
+/* The bog's watchtower (Dec 25): 20 spruce from the sled repair it, and from its floor you see the salmon, the wolf and
+ * the weather hours ahead (draw_tower_view). Up there every button but TIME and GAME climbs down (input). */
+static int sled_spruce(void) { int n = 0; for (int i = 0; i < S.nsled; i++) n += S.sled[i] == TR_SPRUCE; return n; }
+static void tower_climb(int up)
+{
+    R.tower_up = (uint8_t)up; R.walking = 0; R.auto_dir = 0; R.run = 0;
+    set_px(TOWER_X);
+    say("CLIMBING...");
+    start_act(ACT_TOWER, &SPR_a_climb, 1100);
+}
+static void tower_a(void)
+{
+    if (tower_ok()) { tower_climb(1); return; }
+    if (!sled_spruce()) {
+        SB b = sb(R.msg, sizeof R.msg); ss(&b, "THE TOWER NEEDS "); si(&b, TUN.tower_spruce - S.tower); ss(&b, " SPRUCE ON THE SLED");
+        sfx(SFX_BAD, 2);
+        return;
+    }
+    set_px(TOWER_X - 15); S.face = 1;
+    say("REPAIRING THE TOWER...");
+    start_act(ACT_REPAIR, &SPR_a_chop, 1600);
+}
+static void tower_fix(void)
+{
+    int n = 0;
+    for (int i = 0; i < S.nsled; i++) {
+        if (S.sled[i] == TR_SPRUCE && !tower_ok()) S.tower++;
+        else S.sled[n++] = S.sled[i];
+    }
+    S.nsled = (uint8_t)n;
+    R.dirty = 1;
+    if (tower_ok()) { say("THE WATCHTOWER STANDS AGAIN. CLIMB UP"); SFX(SFX_LEVEL); return; }
+    SB b = sb(R.msg, sizeof R.msg); ss(&b, "THE TOWER HAS SPRUCE: "); si(&b, S.tower); ss(&b, "/"); si(&b, TUN.tower_spruce);
+    sfx(SFX_LOG, 2);
+}
+/* How far over the ground he is: on the floor of the tower, or on its ladder. */
+static int tower_lift(void)
+{
+    if (R.act != ACT_TOWER) return R.tower_up ? TOWER_UP : 0;
+    int k = imin(12, (int)((R.now - R.act_start) * 12 / (uint32_t)imax(1, (int)R.phase_ms)));
+    return TOWER_UP * (R.tower_up ? k : 12 - k) / 12;
+}
 static void press_b(void)
 {
     if (busy()) return;
@@ -4933,6 +4989,7 @@ static void input(uint32_t dt)
     if (R.jig_x && (pr & (BTN_B | BTN_UP | BTN_DOWN | BTN_LEFT | BTN_RIGHT))) { jig_stop("STOPPED JIGGING"); return; }
     if (pr & BTN_TIME) { R.show_pack = !R.show_pack; R.pack_card = 0; R.msg[0] = 0; R.walking = 0; R.auto_dir = 0; R.run = 0; return; }
     if (R.show_pack) { pack_input(pr); return; }
+    if (R.tower_up) { if ((pr & ~BTN_UP) && !busy()) tower_climb(0); return; }
 
     /* Silver: double tap left or right to walk on by itself; any other press stops it */
     if (pr & (BTN_LEFT | BTN_RIGHT)) {
@@ -6218,7 +6275,7 @@ __attribute__((noinline)) static void wx_breath(void)
     uint32_t t = R.now % 2000u;
     if (t > 900) return;
     int dir = R.chop >= 0 ? 1 : S.face > 0 ? 1 : -1, sit = R.jig_x && !R.act;
-    int mx = px() + dir * 5 - cam, my = vy(GROUND_Y - (sit ? 23 : 31));
+    int mx = px() + dir * 5 - cam, my = vy(GROUND_Y - (sit ? 23 : 31) - tower_lift());
     int k = (int)t / 150;                                       /* 0..6: grows, rises, thins out */
     for (int i = 0; i < 1 + k / 3; i++) {
         uint32_t h = hash32((uint32_t)i * 131u + R.now / 2000u);
@@ -6784,6 +6841,7 @@ static void draw_world(void)
             if (noel && tr->kind == TR_SPRUCE) draw_xmas(i, tx - 16, (int)(R.now - R.fall_start));
         }
     }
+    spr_anchor(&SPR_a_tower, tower_ok(), TOWER_X, GROUND_Y, 0);
     draw_birds();
     if (R.chest_t && R.now - R.chest_t < 7000) {       /* the treasure, just dug up */
         int t = (int)(R.now - R.chest_t);
@@ -6940,6 +6998,7 @@ static void draw_world(void)
         int y0 = R.climb_low ? 112 : 11, y1 = R.climb_low ? LOW_TOP : low;   /* between the floors, or out to the snow */
         top = R.act == ACT_CLIMB_DOWN ? y0 + (y1 - y0) * k / n : y1 - (y1 - y0) * k / n;
     }
+    top -= tower_lift();
     walls_keep(x, top);
     if (S.asleep) {
         spr_world(&SPR_a_sleep, anim_frame(&SPR_a_sleep, 0), OFS + 468, 122, 0);
@@ -7173,6 +7232,7 @@ static void draw_wbed_panel(void)
     b = sb(a, sizeof a); ss(&b, "+"); si(&b, S.wgrow); ss(&b, " IN "); dur(&b, wbed_wait());
     gfx_text_small_c(cx, y + 8, a, C_W, C_K);
 }
+static void draw_tower_view(void);
 static void draw_land_panel(void)
 {
     if (zone() == Z_LOW && at_tank(px()) && !busy()) { draw_tank_panel(); return; }
@@ -7182,6 +7242,7 @@ static void draw_land_panel(void)
     if (zone() == Z_BUNKER && spot(px()) == SP_SMOKE && S.nsmoke && (!busy() || R.act == ACT_SMOKE)) { draw_smoke_panel(); return; }
     if (zone() == Z_BUNKER && spot(px()) == SP_CELLAR && !busy()) { draw_cellar_panel(); return; }
     if (zone() != Z_WOODS) return;     /* the progress panel: woodcutting, or a potato plot */
+    if (R.tower_up || R.act == ACT_TOWER) { if (!busy()) draw_tower_view(); return; }
     if (px() >= DARK_X) return;        /* nothing to chop in the dark forest: keep the view clear */
     char t[32], r[16], a[40], bb[24];
     SB b;
@@ -7206,6 +7267,16 @@ static void draw_land_panel(void)
         draw_bar(l, y + TUN.panel_bar_dy, imax(3, rt - l), imax(3, TUN.panel_bar_h), pct, C_G1);
         gfx_text(l, y + TUN.panel_row_dy, a, C_W);
         gfx_text_right(rt, y + TUN.panel_row_dy, bb, p->fed ? C_Y : C_W);
+        return;
+    }
+    if (at_tower(px()) && !tower_ok()) {
+        int y = TUN.panel_y, x0 = TUN.panel_x, w = imax(8, TUN.panel_w), l = x0 + TUN.panel_pad, rt = x0 + w - TUN.panel_pad;
+        draw_box(x0, y, w, imax(6, TUN.panel_h), C_K, C_B1);
+        gfx_text(l, y + TUN.panel_title_dy, "BROKEN WATCHTOWER", C_Y);
+        b = sb(r, sizeof r); si(&b, S.tower); ss(&b, "/"); si(&b, TUN.tower_spruce); gfx_text_right(rt, y + TUN.panel_title_dy, r, C_I);
+        draw_bar(l, y + TUN.panel_bar_dy, imax(3, rt - l), imax(3, TUN.panel_bar_h), S.tower * 100 / imax(1, TUN.tower_spruce), C_G1);
+        b = sb(a, sizeof a); ss(&b, "SPRUCE ON THE SLED: "); si(&b, sled_spruce());
+        gfx_text(l, y + TUN.panel_row_dy, a, C_W);
         return;
     }
     if (at_compost(px())) {
@@ -7459,12 +7530,7 @@ static void draw_tmap(int x, int y)
         if ((wx >= RIVER_ICE0 && wx <= RIVER_ICE1) || (wx > FAR_X && wx < DARK_X + 110)) { gfx_rect(mx, gy + 2 + (mx / 2 & 1), 1, 1, ink_dark); if (mx % 9 < 5) gfx_rect(mx, gy + 7 + (mx & 1), 1, 1, ink_mid); }
         else gfx_rect(mx, gy, 1, 1, ink_dark);
     }
-    if (left < 172 && left + TMAP_SPAN > 172) {        /* the bog's watchtower */
-        int tx = x0 + (172 - left) / 2;
-        gfx_rect(tx - 8, gy - 30, 17, 1, ink_dark); gfx_rect(tx - 6, gy - 24, 13, 2, ink_dark);
-        gfx_rect(tx - 6, gy - 30, 1, 7, ink_dark); gfx_rect(tx + 6, gy - 30, 1, 7, ink_dark);
-        for (int j = 0; j < 22; j++) { gfx_rect(tx - 4 - j / 8, gy - 22 + j, 1, 1, ink_dark); gfx_rect(tx + 4 + j / 8, gy - 22 + j, 1, 1, ink_dark); if (j % 7 == 3) gfx_rect(tx - 4, gy - 22 + j, 9, 1, ink_mid); }
-    }
+    if (TOWER_X + 20 >= left && TOWER_X - 20 < left + TMAP_SPAN) ink_sprite(&SPR_a_tower, tower_ok(), x0 + (TOWER_X - 20 - left) / 2, gy + 2, x0, x1);   /* + 2: the sheet it is drawn on cuts 2 rows off */
     for (int i = 0; i < NPLOTS; i++) if (PLOT_X[i] - 8 >= left && PLOT_X[i] < left + TMAP_SPAN) ink_sprite(&SPR_a_potato, 3, x0 + (PLOT_X[i] - 8 - left) / 2, gy + 1, x0, x1);
     if (COMPOST_X + 27 >= left && COMPOST_X - 27 < left + TMAP_SPAN) ink_sprite(&SPR_a_compost, 0, x0 + (COMPOST_X - 27 - left) / 2, gy + 1, x0, x1);
     if (RNPC_X + 14 >= left && RNPC_X - 12 < left + TMAP_SPAN) ink_sprite(&SPR_a_river_npc, 0, x0 + (RNPC_X - 12 - left) / 2, gy + 1, x0, x1);
@@ -7929,6 +7995,43 @@ static void draw_winters(int list)
     else gfx_text_center(160, 100, "NO SIGNAL. TRY LATER.", C_L);
     if (S.tampered) gfx_text_center(160, 196, "YOUR SAVE WAS CHANGED: OFF THE AIR", C_R);
 }
+/* Silver (Dec 22): when the salmon is in the river, from weather period p on; hours in a row are one stay. 1: it is there now. */
+static int salmon_text(SB *b, int p)
+{
+    int a = 0, e, per = imax(30, TUN.wx_period_min);
+    while (a < 24 && !salmon_hour(p + a)) a++;
+    for (e = a; e < a + 12 && salmon_hour(p + e); ) e++;
+    if (a >= 24) { ss(b, "NO SALMON TODAY"); return 0; }
+    ss(b, !a ? "SALMON IN THE RIVER UNTIL " : "NEXT SALMON: ");
+    if (a) { int f0 = (p + a) * per; si2(b, f0 % DAY / 60); ss(b, ":"); si2(b, f0 % 60); ss(b, "-"); }
+    int f1 = (p + e) * per; si2(b, f1 % DAY / 60); ss(b, ":"); si2(b, f1 % 60);
+    return !a;
+}
+/* What you see from the watchtower: the salmon, the wolf and the next three weathers (the radio tells only the next). */
+static void draw_tower_view(void)
+{
+    char buf[80];
+    int p = wx_now(), per = imax(30, TUN.wx_period_min);
+    draw_box(6, 96, 308, 96, C_K, C_B1);
+    gfx_text(14, 102, "FROM THE WATCHTOWER", C_Y);
+    SB b = sb(buf, sizeof buf);
+    int now = salmon_text(&b, p);
+    gfx_text(14, 116, buf, now ? C_O : C_I);
+    b = sb(buf, sizeof buf);
+    if (wolf_alive()) ss(&b, "THE WOLF PROWLS THE DARK FOREST");
+    else { ss(&b, "NO WOLF. IT IS BACK IN "); dur(&b, S.wolf_dead + TUN.wolf_respawn_min - S.t); }
+    gfx_text(14, 129, buf, wolf_alive() ? C_R : C_G1);
+    gfx_rect(14, 141, 292, 1, C_B1);
+    for (int i = 1; i <= 3; i++) {
+        const Weather *w = &WEATHER[wx_kind(p + i)];
+        int t = (p + i) * per, y = 134 + i * 13;
+        b = sb(buf, sizeof buf); si2(&b, t % DAY / 60); ss(&b, ":"); si2(&b, t % 60);
+        gfx_text(14, y, buf, C_L);
+        b = sb(buf, sizeof buf); ss(&b, w->name); ss(&b, " "); si(&b, wx_temp(p + i)); ss(&b, "C");
+        gfx_text(64, y, buf, HARSH_C[wx_h(p + i)]);
+        gfx_text_right(306, y, FISH_NAME[w->fish], C_G1);
+    }
+}
 static void draw_radio(void)
 {
     char buf[160];
@@ -7974,20 +8077,9 @@ static void draw_radio(void)
         else { ss(&b, "NEIGHBOUR BUYS: "); ss(&b, FISH_NAME[o.fish]); ss(&b, " X"); si(&b, o.n); ss(&b, ", "); si(&b, o.pay); ss(&b, " SPUDS"); }
         gfx_text(14, 117, buf, order_done() ? C_L : C_G1);
     }
-    {   /* Silver (Dec 22): when the salmon is in the river; hours in a row are one stay */
-        int a = 0, e, now;
-        while (a < 24 && !salmon_hour(p + a)) a++;
-        for (e = a; e < a + 12 && salmon_hour(p + e); ) e++;
-        now = !a;
-        b = sb(buf, sizeof buf);
-        if (a >= 24) ss(&b, "NO SALMON TODAY");
-        else {
-            ss(&b, now ? "SALMON IN THE RIVER UNTIL " : "NEXT SALMON: ");
-            if (!now) { int f0 = (p + a) * per; si2(&b, f0 % DAY / 60); ss(&b, ":"); si2(&b, f0 % 60); ss(&b, "-"); }
-            int f1 = (p + e) * per; si2(&b, f1 % DAY / 60); ss(&b, ":"); si2(&b, f1 % 60);
-        }
-        gfx_text(14, 131, buf, now ? C_O : C_I);
-    }
+    b = sb(buf, sizeof buf);
+    int now = salmon_text(&b, p);
+    gfx_text(14, 131, buf, now ? C_O : C_I);
     gfx_rect(14, 144, 292, 1, C_B1);
     b = sb(buf, sizeof buf);
     int kind, n = news_text(&b, R.news_k, &kind);
@@ -8423,6 +8515,8 @@ static const char *hint(void)
         if (nest_at(x) >= 0) return R.chop >= 0 || R.chop_to ? "A:NEST B:STOP" : "A:NEST";
         if (R.chop >= 0) return "A:FAST B:STOP";
         if (R.chop_to) return "B:STOP";
+        if (R.tower_up) return "↓:CLIMB DOWN";
+        if (at_tower(x)) return tower_ok() ? "↑:CLIMB" : sled_spruce() ? "A:REPAIR" : "BRING SPRUCE";
         if (near_cat(x)) return "A:GIVE FISH";
         if (near_rshop(x)) return "A:RIVER SHOP";
         int pi = plot_at(x);
@@ -8547,7 +8641,7 @@ static void draw(void)
         int z = zone();
         int x = px();
         if (SPR_a_neighbour_jig.frames && !S.under && iabs(x - NEIGH_X) < 28) m = "NEIGHBOUR: SLOW DAY, EH?";
-        else m = z == Z_WOODS ? (x < BOG_W ? "THE BOG" : x < RIVER_X ? "MIXED WOODS" : near_rshop(x) ? "RIVER NEIGHBOUR" : x < OLD_X ? "THE RIVER" : x < WEST ? "OLD FOREST" : x < OFS ? "DEEP WOODS" : x >= DARK_X ? "DARK FOREST" : "THE WOODS") : z == Z_ICE && x >= FAR_X ? "FAR ICE" : z == Z_ICE && on_river(x) ? "THE RIVER" : z == Z_HOME ? "HOME" : z == Z_BUNKER ? bunker_name(x) : z == Z_CAVE ? "THE CAVE" : z == Z_LOW ? (at_tank(x) ? "THE AQUARIUM" : at_altar(x) ? "THE BONE ALTAR" : at_sauna(x) ? "SMOKE SAUNA" : at_wbed(x) ? "WORM ROOM" : "LADDER ROOM") : in_tent(x) ? (S.tent_heat ? "WARM TENT" : "COLD TENT") : "THE LAKE";
+        else m = z == Z_WOODS ? (at_tower(x) ? "THE WATCHTOWER" : x < BOG_W ? "THE BOG" : x < RIVER_X ? "MIXED WOODS" : near_rshop(x) ? "RIVER NEIGHBOUR" : x < OLD_X ? "THE RIVER" : x < WEST ? "OLD FOREST" : x < OFS ? "DEEP WOODS" : x >= DARK_X ? "DARK FOREST" : "THE WOODS") : z == Z_ICE && x >= FAR_X ? "FAR ICE" : z == Z_ICE && on_river(x) ? "THE RIVER" : z == Z_HOME ? "HOME" : z == Z_BUNKER ? bunker_name(x) : z == Z_CAVE ? "THE CAVE" : z == Z_LOW ? (at_tank(x) ? "THE AQUARIUM" : at_altar(x) ? "THE BONE ALTAR" : at_sauna(x) ? "SMOKE SAUNA" : at_wbed(x) ? "WORM ROOM" : "LADDER ROOM") : in_tent(x) ? (S.tent_heat ? "WARM TENT" : "COLD TENT") : "THE LAKE";
     }
     int hw = gfx_text_w(h);
     /* keep the message clear of the hint; one too long for its place scrolls slowly to its end and starts over (Silver, Dec 23) */

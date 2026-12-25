@@ -329,6 +329,13 @@ A catch bigger than anyone's in the online records says so on its card: TOP OF T
 
 Like the other rooms, the lower floor starts over with a new winter.
 
+## The watchtower in the bog
+
+East of the frog's pool stands a broken watchtower. Bring spruce on the sled and press A: 20 logs repair it, in as many trips as you like.
+Only spruce will do. Then UP (or A) climbs it, and from the top you see when the salmon is in the river, whether the wolf is about (or when
+it comes back), and the next three weathers with the fish that bites in each. The radio tells only the next one. Any button but TIME and GAME climbs down.
+Up there you are still outside: hunger and cold go on. A new winter breaks the tower again.
+
 ## The radio room
 
 Right of the bed is a second dig face. Digging it (6 spruce, 4 pine) opens the **radio room**: an old valve

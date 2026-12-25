@@ -353,6 +353,7 @@
     X(dig_box_bot,       153, "Bunker", "Outline of the next room to dig: bottom picture row") \
     X(flicker_pct,       100, "Bunker", "Lamp and fire flicker strength (%, 0 = steady)") \
     /* potatoes in the bog (v13, Silver): plant, feed bone meal for more, dig up */ \
+    X(tower_spruce,         20, "Potatoes", "Spruce logs that repair the bog's watchtower, brought on the sled in as many trips as you like (number Claude's)") \
     X(potato_grow_min,   360, "Potatoes", "Wild potato plants are ripe after (game min), then grow again") \
     X(potato_yield,        2, "Potatoes", "Potatoes dug up from a plant") \
     X(potato_fed_yield,    5, "Potatoes", "Potatoes dug up when it was fed bones") \
