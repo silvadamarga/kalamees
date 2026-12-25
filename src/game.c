@@ -263,6 +263,7 @@ static TUNE_CONST ShopLure SHOP[NLURES] = {
  * sells gear for puskar. Each thing is bought once a winter; they are the upper four bits of
  * Save.lures. What he sells and the prices are mine. */
 #define RNPC_X (RIVER_X + 290)
+#define BOAT_X (RNPC_X + 38)                /* his boat, snowed in on the bank (Silver, Dec 25): only scenery so far */
 enum { RG_FLY, RG_BAIT, RG_WAX, RG_SOCKS, NRGOODS };
 typedef struct { const char *name, *effect; uint8_t puskar, pct; } RiverGood;
 static TUNE_CONST RiverGood RSHOP[NRGOODS] = {
@@ -532,7 +533,7 @@ typedef struct {
     /* v44: worms make the legendary fish grow (Silver, Dec 24): S.tank[k] is 1 + the worms eaten, S.jar[k] 2 a full-grown one
      * on its way out; the game minute each last ate (0 = never), and the kinds let go this winter (bit k) */
     int32_t fed_at[NLEG];
-    uint8_t freed, thermos, mittens, pad44; /* mittens: Kalev's, 1 = found, the same way; thermos (Silver, Dec 24; was a pad byte, zero in every older save): Kalev's, for this winter: 0 none, 1 full, else 1 + the minutes till it is full again */
+    uint8_t freed, thermos, mittens, fangs; /* fangs (Silver, Dec 25; was a pad byte, zero in every older save): one from each werewolf, no use for them yet; mittens: Kalev's, 1 = found, the same way; thermos (Silver, Dec 24; was a pad byte, zero in every older save): Kalev's, for this winter: 0 none, 1 full, else 1 + the minutes till it is full again */
     /* v45: the spoons carved this winter (Silver, Dec 24), by wood (TR_) and design (SPN_) */
     uint16_t spoon[NTR][NSPOON];
     /* v46: the fish on the lines over the stove (Silver, Dec 24). made: a raw one's minutes left till it is dry */
@@ -620,7 +621,7 @@ static struct {
     uint32_t chop_go;             /* ...and sets off at this R.now: the last tree comes down first */
     uint32_t chop_start;
     int swings, need;
-    uint8_t area;
+    uint8_t area, at_boat;        /* at_boat: by the snowed-in boat, its line was said */
     int falling;
     uint8_t fall_left;            /* it falls away from you: to the left */
     uint32_t fall_start;
@@ -666,6 +667,7 @@ static struct {
     uint8_t bear_mad, arr_ug, arr_sil, pad_b;   /* bear_mad: it comes for you; arr_ug: the arrow was shot in the cave; arr_sil: it has a silver tip */
     uint8_t were_mad, were_body;     /* the werewolf comes for you; it lies dead where it fell (not saved) */
     uint32_t were_wake, were_swipe, were_hit_at, were_howl;   /* as the bear's below */
+    uint32_t fang_at;                /* the popup about its fang opens then (0 = none to come) */
     uint32_t were_hurt_at, were_die_at, were_look;   /* silver hit it; it fell; you look its way until (ms, 0 = no) */
     uint32_t bear_wake;              /* it has smelled the fish and comes out of its den then (ms), 0 = no */
     uint32_t bear_swipe, bear_hit_at, bear_roar;  /* when its next swipe lands; when the last one did; roaring until (ms) */
@@ -1085,7 +1087,7 @@ static void new_winter(int64_t clock)
 #endif
     for (int i = 0; i < NTREES_ALL; i++) { tree(i)->kind = TREE_POS[i].kind; tree(i)->left = (int8_t)tree_logs(tree(i)->kind); }
     R.act = ACT_NONE; R.chop = -1; R.chop_to = 0; R.falling = -1; R.flop_kind = 0; R.land_jig = 0; R.esc = 0; R.bottle = 0; R.jig_x = 0; R.arr_state = 0; R.act_hole = -1; R.sitting = 0; R.walking = 0; R.auto_dir = 0; R.run = 0;
-    R.show_pack = 0; R.away = 0; R.craft_open = 0; R.shop_open = 0; R.radio_open = 0; R.menu_open = 0; R.char_open = 0; R.nest_pop = 0; R.banner_until = 0; R.pop_until = 0; R.catch_until = 0;
+    R.show_pack = 0; R.away = 0; R.craft_open = 0; R.shop_open = 0; R.radio_open = 0; R.menu_open = 0; R.char_open = 0; R.nest_pop = 0; R.fang_at = 0; R.banner_until = 0; R.pop_until = 0; R.catch_until = 0;
     R.pxf = S.px << 8;
     say("DAY 1. STAY WARM, STAY FED.");
     R.dirty = 1;
@@ -3096,6 +3098,7 @@ static const char *const NEWS[] = {
     "RIVER NEIGHBOUR TAKES NO COIN, ONLY PUSKAR. HIS BOOKS ARE IN FINE ORDER, HE SAYS.",
     "ANGLER SWEARS THE SALMON THAT GOT AWAY WAS THIS LONG. LISTENERS CANNOT SEE HIS HANDS.",
     "OLDEST ANGLER BY THE LAKE SHARES HIS SECRET: 'SIT. WAIT. THEN SIT SOME MORE.'",
+    "A BOAT LIES SNOWED IN BY THE RIVER. 'WE WAIT FOR THE ICE TO GO,' SAYS THE RIVER NEIGHBOUR.",
 };
 #define NNEWS ((int)(sizeof NEWS / sizeof NEWS[0]))
 /* Silver: tips that fit our game, and little-known facts, between the news. */
@@ -3121,8 +3124,9 @@ static const char *const TIPS[] = {
     "THE FIRST WOLF OF THE WINTER GIVES A PIECE OF SILVER. IT TIPS 10 ARROWS.",
     "THE CAVE BEAR'S HIDE STOPS A SPRUCE ARROW. BRING A MAPLE BOW.",
     "THE CAVE BEAR SLEEPS DEEP IN ITS DEN. LAY 3 FISH BEFORE IT, THEN BACK OFF.",
-    "THERE IS SILVER IN THE WALL OF THE BEAR'S CAVE. SMELT IT IN THE SMOKE SAUNA. ONE SILVER ARROW FELLS A WOLF, FOUR THE CAVE BEAR.",
+    "THERE IS SILVER IN THE WALL OF THE BEAR'S CAVE. SMELT IT IN THE SMOKE SAUNA. ONE SILVER ARROW FELLS A WOLF, THREE THE CAVE BEAR.",
     "A BURROW GOES ON BEHIND THE BEAR'S DEN. WHAT LIVES THERE LOVES SALMON AND FEARS ONLY SILVER.",
+    "THE WEREWOLF LEAVES A FANG. KEEP IT: THE RIVER NEIGHBOUR SAYS NOTHING HOLDS A BIG FISH LIKE ONE.",
     "GIVE THE WILD CAT 3 FISH AND IT MOVES IN WITH YOU.",
     "NO CAT AT HOME? MICE TAKE A FISH FROM THE CELLAR EVERY 8 HOURS.",
     "THE LONGER THE FISH, THE MORE IT FILLS YOU.",
@@ -3139,6 +3143,7 @@ static const char *const TIPS[] = {
 };
 #define NTIPS ((int)(sizeof TIPS / sizeof TIPS[0]))
 static const char *const FACTS[] = {
+    "A HAABJAS IS A BOAT CARVED FROM A SINGLE ASPEN LOG. ITS SIDES ARE SPREAD OPEN OVER A FIRE.",
     "THE BURBOT IS THE ONLY COD OF FRESH WATER. IT SPAWNS UNDER THE ICE IN MIDWINTER.",
     "A PIKE'S TEETH POINT BACKWARDS: WHAT GOES IN DOES NOT COME OUT.",
     "ZANDER EYES SHINE IN THE DARK. THEY HUNT BEST IN MURKY WATER.",
@@ -3579,8 +3584,12 @@ static void prowl(Beast *b, uint32_t dt, int speed)
     if (b->xf < (BEAR_HOME - BEAR_RANGE) << 8) b->dir = 1;
     if (b->xf > (BEAR_HOME + BEAR_RANGE) << 8) b->dir = -1;
 }
+enum { NP_NONE, NP_EMPTY, NP_SILVER, NP_BONES, NP_WORMS, NP_FIBRES, NP_MAP, NP_NOTE, NP_BOTTLE_MAP /* these two: from a bottle */, NP_FANG };   /* the popup, R.nest_pop */
 static void were_update(uint32_t dt, int x)
 {
+    if (R.fang_at && (int32_t)(R.now - R.fang_at) >= 0 && !R.show_pack && !R.menu_open && !S.dead) {
+        R.fang_at = 0; R.nest_pop = NP_FANG; R.nest_pop_t = R.now; SFX(SFX_GIFT);
+    }
     int near = TUN.were_notice_px;
     if (S.were == 2 && S.were_rest >= imin(255, TUN.were_respawn_min / WERE_REST_MIN) && !bear_alive()) {      /* back again (a bear from before the werewolf had the cave goes first) */
         S.were = 3; S.were_hits = 0;
@@ -3874,11 +3883,13 @@ static int arrow_hits(int ax)
         if (++S.were_hits >= TUN.were_arrows) {
             R.were_die_at = R.now;
             int first = S.were == 1;
+            S.fangs = (uint8_t)imin(99, S.fangs + 1);
+            R.fang_at = (R.now + 2500) | 1;           /* a popup shows it once the werewolf lies there */
             S.were = 2; S.were_rest = 0; R.were_mad = 0;
             R.were_body = 1; R.wolf_mad = 0;
             S.bones = (uint16_t)imin(9999, S.bones + TUN.bones_were);
             sfx(SFX_LEVEL, 4);
-            if (!first) { ss(&b, "THE WEREWOLF IS DOWN! +"); si(&b, TUN.bones_were); ss(&b, " BONES"); return AH_GONE; }
+            if (!first) { ss(&b, "THE WEREWOLF IS DOWN! +"); si(&b, TUN.bones_were); ss(&b, " BONES AND A FANG"); return AH_GONE; }
             S.wolf_head = 2;                          /* its head goes on yours (it was the wolf's until Dec 25) */
             ss(&b, "+"); si(&b, TUN.bones_were); ss(&b, " BONES AND ITS HEAD. WOLVES WILL LET YOU BE");
             S.were_min = imax(1, S.t - S.born);       /* the winter's first is its speedrun time */
@@ -3901,7 +3912,7 @@ static int arrow_hits(int ax)
             sfx(SFX_GROWL, 3);
             return AH_FALLS;
         }
-        /* Silver (Dec 23): a silver arrow takes 3 points, so 4 fell it; the tip stays in the bear, as in the wolf */
+        /* Silver (Dec 23): a silver arrow takes 3 points, so 3 fell it; the tip stays in the bear, as in the wolf */
         S.bear_hits = (uint8_t)imin(TUN.bear_arrows, S.bear_hits + (R.arr_sil ? TUN.bear_silver_pts : 1));
         R.arr_sil = 0;
         if (S.bear_hits >= TUN.bear_arrows) {
@@ -4109,7 +4120,6 @@ static void treasure_finish(void)
 }
 /* A by a bird's nest (Silver, Dec 24): what is in it is yours at once, and a popup says what it was (draw_nest_pop).
  * Chopping goes on meanwhile. With a full pack it stays where it is, whatever is in it (Silver, Dec 24). */
-enum { NP_NONE, NP_EMPTY, NP_SILVER, NP_BONES, NP_WORMS, NP_FIBRES, NP_MAP, NP_NOTE, NP_BOTTLE_MAP };   /* the last two: from a bottle */
 static void map_found(void)
 {
     R.pack_sel = (uint8_t)pack_grid();                     /* the pack opens on it */
@@ -4171,7 +4181,7 @@ static void press_a(void)
     int z = zone(), x = px();
     if (z == Z_WOODS) {
         if (near_cat(x)) { cat_offer(); return; }
-        if (near_rshop(x)) { R.shop_open = 2; R.shop_sel = 0; say("RIVER NEIGHBOUR: GOT PUSKAR?"); return; }
+        if (near_rshop(x)) { R.shop_open = 2; R.shop_sel = 0; say(S.fangs ? "RIVER NEIGHBOUR: A FANG? DON'T LOSE IT" : "RIVER NEIGHBOUR: GOT PUSKAR?"); return; }
         int pi = plot_at(x);
         if (pi >= 0) { plot_act(pi); return; }
         if (at_compost(x)) { compost_act(); return; }
@@ -5293,7 +5303,8 @@ static void input(uint32_t dt)
         if (pr & (BTN_A | BTN_B)) return;
     }
     if (S.dead) R.nest_pop = 0;
-    if (R.nest_pop && pr) {   /* any button shuts the nest's popup, A only after a moment: you may be tapping it to chop faster */
+    int fang_new = R.nest_pop == NP_FANG && R.now - R.nest_pop_t < (uint32_t)imax(0, TUN.fang_pop_ms);   /* it comes right after the fight: it stays a moment, and the buttons work on */
+    if (R.nest_pop && pr && !fang_new) {   /* any button shuts the nest's popup, A only after a moment: you may be tapping it to chop faster */
         if ((pr & ~BTN_A) || R.now - R.nest_pop_t >= (uint32_t)imax(0, R.nest_pop == NP_NOTE ? TUN.note_pop_ms : TUN.nest_pop_ms)) R.nest_pop = 0;
         pr &= ~BTN_A;
         if (pr & BTN_B) return;   /* A and B do nothing more */
@@ -5419,7 +5430,10 @@ static void input(uint32_t dt)
         R.pxf = iclamp(R.pxf, lo << 8, hi << 8);
         S.px = (int16_t)(R.pxf >> 8);
         int area = S.under ? 0 : S.px < BOG_W ? 4 : S.px < RIVER_X ? 5 : S.px < OLD_X ? 6 : S.px < WEST ? 3 : S.px < OFS ? 1 : S.px >= DARK_X + 70 ? 7 : S.px >= FAR_X ? 2 : 0;
-        if (area != R.area) {
+        int by = !S.under && iabs(S.px - BOAT_X) <= 12;      /* a hint each time you come to it */
+        if (by && !R.at_boat) say("A BOAT, SNOWED IN TILL SPRING");
+        R.at_boat = (uint8_t)by;
+        if (area != R.area && !by) {                         /* the old forest begins by the boat: its name after the hint */
             if (area == 1) say("DEEP WOODS: PINE AND BIRCH");
             else if (area == 2) say("FAR ICE: BIGGER FISH");
             else if (area == 3) say("OLD FOREST: BIG SPRUCES");
@@ -7396,6 +7410,7 @@ static void draw_world(void)
             if (noel && tr->kind == TR_SPRUCE) draw_xmas(i, tx - 16, (int)(R.now - R.fall_start));
         }
     }
+    spr_anchor(&SPR_a_boat, 0, BOAT_X, GROUND_Y, 0);   /* in front of the spruce by it */
     draw_birds();
     if (R.chest_t && R.now - R.chest_t < 7000) {       /* the treasure, just dug up */
         int t = (int)(R.now - R.chest_t);
@@ -8232,7 +8247,7 @@ static void draw_pack(void)
     int kinds = 9, water = S.water || S.sled_water, bow = S.tier[UP_BOW] || S.arrows;
     if (S.caught_salmon) { KIND[kinds] = F_SALMON; caught[kinds++] = S.caught_salmon; }
     if (S.caught_whitefish) { KIND[kinds] = F_WHITEFISH; caught[kinds++] = S.caught_whitefish; }
-    int nrows = 13 + (kinds > 9) + (S.baked > 0) + (S.worms > 0) + bow + water + luck_on() + (S.silver || S.ore) + (S.fibres || S.cord), step = iclamp(188 / nrows, 9, 11), y = 30;
+    int nrows = 13 + (kinds > 9) + (S.baked > 0) + (S.worms > 0) + bow + water + luck_on() + (S.silver || S.ore) + (S.fibres || S.cord) + (S.fangs > 0), step = iclamp(188 / nrows, 9, 11), y = 30;
     b = sb(buf, sizeof buf); si(&b, S.nsled); ss(&b, "/"); si(&b, sled_cap()); row(x, xr, y, "SLED", buf, C_W); y += step;
     {   /* the logs on the sled by kind (Silver): a log each in its bark colour and how many */
         static const uint8_t ORDER[NTR] = {TR_SPRUCE, TR_PINE, TR_BIRCH, TR_MAPLE};
@@ -8269,6 +8284,9 @@ static void draw_pack(void)
     if (S.fibres || S.cord) {                        /* cord at home, fibres on you */
         b = sb(buf, sizeof buf); si(&b, S.cord); if (S.fibres) { ss(&b, " +"); si(&b, S.fibres); ss(&b, " FIBRES"); }
         row(x, xr, y, "CORD", buf, C_W); y += step;
+    }
+    if (S.fangs) {
+        b = sb(buf, sizeof buf); si(&b, S.fangs); row(x, xr, y, "WEREWOLF FANGS", buf, C_W); y += step;
     }
     if (S.baked) {                                   /* baked ones from before potatoes became money */
         b = sb(buf, sizeof buf); si(&b, S.baked); row(x, xr, y, "SPUDS", buf, C_W);
@@ -9000,8 +9018,17 @@ static void draw_bottle_pop(void)
     for (int i = 0; i < 2; i++) gfx_text_center(cx, y + 24 + 14 * i, NOTE[R.note % NNOTES][i], C_W);
 }
 /* What was in the bird's nest (Silver, Dec 24: a popup) */
+static void draw_fang_pop(void)      /* what the werewolf left (Dec 25) */
+{
+    const int x = 36, y = 98, w = 248, h = 48, cx = x + 40 + (w - 40 - 6) / 2;
+    draw_box(x, y, w, h, C_K, C_Y);
+    gfx_sprite_parts(&SPR_i_fang, 0, 0, 0, x + 10, y + (h - 3 * SPR_i_fang.h) / 2, 0, 3);
+    gfx_text_center(cx, y + 13, "A WEREWOLF'S FANG!", C_Y);
+    gfx_text_center(cx, y + 28, "SOMEONE MAY WANT IT", C_W);
+}
 static void draw_nest_pop(void)
 {
+    if (R.nest_pop == NP_FANG) { draw_fang_pop(); return; }
     if (R.nest_pop >= NP_NOTE) { draw_bottle_pop(); return; }
     const int x = 40, y = 98, w = 240, h = 56, cx = x + 46 + (w - 46 - 6) / 2;   /* in the ground, under you: you see the chopping go on */
     char buf[32];

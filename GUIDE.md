@@ -235,6 +235,7 @@ Potatoes are not food. They are money and the base for puskar. They grow in the 
 - The **river neighbour** stands on the river's east bank. He sells gear for puskar, each once a winter: salmon fly
   (2 bottles, salmon bites twice as often), salmon bait (3, a salmon is in the river one hour in 3, not 4), ski wax (3, skis glide 25% faster)
   and wool socks (4, outside you tire 25% slower). His advice: eat river fish raw, and the roe too.
+  Beside him on the bank lies his boat, deep in snow. It waits for spring, and there is nothing to do with it yet.
 
 ## The cat
 
@@ -253,14 +254,14 @@ doesn't shoot. About 1 arrow in 4 breaks. Every other one stays where it landed,
 pick it up. One that hits the fox, the wolf or the bear sticks in it, and you get them all back where it falls. The pack page shows how many arrows you have.
 
 Each big animal gives you what the next one takes. The winter's first **wolf** gives silver for 10 arrows. The **bear** sleeps until you lay out 3 fish,
-and 4 silver arrows bring it down. Behind its den lives the **werewolf**, which takes 13 more and a salmon.
+and 3 silver arrows bring it down. Behind its den lives the **werewolf**, which takes 13 more and a salmon.
 
 | Game | Arrows | Bones | Comes back |
 |---|---|---|---|
 | Hare (3 around the woods) | 1 | 2 | 1 h |
 | Fox (deep woods, runs from you) | 2 | 4 | 1 h |
 | Wolf (dark forest) | 3 | 8 | 1 h |
-| Cave bear (maple bow only) | 10, or 4 with silver tips | 10 | 4 h |
+| Cave bear (maple bow only) | 8, or 3 with silver tips | 10 | 4 h |
 | Werewolf (behind the bear's den) | 13, silver only | 20 | 8 h |
 
 The **wolf** stares at you until you shoot it. Then it charges (faster than you walk) and bites a heart
@@ -281,7 +282,7 @@ reaches it. **Lay 3 fish before the den** (A lays one, burnt and raw ones first,
 to back off before it comes out. The fish stay there if you leave, and a bear that is out stays out until you kill it. The next one sleeps again.
 
 Outside its den it pads about and notices you within 120 px. It rears up and roars, comes at you slower than you walk (run and you are faster still), and swipes a heart
-every 1.4 s once it reaches you. Ten arrows bring it down, or 4 with silver tips, and its wounds stay if you leave. So you can
+every 1.4 s once it reaches you. Eight arrows bring it down, or 3 with silver tips, and its wounds stay if you leave. So you can
 shoot, back off, climb out to rest, and come back. The first kill gives the bear suit (GAME > CHARACTER).
 
 ## Silver
@@ -294,7 +295,7 @@ Your first piece of silver comes from the first wolf (see Hunting). Take the ore
 and fills your energy as usual. At the workshop bench the silver makes:
 
 - **Silver tips**: 1 silver tips 10 of your plain arrows, or all of them if you have fewer. One hit fells the wolf, and on the cave bear one counts as 3,
-  so 4 fell it (the maple bow is still needed). The bow takes a silver arrow by itself when the wolf, the bear or the werewolf is in front of you, or when you have no others. The tip stays in the beast; an arrow that missed and didn't break can be picked up as it was.
+  so 3 fell it (the maple bow is still needed). The bow takes a silver arrow by itself when the wolf, the bear or the werewolf is in front of you, or when you have no others. The tip stays in the beast; an arrow that missed and didn't break can be picked up as it was.
 - **Silver kirp**: 3 silver a star, up to 3 stars (the 2nd needs Crafting 3, the 3rd Crafting 6). Kirp bites come 20%, 30%, then 40% sooner
   in the lake and the river, on top of the neighbour's lures. Each star looks different on the line, and it shows instead of the neighbour's lure. A worm on the hook hides it.
 - The **last upgrade of the fish cellar and of the woodshed**: 3 silver and 8 birch each (Crafting 8), 120 → 150.
@@ -316,7 +317,9 @@ so mine while it is at the far end and watch it. If it gets you, you lose what y
 It gives 20 bones and its **head**, a headdress you can wear (character menu, at the clothes in the ladder room: WEREWOLF ON/OFF). For the rest of the winter
 the wolf takes you for its own and doesn't attack, even when you shoot it and with the head off too.
 
-**It comes back** 8 hours after you kill it, again and again, and prowls the cave from then on: one salmon is enough for the whole winter. Each kill takes 13 silver arrows and gives 20 bones; the head comes with the first,
+Every werewolf also leaves a **fang**. The pack counts them, and no animal takes them from you. They have no use yet, but the river neighbour says to hold on to them.
+
+**It comes back** 8 hours after you kill it, again and again, and prowls the cave from then on: one salmon is enough for the whole winter. Each kill takes 13 silver arrows and gives 20 bones and a fang; the head comes with the first,
 and only the first counts for the speedrun. From the moment you lure it out the cave is the werewolf's, and no new bear moves in until the next winter.
 While a bear sleeps in the den you can't get at the burrow.
 
