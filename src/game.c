@@ -3028,7 +3028,7 @@ static const char *const TIPS[] = {
     "IN HARD FROST AND BLIZZARDS THE LEGENDARY FISH TAKE THE KIRP TWICE AS OFTEN.",
     "WEARY? A SMOKE SAUNA BRINGS ALL YOUR STRENGTH BACK AT ONCE.",
     "MAKE A BIRCH TENT FOR THE FAR ICE. WHILE ITS STOVE BURNS, FISHING THERE TAKES NO ENERGY.",
-    "THERE IS SILVER IN THE WALL OF THE BEAR'S CAVE. SMELT IT IN THE SMOKE SAUNA. ONE SILVER ARROW FELLS A WOLF.",
+    "THERE IS SILVER IN THE WALL OF THE BEAR'S CAVE. SMELT IT IN THE SMOKE SAUNA. ONE SILVER ARROW FELLS A WOLF, FOUR THE CAVE BEAR.",
     "A HOOKED FISH WAITS 3 HOURS FOR YOU, THEN IT IS GONE. MIND YOUR FLAGS.",
     "WHITEFISH ARE SHY. IN THE LAKE THEY LIKE A CALM KIRP: DON'T TAP A.",
 };
@@ -3351,9 +3351,11 @@ static int shoot(void)
     return 1;
 }
 /* Silver-tipped arrows (Silver, Dec 23) are among S.arrows. One is nocked by itself when the wolf is
- * in front of you, or when there are no plain ones left; other game gets the plain ones. */
+ * in front of you, or the cave bear once you have the maple bow, or when there are no plain ones left; other game
+ * gets the plain ones. */
 static int plain_arrows(void) { return imax(0, S.arrows - S.sil_arrows); }
 static int wolf_ahead(void);
+static int bear_ahead(void);
 static void arrow_drop(void);
 static uint32_t draw_held(void) { return R.now - R.phase_start; }
 /* Called every frame while drawing: once B is up and the draw is long enough, the arrow goes. */
@@ -3364,7 +3366,7 @@ static void bow_update(uint32_t b)
     if ((b & BTN_B) || held < full * (uint32_t)TUN.draw_min_pct / 100) return;
     uint32_t pct = (uint32_t)imin(100, (int)(held * 100 / full));
     arrow_drop();
-    R.arr_sil = S.sil_arrows && (!plain_arrows() || wolf_ahead());
+    R.arr_sil = S.sil_arrows && (!plain_arrows() || wolf_ahead() || bear_ahead());
     S.sil_arrows = (uint8_t)(S.sil_arrows - R.arr_sil);
     S.arrows--;
     R.arr_state = 1; R.arr_dir = S.face; R.arr_ug = S.under;
@@ -3396,6 +3398,12 @@ static int fox_alive(void) { return !S.fox_dead || S.t - S.fox_dead >= TUN.fox_r
 #define BEAR_REAR_MS 500             /* it rears up this long before a swipe lands */
 static int bear_alive(void) { return !S.bear_dead || S.t - S.bear_dead >= TUN.bear_respawn_min; }
 static int in_cave(void) { return S.under && S.px >= DARK_X; }
+/* The bear within an arrow's flight in front of you, and a bow that can hurt it. */
+static int bear_ahead(void)
+{
+    int d = ((R.bear.xf >> 8) - px()) * (S.face < 0 ? -1 : 1);
+    return in_cave() && maple_bow() && R.beasts_ok && bear_alive() && !S.bear_dead && d > -16 && d < TUN.arrow_ms * arrow_speed() / 1000 + 30;
+}
 /* Silver: the wolf doesn't end the winter. You lose everything you carry (pack, sled, arrows,
  * potatoes, bones, bottles, v27: the skis you wore) and wake up in the bunker bed with one heart;
  * the winter, skills, the other upgrades, rooms and what is stored at home (cellar, log box) stay. */
@@ -3617,7 +3625,10 @@ static int arrow_hits(int ax)
             sfx(SFX_GROWL, 3);
             return AH_FALLS;
         }
-        if (++S.bear_hits >= TUN.bear_arrows) {
+        /* Silver (Dec 23): a silver arrow takes 3 points, so 4 fell it; the tip stays in the bear, as in the wolf */
+        S.bear_hits = (uint8_t)imin(TUN.bear_arrows, S.bear_hits + (R.arr_sil ? TUN.bear_silver_pts : 1));
+        R.arr_sil = 0;
+        if (S.bear_hits >= TUN.bear_arrows) {
             S.bear_dead = S.t | 1; R.bear_mad = 0;
             S.bones = (uint16_t)imin(9999, S.bones + TUN.bones_bear);
             if (!S.bear_suit) { S.bear_suit = 2; ss(&b, "+"); si(&b, TUN.bones_bear); ss(&b, " BONES AND A BEAR SUIT!"); }

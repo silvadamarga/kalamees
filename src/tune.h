@@ -348,6 +348,7 @@
     X(wolf_give_px,      250, "Hunting", "The angry wolf gives up when you are this far, or underground (px)") \
     X(dark_lvl,          150, "Hunting", "Dark forest: how much darker (64 = one shade, max 192)") \
     X(bear_arrows,        10, "Hunting", "Arrows it takes to bring the cave bear down (Silver: 10)") \
+    X(bear_silver_pts,     3, "Hunting", "...a silver arrow counts as this many (Silver, Dec 23: 3, so 4 of them)") \
     X(bones_bear,         10, "Hunting", "Bones from the cave bear (Silver: 10)") \
     X(bear_speed,         18, "Hunting", "The cave bear pads about at (px/s)") \
     X(bear_charge,        70, "Hunting", "An angry bear comes at you at (px/s; you walk ~86) (Silver, Dec 23: faster now that you can run, was 40)") \
