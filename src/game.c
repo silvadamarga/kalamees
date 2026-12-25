@@ -135,7 +135,8 @@ static const int16_t PLOT_X[NPLOTS] = {158, 174, 190, 206};
 #define CLIMB_CAVE_MS 1700        /* the long rope */
 #define CAVE_R (CAVE_L + 736)
 #define ORE_X (CAVE_L + 282)      /* the silver veins in the cave wall (Silver, Dec 23), just past where the bear pads about */
-#define WORLD_W (DARK_X + 960)
+#define DARKER_X (DARK_X + 960)   /* the darkest forest (Silver, Dec 26): you see a little, and a little more by your headlamp */
+#define WORLD_W (DARKER_X + 1600)
 #define MAX_CATCHUP (30 * DAY)
 /* ---- pace: the numbers that decide how the game feels on the device ----
  * They live in tune.h (perch/pike/jig waits, food values, drain, chop times...) as TUN.name.
@@ -369,6 +370,8 @@ static const Seg SEGS[] = {
     {WEST, 320, 0, 0, 0}, {WEST + 320, 320, 0, 1, 0}, {OFS, 1356, 0, 0, 0},
     {FAR_X, 160, 1196, 1, 0}, {FAR_X + 160, 160, 1196, 0, 0}, {FAR_X + 320, 160, 1196, 1, 0}, {FAR_X + 480, 160, 1196, 0, 0},
     {DARK_X, 160, 560, 1, 0}, {DARK_X + 160, 320, 0, 0, BAND_OLD}, {DARK_X + 480, 320, 0, 1, BAND_OLD_FLIP}, {DARK_X + 800, 160, 0, 0, BAND_OLD},   /* the dark forest */
+    {DARKER_X, 160, 160, 0, 0}, {DARKER_X + 160, 320, 0, 1, BAND_OLD_FLIP}, {DARKER_X + 480, 320, 0, 0, BAND_OLD}, {DARKER_X + 800, 320, 0, 1, BAND_OLD_FLIP},
+    {DARKER_X + 1120, 320, 0, 0, BAND_OLD}, {DARKER_X + 1440, 160, 160, 1, BAND_OLD_FLIP},   /* the darkest; its first strip has the band before it */
 };
 
 /* ------------------------------------------------------------------ saved state */
@@ -621,7 +624,8 @@ static struct {
     uint32_t chop_go;             /* ...and sets off at this R.now: the last tree comes down first */
     uint32_t chop_start;
     int swings, need;
-    uint8_t area, at_boat;        /* at_boat: by the snowed-in boat, its line was said */
+    uint8_t area, at_boat, at_end, guttered;   /* at_end: at the darkest forest's far end, its line was said */ 
+         /* at_boat: by the snowed-in boat, its line was said */
     int falling;
     uint8_t fall_left;            /* it falls away from you: to the left */
     uint32_t fall_start;
@@ -662,6 +666,9 @@ static struct {
     Beast hare[3], wolf, fox, bear, were;
     uint8_t beasts_ok, wolf_mad, sitting, catching;   /* sitting: on the bench by the fire; catching: catch_up runs */
     int64_t rest_at;                 /* rest_update() has counted the energy up to here (s), 0 = not resting */
+    uint32_t stood_ms;               /* last time you walked or did something, outdoors too (the thing in the darkest forest) */
+    uint32_t bat_ms[5];              /* each roost of bats in the darkest forest: when it was woken, 0 = asleep (NROOST) */
+    uint32_t heart_ms;               /* your heart was last heard, out there */
     uint32_t still_ms, sit_start;    /* last time a button was down or you were busy; sat down at */     /* wolf_mad: hit by an arrow, it comes for you */
     uint32_t wolf_bite;              /* when its next bite lands (ms) */
     uint8_t bear_mad, arr_ug, arr_sil, pad_b;   /* bear_mad: it comes for you; arr_ug: the arrow was shot in the cave; arr_sil: it has a silver tip */
@@ -2482,6 +2489,7 @@ static void cellar_input(uint32_t pr)
 /* ------------------------------------------------------------------ actions */
 /* Silver (Dec 17): animations felt slow. Every action's phases (and their animation, see
  * anim_at) run at act_pct() % of the speed written here: TUN.act_speed_pct, landing a fish a little slower. */
+static void darkest_update(void);
 static int act_pct(void)
 {
     int pct = imax(10, TUN.act_speed_pct);
@@ -5201,6 +5209,8 @@ static void input(uint32_t dt)
     /* Silver: stand still by the stove a moment and you sit down on the bench; any button stands you up */
     /* Silver: the radio room's stool is a seat too: stand still by it, or turn the radio on.
      * The radio's own buttons (A next, arrows page) keep you sitting; closing it stands you up. */
+    if (b || busy() || R.walking) R.stood_ms = R.now;
+    darkest_update();
     if (R.radio_open) { if (!R.sitting) { R.sitting = 1; R.sit_start = R.now; } set_px(STOOL_X); S.face = -1; R.still_ms = R.now; }
     else if (b || busy() || R.walking || R.jig_x || (S.under != 1 && !in_tent(px())) || S.asleep || S.dead) { R.still_ms = R.now; R.sitting = 0; }
     else if (!S.under) {   /* in the ice fishing tent: the bench by its hole and stove (Silver, Dec 24) */
@@ -5444,10 +5454,13 @@ static void input(uint32_t dt)
         if (R.pxf <= lo << 8 || R.pxf >= hi << 8) R.auto_dir = 0;
         R.pxf = iclamp(R.pxf, lo << 8, hi << 8);
         S.px = (int16_t)(R.pxf >> 8);
-        int area = S.under ? 0 : S.px < BOG_W ? 4 : S.px < RIVER_X ? 5 : S.px < OLD_X ? 6 : S.px < WEST ? 3 : S.px < OFS ? 1 : S.px >= DARK_X + 70 ? 7 : S.px >= FAR_X ? 2 : 0;
+        int area = S.under ? 0 : S.px < BOG_W ? 4 : S.px < RIVER_X ? 5 : S.px < OLD_X ? 6 : S.px < WEST ? 3 : S.px < OFS ? 1 : S.px >= DARKER_X ? 8 : S.px >= DARK_X + 70 ? 7 : S.px >= FAR_X ? 2 : 0;
         int by = !S.under && iabs(S.px - BOAT_X) <= 12;      /* a hint each time you come to it */
         if (by && !R.at_boat) say("A BOAT, SNOWED IN TILL SPRING");
         R.at_boat = (uint8_t)by;
+        int end = !S.under && S.px >= WORLD_W - 24;
+        if (end && !R.at_end) say("NO WAY ON FROM HERE");
+        R.at_end = (uint8_t)end;
         if (area != R.area && !by) {                         /* the old forest begins by the boat: its name after the hint */
             if (area == 1) say("DEEP WOODS: PINE AND BIRCH");
             else if (area == 2) say("FAR ICE: BIGGER FISH");
@@ -5457,6 +5470,7 @@ static void input(uint32_t dt)
             else if (area == 6) say(salmon_here() ? "A SALMON IS IN THE RIVER!" : "THE RIVER: TROUT UNDER THE ICE");
             else if (area == 5) say("MIXED WOODS: SPRUCE, BIRCH, PINE");
             else if (area == 7) say("THE DARK FOREST. KEEP CLOSE");
+            else if (area == 8) say("THE DARKEST FOREST. HEADLAMP ON");
             R.area = (uint8_t)area;
         }
         if (R.chop_to && (dir < 0 ? px() <= to : px() >= to)) { if (R.chop_to == TO_WILLOW) willow_start(); else chop_start(R.chop_to - 1); }
@@ -6078,6 +6092,8 @@ static void bunker_lights(void)
     }
 }
 
+#define GATE_X (DARKER_X - 8)         /* a giant wider than the rest: the old picture ends behind it */
+#define DUSK_W 110                    /* px over which the dark forest turns into the darkest */
 #define SEAM_W 120                    /* px after DARK_X where the far ice fades into the shore */
 #define SEAM_ROW 46                   /* picture rows from here down; only water pixels fade */
 /* Draw the visible slice of the world from the unpacked picture, strip by strip. */
@@ -6555,8 +6571,8 @@ static void draw_dark_forest(void)
     /* The shade step depends only on the column and y & 3: work it out for the 4 row phases,
      * then darken row by row, in memory order. */
     static uint8_t lv[4][SCREEN_W];
-    int i0 = imax(0, DARK_X + 41 - cam);
-    for (int i = i0; i < SCREEN_W; i++) {
+    int i0 = imax(0, DARK_X + 41 - cam), i1 = imin(SCREEN_W, GATE_X - cam);   /* past the gate it is all hidden behind the darkest forest */
+    for (int i = i0; i < i1; i++) {
         int fp = imin(TUN.dark_lvl, (cam + i - (DARK_X + 40)) * TUN.dark_lvl / 140);
         for (int ph = 0; ph < 4; ph++)
             lv[ph][i] = (uint8_t)imin(SHADE_LEVELS, (fp >> 6) + (((fp & 63) >> 2) > B[ph][i & 3]));
@@ -6564,7 +6580,7 @@ static void draw_dark_forest(void)
     for (int y = 0; y < SCREEN_H; y++) {
         const uint8_t *l = lv[y & 3];
         uint8_t *row = g_fb + y * SCREEN_W;
-        for (int i = i0; i < SCREEN_W; i++)
+        for (int i = i0; i < i1; i++)
             if (l[i]) row[i] = SHADE[SHADE_LEVELS - l[i]][row[i]];
     }
     for (int i = 0; i < (int)(sizeof MUSH_LIGHT / sizeof MUSH_LIGHT[0]); i++) {
@@ -6579,6 +6595,485 @@ static void draw_dark_forest(void)
         int gx = ORE_X - 22 + GLINT[k][0] - cam, gy = vy(CAVE_FLOOR - 40 + GLINT[k][1]);
         if (t < 260) { gfx_rect(gx - 1, gy, 3, 1, C_W); gfx_rect(gx, gy - 1, 1, 3, C_W); }
     }
+}
+/* The darkest forest (Silver, Dec 26: "focus on the darkness"). Its trees are giants and shut out the sky (draw_darker_trees). draw_darkest lays
+ * the dark over the finished picture: you see just a little of it, and a little more in the beam of your headlamp, which
+ * everybody has and which lights by itself out here. It shines the way you face and reaches less far the deeper you go; behind
+ * you it is dark. Something is out there, one thing and never more (Silver: fewer eyes, scary): its eyes open right behind you
+ * when the lamp's flame gutters, and when you stand still it comes closer with every blink. Walk and it is gone. It never touches you. */
+#define LAMP_X (DARKER_X - 40)             /* lit from here on */
+static int lamp_dx = 5, lamp_dy = 28;      /* the lamp on his hat in this frame: px ahead of him, px over the ground (lamp_find) */
+static int lamp_on(void) { return !S.under && !S.asleep && px() >= LAMP_X; }
+static int lamp_dir(void) { return S.face < 0 ? -1 : 1; }
+static int lamp_wx(void) { return px() + lamp_dir() * lamp_dx; }
+static int lamp_wy(void) { return GROUND_Y - lamp_dy; }
+/* The flame gutters once in FLAME_MS: ms into it, -1 while it burns well */
+#define FLAME_MS 17000u
+#define GUTTER_MS 1700
+static int gutter_t(void)
+{
+    if (!lamp_on() || px() < DARKER_X + 160) return -1;
+    int t = (int)(R.now % FLAME_MS) - 3000 - (int)(hash32(R.now / FLAME_MS * 2654435761u + 3u) % 12000u);
+    return t >= 0 && t < GUTTER_MS ? t : -1;
+}
+static int lamp_r(void)                    /* how far the beam reaches */
+{
+    int deep = iclamp((px() - DARKER_X) * 256 / 700, 0, 256), t = gutter_t();
+    int rad = TUN.lamp_px + (TUN.lamp_deep_px - TUN.lamp_px) * deep / 256 + sway(1700, 2, 0) + sway(430, 1, 77);
+    if (t >= 0)                                             /* sinks, all but out, then leaps up again */
+        rad = rad * (t < 350 ? 100 - t * 88 / 350 : t < 1400 ? 12 + ((t / 70) & 1) * 4 : 12 + (t - 1400) * 88 / 300) / 100;
+    return imax(8, rad);
+}
+/* The light at a place: 0 at the lamp .. 256 where it ends, more = dark. A beam that opens ahead of him, a little downwards, and
+ * a glow round his head. dx is ahead of the lamp, dy below it. */
+#define LAMP_GLOW 17
+static int lamp_q(int dx, int dy, int reach)
+{
+    int glow = imin(LAMP_GLOW, reach), q = (dx * dx + dy * dy) * 256 / (glow * glow);
+    if (dx > 0 && dx < reach) {
+        int half = 5 + dx * 2 / 5, off = iabs(dy - dx / 4);
+        if (off < half) q = imin(q, dx * dx * 220 / (reach * reach) + off * off * 250 / (half * half));
+    }
+    return q;
+}
+/* How near the thing has come while you stand: 0 = not there, then a step with every blink, up to STALK_N */
+#define STALK_N 5
+#define STALK_MS 2400
+static int stalk(int *in)
+{
+    int t = (int)imin(60000, (int)((R.now - R.stood_ms) & 0x7fffffff)) - 5000;
+    *in = t < 0 ? 0 : t % STALK_MS;
+    return !lamp_on() || px() < DARKER_X + 160 || t < 0 ? 0 : imin(STALK_N, 1 + t / STALK_MS);
+}
+/* Bats (Silver, Dec 26): they sleep in bunches under the canopy. Come under one and it wakes, drops round your lamp and is
+ * off into the dark; it hangs there again once you have been well away. And now and then one flits through the light. */
+#define NROOST 5
+#define BAT_MS 2600                          /* a woken bunch is gone after this */
+static int roost_x(int i) { return DARKER_X + 120 + i * 300 + (int)(hash32((uint32_t)i * 7919u + 31u) % 90u); }
+static int roost_n(int i) { return 3 + (int)(hash32((uint32_t)i * 7919u + 31u) >> 16 & 3); }
+static void bats_update(void)
+{
+    static const uint16_t SFX_BATS[] = {2600, 12, 0, 34, 3000, 10, 0, 22, 2750, 12, 0, 60, 3100, 10, 0, 28, 2500, 14, 0, 90, 2900, 10};
+    for (int i = 0; i < NROOST; i++) {
+        int d = iabs(px() - roost_x(i));
+        if (R.bat_ms[i] && d > 220 && R.now - R.bat_ms[i] > 20000) R.bat_ms[i] = 0;
+        if (!R.bat_ms[i] && lamp_on() && d < 24) { R.bat_ms[i] = R.now | 1; SFX(SFX_BATS); }
+    }
+}
+static void darkest_update(void)                            /* its sounds */
+{
+    bats_update();
+    static const uint16_t SFX_NEAR[] = {62, 240, 0, 60, 55, 300, 0, 40, 49, 420}, SFX_HEART[] = {58, 70, 0, 110, 52, 90};
+    int in, n = stalk(&in), g = gutter_t() >= 350;
+    if (g && !R.guttered) SFX(SFX_NEAR);
+    R.guttered = (uint8_t)g;
+    if (n < 3 || R.sfx_i < R.sfx_n || R.now - R.heart_ms < (uint32_t)(1500 - n * 160)) return;
+    R.heart_ms = R.now; SFX(SFX_HEART);                     /* your heart, faster as it comes */
+}
+/* Why it is so dark (Silver): the trees are giants here and their crowns close overhead. All drawn in code, straight in the
+ * night's own colours, NIGHT (export.py puts them in the palette; no picture uses them): mist that is palest low down, far and
+ * middle trunks standing in it (they pass slower than the near ones), a rare thread of moonlight, the giants, the canopy, a
+ * little snow, and under it all their roots, with a faint glow running through them. A value v is a shade in 1/16 steps of
+ * NIGHT, 0..111; draw_darkest leaves these colours as they are, darkens only what else is in the picture, and lights both. */
+#define CANOPY_X (DARKER_X - 110)          /* the first boughs reach out from here */
+#define GATE_W 40
+#define GIANT_GAP 74
+#define NNIGHT 9
+enum { N_GLOW_DIM = 7, N_GLOW = 8 };
+static const uint32_t NIGHT_RGB[NNIGHT] = {0x05080e, 0x0a111a, 0x0e1a25, 0x13242f, 0x19313d, 0x21414d, 0x2b5460, 0x3d8a8c, 0x86e0d2};
+static uint8_t night[NNIGHT], night_no[256];   /* their palette places, and back (255 = not one of them) */
+#define MIST_H 96
+static uint8_t mist_px[MIST_H][SCREEN_W / 8];   /* 1 = the mist or a trunk in it: the beam only hazes these */
+static const uint8_t BAY[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
+static void night_init(void)
+{
+    static int ready;
+    if (ready) return;
+    ready = 1;
+    mset(night_no, 255, sizeof night_no);
+    for (int i = 0; i < NNIGHT; i++) { night[i] = pal_find(NIGHT_RGB[i]); night_no[night[i]] = (uint8_t)i; }
+}
+static int wave(int ph) { int p = ph & 255, t = p & 127, a = t * (128 - t) / 64; return p & 128 ? -a : a; }   /* a smooth -64..64 over 256 */
+static inline uint8_t shade_at(int x, int y, int v) { return night[iclamp((v + BAY[y & 3][(cam + x) & 3]) >> 4, 0, 6)]; }
+static void npx(int x, int y, int v)       /* something near */
+{
+    if (x < 0 || x >= SCREEN_W || y <= TUN.hud_h || y >= SCREEN_H) return;
+    g_fb[y * SCREEN_W + x] = shade_at(x, y, v);
+    if (y < MIST_H) mist_px[y][x >> 3] &= (uint8_t)~(1 << (x & 7));
+}
+static void glow_px(int x, int y, int n) { if (x >= 0 && x < SCREEN_W && y > TUN.hud_h && y < SCREEN_H) g_fb[y * SCREEN_W + x] = night[n]; }
+static void glow_round(int cx, int cy, int r, int amt)      /* light on what is there: amt more at the middle */
+{
+    for (int y = imax(TUN.hud_h + 1, cy - r); y <= imin(SCREEN_H - 1, cy + r); y++)
+        for (int x = imax(0, cx - r); x <= imin(SCREEN_W - 1, cx + r); x++) {
+            int d2 = (x - cx) * (x - cx) + (y - cy) * (y - cy), n = night_no[g_fb[y * SCREEN_W + x]];
+            if (d2 < r * r && n < 6) g_fb[y * SCREEN_W + x] = shade_at(x, y, n * 16 + amt * (r * r - d2) / (r * r));
+        }
+}
+static int canopy_in(int wx) { return iclamp((wx - CANOPY_X) * 256 / 170, 0, 256); }   /* 0..256: how closed it is */
+/* How far the crowns hang down over column x (px under the top bar): the lowest of the round clumps by it */
+static int clumps(int x, int cell, int seed, int least)
+{
+    int best = 0, c0 = x / cell;
+    for (int c = c0 - 1; c <= c0 + 1; c++) {
+        uint32_t h = hash32((uint32_t)c * 2654435761u + (uint32_t)seed);
+        int d = iabs(x - (c * cell + (int)(h % (uint32_t)cell))), half = cell * 2 / 3 + (int)(h >> 8 & 7);
+        if (d < half) best = imax(best, least + (int)(h >> 12) % 12 + 11 - d * d * 11 / (half * half));
+    }
+    return best;
+}
+static int crown(int wx) { return imax(clumps(wx, 27, 77, 6), 5 + wave(wx * 5) / 32) * canopy_in(wx) / 256; }
+static int canopy_low(int wx) { return TUN.hud_h + 1 + crown(wx); }   /* screen row just under them */
+static int giant_x(int i) { return i < 0 ? GATE_X : DARKER_X + 62 + i * GIANT_GAP + (int)(hash32((uint32_t)i * 2654435761u + 9u) % 34u); }
+static int giant_w(int i) { return i < 0 ? GATE_W : 13 + (int)(hash32((uint32_t)i * 2654435761u + 9u) >> 8) % 12; }
+#define NGIANTS ((WORLD_W - DARKER_X - 60) / GIANT_GAP)
+/* The mist, and what stands in it */
+static void draw_mist(int i0, int g)
+{
+    int top = TUN.hud_h + 1, H = iclamp(g - top, 1, MIST_H - 1), now = (int)(R.now / 60 & 0xffffff);
+    static uint8_t shaft_on[8];
+    for (int k = 0; k < 8; k++) shaft_on[k] = (uint8_t)(24 + wave((int)(R.now / 90) + k * 71) * 10 / 64);
+    static uint8_t shaft_x[8];
+    for (int k = 0; k < 8; k++) shaft_x[k] = (uint8_t)(60 + hash32((uint32_t)k * 97u + 3u) % 150u);
+    static uint8_t lowt[MIST_H], basev[MIST_H];
+    for (int d = 0; d < H && d < MIST_H; d++) { lowt[d] = (uint8_t)(d * d / H); basev[d] = (uint8_t)(9 + lowt[d] * 48 / H); }
+    int cf = -1, cm = -1, slope = 16384 / (H * 5);
+    uint32_t hf = 0, hm = 0;
+    for (int i = i0; i < SCREEN_W; i++) {
+        int wx = cam + i, fx = i + cam * 3 / 10 + 4000, mx = i + cam * 6 / 10 + 4000;
+        int m1 = wave(fx * 2 + now / 2), m2 = wave(fx * 5 - now + 90), far_low = clumps(fx, 31, 5, 15);
+        if (fx / 15 != cf) { cf = fx / 15; hf = hash32((uint32_t)cf * 2654435761u + 71u); }
+        if (mx / 46 != cm) { cm = mx / 46; hm = hash32((uint32_t)cm * 2654435761u + 13u); }
+        int f0 = (int)(hf >> 4 & 7), fw = 2 + (int)(hf & 3), m0 = 8 + (int)(hm >> 4 & 15), mw = 6 + (int)(hm & 3), lean = (int)(hm >> 9 & 7) - 3;
+        int fu = fx % 15 - f0, mx0 = mx % 46 - m0, c0 = wx / 290, s0 = wx % 290;
+        for (int y = top + imax(0, canopy_in(wx) == 256 ? crown(wx) - 1 : 0); y < g; y++) {   /* not what the canopy hides */
+            int d = y - top, low = lowt[d], fog = imax(0, d - H + 30) * 7;      /* 0..210 near the ground */
+            int v = basev[d] + ((m1 * d + m2 * low) * slope >> 14);
+            int s = s0 + d * 2 / 5 - shaft_x[c0 & 7], shaft = s >= 0 && s < 15 && (c0 * 7 & 3) != 1 ? shaft_on[c0 & 7] * imin(s + 1, 15 - s) / 8 : 0;
+            int mu = mx0 - d * lean / 40;
+            if (fu >= 0 && fu < fw) v -= 9 * (256 - fog) / 256;
+            v += shaft * (H + d) / (2 * H);
+            if (mu >= -(d < 8) && mu < mw + (d > H - 5) + (d > H - 3)) v = v - (17 + (mu == 0 ? -7 : 0)) * (256 - fog * 3 / 4) / 256;
+            if (d < far_low) v = d > far_low - 2 ? 19 : 11 + ((d * 5 + fx) % 9 == 0) * 5;
+            g_fb[y * SCREEN_W + i] = shade_at(i, y, imax(v, 2));
+            if (y < MIST_H) mist_px[y][i >> 3] |= (uint8_t)(1 << (i & 7));
+        }
+    }
+}
+static void draw_giant(int k, int g)
+{
+    uint32_t h = hash32((uint32_t)k * 7919u + 3u);
+    int w = giant_w(k), x = giant_x(k) - cam, top = TUN.hud_h + 1;
+    if (x + w + 26 < 0 || x - w - 26 >= SCREEN_W) return;
+    int hole = k >= 0 && (h & 3) == 1 ? g - 34 - (int)(h >> 5 & 7) : -99;       /* an old hollow */
+    for (int y = top; y <= g; y++) {
+        int up = g - y, foot = up < 14 ? (14 - up) * (14 - up) * (w + 8) / 420 : 0, d = y - top;
+        int hw = w / 2 + foot + (d < 24 ? (24 - d) * (24 - d) / 70 : 0), cx = x + wave(y * 3 + (int)(h & 255)) * 2 / 64;
+        for (int i = -hw; i <= hw; i++) {
+            int u = i * 64 / hw, bend = wave(y * 4 + u * 3) / 16;                /* the bark's ridges widen with the trunk */
+            int ridge = ((u + bend + 128) * w / 128) % 4, v = 8 + (ridge == 0 ? 13 : ridge == 2 ? 5 : 0) + (hash32((uint32_t)(u / 9 * 31 + y / 5 * 97) + h) % 5 == 0 ? 7 : 0);
+            if (i == -hw) v = 40 - d / 4; else if (i == -hw + 1) v = 22;          /* the mist behind catches its edge */
+            else if (i >= hw - 1) v = 0;
+            if (foot > 5 && iabs(u) % 26 < 5) v = up < 5 ? 0 : v / 2;             /* between the feet */
+            int hy = y - hole;
+            if (iabs(hy) < 6 && i * i * 9 + hy * hy * 4 < 110) v = i * i * 9 + hy * hy * 4 > 74 ? 26 : 0;
+            npx(cx + i, y, v);
+        }
+    }
+}
+static void draw_canopy(int i0)
+{
+    int top = TUN.hud_h + 1;
+    for (int i = imax(0, CANOPY_X - cam); i < SCREEN_W; i++) {
+        int wx = cam + i, e = crown(wx), back = (clumps(wx, 35, 31, 12) + 2) * canopy_in(wx) / 256;
+        uint32_t q = hash32((uint32_t)wx * 389u + 3u);
+        for (int d = 0; d < imax(e, back); d++) {
+            int in = e - 1 - d, v = d >= e ? (d == back - 1 ? 18 : 9) : 2;         /* the crowns behind are a little paler */
+            if (in == 0) v = q & 1 ? 20 : 8;                                       /* leaves along the edge */
+            else if (in > 0 && (in % 7 == 3 || in % 7 == 4) && ((wx + in / 7 * 5) / 3 % 4) < 2) v = in % 7 == 3 ? 17 : 10;   /* and in tiers over it */
+            npx(i, top + d, v);
+        }
+        if (canopy_in(wx) > 200 && q % 23 == 0 && i >= i0) {                        /* old man's beard, stirring a little */
+            int len = 6 + (int)(q >> 8) % 17;
+            for (int k = 0; k < len; k++) npx(i + wave((int)(R.now / 24) + k * 9 + (int)(q >> 16)) * k / 640, top + imax(e, back) + k, 26 - k + (k % 3 == 0) * 8);
+        }
+    }
+}
+/* The ground: a thin, uneven snow, then dark soil with stones, and the giants' roots going down through it. A glow runs along
+ * the roots (Claude's), brighter near your feet. */
+static void draw_soil(int i0, int g)
+{
+    static uint8_t mott[256];
+    static int16_t snow0[SCREEN_W], snow1[SCREEN_W], bed1[SCREEN_W], bed2[SCREEN_W];
+    for (int k = 0; k < 256; k++) mott[k] = (uint8_t)(wave(k) / 26 + 8);
+    for (int i = i0; i < SCREEN_W; i++) {
+        int wx = cam + i;
+        snow0[i] = (int16_t)(g - 1 - (wave(wx * 3) / 40 + wave(wx * 7 + 40) / 50 > 1)); snow1[i] = (int16_t)(g + 3 + wave(wx * 4 + 99) / 40);
+        bed1[i] = (int16_t)(g + 34 + wave(wx) / 9 + wave(wx * 3) / 24); bed2[i] = (int16_t)(g + 82 + wave(wx + 120) / 7);
+        for (int y = snow0[i]; y <= snow1[i]; y++) npx(i, y, y == snow1[i] ? 6 : y < g ? 84 : y == g ? 100 : 84 - (y - g) * 14);
+    }
+    for (int y = g + 2; y < SCREEN_H; y++) {                /* row by row, straight into the frame: most of the screen is this */
+        uint8_t *row = g_fb + y * SCREEN_W;
+        const uint8_t *b = BAY[y & 3];
+        int v0 = 27 - imin(19, (y - g) / 6) - 8;
+        for (int i = i0; i < SCREEN_W; i++) {
+            if (y <= snow1[i]) continue;
+            int wx = cam + i, v = v0 + mott[(wx * 2 + y * 5) & 255] + (y == bed1[i] || y == bed2[i] ? 9 : y > bed2[i] ? -5 : y > bed1[i] ? -3 : 0);
+            row[i] = night[v < 0 ? 0 : (v + b[wx & 3]) >> 4];
+        }
+    }
+    for (int row = 0; row < 5; row++) for (int c = (cam + i0) / 58 - 1; c <= (cam + SCREEN_W) / 58; c++) {   /* stones */
+        uint32_t h = hash32((uint32_t)(c * 131 + row * 7) + 17u);
+        if (h % 3) continue;
+        int rx = 4 + (int)(h >> 4 & 3), ry = 2 + (int)(h >> 7 & 1), x = c * 58 + 12 + row * 23 + (int)(h >> 9 & 31) - cam, y = g + 14 + row * 28 + (int)(h >> 14 & 7), v = 24 - row * 3;
+        if (x - rx < i0) continue;
+        for (int b = -ry; b <= ry; b++) for (int a = -rx; a <= rx; a++)
+            if (a * a * ry * ry + b * b * rx * rx <= rx * rx * ry * ry) npx(x + a, y + b, b == -ry || (b == 1 - ry && a < 0) ? v + 24 : v + 9);
+    }
+}
+static void draw_root(int x0, int y0, int len, int reach, int w, uint32_t h, int kids)
+{
+    int me = px() - cam;
+    for (int s = 0; s < len; s++) {
+        int t = s * 256 / len, out = reach * (512 - t) / 512 * t * 2 / 256;         /* out fast at first, then down */
+        int x = x0 + out + wave(s * 5 + (int)(h & 255)) * 3 / 64, y = y0 + s, hw = w * (256 - t) / 512;
+        for (int i = -hw; i <= hw; i++) npx(x + i, y, (i == -hw ? 44 : i == hw && hw ? 12 : 30) - t / 16);
+        if (kids == 2 && y > y0 + 5) {                       /* the glow: a vein in the main roots, and pulses going down it */
+            int near_ = iabs(x - me) + (y - y0) * 2 / 3, ph = (s - (int)(R.now / 45) + (int)(h >> 8 & 511)) & 511;
+            if (ph < 6) glow_px(x, y, ph < 2 ? 5 : ph < 5 ? N_GLOW_DIM : near_ < 80 ? N_GLOW : N_GLOW_DIM);
+            else if (near_ < 84) npx(x, y, 82 - near_ / 2);
+        }
+        if (kids && s > 8 && s % (24 + (int)(h >> 5 & 7)) == 9) {
+            uint32_t q = hash32(h + (uint32_t)s);
+            draw_root(x, y, (len - s) * 2 / 3, (q & 1 ? 1 : -1) * (12 + (int)(q >> 3 & 31)), imax(1, w * (256 - t) / 420), q, kids - 1);
+        }
+    }
+}
+static void draw_foot(int k, int g)                         /* what grows at a giant's foot: ferns, glowing mushrooms */
+{
+    uint32_t h = hash32((uint32_t)k * 6007u + 11u);
+    int x = giant_x(k) - cam + (h & 1 ? 1 : -1) * (giant_w(k) + 5 + (int)(h >> 4 & 7)), fx = giant_x(k) - cam - (h & 1 ? 1 : -1) * (giant_w(k) + 9);
+    for (int b = -3; b <= 3; b++) for (int s = 0; s < 11 - iabs(b); s++)           /* a fern, its fronds bowed */
+        npx(fx + b * s * 2 / 5 + (b > 0 ? s * s / 40 : b < 0 ? -s * s / 40 : 0), g - s + iabs(b) * s * s / 34, 14 + s * 2 + (s & 1) * 10);
+    if (h % 5) return;
+    glow_round(x, g - 4, 21, 34 + wave((int)(R.now / 22) + (int)(h & 255)) / 8);
+    static const int8_t CAP[3][3] = {{0, 7, 3}, {-6, 4, 2}, {5, 3, 2}};             /* x, height, half width */
+    for (int c = 0; c < 3; c++) {
+        int cx = x + CAP[c][0], cy = g - CAP[c][1], r = CAP[c][2];
+        for (int y = cy + 1; y < g; y++) glow_px(cx, y, 6);
+        for (int i = -r; i <= r; i++) glow_px(cx + i, cy, iabs(i) == r ? N_GLOW_DIM : N_GLOW);
+        for (int i = 1 - r; i < r; i++) glow_px(cx + i, cy - 1, i < 0 ? N_GLOW : N_GLOW_DIM);
+    }
+    for (int c = 0; c < 4; c++) {                           /* spores drift up from them */
+        uint32_t q = hash32(h + (uint32_t)c * 71u); int t = (int)((R.now + (q & 0xffff)) % 7000u);
+        if (t < 5200) glow_px(x + wave(t / 14 + (int)(q >> 16)) * 7 / 64 + (int)(q >> 20 & 7) - 3, g - 8 - t / 150, t < 3200 ? N_GLOW_DIM : 6);
+    }
+}
+/* Two hints of what is to come (Silver, Dec 26: "it is just a teaser"), only to look at, and faint: a stag out in the mist, and
+ * under the roots the bones of something big. */
+#define STAG_X (DARKER_X + 1090)             /* you see it ahead of you when you are about here */
+#define BONES_X (DARKER_X + 1230)
+static int off_screen(int x0, int x1) { return x1 < cam || x0 >= cam + SCREEN_W; }
+static void draw_stag(int g)                                /* it goes with the middle trunks, and is not there when you get near */
+{
+    static const char STAG[29][31] = {
+        "..g..g......g..g..............", "..g.gg......gg.g..............", "g.ggg........ggg.g............", "gg.g..........g.gg............",
+        ".ggg.........ggg..............", "...gg.......gg................", "....gg.....gg.................", ".....gg...gg..................",
+        "......#####...................", "....########..................", "..##o#######..................", ".###########..................",
+        "..###..######.................", ".......#######................", "........#######...............", "........###################...",
+        "........####################..", ".........###################.#", ".........####################.", ".........####################.",
+        "..........##################..", "..........####.......#######..", "..........###.........###.##..", "..........##..........##..##..",
+        "..........##..........##..##..", "..........##..........##...##.", "..........##..........##...##.", "..........##..........##...##.", "..........##..........##...##."};
+    int sx = 160 + 98 + (STAG_X - 160 - cam) * 6 / 10, d = iabs(sx + 12 - (px() - cam)), seen = iclamp((d - 50) / 2, 0, 16);
+    if (sx < -32 || sx >= SCREEN_W || !seen) return;
+    int nod = (R.now / 1000) % 9 == 4;                      /* it looks up at you now and then */
+    for (int j = 0; j < 29; j++) for (int i = 0; i < 30; i++) {
+        char c = STAG[j][i];
+        int x = sx + i, y = g - 32 + j + (nod && j < 13 ? -1 : 0);
+        if (c == '.' || x < 0 || x >= SCREEN_W || BAY[j & 3][i & 3] >= seen) continue;
+        int fog = imax(0, j - 18) * 2;
+        g_fb[y * SCREEN_W + x] = c == 'o' || c == 'g' ? night[N_GLOW_DIM] : shade_at(x, y, (j > 14 && (!j || STAG[j - 1][i] == '.') ? 58 : 3) + fog);
+    }
+}
+static void draw_bones(int g)
+{
+    static const char SKULL[16][29] = {
+        "..........########..........", "......###############.......", "....####################....", "..#######################...",
+        ".#####....################..", ".####......###############..", "#####......################.", "#####......################.",
+        "#######...#########..#####..", "##..#############....####...", "#...###########.....####....", ".##.##.##.###......####.....",
+        "..#..#..#..........###......", "..#..#..#..#.....####.......", ".##################.........", "...#############............"};
+    if (off_screen(BONES_X - 10, BONES_X + 170)) return;
+    int x0 = BONES_X - cam, y0 = g + 46;
+    for (int k = 0; k < 23; k++) {                          /* the back, bowed, and its ribs */
+        int x = x0 + 27 + k * 6, y = y0 + 8 - wave(k * 5 + 4) / 6, v = 44 - k;
+        for (int j = -1; j <= 2; j++) for (int i = -2; i <= 1; i++) npx(x + i, y + j, j < 0 ? v + 16 : i == 1 ? 14 : v);
+        npx(x, y - 2, v); npx(x, y - 3, v - 12);
+        if (k < 3 || k > 15 || k & 1) continue;
+        int len = 40 - iabs(k - 8) * 3;
+        for (int s = 0; s < len; s++) {
+            int rx = x + wave(s * 128 / (len + 14)) * 11 / 64, ry = y + 3 + s;
+            if (k == 10 && s > 18) break;                    /* one is broken */
+            npx(rx, ry, v - s / 2 + 12); npx(rx + 1, ry, v - s / 2 - 6);
+        }
+    }
+    for (int j = 0; j < 16; j++) for (int i = 0; i < 28; i++) {
+        if (SKULL[j][i] != '#') { if (j > 3 && j < 9 && i > 3 && i < 12) npx(x0 + i, y0 + j, 0); continue; }
+        int top = !j || SKULL[j - 1][i] != '#', low = j == 15 || SKULL[j + 1][i] != '#';
+        npx(x0 + i, y0 + j, top ? 62 : low ? 26 : 48 - j - (hash32((uint32_t)(i / 2 * 31 + j / 2)) % 6 == 0) * 10);
+    }
+}
+static void bpx(int x, int y, int body)      /* a bat's pixel: black against the mist, pale before the black, and in the light you see what it is */
+{
+    int q = lamp_on() ? lamp_q((x + cam - lamp_wx()) * lamp_dir(), y - vy(lamp_wy()), lamp_r()) : 999;
+    if (x < 0 || x >= SCREEN_W || y <= TUN.hud_h || y >= SCREEN_H) return;
+    uint8_t *p = &g_fb[y * SCREEN_W + x];
+    *p = q < 200 ? body ? C_M : C_L : night_no[*p] < 3 ? night[body ? 3 : 4] : night[0];
+}
+static void draw_bat(int x, int y, uint32_t seed)           /* flying: wings up, level, down */
+{
+    static const char BAT[3][5][12] = {
+        {"M.........M", "MM.......MM", ".MMM.M.MMM.", "...MMOMM...", ".....M....."},
+        {"...........", "..MM.M.MM..", "MMMMMOMMMMM", "M..M.M.M..M", "..........."},
+        {"...........", ".....M.....", "...MMOMM...", ".MMM.M.MMM.", "MM.......MM"}};
+    static const uint8_t BEAT[4] = {0, 1, 2, 1};
+    const char (*b)[12] = BAT[BEAT[(R.now + seed) / 55 & 3]];
+    for (int j = 0; j < 5; j++) for (int i = 0; i < 11; i++) if (b[j][i] != '.') bpx(x - 5 + i, y - 2 + j, i > 3 && i < 7);
+}
+static void draw_bats(void)                                 /* over the night, in their own colours (bpx) */
+{
+    if (cam + SCREEN_W <= DARKER_X) return;
+    for (int i = 0; i < NROOST; i++) {
+        int rx = roost_x(i), n = roost_n(i), t = (int)imin(60000, (int)((R.now - R.bat_ms[i]) & 0x7fffffff));
+        if (rx < cam - 200 || rx > cam + SCREEN_W + 200 || (R.bat_ms[i] && t >= BAT_MS)) continue;
+        for (int k = 0; k < n; k++) {
+            uint32_t h = hash32((uint32_t)(i * 16 + k) * 2654435761u + 5u);
+            int x = rx + (k * 2 - n + 1) * 7 / 2 + (int)(h >> 20 & 3) - 1, y = canopy_low(x);
+            if (!R.bat_ms[i]) {                              /* asleep, head down in folded wings; one stirs */
+                int s = (R.now / 170 + h) % 23 == 0;
+                for (int j = 0; j < 6; j++) for (int c = -1; c <= 1; c++) if ((j && j < 5) || !c) bpx(x + c - cam + s, y - 1 + j, !c);
+                continue;
+            }
+            int u = t - (int)(h % 260); if (u < 0) u = 0;    /* down round the light, then up and away */
+            int dir = h >> 9 & 1 ? 1 : -1, away = imax(0, u - 700);
+            int fx = x + dir * (u * 14 / 1000 + away * (110 + (int)(h >> 10 & 63)) / 1000) + sway(640 + (int)(h >> 4 & 255), 13, h) * imin(u, 500) / 500;
+            int fy = y + 4 + imin(u, 600) * (14 + (int)(h >> 16 & 15)) / 600 - away * 12 / 1000 + sway(410 + (int)(h >> 12 & 127), 5, h >> 3);
+            draw_bat(fx - cam, fy, h);
+        }
+    }
+    if (!lamp_on() || px() < DARKER_X + 100 || gutter_t() >= 0) return;
+    uint32_t per = 11000, q = R.now / per, h = hash32(q * 97u + 41u);
+    int t = (int)(R.now % per) - 1500 - (int)(h % 7000u), dir = h >> 13 & 1 ? 1 : -1;
+    if (t >= 0 && t < 1700) draw_bat(lamp_wx() - cam + lamp_dir() * 34 + dir * (t - 850) * 130 / 1000, vy(GROUND_Y - 24) + sway(700, 8, h), h);
+}
+static void draw_darker_trees(void)
+{
+    night_init();
+    mset(mist_px, 0, sizeof mist_px);
+    if (cam + SCREEN_W <= CANOPY_X) return;
+    int i0 = imax(0, GATE_X - cam), g = vy(GROUND_Y);
+    draw_mist(i0, g);
+    draw_stag(g);
+    draw_soil(i0, g);
+    draw_bones(g);
+    for (int k = -1; k < NGIANTS; k++) {
+        int x = giant_x(k) - cam, w = giant_w(k);
+        if (x < -110 || x > SCREEN_W + 110) continue;
+        uint32_t h = hash32((uint32_t)k * 4051u + 7u);
+        for (int r = 0; r < 4; r++) {
+            uint32_t q = hash32(h + (uint32_t)r * 13u);
+            int side = r * 2 - 3;
+            draw_root(x + side * w / 6, g + 3, 55 + (int)(q % 70u), side * (11 + (int)(q >> 8 & 15)), imax(3, w / 4), q, 2);
+        }
+    }
+    for (int k = -1; k < NGIANTS; k++) draw_giant(k, g);
+    draw_canopy(i0);
+    for (int k = 0; k < NGIANTS; k++) draw_foot(k, g);
+}
+/* The thing: only its eyes, taller than you. Behind you while the flame is down, else out in front as you stand still. */
+static void draw_stalker(int lx, int rad)
+{
+    int in, n = stalk(&in), g = gutter_t(), dir = lamp_dir(), x, y = vy(GROUND_Y - 27), wide = 5;
+    if (g >= 350 && g < 1400) x = px() - cam - dir * 38;
+    else if (n && g < 0) {
+        if (in < 260) return;                               /* the blink, and it is nearer */
+        x = lx + dir * (rad + 6 + (STALK_N - n) * 13); wide = 3 + (n > 2) + (n > 4);
+    }
+    else return;
+    int big = wide > 4;
+    gfx_light(x, y, 5 + wide, 40, 0, 0, SCREEN_W, SCREEN_H);
+    for (int e = -1; e <= 1; e += 2) {
+        int ex = x + (e > 0 ? wide - 2 : -wide);
+        gfx_rect(ex, y, 2 + big, 1, C_R);
+        if (big) { gfx_rect(ex + (e > 0 ? 0 : 1), y + 1, 2, 1, C_R); gfx_rect(ex + 1, y, 1, 1, C_Y); }
+    }
+}
+/* The night over the finished picture. Three kinds of pixels: the forest's own colours (NIGHT) stay, the lamp warms them, and
+ * only hazes the mist; all else (you, the sled, animals) is turned down to moonlight blue, and comes back in the light. */
+#define DARK_STEPS 5
+#define LAMP_STEPS 8
+static uint8_t near_lut[LAMP_STEPS + 1][NNIGHT], haze_lut[LAMP_STEPS + 1][NNIGHT], thing_lut[LAMP_STEPS + 1][256], dusk_lut[DARK_STEPS][256];
+static int mix8(int a, int b, int l, int n) { return a + (b - a) * l / n; }
+static void night_luts(void)
+{
+    static const uint32_t WARM[NNIGHT] = {0x0f0a0a, 0x261610, 0x452a1b, 0x6c4428, 0x966539, 0xc38f55, 0xe8bd80, 0x3d8a8c, 0x86e0d2};
+    static int ready = -1;
+    if (ready == TUN.night_pct) return;
+    ready = TUN.night_pct;
+    for (int l = 0; l <= LAMP_STEPS; l++) {
+        for (int n = 0; n < NNIGHT; n++) {
+            int r = (int)(NIGHT_RGB[n] >> 16), g = (int)(NIGHT_RGB[n] >> 8 & 255), b = (int)(NIGHT_RGB[n] & 255), w = (int)WARM[n], hz = n >= N_GLOW_DIM ? 0 : l;
+            near_lut[l][n] = pal_near(mix8(r, w >> 16, l, LAMP_STEPS), mix8(g, w >> 8 & 255, l, LAMP_STEPS), mix8(b, w & 255, l, LAMP_STEPS));
+            haze_lut[l][n] = pal_near(r + 84 * hz / LAMP_STEPS, g + 46 * hz / LAMP_STEPS, b + 14 * hz / LAMP_STEPS);
+            if (!l) near_lut[l][n] = haze_lut[l][n] = night[n];
+        }
+        for (int c = 0; c < 256; c++) {
+            if (c >= PAL_COLOURS) { thing_lut[l][c] = (uint8_t)c; continue; }
+            int r = (int)(PALETTE_RGB[c] >> 16 & 255), g = (int)(PALETTE_RGB[c] >> 8 & 255), b = (int)(PALETTE_RGB[c] & 255), p = ready;
+            int nr = r * p * 8 / 1000 + 3, ng = g * p / 100 + 5, nb = b * p * 13 / 1000 + 9;
+            thing_lut[l][c] = pal_near(mix8(nr, r, l, LAMP_STEPS), mix8(ng, g * 9 / 10, l, LAMP_STEPS), mix8(nb, b * 3 / 4, l, LAMP_STEPS));
+            if (l < DARK_STEPS) dusk_lut[l][c] = l ? pal_near(mix8(r, nr, l, DARK_STEPS), mix8(g, ng, l, DARK_STEPS), mix8(b, nb, l, DARK_STEPS)) : (uint8_t)c;
+        }
+    }
+}
+static void draw_darkest(void)
+{
+    if (cam + SCREEN_W <= GATE_X - DUSK_W) return;
+    night_init(); night_luts();
+    int i0 = imax(0, GATE_X - DUSK_W - cam), on = lamp_on(), dir = lamp_dir(), lx = lamp_wx() - cam, ly = vy(lamp_wy()), rad = on ? lamp_r() : 1, g = vy(GROUND_Y);
+    for (int y = TUN.hud_h + 1; y < SCREEN_H; y++) {
+        uint8_t *row = g_fb + y * SCREEN_W;
+        int dy = y - ly, under = imax(0, y - g - 3);
+        for (int i = i0; i < SCREEN_W; i++) {
+            int dx = (i - lx) * dir, b = BAY[y & 3][(cam + i) & 3], l = 0, n = night_no[row[i]];
+            if (on && under < 12 && dx > -LAMP_GLOW && dx < imax(rad, LAMP_GLOW)) {
+                int q = lamp_q(dx, dy, rad) + under * 24;    /* it hardly gets into the ground */
+                if (q < 256) l = ((256 - q) * LAMP_STEPS * TUN.lamp_pct / 100 + b * 16) >> 8;
+            }
+            if (n != 255) { if (l) row[i] = y < MIST_H && mist_px[y][i >> 3] >> (i & 7) & 1 ? haze_lut[l][n] : near_lut[l][n]; continue; }
+            int k = cam + i >= GATE_X ? DARK_STEPS : ((cam + i - (GATE_X - DUSK_W)) * DARK_STEPS * (LAMP_STEPS - l) * 2 / DUSK_W + b) >> 4;
+            row[i] = k >= DARK_STEPS ? thing_lut[l][row[i]] : dusk_lut[k][row[i]];
+        }
+    }
+    if (!on) return;
+    draw_stalker(lx, rad);
+    if (!R.wolf_mad || (R.wolf.xf >> 8) < DARKER_X - 60) return;
+    draw_wolf_eyes();                                       /* it may have followed you in */
+}
+static void lamp_find(const Sprite *a, int f)              /* where the front of his hat is in this frame */
+{
+    int x0, x1, top = -1;
+    const Sprite *p = parts_of(&a);
+    if (p) top = gfx_part_top(p, f, 1, 2, &x0, &x1);
+    if (top < 0) { lamp_dx = 5; lamp_dy = 28; return; }
+    lamp_dx = x1 - a->ax; lamp_dy = a->ay - top - 2;
+}
+static void draw_lamp(void)                                 /* a miner's lamp on the front of the hat */
+{
+    if (!lamp_on()) return;
+    int x = lamp_wx() - cam, y = vy(lamp_wy()), d = lamp_dir(), low = gutter_t() >= 350;
+    gfx_rect(d > 0 ? x - 1 : x, y - 1, 2, 3, C_I);         /* the reflector and the flame in it */
+    gfx_rect(x + d, y - 1, 1, 3, low ? C_M : C_Y); gfx_rect(x + d, y, 1, 1, low ? C_O : C_W);
+    if (!low) gfx_rect(x + 2 * d, y, 1, 1, C_W);
 }
 /* Skis under a standing angler (Silver: of maple): the two boards of the 'ski' animation
  * (anim.py ski_board) with the boots at their standing place: far board at -3, near at +3, the
@@ -7441,6 +7936,7 @@ static void draw_world(void)
     }
     for (int i = 0; i < NTREES_ALL; i++) if (tree(i)->nest) spr_anchor(&SPR_a_nest, 0, TREE_POS[i].x + (tree(i)->nest_l ? -13 : 13), GROUND_Y, 0);
     draw_dark_forest();
+    draw_darker_trees();
     draw_wolf_eyes();
     if (!bear_front()) draw_bear_eyes();
     draw_forest_eyes();
@@ -7611,6 +8107,7 @@ static void draw_world(void)
     if (R.act == ACT_OFFER || R.act == ACT_RELEASE || R.act == ACT_FEED) fr = 5;   /* the arm held out, without the log of this strip */
     if (S.under && S.px < DARK_X) draw_shadow(a, fr, x - (flip ? 28 : 20) - cam, vy(top + a->h) - a->h, flip, x, top);
     draw_angler(a, fr, x - (flip ? 28 : 20) - cam, vy(top + a->h) - a->h, flip, 1);
+    if (lamp_on()) lamp_find(a, fr);
     if (R.act == ACT_RELEASE) {                    /* the jar in his hand, emptied into the tank or a hole, or filled from the tank */
         int jx = x + (flip ? -8 : 4) - cam, jy = vy(top + 40) - 23, full = (R.now - R.act_start < R.phase_ms / 2) == (R.act_flag != 1);
         gfx_rect(jx, jy, 5, 6, full ? C_Q1 : C_I); gfx_rect(jx, jy - 1, 5, 1, C_S); gfx_rect(jx + 1, jy + 1, 1, 3, C_W);
@@ -7717,6 +8214,9 @@ static void draw_world(void)
         }
     }
     weather_fx();
+    draw_darkest();
+    draw_bats();
+    draw_lamp();
     if ((int32_t)(R.pop_until - R.now) > 0) {
         /* Silver: "add frames": it shoots up fast and slows down (ease out), so it moves a pixel
          * every frame or two at first instead of one step every 125 ms */
@@ -9284,7 +9784,7 @@ static void draw(void)
         int z = zone();
         int x = px();
         if (SPR_a_neighbour_jig.frames && !S.under && iabs(x - NEIGH_X) < 28) m = "NEIGHBOUR: SLOW DAY, EH?";
-        else m = z == Z_WOODS ? (x < BOG_W ? "THE BOG" : x < RIVER_X ? "MIXED WOODS" : near_rshop(x) ? "RIVER NEIGHBOUR" : x < OLD_X ? "THE RIVER" : x < WEST ? "OLD FOREST" : x < OFS ? "DEEP WOODS" : x >= DARK_X ? "DARK FOREST" : "THE WOODS") : z == Z_ICE && x >= FAR_X ? "FAR ICE" : z == Z_ICE && on_river(x) ? "THE RIVER" : z == Z_HOME ? "HOME" : z == Z_BUNKER ? bunker_name(x) : z == Z_CAVE ? "THE CAVE" : z == Z_LOW ? (at_tank(x) ? "THE AQUARIUM" : at_altar(x) ? "THE BONE ALTAR" : at_sauna(x) ? "SMOKE SAUNA" : at_wbed(x) ? "WORM ROOM" : "LADDER ROOM") : in_tent(x) ? (S.tent_heat ? "WARM TENT" : "COLD TENT") : "THE LAKE";
+        else m = z == Z_WOODS ? (x < BOG_W ? "THE BOG" : x < RIVER_X ? "MIXED WOODS" : near_rshop(x) ? "RIVER NEIGHBOUR" : x < OLD_X ? "THE RIVER" : x < WEST ? "OLD FOREST" : x < OFS ? "DEEP WOODS" : x >= DARKER_X ? "DARKEST FOREST" : x >= DARK_X ? "DARK FOREST" : "THE WOODS") : z == Z_ICE && x >= FAR_X ? "FAR ICE" : z == Z_ICE && on_river(x) ? "THE RIVER" : z == Z_HOME ? "HOME" : z == Z_BUNKER ? bunker_name(x) : z == Z_CAVE ? "THE CAVE" : z == Z_LOW ? (at_tank(x) ? "THE AQUARIUM" : at_altar(x) ? "THE BONE ALTAR" : at_sauna(x) ? "SMOKE SAUNA" : at_wbed(x) ? "WORM ROOM" : "LADDER ROOM") : in_tent(x) ? (S.tent_heat ? "WARM TENT" : "COLD TENT") : "THE LAKE";
     }
     int hw = gfx_text_w(h);
     /* keep the message clear of the hint; one too long for its place scrolls slowly to its end and starts over (Silver, Dec 23) */

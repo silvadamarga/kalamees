@@ -350,6 +350,10 @@
     X(wolf_bite_ms,     1000, "Hunting", "A wolf at your side bites every ms (each bite -1 heart) (Silver, Dec 23: a little slower; was 800)") \
     X(wolf_give_px,      250, "Hunting", "The angry wolf gives up when you are this far, or underground (px)") \
     X(dark_lvl,          150, "Hunting", "Dark forest: how much darker (64 = one shade, max 192)") \
+    X(night_pct,          30, "Hunting", "Darkest forest: how much of its brightness a thing keeps out of the light (%) (Silver, Dec 26: you see just a little; number Claude's)") \
+    X(lamp_pct,           80, "Hunting", "Darkest forest: how bright the headlamp is (%) (Silver, Dec 26: just a little more than without; number Claude's)") \
+    X(lamp_px,           124, "Hunting", "Darkest forest: the headlamp's beam reaches this far ahead where it begins (px; number Claude's)") \
+    X(lamp_deep_px,       84, "Hunting", "...and this far from 700 px in (px; number Claude's)") \
     X(bear_arrows,         8, "Hunting", "Arrows it takes to bring the cave bear down (Silver, Dec 25: 8, was 10)") \
     X(bear_silver_pts,     3, "Hunting", "...a silver arrow counts as this many (Silver, Dec 23: 3, so 3 of them)") \
     X(bones_bear,         10, "Hunting", "Bones from the cave bear (Silver: 10)") \
