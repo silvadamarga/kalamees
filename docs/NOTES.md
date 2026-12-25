@@ -520,15 +520,30 @@ On the device:
   - woods_keep (about 41 KB) is allocated in ITCM (64 KB, otherwise unused) when the bunker is built.
     gw/kalamees_core.c sets both up; the web build keeps them as plain arrays.
 
-  In the overlay now: code and small data 71 KB, BSS 402 KB (world_pix 325 KB, g_fb 75 KB).
-  About 250 KB is free. Check after a build on the Pi:
-  `grep -E "_OVERLAY_KALAMEES_BSS_END =" build/gw_retro_go.map` must stay below 0x24100000.
+  Nearly full: 21 KB of the 724 is free (Dec 26, build of db6f485 with the darkest forest, which takes about 21 KB itself;
+  Dec 18 had about 250 KB free). The web build has no such limit, so check the device build before merging anything big:
+  `./deploy-kalamees.sh --no-pull --no-flash`, then on the Pi
+  `grep -E "_OVERLAY_KALAMEES_BSS_END =" build/gw_retro_go.map`: it must stay below 0x24100000 (0x240fac28 now).
+
+  | In the overlay | Dec 18 | Dec 26 |
+  |---|---|---|
+  | Code and constant data | 71 KB | 263 KB: code 188, text on screen (string literals) 46, tables 29 |
+  | BSS | 402 KB | 440 KB: world_pix 318, g_fb 75, the rest 47 |
+  | Free | about 250 KB | 21 KB |
+
+  So it is code that fills it, not pictures: a new picture goes to external flash (about 696 KB free there), a new system
+  costs RAM. The palette is the other limit: 249 of 255 colours are used. Drawing time on the device has not been measured
+  (the darkest forest takes about twice the dark forest's time on a PC).
 
   Where the 724 KB comes from: the STM32H7B0 has 1 MB of AXI SRAM (0x24000000-0x24100000), plus
   DTCM 128 KB, AHB SRAM 128 KB and ITCM 64 KB; none of it can be added to. retro-go gives the first
   300 KB of the AXI SRAM to RAM_UC, which holds the LCD's two RGB565 framebuffers (framebuffer1 and 2,
   150 KB each, shown and drawn in turn), and the other 724 KB to RAM_EMU, the overlay every app
-  shares. If it gets tight again, the options, cheapest first:
+  shares. The ways to get room back, cheapest first (none of them done yet):
+  - Build the game with -Os in place of -O2: about 63 KB less (measured by compiling kalamees_core.c both ways). It will
+    draw slower, by how much is not known; the drawing functions can keep -O2 with an attribute and give back part of it.
+  - The string literals (46 KB) to external flash, where the art is: a change to the linker script that gw/patch_retro_go.py
+    makes. Not tried. LANG_ET and the other big tables (about 10 KB) can go the same way with ART_DATA.
   - AHB SRAM: about 124 KB free (retro-go uses 0xF00 for audio). Uncached and slow, so only for data
     touched rarely; not g_fb. Use ahb_malloc() (gw_malloc.h; reset by emulator_start()).
   - ITCM: about 23 KB left after woods_keep, through the same allocator as woods_keep.
