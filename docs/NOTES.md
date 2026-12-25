@@ -240,6 +240,10 @@ and is kept for a potato-growing room to come. B or TIME closes the pack.
 Rooms, the dig and the cellar are part of the winter (save v8) and start over with a new one.
 Crafting: workbench in the workshop, the angler hammers for craft_ms (4.8 s, before act_speed_pct). Bones come from cooking and smoking (perch 1, pike 2). The bench top is 16 px above the floor, at the angler's chest (Silver, Dec 24: 6 px lower than before; bunker.py draw_workshop).
 Workbench list (Silver, Dec 20, one scrolling list since Dec 22): CRAFT_ORDER, CRAFT_ROWS of them on screen, UP/DOWN moves R.craft_sel (held: every 120 ms, stops at the ends; a new press wraps), a scroll bar on the right.
+Fibres and cord (Dec 25, an idea from the players; all numbers are Claude's, tune section Cord): the bark of the old willow in the bog, and a bird's nest with luck (nest_fibre_pct 15,
+nest_fibres 3, out of the empty nests). The first version's nettles, river willow and spruce roots at a stump are gone. at_willow is the bank between the two pools (WILLOW_X), ACT_FIBRE strips the bark. The willow is not in TREE_POS: it can't be chopped, and birds and nests leave it alone. willow.png has it whole and stripped (art/scripts/willow.py). Keep WILLOW_X off the X of a
+treasure map (TMAP): A strips bark there and would never dig. UP_CORD at the bench turns cord_fibres 3 into S.cord, the first bow takes bow_cord (cord_cost); a bow you have stays.
+No save bump, all in old pad bytes: S.fibres (carried, beasts take them), S.cord (at home), S.willow_wait (minutes left, counted down in sim_minute).
 Spoons (Silver, Dec 24: a wood sink that levels Crafting, any wood, 1 log 1 spoon, to collect, and soup needs one; few designs to keep
 the size down; the numbers are Claude's): UP_SPOON, spoon_finish, can_soup. Save v45: S.spoon[wood][design], this winter only like the rest. What is on the
 handle is luck (spoon_heart_pct 20, spoon_fish_pct 8, spoon_star_pct 2). It goes on by itself (spoon_ms 3600 each) until the wood is
@@ -267,7 +271,7 @@ spoon_ms 3600, twice and for spoons three times what they were, Claude's numbers
 Chop till the sled is full (Silver, Dec 24): when a tree falls swing_update picks next_tree (nearest standing one of the kind
 within chop_walk_px 360, Claude's number) into R.chop_to; input() waits for the fall, walks there and calls chop_start. A is
 ignored on the way, opening the pack only pauses it, anything else stops it. Not saved.
-Bird's nests (Silver, Dec 24: A picks it up, not an item; 10% silver, 30% bones, 30% worms, 30% nothing): one log in nest_one_in (40, Claude's; 30 was too common:
+Bird's nests (Silver, Dec 24: A picks it up, not an item; 10% silver, 30% bones, 30% worms, 30% nothing; since Dec 25 15 of those 30 have fibres and 15 a map, so a nest is empty only when you carry a map): one log in nest_one_in (40, Claude's; 30 was too common:
 Silver), gone after nest_min (8, Silver; sim_minute counts it down, so also while away). Tree.nest holds the minutes left (was a pad byte, so no save version bump), at most one a tree, art/scripts/nest.py. The silver is smelted.
 Taking one opens a popup with what was in it (Silver, Dec 24): R.nest_pop, draw_nest_pop. The game goes on behind it, any button shuts it, A only after nest_pop_ms.
 With a full pack a nest is not picked up, whatever is in it (Silver, Dec 24); the hint says so and A chops as usual.
@@ -519,14 +523,21 @@ IP addresses (Silver, Dec 23, to tell bots from players): docs/player_ips.sql. T
 save_backups write (player, ip) into the private table player_ips, and a nightly pg_cron job deletes an address 30 days after that
 player last used it. The page sends nothing new and no function returns it. src says cf (Cloudflare's header) or xff (a client can fake it).
 
-Staging page (Silver, Dec 21): https://silvadamarga.github.io/kalamees/staging/ is the newest open PR from this repo
+Staging page (Silver, Dec 21): https://silvadamarga.github.io/kalamees/staging/ goes to the newest open PR from this repo
 (main when none), rebuilt by .github/workflows/pages.yml on every PR push and on main. It has its own save, player id
 and settings (localStorage keys start with staging.) and never submits online records; a yellow tag names the PR.
+Every open PR (Dec 25) is at /staging/pr-N/ and main at /staging/main/; the picker top left (web/staging_pick.js) changes between them.
+The PR's text from GitHub is under the game, and INFO top right goes to it (in phone landscape INFO opens it over the game, and it
+opens by itself the first time you play a PR). tools/staging.sh builds each PR as it would be merged into main, so an old branch has the newest
+cheats too; one with conflicts is built from its branch alone, and its text says so. Each PR has its own save
+(keys start with staging.pr-N.), because two PRs can give the same new SAVE_VERSION different fields; main has the plain staging. keys.
+A PR that doesn't build is greyed out in the picker and stops neither the live game nor the others.
 Cheats (Silver, Dec 23): a tap on the yellow tag opens them: skill levels, every live save field, teleports, time skips,
-a treasure map in the pack or in a nest by the nearest tree (Silver, Dec 24: clue scroll spawn). They are the
-dev build's hooks (src/dev.inc), so only the staging build has them: build_web.sh with STAGING=1, or in the workflow's stg folder, adds
+a treasure map in the pack or in a nest by the nearest tree (Silver, Dec 24: clue scroll spawn). Quick buttons (Silver, Dec 25) dig all rooms,
+give all gear and upgrades, fill the stocks or do everything at once; "Go to" a room not dug yet digs them all. They are the
+dev build's hooks (src/dev.inc), so only the staging build has them: build_web.sh with STAGING=1 adds
 -DKALAMEES_DEV; the live game is built without. Skipped time is kept (kalamees.skew.v1) so the clock never runs backwards.
-Try it locally: STAGING=1 ./build_web.sh, then open build/staging/index.html.
+Try it locally: STAGING=1 ./build_web.sh, then open build/staging/index.html. All of staging, with the picker: tools/staging.sh DIR/staging, then serve DIR.
 Dec 21 (Silver): smoking a fish took smoke_ms 900 (was 2720) until Dec 25, when the smokehouse got lines like the stove's. One-shot action strips
 now always play whole within their phase. CHARACTER left the GAME menu: A at the coat peg and boots left of the
 ladder in the ladder room (at_clothes, hint A:CLOTHES / A:RIIDED) opens it, so it needs the ladder room dug.
