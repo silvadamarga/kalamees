@@ -261,6 +261,7 @@
     X(trout_food_min,    180, "Food", "Cooked trout = this many minutes of warm drain (Silver, Dec 22: river fish feed a lot)") \
     X(burnt_food_min,      8, "Food", "Burnt fish = this many minutes of warm drain") \
     X(eat_lvl_pct,         2, "Food", "Food from eating +% per cooking level") \
+    X(home_eat_pct,       75, "Food", "A fish he eats by himself at home fills this % of one eaten by hand (Silver, Dec 26: less, so it takes more fish; number Claude's)") \
     X(spoil_min,        2880, "Food", "Cooked fish goes bad after (game min)") \
     X(start_food,         80, "Food", "Food at the start of a winter (of 100)") \
     X(starve_heart_min,  720, "Food", "At 0 food, lose a heart every (game min)") \

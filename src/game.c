@@ -1421,11 +1421,12 @@ static void dev_sample(void);
 static void remove_item(int i);
 static int cat_pick(const Item *arr, int n);
 static int stored_food(int k, int cm);
+static int home_food(int k, int cm) { return stored_food(k, cm) / 100 * TUN.home_eat_pct; }   /* eaten by himself it fills less than by hand (Silver, Dec 26) */
 static void got_bones(int k, int bn);
 /* Staying home (Silver: idle must use up the stores, as FOOD STOCK / WOOD STOCK promise): when the
  * stove is about to go out a log from the box goes in, and when the food bar is empty you eat the
  * next fish from the pack, then the cellar: cooked first (it goes bad), then smoked, baked
- * potatoes, raw ones last (cooked on the spot, worth the same). Also while the game is off. The fish
+ * potatoes, raw ones last (cooked on the spot, worth the same). A fish eaten so fills only home_eat_pct (home_food). Also while the game is off. The fish
  * on the lines over the stove and in the smokehouse count too, after the cellar's of the same sort. */
 static int eat_class(int k) { return is_cooked(k) || k == IT_B ? 0 : is_smoked(k) || is_dried(k) ? 1 : is_raw(k) ? 3 : 9; }
 static int home_eat_pick(const Item *arr, int n)
@@ -1470,7 +1471,7 @@ static void home_upkeep(SimOut *o)
     else if (e == 4) { k = S.dry[at].k; cm = S.dry[at].cm; hung_remove(S.dry, &S.ndry, at); }
     else if (e == 5) { k = S.smoke[at].k; cm = S.smoke[at].cm; hung_remove(S.smoke, &S.nsmoke, at); }
     if (!k) return;
-    S.food = imin(FOOD_MAX, S.food + stored_food(k, cm));
+    S.food = imin(FOOD_MAX, S.food + home_food(k, cm));
     S.energy = imin(ENERGY_MAX, S.energy + TUN.energy_eat * ENERGY_ONE);
     got_bones(k, 1);   /* Silver (Dec 23): eating by itself gives 1 bone, whatever the fish, and it says so */
     o->ate++;
@@ -3324,6 +3325,7 @@ static const char *const TIPS[] = {
     "GIVE THE WILD CAT 3 FISH AND IT MOVES IN WITH YOU.",
     "NO CAT AT HOME? MICE TAKE A FISH FROM THE CELLAR EVERY 8 HOURS.",
     "THE LONGER THE FISH, THE MORE IT FILLS YOU.",
+    "LEFT AT HOME YOU EAT BY YOURSELF, BUT A FISH THEN FILLS A QUARTER LESS. EAT FROM THE PACK AND THEY LAST LONGER.",
     "SLEEPING, YOU GET HUNGRY A QUARTER SLOWER.",
     "SKIS ARE HALF AGAIN AS FAST ON SNOW AND ICE.",
     "OFFER 5 BONES AT THE BONE ALTAR AND BIG FISH COME A BIT MORE OFTEN FOR HALF AN HOUR.",
@@ -5240,7 +5242,7 @@ static int food_idle_min(void)
             if (e == 0) break;
             if (e == 1) { baked--; f += FOOD_POTATO; continue; }
             Item *a = e == 2 ? p : e == 3 ? c : e == 4 ? d : m; int *n = e == 2 ? &np : e == 3 ? &nc : e == 4 ? &nd : &nm;
-            f += stored_food(a[at].k, a[at].cm);
+            f += home_food(a[at].k, a[at].cm);
             for (int j = at; j < *n - 1; j++) a[j] = a[j + 1];
             (*n)--;
             continue;

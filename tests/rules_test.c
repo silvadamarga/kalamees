@@ -1040,6 +1040,20 @@ static void reel_tells_the_pull(void)
         CHECK(first > was && gap == 170 - p); was = first;
     }
 }
+/* A fish he eats by himself at home fills less than one eaten by hand, from the cellar and the pack alike, and FOOD STOCK knows it. */
+static void home_meals_fill_less(void)
+{
+    int by_hand = 0;
+    for (int k = 0; k < 3; k++) {
+        winter(); S.under = 1; set_px(OFS + 440); S.stove = 600; S.food = 0; S.npack = S.ncellar = 0;
+        Item it = {.k = IT_KC, .cm = 60};
+        if (k == 2) S.cellar[S.ncellar++] = it; else S.pack[S.npack++] = it;
+        if (!k) { eat_item(0); by_hand = S.food; CHECK(by_hand > 0); continue; }
+        SimOut o = {0}; int stock = food_idle_min(); home_upkeep(&o);
+        CHECK(o.ate == 1 && !S.npack && !S.ncellar && iabs(S.food - by_hand / 100 * TUN.home_eat_pct) <= 100 && S.food < by_hand);
+        CHECK(stock > 0 && iabs(stock - food_idle_min()) <= 1);
+    }
+}
 int main(void)
 {
     newer_save_stays_offline();
@@ -1082,6 +1096,7 @@ int main(void)
     keep_or_let_go();
     b_stops();
     reel_tells_the_pull();
+    home_meals_fill_less();
     printf("rules: %d checks, %d wrong\n", checks, bad);
     return bad > 0;
 }
