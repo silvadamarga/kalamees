@@ -2824,16 +2824,18 @@ static int raw_big(void)
     }
     return best;
 }
+static int cook_fire(void) { return S.under ? S.stove > 0 : tent_warm(); }
+/* At home, or on the tent's stove (Silver, Dec 26). There it is only frying: the water for soup is at home. */
 static void cook_next(int burnt_last)
 {
     int f = item_fish(S.pack[raw_big()].k), left = raw_count() - 1;
     /* Silver: with water in the bucket it is fish soup (a quarter bucket), and soup never burns */
-    int soup = can_soup(), burnt = !soup && rndn(100) < burn_pct();
+    int soup = S.under && can_soup(), burnt = !soup && rndn(100) < burn_pct();
     if (soup) S.water--;
     R.act_flag = (uint8_t)burnt;
     SB b = sb(R.msg, sizeof R.msg);
     if (burnt_last) { ss(&b, "BURNT IT!"); ss(&b, " "); }
-    ss(&b, soup ? "FISH SOUP: " : S.water ? "NO SPOON FOR SOUP. FRYING " : "FRYING "); ss(&b, FISH_NAME[f]);
+    ss(&b, soup ? "FISH SOUP: " : S.under && S.water ? "NO SPOON FOR SOUP. FRYING " : "FRYING "); ss(&b, FISH_NAME[f]);
     if (left) { ss(&b, ", "); si(&b, left); ss(&b, " LEFT"); } else ss(&b, "...");
     start_act(ACT_COOK, soup ? &SPR_a_soup : burnt ? &SPR_a_cook_burn : &SPR_a_cook, (uint32_t)imax(200, TUN.cook_ms));
     if (burnt_last) sfx(SFX_BAD, 2);
@@ -2860,6 +2862,21 @@ static void take_down(Item *a, uint8_t *cnt, int xp_pct, const char *what)
     SFX(SFX_DONE);
     if (lv(S.cook_xp) > l0) banner("COOKING", lv(S.cook_xp));
     R.dirty = 1;
+}
+static void cook_start(int x)
+{
+    set_px(x); S.face = -1;
+    R.cook_n = R.cook_burnt = R.cook_stop = 0;
+    cook_next(0);
+}
+/* A in the tent, away from its hole: cook on its stove (Silver, Dec 26). Without a hole A drills one,
+ * except by the lit stove with raw fish in the pack. */
+static int tent_cook_at(int x) { return in_tent(x) && hole_at(x) < 0 && (tent_hole() || (x < TENT_X - 4 && S.tent_heat && raw_big() >= 0)); }
+static void tent_cook(void)
+{
+    if (raw_big() < 0) { say("NO RAW FISH"); return; }
+    if (!S.tent_heat) { say("COLD STOVE. ↑:ADD LOG"); return; }
+    cook_start(TENT_X - 5);                        /* the pan over the stove; tent_log's place too */
 }
 static void hang_start(int act, int x)
 {
@@ -2961,7 +2978,7 @@ static void act_update(void)
         S.cook_xp += xp;
         if (!burnt) pop_xp(xp);
         R.cook_n++; R.cook_burnt = (uint8_t)(R.cook_burnt + burnt);
-        if (!R.cook_stop && S.stove > 0 && raw_big() >= 0) {   /* on to the next one */
+        if (!R.cook_stop && cook_fire() && raw_big() >= 0) {   /* on to the next one */
             cook_next(burnt);
             if (lv(S.cook_xp) > l0) banner("COOKING", lv(S.cook_xp));
             return;
@@ -4395,17 +4412,16 @@ static void press_a(void)
         if (S.stove <= 0) { say("COLD STOVE. ↓:ADD LOG"); return; }
         /* Silver: potatoes are money (and later moonshine), not food: no baking */
         if (raw_big() < 0) { say("NO RAW FISH"); return; }
-        set_px(OFS + 404); S.face = -1;
-        R.cook_n = R.cook_burnt = R.cook_stop = 0;
-        cook_next(0);
+        cook_start(OFS + 404);
         return;
     }
     /* ice */
     int hi = hole_at(x);
     if (hi < 0 && near_shop(x)) { R.shop_open = 1; say("NEIGHBOUR: LURES, EH?"); return; }
     if (hi < 0) {
+        if (tent_cook_at(x)) { tent_cook(); return; }
         if (tent_round(x)) { say("TOO CLOSE TO THE TENT"); return; }
-        if (in_tent(x)) { if (tent_hole()) { say("TOO CLOSE"); return; } x = TENT_X; }   /* always its middle */
+        if (in_tent(x)) x = TENT_X;   /* always its middle */
         else for (int i = 0; i < S.nholes; i++) if (iabs(S.holes[i].x - x) < TUN.hole_gap) { say("TOO CLOSE"); return; }
         if (SPR_a_neighbour_jig.frames && iabs(x - NEIGH_HOLE) < TUN.hole_gap) { say("THAT IS HIS SPOT"); return; }
         if (on_lake(x) && x < OFS + 628) { say("FURTHER OUT"); return; }   /* before the limit: no hole freezes for nothing */
@@ -4925,7 +4941,7 @@ static void dip_water(int hi, int x)
     S.face = S.holes[hi].x >= x ? 1 : -1;
     set_px(S.holes[hi].x - 12 * S.face);       /* beside the hole, so you see the bucket go in */
     say("DIPPING A BUCKET...");
-    start_act(ACT_WATER, &SPR_a_setline, (uint32_t)imax(300, TUN.water_ms));
+    start_act(ACT_WATER, &SPR_a_dip, (uint32_t)imax(300, TUN.water_ms));
 }
 
 static void press_down(void)
@@ -8128,11 +8144,52 @@ static void draw_net_end(int hx)
     if (out) return;
     for (int r = 0; r < 14; r++) for (int x = -3; x <= 3; x++) if ((x + r) % 3 == 0 || (x - r + 30) % 3 == 0) gfx_rect(hx + x - cam, vy(60 + r), 1, 1, r & 1 ? C_L : C_I);
 }
+/* A hole in the black river's ice (Silver, Dec 26: a dark one of its own): in NIGHT's colours like the ice there (draw_black_river),
+ * so the headlamp lights it up with the rest. Flatter than the lake's, the ice is seen from the side. */
+static void draw_black_hole(int hx)
+{
+    static const char ROWS[14][19] = {
+        "......444444......",
+        "...445555555544...",
+        "..45310000001354..",
+        "..53001233210035..",
+        "..42012455421024..",
+        "..52001233210015..",
+        "..41000111100014..",
+        "..42000000000014..",
+        "..51000000000024..",
+        "..41000000000014..",
+        "..42001000000015..",
+        "..41000000100014..",
+        "..42000000000024..",
+        ".4310000000000134."};
+    for (int y = 0; y < 14; y++) for (int x = 0; x < 18; x++)
+        if (ROWS[y][x] != '.') gfx_rect(hx - 9 + x - cam, vy(48 + y), 1, 1, night[ROWS[y][x] - '0']);
+}
+/* Dipping the bucket (Silver, Dec 26: no rope): it hangs from his hand, goes under in the hole and comes up full.
+ * The hand's place in each frame is art/scripts/anim.py's DIP. */
+static int dip_frame(void) { return iclamp((int)((R.now - R.phase_start) * 8 / (uint32_t)imax(1, (int)R.phase_ms)), 0, 7); }
+static void draw_dip(int hx)
+{
+    static const int8_t DIP_HAND[8][2] = {{10, -10}, {11, -7}, {12, -4}, {12, -3}, {12, -3}, {12, -5}, {11, -8}, {10, -11}};
+    enum { WATER = GROUND_Y };                     /* the water's top in the hole: art/scripts/hole.py's row 7 */
+    int f = dip_frame(), full = f >= 4, wx = hx - 3 - S.face * (12 - DIP_HAND[f][0]), wy = GROUND_Y + DIP_HAND[f][1];
+    const Sprite *s = full ? &SPR_bucket_s : &SPR_bucket_se;
+    spr_water(s, 0, wx, wy, 0);                    /* all of it as under water, then the dry part over it */
+    gfx_clip_y1 = vy(WATER);
+    spr_world(s, 0, wx, wy, 0);
+    gfx_clip_y1 = 0x7fff;
+    int t = (int)(R.now - R.phase_start);
+    if (f >= 2 && f <= 5) for (int k = -1; k <= 1; k += 2) gfx_rect(hx + k * (5 + t / 90 % 2) - (k < 0) - cam, vy(WATER), 2, 1, C_S);   /* ripples */
+    if (f >= 6) for (int i = 0; i < 2; i++) {      /* drips off its bottom */
+        int y = wy + s->h + (t / 30 + i * 4) % 8;
+        if (y < WATER) gfx_rect(wx + 1 + i * 4 - cam, vy(y), 1, 1, C_S);
+    }
+}
 static void draw_tent(void)
 {
     if (!S.tent || TENT_X + 60 < cam || TENT_X - 60 > cam + SCREEN_W) return;
     spr_world(&SPR_tent, 0, TENT_X - 44, GROUND_Y - 59, 0);
-    spr_anchor(&SPR_a_bench, 0, TBENCH_X, GROUND_Y, 0);
     if (S.tent_heat) {
         static const uint8_t FIRE[4] = {C_R, C_O, C_Y, C_O};
         int f = (int)(R.now / 110);
@@ -8143,14 +8200,19 @@ static void draw_tent(void)
             }
         spr_anchor(&SPR_a_smoke, anim_frame(&SPR_a_smoke, 0), TSTOVE_X + 4, GROUND_Y - 59, 0);
     }
-    if (!S.tent_heat && !in_tent(px())) return;
-    const int bw = imax(8, TUN.hole_box_w) + 6, bh = imax(6, TUN.hole_box_h), lx = imin(TSTOVE_X - bw / 2, TENT_X - bw / 2 - 1 - bw) - cam, ly = vy(TUN.hole_box_y);   /* clear of the hole's box */
+}
+/* The time its stove has left, in the air left of the tent (Silver, Dec 26: not in the water, not on the roof). */
+static void draw_tent_time(void)
+{
+    if (!S.tent || (!S.tent_heat && !in_tent(px()))) return;
     char buf[16];
     SB b = sb(buf, sizeof buf);
     if (S.tent_heat) { int m = burn_time(S.tent_heat); si(&b, m / 60); ss(&b, ":"); si2(&b, m % 60); } else ss(&b, "COLD");
-    draw_box(lx, ly, bw, bh, C_K, S.tent_heat ? C_O : C_B2);
-    gfx_text_center(lx + bw / 2, ly + 3, "STOVE", S.tent_heat ? C_Y : C_I);
-    gfx_text_center(lx + bw / 2, ly + 12, buf, C_W);
+    int w = gfx_text_w(buf) + 17, x = TENT_X - 37 - w - cam, y = imax(wx_top() + 1, vy(GROUND_Y) - 51);
+    if (x >= SCREEN_W || x + w <= 0) return;
+    draw_box(x, y, w, 14, C_K, S.tent_heat ? C_O : C_B2);
+    gfx_sprite(S.tent_heat ? &SPR_flame : &SPR_flame_out, 0, x + 4, y + 3, 0);
+    gfx_text(x + 13, y + 3, buf, C_W);
 }
 /* Firelight on the tent's canvas and on you in it. */
 static void tent_light(void)
@@ -8478,10 +8540,10 @@ static void draw_world(void)
     for (int i = 0; i < S.nholes; i++) {
         Hole *h = &S.holes[i];
         int hx = h->x;
-        spr_world(&SPR_hole, 0, hx - 12, 44, 0);
+        if (on_black(hx)) draw_black_hole(hx); else spr_world(&SPR_hole, 0, hx - 12, 44, 0);
         {   /* a glint drifting across the water in the hole's mouth */
             int gx = hx - 3 + (int)((R.now / 380 + (uint32_t)i * 3) % 6);
-            if (gx - cam >= 0 && gx - cam < SCREEN_W) g_fb[vy(49) * SCREEN_W + gx - cam] = C_W;
+            if (gx - cam >= 0 && gx - cam < SCREEN_W) g_fb[vy(51) * SCREEN_W + gx - cam] = C_W;
         }
         if (h->fish == F_NET) { draw_net_end(hx); continue; }
         int jl = R.act == ACT_LAND && R.land_jig && R.act_hole == i;   /* a kirp catch: no tip-up, no box */
@@ -8556,19 +8618,15 @@ static void draw_world(void)
         }   /* Silver: no "fish left" box */
     }
 
+    if (S.tent) spr_anchor(&SPR_a_bench, 0, TBENCH_X, GROUND_Y, 0);   /* the tent's bench, in front of its hole's edge (Silver, Dec 26) */
+
     /* the neighbour on his bucket, with his own hole (extra) */
     if (SPR_a_neighbour_jig.frames) {
         spr_world(&SPR_hole, 0, NEIGH_HOLE - 12, 44, 0);
         spr_anchor(&SPR_a_neighbour_jig, anim_frame(&SPR_a_neighbour_jig, 0), NEIGH_X, GROUND_Y, 0);
     }
 
-    if (R.act == ACT_WATER && R.act_hole >= 0 && R.act_hole < S.nholes) {   /* the bucket goes down the hole on its rope and comes up full */
-        int ms = imax(300, TUN.water_ms), t = (int)(R.now - R.act_start), hx = S.holes[R.act_hole].x;
-        int d = t < ms * 2 / 5 ? t * 8 / (ms * 2 / 5) : t < ms * 3 / 5 ? 8 : imax(0, (ms - t) * 8 / (ms * 2 / 5));
-        int full = t >= ms * 3 / 5, by = 37 + d;
-        if (vy(by) > vy(30)) gfx_rect(hx - cam, vy(30), 1, vy(by) - vy(30), C_L);   /* the rope from his hand */
-        spr_world(full ? &SPR_bucket : &SPR_bucket_e, 0, hx - 4, by, 0);
-    }
+    if (R.act == ACT_WATER && R.act_hole >= 0 && R.act_hole < S.nholes) draw_dip(S.holes[R.act_hole].x);
     draw_hatch();
     /* sled and logs */
     int sit = ((R.jig_x && !R.act) || (R.act == ACT_LAND && R.land_jig && R.phase == 0)) && !(in_tent(x) && x == TSEAT_X);   /* jigging: he sits on the sled, in the tent on the bench */
@@ -8577,8 +8635,8 @@ static void draw_world(void)
     for (int i = 0; i < imin(3, S.nsled); i++) spr_world(&SPR_log, 0, sx + 2, 40 - i * 5, 0);
     int load = S.nsled ? 46 - 5 * imin(3, S.nsled) : 48;
     draw_sled_fish(sx + 2, load);
-    if (S.sled_water)                                         /* Silver: the bucket is on the sled only once it is filled */
-        spr_world(&SPR_bucket, 0, sx + (S.face > 0 || S.under ? 8 : 1), load - SPR_bucket.h + 1, 0);
+    if (S.sled_water && R.act != ACT_WATER)                    /* Silver: the bucket is on the sled only once it is filled */
+        spr_world(&SPR_bucket_s, 0, sx + (S.face > 0 || S.under ? 9 : 2), load - SPR_bucket_s.h + 1, 0);   /* smaller than at home (Silver, Dec 26) */
 
     if (!S.asleep) draw_bed_fur();                                /* asleep, it is drawn over you */
     spr_anchor(&SPR_a_bench, 0, BENCH_X, 152, 0);               /* on the bunker floor, in front of the fire */
@@ -8624,6 +8682,7 @@ static void draw_world(void)
             fr = R.phase == 0 ? (int)imin(2, (int)(draw_held() * 3 / (uint32_t)draw_full_ms()))
                               : 3 + (int)imin(1, (int)((R.now - R.phase_start) * 2 / LOOSE_MS));
     if (R.act == ACT_FIBRE) fr = bark_step() % 8;
+    if (R.act == ACT_WATER) fr = dip_frame();
     if (R.act == ACT_SPREAD) {              /* stab, lift, and a toss over to the potatoes in the west */
         int t = spread_at(), u = t % 10;
         fr = t >= 40 ? 0 : u < 3 ? 1 : u < 5 ? 2 : u < 7 ? 3 : 4;
@@ -8743,6 +8802,7 @@ static void draw_world(void)
     draw_bats();
     draw_lamp();
     hole_boxes();
+    draw_tent_time();
     draw_pull();
     if ((int32_t)(R.pop_until - R.now) > 0) {
         /* Silver: "add frames": it shoots up fast and slows down (ease out), so it moves a pixel
@@ -10253,6 +10313,7 @@ static const char *hint(void)
     if (hi < 0 && near_shop(x)) return "A:LURE SHOP";
     if (hi < 0) {
         int full = drill_room() == -1;   /* A would be refused: say why */
+        if (tent_cook_at(x)) return S.tent_heat && raw_big() >= 0 ? "A:COOK ↑:LOG" : "↑:LOG";
         if (in_tent(x)) return !tent_hole() && !full ? "A:DRILL ↑:LOG" : "↑:LOG";
         return tent_round(x) ? "" : !full ? (net_drill(x) ? "A:DRILL FOR THE NET" : "A:DRILL") : rest_left() ? "HOLES RESTING" : "ALL HOLES IN USE";
     }

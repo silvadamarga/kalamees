@@ -45,7 +45,7 @@ What a cooked, middle-sized fish is worth, in time with the stove lit (normal wi
 | Wels catfish | 5 h 23 min | 5 | the black river, baited line, seldom, from Fishing 20 |
 | Burnt (any) | 6 min | 1 | the stove at a low Cooking level |
 
-**A at the stove cooks every raw fish in the pack**, the heaviest first; B or an arrow stops after the one in the pan, so the small ones can stay raw as bait.
+**A at the stove cooks every raw fish in the pack**, at home or in the ice fishing tent, the heaviest first; B or an arrow stops after the one in the pan, so the small ones can stay raw as bait.
 
 **UP at the stove hangs one raw fish to dry** on the two lines over it, the heaviest first, 12 at most. They are dry after an hour with
 the stove lit, also with the game off; with a cold stove they wait. UP again takes the dry ones into the pack. Dried fish never goes bad, gives 10% more
@@ -66,7 +66,7 @@ and from puskar or Kalev's thermos (full at once). Resting is quick at first: em
 **The ice fishing tent** is made once at the workbench from 4 birch logs. It then stands on the far ice, at the deep end of the lake, past the neighbour. While its small stove burns you use no energy
 in the tent, also with the game off. It gives none back, and food goes as fast as anywhere outside. The stove burns logs from your sled:
 UP in the tent (but not at its hole) burns one, the best wood first: maple, birch, pine, spruce. The sled is emptied only when you climb down the hatch, so bring the logs straight from
-the woods past it. A log lasts a little shorter than at home (90%). The stove holds 4 spruce logs, about 2 h 10 min in normal weather, and burns faster in the cold like the stove at home. The box under it shows the time left. The tent has one hole, always in its middle. Stand still in the tent for 2 seconds and you sit down on its bench, by the hole, facing it and the stove; you jig from the bench too. To add a log, step left to the stove. You can't drill close round the tent from outside. When you make the tent, a hole already inside it moves to the middle and any others there freeze over.
+the woods past it. A log lasts a little shorter than at home (90%). The stove holds 4 spruce logs, about 2 h 10 min in normal weather, and burns faster in the cold like the stove at home. The box left of the tent shows the time left. The tent has one hole, always in its middle. Stand still in the tent for 2 seconds and you sit down on its bench, by the hole, facing it and the stove; you jig from the bench too. To add a log, step left to the stove. A there fries every raw fish in the pack, as at home and with the same risk of burning; there is no soup in the tent. You can't drill close round the tent from outside. When you make the tent, a hole already inside it moves to the middle and any others there freeze over.
 
 **Running.** Tap left or right twice and you walk on by yourself; three times and you run on, 20% faster (25% on skis). It eats energy fast, 6% a second, and at
 20% you slow to a walk. Another tap, any other button or the other direction stops you, and so does opening the pack or the GAME menu.
@@ -178,7 +178,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 
 - A bucket stands at home by the food shelf, full or empty.
 - **The water bucket** is wooden, made once at the workbench from 1 spruce log (Crafting 1).
-- **A at a hole** without a line dips it (1.4 s): it goes down the hole on a rope and
+- **A at a hole** without a line dips the bucket (1.4 s): you push it under by its handle and it
   comes up full, then it rides on the sled. Any open hole works, fished out or not, lake or river.
   The bottom bar says so at every hole (A:WATER). Without a bucket A just says to make one.
 - Climbing down the hatch takes the bucket off the sled and pours it into the one at home (what

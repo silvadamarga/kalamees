@@ -1631,6 +1631,15 @@ for hf, hb, cr, ln, strip, torn in (
     bark.append(angler(q))
 add('bark', bark, 110, anchor=ANG['anchor'])
 
+# dip (Silver, Dec 26: no rope): he kneels and pushes the bucket under by its handle, then lifts it out full.
+# One-shot, 8 frames. The bucket is drawn by game.c (DIP_HAND, the same places as here): it goes behind the hand.
+DIP = [(1, 1, 10, -10), (3, 2, 11, -7), (4, 3, 12, -4), (4, 3, 12, -3), (4, 3, 12, -3), (4, 3, 12, -5), (3, 2, 11, -8), (1, 1, 10, -11)]
+dip = []
+for cr, ln, hx, hy in DIP:
+    dip.append(angler(dict(crouch=cr, lean=ln, foot_f=(CX + 5, FY - 1), foot_b=(CX - 4, FY - 1),
+                           hand_f=(CX + hx, FY + hy), hand_b=(CX + 4 + ln // 2, FY - 7 + cr))))
+add('dip', dip, 175, loop=False, anchor=ANG['anchor'])
+
 # --------------------------------------------------------------- pack it
 ORDER = ['idle', 'walk', 'chop', 'climb', 'drill', 'setline', 'pull', 'jig', 'cook', 'cook_burn',
          'addlog', 'eat', 'perch_swim', 'pike_swim', 'perch_hooked', 'pike_hooked', 'perch_flop', 'pike_flop',
@@ -1654,7 +1663,8 @@ ORDER = ['idle', 'walk', 'chop', 'climb', 'drill', 'setline', 'pull', 'jig', 'co
          'bark',   # Dec 25 (Silver): the willow's bark
          'ide_swim', 'ide_hooked', 'ide_flop', 'pile_ide', 'hang_ide', 'asp_swim', 'asp_hooked', 'asp_flop', 'pile_asp', 'hang_asp',   # Dec 26: the black river
          'eel_swim', 'eel_hooked', 'eel_flop', 'pile_eel', 'hang_eel',   # Dec 26 (Silver): angerjas, säga
-         'wels_swim', 'wels_hooked', 'wels_flop', 'pile_wels', 'hang_wels', 'wels_pack', 'eel_pack', 'wels_big_swim', 'wels_big_hooked']
+         'wels_swim', 'wels_hooked', 'wels_flop', 'pile_wels', 'hang_wels', 'wels_pack', 'eel_pack', 'wels_big_swim', 'wels_big_hooked',
+         'dip']   # Dec 26 (Silver): the bucket in the hole
 y = 0
 W = 0
 meta = {}
