@@ -221,7 +221,7 @@ static TUNE_CONST TreeInfo TREE[NTR] = {
     {1, 10, 15, 10000, 20000, "SPRUCE"}, {15, 40, 30, 25000, 35000, "BIRCH"}, {10, 25, 22, 10000, 20000, "PINE"},
     {20, 60, 40, 30000, 40000, "MAPLE"},
 };
-/* Stumps grow back by kind (Silver, Dec 24): spruces soonest, so the first hour has no long wait. */
+/* Stumps grow back by kind (Silver, Dec 24; about twice as fast Dec 26): spruces soonest, so the first hour has no long wait. */
 static int regrow_min(int kind) {
     switch (kind) {
     case TR_SPRUCE: return TUN.regrow_spruce;
@@ -3253,7 +3253,7 @@ static const char *const TIPS[] = {
     "IN HARD FROST AND BLIZZARDS THE LEGENDARY FISH TAKE THE KIRP TWICE AS OFTEN.",
     "WEARY? A SMOKE SAUNA BRINGS ALL YOUR STRENGTH BACK AT ONCE.",
     "MAKE A BIRCH TENT FOR THE FAR ICE. WHILE ITS STOVE BURNS, FISHING THERE TAKES NO ENERGY.",
-    "A HOOKED FISH WAITS 3 HOURS FOR YOU, THEN IT IS GONE. MIND YOUR FLAGS.",
+    "A HOOKED FISH WAITS 10 HOURS FOR YOU, THEN IT IS GONE. MIND YOUR FLAGS.",
     "WHITEFISH ARE SHY. THEY SWIM HALF WAY DOWN IN THE LAKE AND LIKE A CALM KIRP: DON'T TAP A.",
     "UP AND DOWN MOVE THE KIRP. ROACH AND IDE SWIM NEAR THE ICE, BREAM HALF WAY DOWN, RUFF AT THE BOTTOM.",
     "PERCH, ROACH AND RUFF HOOK THEMSELVES. FOR ANY OTHER FISH HOLD UP WHEN THE KIRP BITES, AND LET GO WHEN IT PULLS TOO HARD.",
@@ -10457,6 +10457,9 @@ void game_init(void)
     night_init(); night_luts();               /* the darkest forest's light: about 50 ms on the Game & Watch, too long to do on the way in */
 }
 
+#ifdef KALAMEES_DEV
+static int dev_nodraw;       /* the bot's fast winters skip the picture (bot.inc) */
+#endif
 void game_frame(void)
 {
     R.now = plat_millis();
@@ -10488,8 +10491,10 @@ void game_frame(void)
     music_update();
     sfx_update();
     if (R.built_rooms != S.rooms) bunker_build();   /* also after a new winter or a dev snapshot */
-    draw();
-    plat_present(g_fb);
+#ifdef KALAMEES_DEV
+    if (!dev_nodraw)
+#endif
+    { draw(); plat_present(g_fb); }
     if (R.dirty && R.now - R.last_save > 1000) save_now();
 }
 

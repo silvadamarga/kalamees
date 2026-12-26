@@ -89,6 +89,24 @@ static void clock_set_back(void)
     CHECK(S.holes[0].fish == F_PIKE && S.holes[0].flag);
 }
 
+/* Away with the game closed: a hooked fish waits escape_s, the net's fish stay for good and it stops when it is full. */
+static void lines_and_net_wait(void)
+{
+    winter();
+    S.food = FOOD_MAX; S.nholes = 3;
+    S.holes[0] = (Hole){.x = OFS + 700, .fish = F_PIKE, .made = S.t, .ready_s = m_clock};
+    S.holes[1] = (Hole){.x = OFS + 800, .fish = F_NET, .made = S.t, .ready_s = 0x7fffffffffffffffLL};
+    S.holes[2] = (Hole){.x = OFS + 850, .fish = F_NET, .made = S.t, .ready_s = 0x7fffffffffffffffLL};
+    S.net_min = 1;
+    m_clock += TUN.escape_s - 300; frames(2);
+    CHECK(S.nholes == 3 && S.holes[0].fish == F_PIKE && S.holes[0].flag);
+    CHECK(net_out() && net_fish() == (TUN.escape_s - 300) / 60 / net_every());
+    m_clock += 600; frames(2);
+    CHECK(S.holes[0].fish == F_NONE);
+    m_clock += 26 * 3600; frames(2);
+    CHECK(net_out() && net_fish() == net_cap());
+}
+
 /* The darkest forest: its headlamp (the first werewolf's crystal) lights by itself and is out again elsewhere.
  * You see a little without it and a little more in its beam ahead of you: the snow is darker behind you, but not black. */
 static int bright_of(uint32_t q) { return (int)((q >> 16 & 255) + (q >> 8 & 255) + (q & 255)); }
@@ -636,6 +654,7 @@ int main(void)
     harsh_and_back_is_harsh();
     easier_is_not_harsh();
     clock_set_back();
+    lines_and_net_wait();
     too_dark_without_lamp();
     wolf_gives_fur_and_head();
     headlamp_lights_itself();

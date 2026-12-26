@@ -12,7 +12,7 @@ A normal build sends to the live server: a new player, their winter and a save b
 - `tools/sim.mjs` and other headless wasm tests that mock the network are safe.
 
 ## Build
-- `./build_web.sh` builds the game and both wikis, `./build_dev.sh` the tuning dashboard. Both should build without warnings.
+- `./build_web.sh` builds the game and both wikis, `./build_dev.sh` the tuning dashboard and `build/bot.html` (bots playing the early game, offline; `tools/bot.mjs` in the terminal). Both should build without warnings.
 - Generated, don't edit by hand: `src/assets.c` and `src/assets.h` (`art/export.py`), `src/lang_et.inc` (`tools/lang.py`
   from `lang/et.py`). The build scripts run these; commit the result with the change.
 

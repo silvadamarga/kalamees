@@ -46,7 +46,7 @@ No Emscripten.
 
 ```sh
 ./build_web.sh        # build/index.html, a single self-contained page
-./build_dev.sh        # build/dev.html, the tuning dashboard
+./build_dev.sh        # build/dev.html, the tuning dashboard, and build/bot.html, bots playing the early game side by side
 ```
 
 Pushing to `main` publishes the browser build to GitHub Pages.
