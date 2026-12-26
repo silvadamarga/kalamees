@@ -327,7 +327,8 @@ static void reel_in(void)
 {
     int up = 1;
     for (int i = 0; i < 2500 && !R.act && R.jig_x && R.jig_bite; i++) {
-        if (R.pull > FULL_PULL * 2 / 3) up = 0; else if (R.pull < FULL_PULL / 3) up = 1;
+        if (R.jig_bite == 2 && R.pull > FULL_PULL * 2 / 3) up = 0;   /* before the hook the meter still has the last fight's */
+        else if (R.pull < FULL_PULL / 3) up = 1;
         m_btn = up ? BTN_UP : 0; frames(1);
     }
     m_btn = 0;
@@ -959,6 +960,9 @@ static void keep_or_let_go(void)
     }
     int lo, hi; fish_cm_range(F_PERCH, &lo, &hi);                /* the card tells the size, and an undersized one let go is respected, also next winter */
     CHECK(size_class(F_PERCH, lo) == -1 && !size_class(F_PERCH, (lo + hi) / 2) && !size_class(F_PERCH, hi) && size_class(F_PERCH, hi + 1) == 1);
+    winter(); kirp_at(OFS + 950, DEP_TOP, 400); R.jig_leg = R.jig_bottle = 0; R.jig_fish = F_PERCH; fight_start();      /* an oversized one takes longer to bring up */
+    R.fish_cm = hi; int usual = reel_all(R.jig_x); R.fish_cm = hi + 1; CHECK(iabs(reel_all(R.jig_x) - usual * (100 + TUN.fight_over_pct) / 100) <= 1);
+    R.jig_leg = 1; CHECK(reel_all(R.jig_x) == usual);
     winter(); int had = S.respect;
     for (int k = 0; k < 4; k++) {
         kirp_at(OFS + 950, DEP_TOP, 400); R.jig_leg = R.jig_bottle = 0; R.jig_fish = F_PERCH;
@@ -978,6 +982,14 @@ static void keep_or_let_go(void)
         press(BTN_B); CHECK(S.thanks == (k ? TUN.thanks_fish + 1 - k : 0) && (k != 1 || strstr(R.banner, "MOTHER NATURE")));
         for (int i = 0; i < 1000 && R.act; i++) frames(1);
     }
+    int small = 0, large = 0;                                    /* sizes differ more than the usual range, for every kind */
+    S.thanks = 0;
+    for (int f = F_PERCH; f < NFISH; f++) for (int i = 0; i < 2000; i++) {
+        int a, b; fish_cm_range(f, &a, &b); roll_size(f, OFS + 950, i & 1);
+        CHECK(R.fish_cm >= a * (100 - TUN.small_by_pct) / 100 && R.fish_cm <= b * 147 / 100 && R.fish_g > 0);
+        small += R.fish_cm < a; large += R.fish_cm > b;
+    }
+    CHECK(small > 2000 && small < 5000 && large > 1200 && large < 3600);
     long sum[2] = {0};
     for (int i = 0; i < 8000; i++) { S.thanks = i & 1; roll_size(F_PERCH, OFS + 950, 1); sum[i & 1] += R.fish_cm; }
     CHECK(sum[1] > sum[0] * 103 / 100); S.thanks = 0;

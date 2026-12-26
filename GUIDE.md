@@ -126,13 +126,13 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 - **Pull**: when a fish bites, "BITE!" flashes for 3 seconds. Press A or ↑ in that time and hold it: the fish comes up while you hold. A moment too soon is fine too, if you keep holding.
   If you were holding A to jig faster, let go and press it again.
   It swims about and pulls the line, and the **meter** over the hole shows how hard. When the fish runs, the meter fills fast: let go at "LET GO!", and hold again
-  when it has dropped. If it fills up, the fish tears loose. While you don't hold, the fish takes back some line, and after 3 seconds of slack line it is off.
+  when it has dropped. If it fills up, the fish tears loose. An oversized fish takes longer to bring up. While you don't hold, the fish takes back some line, and after 3 seconds of slack line it is off.
   ← and → do nothing while a fish is on; B lets it go. Perch, roach and ruff come up if you only hold A or ↑. Salmon, asp and eel fight the hardest, a heavy fish harder than a small one of its kind, and each rod tier makes the meter fill 10% slower. A fish pulled out gets a second try at a
   bigger size, also in the rivers: win the fight and it is yours. You see how big it is while you pull. **Perch, roach and ruff hook themselves** and come up also without a pull, so for them
   you can jig hands-free. **Any other fish is gone** if you don't pull, and the worm with it. So in the rivers you always have to pull.
   A fish that comes up by itself gives 9 Fishing XP, whatever kind it is. A pulled one gives its own XP, and never less than 9. A bottle comes up by itself too. A legendary fish is never lost: it stays at the hole and bites again after the next fish.
 - **The catch**: he holds the fish up for 5 seconds before he goes on. A keeps it, and so does waiting. B takes a picture and lets the fish go: the catch, its XP and the record still count.
-  The card says when it is **undersized** (in the smallest third of its kind's usual sizes) or **oversized** (longer than its kind usually gets).
+  The card says when it is **undersized** (in the smallest third of its kind's usual sizes, or under them) or **oversized** (longer than its kind usually gets).
 - **Near the ice**: mostly roach and perch, and 1 jig in 10 is an **ide**.
 - **Half way down**: perch, bream (1 in 12, 1 in 7 under the far ice) and the shy **whitefish**: 3 jigs in 10 if you leave A alone, but only 6 in 100
   if you tap or hold it. Even one tap usually scares it off and a commoner fish comes instead. It never takes a baited line or lives in the river.
@@ -153,7 +153,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   burbot and 15% zander. Under the far ice zander get 15 points more. Burbot hunt at night: a line set between 18:00 and 6:00 gets them 15 points more often. Both
   come off the pike first. The lake's lines take your smallest fish of the kind.
 - **River**: trout and grayling, from Fishing 10. A line gets trout. The jig gets grayling near the ice, and at the bottom 1 trout in 5. A line takes 30 min and
-  jigging 4 min at Fishing 1 pace. No bait needed, and they are worth more food and XP than the small lake fish.
+  jigging about 5 min at Fishing 1 pace. No bait needed, and they are worth more food and XP than the small lake fish.
 - **Salmon** (from Fishing 15): about one hour in 4 a salmon swims through the river. You can see it under the ice, and the bar says so
   when you come to the river. While it is there, 45 in 100 jigs at the bottom are the salmon. It takes no line. There is only one
   at a time. It is 65-110 cm, feeds twice as much as a pike and gives 1 roe, 2 from 80 cm, 3 from 100 cm.
@@ -455,6 +455,9 @@ The lower floor has four side rooms. Walk to the wall and press A: it shows the 
   at your fish and A gives the picked one to the worms, however it was made. 5 worms and one more for each bone in it: 6 from a perch, 8 from a pike, 9 from a salmon.
   With a bag of bone meal on you, A feeds the bed that first: 10 fat worms (see Worms).
   You can give one fish after another. Without food no new worms come, but the ones in the bed stay, and the wolf and the bear can't take them.
+
+**Sizes.** Most catches are of their kind's usual size. About one in 8 is smaller than that, sometimes by a third, and one in 17 a bit bigger.
+With a fat worm no small ones come, and twice as many big ones.
 
 **Trophy fish.** About one catch in 40 to 50 (a high Fishing level helps only a little) outgrows its kind's usual
 size. Every bit longer is rarer still, so a record can always be beaten, but the top ones take luck and many fish.

@@ -34,10 +34,10 @@
     X(night_to,            6, "Fishing", "...and ends") \
     X(und_far_zander,     15, "Fishing", "Und on the far ice: this much more zander, instead of pike first") \
     X(trout_kirp_pct,     20, "Fishing", "River kirp at the bottom: % trout, the rest grayling (harjus), in any weather; near the ice only grayling (Silver, Dec 23: trout a lot rarer)") \
-    X(jig_wait_s,         43, "Fishing", "Lake jigging: a bite after (real s, fishing lv 1; Silver: faster at the start, was 120, then 60; Dec 26: hands-free not too weak)") \
-    X(jig_top_s,          35, "Fishing", "Lake jigging: a bite after (real s, top fishing level), even steps between; was 49") \
+    X(jig_wait_s,         52, "Fishing", "Lake jigging: a bite after (real s, fishing lv 1; Silver: faster at the start, was 120, then 60; Dec 26: 43, hands-free not too weak, then 20 % longer: Silver, there are the points' upgrades now)") \
+    X(jig_top_s,          42, "Fishing", "Lake jigging: a bite after (real s, top fishing level), even steps between; was 49, then 35") \
     X(trout_wait_s,     1800, "Fishing", "River line: trout bites after (real s, fishing lv 1; Silver, Dec 23: a bit slower, was 1500)") \
-    X(trout_jig_s,       240, "Fishing", "River jigging: grayling bites after (real s, fishing lv 1; Silver: worth the walk, was 300)") \
+    X(trout_jig_s,       288, "Fishing", "River jigging: grayling bites after (real s, fishing lv 1; Silver: worth the walk, was 300; Dec 26: 20 % longer, was 240)") \
     X(salmon_one_in,       4, "Fishing", "A salmon swims in the river in one hour of this many (Silver; with the salmon bait one in 3)") \
     X(salmon_pct,         45, "Fishing", "While it is there: this % of the kirp's catches at the river's bottom are the salmon (it takes no und since Dec 26)") \
     X(salmon_xp,          90, "Fishing", "Fishing XP for a salmon") \
@@ -47,7 +47,7 @@
     X(rod_hold_pct,        5, "Fishing", "River lines: each rod tier takes this off the chance to get away") \
     X(salmon_lv,          15, "Fishing", "Fishing level needed for the river's salmon (Silver)") \
     X(black_lv,           20, "Fishing", "Fishing level needed for the black river in the darkest forest (all of its numbers: Dec 26, Claude's)") \
-    X(black_jig_s,       240, "Fishing", "Black river jigging: a bite after (real s, fishing lv 1), as in the other river") \
+    X(black_jig_s,       288, "Fishing", "Black river jigging: a bite after (real s, fishing lv 1), as in the other river") \
     X(asp_pct,             6, "Fishing", "Black river kirp near the ice: % asp (tõugjas) when you don't tap A during that jig, the rest eel (angerjas); at the bottom only eel") \
     X(asp_tap_pct,        25, "Fishing", "...and when you do: the asp hunts what runs (35 for a few hours: the river paid too much)") \
     X(asp_line_pct,       15, "Fishing", "Black river und (baited line): % asp, the rest burbot but for the wels") \
@@ -61,6 +61,7 @@
     X(fight_size_pct,     40, "Fishing", "Kirp fight: the smallest of a kind pulls this % weaker than its middling one, the biggest this % stronger (Silver, Dec 26: heavier fish pull stronger), a trophy more still") \
     X(fight_max,          11, "Fishing", "Kirp fight: no fish is stronger than this") \
     X(fight_heavy_pct,    10, "Fishing", "Kirp fight: each point of a fish's strength (FIGHT in game.c, 0-10) makes it this % slower to bring up") \
+    X(fight_over_pct,     20, "Fishing", "Kirp fight: an oversized fish takes this % longer still to bring up (Silver, Dec 26: a bit longer; number Claude's)") \
     X(fight_pull,          5, "Fishing", "Kirp fight: holding UP fills the pull meter by this % a second (at 100 the fish tears loose; Silver, Dec 26: let go when the pull is too high)") \
     X(fight_pull_str,      6, "Fishing", "...and this much more for each point of strength") \
     X(fight_run_str,       5, "Fishing", "...and this much more again for each point while the fish runs") \
@@ -121,6 +122,10 @@
     X(luck_pct,           50, "Bunker", "Fish luck: this % of catches roll their size twice and keep the bigger; trophy fish come half again as often") \
     X(trophy_one_in,      40, "Fishing", "One catch in this many (at the top Fishing level, a quarter more at level 1) outgrows its kind's usual biggest") \
     X(size_lvl_pct,       25, "Fishing", "How much the Fishing level matters for fish size (100: as before Dec 22, 0: not at all; Silver: not so much)") \
+    X(small_pct,          12, "Fishing", "This % of the catches are smaller than their kind's usual smallest (Silver, Dec 26: more different sizes; these four numbers Claude's)") \
+    X(small_by_pct,       35, "Fishing", "...by up to this %") \
+    X(large_pct,           6, "Fishing", "This % are a bit bigger than their kind's usual biggest, twice as many with a fat worm or nature's thanks") \
+    X(large_by_pct,        9, "Fishing", "...by up to this %; trophies go far past it") \
     X(trophy_step_pct,     3, "Fishing", "Trophy fish: each step this % longer is half as likely again (15 steps at most; the server's fish_ok allows +46%)") \
     X(leg_one_in,         70, "Fishing", "Kirp: one catch in this many is a small legendary fish for the aquarium") \
     X(leg_harsh_in,       40, "Fishing", "Legendary fish in harsh weather (frost, blizzard): one kirp catch in this many (Silver)") \

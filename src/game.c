@@ -4729,6 +4729,11 @@ static void roll_size(int f, int x, int pulled)
     int top = imax(1, TUN.max_lvl) * 100, miss = imax(0, TUN.max_lvl - l) * TUN.size_lvl_pct;   /* Silver, Dec 22: the level matters only a little */
     int skew = (r * r / 1000 * miss + r * (top - miss)) / top;
     int mm = lo * 10 + skew * (hi2 - lo) / 100;
+    /* More different sizes (Silver, Dec 26): now and then a really small one, under its kind's usual sizes, or one a bit over them. A fat worm or nature's
+     * thanks brings no small ones and twice the big. The very big ones are still the trophies below. */
+    int more = fat || S.thanks, p = rndn(100);
+    if (p < TUN.small_pct) { if (!more) mm = lo * 10 - lo * TUN.small_by_pct * rndn(1000) / 10000; }
+    else if (p >= 100 - TUN.large_pct * (1 + more)) mm = hi2 * 10 + 10 + hi2 * TUN.large_by_pct * rndn(1000) / 10000;
     /* Trophy fish (Silver, Dec 21: "all players must not share the top of the hiscores"): a rare fish
      * outgrows its kind's usual range; every trophy_step_pct longer is half as likely again, so a
      * record can always be beaten but each one is rarer. Weights vary, so two never tie. The server's
@@ -4806,7 +4811,11 @@ __attribute__((noinline)) static int fight_str(void)       /* in tenths. Heavier
 /* Reeling in (Dec 26, Silver: "hold the up button and the fish moves up"): the ms UP has to be held from the kirp's depth, and the picture row the
  * fish is at after ms of it. It comes to just under the ice. */
 #define REEL_TOP 72
-__attribute__((noinline)) static int reel_all(int hx) { return imax(1, (TUN.reel_ms + (vy(jig_row(hx, R.jig_dep)) - vy(REEL_TOP)) * TUN.reel_row_ms) * (1000 + R.fight * TUN.fight_heavy_pct) / 1000); }
+__attribute__((noinline)) static int reel_all(int hx)
+{
+    int over = R.jig_bite == 2 && !R.jig_leg && !R.jig_bottle && size_class(fish_ok(R.jig_fish), R.fish_cm) > 0;   /* an oversized one takes longer (Silver) */
+    return imax(1, (TUN.reel_ms + (vy(jig_row(hx, R.jig_dep)) - vy(REEL_TOP)) * TUN.reel_row_ms) * (1000 + R.fight * TUN.fight_heavy_pct) / 1000 * (100 + over * TUN.fight_over_pct) / 100);
+}
 __attribute__((noinline)) static int reel_row(int hx, int ms, int all) { int y = vy(jig_row(hx, R.jig_dep)); return vy_row(y - (y - vy(REEL_TOP)) * iclamp(ms, 0, all) / imax(1, all)); }
 /* The fight (Silver, Dec 26: "some kind of meter so you need to let go when the pull is too high, like actual fishing; fish should move around
  * and pull the line"). The fish rests and runs by turns. Holding UP brings it up and fills the meter, much faster while it runs; letting go
@@ -10668,9 +10677,9 @@ static void draw_catch_card(void)
     gfx_text_center(cx, y + 6, R.catch_leg ? LEG_NAME[R.catch_leg - 1] : FISH_NAME[fish_ok(R.catch_f)], C_Y);
     gfx_text_center(cx, y + 16, R.catch_sub, C_W);
     if (R.catch_leg) gfx_text_center(cx, y + 27, "LEGENDARY!", (R.now / 300) % 2 ? C_R : C_O);
-    if (R.catch_rec == 2) gfx_text_center(x + w / 2, y + 27, "TOP OF THE HISCORES!", (R.now / 300) % 2 ? C_R : C_Y);
-    else if (R.catch_rec && (R.now / 300) % 2) gfx_text_center(x + w / 2, y + 27, "NEW RECORD!", C_R);   /* blinks */
-    else if (R.catch_size) gfx_text_center(x + w / 2, y + 27, R.catch_size < 0 ? "UNDERSIZED" : "OVERSIZED", R.catch_size < 0 ? C_L : C_G1);   /* by turns with the record */
+    if (R.catch_rec == 2 && (!R.catch_size || (R.now / 900) % 2)) gfx_text_center(x + w / 2, y + 27, "TOP OF THE HISCORES!", (R.now / 300) % 2 ? C_R : C_Y);
+    else if (R.catch_rec == 1 && (R.now / 300) % 2) gfx_text_center(x + w / 2, y + 27, "NEW RECORD!", C_R);   /* blinks */
+    else if (R.catch_size) gfx_text_center(x + w / 2, y + 27, R.catch_size < 0 ? "UNDERSIZED" : "OVERSIZED", R.catch_size < 0 ? C_L : C_G1);   /* by turns with the record or the top of the hiscores */
 }
 static void draw(void)
 {
