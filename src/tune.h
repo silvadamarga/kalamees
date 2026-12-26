@@ -337,6 +337,7 @@
     X(smoke_per_log,       4, "Bunker", "Fish one log smokes (Silver, Dec 25: about 3 logs for the 12)") \
     X(smoke_min,          60, "Bunker", "Fish on the smokehouse's lines is smoked after (game min; like dry_min; number Claude's)") \
     X(dry_min,            60, "Food", "Fish on the lines over the lit stove is dry after (game min; Silver, Dec 24)") \
+    X(dry_max_g,         500, "Food", "Raw fish up to this many grams hang to dry, heavier ones are smoked (Silver, Dec 26: small ones dry, big ones smoke; number Claude's)") \
     X(dry_food_pct,      110, "Food", "Dried fish: food % of a cooked one (number Claude's)") \
     X(dry_xp_pct,         50, "Food", "Cooking XP for a dried fish, % of a cooked one's (number Claude's)") \
     X(hang_ms,           500, "Food", "Hanging one fish on a line, over the stove or in the smokehouse, takes (ms, before act_speed_pct; number Claude's)") \
@@ -576,6 +577,7 @@
     X(pop_y,              12, "View: boxes & text", "Floating +XP text start, surface (picture row)") \
     X(pop_ms,           1200, "View: boxes & text", "Floating +XP text shows this long (ms) (Silver, Dec 21: 2400 and 1500 too slow)") \
     X(pop_rise,          18, "View: boxes & text", "...and rises this many px, fast first then slowing (Silver: smoother)") \
+    X(pop_card_dy,        30, "View: boxes & text", "...this many px lower and beside you while the catch card is up, or it hides the text (number Claude's)") \
     X(pop_y_under,       102, "View: boxes & text", "Floating +XP text start, bunker (picture row)") \
     X(banner_y,           26, "View: boxes & text", "Level-up banner top (screen px)") \
     X(foot_h,             16, "View: boxes & text", "Bottom message bar height (screen px)") \

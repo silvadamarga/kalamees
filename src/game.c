@@ -692,6 +692,7 @@ static struct {
     int pull, fight_ms, swim;             /* the pull meter, 0..FULL_PULL; ms left of this run or rest; how far beside the hole the fish is, px * 1000 */
     int reel; uint32_t reel_last, reel_snd;   /* how far the fish has come up, in ms of holding UP; R.now of the last step and of the reel's last click */
     uint8_t reel_odd;                     /* every other click */
+    int16_t f_turn, f_ang, f_beat; int f_v; uint32_t f_tail;   /* how the hooked fish lies (fish_pose): 256 faces right, -256 left; nose up, degrees * 64; how hard its tail beats, %; its speed sideways, px a second * 16; the beat, 1024 a turn */
     uint8_t bait_open, bait_k;            /* choosing the und's bait at a hole; its F_ kind, 0 = none chosen yet */
     uint8_t jig_worm, jig_leg, leg, catch_leg, leg_show;   /* legendary fish, LEG_FISH index + 1: nibbling, being landed, on the catch card; leg_show: the one the tank's sign names */
     uint8_t lap; uint32_t lap_t;          /* the cat: LAP_*, R.now when that began */
@@ -1716,7 +1717,7 @@ static const char *const ROOM_TEXT[NRT][4] = {
     {"WORKSHOP", "MAKE AND UPGRADE YOUR GEAR:", "ROD, SLED, BOW, BUCKET, SKIS.", "IT TAKES LOGS AND BONES."},
     {"WOODSHED", "HOLDS 60 LOGS INSTEAD OF 30.", "THE STOVE'S LOGS COME FROM HERE.", "THE WORKSHOP CAN MAKE IT BIGGER."},
     {"FISH CELLAR", "60 COOKED FISH FIT, NONE SPOIL.", "WITH NO CAT AT HOME, MICE EAT", "A FISH EVERY 8 HOURS."},
-    {"SMOKEHOUSE", "A LOG SMOKES THE FISH YOU HANG.", "SMOKED FISH NEVER GOES BAD", "AND GIVES 25% MORE FOOD."},
+    {"SMOKEHOUSE", "A LOG SMOKES THE BIG FISH.", "SMOKED FISH NEVER GOES BAD", "AND GIVES 25% MORE FOOD."},
     {"PUSKAR ROOM", "3 POTATOES A BOTTLE. ONE RUN:", "LOG, BUCKET OF WATER, AN HOUR.", "HEALS 2 HEARTS, FILLS ENERGY."},
     {"RADIO ROOM", "WEATHER, NEWS AND RECORDS.", "HEAR WHICH FISH BITES WELL", "AND WHEN THE SALMON COMES."},
     {"LADDER ROOM", "THE LOWER FLOOR STARTS HERE.", "CHANGE CLOTHES BY THE LADDER.", "DIG AN AQUARIUM AND AN ALTAR."},
@@ -1724,7 +1725,7 @@ static const char *const ROOM_TEXT[NRT][4] = {
     {"BONE ALTAR", "5 BONES: 30 MIN OF FISH LUCK.", "BIG AND LEGENDARY FISH", "COME MORE OFTEN."},
     {"SMOKE SAUNA", "FULL ENERGY, AND SMELTS SILVER.", "HEATING IT TAKES 3 BIRCH LOGS", "AND SOME WATER FROM THE BUCKET."},
     {"WORM ROOM", "5 BONES GROW 5 WORMS IN AN HOUR.", "A FISH GROWS A FEW MORE.", "BONE MEAL GROWS 10 FAT ONES."},
-    {"STOVE", "COOK FISH, OR HANG IT TO DRY.", "WITH NO FIRE YOU GET HUNGRY", "FASTER. THE BENCH GIVES ENERGY."},
+    {"STOVE", "COOK FISH, OR DRY SMALL ONES.", "WITH NO FIRE YOU GET HUNGRY", "FASTER. THE BENCH GIVES ENERGY."},
     {"BED", "SLEEP GIVES ENERGY, SAVES FOOD.", "WHEN FED, RESTING HEALS", "A HEART EVERY 2 HOURS."},
     {"BUNKER", "YOUR HOME: A STOVE AND A BED.", "DIG MORE ROOMS WITH LOGS.", "B TELLS WHAT A ROOM IS FOR."},
 };
@@ -2887,11 +2888,21 @@ static int spoon_finish(void);
 /* A at the stove cooks every raw fish in the pack, the heaviest first (Silver, Dec 24), so the water for
  * soup goes to the big ones. B or an arrow stops after the one in the pan: by then it is seen whether it burns. */
 static int raw_count(void) { int n = 0; for (int i = 0; i < S.npack; i++) n += is_raw(S.pack[i].k); return n; }
-static int raw_big(void)
+static const uint8_t GK[NFISH] = {135, 135, 63, 95, 140, 60, 120, 156, 93, 105, 100, 90, 140, 100, 20, 70};   /* g = cm^3 * GK / 10000, +-5% */
+/* Small fish dry, big ones are smoked (Silver, Dec 26; the weight between them, dry_max_g, is Claude's). One of unknown weight goes by the middle of its kind. */
+static int dries(const Item *it)
+{
+    int f = fish_ok(item_fish(it->k)), g = it->g[0] | it->g[1] << 8, lo, hi;
+    if (!g) { fish_cm_range(f, &lo, &hi); int mm = (lo + hi) * 5; g = (int)((int64_t)mm * mm * mm * GK[f] / 10000000); }
+    return g <= TUN.dry_max_g;
+}
+enum { RAW_ANY, RAW_DRY, RAW_SMOKE };
+static int raw_for(int what)              /* the heaviest raw fish in the pack, any or one that dries or smokes; -1: none */
 {
     int best = -1, g = -1;
     for (int i = 0; i < S.npack; i++) {
         const Item *it = &S.pack[i];
+        if (what && is_raw(it->k) && dries(it) != (what == RAW_DRY)) continue;
         int w = it->g[0] | it->g[1] << 8;
         if (!is_raw(it->k)) continue;
         if (!w) w = fish_food_min(item_fish(it->k));   /* size not known (an old save): the kind's food, so they still go in order */
@@ -2899,6 +2910,7 @@ static int raw_big(void)
     }
     return best;
 }
+static int raw_big(void) { return raw_for(RAW_ANY); }
 static int cook_fire(void) { return S.under ? S.stove > 0 : tent_warm(); }
 /* At home, or on the tent's stove (Silver, Dec 26). There it is only frying: the water for soup is at home. */
 static void cook_next(int burnt_last)
@@ -2920,9 +2932,9 @@ static void cook_next(int burnt_last)
 static int hung_done(const Item *a, int n) { int c = 0; for (int i = 0; i < n; i++) c += !is_raw(a[i].k); return c; }
 static int hung_wait(const Item *a, int n) { int m = 0; for (int i = 0; i < n; i++) if (is_raw(a[i].k)) m = imax(m, a[i].made); return m; }   /* minutes till all are done */
 static int dry_can_take(void) { return hung_done(S.dry, S.ndry) && S.npack < pack_cap(); }
-static int dry_can_hang(void) { return S.ndry < MAX_DRY && raw_big() >= 0; }
+static int dry_can_hang(void) { return S.ndry < MAX_DRY && raw_for(RAW_DRY) >= 0; }
 static int smoke_can_take(void) { return hung_done(S.smoke, S.nsmoke) && S.npack < pack_cap(); }
-static int smoke_can_hang(void) { return S.nsmoke < MAX_SMOKE && raw_big() >= 0; }
+static int smoke_can_hang(void) { return S.nsmoke < MAX_SMOKE && raw_for(RAW_SMOKE) >= 0; }
 static void take_down(Item *a, uint8_t *cnt, int xp_pct, const char *what)
 {
     int n = 0, xp = 0, l0 = lv(S.cook_xp);
@@ -2956,7 +2968,7 @@ static void tent_cook(void)
 static void hang_start(int act, int x)
 {
     set_px(x); S.face = -1;
-    SB b = sb(R.msg, sizeof R.msg); ss(&b, "HANGING "); ss(&b, FISH_NAME[item_fish(S.pack[raw_big()].k)]); ss(&b, "...");
+    SB b = sb(R.msg, sizeof R.msg); ss(&b, "HANGING "); ss(&b, FISH_NAME[item_fish(S.pack[raw_for(act == ACT_SMOKE ? RAW_SMOKE : RAW_DRY)].k)]); ss(&b, "...");
     start_act(act, &SPR_a_smoke_hang, (uint32_t)imax(200, TUN.hang_ms));
 }
 static void dry_up(void)
@@ -2964,6 +2976,7 @@ static void dry_up(void)
     if (dry_can_take()) { take_down(S.dry, &S.ndry, TUN.dry_xp_pct, " DRIED FISH"); return; }
     if (dry_can_hang()) { hang_start(ACT_HANG, DRY_CX + 20); return; }
     if (hung_done(S.dry, S.ndry)) { say("PACK FULL"); return; }
+    if (S.ndry < MAX_DRY && raw_big() >= 0) { say("TOO BIG TO DRY. SMOKE IT"); return; }
     if (!S.ndry) { say("NO RAW FISH TO DRY"); return; }
     if (S.stove <= 0) { say("COLD STOVE: THE FISH WON'T DRY"); return; }
     SB b = sb(R.msg, sizeof R.msg); ss(&b, S.ndry >= MAX_DRY ? "THE LINES ARE FULL. DRY IN " : "DRY IN "); dur(&b, hung_wait(S.dry, S.ndry));
@@ -2979,6 +2992,7 @@ static void smoke_a(void)
         return;
     }
     if (hung_done(S.smoke, S.nsmoke)) { say("PACK FULL"); return; }
+    if (S.nsmoke < MAX_SMOKE && raw_big() >= 0) { say("TOO SMALL TO SMOKE. DRY IT"); return; }
     if (!S.nsmoke) { say("NO RAW FISH"); return; }
     SB b = sb(R.msg, sizeof R.msg); ss(&b, S.nsmoke >= MAX_SMOKE ? "THE LINES ARE FULL. SMOKED IN " : "SMOKED IN "); dur(&b, hung_wait(S.smoke, S.nsmoke));
 }
@@ -2988,6 +3002,7 @@ static int view_cut_h(void);
 static int vy(int y);
 __attribute__((noinline)) static int vy_row(int y);
 static int bark_step(void);
+static void land_pose(void);
 static void spread_dig(int k);
 static void willow_finish(void);
 static void net_lift_finish(void);
@@ -3008,6 +3023,7 @@ static void act_update(void)
         int n = (int)(((R.now - R.act_start) * (uint32_t)imax(10, TUN.act_speed_pct) / 100 + 1200 - 850) / 1200);
         if (n > R.swings) { R.swings = n; sfx(SFX_CHOP, 1); }
     }
+    if (R.act == ACT_LAND && R.phase == 0 && R.act_hole >= 0 && R.act_hole < S.nholes) land_pose();
     if (R.act == ACT_FIBRE && (bark_step() + 7) / 8 > R.swings) { R.swings++; SFX(SFX_BARK); }   /* each strip as it comes off */
     if (R.act == ACT_SPREAD && R.swings < NPLOTS && spread_at() >= R.swings * 10 + 7) spread_dig(R.swings++);   /* each spadeful */
     if (!R.act || R.now - R.phase_start < R.phase_ms) return;
@@ -3131,7 +3147,7 @@ static void act_update(void)
         break;
     }
     case ACT_HANG: {
-        int i = raw_big();
+        int i = raw_for(RAW_DRY);
         if (i < 0 || S.ndry >= MAX_DRY) break;
         S.dry[S.ndry] = S.pack[i]; S.dry[S.ndry++].made = imax(1, TUN.dry_min);
         remove_item(i);
@@ -3141,7 +3157,7 @@ static void act_update(void)
         break;
     }
     case ACT_SMOKE: {
-        int i = raw_big();
+        int i = raw_for(RAW_SMOKE);
         if (i < 0 || S.nsmoke >= MAX_SMOKE) break;
         if (!S.smoke_paid) {
             if (box_total() <= 0) { say("SMOKING NEEDS A LOG"); break; }   /* the stove took the last one meanwhile */
@@ -4644,7 +4660,6 @@ static void press_a(void)
     dip_water(hi, x);                     /* Silver (Dec 20): A draws water, UP sets the und */
 }
 
-static const uint8_t GK[NFISH] = {135, 135, 63, 95, 140, 60, 120, 156, 93, 105, 100, 90, 140, 100, 20, 70};   /* g = cm^3 * GK / 10000, +-5% */
 static int net_at(int x)                        /* standing at the net: at either of its holes or between them */
 {
     int a, b;
@@ -4761,6 +4776,42 @@ static void roll_size(int f, int x, int pulled)
     R.fish_cm = mm / 10;
     R.fish_g = (int)((int64_t)mm * mm * mm * GK[fish_ok(f)] / 10000 * (950 + rndn(101)) / 1000000);
 }
+/* How a hooked fish lies in the water (Silver, Dec 26: pulling it in more realistic, then dialled down a bit; the angles and speeds are Claude's). The line holds it by the
+ * mouth and the body follows: nose up when it is reeled in, hanging down from the line near the ice, nose down when it runs. It turns round
+ * in a quarter of a second, and its tail beats as hard as it swims. Only looks: the meter and the reel know nothing of it. */
+static int true_pct(int f, int cm);
+static int hook_len(int f, int cm);
+static int line_end(int hx);
+static int land_y(int hx, int len);
+__attribute__((noinline)) static int bed_row(int hx);
+static int sin1k(int deg)                 /* sine * 1000 (Bhaskara), any whole angle */
+{
+    int d = ((deg % 360) + 360) % 360, neg = d >= 180, q;
+    d %= 180; q = d * (180 - d);
+    q = 4000 * q / (40500 - q);
+    return neg ? -q : q;
+}
+static void pose_reset(void) { R.f_turn = 256; R.f_ang = 0; R.f_beat = 30; R.f_v = 0; }
+static void fish_pose(int dt, int mx, int y, int len, int want, int look, int beat)      /* its mouth is at mx and screen row y */
+{
+    int c = len * 3 / 4, tail = mx - look * c, bed = bed_row(mx);
+    if (on_river(tail) == on_river(mx) && on_black(tail) == on_black(mx)) bed = imin(bed, bed_row(tail));
+    int down = vy(bed) + 6 - y, up = y - vy(64) - len / 8;   /* room for the tail over the bed and under the ice */
+    while (want > 0 && len * sin1k(want) / 1000 > down) want -= 2;
+    while (want < 0 && len * sin1k(-want) / 1000 > up) want += 2;
+    int k = imin(dt, 200);
+    R.f_ang = (int16_t)(R.f_ang + (want * 64 - R.f_ang) * k / 200);
+    R.f_beat = (int16_t)(R.f_beat + (beat - R.f_beat) * k / 200);
+    R.f_turn = (int16_t)iclamp(R.f_turn + (look < 0 ? -2 : 2) * k, -256, 256);
+    R.f_tail += (uint32_t)(dt * (1 + beat / 18) * 40 / (20 + len));   /* a big one beats slower */
+}
+static void land_pose(void)               /* landing: up the line, tired, and out through the hole */
+{
+    int hx = S.holes[R.act_hole].x, f = fish_ok(S.holes[R.act_hole].fish), len = hook_len(f, R.fish_cm);
+    int dt = (int)imin(100, (int)(R.now - R.reel_last));
+    R.reel_last = R.now;
+    fish_pose(dt, hx, land_y(hx, len), len, 65, R.f_turn < 0 ? -1 : 1, 40);
+}
 static void land(int hi)
 {
     Hole *h = &S.holes[hi];
@@ -4779,6 +4830,8 @@ static void land(int hi)
         R.flop_kind = R.esc || R.bottle ? 0 : (uint8_t)h->fish;
         R.flop_x = h->x + (S.face > 0 ? 14 : -14);
         R.act_hole = hi;
+        if (!(R.land_jig && R.strike)) pose_reset();   /* one you fought lies as it did */
+        R.reel_last = R.now;
         say("REELING IN...");
         S.tips |= TIP_FLAG;
         start_act(ACT_LAND, R.land_jig ? &SPR_a_jig_hook : &SPR_a_pull, R.land_jig && R.strike ? 360 : 1040);   /* Silver: kirp and und land their own way; reeled in, only the lift is left */
@@ -4829,6 +4882,14 @@ __attribute__((noinline)) static int reel_all(int hx)
     return imax(1, (TUN.reel_ms + (vy(jig_row(hx, R.jig_dep)) - vy(REEL_TOP)) * TUN.reel_row_ms) * (1000 + R.fight * TUN.fight_heavy_pct) / 1000 * (100 + over * TUN.fight_over_pct) / 100);
 }
 __attribute__((noinline)) static int reel_row(int hx, int ms, int all) { int y = vy(jig_row(hx, R.jig_dep)); return vy_row(y - (y - vy(REEL_TOP)) * iclamp(ms, 0, all) / imax(1, all)); }
+/* The screen row of the mouth while a fish is landed: up from where it bit, then out through the hole for the last part (len px and a bit). One that gets away stays under the ice. */
+static int land_y(int hx, int len)
+{
+    int t = imax(0, (int)(R.now - R.phase_start)), all = imax(10, (int)R.phase_ms), hit = R.land_jig && R.strike, up = hit ? 0 : R.esc ? all : all * 7 / 10;
+    int from = vy(R.land_jig ? jig_row(hx, R.jig_dep) : line_end(hx)), top = vy(REEL_TOP);
+    if (t < up) return from - (from - top) * t / up;
+    return R.esc ? top : top - (len + 14) * imin(t - up, all - up) / (all - up);
+}
 /* The fight (Silver, Dec 26: "some kind of meter so you need to let go when the pull is too high, like actual fishing; fish should move around
  * and pull the line"). The fish rests and runs by turns. Holding UP brings it up and fills the meter, much faster while it runs; letting go
  * empties it, and the fish takes some line back. Full: it tears loose. */
@@ -4847,6 +4908,7 @@ static void fight_start(void)
     R.fight = (uint8_t)fight_str();
     R.jig_bite = 2; R.reel = 0; R.reel_up = R.reel_on = 1; R.reel_last = R.reel_snd = R.now;
     R.pull = 0; R.swim = 0; R.run_dir = 0; R.look = 1; R.fight_ms = 500 + rndn(400);
+    pose_reset();
 }
 static void kirp_hook(void) { fight_start(); say("REELING IN..."); R.sfx_n = R.sfx_i = 0; }   /* the bite stops ringing, the reel starts (reel_click) */
 static void fight_step(int dt)
@@ -4870,9 +4932,15 @@ static void fight_step(int dt)
     }
     if (!str) R.pull = 0;                 /* a bottle only hangs there */
     R.pull = iclamp(R.pull, 0, FULL_PULL); R.reel = iclamp(R.reel, 0, all);
-    if (run) R.swim += R.run_dir * dt * (24 + str / 2);
-    else { int s = dt * 14; R.swim = R.swim > 0 ? imax(0, R.swim - s) : imin(0, R.swim + s); if (R.reel_on && iabs(R.swim) > 2000) R.look = R.swim > 0 ? -1 : 1; }   /* turned back towards the hole */
-    R.swim = iclamp(R.swim, -1000 * (l * (all - R.reel) / all), 1000 * (r * (all - R.reel) / all));   /* the nearer the ice, the closer to the hole */
+    if (!run && R.reel_on && iabs(R.swim) > 2000) R.look = R.swim > 0 ? -1 : 1;   /* turned back towards the hole */
+    int v = run ? R.run_dir * 16 * (24 + str / 2) : iclamp(-R.swim / 25, -224, 224);   /* it gathers speed and glides on, 14 px a second back to the hole */
+    R.f_v += (v - R.f_v) * imin(dt, 180) / 180;
+    R.swim += R.f_v * dt / 16;
+    int lo = -1000 * (l * (all - R.reel) / all), hi = 1000 * (r * (all - R.reel) / all);   /* the nearer the ice, the closer to the hole */
+    if (R.swim < lo || R.swim > hi) { R.swim = iclamp(R.swim, lo, hi); R.f_v = 0; }
+    if (!str || R.jig_leg) return;
+    int near = R.reel * 100 / all, want = run ? -12 : R.reel_on ? 32 + imax(0, near - 60) / 2 : 8 + near / 6;
+    fish_pose(dt, hx + R.swim / 1000, vy(reel_row(hx, R.reel, all)), hook_len(R.jig_fish, R.fish_cm), want, R.look, run ? 70 : R.reel_on ? 45 : 30);
 }
 static int pull_high(void) { return R.pull > FULL_PULL * PULL_HIGH / 100; }
 /* The reel tells the meter too (Silver, Dec 26): it clicks while the fish comes up, faster and higher the harder it pulls, and
@@ -6275,10 +6343,10 @@ static int true_pct(int f, int cm)
 /* A fish in the water like spr_water, at pct % of its picture. While one is on the kirp, those near it are only half there, so you see
  * which is yours (mine: this one is) */
 #define FIGHT_CLEAR 80
+enum { PW = 96, PH = 48 };                                 /* one fish's picture; the wels is the biggest, 92 x 45 px */
+static uint8_t px_[PW * PH];
 static void draw_sized_fish(const Sprite *s, int f, int x, int y, int flip, int pct, int mine)
 {
-    enum { PW = 96, PH = 48 };                             /* the wels is the biggest, 92 x 45 px */
-    static uint8_t px_[PW * PH];
     int w = s->fw * pct / 100, h = s->h * pct / 100, top = vy(y + h) - h;
     if (s->fw > PW || s->h > PH) { spr_water(s, f, x, y, flip); return; }
     if (x + w <= cam || x >= cam + SCREEN_W) return;
@@ -6341,6 +6409,40 @@ static void fish_at(const Sprite *s, int kind, int cm, int mx, int y, int flip, 
 {
     int pct = true_pct(kind, cm), gap = (s->fw - BODY[fish_ok(kind)]) / 2 * pct / 100, w = s->fw * pct / 100;
     draw_sized_fish(s, anim_frame(s, 0), flip ? mx - gap : mx - w + gap + 1, y - s->h * pct / 200, flip, pct, mine);
+}
+
+static int hook_len(int f, int cm) { return BODY[fish_ok(f)] * true_pct(f, cm) / 100; }   /* px */
+/* A fish on the line, lying as fish_pose() has it: its mouth at mx and screen row y. The straight picture (the swimming one's first) is turned about
+ * the mouth, squeezed while it comes round, and bent by a wave that grows towards the tail; the head stays still on the hook. The eel's own pictures wind already. */
+static void draw_hooked(int f, int cm, int mx, int y, int shake)
+{
+    f = fish_ok(f);
+    const Sprite *s = water_spr(f);
+    int pct = imax(1, true_pct(f, cm)), len = hook_len(f, cm), eel = f == F_EEL, gap = (s->fw - BODY[f]) / 2;
+    if (s->fw > PW || s->h > PH || len < 1) return;
+    mset(px_, GFX_KEY, sizeof px_);
+    gfx_sprite_into(px_, PW, PH, s, eel ? (int)(R.f_tail / 128 % s->frames) : 0, 0, 0, 0);
+    int ang = R.f_ang / 64 + (shake ? sin1k((int)(R.now % 160) * 360 / 160) * 3 / 1000 : 0), sn = sin1k(ang), cs = sin1k(ang + 90);
+    int side = R.f_turn < 0 ? -1 : 1, thin = imax(72, iabs(R.f_turn)), amp = eel ? 0 : len * R.f_beat / 9;   /* px * 100 at the tail's end... */
+    int half = s->h * pct / 200 + amp / 100 + 2, reach = len + gap + 2, wave[PW];
+    for (int i = 0; i < PW; i++) {                         /* ...for every column of the picture, from the mouth back */
+        int u = imin(1000, imax(0, s->fw - gap - i) * 1000 / BODY[f]);
+        wave[i] = amp * (u * u / 1000) / 1000 * sin1k((int)(R.f_tail % 1024) * 360 / 1024 - u * 200 / 1000) / (100 * pct);   /* px * 10 of the picture */
+    }
+    int row = vy_row(y + reach * sn / 2000), top = imax(vy(62), y - half + imin(0, reach * sn / 1000)), bot = imin(SCREEN_H - 1, y + half + imax(0, reach * sn / 1000));
+    const uint8_t *map = on_black(mx) ? 0 : water_map(row);
+    for (int sy = top; sy <= bot; sy++)
+        for (int d = -half; d <= reach; d++) {             /* d: px from the mouth towards the tail, before it is squeezed */
+            int sx = mx - cam - side * d;
+            if (sx < 0 || sx >= SCREEN_W) continue;
+            int dx = d * 256 / thin, dy = sy - y, a = (dx * cs + dy * sn) / 10, b = (dy * cs - dx * sn) / 10;   /* along the body and across it, px * 100 */
+            int i = s->fw - 1 - gap - ((a * 10 / pct + 5005) / 10 - 500);   /* + 500, - 500: rounded the same way on both sides of 0 */
+            if (i < 0 || i >= s->fw) continue;
+            int j = (s->h * 5 + b * 10 / pct - wave[i] + 5000) / 10 - 500;
+            if (j < 0 || j >= s->h) continue;
+            uint8_t c = px_[j * PW + i];
+            if (c != GFX_KEY) g_fb[sy * SCREEN_W + sx] = map ? map[c] : c;
+        }
 }
 
 /* New sky above the picture: its top rows are a B2/K dither, so carry that on and fade it
@@ -8686,12 +8788,12 @@ static void draw_fight(int hx, int end)
     if (R.jig_leg) draw_legend(R.jig_leg - 1, 0, mx - 4 * R.look - cam, y1 - 1, R.look < 0, 3);
     else if (R.jig_bottle) spr_world(&SPR_a_bottle, 0, mx - 3, end - 1, 0);
     else {
-        const Sprite *s = hooked_spr(R.jig_fish);
-        fish_at(s, R.jig_fish, R.sized ? R.fish_cm : 0, R.look < 0 ? mx - 1 : mx + 1, end, R.look < 0, 1);
+        int angry = R.run_dir ? R.reel_on : R.fight > 30 && R.now / 640 % 5 == 0;   /* held in a run, or now and then: it shakes its head */
+        draw_hooked(R.jig_fish, R.sized ? R.fish_cm : 0, mx, y1, angry);
     }
     for (int i = 0; R.run_dir && i < 3; i++) {   /* it runs: bubbles trail behind */
         int t = (int)((R.now + (uint32_t)i * 170) % 500);
-        gfx_rect(mx - R.run_dir * (10 + i * 7) - cam, y1 - 2 - t / 60, 1, 1, C_W);
+        gfx_rect(mx - R.run_dir * (10 + i * 7) - cam, y1 - 6 - t / 60, 1, 1, C_W);
     }
 }
 /* The kirp's rod with a fish on (Silver, Dec 26: the rod shows the pull): 'jig_hook' has none in its first four frames, HOOK_HAND is where
@@ -8926,8 +9028,10 @@ static void draw_world(void)
             int flap = h->flag && ((R.now / 250) & 1) ? -1 : 0;
             if (!jl) spr_world(h->flag ? &SPR_tipup_up : &SPR_tipup_down, 0, hx - 11, 22 + flap, 0);
             int left = (int)(h->ready_s - R.now_s);    /* seconds */
+            int up = R.act == ACT_LAND && R.phase == 0 && R.act_hole == i && !R.bottle && !R.leg;   /* on its way up and out */
+            int yu = up ? land_y(hx, hook_len(f, R.fish_cm)) : vy(end);
             int live = bait && !h->flag, mouth = hx - 2;    /* the small fish is still on the hook; where the big one's mouth comes */
-            if (!live) gfx_rect(hx - cam, vy(65), 1, vy(end) - vy(65), C_I);
+            if (!live) gfx_rect(hx - cam, vy(65), 1, imax(0, yu - vy(65)), C_I);
             if (!h->flag) {
                 if (live) mouth = draw_bait_fish(h->bait == F_PERCH || h->bait == F_RUFF ? h->bait : F_ROACH, hx, end - 10, (uint32_t)i, left <= 30) - 10;   /* above its box */
                 else spr_world(&SPR_a_bait, anim_frame(&SPR_a_bait, 0), hx - 2, end, 0);
@@ -8940,9 +9044,10 @@ static void draw_world(void)
                 const Sprite *s = hooked_spr(f);
                 if (jl && R.bottle) spr_world(&SPR_a_bottle, 0, hx - 3, end - 1, 0);
                 else if (jl && R.leg) draw_legend(R.leg - 1, 0, hx - 4 - cam, vy(end) - 1, 0, 3);
+                else if (up) draw_hooked(f, R.fish_cm, hx, yu, 0);
                 else fish_at(s, f, 0, hx + 1, end, 0, 0);
             }
-            if (jl) continue;
+            if (jl || up) continue;
             SB b = sb(buf, sizeof buf);
             if (h->flag) ss(&b, "BITE!");
             else if (left >= 3600) { si(&b, left / 3600); ss(&b, "H"); si2(&b, left / 60 % 60); }
@@ -9193,7 +9298,12 @@ static void draw_world(void)
          * every frame or two at first instead of one step every 125 ms */
         int pm = imax(200, TUN.pop_ms), u = imin(pm, pm - (int)(R.pop_until - R.now)), v = pm - u;
         int rise = TUN.pop_rise - (int)((int64_t)TUN.pop_rise * v * v / ((int64_t)pm * pm));
-        gfx_text_shadow(x - 20 - cam, vy(S.under ? TUN.pop_y_under : TUN.pop_y) - rise, R.pop, C_Y, C_K);
+        int tx = x - 20 - cam, ty = vy(S.under ? TUN.pop_y_under : TUN.pop_y) - rise;
+        if (!S.under && ((int32_t)(R.catch_until - R.now) > 0 || R.act == ACT_LAND)) {   /* the catch card is up there: beside him, away from the fish in his hand */
+            int w = gfx_text_w(R.pop);
+            tx = iclamp(S.face < 0 ? x + 18 - cam : x - 18 - w - cam, 2, SCREEN_W - w - 2); ty += TUN.pop_card_dy;
+        }
+        gfx_text_shadow(tx, ty, R.pop, C_Y, C_K);
     }
 }
 
