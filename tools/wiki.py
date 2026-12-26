@@ -187,8 +187,8 @@ def room_table():
 
 
 GEAR = {  # RECIPE's order (the UP_ enum in game.c): what each step gives, in Estonian and English
-    'ROD': [(f'kirp võtab {{rod_pct}}% ja und {{rod_und{t}_pct}}% varem, jõekala pääseb harvem',
-             f'the jig bites {{rod_pct}}% and a line {{rod_und{t}_pct}}% sooner, river fish get away less') for t in (1, 2, 3)],
+    'ROD': [(f'kirp ja und võtavad {{rod_und{t}_pct}}% varem, jõekala pääseb harvem',
+             f'the jig and lines bite {{rod_und{t}_pct}}% sooner, river fish get away less') for t in (1, 2, 3)],
     'SLED': [('+{sled_tier} palki kelgule', '+{sled_tier} logs on the sled')] * 4,
     'BOW': [('jaht', 'hunting'), ('vahtravibu: kiirem, kaugemale, ainus, mis karu läbistab',
                                   'maple bow: faster, shoots farther, the only one that pierces the bear')],

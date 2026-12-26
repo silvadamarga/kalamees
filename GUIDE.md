@@ -117,7 +117,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 ## Fishing
 
 - With a full pack you can't jig or set a line (the bottom bar says PACK FULL).
-- **Jig** (DOWN at a hole, stand still): a roach or perch in about 45 s. It is quick, but it stops if
+- **Jig** (DOWN at a hole, stand still): a roach or perch in about 50 s. It is quick, but it stops if
   you move or press B. **Hold A or keep tapping it** to work the jig
   faster, 1.4x in the lake and 2x in the rivers. After a catch it keeps jigging by itself until the pack is full
   (only while the game is open); B while he lands a fish keeps the fish but ends the jigging.
@@ -181,7 +181,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   open (for jigging); fished-out holes don't count, and stay where they are. Drilling another freezes your oldest empty one
   that isn't fished out, or several if rested holes have put you over the limit. All holes together stop at 10. Holes must be a good way apart (about half a second's walk).
 - Every Fishing level up to 10 makes lines bite 4% faster, every later one 1%, and the jig 2% all the way. The rod upgrades take
-  another 10% each off the jig's wait, and 10%, 6% and 3% off the line's, and the neighbour's lures another 20-25% each. Holding or tapping A speeds the jig up on top of that.
+  another 10%, 6% and 3% off the wait of both, and the neighbour's lures another 20-25% each. Holding or tapping A speeds the jig up on top of that.
 
 ## Water
 
@@ -229,7 +229,7 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
   is luck: 70% plain, 20% a heart, 8% a fish, 2% a star, so there are 16 kinds in the 4 woods. UP at the bench shows your rack. Crafting
   XP: spruce 3, pine 6, birch 9, maple 14. He carves on by himself until that wood runs out or 10 logs are left in the box; B stops at once, an arrow after the one in his hands.
   The spoons stay at home, so no animal takes them, and a new winter starts without any.
-- **Rod** (the jig bites 10% faster a tier, lines 10%, then 6%, then 3%): 4 spruce + 2 bones, then 4 pine + 6 bones, then 4 birch + 12 bones.
+- **Rod** (the jig and lines bite 10% faster, then another 6%, then 3%): 4 spruce + 2 bones, then 4 pine + 6 bones, then 4 birch + 12 bones.
 - **Sled** (+5 logs a tier, 4 tiers, 10 → 15 → 20 → 25 → 30): 6 spruce, then 6 pine (Crafting 3), then 6 birch (Crafting 6), last 8 birch + 6 smelted silver (Crafting 8).
 - **Axes**, one after the other. Each chops 8% faster than the one before and adds 8% to the chance that a second log comes with the first
   (40% with the last), with its XP. The blade has another colour each time. Kalev's hatchet comes on top.
@@ -394,7 +394,7 @@ and fills your energy as usual. At the workshop bench the silver makes:
 
 - **Silver tips**: 1 silver tips 10 of your plain arrows, or all of them if you have fewer. One hit fells the wolf, and on the cave bear one counts as 3,
   so 3 fell it (the maple bow is still needed). The bow takes a silver arrow by itself when the wolf, the bear or the werewolf is in front of you, or when you have no others. The tip stays in the beast; an arrow that missed and didn't break can be picked up as it was.
-- **Silver kirp**: 3 silver a star, up to 3 stars (the 2nd needs Crafting 3, the 3rd Crafting 6). Kirp bites come 20%, 30%, then 40% sooner
+- **Silver kirp**: 3 silver a star, up to 3 stars (the 2nd needs Crafting 3, the 3rd Crafting 6). Kirp bites come 15%, 20%, then 25% sooner
   in the lake and the river, on top of the neighbour's lures. Each star looks different on the line, and it shows instead of the neighbour's lure. A worm on the hook hides it.
 - The **last upgrade of the fish cellar and of the woodshed**: 3 silver and 8 birch each (Crafting 8), 120 → 150.
 - The **last upgrade of the sled**: 6 silver and 8 birch (Crafting 8), 25 → 30 logs.

@@ -37,7 +37,7 @@
     X(trout_kirp_pct,     60, "Fishing", "River kirp at the bottom: % trout, the rest grayling (harjus), but for the forecast (Silver, Dec 23: trout a lot rarer, 20; Dec 26: more of them again); 40 for a while: trout like the bottom, grayling the ice") \
     X(trout_top_pct,      35, "Fishing", "...and near the ice, where the kirp starts (was 0 until Dec 26: Silver got only grayling; then 20 for some hours)") \
     X(jig_wait_s,         52, "Fishing", "Lake jigging: a bite after (real s, fishing lv 1; Silver: faster at the start, was 120, then 60; Dec 26: 43, hands-free not too weak, then 20 % longer: Silver, there are the points' upgrades now)") \
-    X(jig_top_s,          42, "Fishing", "Lake jigging: a bite after (real s, top fishing level), even steps between; was 49, then 35") \
+    X(jig_top_s,          50, "Fishing", "Lake jigging: a bite after (real s, top fishing level), even steps between; was 49, then 35, then 42") \
     X(trout_wait_s,     1800, "Fishing", "River line: a fish bites after (real s, fishing lv 1; Silver, Dec 23: a bit slower, was 1500)") \
     X(grayling_line_pct,   30, "Fishing", "River line: % grayling, the rest trout (Silver, Dec 26: some grayling too, was only trout; number Claude's)") \
     X(trout_jig_s,       288, "Fishing", "River jigging: grayling bites after (real s, fishing lv 1; Silver: worth the walk, was 300; Dec 26: 20 % longer, was 240)") \
@@ -95,10 +95,9 @@
     X(wait_floor_pct,     20, "Fishing", "Und: bite wait never below this % of base") \
     X(jig_lvl_pct,         2, "Fishing", "River jigging: bite wait -% per fishing level (the lake goes from jig_wait_s to jig_top_s)") \
     X(far_wait_pct,      100, "Fishing", "Far ice: bite wait is this % of normal (Silver, Dec 22: the fish like the shore too; was 75)") \
-    X(rod_pct,            10, "Fishing", "Rod upgrade: kirp bite wait -% per tier") \
-    X(rod_und1_pct,       10, "Fishing", "Rod upgrade 1: und bite wait -%") \
-    X(rod_und2_pct,        6, "Fishing", "Rod upgrade 2: und bite wait another -% (Silver, Dec 23: the later ones weaker; was 10 each)") \
-    X(rod_und3_pct,        3, "Fishing", "Rod upgrade 3: und bite wait another -%") \
+    X(rod_und1_pct,       10, "Fishing", "Rod upgrade 1: bite wait -%, und and kirp (the kirp had 10 for each until Dec 26: Silver, jigging too strong in the end game)") \
+    X(rod_und2_pct,        6, "Fishing", "Rod upgrade 2: bite wait another -% (Silver, Dec 23: the later ones weaker; was 10 each)") \
+    X(rod_und3_pct,        3, "Fishing", "Rod upgrade 3: bite wait another -%") \
     /* the radio room (Silver, Dec 18): its forecast names the fish that bites well now; numbers mine */ \
     X(radio_spruce,        6, "Radio", "Digging the radio room: spruce logs") \
     X(radio_pine,          4, "Radio", "Digging the radio room: pine logs") \
@@ -434,8 +433,8 @@
     X(silver_per_axe,      4, "Silver", "Silver the silver axe takes") \
     X(silver_per_pack,     4, "Silver", "Silver the last pack upgrade takes (Dec 26; number Claude's)") \
     X(silver_per_sled,     6, "Silver", "Silver the last sled upgrade takes (Silver, Dec 24)") \
-    X(silver_kirp_pct,    20, "Silver", "Silver kirp: jigging bites come this % sooner with 1 star, lake and river") \
-    X(silver_kirp_step_pct, 10, "Silver", "Silver kirp: % sooner still for each star after the first (3 stars)") \
+    X(silver_kirp_pct,    15, "Silver", "Silver kirp: jigging bites come this % sooner with 1 star, lake and river (was 20 until Dec 26: Silver, too strong in the end game)") \
+    X(silver_kirp_step_pct,  5, "Silver", "Silver kirp: % sooner still for each star after the first (3 stars; was 10)") \
     X(wolf_arrows,         3, "Hunting", "Arrows it takes to bring the wolf down") \
     X(hare_flee_px,       56, "Hunting", "A hare bolts when you come this close (px)") \
     X(wolf_stare_px,     100, "Hunting", "The wolf stops and stares when you are this close (px)") \
@@ -574,6 +573,8 @@
     X(hole_box_dy,         6, "View: boxes & text", "Line timer box: px below the bait") \
     X(hole_box_y,         75, "View: boxes & text", "LEFT / OUT box top (picture row)") \
     X(fish_px_m,          60, "View: boxes & text", "Fish under the ice: px to a metre of fish, the same for every kind (Silver, Dec 26: true sizes; number Claude's)") \
+    X(fish_big_px,        20, "View: boxes & text", "Fish under the ice: of the length over this many px only fish_big_pct % is drawn (Silver, Dec 26: the big ones were too big; numbers Claude's)") \
+    X(fish_big_pct,       45, "View: boxes & text", "...this %; 100 = true sizes") \
     X(fish_size_var,      12, "View: boxes & text", "Fish swimming under the ice are up to this % smaller or bigger than their kind, each its own size (Silver, Dec 25; number Claude's)") \
     X(bait_fish_pct,      75, "View: boxes & text", "The small fish on a baited line: % of its swimming size (Silver, Dec 23: a bit smaller; was 100)") \
     X(pop_y,              12, "View: boxes & text", "Floating +XP text start, surface (picture row)") \

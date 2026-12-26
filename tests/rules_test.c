@@ -669,6 +669,30 @@ static void fight_the_fish(void)
     jig_take(0, -1); CHECK(R.jig_x && !R.jig_leg && S.misses == m && S.holes[0].kleg == 1);
     R.jig_fish = F_ROACH; jig_take(0, 0); CHECK(R.act == ACT_LAND && !R.leg); ms_go(LANDED); CHECK(R.jig_x && R.jig_leg == 1);
 }
+/* In the water a longer fish is never drawn smaller, small ones have their true size, and the big ones are held back. */
+static void big_fish_fit_the_picture(void)
+{
+    for (int f = F_PERCH; f < NFISH; f++) {
+        int lo, hi, was = 0; fish_cm_range(f, &lo, &hi);
+        for (int cm = lo; cm <= hi * 3 / 2; cm++) { int len = hook_len(f, cm); CHECK(len >= was && len <= 75); was = len; }
+    }
+    CHECK(iabs(hook_len(F_PERCH, 30) - 30 * TUN.fish_px_m / 100) <= 1);
+    CHECK(hook_len(F_PIKE, 70) < 70 * TUN.fish_px_m / 100 * 3 / 4 && hook_len(F_WELS, 150) > hook_len(F_PIKE, 95));
+}
+/* All the kirp's upgrades together make bites come sooner, but not at once. */
+static int kirp_wait(int x) { kirp_at(x, DEP_TOP, S.fish_xp); return (int)(R.jig_end - R.jig_start); }
+static void end_game_kirp_is_no_machine_gun(void)
+{
+    winter(); weather_of(F_BURBOT);           /* not near the ice there */
+    int first = kirp_wait(OFS + 950);
+    CHECK(first >= TUN.jig_wait_s * 850 && first <= TUN.jig_wait_s * 1150);
+    for (int t = 1, was = first; t <= 3; t++) { S.tier[UP_ROD] = (uint8_t)t; int w = kirp_wait(OFS + 950); CHECK(w < was); was = w; }
+    S.sil_kirp = 3; S.fish_xp = 1000000;
+    for (int k = 0; k < 2; k++) {
+        S.worms = 0; int bare = kirp_wait(k ? RIVER_X + 130 : OFS + 950);
+        CHECK(bare * (100 - TUN.worm_pct) / 100 >= (k ? 25000 : 13000) && bare < 80000);
+    }
+}
 /* The und: the bait matters, the first river gives trout and some grayling, and with several kinds you choose. */
 static void bait_matters(void)
 {
@@ -1254,6 +1278,8 @@ int main(void)
     early_pull();
     no_second_chance();
     fight_the_fish();
+    big_fish_fit_the_picture();
+    end_game_kirp_is_no_machine_gun();
     bait_matters();
     new_fish_are_fish();
     ide_lives_in_the_lake();

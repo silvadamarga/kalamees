@@ -236,7 +236,7 @@ Silver (Silver, Dec 23: "silver rock in the bear cave that you can mine and smel
 wolf and can be smelted into kirp lures"; the numbers are Claude's). Save v39: ore, silver, sil_arrows, sil_kirp, ore_used, ore_out; all zero in
 older saves, which means full veins. They are in the cave's back wall (Silver: not a boulder). ORE_X, mine_a / mine_finish (ACT_MINE, mine_ms 10400 a piece; any button but A stops it, as the bear is near), art c_ore and c_ore_e in art/scripts/cave.py. sauna_a smelts
 all the ore in one heating. Workbench rows UP_TIPS and UP_KIRP; the silver they take is silver_cost(), not in RECIPE. The kirp has 3 tiers (Silver, Dec 23; S.sil_kirp is the tier,
-so older saves with one have tier 1): kirp_pct 20/30/40 % sooner, 3 silver each, Crafting 1/3/6; these numbers are Claude's. S.sil_arrows counts
+so older saves with one have tier 1): kirp_pct 15/20/25 % sooner (20/30/40 until Dec 26), 3 silver each, Crafting 1/3/6; these numbers are Claude's. S.sil_arrows counts
 how many of S.arrows have tips; bow_update nocks one only with the wolf ahead (wolf_ahead), the bear out of its den and ahead of the maple bow (bear_ahead), the werewolf ahead (were_ahead) or no plain ones left, so there is no
 button for it. A tip that hits the wolf or the bear is used up (R.arr_sil), the arrow lands as a plain one.
 On the bear a silver arrow counts as bear_silver_pts (3; Silver, Dec 23), so 3 fell it instead of 8. It still needs the maple bow.
@@ -399,7 +399,7 @@ Keys in the browser: arrows/WASD move, X/K = A, Z/J = B, T = TIME, G = GAME (men
 F = fast time (60x) on/off, H = skip 1 h, N = skip 8 h, P = pause time.
 
 The und's end game (Silver, Dec 23: fish came too fast, make the upgrades weaker towards the end): wait_lvl_pct 4 a level only up to
-wait_knee_lv 10, then wait_late_pct 1; the rod takes 10, 6, 3 % (rod_und1..3_pct), was 10 each. Level 33, full rod and a lure: a lake
+wait_knee_lv 10, then wait_late_pct 1; the rod takes 10, 6, 3 % (rod_und1..3_pct; the kirp's too since Dec 26), was 10 each. Level 33, full rod and a lure: a lake
 und in about 12 min 45 s (was 5 min 20 s), a river one in 8 min (3 min 20 s). Lures, forecast and the kirp are as before. Numbers Claude's.
 
 Fixes from a code review of game.c (Dec 23): a dig face asks for itself (dig_sure, DF_*): the "A again" of one no longer digs
@@ -801,7 +801,10 @@ Plan okayed by Silver, which fish and all numbers Claude's. No new save version.
   reel_click() clicks only while the line comes in: 500 Hz every 170 ms at 0 %, 1900 Hz every 70 ms at 100, and from PULL_HIGH on every other click is a low creak. In the last REEL_NEAR (20) % of the way up the clicks come every 70 ms whatever the meter says, the pitch stays the meter's (Silver, Dec 26: when really close, then fastest; the 20 is Claude's). Letting go is silent. It doesn't use sfx(), so it never cuts off another sound.
   The hooked fish (Silver, Dec 26: more realistic while pulling in, then dialled down a bit; the numbers are Claude's): fish_pose() keeps how it lies in R.f_* and draw_hooked() turns and bends its swimming picture about the mouth, which stays on the line's end. Nose up while
   it is reeled in, steeper near the ice, nose down in a run, turning round in a quarter of a second, the tail beating as hard as it swims, a small shake of the head when it is held in a run. R.swim gathers speed and glides on (R.f_v). The meter and the reel are as before.
-  Every landing, hands-free and the und's too, brings the fish up the line and out through the hole (land_y(), land_pose()). The 'hooked' pictures are only for a fish that waits on the hook.
+  Later that day (Silver: make it better; how is Claude's): the strike jerks the fish up, and it rises in tugs, in step with the rod's pumping (R.f_bob, pump_ms(); only the picture, R.reel is as before). The line goes straight down
+  through the hole before it slants, and hangs in a bow when nobody pulls (R.f_sag). Near the ice the fish hangs nearly straight down.
+  Every landing, hands-free and the und's too, brings the fish up the line and straight up through the hole, seen in it and over the ice (draw_hooked()'s hole), as high as the rod's tip (LAND_UP), with a splash (draw_splash()). Then it swings
+  over onto the ice (SWING_IN_MS, the start of the flop's 880 ms) and flops there as big as it was in the water, but not under FLOP_MIN px (draw_flop()). The lift after a fight takes 480 ms (was 360) (land_y(), land_pose()). The 'hooked' pictures are only for a fish that waits on the hook.
   No luck after the fight (Silver): the rivers' chance to get away (river_esc_pct, asp_esc_pct, wels_esc_pct) is only for the und.
   At the ice jig_take(hi, 1): a second try at the size as the altar's. When the time runs out only
   self_hook() fish land (perch, roach, ruff; the eel did for a few hours, Silver: not in the black river); others are missed (S.misses, the worm goes). A bottle (R.jig_bottle) comes up by itself too. A legendary fish stays, costs no worm and
@@ -813,7 +816,9 @@ Plan okayed by Silver, which fish and all numbers Claude's. No new save version.
 - Hands-free (Silver: don't nerf it too much, but no more fish for it): the lake's wait is shorter instead, jig_wait_s 43 and jig_top_s 35 (were 60 and 49; later on Dec 26 52 and 42, and both rivers 288: Silver, jigging 20 % slower, as the points' upgrades help too; not the baited lines), and tapping there speeds it up
   less, jig_spam_lake_pct 140 (200 in the rivers), so a tapped jig is as fast as before. Hands-free loses the least at the bottom, where all but the zander hook themselves; near the ice it loses the ide, half way down the whitefish, at the bottom the bream too since they moved there.
   Any fish landed without UP gives afk_xp 9 (Silver: always the same XP), and a pulled one its own XP but never less than that, or pulling a ruff would pay less than waiting.
-- Balance (simulated, 2500 bites each, with the fight, a player 0.35 s late, 1.5 s between jigs, no worms or lures, rod tier 0 at level 1 and 3 at level 33), Fishing XP an hour at levels 1 and 33:
+- The end game (Silver, later on Dec 26: jigging is too strong, mostly in the end game; numbers Claude's): level 1 is as before, but what multiplies there gives less. The rod's tiers take 10, 6 and 3 % off the kirp's wait, as off the und's (were 10 each; rod_wait_pct() is for both),
+  the silver kirp 15, 20 and 25 % (20, 30, 40) and the level in the lake down to jig_top_s 50 (42). With all of it, a worm on and no forecast, a lake bite takes about 15 s and 11 tapped (9 and 6 before), a river one 31 and 16 (22 and 11).
+- Balance (from before the weaker end game, so level 33 gets less now; simulated, 2500 bites each, with the fight, a player 0.35 s late, 1.5 s between jigs, no worms or lures, rod tier 0 at level 1 and 3 at level 33), Fishing XP an hour at levels 1 and 33:
   hands-free near the ice 640 and 1130, at the bottom 720 and 1240 (900 and 1550 before Dec 26, so about 72 % near the ice, and a bit over half of the weight).
   Tapping and pulling in the lake near the ice 1270 and 2200, half way down 1630 and 2770, at the bottom 1380 and 2320 (1520 and 2550 before). Under the far ice half way down 1750 and 2960, at the bottom 1580 and 2650.
   At levels 20 and 33 the first river's bottom 2310 and 4140 (1810 and 3700 before), the black one near its ice 2600 and 4780 (2150 and 4220 before; with 35 % asp it was 2870 and 5380). The rivers give nothing hands-free.
@@ -945,7 +950,7 @@ changes in tune.h, change its text too. +3.8 KB wasm.
 
 Sizes (Silver, Dec 25): the fish swimming under the ice are each up to fish_size_var 12 % smaller or bigger than the middle of their kind (swim, draw_sized_fish),
 always the same one for the same fish. Only looks: the catch has nothing to do with it.
-True sizes (Silver, Dec 26): the pictures were on no common scale (a 13 cm ruff was 17 px, a 70 cm pike 32), so in the water every fish is drawn by its length in cm, fish_px_m 60 px to the metre (true_pct; BODY is the length of
+True sizes (Silver, Dec 26): the pictures were on no common scale (a 13 cm ruff was 17 px, a 70 cm pike 32), so in the water every fish is drawn by its length in cm, fish_px_m 60 px to the metre, and of what is over fish_big_px 20 px only fish_big_pct 45 % counts (Silver, later that day: the big ones are too big; a middling pike was 42 px, taller than the angler, and is 30 now, a middling wels 69 and 42; numbers Claude's) (true_pct; BODY is the length of
 the fish in each picture). Swimmers, a fish at the bait and one on a line have the middle length of their kind; one being pulled up on the kirp has its own, so a trophy is seen. Under 10 px (FISH_MIN) nothing gets, so ruff and bait fish are a bit too big.
 Cards, the pack and the cellar keep the pictures as they are.
 
