@@ -487,6 +487,12 @@ and a few roach near the ice. They are not caught and not saved. Most schools be
 Add a knob: one `X(name, default, group, help)` line in src/tune.h, then use `TUN.name` in game.c.
 The dashboard lists it by itself. Device builds keep `TUN` const, so the values compile to constants as before.
 
+### The pack
+
+Five tiers since save v52 (Silver, Dec 26: more bag upgrades; costs and levels Claude's): 15, 18, 21, 24, 27. The last three are PACK_MORE in src/game.c, with pack_cord and silver_per_pack.
+Save.pack had no room to grow, and the save only 40 bytes left on the Game & Watch, so the pack moved into the place of the old 60-place cellar (cellar60, empty since v34; room for 60). pack18 is where it was, free since then.
+The pack screen shows PACK_ROWS (6) rows and scrolls with the picked card.
+
 ### The axes
 
 The axe ladder (Silver, Dec 26: a game true to RuneScape and idle games; numbers Claude's, tune section Axe): UP_AXE at the bench, five of them, AXE and AXE_NAME in src/game.c. S.axe (a pad byte
@@ -759,6 +765,14 @@ Plan okayed by Silver, which fish and all numbers Claude's. No new save version.
 - The bite: the last strike_ms (3000) of the wait (jig_bite 1). UP hooks the fish (jig_bite 2), and it comes up as long as UP is held (Silver: hold the button and the fish moves up): R.reel counts
   to reel_all(). strike_ms of slack and it counts as not pulled. UP held since before the bite hooks nothing, or a stuck button would fish by itself. But UP pressed in the last
   strike_early_ms (2000) before it doesn't move the kirp (it cost the whole wait, up to 3 minutes in a river), and still held at the bite it hooks the fish (R.up_early).
+- A pulls as UP does (Silver, Dec 26): the block above "keep tapping A" in input(). R.a_pull is an A pressed for a pull and still held: it hooks, reels (R.reel_up) and doesn't work the jig fast afterwards.
+  An A held since before the bite, to jig fast, hooks nothing, as with UP; the bar then says PRESS A AGAIN. In the last strike_early_ms before the bite a first A is no tap, so it scares no whitefish; one within 0.9 s after a miss isn't either.
+- The catch is held up for keep_ms (5000) (Silver: pause, 5 seconds, keep or release; "take the picture and release, hidden mechanic"): R.keep_min, keep_ask(), let_go(). The fish is in the pack before that, so closing the game keeps it. A or nothing keeps it,
+  and with A the pose is as long as before, so tapping is no faster. DOWN takes a picture (flash, click), the fish drops back into the hole and swims off under the ice (draw_set_free, while he jigs again): catch, XP and record stay, a salmon takes its roe along. That is a secret: the bar says only A:KEEP, and
+  GUIDE.md and the wiki tell only of the pause. Legendary fish and bottles are held up as before.
+  The card says UNDERSIZED or OVERSIZED (Silver; size_class(), under_pct 35: about 1 in 3 hands-free and 1 in 8 pulled). Letting an undersized one go adds 1 to S.respect (Silver: hidden respect points), kept across winters. It is shown only on the dev dashboard, but every respect_every (3) of them
+  a banner says MOTHER NATURE REWARDS YOUR KINDNESS and the next thanks_fish (5) fish you land roll their size thanks_tries (2) times more (S.thanks; Silver: a bit bigger, the next 5 catches).
+  Hands-free each fish takes about 4 s longer (not in the XP rates below).
 - While a fish is on (jig_bite), left and right do nothing (Silver: they walked away from it); B stops.
 - The fight (Silver: a meter, so you have to let go when the pull is too high, like actual fishing; the fish moves around and pulls the line; numbers Claude's): fight_step(). The fish rests and runs by turns.
   Holding fills R.pull by fight_pull + strength * fight_pull_str % a second, and strength * fight_run_str more in a run, when it also comes up at a quarter of the speed. At 100 % jig_take(hi, -1): it tears loose, a perch too,

@@ -507,6 +507,7 @@ DEV_EXPORT(bot_buttons) uint32_t bot_buttons(void)
     if (R.jig_x && !busy() && !R.show_pack && !R.menu_open) return bot_jig();
     bt.seen = 0;
     if (R.act == ACT_CRAFT && R.act_flag == UP_SPOON && !R.spoon_stop && R.now >= bt.next) return tap(BTN_B);   /* one is enough */
+    if (keep_ask()) return tap(BTN_A);          /* a fish in the hand: kept */
     if (busy()) { bt.next = imax((int)bt.next, (int)R.now + (bt.st->slow ? 350 : 60)); return 0; }
     if ((R.chop >= 0 || R.chop_to) && !R.show_pack && !R.nest_pop) return bot_chop();
     if (R.now < bt.next) return 0;
