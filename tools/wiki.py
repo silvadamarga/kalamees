@@ -140,10 +140,10 @@ def day_table():
 
 
 FISH = [  # name in tune.h, where, how
-    ('perch', 'lake', 'jig'), ('roach', 'lake', 'jig'), ('ruff', 'lake', 'jig'), ('bream', 'far', 'jig'), ('whitefish', 'lake', 'jig'),
+    ('perch', 'lake', 'jig'), ('roach', 'lake', 'jig'), ('ruff', 'lake', 'jig'), ('bream', 'far', 'jig'), ('ide', 'lake', 'jig'), ('whitefish', 'lake', 'jig'),
     ('pike', 'lake', 'line'), ('burbot', 'lake', 'line'), ('zander', 'far', 'line'),
     ('trout', 'river', 'both'), ('grayling', 'river', 'both'), ('salmon', 'river', 'both'),
-    ('ide', 'black', 'jig'), ('asp', 'black', 'asp')]
+    ('eel', 'black', 'jig'), ('asp', 'black', 'asp'), ('wels', 'black', 'line')]
 
 
 def food(minutes):

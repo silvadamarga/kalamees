@@ -32,12 +32,14 @@ What a cooked, middle-sized fish is worth, in time with the stove lit (normal wi
 | Perch | 23 min | 1 | lake, jigging |
 | Whitefish | 1 h 25 min | 1 | lake, jigging, mostly without tapping A |
 | Grayling | 1 h 48 min | 1 | river, from Fishing 10 |
-| Ide | 1 h 40 min | 2 | the black river, jigging, from Fishing 20 |
+| Ide | 1 h 40 min | 2 | lake, jigging, now and then |
+| Eel | 1 h 55 min | 1 | the black river, jigging, from Fishing 20 |
 | Trout | 2 h 20 min | 2 | river, from Fishing 10 |
 | Pike | 2 h 20 min | 3 | lake, baited line |
 | Burbot | 2 h 20 min | 2 | lake, baited line |
 | Asp | 3 h 28 min | 4 | the black river, baited line or a fast jig, from Fishing 20 |
 | Salmon | 4 h 37 min | 4 | river, seldom, from Fishing 15 |
+| Wels catfish | 5 h 23 min | 5 | the black river, baited line, seldom, from Fishing 20 |
 | Burnt (any) | 6 min | 1 | the stove at a low Cooking level |
 
 **A at the stove cooks every raw fish in the pack**, the heaviest first; B or an arrow stops after the one in the pan, so the small ones can stay raw as bait.
@@ -118,6 +120,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 - The first jig at a hole decides which fish waits there. It stays the same if you stop and jig again, until you catch it or it gets away.
 - **Whitefish** are shy. In the lake about 1 jig in 7 brings a whitefish if you leave A alone, but only 3 in 100
   if you tap: even one tap during the jig usually scares it off and a commoner fish comes instead. They never take a baited line or live in the river.
+- **Ide** also live in the lake, by the shore and under the far ice: about 1 jig in 25 brings one.
 - **Bottles**: about one jig bite in 30, in the lake or the river, is a bottle. If you carry no treasure map (see Wood), every other one has one in it,
   the rest a short message. It comes instead of the fish, but the fish stays at the hole and the worm on the hook.
 - **Worms** make the jig twice as fast, on the lake and in the river. Dig them from the compost pile in the bog, just east of
@@ -135,10 +138,11 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   at a time. It is 65-110 cm, feeds twice as much as a pike and gives 1 roe, 2 from 80 cm, 3 from 100 cm.
 - **River fish can get away** while you pull them up: trout and grayling 25%, salmon 40%, and 5 points less for each
   rod tier. A salmon that got away stays in the river and can bite again. Legendary fish never get away.
-- **The black river** (deep in the darkest forest, from Fishing 20): ide and asp live only here. The jig brings mostly ide. The asp hunts what runs, so
+- **The black river** (deep in the darkest forest, from Fishing 20): eel, asp and wels catfish live only here. The jig brings mostly eel. The asp hunts what runs, so
   it is the whitefish the other way round: 1 jig in 4 brings one if you tap A, only 6 in 100 if you don't. Worms work too, and
-  otherwise the river neighbour's lure. A baited line takes a raw roach or perch as on the lake, and gets an asp 2 times in 5, else a burbot.
-  Asp get away 45% of the time while you pull them up, ide and burbot 25%, 5 points less for each rod tier. The net doesn't go in here.
+  otherwise the river neighbour's lure. A baited line takes a raw roach or perch as on the lake, and gets an asp 2 times in 5, a wels 1 time in 10, else a burbot.
+  The wels is the biggest fish of all, 80-150 cm, and never takes the jig.
+  Wels get away 50% of the time while you pull them up, asp 45%, eel and burbot 25%, 5 points less for each rod tier. The net doesn't go in here.
 - **Far ice** (east of the lake): the fish bite as well as by the shore, but the very biggest keep to the deep
   here, and there are more bream and zander.
 - **Net** (from the workbench): it catches fish by itself, also with the game closed. It hangs between two holes: drill two on the lake close together (as near as the game lets you,
@@ -409,7 +413,7 @@ played harsh all the way) and a speedrun. Each player is once in each, with thei
 chance (see Food) a harsh winter is no longer in the list, but its harsh part keeps its place. Winters still going are green, yours is
 yellow, and your own place is in the top corner. UP/DOWN picks a row (hold to scroll), and under the list you see
 about it: who caught the fish, how long it was and when, or the kind of winter, still going or ended, when it began, when the player was last seen and their
-biggest fish. On the record fish page it tells who caught the fish, how long it was and when. A player who stays away is shown as ended
+biggest fish. On the record fish page it tells how long the biggest fish was and when it was caught, and your own best if somebody else's is bigger. A player who stays away is shown as ended
 when their food and hearts would have run out, and is back at once if they turn out to be alive. B closes the radio. Winters where the
 old testing tools sped up, skipped or paused time are not sent. The starved screen shows your place in LONGEST HARSH.
 The fifth page, WEREWOLF SPEEDRUN, is the 50 fastest from a winter's start to its werewolf (each player

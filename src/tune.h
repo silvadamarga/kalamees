@@ -18,6 +18,7 @@
     X(burbot_pct,         35, "Fishing", "Baited tip-up: % burbot (the rest pike)") \
     X(ruff_pct,           15, "Fishing", "Kirp (jig) on the lake: % ruff (kiisk); mine") \
     X(bream_pct,           3, "Fishing", "Kirp on the lake: % bream (latikas); Silver: too many, was 6") \
+    X(ide_pct,             4, "Fishing", "Kirp on the lake and the far ice: % ide (säinas); Silver, Dec 26: it lives in the lake, not the black river (number Claude's)") \
     X(bream_far_pct,      10, "Fishing", "Kirp on the far ice: % bream; Silver: too many, was 25") \
     X(whitefish_pct,      15, "Fishing", "Kirp on the lake: % whitefish (siig) when you don't tap A during that jig (Silver, Dec 23; number Claude's)") \
     X(whitefish_tap_pct,   3, "Fishing", "...and when you do tap A (Silver, Dec 23: more often without tapping; number Claude's)") \
@@ -40,14 +41,22 @@
     X(salmon_lv,          15, "Fishing", "Fishing level needed for the river's salmon (Silver)") \
     X(black_lv,           20, "Fishing", "Fishing level needed for the black river in the darkest forest (all of its numbers: Dec 26, Claude's)") \
     X(black_jig_s,       240, "Fishing", "Black river jigging: a bite after (real s, fishing lv 1), as in the other river") \
-    X(asp_pct,             6, "Fishing", "Black river kirp: % asp (tõugjas) when you don't tap A during that jig, the rest ide (säinas)") \
+    X(asp_pct,             6, "Fishing", "Black river kirp: % asp (tõugjas) when you don't tap A during that jig, the rest eel (angerjas; Silver, Dec 26: instead of the ide)") \
     X(asp_tap_pct,        25, "Fishing", "...and when you do: the asp hunts what runs") \
-    X(asp_line_pct,       40, "Fishing", "Black river und (baited line): % asp, the rest burbot") \
-    X(asp_esc_pct,        45, "Fishing", "Black river: % of asp that get away while you pull them up (ide and burbot: river_esc_pct)") \
+    X(asp_line_pct,       40, "Fishing", "Black river und (baited line): % asp, the rest burbot but for the wels") \
+    X(wels_line_pct,      10, "Fishing", "...and % wels (säga; Silver, Dec 26; all of its numbers Claude's), the biggest fish of all; it never takes the kirp") \
+    X(asp_esc_pct,        45, "Fishing", "Black river: % of asp that get away while you pull them up (eel and burbot: river_esc_pct)") \
+    X(wels_esc_pct,       50, "Fishing", "Black river: % of wels that get away while you pull them up") \
     X(ide_xp,             32, "Fishing", "Fishing XP for an ide") \
+    X(eel_xp,             36, "Fishing", "Fishing XP for an eel (all of its numbers: Dec 26, Claude's)") \
     X(asp_xp,             80, "Fishing", "Fishing XP for an asp") \
     X(ide_cm_lo,          28, "Fishing", "Smallest ide (cm)") \
     X(ide_cm_hi,          55, "Fishing", "Biggest ide (cm)") \
+    X(wels_xp,           140, "Fishing", "Fishing XP for a wels") \
+    X(wels_cm_lo,         80, "Fishing", "Smallest wels (cm)") \
+    X(wels_cm_hi,        150, "Fishing", "Biggest wels (cm); a trophy is up to 46 % longer") \
+    X(eel_cm_lo,          45, "Fishing", "Smallest eel (cm)") \
+    X(eel_cm_hi,          95, "Fishing", "Biggest eel (cm)") \
     X(asp_cm_lo,          45, "Fishing", "Smallest asp (cm)") \
     X(asp_cm_hi,          85, "Fishing", "Biggest asp (cm)") \
     X(trout_lv,           10, "Fishing", "Fishing level needed for river trout") \
@@ -216,7 +225,9 @@
     X(food_by_cm,          1, "Food", "1: a fish's length sets its food (the kind's food at the middle of its size range; Silver)") \
     X(salmon_food_min,   360, "Food", "Cooked salmon = this many minutes of warm drain (Silver: a lot; twice a pike)") \
     X(ide_food_min,      130, "Food", "Cooked ide = this many minutes of warm drain (Claude's)") \
+    X(eel_food_min,      150, "Food", "Cooked eel = this many minutes of warm drain: small but fat (Claude's)") \
     X(asp_food_min,      270, "Food", "Cooked asp = this many minutes of warm drain: between a pike and a salmon (Claude's)") \
+    X(wels_food_min,     420, "Food", "Cooked wels = this many minutes of warm drain: the most of all (Claude's)") \
     X(roe_food_min,       60, "Food", "One salmon roe eaten raw = this many minutes of warm drain (Silver: roe can be eaten; number mine)") \
     X(raw_river_pct,      80, "Food", "River fish eaten raw: food as % of cooked (Silver: river fish can be eaten raw; number mine)") \
     X(trout_food_min,    180, "Food", "Cooked trout = this many minutes of warm drain (Silver, Dec 22: river fish feed a lot)") \
@@ -308,6 +319,8 @@
     X(bones_zander,        3, "Bunker", "Bones from eating a zander") \
     X(bones_grayling,      1, "Bunker", "Bones from eating a grayling") \
     X(bones_ide,           2, "Bunker", "Bones from eating an ide (Claude's)") \
+    X(bones_eel,           1, "Bunker", "Bones from eating an eel (Claude's)") \
+    X(bones_wels,          5, "Bunker", "Bones from eating a wels (Claude's)") \
     X(bones_asp,           4, "Bunker", "Bones from eating an asp (Claude's)") \
     X(bones_salmon,        4, "Bunker", "Bones from eating a salmon") \
     X(bones_trout,         2, "Bunker", "Bones from eating a trout") \
@@ -366,6 +379,7 @@
     X(wolf_give_px,      250, "Hunting", "The angry wolf gives up when you are this far, or underground (px)") \
     X(dark_lvl,          150, "Hunting", "Dark forest: how much darker (64 = one shade, max 192)") \
     X(night_pct,          30, "Hunting", "Darkest forest: how much of its brightness a thing keeps out of the light (%) (Silver, Dec 26: you see just a little; number Claude's)") \
+    X(black_fish_pct,     62, "Hunting", "The black river: how much of its brightness a fish keeps out of the headlamp (%) (Silver, Dec 26: better looking; number Claude's)") \
     X(lamp_pct,           80, "Hunting", "Darkest forest: how bright the headlamp is (%) (Silver, Dec 26: just a little more than without; number Claude's)") \
     X(lamp_px,           124, "Hunting", "Darkest forest: the headlamp's beam reaches this far ahead where it begins (px; number Claude's)") \
     X(lamp_deep_px,       84, "Hunting", "...and this far from 700 px in (px; number Claude's)") \
@@ -429,6 +443,8 @@
     X(cook_zander_xp,     26, "Cooking", "Cooking XP for a zander") \
     X(cook_grayling_xp,   14, "Cooking", "Cooking XP for a grayling") \
     X(cook_ide_xp,        18, "Cooking", "Cooking XP for an ide (Claude's)") \
+    X(cook_eel_xp,        22, "Cooking", "Cooking XP for an eel (Claude's)") \
+    X(cook_wels_xp,       50, "Cooking", "Cooking XP for a wels (Claude's)") \
     X(cook_asp_xp,        34, "Cooking", "Cooking XP for an asp (Claude's)") \
     X(cook_salmon_xp,     40, "Cooking", "Cooking XP for a salmon") \
     X(cook_trout_xp,     18, "Cooking", "Cooking XP for a trout") \

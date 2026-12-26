@@ -41,3 +41,5 @@ F(were, 1) F(were_hits, 3) F(were_rest, 0) F(smoke_paid, 2) F(net_min, 0) F(shut
 F(heap, 10)
 /* v50 */
 A(caught_black, 3 + i) A(best_black_cm, 50 + i) A(ever_black_cm, 53 + i) A(best_black_g, 1700 + i) A(ever_black_g, 2000 + i)
+/* v51 */
+A(caught_deep, 5 + i) A(best_deep_cm, 71 + i) A(ever_deep_cm, 74 + i) A(best_deep_g, 700 + i) A(ever_deep_g, 800 + i)

@@ -40,7 +40,7 @@ TREE and RECIPE tables in src/game.c. The dev dashboard (below) changes them liv
 A hole gives 10 fish (8 until Dec 23, Silver), then is fished out for 1 h. Cooked perch = 1 h of food (pike 80 points, burnt 15 min).
 Trees give 3 logs: spruce (WC 1) 10-20 s, 45 min heat; pine (WC 10) 10-20 s, 66 min; birch (WC 15) ~30 s, 90 min (Dec 18: 15/22/30 min a log).
 World: the bog (0-480) | mixed woods (480-800) | the river (800-1120) | old forest (1120-1760) |
-deep woods (1760-2400) | the picture (2400-3756) | far ice (3756-4396, then the dark forest to 5356 and the darkest forest to 6956, with the black river at 6126-6346; the biggest fish). The western ones are the
+deep woods (1760-2400) | the picture (2400-3756) | far ice (3756-4396, then the dark forest to 5356 and the darkest forest to 6956, with the black river at 5996-6366; the biggest fish). The western ones are the
 deep-woods soil with their own 320x56 sky-and-treeline band on top (band_bog/mix/old/river.png from art/scripts/west.py,
 about 30 KB together): old forest = giant snowy spruces in front of a moonlit blue forest, spruce and pine to chop;
 mixed woods = white birches among dark spruces, spruce and birch to chop; the bog = open raised bog with stunted
@@ -578,7 +578,7 @@ Double tap left or right (within tune.h double_tap_ms, 300) walks on by itself u
 ## Online records
 
 Silver (Dec 20): players have a 5-letter name (Save.name, v32), random at first since Dec 22 (name_random; nobody is asked), changed in the GAME menu (Dec 24) or the clothes corner; the radio's RECORD FISH page shows, in
-the EVER column, the weight of the heaviest fish of each kind and who caught it (in that order since Dec 26, Silver). Platform calls
+the EVER column, the weight of the heaviest fish of each kind and who caught it (in that order since Dec 26, Silver). Under the list is only what isn't in it (Silver, Dec 26, to make room for 15 kinds): the length, when, and your own best if it isn't the top one. Platform calls
 plat_send_record / plat_world_record (G&W: stubs, shows your own). The browser (web/shell.html, `online`)
 talks to the Supabase project "kalamees" (ref sojgudqwywecoctevxzs, eu-north-1) with the publishable key,
 through two SQL functions only: submit_record(p_player, p_name, p_fish, p_cm, p_g) keeps each player's
@@ -728,25 +728,32 @@ Art: anim.py 'whitefish'. Its rows were appended to the committed atlas; a full 
 hang_ rows differently, so copy only new rows over.
 The server's fish_ok must know fish 11 (docs/fish_ok.sql) before whitefish records count online.
 
-## The black river, ide and asp (säinas, tõugjas)
+## The black river, eel, asp and wels (angerjas, tõugjas, säga), and the ide (säinas)
 
-Dec 26 (Silver: a river in the darkest forest with its own fish, "for example asp"; the ide, the rules and all numbers are Claude's), save v50.
-Ice from BLACK_ICE0 to BLACK_ICE1 (DARKER_X + 770 to 990), on_black(x). Three waters now: on_river is the first river only, on_far the far ice
+Dec 26 (Silver: a river in the darkest forest with its own fish, "for example asp"; the rules and all numbers are Claude's), save v50.
+The kirp's fish there was the ide for a day. Silver, the same day: the ide belongs in the lake and an eel in the black river, save v51. So lake_small gives an ide
+in ide_pct 4 % of the kirp's fish, on the far ice too, and so may the net. migrate() turns an ide waiting at a hole in the black river into an eel.
+Also Silver, the same day: a bigger river, 370 px of ice instead of 220 (wider than the screen, so you never see both banks) and 12 rows deeper, and the wels (F_WELS), the
+biggest fish of all: wels_line_pct 10 % of the und's fish, never on the kirp.
+Ice from BLACK_ICE0 to BLACK_ICE1 (DARKER_X + 640 to 1010), on_black(x). Three waters now: on_river is the first river only, on_far the far ice
 only, on_lake all that is neither river, so don't test x >= FAR_X alone for the far ice. zone() gives Z_ICE there.
-Rules: Fishing black_lv 20. Kirp: ide, or an asp in asp_pct 6 % of the jigs, asp_tap_pct 25 % of those where A was tapped, the whitefish's rule turned
+Rules: Fishing black_lv 20. Kirp: eel, or an asp in asp_pct 6 % of the jigs, asp_tap_pct 25 % of those where A was tapped, the whitefish's rule turned
 round. black_small settles it from a hash of the weather's seed, fish_xp, the hour and the hole, so stopping and starting the jig can't draw again;
-a first tap (jig_scare) may turn the ide into an asp, never the other way. Und: live bait, asp_line_pct 40 % asp, else burbot (the forecast's burbot counts).
-Getting away: asp_esc_pct 45 % for the asp, river_esc_pct for the others, less rod_hold_pct a rod tier. No net, no legendary fish, and none can be let go there.
-The neighbour does not order them, and they are not eaten raw. Ide 28-55 cm (GK 140), 32 XP; asp 45-85 cm (GK 100), 80 XP.
-Items IT_IR to IT_QD come after the dried ones, so dried_of() has two exceptions. Counts and records are at the save's end (caught_black and so on, index f - F_IDE).
+a first tap (jig_scare) may turn the eel into an asp, never the other way. Und: live bait, asp_line_pct 40 % asp, wels_line_pct 10 % wels, else burbot (the forecast's burbot counts).
+Getting away: asp_esc_pct 45 % for the asp, wels_esc_pct 50 % for the wels, river_esc_pct for the others, less rod_hold_pct a rod tier. No net, no legendary fish, and none can be let go there.
+The neighbour does not order them, and they are not eaten raw. Ide 28-55 cm (GK 140), 32 XP; eel 45-95 cm (GK 20: thin, 95 cm is 1.7 kg), 36 XP, 150 food minutes; asp 45-85 cm (GK 100), 80 XP;
+wels 80-150 cm (GK 70: 150 cm is 24 kg; a trophy up to 219 cm, still a byte in Item.cm; Item.g stops at 65.5 kg, the records don't), 140 XP, 420 food minutes.
+Items IT_IR to IT_SD come after the dried ones, so dried_of() has four exceptions. Counts and records are at the save's end (ide and asp in caught_black and so on,
+index f - F_IDE; eel and wels in caught_deep and so on, index f - F_EEL).
 Drawing: draw_black_river, called from draw_darker_trees after the soil, in NIGHT's colours: ice as thick as the hole's picture, a bed, streaks and glowing specks
 of the current, then its free fish. giant_ok keeps the trees off it. black_light, from draw_darkest, is the headlamp through the ice: a cone under where you
-look, where NIGHT's water gets paler and the fish get their colours back. The boxes under lines there (hole_box) are put aside and drawn after the dark
+look, where NIGHT's water gets paler and the fish get their colours back. Out of the cone they keep black_fish_pct 62 % of them, a little cold (river_lut; Silver, Dec 26: they were near black), and the lake's
+teal tint (water_map) is not used there. The boxes under lines there (hole_box) are put aside and drawn after the dark
 (hole_boxes), or nobody could read them. The red eyes don't come while you are on the ice (stalk).
-Art: anim.py 'ide' and 'asp', rows appended to the committed atlas like the whitefish's; no new palette colours.
+Art: anim.py 'ide', 'asp', 'eel' (long, its whole body winds like a snake's: Silver; fish_cells) and 'wels' (eel_pack and wels_pack are their small pictures, like salmon_pack; in the water the wels is wels_big_*, 92 px, water_spr: Silver, bigger than its card), rows appended to the committed atlas like the whitefish's; no new palette colours.
 Cost: about 9 KB more code and data (game.c compiled for the Cortex-M7 with clang before and after), so about 10 KB of the Game & Watch's memory should be left;
-not built for the device yet. A frame on the river takes 5 % longer than elsewhere in the darkest forest (PC).
-The server's fish_ok must know fish 12 and 13 (docs/fish_ok.sql) before their records and the week's list count online.
+eel, wels and the bigger river took about 2 KB more of it. Not built for the device yet. A frame on the river takes 5 % longer than elsewhere in the darkest forest (PC).
+The server's fish_ok must know fish 12 to 15 (docs/fish_ok.sql) before their records and the week's list count online.
 
 ## Salmon and the river neighbour
 

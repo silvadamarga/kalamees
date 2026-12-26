@@ -202,7 +202,7 @@ static int black_hole(void)
 static void black_river_fish(void)
 {
     winter();
-    int x = black_hole(), asp[2] = {0, 0}, line = 0, n = 2000;
+    int x = black_hole(), asp[2] = {0, 0}, line = 0, wels = 0, n = 2000;
     CHECK(on_black(x) && !on_river(x) && !on_far(x) && !on_lake(x) && zone() == Z_ICE);
     CHECK(on_far(FAR_X + 10) && !on_far(x) && on_lake(FAR_X + 10) && !on_lake(RIVER_X + 100));
     S.fish_xp = 0;
@@ -211,16 +211,16 @@ static void black_river_fish(void)
     set_line(0, F_PIKE); CHECK(!S.holes[0].fish && S.npack == 1);
     S.fish_xp = 1000000;
     CHECK(!net_hole(&S.holes[0]) && leg_out(x) < 0);
-    set_line(0, F_PIKE); CHECK(S.holes[0].fish == F_ASP || S.holes[0].fish == F_BURBOT); CHECK(S.npack == 0);
+    set_line(0, F_PIKE); CHECK(S.holes[0].fish == F_ASP || S.holes[0].fish == F_BURBOT || S.holes[0].fish == F_WELS); CHECK(S.npack == 0);
     for (int i = 0; i < n; i++) {
         S.fish_xp = 1000000 + i;
         int calm = black_small(x, 0), fast = black_small(x, 1);
-        CHECK(calm == black_small(x, 0) && (calm == F_ASP || calm == F_IDE) && (calm != F_ASP || fast == F_ASP));
+        CHECK(calm == black_small(x, 0) && (calm == F_ASP || calm == F_EEL) && (calm != F_ASP || fast == F_ASP));
         asp[0] += calm == F_ASP; asp[1] += fast == F_ASP;
-        int b = black_big(); CHECK(b == F_ASP || b == F_BURBOT); line += b == F_ASP;
+        int b = black_big(); CHECK(b == F_ASP || b == F_BURBOT || b == F_WELS); line += b == F_ASP; wels += b == F_WELS;
     }
     CHECK(iabs(asp[0] * 100 / n - TUN.asp_pct) <= 3 && iabs(asp[1] * 100 / n - TUN.asp_tap_pct) <= 5);
-    CHECK(line > n / 8 && line < n / 2);
+    CHECK(line > n / 8 && line < n / 2 && wels > n / 40 && wels < n / 6);
 }
 /* The kirp there: the first tap may bring the asp, and starting again changes nothing. */
 static void black_river_kirp(void)
@@ -237,7 +237,7 @@ static void black_river_kirp(void)
         CHECK(f == black_small(x, R.jig_tapped) && S.holes[0].kfish == f);
         R.jig_tapped = 0; jig_scare();
         CHECK(R.jig_fish == black_small(x, 1) || R.jig_fish == f);
-        if (f == F_IDE && R.jig_fish == F_ASP) turned++; else stayed++;
+        if (f == F_EEL && R.jig_fish == F_ASP) turned++; else stayed++;
         f = R.jig_fish; R.jig_x = 0;
         jig_start(0); CHECK(R.jig_fish == f);
         R.jig_x = 0;
@@ -245,19 +245,46 @@ static void black_river_kirp(void)
     CHECK(turned > 0 && stayed > 0);
 }
 /* Its fish through the pack, the stove, the smoker and the drying lines, and in the records, also of the next winter. */
-static void ide_and_asp_are_fish(void)
+static void new_fish_are_fish(void)
 {
     winter();
-    for (int f = F_IDE; f <= F_ASP; f++) {
+    for (int f = 1; f < NFISH; f++) CHECK(swim_spr(f)->fw <= 64 && swim_spr(f)->h <= 32);   /* a bigger picture comes in one size only (draw_sized_fish), and is too wide for the cards */
+    for (int f = F_IDE; f < NFISH; f++) {
         CHECK(item_fish(RAW_OF[f]) == f && item_fish(COOKED_OF[f]) == f && item_fish(SMOKED_OF[f]) == f && item_fish(dried_of(f)) == f);
         CHECK(is_raw(RAW_OF[f]) && !is_raw(COOKED_OF[f]) && !is_raw(dried_of(f)));
         S.npack = 0; R.leg = 0; R.flop_kind = (uint8_t)f; R.fish_cm = 50; R.fish_g = 1600;
         land_finish();
-        CHECK(S.npack == 1 && S.pack[0].k == RAW_OF[f] && S.caught_black[f - F_IDE] == 1 && S.best_black_cm[f - F_IDE] == 50 && *ever_g(f) == 1600);
+        CHECK(S.npack == 1 && S.pack[0].k == RAW_OF[f] && *ever_g(f) == 1600);
+        int cm; uint32_t g; fish_best(f, &cm, &g); CHECK(cm == 50 && g == 1600);
     }
-    CHECK(!strcmp(item_name(IT_QS), "SMOKED ASP") && !strcmp(item_name(IT_ID), "DRIED IDE"));
+    CHECK(S.caught_black[0] == 1 && S.caught_black[1] == 1 && S.caught_deep[0] == 1 && S.caught_deep[1] == 1);
+    CHECK(!strcmp(item_name(IT_QS), "SMOKED ASP") && !strcmp(item_name(IT_ID), "DRIED IDE") && !strcmp(item_name(IT_NR), "RAW EEL") && !strcmp(item_name(IT_SD), "DRIED WELS"));
     new_winter(m_clock);
     CHECK(!S.caught_black[0] && !S.best_black_cm[1] && *ever_cm(F_IDE) == 50 && *ever_g(F_ASP) == 1600);
+    CHECK(!S.caught_deep[0] && !S.best_deep_cm[1] && *ever_cm(F_EEL) == 50 && *ever_g(F_WELS) == 1600);
+}
+/* The ide lives in the lake since v51, and the net counts it as one; an ide waiting at a hole in the black river is an eel. */
+static void ide_lives_in_the_lake(void)
+{
+    winter();
+    for (int far = 0; far < 2; far++) {
+        int ide = 0, n = 20000;
+        for (int i = 0; i < n; i++) { int f = lake_small(far); CHECK(f != F_EEL && f != F_ASP); ide += f == F_IDE; }
+        CHECK(ide > n * TUN.ide_pct / 300 && ide < n * TUN.ide_pct / 60);
+    }
+    for (int i = 0; i < 300 && !S.caught_black[0]; i++) {
+        S.npack = 0; S.net_min = (uint16_t)(1 + TUN.net_hold * net_every());
+        int perch = S.caught_perch, ide = 0, p = 0;
+        net_lift_finish();
+        for (int k = 0; k < S.npack; k++) { ide += S.pack[k].k == IT_IR; p += S.pack[k].k == IT_PR; }
+        CHECK(S.caught_black[0] == ide && S.caught_perch == perch + p);
+    }
+    CHECK(S.caught_black[0] > 0);
+    black_hole();
+    S.nholes = 2; S.holes[1] = S.holes[0]; S.holes[1].x = OFS + 700;
+    S.holes[0].kfish = S.holes[1].kfish = F_IDE;
+    migrate(50);
+    CHECK(S.holes[0].kfish == F_EEL && S.holes[1].kfish == F_IDE);
 }
 
 int main(void)
@@ -272,7 +299,8 @@ int main(void)
     catches_go_to_the_week();
     black_river_fish();
     black_river_kirp();
-    ide_and_asp_are_fish();
+    new_fish_are_fish();
+    ide_lives_in_the_lake();
     printf("rules: %d checks, %d wrong\n", checks, bad);
     return bad > 0;
 }
