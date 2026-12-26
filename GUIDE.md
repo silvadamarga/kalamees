@@ -123,18 +123,18 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 - **Depth**: the kirp starts near the ice. While you jig, ↓ lowers the kirp and ↑ raises it. The lake has three depths, shown by small marks beside the line: near the ice,
   half way down and at the bottom. Shallow holes by the shore and both rivers have two. Each depth has its own fish. They stay the same
   for the hour or until your next catch or miss, so moving up and down or starting again finds the same ones. You see the fish by the kirp for the last
-  20 seconds; if you move then, it is scared and the wait starts over.
-- **Pull**: when a fish bites, "BITE!" flashes for 3 seconds. Press ↑ in that time and hold it: the fish comes up while you hold.
+  20 seconds; if you move then, it is scared and the wait starts over. Only ↑ in the last 2 seconds before the bite moves nothing.
+- **Pull**: when a fish bites, "BITE!" flashes for 3 seconds. Press ↑ in that time and hold it: the fish comes up while you hold. A moment too soon is fine too, if you keep holding.
   It swims about and pulls the line, and the **meter** over the hole shows how hard. When the fish runs, the meter fills fast: let go at "LET GO!", and hold again
   when it has dropped. If it fills up, the fish tears loose. While you don't hold, the fish takes back some line, and after 3 seconds of slack line it is off.
   ← and → do nothing while a fish is on; B lets it go. Perch, roach and ruff come up if you only hold. Salmon, asp and eel fight the hardest, a heavy fish harder than a small one of its kind, and each rod tier makes the meter fill 10% slower. A fish pulled out gets a second try at a
   bigger size, also in the rivers: win the fight and it is yours. **Perch, roach and ruff hook themselves** and come up also without ↑, so for them
   you can jig hands-free. **Any other fish is gone** if you don't pull, and the worm with it. So in the rivers you always have to pull.
-  A fish that comes up without ↑ gives 9 Fishing XP, whatever kind it is. A pulled one gives its own XP, and never less than 9. A legendary fish and a bottle are never lost: they bite again until you pull.
+  A fish that comes up without ↑ gives 9 Fishing XP, whatever kind it is. A pulled one gives its own XP, and never less than 9. A bottle comes up without ↑ too. A legendary fish is never lost: it stays at the hole and bites again after the next fish.
 - **Near the ice**: mostly roach and perch, and 1 jig in 10 is an **ide**.
 - **Half way down**: perch, bream (1 in 12, 1 in 7 under the far ice) and the shy **whitefish**: 3 jigs in 10 if you leave A alone, but only 6 in 100
   if you tap. Even one tap usually scares it off and a commoner fish comes instead. It never takes a baited line or lives in the river.
-- **At the bottom**: perch and ruff. **Zander** hunt what runs: if you tap A, 6 jigs in 100 bring one, 12 in 100 under the far ice. Without tapping none.
+- **At the bottom**: perch and ruff. **Zander** hunt what runs: if you tap A, 1 jig in 7 brings one, 1 in 5 under the far ice. Without tapping none.
 - **Bottles**: about one jig bite in 30, in the lake or the river, is a bottle. If you carry no treasure map (see Wood), every other one has one in it,
   the rest a short message. It comes instead of the fish, but the fish stays at the hole and the worm on the hook.
 - **Worms** make the jig twice as fast, on the lake and in the river. Dig them from the compost pile in the bog, just east of
@@ -156,7 +156,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 - **A trout on a baited line can get away** while you pull it up: 25%, and 5 points less for each rod tier. On the kirp only the fight decides.
   A salmon that got away stays in the river and can bite again.
 - **The black river** (deep in the darkest forest, from Fishing 20): eel, asp and wels catfish live only here. The jig brings mostly eel, at the bottom nothing else. The asp hunts near the ice what runs, so
-  it is the whitefish the other way round: 1 jig in 3 there brings one if you tap A, only 6 in 100 if you don't. Worms work too, and
+  it is the whitefish the other way round: 1 jig in 4 there brings one if you tap A, only 6 in 100 if you don't. Worms work too, and
   otherwise the river neighbour's lure. A baited line takes bait as on the lake, but your biggest fish of the kind. It gets a wels 1 time in 10, or 1 in 5 with a bait fish over 25 cm, an asp 15 times in 100, else a burbot.
   The wels is the biggest fish of all, 80-150 cm, and never takes the jig.
   From a baited line, wels get away 50% of the time while you pull them up, asp 45%, burbot 25%, 5 points less for each rod tier. On the kirp only the fight decides. The net doesn't go in here.

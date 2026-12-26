@@ -369,15 +369,15 @@ static void pull_or_lose(void)
     for (int i = 0; i < 60; i++) {
         kirp_at(OFS + 950, i % 3, 200 + i);
         S.worms = 5; R.jig_worm = 1; S.holes[0].kleg = 0; R.jig_leg = 0;
-        int f = R.jig_fish, up = i % 2, m = R.misses;
+        int f = R.jig_fish, up = i % 2, m = S.misses;
         R.jig_end = R.now + (uint32_t)TUN.strike_ms + 40; m_btn = 0;
         ms_go(100); CHECK(R.jig_bite && R.jig_x);
         jig_scare(); CHECK(R.jig_fish == f);  /* it is on: too late to scare it */
         R.jig_bottle = 0;
         if (up) { reel_in(); CHECK(R.act == ACT_LAND && !R.jig_x); }
         else ms_go(TUN.strike_ms + 50);
-        if (up || self_hook(f)) { CHECK(R.act == ACT_LAND && S.holes[0].fish == f && R.misses == m && S.worms == 4); *(up ? &pulled : &self) += 1; }
-        else { CHECK(!R.act && R.jig_x && !S.holes[0].fish && R.misses == m + 1 && S.worms == 4 && !S.npack); lost++;
+        if (up || self_hook(f)) { CHECK(R.act == ACT_LAND && S.holes[0].fish == f && S.misses == m && S.worms == 4); *(up ? &pulled : &self) += 1; }
+        else { CHECK(!R.act && R.jig_x && !S.holes[0].fish && S.misses == m + 1 && S.worms == 4 && !S.npack); lost++;
                int d = R.jig_dep; press(BTN_UP); CHECK(R.jig_x && R.jig_dep == d); }   /* a pull just too late moves nothing */
     }
     CHECK(lost > 0 && self > 0 && pulled > 0);
@@ -399,16 +399,24 @@ static void pull_or_lose(void)
         kirp_at(OFS + 950, DEP_TOP, 5000);
         if (!k) { S.holes[0].kleg = 1; S.holes[0].kfish = F_PERCH; R.jig_x = 0; jig_start(0); CHECK(R.jig_leg == 1 && R.jig_fish == F_PERCH); }
         else R.jig_bottle = 1;
-        for (int n = 0; n < 2; n++) {
+        for (int n = 0; n < 2 && !k; n++) {   /* missed: it stays, but another fish bites first */
             R.jig_end = R.now + (uint32_t)TUN.strike_ms + 40;
             ms_go(TUN.strike_ms + 200);
-            CHECK(R.jig_x && !R.jig_bite && !R.act && (k ? R.jig_bottle : R.jig_leg && S.holes[0].kleg == 1));
+            CHECK(R.jig_x && !R.jig_bite && !R.act && !R.jig_leg && S.holes[0].kleg == 1);
+            R.jig_fish = F_ROACH; R.jig_end = R.now + (uint32_t)TUN.strike_ms + 40; ms_go(100); R.jig_bottle = 0; ms_go(TUN.strike_ms + 200);
+            CHECK(R.act == ACT_LAND && !R.leg && S.holes[0].kleg == 1);
+            for (int i = 0; i < 400 && (R.act || !R.jig_x); i++) frames(1);
+            CHECK(R.jig_leg == 1);
         }
         if (!k) { jig_move(1); CHECK(!R.jig_leg && S.holes[0].kleg == 1); jig_move(-1); CHECK(R.jig_leg == 1); }
         R.jig_end = R.now + (uint32_t)TUN.strike_ms + 40; ms_go(100); reel_in();
         CHECK(R.act == ACT_LAND && (k ? R.bottle && !R.jig_bottle : R.leg == 1 && !S.holes[0].kleg));
         ms_go(4000);
     }
+    kirp_at(OFS + 950, DEP_TOP, 5000); R.jig_leg = 0; S.holes[0].kleg = 0; R.jig_fish = F_IDE; R.jig_bottle = 1;   /* a bottle comes up hands-free, whatever fish is there */
+    int notes = S.notes, miss = S.misses; S.tmap = 1;
+    R.jig_end = R.now + (uint32_t)TUN.strike_ms + 40; ms_go(TUN.strike_ms + 200);
+    CHECK(R.act == ACT_LAND && R.bottle && !R.jig_bottle); ms_go(4000); CHECK(S.notes != notes && S.misses == miss); S.tmap = 0; R.nest_pop = 0;
     S.holes[0].kfish = F_WHITEFISH; S.holes[0].kleg = 0;   /* saved before the depths: means nothing now */
     R.act = 0; R.jig_x = 0; S.npack = 0; jig_start(0); CHECK(!S.holes[0].kfish || S.holes[0].kleg);
 }
@@ -419,10 +427,10 @@ static void reel_by_holding(void)
     for (int k = 0; k < 3; k++) {
         kirp_at(OFS + 950, DEP_BOT, 400);
         R.jig_leg = 0; R.jig_fish = k == 2 ? F_PERCH : F_ZANDER;
-        int m = R.misses, row = jig_row(R.jig_x, DEP_BOT), all = reel_all(R.jig_x);
+        int m = S.misses, row = jig_row(R.jig_x, DEP_BOT), all = reel_all(R.jig_x);
         CHECK(all > 1000 && all < 4000 && reel_row(R.jig_x, 0, all) == row && reel_row(R.jig_x, all, all) == REEL_TOP);
-        m_btn = BTN_UP; R.jig_end = R.now + (uint32_t)TUN.strike_ms + 200;
-        frames(1); if (R.jig_dep != DEP_BOT) { R.jig_dep = DEP_BOT; R.jig_fish = k == 2 ? F_PERCH : F_ZANDER; R.jig_leg = 0; R.jig_end = R.now + (uint32_t)TUN.strike_ms + 200; }
+        m_btn = BTN_UP; R.jig_end = R.now + (uint32_t)(TUN.strike_ms + TUN.strike_early_ms) + 500;
+        frames(1); CHECK(R.jig_dep != DEP_BOT); R.jig_dep = DEP_BOT; R.jig_fish = k == 2 ? F_PERCH : F_ZANDER; R.jig_leg = 0; R.jig_end = R.now + (uint32_t)TUN.strike_ms + 200;
         ms_go(400); CHECK(R.jig_bite == 1);   /* held since before the bite: not hooked */
         R.jig_bottle = 0; m_btn = 0; frames(2);
         frames(0); m_btn = BTN_UP; frames(1); R.run_dir = 0; R.fight_ms = 2000;   /* it rests for a while */
@@ -432,11 +440,43 @@ static void reel_by_holding(void)
         if (k == 0) { reel_in(); CHECK(R.act == ACT_LAND && S.holes[0].fish == F_ZANDER && R.strike); }
         else {
             ms_go(TUN.strike_ms + 100);
-            if (k == 1) CHECK(!R.act && R.jig_x && R.misses == m + 1);
+            if (k == 1) CHECK(!R.act && R.jig_x && S.misses == m + 1);
             else CHECK(R.act == ACT_LAND && !R.strike && S.holes[0].fish == F_PERCH);
         }
         m_btn = 0; ms_go(4000);
     }
+}
+/* UP a moment before the bite moves nothing. Still held when the fish bites, it hooks it; let go before, it doesn't. */
+static void early_pull(void)
+{
+    winter();
+    for (int k = 0; k < 2; k++) {
+        kirp_at(OFS + 950, DEP_BOT, 400); R.jig_leg = 0; R.jig_fish = F_ZANDER;
+        R.jig_end = R.now + (uint32_t)TUN.strike_ms + 1000; int left = jig_left_ms();
+        m_btn = BTN_UP; ms_go(200); CHECK(R.jig_dep == DEP_BOT && !R.jig_bite && jig_left_ms() < left && R.jig_fish == F_ZANDER);
+        if (k) m_btn = 0;
+        ms_go(900); CHECK(R.jig_bite == (k ? 1 : 2));
+        m_btn = 0; frames(2); press(BTN_B); CHECK(!R.jig_x);
+        kirp_at(OFS + 950, DEP_BOT, 400); R.jig_end = R.now + (uint32_t)TUN.strike_ms + 1000;
+        press(BTN_DOWN); CHECK(R.jig_dep == DEP_BOT);
+    }
+}
+/* A fish lost is lost: opening the game again doesn't bring it back. And a legendary one is one roll at every depth. */
+static void no_second_chance(void)
+{
+    winter();
+    kirp_at(RIVER_X + 130, DEP_BOT, 1000000); R.jig_leg = R.jig_bottle = 0;
+    uint32_t key = R.jig_key; R.jig_fish = F_SALMON; jig_take(0, -1);
+    CHECK(S.misses == 1 && R.jig_key != key);
+    game_suspend(); game_init(); CHECK(S.misses == 1 && kirp_key(S.holes[0].x, DEP_BOT) != key);
+    int one = 0, all = 0, n = 30000;
+    for (int i = 0; i < n; i++) {
+        Hole h = {.x = OFS + 950};
+        S.fish_xp = 1000000 + i;
+        one += kirp_leg(&h, DEP_TOP) > 0; for (int d = 1; d < NDEP; d++) kirp_leg(&h, d);
+        all += h.kleg > 0;
+    }
+    CHECK(one > n / TUN.leg_one_in / 2 && all == one);
 }
 /* The fight: the fish swims about in the water and never through the bed, too much pull tears it loose, and the small ones come up by only holding. */
 static void fight_the_fish(void)
@@ -448,7 +488,7 @@ static void fight_the_fish(void)
         int held = 0, won = 0, side = 0, n = 40, ms = 0;
         for (int i = 0; i < 2 * n; i++) {
             kirp_at(T[k].x, T[k].dep, 1000000 + i);
-            int m = R.misses;
+            int m = S.misses;
             R.jig_leg = 0; R.jig_fish = T[k].f; R.jig_end = R.now + (uint32_t)TUN.strike_ms; m_btn = 0; frames(2); R.jig_bottle = 0;
             CHECK(R.jig_bite == 1); m_btn = BTN_UP; frames(1); CHECK(R.jig_bite == 2);
             uint32_t t0 = R.now;
@@ -460,7 +500,7 @@ static void fight_the_fish(void)
                 side = imax(side, iabs(dx)); CHECK(iabs(dx) <= FIGHT_ROOM && bed_row(R.jig_x + dx) >= row - 3);
             }
             m_btn = 0;
-            CHECK(R.act == ACT_LAND ? R.strike && !R.esc && R.misses == m : R.misses == m + 1);
+            CHECK(R.act == ACT_LAND ? R.strike && !R.esc && S.misses == m : S.misses == m + 1);
             if (i < n) held += R.act == ACT_LAND; else { won += R.act == ACT_LAND; ms += (int)(R.now - t0); }
         }
         if (getenv("FIGHT")) printf("%s only holding %d/%d, letting go %d/%d in %d ms, %d px aside\n", FISH_NAME[T[k].f], held, n, won, n, ms / n, side);
@@ -490,9 +530,10 @@ static void fight_the_fish(void)
         kirp_at(OFS + 950, DEP_BOT, 400); R.jig_leg = 0; R.jig_fish = F_ZANDER; R.jig_end = R.now + (uint32_t)TUN.strike_ms; frames(2); R.jig_bottle = 0;
         hold_up(200); CHECK(R.jig_bite == 2); press(BTN_B); CHECK(!R.jig_x && !R.act);
     }
-    kirp_at(OFS + 950, DEP_TOP, 5000);        /* a legendary fish that tears loose is still there */
-    S.holes[0].kleg = 1; S.holes[0].kfish = F_PERCH; R.jig_x = 0; jig_start(0); int m = R.misses;
-    jig_take(0, -1); CHECK(R.jig_x && R.jig_leg == 1 && R.misses == m && S.holes[0].kleg == 1);
+    kirp_at(OFS + 950, DEP_TOP, 5000);        /* a legendary fish that tears loose is still there, and bites again after the next fish */
+    S.holes[0].kleg = 1; S.holes[0].kfish = F_PERCH; R.jig_x = 0; jig_start(0); int m = S.misses;
+    jig_take(0, -1); CHECK(R.jig_x && !R.jig_leg && S.misses == m && S.holes[0].kleg == 1);
+    R.jig_fish = F_ROACH; jig_take(0, 0); CHECK(R.act == ACT_LAND && !R.leg); ms_go(4000); CHECK(R.jig_x && R.jig_leg == 1);
 }
 /* The und: the bait matters, the first river gives only trout, and with several kinds you choose. */
 static void bait_matters(void)
@@ -549,8 +590,8 @@ static void ide_lives_in_the_lake(void)
     winter();
     for (int far = 0; far < 2; far++) {
         int ide = 0, n = 20000;
-        for (int i = 0; i < n; i++) { int f = lake_small(rndn(NDEP), far, rnd()); CHECK(f != F_EEL && f != F_ASP); ide += f == F_IDE; }
-        CHECK(ide > n * TUN.ide_pct / 600 && ide < n * TUN.ide_pct / 200);   /* near the ice only: a third of the net's */
+        for (int i = 0; i < n; i++) { int f = net_small(far); CHECK(f != F_EEL && f != F_ASP); ide += f == F_IDE; }
+        CHECK(ide > n * TUN.net_ide_pct / 200 && ide < n * TUN.net_ide_pct / 50);
     }
     for (int i = 0; i < 300 && !S.caught_black[0]; i++) {
         S.npack = 0; S.net_min = (uint16_t)(1 + TUN.net_hold * net_every());
@@ -585,6 +626,8 @@ int main(void)
     moving_is_no_new_draw();
     pull_or_lose();
     reel_by_holding();
+    early_pull();
+    no_second_chance();
     fight_the_fish();
     bait_matters();
     new_fish_are_fish();

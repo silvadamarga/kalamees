@@ -342,7 +342,7 @@ the energy drain outside, times the wool socks; part 4 of the angler's part maps
 minutes left of thermos_min 60 (Silver: every hour), counted down in sim_minute; PK_THERMOS, the last in the pack's pocket row, which gets narrower for it. Art: art/scripts/kalev.py.
 More clues come later (Silver).
 Bottles (Silver, Dec 24: from fishing, a clue scroll or just a short message; odds, texts and the rest are Claude's): one kirp bite in bottle_one_in (30) is
-a bottle, R.bottle, decided in land(), never in place of a legendary fish. The fish stays at the hole (kfish), the worm on the hook, the hole's count as it was. bottle_finish
+a bottle, R.bottle, decided when it bites, never in place of a legendary fish. The fish stays at the hole (kfish), the worm on the hook, the hole's count as it was. bottle_finish
 gives a map (bottle_map_pct 50, Silver, if you carry none) or the next NOTE; S.notes (v32's last pad byte, no save version bump) counts them, kept across winters. The popup is the nest's,
 NP_NOTE and NP_BOTTLE_MAP; A shuts a message only after note_pop_ms 3000. A NOTE line has 29 letters at most, in both languages. Art: art/scripts/bottle.py. Cheats: DA_BOTTLE.
 Christmas spruces (Silver, Dec 24): from xmas_from to xmas_to (Dec 1 to Jan 6, Claude's dates) by the device's own date, xmas(), draw_xmas puts a star, baubles
@@ -716,34 +716,40 @@ Dec 23 (Silver): a message too long for the room beside the button hint scrolls 
 
 Dec 26 (Silver: up and down set how deep you jig, then up pulls the fish out; hands-free jigging only for certain fish; the fish go where they live in nature).
 Plan okayed by Silver, which fish and all numbers Claude's. No new save version.
-- Depths: DEP_TOP, DEP_MID, DEP_BOT (R.jig_dep, not saved; the game starts near the ice, where every fish lands hands-free). jig_row() is where the kirp hangs, bed_row() follows the drawn bed by hand: change
+- Depths: DEP_TOP, DEP_MID, DEP_BOT (R.jig_dep, not saved; the game starts near the ice). jig_row() is where the kirp hangs, bed_row() follows the drawn bed by hand: change
   it with the picture. has_mid() is false in shallow holes and the rivers. The roach and ide that swim about were moved up to where they bite.
 - What bites: kirp_fish(x, depth, fast, key), with lake_small() for the common ones. Everything random in it comes from kirp_key(): the weather's seed, fish_xp, the hour, the hole, the depth
-  and R.misses. So moving, stopping or reloading is no new draw, a catch or a miss is. R.tap_key remembers per depth that the draw was tapped, so a scared whitefish stays away.
-  Hole.kfish and kleg now hold only a legendary fish (LEG_DEP: each kind at one depth); an ordinary kfish in an older save is ignored.
+  and S.misses (saved in a v51 pad, so opening the page again doesn't bring a lost salmon back). So moving, stopping or reloading is no new draw, a catch or a miss is. R.tap_key remembers per depth that the draw was tapped, so a scared whitefish stays away.
+  Hole.kfish and kleg now hold only a legendary fish (LEG_DEP: each kind at one depth); an ordinary kfish in an older save is ignored. kirp_leg() rolls once for the hole, not once a depth, or dipping through all three would triple the chance.
 - jig_move() keeps the wait's progress; once the fish is in sight (JIG_SEEN_S) the wait starts over. Late in the game waits are shorter than that, so there every move starts over.
 - The bite: the last strike_ms (3000) of the wait (jig_bite 1). UP hooks the fish (jig_bite 2), and it comes up as long as UP is held (Silver: hold the button and the fish moves up): R.reel counts
-  to reel_all(). strike_ms of slack and it counts as not pulled. UP held since before the bite hooks nothing, or a stuck button would fish by itself.
+  to reel_all(). strike_ms of slack and it counts as not pulled. UP held since before the bite hooks nothing, or a stuck button would fish by itself. But UP pressed in the last
+  strike_early_ms (2000) before it doesn't move the kirp (it cost the whole wait, up to 3 minutes in a river), and still held at the bite it hooks the fish (R.up_early).
 - While a fish is on (jig_bite), left and right do nothing (Silver: they walked away from it); B stops.
 - The fight (Silver: a meter, so you have to let go when the pull is too high, like actual fishing; the fish moves around and pulls the line; numbers Claude's): fight_step(). The fish rests and runs by turns.
   Holding fills R.pull by fight_pull + strength * fight_pull_str % a second, and strength * fight_run_str more in a run, when it also comes up at a quarter of the speed. At 100 % jig_take(hi, -1): it tears loose, a perch too,
-  but a legendary fish or a bottle bites again. The strengths are FIGHT[] for a middling fish, and the size makes it 60 to 140 % of that, more for a trophy, fight_max at most (Silver: heavier fish pull stronger). So roll_size() is called when
-  the fish is hooked, and land() keeps that size: perch, roach and ruff come up by only holding, the salmon never does. fight_room() keeps the fish's mouth in the water, and R.swim narrows to 0 at the ice.
+  but a legendary fish stays (a bottle doesn't pull). The strengths are FIGHT[] for a middling fish, and the size makes it 60 to 140 % of that, more for a trophy, fight_max at most (Silver: heavier fish pull stronger). So roll_size() is called when
+  the fish is hooked, and land() keeps that size: perch, roach and ruff come up by only holding, the salmon seldom does (2 % with the first rod, 13 % with the best). fight_room() keeps the fish's mouth in the water, and R.swim narrows to 0 at the ice.
   No luck after the fight (Silver): the rivers' chance to get away (river_esc_pct, asp_esc_pct, wels_esc_pct) is only for the und.
   At the ice jig_take(hi, 1): a second try at the size as the altar's. When the time runs out only
-  self_hook() fish land (perch, roach, ruff; the eel did for a few hours, Silver: not in the black river); others are missed (R.misses, the worm goes). A legendary fish or a bottle (R.jig_bottle) stays and bites again, and costs no worm.
+  self_hook() fish land (perch, roach, ruff; the eel did for a few hours, Silver: not in the black river); others are missed (S.misses, the worm goes). A bottle (R.jig_bottle) comes up by itself too. A legendary fish stays, costs no worm and
+  bites again after the next fish (R.leg_rest). When both bit again until pulled, they ended hands-free jigging: only half of the simulated sessions filled a pack of 12.
   UP within 0.9 s after a miss does nothing, or a late pull would move the kirp.
+- The free fish within FIGHT_CLEAR px of the line are drawn with every other pixel while one is on the kirp (draw_sized_fish), and the free salmon not at all while it is the one, or you don't see which is yours.
 - Und: lake_big(bait, far, night) from the und_* numbers; the pike goes first when they pass 100. und_night() uses the clock on the screen when the line is set. bait_input() chooses the bait when there
-  are several kinds; bait_item() takes the smallest of the kind, in the black river the biggest. The first river's und gives only trout. The net fishes any depth with lake_small, and its big ones as with a perch by day.
+  are several kinds; bait_item() takes the smallest of the kind, in the black river the biggest. The first river's und gives only trout. The net has its own small fish, net_small() and the net_* numbers: the odds the kirp had before the depths. Its big ones are as with a perch by day.
 - Hands-free (Silver: don't nerf it too much, but no more fish for it): the lake's wait is shorter instead, jig_wait_s 43 and jig_top_s 35 (were 60 and 49), and tapping there speeds it up
-  less, jig_spam_lake_pct 140 (200 in the rivers), so a tapped jig is as fast as before. The kirp starts near the ice, where hands-free loses the least.
+  less, jig_spam_lake_pct 140 (200 in the rivers), so a tapped jig is as fast as before. Hands-free loses the least at the bottom, where all but the zander hook themselves; near the ice it loses the ide, half way down the whitefish and bream.
   Any fish landed without UP gives afk_xp 9 (Silver: always the same XP), and a pulled one its own XP but never less than that, or pulling a ruff would pay less than waiting.
-- Balance (simulated, 20000 bites each, without the time to walk or empty the pack), Fishing XP an hour near the lake's ice at levels 1 and 30, hands-free and calm 650 and 2010, tapping and pulling 1350 and 4570: a bit under half.
-  The best depth for tapping, half way down on the far ice, gives 1600 and 5400. Before Dec 26 a calm jig gave 770 and 2580, a tapped one 1260 and 3870. The rivers give nothing hands-free.
-  With the fight (1.7 to 7 s on average, a player 0.3 s late) and no luck after it, tapping and reeling at level 30 gives 4060 near the lake's ice, 4640 at its best depth, 6460 in the first river (5270 before Dec 26) and 8760 in the black one (6660 before).
-  A player half a second late lands everything with the best rod, but on the first rod the biggest salmon and asp and the trophies tear loose. Only holding lands the smallest of nearly every kind.
+- Balance (simulated, 2500 bites each, with the fight, a player 0.35 s late, 1.5 s between jigs, no worms or lures, rod tier 0 at level 1 and 3 at level 33), Fishing XP an hour at levels 1 and 33:
+  hands-free near the ice 640 and 1130, at the bottom 720 and 1240 (900 and 1550 before Dec 26, so about 72 % near the ice, and a bit over half of the weight).
+  Tapping and pulling in the lake near the ice 1270 and 2200, half way down 1630 and 2770, at the bottom 1380 and 2320 (1520 and 2550 before). Under the far ice half way down 1750 and 2960, at the bottom 1580 and 2650.
+  At levels 20 and 33 the first river's bottom 2310 and 4140 (1810 and 3700 before), the black one near its ice 2600 and 4780 (2150 and 4220 before; with 35 % asp it was 2870 and 5380). The rivers give nothing hands-free.
+  Each river has one best depth: the bottom of the first from about level 20, near the ice in the black one, where the bottom has only eel (3430).
+  A player 0.35 s late lands everything also with the first rod. Half a second late the salmon comes up 32, 55, 79 and 100 % of the time with rod tiers 0 to 3.
+  Tapping UP evenly without looking at the meter (120 ms on, 120 off) also lands nearly all, the salmon 66 and 86 % with the first two rods, but takes some seconds longer. Left so until somebody has played it.
 - Cost: about 4.3 KB more code (game.c for the Cortex-M7 with clang, before and after) and the fight 2.7 KB more. With the crystal headlamp of the same day counted, by estimate less than 1 KB of the Game & Watch's memory is left, so it may not fit. Not built for the device yet.
-- Zander on the kirp is 6 and 12 % of the tapped jigs at the bottom. The plan had that as the average of all depths, three times as much for one who stays at the bottom, and that was too much.
+- Zander on the kirp is 14 and 20 % of the tapped jigs at the bottom. It was 6 and 12 for a few hours, and then the bottom paid the least of all depths.
 
 ## Whitefish (siig)
 
@@ -764,12 +770,12 @@ The server's fish_ok must know fish 11 (docs/fish_ok.sql) before whitefish recor
 
 Dec 26 (Silver: a river in the darkest forest with its own fish, "for example asp"; the rules and all numbers are Claude's), save v50.
 The kirp's fish there was the ide for a day. Silver, the same day: the ide belongs in the lake and an eel in the black river, save v51. So lake_small gives an ide
-in ide_pct 10 % of the kirp's fish near the ice, on the far ice too, and so may the net. migrate() turns an ide waiting at a hole in the black river into an eel.
+in ide_pct 10 % of the kirp's fish near the ice, on the far ice too, and so may the net (net_ide_pct 4). migrate() turns an ide waiting at a hole in the black river into an eel.
 Also Silver, the same day: a bigger river, 370 px of ice instead of 220 (wider than the screen, so you never see both banks) and 12 rows deeper, and the wels (F_WELS), the
 biggest fish of all: wels_line_pct 10 % of the und's fish, never on the kirp.
 Ice from BLACK_ICE0 to BLACK_ICE1 (DARKER_X + 640 to 1010), on_black(x). Three waters now: on_river is the first river only, on_far the far ice
 only, on_lake all that is neither river, so don't test x >= FAR_X alone for the far ice. zone() gives Z_ICE there.
-Rules: Fishing black_lv 20. Kirp: eel, or near the ice an asp in asp_pct 6 % of the jigs, asp_tap_pct 35 % of those where A was tapped, the whitefish's rule turned
+Rules: Fishing black_lv 20. Kirp: eel, or near the ice an asp in asp_pct 6 % of the jigs, asp_tap_pct 25 % of those where A was tapped, the whitefish's rule turned
 round. kirp_key settles it, so stopping and starting the jig can't draw again;
 a first tap (jig_scare) may turn the eel into an asp, never the other way. Und: live bait, asp_line_pct 15 % asp (40 until later that day), wels_line_pct 10 % wels, wels_big_pct 20 % with a bait fish over wels_big_cm 25, else burbot (the forecast's burbot counts).
 Getting away (since Dec 26 later that day only from the und): asp_esc_pct 45 % for the asp, wels_esc_pct 50 % for the wels, river_esc_pct for the others, less rod_hold_pct a rod tier. No net, no legendary fish, and none can be let go there.
