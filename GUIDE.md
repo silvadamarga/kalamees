@@ -47,11 +47,11 @@ What a cooked, middle-sized fish is worth, in time with the stove lit (normal wi
 
 **A at the stove cooks every raw fish in the pack**, at home or in the ice fishing tent, the heaviest first; B or an arrow stops after the one in the pan, so the small ones can stay raw as bait.
 
-**UP at the stove hangs one raw fish to dry** on the two lines over it, the heaviest first, 12 at most. They are dry after an hour with
+**UP at the stove hangs one small raw fish to dry** (up to 500 g) on the two lines over it, the heaviest first, 12 at most. They are dry after an hour with
 the stove lit, also with the game off; with a cold stove they wait. UP again takes the dry ones into the pack. Dried fish never goes bad, gives 10% more
 food than cooked and half its Cooking XP, and never burns.
 
-**The smokehouse works the same way:** A (or UP) hangs one raw fish on its lines, the heaviest first, 12 at most. A log from the box pays for 4 fish, so 3 logs
+**The smokehouse works the same way:** A (or UP) hangs one big raw fish (over 500 g) on its lines, the heaviest first, 12 at most. A log from the box pays for 4 fish, so 3 logs
 fill the lines. After an hour they are smoked, also with the game off, and there is no fire to keep. A again takes the smoked ones into the pack, for full Cooking XP.
 
 To eat, open the pack (TIME), select the fish and press A. B is the bow. So small fish are mostly bait and bones. Pike and burbot are what feed you. Smoked fish gives 25% more
@@ -217,7 +217,7 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
 | Workshop | 6 spruce | crafting |
 | Woodshed | 10 spruce | log box 30 → 60 (up to 150 with upgrades) |
 | Fish cellar | 8 spruce, 2 pine | 60 cooked or smoked fish that never go bad (up to 150 with upgrades); raw and burnt fish stay in the pack (old ones may still be in the cellar). A stores all it can, UP opens the cellar: pick a kind with the arrows, A takes one out |
-| Smokehouse | 4 pine, 6 birch | hang raw fish to smoke, 1 log for 4 fish, 1 h: +25% food, never goes bad |
+| Smokehouse | 4 pine, 6 birch | hang big raw fish (over 500 g) to smoke, 1 log for 4 fish, 1 h: +25% food, never goes bad |
 | Puskar room | 4 pine, 8 birch | 3 potatoes a bottle + 1 log a run → ready in 1 h; an upgraded still makes 2 or 3 at once |
 
 **Gear** at the workshop bench:

@@ -1073,6 +1073,26 @@ static void home_meals_fill_less(void)
         CHECK(stock > 0 && iabs(stock - food_idle_min()) <= 1);
     }
 }
+/* Small fish dry over the stove, big ones are smoked, and one of unknown weight goes by its kind. */
+static void put_raw(int f, int g) { memset(&S.pack[S.npack], 0, sizeof *S.pack); S.pack[S.npack].k = (uint8_t)RAW_OF[f]; S.pack[S.npack].g[0] = (uint8_t)g; S.pack[S.npack++].g[1] = (uint8_t)(g >> 8); }
+static void small_dry_big_smoke(void)
+{
+    winter();
+    S.npack = 0; S.ndry = S.nsmoke = 0; S.stove = STOVE_MAX; S.box[TR_SPRUCE] = 5;
+    put_raw(F_PIKE, 3000);
+    CHECK(!dry_can_hang() && smoke_can_hang());
+    dry_up(); CHECK(!R.act && S.npack == 1);
+    put_raw(F_PERCH, 150); put_raw(F_ROACH, 80); put_raw(F_BREAM, TUN.dry_max_g + 1);
+    dry_up(); CHECK(R.act == ACT_HANG); ms_go(3000);
+    CHECK(S.ndry == 1 && item_fish(S.dry[0].k) == F_PERCH && S.npack == 3);
+    dry_up(); ms_go(3000); CHECK(S.ndry == 2 && !dry_can_hang());
+    smoke_a(); CHECK(R.act == ACT_SMOKE); ms_go(3000);
+    CHECK(S.nsmoke == 1 && item_fish(S.smoke[0].k) == F_PIKE && S.npack == 1);
+    S.npack = 0; put_raw(F_ROACH, 0); CHECK(raw_for(RAW_DRY) == 0 && raw_for(RAW_SMOKE) < 0);
+    smoke_a(); CHECK(!R.act && S.nsmoke == 1);
+    S.npack = 0; put_raw(F_PIKE, 0); CHECK(raw_for(RAW_DRY) < 0 && raw_for(RAW_SMOKE) == 0);
+}
+
 int main(void)
 {
     newer_save_stays_offline();
@@ -1112,6 +1132,7 @@ int main(void)
     bone_meal_feeds();
     fat_worms_big_fish();
     a_pulls_too();
+    small_dry_big_smoke();
     pack_in_five_steps();
     keep_or_let_go();
     b_stops();

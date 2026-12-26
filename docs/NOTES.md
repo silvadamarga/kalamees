@@ -367,6 +367,8 @@ Smoking fish (Silver, Dec 25: "smokeroom should function similar to fish drying"
 Save v47: S.smoke[12], S.nsmoke, and S.smoke_paid, how many more fish the last log pays for (a log is smoke_per_log 4 fish; Silver: "approx 3 logs per set"; taken when a fish is hung with nothing paid). hung_minute, take_down and draw_hung are shared
 with the drying. The smokehouse's two upgrades at the workbench are gone (Silver, Dec 25; UP_SMOKE, one more fish a log each), S.smoke_tier stays in the save unused. Claude's: smoke_min 60, 12 fish, and that they smoke without a fire to keep, as the log is paid. Cooking XP is full, given when taken down. smoke_ms is gone, hang_ms does both. The painted fish are gone from the
 room's lines (art/bunker.py room smoke); draw_smoke_lines hangs the real ones, and the hearth glows while there is raw fish on them (smoking()). Staying home eats from these lines last, FOOD STOCK counts them.
+Small fish dry, big ones are smoked (Silver, Dec 26): dries(), raw_for(). dry_max_g 500 is Claude's: perch, roach and ruff dry, most trout and grayling too by their weight; pike, burbot, bream, zander and salmon are smoked. A fish of unknown weight goes by the
+middle of its kind. The other place says so (TOO BIG TO DRY, TOO SMALL TO SMOKE). Until the smokehouse is dug a big fish is only cooked. What hung before the change stays.
 The bedroom's wall (Silver, Dec 24: "the ladder in the main stove room and a wall between the bedroom"): the post left of the ladder moved to its right (art/bunker.py wall); the ladder and the hatch
 did not move. The bed's head is against the wall, the sleeper 3 px further right.
 The hatch (Silver, Dec 25: "redesign the hatch and make it close when u go inside", "add snow on top", "depending how long the player has been inside"): art/scripts/hatch.py draws hatch.png, a curb of round logs
@@ -689,6 +691,7 @@ Try it locally: STAGING=1 ./build_web.sh, then open build/staging/index.html. Al
 Dec 21 (Silver): smoking a fish took smoke_ms 900 (was 2720) until Dec 25, when the smokehouse got lines like the stove's. One-shot action strips
 now always play whole within their phase. CHARACTER left the GAME menu: A at the coat peg and boots left of the
 ladder in the ladder room (at_clothes, hint A:CLOTHES / A:RIIDED) opens it, so it needs the ladder room dug.
+While the catch card is up (at the top since Dec 24, it hid the text until Dec 26) the +XP text is beside you, pop_card_dy px lower.
 +XP text (Silver "still too slow, add frames"): pop_ms 1200, rises pop_rise 18 px with ease-out from pop_y 12, so it
 moves almost every frame at first.
 The first wolf's silver (Dec 25, an idea from the players; the 1 is Claude's): almost all silver was behind the bear, so silver arrows only ever met the wolf, who falls to 3 plain ones. wolf_silver goes straight
@@ -791,6 +794,9 @@ Plan okayed by Silver, which fish and all numbers Claude's. No new save version.
   The rod and the reel show the meter (Silver, Dec 26; the shapes and pitches Claude's). draw_rod() draws the rod by code, a curve from nearly straight at 0 % to bent double at 100, trembling from PULL_HIGH on; so the first four frames of
   'jig_hook' (anim.py) have no rod, and they are how far he leans back (hook_pose()). HOOK_HAND in game.c is where the front hand is in them: change it with the picture. A fish that comes up by itself has no meter and goes through all four.
   reel_click() clicks only while the line comes in: 500 Hz every 170 ms at 0 %, 1900 Hz every 70 ms at 100, and from PULL_HIGH on every other click is a low creak. In the last REEL_NEAR (20) % of the way up the clicks come every 70 ms whatever the meter says, the pitch stays the meter's (Silver, Dec 26: when really close, then fastest; the 20 is Claude's). Letting go is silent. It doesn't use sfx(), so it never cuts off another sound.
+  The hooked fish (Silver, Dec 26: more realistic while pulling in, then dialled down a bit; the numbers are Claude's): fish_pose() keeps how it lies in R.f_* and draw_hooked() turns and bends its swimming picture about the mouth, which stays on the line's end. Nose up while
+  it is reeled in, steeper near the ice, nose down in a run, turning round in a quarter of a second, the tail beating as hard as it swims, a small shake of the head when it is held in a run. R.swim gathers speed and glides on (R.f_v). The meter and the reel are as before.
+  Every landing, hands-free and the und's too, brings the fish up the line and out through the hole (land_y(), land_pose()). The 'hooked' pictures are only for a fish that waits on the hook.
   No luck after the fight (Silver): the rivers' chance to get away (river_esc_pct, asp_esc_pct, wels_esc_pct) is only for the und.
   At the ice jig_take(hi, 1): a second try at the size as the altar's. When the time runs out only
   self_hook() fish land (perch, roach, ruff; the eel did for a few hours, Silver: not in the black river); others are missed (S.misses, the worm goes). A bottle (R.jig_bottle) comes up by itself too. A legendary fish stays, costs no worm and
