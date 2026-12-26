@@ -77,7 +77,7 @@ SPRITES = [
     ('suit_head', 'suit_head.png'),   # art/scripts/bear_suit.py
     ('wolf_head', 'wolf_head.png'),   # art/scripts/wolf_head.py (Silver: a wolf headdress)
     ('band_old', 'band_old.png'), ('band_mix', 'band_mix.png'), ('band_bog', 'band_bog.png'), ('band_river', 'band_river.png'), ('tree_birch_bog', 'tree_birch_bog.png'),
-    ('i_potato', 'i_potato.png'), ('i_baked', 'i_baked.png'), ('i_puskar', 'i_puskar.png'), ('i_roe', 'i_roe.png'), ('i_thermos', 'i_thermos.png'), ('i_mittens', 'i_mittens.png'), ('i_fang', 'i_fang.png'),   # art/scripts/puskar.py   # fish items use the swim sprites (Silver, Dec 18)
+    ('i_potato', 'i_potato.png'), ('i_baked', 'i_baked.png'), ('i_puskar', 'i_puskar.png'), ('i_roe', 'i_roe.png'), ('i_thermos', 'i_thermos.png'), ('i_mittens', 'i_mittens.png'), ('i_fang', 'i_fang.png'), ('i_crystal', 'i_crystal.png'),   # art/scripts/puskar.py   # fish items use the swim sprites (Silver, Dec 18)
     # things under the western woods (art/scripts/under.py)
     ('u_bear', 'u_bear.png'), ('u_fox', 'u_fox.png'), ('u_roots', 'u_roots.png'), ('u_antler', 'u_antler.png'),
     ('u_hoard', 'u_hoard.png'), ('u_sword', 'u_sword.png'), ('u_frog', 'u_frog.png'),

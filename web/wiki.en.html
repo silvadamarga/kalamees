@@ -49,7 +49,7 @@
 <li><b>Lake</b>Jigging and baited lines.</li>
 <li><b>Far ice</b>The biggest fish. The neighbour's shop.</li>
 <li class="dark"><b>Dark forest</b>Maples and the wolf.</li>
-<li class="dark"><b>Darkest forest</b>Past the cave's mouth. Giant trees shut out the sky. You see only a little, a bit more in the beam of your headlamp. Bats, and something else. Deep in it runs the wide black river, with eel, asp and wels catfish.</li>
+<li class="dark"><b>Darkest forest</b>Past the cave's mouth. Giant trees shut out the sky. Too dark to enter without the headlamp, a crystal from the winter's first werewolf, and with it you still see only a little. Bats, and something else. Deep in it runs the wide black river, with eel, asp and wels catfish.</li>
 <li class="dark"><b>Cave</b>The cave bear, and something behind its den.</li>
 </ul>
 </section>
@@ -107,7 +107,7 @@
 </ul>
 <h3>The black river</h3>
 <ul>
-<li>It runs deep in the darkest forest and needs Fishing {{black_lv}}. Your headlamp shines down through the ice.</li>
+<li>It runs deep in the darkest forest and needs the headlamp (see the werewolf) and Fishing {{black_lv}}. The lamp shines down through the ice.</li>
 <li>The jig brings mostly <b>eel</b>. The <b>asp</b> hunts what runs: {{asp_tap_pct}}% of catches when you tap A, only {{asp_pct}}% when you don't.</li>
 <li>A baited line catches an asp {{asp_line_pct}}% of the time and a <b>wels</b> {{wels_line_pct}}%, otherwise a burbot. The wels is the biggest fish of all and never takes the jig.</li>
 <li>Wels get away {{wels_esc_pct}}% of the time as you pull them up, asp {{asp_esc_pct}}%, eel and burbot {{river_esc_pct}}%. Rod upgrades help here too. The net doesn't work here.</li>
@@ -242,11 +242,11 @@
 </tbody></table></div>
 <p><b>Each big animal gives you what the next one takes.</b> The winter's first wolf gives silver for arrow tips, silver brings the cave bear down faster, and behind the bear's den lives the werewolf, which only silver hurts.</p>
 <ul>
-<li><b>The wolf</b> attacks after the first arrow, is faster than you, and every bite takes a heart. Have {{wolf_arrows}} arrows ready or escape underground. The first wolf of a winter gives {{wolf_silver}} silver and a fur for the bed (sleep restores more).</li>
+<li><b>The wolf</b> attacks after the first arrow, is faster than you, and every bite takes a heart. Have {{wolf_arrows}} arrows ready or escape underground. The first wolf of a winter gives {{wolf_silver}} silver, a fur for the bed (sleep restores more) and its head to wear as a hat.</li>
 <li><b>The cave bear needs the maple bow.</b> Arrows from the plain bow bounce off. It is slower than you and its wounds stay, so shoot, back off and return. The first bear gives you the bear suit.</li>
 <li><b>The cave bear sleeps deep in its den.</b> Lay {{bear_bait}} fish before it (A; any fish, raw or not) and back off: {{dec(bear_wake_ms)}} s after the last one it comes out. You can't mine silver while it sleeps there. Every new bear sleeps too.</li>
 <li><b>Silver.</b> {{pic('c_ore')}} The veins in the wall of the bear's cave give {{ore_pieces}} pieces of ore, then have more after {{dur(ore_regrow_min)}}. Smelt the ore in the smoke sauna and use the silver at the workbench. One arrow with a silver tip fells the wolf and counts as {{bear_silver_pts}} on the cave bear, so {{-(-bear_arrows // bear_silver_pts)}} bring it down. The bow picks it by itself when either of them or the werewolf is in front of you.</li>
-<li>{{pic('libahunt', 48, 2)}} <b>The werewolf (libahunt)</b> lives in a burrow behind the bear's den. With the winter's first bear shot and the den empty, lay a salmon there (A; raw or not) and back off: {{dec(were_wake_ms)}} s later it comes out howling, and then it charges. Only silver arrows hurt it. It takes {{were_arrows}}, they are used up, and you can't lure it out with fewer on you. It is faster than you walk, but you can outrun it, and an arrow stops it only for a moment: shoot a few, run for the rope, climb out and come back. Its wounds stay. Once out, it prowls the cave as the bear did, so mine more silver while it is at the far end. {{dur(were_respawn_min)}} after you kill it it is back, with no salmon this time, and no new bear moves in that winter. You get {{bones_were}} bones and a fang {{pic('i_fang')}}, which you keep even if a beast gets you (it has no use yet), and the first time its head to wear as a hat, and for the rest of the winter the wolf doesn't attack you.</li>
+<li>{{pic('libahunt', 48, 2)}} <b>The werewolf (libahunt)</b> lives in a burrow behind the bear's den. With the winter's first bear shot and the den empty, lay a salmon there (A; raw or not) and back off: {{dec(were_wake_ms)}} s later it comes out howling, and then it charges. Only silver arrows hurt it. It takes {{were_arrows}}, they are used up, and you can't lure it out with fewer on you. It is faster than you walk, but you can outrun it, and an arrow stops it only for a moment: shoot a few, run for the rope, climb out and come back. Its wounds stay. Once out, it prowls the cave as the bear did, so mine more silver while it is at the far end. {{dur(were_respawn_min)}} after you kill it it is back, with no salmon this time, and no new bear moves in that winter. You get {{bones_were}} bones and a fang {{pic('i_fang')}}, which you keep even if a beast gets you (it has no use yet), and the first time a glowing crystal {{pic('i_crystal')}}, which becomes your headlamp for the darkest forest, and for the rest of the winter the wolf doesn't attack you.</li>
 <li><b>If the wolf, the bear or the werewolf brings you down,</b> the winter does not end. You wake up in bed with 1 heart, but lose everything you carried: the pack, logs, arrows, potatoes, bones, puskar and skis. Take your supplies home before you hunt.</li>
 </ul>
 </section>

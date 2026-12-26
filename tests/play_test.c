@@ -109,6 +109,7 @@ static void play(int frames, int gift)
                 else if (f == 9) set_px(ORE_X);
                 else if (S.under == 1) set_px(room < S.rooms ? room_x(room) + ROOM_W / 2 : STOVE_X);
             }
+            if (!S.under && S.px > walk_end()) S.were = 2;   /* in the darkest forest you have the lamp */
         }
         int was = S.dead;
         game_frame();

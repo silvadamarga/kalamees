@@ -87,7 +87,8 @@ def draw(w):
     x, y = at['silver'][0] + NW - 12, at['silver'][1] + NH
     if has('were_arrows'):
         node('burrow', 4, tx('Urg pesa taga', 'Burrow'), tx('üks lõhe', 'a salmon'))
-        node('were', 5, tx('Libahunt', 'Werewolf'), tx(f"{T['were_arrows']} hõbenoolt", f"{T['were_arrows']} silver tips"), w['raw_pic']('libahunt', 48))
+        node('were', 5, tx('Libahunt', 'Werewolf'), tx(f"{T['were_arrows']} hõbenoolt", f"{T['were_arrows']} silver tips"), w['raw_pic']('libahunt', 48),
+             tx('esimeselt pealamp', 'first: headlamp'))
         down('bear', 'burrow')
         right('burrow', 'were')
     node('tips', 6, tx('Hõbeotsad', 'Silver tips'), tx(f"{T['silver_tips']} noolt", f"{T['silver_tips']} arrows"))
