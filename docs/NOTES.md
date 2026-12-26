@@ -87,7 +87,7 @@ SILVER MINNOW trout and grayling -20%, GOLD SPINNER pike -20%. Bought once, kept
 are mine.
 The river (v12, Silver): a frozen river between the mixed woods and the old forest. Its picture is the lake shore
 (strip 560-719 of the picture, then mirrored) with band_river on top; ice from RIVER_X+58 to +262. Fish there:
-TROUT, and grayling since Dec 18 (set line A, or jig DOWN; Silver: line 30 min (25 until Dec 23), jig 4.8 min, tune.h trout_wait_s / trout_jig_s; since Dec 26 the kirp gets trout_top_pct 35 % trout near the ice (20 for some hours), where it starts, and trout_kirp_pct 40 at the bottom, were 0 and 20: Silver got only grayling; no tip-ups), needs Fishing 10 (tune.h trout_lv; Silver). Lines: lines_start (2) + one at Fishing 5, 20, 30 (5 at most; Silver, Dec 23); holes at least hole_gap (48 px) apart (Silver, Dec 23: more lines, wider gap; the numbers are Claude's). Open holes are limited to your lines + holes_extra (1); drilling one more freezes the oldest hole without a line (Silver). Fished-out (resting) holes don't count and never freeze while they rest, so drilling elsewhere can't skip a rest; once rested they count again, and the next drill freezes as many as it takes to get back to the limit; all holes together stop at MAX_HOLES (10). drill_room() decides; when A would be refused the prompt says HOLES RESTING or ALL HOLES IN USE instead of A:DRILL. No "fish left" box. Light shafts in the water: water_light() + gfx_shaft (tune.h water_light, 0 = off).
+TROUT, and grayling since Dec 18 (set line A, or jig DOWN; Silver: line 30 min (25 until Dec 23), jig 4.8 min, tune.h trout_wait_s / trout_jig_s; since Dec 26 the kirp gets trout_top_pct 35 % trout near the ice (20 for some hours), where it starts, and trout_kirp_pct 60 at the bottom (40 for some hours), were 0 and 20: Silver got only grayling; no tip-ups), needs Fishing 10 (tune.h trout_lv; Silver). Lines: lines_start (2) + one at Fishing 5, 20, 30 (5 at most; Silver, Dec 23); holes at least hole_gap (48 px) apart (Silver, Dec 23: more lines, wider gap; the numbers are Claude's). Open holes are limited to your lines + holes_extra (1); drilling one more freezes the oldest hole without a line (Silver). Fished-out (resting) holes don't count and never freeze while they rest, so drilling elsewhere can't skip a rest; once rested they count again, and the next drill freezes as many as it takes to get back to the limit; all holes together stop at MAX_HOLES (10). drill_room() decides; when A would be refused the prompt says HOLES RESTING or ALL HOLES IN USE instead of A:DRILL. No "fish left" box. Light shafts in the water: water_light() + gfx_shaft (tune.h water_light, 0 = off).
 Trout numbers (mine, all in tune.h): bite 30 min at lv 1, 25-55 cm, 20 XP, cooked = 2 h of food, 18 cooking XP,
 1 bone, 2 bone meal. Items IT_TR/TC/TS cook, smoke, spoil, store and grind like the others; anim.py draws
 hold_trout, trout_swim/hooked/flop, pile_trout and the i_tr/i_tc icons (art/scripts/trout_icons.py makes i_ts).
@@ -164,7 +164,7 @@ length (Silver): a fish's cm sets its food, the kind's food at the middle of its
 The pack shows this winter's catch as each kind's pile picture and count. art/export.py stores a frame that repeats an
 earlier one only once (this saved ~14 KB). Grayling (harjus, Silver): the river now gives trout and grayling (the big
 violet sail fin), same Fishing 10 gate. Trout are a lot rarer on the kirp than grayling
-(Silver, Dec 23), and the forecast's fish doesn't change that share. Size after: art 288 KB, wasm 437 KB.
+(Silver, Dec 23), and the forecast's fish didn't change that share; both ended on Dec 26, see "Each fish has its place". Size after: art 288 KB, wasm 437 KB.
 Lower floor (Silver, Dec 20, no save version bump: S.low and S.wall_fish took v34's two pad bytes): the ladder room
 (art/bunker.py ladder -> room_ladder.png, 72x78, picture x 400..471, rows 140..217, stamped by bunker_build) under the
 core round the ladder, which goes on down through a hatch in the core floor. S.under is 2 down there (zone Z_LOW, floor
@@ -257,8 +257,8 @@ art/bunker.py radio -> room_radio.png has the aerial wire; the mast is drawn at 
 with a fluttering rag and a blinking red light, Silver: tall, out into the sky).
 6 spruce + 4 pine (tune radio_spruce/pine). A at the radio opens the panel: weather now, the fish that bites well,
 the next change and news (A: next story). Weather: WEATHER table in game.c, a new kind every wx_period_min (360)
-from S.wx_seed, never the same twice in a row (wx_kind: (p + 2r) mod 9, r 0..3, then a per-winter shuffle); each kind names a fish, which is hot_pct (35) of catches in its
-pool (kirp lake, und lake, river) and bites after hot_wait_pct (70%) of the wait. News: NEWS table plus a few about
+from S.wx_seed, never the same twice in a row (wx_kind: (p + 2r) mod 9, r 0..3, then a per-winter shuffle); each kind names a fish, which gets hot_pct (35) of the draws in its
+pool (und) or at its own depth (kirp, see "Each fish has its place"), before the others share the rest, and bites after hot_wait_pct (70%) of the wait. News: NEWS table plus a few about
 your own winter (news_text). The dial glows and notes rise while it plays; it goes off when you climb out.
 Between the stories come TIPS (true rules of this game, keep them in step with tune.h) and FACTS (real fish facts).
 The tips and the bottles' messages (NOTE) are one set, post() (Silver, Dec 26): the radio plays all of it, a bottle's message under A MESSAGE IN A BOTTLE!, and a bottle has the next one of it, a message and a tip in turn, then the rest of the tips.
@@ -811,29 +811,43 @@ Plan okayed by Silver, which fish and all numbers Claude's. No new save version.
 - Und: lake_big(bait, far, night) from the und_* numbers; the pike goes first when they pass 100. und_night() uses the clock on the screen when the line is set. bait_input() chooses the bait when there
   are several kinds, the box over the hole names the fish; bait_item() takes the smallest of the kind, in the black river the biggest. The first river's und gives trout and grayling_line_pct 30 % grayling (Silver, Dec 26; only trout for a while), so its button says LINE, not TROUT. The net has its own small fish, net_small() and the net_* numbers: the odds the kirp had before the depths. Its big ones are as with a perch by day.
 - Hands-free (Silver: don't nerf it too much, but no more fish for it): the lake's wait is shorter instead, jig_wait_s 43 and jig_top_s 35 (were 60 and 49; later on Dec 26 52 and 42, and both rivers 288: Silver, jigging 20 % slower, as the points' upgrades help too; not the baited lines), and tapping there speeds it up
-  less, jig_spam_lake_pct 140 (200 in the rivers), so a tapped jig is as fast as before. Hands-free loses the least at the bottom, where all but the zander hook themselves; near the ice it loses the ide, half way down the whitefish and bream.
+  less, jig_spam_lake_pct 140 (200 in the rivers), so a tapped jig is as fast as before. Hands-free loses the least at the bottom, where all but the zander hook themselves; near the ice it loses the ide, half way down the whitefish, at the bottom the bream too since they moved there.
   Any fish landed without UP gives afk_xp 9 (Silver: always the same XP), and a pulled one its own XP but never less than that, or pulling a ruff would pay less than waiting.
 - Balance (simulated, 2500 bites each, with the fight, a player 0.35 s late, 1.5 s between jigs, no worms or lures, rod tier 0 at level 1 and 3 at level 33), Fishing XP an hour at levels 1 and 33:
   hands-free near the ice 640 and 1130, at the bottom 720 and 1240 (900 and 1550 before Dec 26, so about 72 % near the ice, and a bit over half of the weight).
   Tapping and pulling in the lake near the ice 1270 and 2200, half way down 1630 and 2770, at the bottom 1380 and 2320 (1520 and 2550 before). Under the far ice half way down 1750 and 2960, at the bottom 1580 and 2650.
   At levels 20 and 33 the first river's bottom 2310 and 4140 (1810 and 3700 before), the black one near its ice 2600 and 4780 (2150 and 4220 before; with 35 % asp it was 2870 and 5380). The rivers give nothing hands-free.
   Each river has one best depth: the bottom of the first from about level 20, near the ice in the black one, where the bottom had only eel then (3430).
-  More kinds (Silver, Dec 26: not the same fish all the time, like the eel; which ones and the numbers Claude's), after those rates. No kind is more than two thirds of a depth in the lake or the rivers (without the forecast): half way down roach_mid_pct 20 % roach and
-  bream_pct 16, bream_far_pct 24 (were 0, 8 and 15; perch were 87 % of a tapped jig there), the river near the ice trout_top_pct 35 (was 20), the black river trout, burbot and zander (see there). XP a catch, not simulated again but worked out from the odds with A tapped:
+  More kinds (Silver, Dec 26: not the same fish all the time, like the eel; which ones and the numbers Claude's), after those rates. No kind is more than two thirds of a depth in the lake or the rivers (without the forecast): half way down roach_mid_pct 20 % roach (35 later that day) and
+  bream_pct 16, bream_far_pct 24 (were 0, 8 and 15; perch were 87 % of a tapped jig there; later that day bream went to the bottom), the river near the ice trout_top_pct 35 (was 20), the black river trout, burbot and zander (see there). XP a catch, not simulated again but worked out from the odds with A tapped:
   half way down about 8 % more, the river near the ice 4 % more, the black river the same near the ice and 7 % less at the bottom. Hands-free loses a few more bream half way down.
   In the tasks an eel and a grayling count for more and a bream for less, by the same odds, and fewer eels are asked for.
   The pull was made a bit harder later that day (Silver; fight_pull_str 5 to 6, fight_run_str 4 to 5), the XP stayed the same. A player 0.35 s late lands everything but the salmon with the first rod (69 %).
   Half a second late the salmon comes up 13, 22, 38 and 66 % of the time with rod tiers 0 to 3, the asp 27, 40, 63 and 99 %.
   Tapping UP evenly without looking at the meter (120 ms on, 120 off) also lands nearly all but the salmon (35, 53, 75 and 97 %) and the asp with the first rod (72 %), but takes some seconds longer. Left so until somebody has played it.
 - Cost: about 4.3 KB more code (game.c for the Cortex-M7 with clang, before and after) and the fight 2.7 KB more. With the crystal headlamp of the same day counted, by estimate less than 1 KB of the Game & Watch's memory is left, so it may not fit. Not built for the device yet.
-- Zander on the kirp is 14 and 20 % of the tapped jigs at the bottom. It was 6 and 12 for a few hours, and then the bottom paid the least of all depths.
+- Zander on the kirp was 14 and 20 % of the tapped jigs at the bottom until "Each fish has its place" below. It was 6 and 12 for a few hours, and then the bottom paid the least of all depths.
+
+## Each fish has its place
+
+Dec 26 (Silver: most kinds should have a main depth or bait, with the weather, the tasks and bigger fish near the bottom counted in, and kept simple; the numbers are Claude's). No new save version.
+- Depth, by what the fish do in nature where that is known (bream, trout and eel feed at the bottom): bream moved from half way down to the lake's bottom (bream_pct 10, bream_far_pct 15), its legend too, and half way down is the whitefish's
+  place (whitefish_pct 40 of the calm jigs, roach_mid_pct 35). In the first river trout keep to the bottom (trout_kirp_pct 60) and grayling near the ice; in the black one trout near the ice (black_trout_pct 55) and eel at the bottom.
+  Asp near the ice and eel that bite in winter are the game's own. The free bream swim lower in the picture (NEW_SWIM).
+- Weather: kirp_hot() gives the forecast's fish hot_pct of the draws at its own depth, now also the zander (only when A is tapped), trout (the first river's bottom, near the ice in the black one), grayling and burbot. This ended Silver's rule of Dec 23
+  that the weather doesn't change how many of the river's fish are trout.
+- Size: a kirp fish at the bottom gets deep_tries (1) more roll of its size and keeps the bigger. Not the salmon: it bites only there and is hard enough to land.
+- Zander went down to zander_tap_pct 8, zander_tap_far_pct 12 (14 and 20) to pay for it: without that the bottom gave 20 % more XP and 35 % more food than before.
+- Balance, by real frames (2500 bites each, tapped or calm, whichever is better, all weathers, levels 1 to 33, against the version before): the lake's bottom 12 to 15 % more XP (8 to 12 % with fat worms or after day 8) and about a fifth more food; half way down
+  7 to 11 % less, under the far ice 13 to 16 %; near the ice the same; the first river's bottom 3 to 6 % more; the black river the same within 1 %. Hands-free at the bottom loses about 10 %, for bream don't hook themselves.
+- Tasks: a trout pays 4 points and he asks for 2 or 3 (6 points and 1 or 2 before). The bots, 20 winters a style: 28 to 59 points an hour played, 8 % less to 6 % more than before. By kind: bream 105 to 62 an hour, zander 102 to 84, ruff 67 to 58, whitefish 72 to 97, the others within 3.
 
 ## The neighbour's fishing tasks
 
 Silver, Dec 26: "make the neighbour give fishing tasks that give points that can be used for all the upgrades he gives", balanced and suited; like Slayer tasks in RuneScape. The kinds, counts and numbers are Claude's.
 They took the place of his order of the day (3 perch for 6 spuds, once a day). No new save version: S.task, task_left, task_cm, task_n, task_run, line and points are former pad bytes; order_day is now the day of the last free swap.
 - TASK[] in game.c: the kind, its level, the count at that level and at the top one, and `each`, tenths of a point for one fish. The rivers' levels (trout_lv, salmon_lv, black_lv) count too: task_lv().
-- Suited: task_ok() leaves out what you can't catch now. Eel and asp need the headlamp, a salmon has to come by within task_salmon_h hours. Wels is never asked for: only a line gets it, 1 time in 10. Kinds whose level you reached less than task_new_lvls ago come twice as often.
+- Suited: task_ok() leaves out what you can't catch now. Eel and asp need the headlamp, a salmon has to come by within task_salmon_h hours. Wels is never asked for: only a line gets it, and only while one is there. Kinds whose level you reached less than task_new_lvls ago come twice as often.
 - He takes only raw fish, the smallest that will do, a few at a time. Raw, or a cellar full of old fish would pay for every task at once. No XP (Silver: leave the XP alone).
 - Swaps keep a hands-free player, who can't get whitefish, bream or ide, from being stuck.
 - The strong line (S.line) slows the pull meter like a rod tier and helps the river lines; bites come no faster, so XP grows only by the few more salmon and asp that are landed. The neighbour's silver waits for S.bed_fur, so the first still comes from the wolf.
@@ -863,7 +877,7 @@ A fished-out hole looks frozen over (draw_frozen; Silver): a plug of new ice wit
 
 Dec 23 (Silver), save v41: a whitefish bites only on the kirp, in the lake and the far ice, and a lot more often when
 the player does not tap A to work faster. F_WHITEFISH / IT_WR, IT_WC, IT_WS. Since Dec 26 it is only half way down: kirp_fish() gives it in
-whitefish_pct 30 % of the calm jigs there (it was 15 % of all). The first A tap of that jig calls jig_scare(), which mostly swaps it for another lake fish, so
+whitefish_pct 40 % of the calm jigs there (30 for some hours; it was 15 % of all). The first A tap of that jig calls jig_scare(), which mostly swaps it for another lake fish, so
 whitefish_tap_pct (6) of the tapped jigs get one. If it was already in sight (the last JIG_SEEN_S seconds) the game says
 so. A jig that begins while the last tap still counts is a tapped one. (First it was never when tapping; Silver changed
 that the same day.) Worms, lures and the silver kirp don't matter to it. No weather forecast names it, and it has no legendary one. Its record is at the save's end, like the salmon's: use ever_cm(f) / ever_g(f).
@@ -879,12 +893,12 @@ Dec 26 (Silver: a river in the darkest forest with its own fish, "for example as
 The kirp's fish there was the ide for a day. Silver, the same day: the ide belongs in the lake and an eel in the black river, save v51. So lake_small gives an ide
 in ide_pct 10 % of the kirp's fish near the ice, on the far ice too, and so may the net (net_ide_pct 4). migrate() turns an ide waiting at a hole in the black river into an eel.
 Also Silver, the same day: a bigger river, 370 px of ice instead of 220 (wider than the screen, so you never see both banks) and 12 rows deeper, and the wels (F_WELS), the
-biggest fish of all: wels_line_pct 10 % of the und's fish, never on the kirp.
+biggest fish of all: only on the und, never on the kirp.
 Ice from BLACK_ICE0 to BLACK_ICE1 (DARKER_X + 640 to 1010), on_black(x). Three waters now: on_river is the first river only, on_far the far ice
 only, on_lake all that is neither river, so don't test x >= FAR_X alone for the far ice. zone() gives Z_ICE there.
-Rules: Fishing black_lv 20. Kirp: eel, at the bottom black_burbot_pct 40 % burbot, near the ice black_trout_pct 40 % trout of what the asp leaves (only eel for some hours; Silver: not the same fish all the time), and there an asp in asp_pct 10 % of the jigs (was 6), asp_tap_pct 25 % of those where A was tapped, the whitefish's rule turned
+Rules: Fishing black_lv 20. Kirp: eel, at the bottom black_burbot_pct 40 % burbot, near the ice black_trout_pct 55 % trout (40 for some hours) of what the asp leaves (only eel for some hours; Silver: not the same fish all the time), and there an asp in asp_pct 10 % of the jigs (was 6), asp_tap_pct 25 % of those where A was tapped, the whitefish's rule turned
 round. kirp_key settles it, so stopping and starting the jig can't draw again;
-a first tap (jig_scare) may turn the eel or trout into an asp, never the other way. Und: live bait, asp_line_pct 15 % asp (40 until later that day), wels_line_pct 10 % wels, wels_big_pct 20 % with a bait fish over wels_big_cm 25, zander_line_pct 20 % zander, else burbot (the forecast's burbot counts).
+a first tap (jig_scare) may turn the eel or trout into an asp, never the other way. Und: live bait, asp_line_pct 15 % asp (40 until later that day), while a wels is there wels_line_pct 40 % wels, wels_big_pct 80 % with a bait fish over wels_big_cm 25 (10 and 20 at any time until later that day: a quarter of the hours have one, so the average is the same), zander_line_pct 20 % zander, else burbot (the forecast's burbot counts).
 Getting away (since Dec 26 later that day only from the und): asp_esc_pct 45 % for the asp, wels_esc_pct 50 % for the wels, river_esc_pct for the others, less rod_hold_pct a rod tier. No net, no legendary fish, and none can be let go there.
 The neighbour's tasks ask for eel and asp, never the wels. They are not eaten raw. Ide 28-55 cm (GK 140), 32 XP; eel 45-95 cm (GK 20: thin, 95 cm is 1.7 kg), 36 XP, 150 food minutes; asp 45-85 cm (GK 100), 80 XP;
 wels 80-150 cm (GK 70: 150 cm is 24 kg; a trophy up to 219 cm, still a byte in Item.cm; Item.g stops at 65.5 kg, the records don't), 140 XP, 420 food minutes.
@@ -905,8 +919,8 @@ The server's fish_ok must know fish 12 to 15 (docs/fish_ok.sql) before their rec
 Dec 22 (Silver), save v38. F_SALMON / IT_AR, IT_AC, IT_AS; art: anim.py 'salmon' (rows appended to the committed atlas).
 It bites from Fishing 15 (salmon_lv, Silver); below that you only see it. The salmon is drawn nearly twice a trout's
 length (Silver: big; 58 px, salmon_pack is its small picture for the pack grid) and shares the river with one trout and
-one grayling. The radio's first page tells the next salmon
-hours (Silver; salmon_hour() looks ahead). salmon_here(): from the weather period and the winter's seed, one hour in salmon_one_in (4, Silver); gone once caught
+one grayling. The salmon and the wels take turns (Silver, Dec 26; before that the salmon came in a random hour of 4): every visit_h (2) hours one comes for an hour, visit_hour(), the salmon to this river, the next time the wels to the black one,
+where you see it only then (wels_seen(): or while a line there has it and hasn't bitten yet). The salmon bait lets one salmon in 3 stay a second hour. The radio's first page tells which is there or comes next, and which after it (Silver; visitor() looks ahead). salmon_here(): its hour; gone once caught
 (S.salmon_p) or while on a line. It swims visibly in the river then, and kirp_fish() gives it salmon_pct (45) of the
 time at the bottom (no und since Dec 26; it was 30 % of both). S.ever_cm / ever_g hold 10 kinds and cannot grow, so the salmon's record is at the save's end: always go through
 ever_cm(f) / ever_g(f). Roe (S.roe) is a counter, only for eating; potatoes, puskar and roe show in a pocket row under the pack grid and take no places (Silver, Dec 22; PK_, pocket_at).

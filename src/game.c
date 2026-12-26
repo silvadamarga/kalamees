@@ -291,15 +291,15 @@ static const struct { int16_t x, y, d; uint8_t dur; } EXTRA_SWIM[] = {   /* burb
 };
 #define NBURBOT 2
 /* v26+: the fish added later swim too (Silver: "I didn't see them in the lake"), drawn after the
- * ones above so their seeds and the old fish stay as they were. Ruff keep to the bottom, bream
- * swim mid-water, two together under the far ice, zander (a hunter) cruise deep and alone, grayling share the
+ * ones above so their seeds and the old fish stay as they were. Ruff and bream keep to the
+ * bottom, two bream together under the far ice, zander (a hunter) cruise deep and alone, grayling share the
  * river with the trout, whitefish over the lake's deep and ide (Dec 26) alone. Small schools only (Silver, Dec 26: too crowded; a pair of roach and one of bream are left). school != 0: those fish share one seed and turn together. */
 static const struct { int16_t x, y, d; uint8_t fish, dur, school; } NEW_SWIM[] = {
     {RIVER_X + 130, 126, 60, F_GRAYLING, 31, 0},
     {OFS + 770, 170, 80, F_RUFF, 23, 0}, {OFS + 1040, 164, 70, F_RUFF, 27, 0}, {OFS + 1112, 172, 60, F_RUFF, 33, 0},
-    {OFS + 905, 116, 100, F_BREAM, 38, 0},
+    {OFS + 905, 158, 100, F_BREAM, 38, 0},
     {OFS + 1010, 152, 130, F_ZANDER, 46, 0},
-    {FAR_X + 210, 118, 90, F_BREAM, 34, 1}, {FAR_X + 226, 128, 90, F_BREAM, 34, 1},
+    {FAR_X + 210, 152, 90, F_BREAM, 34, 1}, {FAR_X + 226, 162, 90, F_BREAM, 34, 1},
     {FAR_X + 310, 150, 120, F_ZANDER, 42, 0}, {FAR_X + 440, 166, 60, F_RUFF, 29, 0},
     {OFS + 800, 144, 120, F_WHITEFISH, 36, 0}, {FAR_X + 120, 142, 110, F_WHITEFISH, 32, 0},
     {OFS + 960, 88, 110, F_IDE, 30, 0}, {FAR_X + 380, 90, 90, F_IDE, 28, 0},
@@ -1719,7 +1719,7 @@ static const char *const ROOM_TEXT[NRT][4] = {
     {"FISH CELLAR", "60 COOKED FISH FIT, NONE SPOIL.", "WITH NO CAT AT HOME, MICE EAT", "A FISH EVERY 8 HOURS."},
     {"SMOKEHOUSE", "A LOG SMOKES THE BIG FISH.", "SMOKED FISH NEVER GOES BAD", "AND GIVES 25% MORE FOOD."},
     {"PUSKAR ROOM", "3 POTATOES A BOTTLE. ONE RUN:", "LOG, BUCKET OF WATER, AN HOUR.", "HEALS 2 HEARTS, FILLS ENERGY."},
-    {"RADIO ROOM", "WEATHER, NEWS AND RECORDS.", "HEAR WHICH FISH BITES WELL", "AND WHEN THE SALMON COMES."},
+    {"RADIO ROOM", "WEATHER, NEWS AND RECORDS.", "HEAR WHICH FISH BITES WELL", "AND WHEN SALMON AND WELS COME."},
     {"LADDER ROOM", "THE LOWER FLOOR STARTS HERE.", "CHANGE CLOTHES BY THE LADDER.", "DIG AN AQUARIUM AND AN ALTAR."},
     {"AQUARIUM", "JIG FOR SIX LEGENDARY FISH.", "FEED THEM WORMS. LET THEM GO", "WHEN THEY OUTGROW THE TANK."},
     {"BONE ALTAR", "5 BONES: 30 MIN OF FISH LUCK.", "BIG AND LEGENDARY FISH", "COME MORE OFTEN."},
@@ -3354,11 +3354,11 @@ static const char *const TIPS[] = {
     "EVERY 5TH TASK OF THE NEIGHBOUR PAYS TRIPLE. ONE A DAY YOU MAY SWAP FOR FREE.",
     "BRING THE NEIGHBOUR HIS FISH RAW. GO BY HIM BEFORE YOU GO HOME TO COOK.",
     "WHITEFISH ARE SHY. THEY SWIM HALF WAY DOWN IN THE LAKE AND LIKE A CALM KIRP: DON'T TAP A.",
-    "UP AND DOWN MOVE THE KIRP. ROACH AND IDE SWIM NEAR THE ICE, BREAM HALF WAY DOWN, RUFF AT THE BOTTOM.",
+    "UP AND DOWN MOVE THE KIRP. ROACH AND IDE SWIM NEAR THE ICE, BREAM AND RUFF AT THE BOTTOM.",
     "PERCH, ROACH AND RUFF HOOK THEMSELVES. FOR ANY OTHER FISH HOLD A OR UP WHEN THE KIRP BITES, AND LET GO WHEN IT PULLS TOO HARD.",
     "ZANDER HUNT AT THE BOTTOM, MOST OF THEM UNDER THE FAR ICE. TAP A AND KEEP THE KIRP FAST.",
     "ROACH IS THE BEST BAIT FOR PIKE, RUFF FOR BURBOT. BURBOT HUNT AT NIGHT.",
-    "THE WELS WANTS A BIG BAIT FISH. TAKE THE LONGEST PERCH OR ROACH YOU HAVE.",
+    "WHEN YOU SEE THE WELS IN THE BLACK RIVER, SET A LINE WITH THE LONGEST PERCH OR ROACH YOU HAVE.",
     "IN THE BLACK RIVER, DEEP IN THE DARKEST FOREST, THE ASP HUNTS NEAR THE ICE. TAP A AND KEEP THE KIRP FAST.",
 };
 #define NTIPS ((int)(sizeof TIPS / sizeof TIPS[0]))
@@ -3443,14 +3443,16 @@ static int news_text(SB *b, int k, int *kind)
 static uint32_t kirp_key(int x, int dep) { return wx_hash(wx_hash(S.wx_seed ^ (uint32_t)S.fish_xp * 2654435761u ^ (uint32_t)(x + wx_now() * 8192) * 0x9E3779B1u) + (uint32_t)(dep + S.misses * NDEP) * 0x85EBCA6Bu); }
 enum { KR_SPECIAL, KR_HOT, KR_KIND, KR_ROACH, KR_LEG, KR_WHICH, KR_WAIT };
 static int kirp_roll(uint32_t key, int what, int n) { return (int)(wx_hash(key + (uint32_t)what * 0xC2B2AE3Du) % (uint32_t)imax(1, n)); }
+/* The forecast's fish at its own depth: hot_pct of the draws there are it, the rest as in any weather. */
+static int kirp_hot(int f, uint32_t key) { return f == hot_fish() && kirp_roll(key, KR_HOT, 100) < TUN.hot_pct; }
 static int lake_small(int dep, int far, uint32_t key)   /* the lake's common fish at a depth */
 {
-    static const uint8_t HOT[NDEP][4] = {{F_ROACH, F_PERCH}, {F_BREAM, F_ROACH, F_PERCH}, {F_RUFF, F_PERCH}};   /* F_NONE ends each */
-    int h = hot_fish(), r = kirp_roll(key, KR_KIND, 100);
-    for (const uint8_t *p = HOT[dep]; *p; p++) if (*p == h && kirp_roll(key, KR_HOT, 100) < TUN.hot_pct) return h;
-    if (dep == DEP_TOP) return r < TUN.ide_pct ? F_IDE : kirp_roll(key, KR_ROACH, 100) < TUN.roach_pct ? F_ROACH : F_PERCH;
-    if (dep == DEP_MID) { int b = far ? TUN.bream_far_pct : TUN.bream_pct; return r < b ? F_BREAM : r < b + TUN.roach_mid_pct ? F_ROACH : F_PERCH; }
-    return r < TUN.ruff_pct ? F_RUFF : F_PERCH;
+    static const uint8_t HOT[NDEP][4] = {{F_ROACH, F_PERCH}, {F_ROACH, F_PERCH}, {F_BREAM, F_RUFF, F_PERCH}};   /* F_NONE ends each */
+    int r = kirp_roll(key, KR_KIND, 100), r2 = kirp_roll(key, KR_ROACH, 100);
+    for (const uint8_t *p = HOT[dep]; *p; p++) if (kirp_hot(*p, key)) return *p;
+    if (dep == DEP_TOP) return r < TUN.ide_pct ? F_IDE : r2 < TUN.roach_pct ? F_ROACH : F_PERCH;
+    if (dep == DEP_MID) return r < TUN.roach_mid_pct ? F_ROACH : F_PERCH;
+    return r < (far ? TUN.bream_far_pct : TUN.bream_pct) ? F_BREAM : r2 < TUN.ruff_pct ? F_RUFF : F_PERCH;
 }
 static int net_small(int far)            /* the net's small fish: it hangs through every depth, so any of them, and the forecast's fish as often as anywhere */
 {
@@ -3477,14 +3479,23 @@ static int lake_big(int bait, int far, int night)
     int r = rndn(100);
     return r < b ? F_BURBOT : r < b + z ? F_ZANDER : F_PIKE;   /* past 100 the pike goes first, then zander */
 }
-/* The salmon (Silver, Dec 22: seldom in the river, but when it is there you can catch it): one swims
- * through in one weather period (an hour) of salmon_one_in, from the clock and the winter's seed. You
- * see it under the ice; it is gone once caught, or while it is on a line. */
-static int salmon_hour(int wp)           /* is there one in weather period wp (not yet caught)? The radio looks ahead with this */
+/* The salmon (Silver, Dec 22: seldom in the river, but when it is there you can catch it) and the wels (Silver, Dec 26: it comes to the
+ * black river the same way) take turns, one every visit_h weather periods (hours), each for one of them. The bait only lets some of the
+ * salmon stay for a second hour. You see them under the ice. salmon_p is the hour whose fish is taken: the salmon once caught, the wels
+ * once a line set there gets it (set_line). The radio looks ahead with these. */
+static int visit_hour(int wp, int f)
 {
-    uint32_t p = (uint32_t)wp + 1u;
-    int chance = 100 * (river_good(RG_BAIT) ? RSHOP[RG_BAIT].pct : 100) / imax(1, TUN.salmon_one_in);   /* of 10000; the bait only adds hours */
-    return (uint32_t)S.salmon_p != p && (int)(wx_hash(S.wx_seed ^ p * 0x6C8E9CF5u) % 10000u) < chance;
+    int n = imax(1, TUN.visit_h), at = wp % n, c = wp / n;
+    if (((c & 1) ? F_WELS : F_SALMON) != f || (uint32_t)S.salmon_p == (uint32_t)wp + 1u) return 0;
+    return !at || (at == 1 && f == F_SALMON && river_good(RG_BAIT) && (int)(wx_hash(S.wx_seed ^ (uint32_t)(c + 1) * 0x68E31DA4u) % 100u) < RSHOP[RG_BAIT].pct - 100);
+}
+static int salmon_hour(int wp) { return visit_hour(wp, F_SALMON); }
+static int wels_hour(int wp) { return visit_hour(wp, F_WELS); }
+static int visitor(int wp) { return salmon_hour(wp) ? F_SALMON : wels_hour(wp) ? F_WELS : F_NONE; }
+static int wels_seen(void)               /* it swims there: its hour, or it goes round a line until it bites */
+{
+    for (int i = 0; i < S.nholes; i++) if (S.holes[i].fish == F_WELS && !S.holes[i].flag) return 1;
+    return wels_hour(wx_now());
 }
 static int salmon_here(void)
 {
@@ -3492,14 +3503,14 @@ static int salmon_here(void)
     for (int i = 0; i < S.nholes; i++) if (S.holes[i].fish == F_SALMON) return 0;
     return 1;
 }
-/* The black river in the darkest forest (Dec 26), its und: burbot, zander, asp now and then, and seldom the wels (Silver), the
+/* The black river in the darkest forest (Dec 26), its und: burbot, zander, asp now and then, and while it is there the wels (Silver), the
  * biggest fish of all: only there, and it wants a big bait fish. */
-static int black_big(int bait_cm)
+static int black_big(int bait_cm)        /* the wels before the forecast's burbot: weather and visits both go by the hour, so in some winters they always meet */
 {
     static const uint8_t POOL[] = {F_BURBOT, F_NONE};
-    int h = hot_pick(POOL), wels = bait_cm > TUN.wels_big_cm ? TUN.wels_big_pct : TUN.wels_line_pct;
+    int h = hot_pick(POOL), wels = !wels_hour(wx_now()) ? 0 : bait_cm > TUN.wels_big_cm ? TUN.wels_big_pct : TUN.wels_line_pct;
     int r = rndn(100);
-    return h ? h : r < wels ? F_WELS : r < wels + TUN.asp_line_pct ? F_ASP : r < wels + TUN.asp_line_pct + TUN.zander_line_pct ? F_ZANDER : F_BURBOT;
+    return r < wels ? F_WELS : h ? h : r < wels + TUN.asp_line_pct ? F_ASP : r < wels + TUN.asp_line_pct + TUN.zander_line_pct ? F_ZANDER : F_BURBOT;
 }
 /* The small fish in the pack an und can take: a roach, a ruff, else a perch (F_ kinds; the raw ones), and which one of a kind goes on: the biggest in
  * the black river, for the wels, the smallest in the lake. -1 = none. */
@@ -3551,6 +3562,7 @@ static void set_line(int hi, int fish)
     { int off = 0; for (int t = 1; t <= S.tier[UP_ROD]; t++) off += rod_und_pct(t); wait = wait * imax(0, 100 - off) / 100; }
     int lu = fish == F_TROUT ? LU_MINNOW : LU_SPINNER;
     if (bait) fish = black ? black_big(cm) : lake_big(h->bait, on_far(h->x), und_night());
+    if (fish == F_WELS) S.salmon_p = wx_now() + 1;   /* one at a time: no other line gets it */
     else if (fish == F_TROUT && rndn(100) < TUN.grayling_line_pct) fish = F_GRAYLING;   /* the first river's und (Silver, Dec 26: some grayling too) */
     if (bait && fish != F_PIKE) lu = LU_SPOON;      /* the und's other fish */
     wait = hot_wait(fish, wait);                    /* the radio's fish bites sooner */
@@ -3676,10 +3688,10 @@ typedef struct { uint8_t fish, lv, n0, n1, each; } TaskKind;
 static TUNE_CONST TaskKind TASK[NTASKS] = {
     {F_PERCH, 1, 4, 9, 10}, {F_ROACH, 1, 4, 8, 10}, {F_RUFF, 1, 3, 6, 17}, {F_PIKE, 3, 1, 3, 35}, {F_WHITEFISH, 5, 2, 5, 18},
     {F_BURBOT, 5, 1, 2, 50}, {F_BREAM, 8, 1, 3, 38}, {F_IDE, 8, 1, 2, 50}, {F_ZANDER, 8, 1, 3, 32}, {F_GRAYLING, 10, 3, 6, 24},
-    {F_TROUT, 10, 1, 2, 60}, {F_SALMON, 15, 1, 1, 120}, {F_EEL, 20, 2, 4, 32}, {F_ASP, 20, 1, 2, 65}};
+    {F_TROUT, 10, 2, 3, 40}, {F_SALMON, 15, 1, 1, 120}, {F_EEL, 20, 2, 4, 32}, {F_ASP, 20, 1, 2, 65}};
 static const char *const TASK_HOW[NTASKS] = {
-    "THE KIRP, NEAR THE ICE OR HALF WAY", "THE KIRP, NEAR THE ICE", "THE KIRP, AT THE LAKE'S BOTTOM", "A BAITED LINE, BEST WITH A ROACH", "HALF WAY DOWN. LEAVE A ALONE",
-    "A BAITED LINE: A RUFF, OR AT NIGHT", "HALF WAY DOWN, BEST ON THE FAR ICE", "THE KIRP, NEAR THE ICE. IT IS RARE", "AT THE BOTTOM WITH A FAST KIRP", "THE RIVER, NEAR THE ICE",
+    "HALF WAY DOWN, OR AT THE BOTTOM", "THE KIRP, NEAR THE ICE", "THE KIRP, AT THE LAKE'S BOTTOM", "A BAITED LINE, BEST WITH A ROACH", "HALF WAY DOWN. LEAVE A ALONE",
+    "A BAITED LINE: A RUFF, OR AT NIGHT", "AT THE BOTTOM, BEST ON FAR ICE", "THE KIRP, NEAR THE ICE. IT IS RARE", "THE BOTTOM, FAST. BEST ON FAR ICE", "THE RIVER, NEAR THE ICE",
     "THE RIVER: A LINE, OR THE BOTTOM", "THE RIVER'S BOTTOM, SOON", "THE BLACK RIVER, AT THE BOTTOM", "THE BLACK RIVER, HIGH, A FAST KIRP"};
 static const TaskKind *task_kind(int f) { for (int i = 0; i < NTASKS; i++) if (TASK[i].fish == f) return &TASK[i]; return TASK; }
 static int task_lv(const TaskKind *k)
@@ -4757,6 +4769,8 @@ static void roll_size(int f, int x, int pulled)
     if (pulled) r = imax(r, rndn(1000));   /* pulled out in time (Dec 26): the same second try */
     int fat = (R.jig_x || R.land_jig) && R.jig_worm == 2;
     for (int i = 0; fat && i < TUN.fat_tries; i++) r = imax(r, rndn(1000));   /* a fat worm (Silver, Dec 26: bigger fish, not faster bites) */
+    if ((R.jig_x || R.land_jig) && R.jig_dep == DEP_BOT && f != F_SALMON)   /* the bigger ones keep to the bottom (Dec 26); the salmon bites only there and is hard enough to land */
+        for (int i = 0; i < TUN.deep_tries; i++) r = imax(r, rndn(1000));
     for (int i = 0; S.thanks && i < TUN.thanks_tries; i++) r = imax(r, rndn(1000));   /* nature's thanks: each fish landed takes one (land_finish) */
     if (leg_freed(f)) r = imax(r, rndn(1000));      /* its legend was let go (Silver, Dec 24): the same second try, every time */
     int top = imax(1, TUN.max_lvl) * 100, miss = imax(0, TUN.max_lvl - l) * TUN.size_lvl_pct;   /* Silver, Dec 22: the level matters only a little */
@@ -4973,21 +4987,22 @@ static int kirp_fish(int x, int dep, int fast, uint32_t key)
     int r = kirp_roll(key, KR_SPECIAL, 100), far = on_far(x);
     if (on_black(x)) {                    /* eel, and something else often enough (Silver, Dec 26: not the same fish all the time) */
         int k = kirp_roll(key, KR_KIND, 100);
-        if (dep == DEP_BOT) return k < TUN.black_burbot_pct ? F_BURBOT : F_EEL;
-        return r < (fast ? TUN.asp_tap_pct : TUN.asp_pct) ? F_ASP : k < TUN.black_trout_pct ? F_TROUT : F_EEL;
+        if (dep == DEP_BOT) return kirp_hot(F_BURBOT, key) || k < TUN.black_burbot_pct ? F_BURBOT : F_EEL;
+        return r < (fast ? TUN.asp_tap_pct : TUN.asp_pct) ? F_ASP : kirp_hot(F_TROUT, key) || k < TUN.black_trout_pct ? F_TROUT : F_EEL;
     }
     if (!on_lake(x)) {
         if (dep == DEP_BOT && lv(S.fish_xp) >= TUN.salmon_lv && salmon_here() && r < TUN.salmon_pct * (river_good(RG_FLY) ? RSHOP[RG_FLY].pct : 100) / 100) return F_SALMON;
+        if (kirp_hot(dep == DEP_BOT ? F_TROUT : F_GRAYLING, key)) return dep == DEP_BOT ? F_TROUT : F_GRAYLING;
         return kirp_roll(key, KR_KIND, 100) < (dep == DEP_BOT ? TUN.trout_kirp_pct : TUN.trout_top_pct) ? F_TROUT : F_GRAYLING;
     }
     if (dep == DEP_MID && r < (fast ? TUN.whitefish_tap_pct : TUN.whitefish_pct)) return F_WHITEFISH;
-    if (dep == DEP_BOT && fast && r < (far ? TUN.zander_tap_far_pct : TUN.zander_tap_pct)) return F_ZANDER;
+    if (dep == DEP_BOT && fast && (kirp_hot(F_ZANDER, key) || r < (far ? TUN.zander_tap_far_pct : TUN.zander_tap_pct))) return F_ZANDER;
     return lake_small(dep, far, key);
 }
 /* A legendary fish: a kind of this depth you don't have yet (Silver: one of each). Once it has shown itself it waits at the
  * hole, also with the game closed, until you catch it (Hole.kleg). The roll is the same at every depth, so dipping through them all is no extra chance.
  * 0 = none, else its LEG_FISH index + 1. */
-static const uint8_t LEG_DEP[NLEG] = {DEP_TOP, DEP_TOP, DEP_BOT, DEP_MID, DEP_BOT, DEP_TOP};   /* as LEG_FISH */
+static const uint8_t LEG_DEP[NLEG] = {DEP_TOP, DEP_TOP, DEP_BOT, DEP_BOT, DEP_BOT, DEP_TOP};   /* as LEG_FISH */
 static int kirp_leg(Hole *h, int dep)
 {
     uint32_t key = kirp_key(h->x, DEP_TOP);
@@ -6178,7 +6193,7 @@ static void input(uint32_t dt)
             else if (area == 9) {
                 static const uint16_t SFX_ICE[] = {180, 40, 120, 60, 84, 160, 0, 70, 70, 260};   /* the ice groans under you */
                 SFX(SFX_ICE);
-                if (black_ok()) say("THE BLACK RIVER. SOMETHING HUNTS UNDER THE ICE");
+                if (black_ok()) say(wels_hour(wx_now()) ? "A WELS IS IN THE RIVER! SET A LINE" : "THE BLACK RIVER. SOMETHING HUNTS UNDER THE ICE");
             }
             R.area = (uint8_t)area;
         }
@@ -7678,7 +7693,8 @@ static void draw_black_river(int g)
         int d = 9 + (int)(h >> 5) % (BLACK_D - 16), len = 7 + (int)(h >> 14 & 15), x = x0 + (int)((h & 1023) + R.now / (38 + (h >> 20 & 31))) % W, in = black_in(d);
         for (int i = 0; i < len; i++) if (x + i > x0 + in && x + i < x0 + W - in) npx(x + i, g + d, 30 - iabs(2 * i - len) - d / 12);
     }
-    swim(F_BURBOT, BLACK_ICE0 + 150, 181, 60, 44, 8017u); swim(F_WELS, BLACK_ICE0 + 134, 155, 102, 71, 7001u);
+    swim(F_BURBOT, BLACK_ICE0 + 150, 181, 60, 44, 8017u);
+    if (wels_seen()) swim(F_WELS, BLACK_ICE0 + 134, 155, 102, 71, 7001u);
     static const struct { int16_t x, y, d; uint8_t dur; } EELS[] = {{58, 98, 110, 41}, {200, 106, 100, 44}, {150, 126, 110, 47}, {84, 148, 70, 53}};
     for (int k = 0; k < 4; k++) swim(F_EEL, BLACK_ICE0 + EELS[k].x, EELS[k].y, EELS[k].d, EELS[k].dur, 9001u + (uint32_t)k * 10u);
     swim(F_ASP, BLACK_ICE0 + 80, 138, 180, 23, 60013u); swim(F_ASP, BLACK_ICE0 + 170, 114, 140, 19, 60029u);
@@ -10311,18 +10327,17 @@ static void draw_radio(void)
         else ss(&b, "THE NEIGHBOUR HAS FISHING TASKS");
         gfx_text(14, 117, buf, C_G1);
     }
-    {   /* Silver (Dec 22): when the salmon is in the river; hours in a row are one stay */
-        int a = 0, e, now;
-        while (a < 24 && !salmon_hour(p + a)) a++;
-        for (e = a; e < a + 12 && salmon_hour(p + e); ) e++;
-        now = !a;
+    {   /* Silver (Dec 22, and the wels Dec 26): which of the two is in its river or comes next, and which after it; hours in a row are one stay */
+        int a = p, e, now;
+        while (a < p + 24 && !visitor(a)) a++;
+        for (e = a; e < a + 12 && visitor(e) == visitor(a); ) e++;
+        now = a == p;
+        int t = (now ? e : a) * per, f0 = visitor(a);
+        while (e < a + 24 && !visitor(e)) e++;
+        int t1 = e * per;
         b = sb(buf, sizeof buf);
-        if (a >= 24) ss(&b, "NO SALMON TODAY");
-        else {
-            ss(&b, now ? "SALMON IN THE RIVER UNTIL " : "NEXT SALMON: ");
-            if (!now) { int f0 = (p + a) * per; si2(&b, f0 % DAY / 60); ss(&b, ":"); si2(&b, f0 % 60); ss(&b, "-"); }
-            int f1 = (p + e) * per; si2(&b, f1 % DAY / 60); ss(&b, ":"); si2(&b, f1 % 60);
-        }
+        ss(&b, now ? "" : "NEXT: "); ss(&b, FISH_NAME[f0]); ss(&b, now ? " UNTIL " : " "); si2(&b, t % DAY / 60); ss(&b, ":"); si2(&b, t % 60);
+        ss(&b, ", THEN "); ss(&b, FISH_NAME[visitor(e)]); ss(&b, " "); si2(&b, t1 % DAY / 60); ss(&b, ":"); si2(&b, t1 % 60);
         gfx_text(14, 131, buf, now ? C_O : C_I);
     }
     gfx_rect(14, 144, 292, 1, C_B1);
