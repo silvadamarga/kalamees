@@ -91,6 +91,16 @@ static void dev_build(void)
             DEV_FIELD(0, dev_str2(base, "bones"), "Recipes", "Bones", r->bones, 0, 0, 255);
             DEV_FIELD(0, dev_str2(base, "xp"), "Recipes", "Crafting XP for making it", r->xp, 0, 0, 255);
         }
+    static const char *const an[NAXE] = {"axe.1.", "axe.2.", "axe.3.", "axe.4.", "axe.5."};
+    for (int t = 0; t < NAXE; t++) {
+        Recipe *r = (Recipe *)&AXE[t];
+        DEV_FIELD(0, dev_str2(an[t], "spruce"), "Recipes", "Spruce logs", r->spruce, 0, 0, 255);
+        DEV_FIELD(0, dev_str2(an[t], "pine"), "Recipes", "Pine logs", r->pine, 0, 0, 255);
+        DEV_FIELD(0, dev_str2(an[t], "birch"), "Recipes", "Birch logs", r->birch, 0, 0, 255);
+        DEV_FIELD(0, dev_str2(an[t], "maple"), "Recipes", "Maple logs", r->maple, 0, 0, 255);
+        DEV_FIELD(0, dev_str2(an[t], "bones"), "Recipes", "Bones", r->bones, 0, 0, 255);
+        DEV_FIELD(0, dev_str2(an[t], "xp"), "Recipes", "Crafting XP for making it", r->xp, 0, 0, 255);
+    }
 
     /* state */
     Knob *k;
@@ -99,6 +109,7 @@ static void dev_build(void)
     DEV_FIELD(1, "hearts", "Player", "Hearts, 0 = dead at the next minute", S.hp, 1, 0, 5);
     DEV_FIELD(1, "stove", "Player", "Stove heat left (game min)", S.stove, 1, 0, 1000000);
     DEV_FIELD(1, "tmap", "Stuff", "The treasure map carried, 0 = none", S.tmap, 0, 0, NTMAPS);
+    DEV_FIELD(1, "axe", "Stuff", "The best axe made, 0..5", S.axe, 0, 0, NAXE);
     DEV_FIELD(1, "hatchet", "Stuff", "Kalev's hatchet: 0 none, 1 got it, 2 in use", S.hatchet, 0, 0, 2);
     DEV_FIELD(1, "mittens", "Stuff", "1 = Kalev's mittens found", S.mittens, 0, 0, 1);
     DEV_FIELD(1, "thermos", "Stuff", "Kalev's thermos: 0 none, 1 full, else 1 + minutes till full", S.thermos, 0, 0, 255);
@@ -124,6 +135,8 @@ static void dev_build(void)
     DEV_FIELD(1, "fibres", "Stuff", "Fibres for cord", S.fibres, 0, 0, 99);
     DEV_FIELD(1, "cord", "Stuff", "Cord at home", S.cord, 0, 0, 99);
     DEV_FIELD(1, "worms", "Stuff", "Worms for the kirp", S.worms, 0, 0, 99);
+    DEV_FIELD(1, "fat", "Stuff", "Fat ones among them", S.fat, 0, 0, 999);
+    DEV_FIELD(1, "bonemeal", "Stuff", "Bags of bone meal carried", S.bonemeal, 0, 0, 99);
     DEV_FIELD(1, "cat_fed", "Stuff", "Fish given to the wild cat", S.cat_fed, 0, 0, 9);
     DEV_FIELD(1, "cat_home", "Stuff", "Cat lives in the bunker (0/1)", S.cat_home, 0, 0, 1);
     DEV_FIELD(1, "rooms", "Stuff", "Bunker rooms dug: 0 none, 1 workshop, 2 +fish cellar, 3 +woodshed, 4 +smokehouse, 5 +puskar room", S.rooms, 0, 0, NROOMS);
@@ -145,6 +158,10 @@ static void dev_build(void)
     DEV_FIELD(1, "stuck_fox", "Gear", "Arrows stuck in the fox", S.stuck[2], 0, 0, 99);
     DEV_FIELD(1, "silver_kirp", "Gear", "Silver kirp tier 0..3", S.sil_kirp, 0, 0, 3);
     DEV_FIELD(1, "lures", "Gear", "Neighbours' goods, add up: 1 red spoon, 2 bloodworm jig, 4 silver minnow, 8 gold spinner, 16 salmon fly, 32 salmon bait, 64 ski wax, 128 wool socks", S.lures, 0, 0, 255);
+    DEV_FIELD(1, "points", "Gear", "The neighbour's points", S.points, 0, 0, 9999);
+    DEV_FIELD(1, "line", "Gear", "Strong line tier 0..3", S.line, 0, 0, 3);
+    DEV_FIELD(1, "task", "Gear", "The neighbour's task: the kind of fish (F_), 0 = none yet", S.task, 0, 0, NFISH - 1)->ro = 1;
+    DEV_FIELD(1, "task_left", "Gear", "...how many still to bring", S.task_left, 0, 0, 99)->ro = 1;
     DEV_FIELD(1, "skis", "Gear", "Skis made (0/1)", S.skis, 0, 0, 1);
     DEV_FIELD(1, "ore", "Stuff", "Silver ore carried", S.ore, 0, 0, 99);
     DEV_FIELD(1, "silver", "Stuff", "Smelted silver at home", S.silver, 0, 0, 99);
@@ -346,7 +363,7 @@ DEV_EXPORT(dev_action) int dev_action(int a, int arg, int arg2)
         S.tier[UP_ROD] = (uint8_t)tier_max(UP_ROD); S.tier[UP_SLED] = (uint8_t)tier_max(UP_SLED); S.tier[UP_BOW] = (uint8_t)tier_max(UP_BOW);
         S.bucket = (uint8_t)tier_max(UP_BUCKET); S.pack_tier = (uint8_t)tier_max(UP_PACK); S.still_tier = (uint8_t)tier_max(UP_STILL);
         S.cellar_tier = (uint8_t)tier_max(UP_CELLAR); S.shed_tier = (uint8_t)tier_max(UP_SHED); S.sil_kirp = (uint8_t)tier_max(UP_KIRP);
-        S.skis = S.tent = 1; tent_ice();
+        S.skis = S.tent = 1; tent_ice(); S.axe = NAXE;
         S.arrows = (uint8_t)imax(S.arrows, 40); S.sil_arrows = (uint8_t)imax(S.sil_arrows, 20);
         S.lures = 255;
         return 1;

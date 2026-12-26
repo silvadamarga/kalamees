@@ -42,4 +42,8 @@ F(heap, 10)
 /* v50 */
 A(caught_black, 3 + i) A(best_black_cm, 50 + i) A(ever_black_cm, 53 + i) A(best_black_g, 1700 + i) A(ever_black_g, 2000 + i)
 /* v51 */
-A(caught_deep, 5 + i) A(best_deep_cm, 71 + i) A(ever_deep_cm, 74 + i) A(best_deep_g, 700 + i) A(ever_deep_g, 800 + i) F(misses, 4)
+A(caught_deep, 5 + i) A(best_deep_cm, 71 + i) A(ever_deep_cm, 74 + i) A(best_deep_g, 700 + i) A(ever_deep_g, 800 + i) F(misses, 4) F(axe, 2)
+/* the neighbour's fishing task and points, in former pad bytes (Dec 26) */
+F(task, 6) F(task_left, 2) F(task_cm, 0) F(task_n, 4) F(task_run, 3) F(line, 1) F(points, 57)
+/* bone meal and fat worms, in former pad bytes (Dec 26) */
+F(fat, 2) F(heap_fat, 3) F(bed_fat, 5)

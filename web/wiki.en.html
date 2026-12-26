@@ -29,7 +29,7 @@
 <tbody>
 <tr><td><b>◀ ▶</b></td><td>arrows, A and D</td><td>Walk. Tap twice to keep walking; any other button stops you. Tap three times to run: {{run_pct - 100}}% faster ({{run_ski_pct - 100}}% on skis), but it takes {{run_energy}}% of your energy a second and stops at {{run_stop}}%.</td></tr>
 <tr><td><b>▲ ▼</b></td><td>arrows, W and S</td><td>Set a line (▲) or jig (▼) at a hole, put wood in the stove, climb up and down the ladder.</td></tr>
-<tr><td><b>A</b></td><td>X, K, space</td><td>Act: chop, drill, cook, dig. Keep tapping while you chop, jig or mine silver to work up to twice as fast.</td></tr>
+<tr><td><b>A</b></td><td>X, K, space</td><td>Act: chop, drill, cook, dig. Hold it or keep tapping while you chop, jig or mine silver to work up to twice as fast.</td></tr>
 <tr><td><b>B</b></td><td>Z, J</td><td>Stop working. Outside, hold and let go to shoot the bow. At home, it tells what the room is for.</td></tr>
 <tr><td><b>TIME</b></td><td>T</td><td>Pack, supplies and skills.</td></tr>
 <tr><td><b>GAME</b></td><td>G, Enter</td><td>Menu: difficulty, language, how to play, new winter.</td></tr>
@@ -47,7 +47,7 @@
 <li><b>Deep woods</b>Pine, birch, the fox.</li>
 <li class="home"><b>Bunker</b>Home, with the home woods beside it.</li>
 <li><b>Lake</b>Jigging and baited lines.</li>
-<li><b>Far ice</b>The biggest fish. The neighbour's shop.</li>
+<li><b>Far ice</b>The biggest fish. The neighbour with his fishing tasks.</li>
 <li class="dark"><b>Dark forest</b>Maples and the wolf.</li>
 <li class="dark"><b>Darkest forest</b>Past the cave's mouth. Giant trees shut out the sky. Too dark to enter without the headlamp, a crystal from the winter's first werewolf, and with it you still see only a little. Bats, and something else. Deep in it runs the wide black river, with eel, asp and wels catfish.</li>
 <li class="dark"><b>Cave</b>The cave bear, and something behind its den.</li>
@@ -64,7 +64,7 @@
 <li>Lake fish must be cooked first. A beginner burns about one in three, because Cooking 1 means a {{burn_start_pct10 // 10}}% risk.</li>
 <li><b>Dry fish over the stove.</b> Each ▲ at the stove hangs one raw fish on the lines, the biggest first, 12 at most. After {{dur(dry_min)}} over a lit stove they are dry, also when the game is closed. ▲ takes them down. Dried fish never goes bad and gives {{dry_food_pct - 100}}% more food than cooked.</li>
 <li><b>Fish soup never burns.</b> With water and a wooden spoon at home, A at the stove makes soup. The spoon is not used up. One full bucket makes 4 soups.</li>
-<li>Every fish you eat gives bones. A fish eaten by itself at home gives only 1. Bones pay for gear, arrows and lures.</li>
+<li>Every fish you eat gives bones. A fish eaten by itself at home gives only 1. Bones pay for gear, arrows and bone meal.</li>
 </ul>
 <h3>Energy</h3>
 <p>Full energy lasts {{dur(energy_out_min)}} outside and {{dur(energy_in_min)}} in the bunker. Below {{energy_tired}} you walk slower. You get it back on the bench by the lit stove and in bed, both from empty to {{rest_fast_to}} in {{dur(rest_fast_min)}}. The rest takes {{dur(energy_rest_min * (100 - rest_fast_to) / 100)}} on the bench and {{dur(energy_sleep_min * (100 - rest_fast_to) / 100)}} in bed. It also comes from food (+{{energy_eat}}) and from puskar, the home-made moonshine (full at once).</p>
@@ -87,6 +87,7 @@
 <ul>
 <li><b>Jigging (▼)</b> is quick: a fish about every {{jig_wait_s}} s, faster at higher levels. It goes on by itself until the pack is full. It works only while the game is open.</li>
 <li><b>Worms</b> {{pic('i_worm')}} make jigging {{worm_pct}}% quicker. Dig {{worm_dig}} from the compost pile in the bog, or grow them in the worm room. Feed the empty pile {{compost_bones}} bones (A) for {{worm_dig}} worms, or as many fish as you like (▲), {{worm_dig}} worms for each. They are there {{dur(worm_back_min)}} after the last feeding. Each bite takes one worm. Without worms you jig with your lure.</li>
+<li><b>Fat worms</b> grow from bone meal, which you make from bones at the workbench. A bag gives {{meal_worms}}, in the compost pile or the worm room. The fish bite no faster than with other worms, but they are bigger, and trophy fish come {{fat_trophy_x}} times as often. The jig takes the fat ones first.</li>
 <li><b>A baited line (▲)</b>, called “und” in the game, fishes for you even when the game is closed. Come and land the fish within {{dur(escape_s / 60)}}, or it gets away.</li>
 <li><b>The bait matters:</b> a roach is best for pike ({{100 - und_roach_burbot - und_roach_zander}}%), a ruff for burbot ({{und_ruff_burbot}}%) and zander ({{und_ruff_zander}}%). A perch gets {{100 - und_perch_burbot - und_perch_zander}}% pike and {{und_perch_burbot}}% burbot. If you have several kinds, ◀ ▶ choose and ▲ sets the line. A line set between {{night_from}}:00 and {{night_to}}:00 gets more burbot, and the far ice has more zander.</li>
 <li>You start with {{lines_start}} lines. You get one more at Fishing levels {{line2_lv}}, {{line3_lv}} and {{line4_lv}}.</li>
@@ -96,7 +97,7 @@
 <li><b>Pull:</b> when a fish bites, you have {{dec(strike_ms)}} s to press ▲. Hold it, and the fish comes up. It swims about and pulls the line: let go when the meter over the hole says so, and hold again when it has dropped. If the meter fills up, the fish tears loose, and if you leave the line slack for {{dec(strike_ms)}} s, it gets off. Small fish come up if you only hold; salmon, asp and eel fight the hardest, and the heavier the fish, the harder it pulls. Each rod upgrade makes the meter fill {{fight_rod_pct}}% slower. A fish you pull out gets a second try at a bigger size. <b>Perch, roach and ruff hook themselves</b>, so for them you can jig hands-free. Any other fish is gone without a pull, so in the rivers you always have to pull. A fish that comes up by itself always gives {{afk_xp}} XP. A bottle comes up by itself too. A legendary fish stays at the hole and bites again after the next fish.</li>
 <li><b>Near the ice:</b> roach, perch and {{ide_pct}}% <b>ide</b>. <b>Half way down:</b> perch, whitefish and bream, more bream under the far ice. <b>At the bottom:</b> perch and ruff, and <b>zander</b> if you tap A: {{zander_tap_pct}}%, under the far ice {{zander_tap_far_pct}}%.</li>
 <li><b>Bottles:</b> about one jig bite in {{bottle_one_in}} is a bottle. If you carry no treasure map, {{bottle_map_pct}}% have one, and the rest a short message. The fish stays at the hole.</li>
-<li><b>Whitefish</b> are shy and like a calm jig half way down in the lake: {{whitefish_pct}}% of catches there when you don't tap A, only {{whitefish_tap_pct}}% when you do. Even one tap usually scares it off.</li>
+<li><b>Whitefish</b> are shy and like a calm jig half way down in the lake: {{whitefish_pct}}% of catches there when you don't tap A, only {{whitefish_tap_pct}}% when you do. Even one tap, or holding A, usually scares it off.</li>
 <li>A hole gives {{hole_catches}} fish, then rests for {{dur(hole_rest_min)}}. After {{dur(hole_life_min)}} the hole freezes over, but not while a line or a hooked fish is in it, or while it rests. Resting holes don't count towards your open holes. New holes must be a good way from the old ones.</li>
 <li>Fish bite just as well by the shore, but the biggest are in the deep under the far ice.</li>
 </ul>
@@ -140,6 +141,7 @@
 <li><b>Christmas:</b> from December 1 to January 6 the spruces wear a star, baubles and lights. They chop as usual.</li>
 <li><b>Treasure maps</b> {{pic('hatchet')}} show a place in the woods. A map takes one place in the pack. Look at it there, stand on the X and dig with A. The first chest of a winter has Kalev's hatchet, which chops {{hatchet_pct}}% faster and is yours until the winter ends. The second has his mittens (outside you tire {{mittens_pct}}% slower), the third his thermos {{pic('i_thermos')}}: hot tea fills your energy, and {{dur(thermos_min)}} later it is full again. Pick it in the pack and press A. Later chests have one of these: {{map_silver}} silver, {{chest_bones}} bones, {{chest_worms}} worms, {{chest_puskar}} puskar or, rarely, a spoon with a star.</li>
 <li>Every level above the required one makes chopping {{chop_lvl_pct}}% faster.</li>
+<li><b>Better axes</b> are made at the workbench from Woodcutting {{axe1_lv}}, {{axe2_lv}}, {{axe3_lv}}, {{axe4_lv}} and {{axe5_lv}} on, one after the other. Each chops {{axe_fast_pct}}% faster and adds {{axe_log_pct}}% to the chance that a second log comes with the first, XP too. They take many bones. You see the axe by the colour of its blade.</li>
 <li>The stove holds up to {{dur(stove_max_min)}} of heat. When it feeds itself it takes the best wood first, so maple goes before spruce: make your maple gear in time. A log you add yourself (▼) is the plainest one, spruce first.</li>
 </ul>
 </section>
@@ -162,7 +164,7 @@
 ('<b>Aquarium</b><br>lower floor, on the right', cost(aqua_spruce, aqua_pine), 'A home for legendary fish. Feed them worms and they grow.'),
 ('<b>Bone altar</b><br>lower floor, on the left', cost(altar_spruce, altar_pine), f'{altar_bones} bones give {dur(luck_min)} of fish luck, up to {dur(luck_max_min)} in all. Big and legendary fish come more often.'),
 ('<b>Smoke sauna</b><br>lower floor, left of the altar', cost(0, sauna_pine, sauna_birch), f'Fills your energy at once. One heating takes {sauna_logs} birch logs and {sauna_water * 25}% of a bucket of water. It also smelts silver ore. Dig the altar first.'),
-('<b>Worm room</b><br>lower floor, left of the sauna', cost(wroom_spruce, 0, wroom_birch), f'{wroom_bones} bones grow {wroom_worms} worms in {dur(wroom_min)}. Any fish from the pack (▲) grows {wroom_fish} worms and one more for each bone in it. The bed holds any number, and many take just as long as a few. Dig the sauna first.'),
+('<b>Worm room</b><br>lower floor, left of the sauna', cost(wroom_spruce, 0, wroom_birch), f'{wroom_bones} bones grow {wroom_worms} worms in {dur(wroom_min)}. Any fish from the pack (▲) grows {wroom_fish} worms and one more for each bone in it. The bed holds any number, and many take just as long as a few. A bag of bone meal grows {meal_worms} fat worms. Dig the sauna first.'),
 ])}}
 </tbody></table></div>
 <h3>The cat and the mice</h3>
@@ -195,8 +197,8 @@
 <p>Fishing, Cooking, Woodcutting and Crafting go up to level {{max_lvl}}. Level 10 needs {{lvl_xp * 81}} XP, level 20 {{lvl_xp * 361}} and level {{max_lvl}} {{lvl_xp * (max_lvl - 1) ** 2}}.</p>
 <ul>
 <li><b>Fishing:</b> with each level lines bite {{wait_lvl_pct}}% sooner, after level {{wait_knee_lv}} only {{wait_late_pct}}% a level. The river jig bites {{jig_lvl_pct}}% sooner with each level. The lake jig speeds up a little too, from {{jig_wait_s}} s to {{jig_top_s}} s at level {{max_lvl}}. Also more lines and river fish.</li>
-<li><b>Cooking:</b> fish burn less often, and each level gives {{eat_lvl_pct}}% more food.</li>
-<li><b>Woodcutting:</b> new trees and faster chopping.</li>
+<li><b>Cooking:</b> fish burn less often, and from level {{burn_zero_lv}} on never. Each level gives {{eat_lvl_pct}}% more food.</li>
+<li><b>Woodcutting:</b> new trees, better axes and faster chopping.</li>
 <li><b>Crafting:</b> better gear.</li>
 </ul>
 </section>
@@ -210,14 +212,27 @@
 <section id="kaubad">
 <h2>Potatoes, puskar and neighbours</h2>
 <div class="game">{{pic('potato', 16, 4, 64)}} {{pic('i_puskar', 0, 4)}} {{pic('river_npc', 26, 4)}}</div>
-<p><b>Potatoes are money, not food.</b> 4 wild plants grow in the bog, where lava below keeps the snow away, and ripen in {{dur(potato_grow_min)}}. A plant gives {{potato_yield}} potatoes. With compost it gives {{potato_fed_yield}}: dig out the whole compost pile next to them, and you throw the compost on all 4 plants.</p>
+<p><b>Potatoes are for puskar, not for eating.</b> 4 wild plants grow in the bog, where lava below keeps the snow away, and ripen in {{dur(potato_grow_min)}}. A plant gives {{potato_yield}} potatoes. With compost it gives {{potato_fed_yield}}: dig out the whole compost pile next to them, and you throw the compost on all 4 plants. With a bag of <b>bone meal</b> in the pile a plant gives {{potato_meal_yield}} and is ripe in {{dur(potato_meal_min)}}.</p>
 <p><b>Puskar</b>, the home-made moonshine, heals {{puskar_hearts}} hearts, fills your energy at once and is money at the river neighbour's. Keep a couple of bottles ready before you go hunting.</p>
 <h3>The neighbour on the far ice</h3>
-<p>Every day he buys one kind of raw fish and pays {{ORDERS[0][2]}} potatoes. The radio says what he wants today: {{order_list()}}. You buy a lure once and it works until the end of the winter.</p>
+<p>He gives you <b>fishing tasks</b>, one at a time: bring him so many raw fish of one kind. There is no hurry, and you can bring a few at a time. When the task is done you get points and the next task at once. He asks only for fish you can catch at your Fishing level, and the radio reminds you what he wants.</p>
+<ul>
+<li>Every {{task_bonus_every}}th task pays {{task_bonus_x}} times the points.</li>
+<li>Now and then he wants one <b>big</b> perch, roach, ruff, whitefish or grayling and says how long it must be. It pays like {{task_big_pay}} of them.</li>
+<li>You can swap a task you don't like, once a day for free, after that for {{task_swap_pts}} points.</li>
+<li>Give him the fish before you cook: he takes them only raw, from the pack.</li>
+</ul>
 <div class="scroll"><table class="stack">
-<thead><tr><th>Lure</th><th>Price</th><th>What it gives</th></tr></thead>
+<thead><tr><th>Fish</th><th>Fishing</th><th>How many</th><th>Points</th><th>Where it bites</th></tr></thead>
 <tbody>
-{{rows((f'<b>{word(n)}</b>', f'{p} potatoes' + (f', {b} bones' if b else ''), word(e)) for n, e, p, b, _ in SHOP)}}
+{{task_table()}}
+</tbody></table></div>
+<p>He asks for more fish as your level grows. Points buy what he sells. Lures and the strong line last until the end of the winter.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Item</th><th>Points</th><th>What it gives</th></tr></thead>
+<tbody>
+{{rows((f'<b>{word(n)}</b>', p, word(e)) for n, e, p, _ in SHOP)}}
+{{rows([('<b>Strong line</b>, 3 steps', f'{line_pts1}, {line_pts2}, {line_pts3}', f'Each step: the pull meter fills {line_pull_pct}% slower, and {line_hold_pct} percentage points fewer fish get away from the river lines'), ('<b>1 silver</b>', silver_pts, 'As often as you like, once you have killed your first wolf')])}}
 </tbody></table></div>
 <h3>The river neighbour on the east bank</h3>
 <div class="scroll"><table class="stack">

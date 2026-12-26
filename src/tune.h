@@ -158,7 +158,7 @@
     X(hot_pct,            35, "Radio", "The fish the forecast names: this % of catches where it lives are that fish") \
     X(hot_wait_pct,       70, "Radio", "The fish the forecast names bites after this % of the usual wait") \
     X(mast_h,             64, "Radio", "The radio aerial's mast: px above the snow (Silver: up into the sky)") \
-    X(escape_s,        36000, "Fishing", "Hooked fish gets away after (real s; Silver, Dec 26: a night or a workday, was 10800)") \
+    X(escape_s,        93600, "Fishing", "Hooked fish gets away after (real s; Silver, Dec 26: 26 h, so once a day is often enough; was 36000, and 10800 before)") \
     X(hole_catches,       10, "Fishing", "Fish per hole before it is fished out (Silver, Dec 23; was 8)") \
     X(hole_rest_min,      60, "Fishing", "Fished-out hole recovers after (game min)") \
     X(holes_extra,         1, "Fishing", "Open holes allowed = lines you can set + this; resting holes do not count (Silver: holes need a limit)") \
@@ -375,6 +375,20 @@
     X(fibre_ms,          4000, "Cord", "Stripping the willow takes (ms), three pulls") \
     X(nest_fibre_pct,      15, "Cord", "Bird's nest: % with fibres, out of the empty ones") \
     X(nest_fibres,          3, "Cord", "Fibres in a bird's nest") \
+    X(task_bonus_every,     5, "Tasks", "The neighbour's fishing tasks (Silver, Dec 26; all of this section's numbers Claude's, the kinds and counts are TASK in game.c): every so many pays more") \
+    X(task_bonus_x,         3, "Tasks", "...this many times the points") \
+    X(task_big_one_in,      6, "Tasks", "One task in this many for a common fish wants a single big one") \
+    X(task_big_pct,        80, "Tasks", "...at least this far (%) from the kind's smallest to its usual biggest") \
+    X(task_big_pay,         5, "Tasks", "...and pays as this many of them") \
+    X(task_new_lvls,       10, "Tasks", "A kind comes twice as often until you are this many levels past its own") \
+    X(task_salmon_h,        3, "Tasks", "A salmon is asked for only when one swims by within this many hours, this one counted") \
+    X(task_swap_pts,        3, "Tasks", "Swapping a task: one a day is free, then it takes these points") \
+    X(line_pts1,           40, "Tasks", "Strong line, 1st step: points") \
+    X(line_pts2,           90, "Tasks", "...the 2nd") \
+    X(line_pts3,          160, "Tasks", "...the 3rd") \
+    X(line_pull_pct,        8, "Tasks", "Strong line: each step makes the pull meter fill this % slower") \
+    X(line_hold_pct,        8, "Tasks", "...and takes this off the river lines' chance to get away") \
+    X(silver_pts,          30, "Tasks", "1 silver from the neighbour, once you have killed a wolf: points") \
     X(net_lv,              12, "Net", "Fishing level for the net (all of this section: Dec 25, numbers Claude's)") \
     X(net_cord,             6, "Net", "Cords in the net") \
     X(net_every_min,       90, "Net", "The net catches one after (game min), also with the game closed") \
@@ -395,6 +409,14 @@
     X(silver_tips,        10, "Silver", "Plain arrows one batch tips with silver, fewer if you have fewer (each fells a wolf; Silver, Dec 23: 10, was 3)") \
     X(silver_per_kirp,     3, "Silver", "Silver each star of the silver kirp takes") \
     X(silver_per_store,    3, "Silver", "Silver the last fish cellar and woodshed upgrades take, each (Silver, Dec 23; number Claude's)") \
+    X(axe1_lv,             8, "Axe", "Woodcutting level for the spruce axe (the axes: Silver, Dec 26, an idea from RuneScape; numbers Claude's)") \
+    X(axe2_lv,            13, "Axe", "...the pine axe") \
+    X(axe3_lv,            18, "Axe", "...the birch axe") \
+    X(axe4_lv,            23, "Axe", "...the maple axe") \
+    X(axe5_lv,            28, "Axe", "...the silver axe") \
+    X(axe_fast_pct,        8, "Axe", "Each axe swings this % faster, on top of Kalev's hatchet") \
+    X(axe_log_pct,         8, "Axe", "Each axe adds this % chance that a log comes with another one, with its XP") \
+    X(silver_per_axe,      4, "Silver", "Silver the silver axe takes") \
     X(silver_per_sled,     6, "Silver", "Silver the last sled upgrade takes (Silver, Dec 24)") \
     X(silver_kirp_pct,    20, "Silver", "Silver kirp: jigging bites come this % sooner with 1 star, lake and river") \
     X(silver_kirp_step_pct, 10, "Silver", "Silver kirp: % sooner still for each star after the first (3 stars)") \
@@ -446,12 +468,17 @@
     X(potato_grow_min,   360, "Potatoes", "Wild potato plants are ripe after (game min), then grow again") \
     X(potato_yield,        2, "Potatoes", "Potatoes dug up from a plant") \
     X(potato_fed_yield,    5, "Potatoes", "Potatoes dug up when it got compost") \
+    X(potato_meal_yield,   8, "Potatoes", "Potatoes dug up when its compost had bone meal in it (Silver, Dec 26: a stronger fertilizer; its numbers are Claude's)") \
+    X(potato_meal_min,   240, "Potatoes", "...and it is ripe after this (game min)") \
     X(potato_food_min,    45, "Potatoes", "Baked potato = this many minutes of warm drain") \
     X(cook_potato_xp,      4, "Potatoes", "Cooking XP for baking a potato") \
     /* the compost pile in the bog (Silver, Dec 23: worms that make the kirp fast; 5 a pile and 1 h are Silver's numbers) */ \
     X(lava_glow,          75, "View", "Light the lava under the bog throws on the soil, % (0 = none)") \
     X(worm_dig,            5, "Fishing", "Worms in the compost pile for its bones, and for every fish (Silver, Dec 26: any number of fish)") \
     X(compost_bones,       5, "Fishing", "Bones the empty compost pile takes, or fish instead (Silver, Dec 25: it needs food like the worm room; number as there)") \
+    X(meal_worms,         10, "Fishing", "Fat worms from a bag of bone meal, in the compost pile or the worm bed (Silver, Dec 26; numbers Claude's)") \
+    X(fat_tries,           2, "Fishing", "Kirp with a fat worm: the fish's size is rolled this many times more, and the biggest counts") \
+    X(fat_trophy_x,        2, "Fishing", "...and trophy fish come this many times as often") \
     X(spread_ms,        5200, "Fishing", "Digging out the compost pile (ms): four spadefuls on the potatoes, the worms on the way") \
     X(worm_back_min,      60, "Fishing", "The compost pile's worms are there this long after it was last fed (game min)") \
     X(worm_ms,           630, "Fishing", "Taking the grown worms out of the worm bed (ms)") \
@@ -459,7 +486,8 @@
     /* cooking */ \
     X(burn_start_pct10, 350, "Cooking", "Burn chance at cooking lv 1 (tenths of %)") \
     X(burn_lvl_pct10,    34, "Cooking", "Burn chance -tenths of % per cooking level") \
-    X(burn_floor_pct,     5, "Cooking", "Burn chance never below (%)") \
+    X(burn_floor_pct,     5, "Cooking", "Burn chance stops falling here (%)...") \
+    X(burn_zero_lv,      25, "Cooking", "...and goes down again, 1 % every 3 levels, to nothing at this Cooking level (Dec 26, Claude's)") \
     X(cook_perch_xp,     12, "Cooking", "Cooking XP for a perch") \
     X(cook_pike_xp,      30, "Cooking", "Cooking XP for a pike") \
     X(cook_roach_xp,      10, "Cooking", "Cooking XP for a roach") \
@@ -484,6 +512,7 @@
     X(double_tap_ms,     300, "Skills", "Two taps within this many ms: left/right walk on by itself") \
     X(cook_ms,          5440, "Cooking", "Cooking one fish takes (ms, before act_speed_pct; the animation is 1360 a round) (Silver, Dec 24: slower, was 2720; number Claude's)") \
     X(spam_ms,           450, "Skills", "Tap A over and over while chopping or jigging: each tap keeps the work fast this long (ms) (Silver, Dec 21)") \
+    X(hold_ms,            250, "Skills", "...and A held longer than this (ms) works as fast as tapping (Silver, Dec 26)") \
     X(chop_spam_pct,     200, "Skills", "...chopping runs at this % speed while you keep tapping (was double tap, ~2x)") \
     X(jig_spam_pct,      200, "Skills", "...the river jig works at this % speed while you keep tapping (Silver, Dec 22: too fast, was 300)") \
     X(jig_spam_lake_pct, 140, "Skills", "...and the lake's, whose wait is shorter since Dec 26: tapped it is as fast as before") \
@@ -521,10 +550,9 @@
     /* other screen text and boxes */ \
     X(hole_box_dy,         6, "View: boxes & text", "Line timer box: px below the bait") \
     X(hole_box_y,         75, "View: boxes & text", "LEFT / OUT box top (picture row)") \
-    X(fish_size_var,      12, "View: boxes & text", "Fish swimming under the ice are up to this % smaller or bigger than drawn, each its own size (Silver, Dec 25; number Claude's)") \
+    X(fish_px_m,          60, "View: boxes & text", "Fish under the ice: px to a metre of fish, the same for every kind (Silver, Dec 26: true sizes; number Claude's)") \
+    X(fish_size_var,      12, "View: boxes & text", "Fish swimming under the ice are up to this % smaller or bigger than their kind, each its own size (Silver, Dec 25; number Claude's)") \
     X(bait_fish_pct,      75, "View: boxes & text", "The small fish on a baited line: % of its swimming size (Silver, Dec 23: a bit smaller; was 100)") \
-    X(hole_box_w,         44, "View: boxes & text", "Hole box width") \
-    X(hole_box_h,         22, "View: boxes & text", "Hole box height (text rows at +3 and +12)") \
     X(pop_y,              12, "View: boxes & text", "Floating +XP text start, surface (picture row)") \
     X(pop_ms,           1200, "View: boxes & text", "Floating +XP text shows this long (ms) (Silver, Dec 21: 2400 and 1500 too slow)") \
     X(pop_rise,          18, "View: boxes & text", "...and rises this many px, fast first then slowing (Silver: smoother)") \

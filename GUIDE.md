@@ -11,7 +11,7 @@ Everything turns on two stores: **wood** and **fish**.
 
 - Wood keeps the stove lit. A lit stove makes food last longer, lets you cook, and is where you rest.
 - Fish is food. Eating a fish also gives **bones**, and bones pay for nearly everything else: gear,
-  arrows, potatoes, lures.
+  arrows, worms, bone meal.
 - Logs also pay for gear and for every new room. So early on you are always short of wood.
 
 A good rhythm: chop a sled full of logs, set lines on the lake, go home, cook, rest by the fire, and come
@@ -106,8 +106,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   the third his **thermos**: hot tea that fills your energy, then it is full again an hour later, also while the game is off. Pick it in the pocket row of the pack and press A;
   with energy at 90 or more you keep the tea. They too are yours until the winter ends, and no animal takes them. Every chest after that has something by luck: 2 silver (30%), 15 bones (25%), 10 worms (20%),
   2 bottles of puskar (20%) or a spoon with a star (5%). The wolf and the bear take the map with the rest of the pack.
-- **Tap A twice** while chopping for an extra swing at once (one per swing), so tapping along chops up to
-  about twice as fast. B or walking stops chopping.
+- **Hold A or keep tapping it** while chopping: you chop about twice as fast. B or walking stops chopping.
 - When the fire is about to go out, the stove takes the best wood from the box by itself: maple, birch, pine, then spruce, also with the game off. So make your
   maple gear in time, or add logs yourself: DOWN at the stove puts in the plainest wood first, spruce. The smoker and still burn spruce first too.
 - The stove holds at most 24 h of heat. The log box holds 30 logs, or 60 with the woodshed.
@@ -117,7 +116,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 
 - With a full pack you can't jig or set a line (the bottom bar says PACK FULL).
 - **Jig** (DOWN at a hole, stand still): a roach or perch in about 45 s. It is quick, but it stops if
-  you move or press B. **Keep tapping A** to work the jig
+  you move or press B. **Hold A or keep tapping it** to work the jig
   faster, 1.4x in the lake and 2x in the rivers. After a catch it keeps jigging by itself until the pack is full
   (only while the game is open).
 - **Depth**: the kirp starts near the ice. While you jig, ↓ lowers the kirp and ↑ raises it. The lake has three depths, shown by small marks beside the line: near the ice,
@@ -133,8 +132,8 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   A fish that comes up without ↑ gives 9 Fishing XP, whatever kind it is. A pulled one gives its own XP, and never less than 9. A bottle comes up without ↑ too. A legendary fish is never lost: it stays at the hole and bites again after the next fish.
 - **Near the ice**: mostly roach and perch, and 1 jig in 10 is an **ide**.
 - **Half way down**: perch, bream (1 in 12, 1 in 7 under the far ice) and the shy **whitefish**: 3 jigs in 10 if you leave A alone, but only 6 in 100
-  if you tap. Even one tap usually scares it off and a commoner fish comes instead. It never takes a baited line or lives in the river.
-- **At the bottom**: perch and ruff. **Zander** hunt what runs: if you tap A, 1 jig in 7 brings one, 1 in 5 under the far ice. Without tapping none.
+  if you tap or hold it. Even one tap usually scares it off and a commoner fish comes instead. It never takes a baited line or lives in the river.
+- **At the bottom**: perch and ruff. **Zander** hunt what runs: if you tap A, 1 jig in 7 brings one, 1 in 5 under the far ice. Without tapping none. Holding A counts as tapping.
 - **Bottles**: about one jig bite in 30, in the lake or the river, is a bottle. If you carry no treasure map (see Wood), every other one has one in it,
   the rest a short message. It comes instead of the fish, but the fish stays at the hole and the worm on the hook.
 - **Worms** make the jig twice as fast, on the lake and in the river. Dig them from the compost pile in the bog, just east of
@@ -142,9 +141,11 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   Feed it 5 bones with A for 5 worms, or fish from the pack with UP, as many as you like: 5 worms for each, whatever fish it is. The worms are there 1 hour after the last feeding,
   also while the game is off. While they grow you can add more fish. The first pile of a winter has 5 worms. You can carry 999 worms.
   The jig uses a worm by itself if you have one, one for each bite, and
-  otherwise your lure. A worm replaces the lure's bonus. You can also grow them at home in the worm room (see The lower floor). The wolf and the bear take your worms too.
+  otherwise your lure. A worm replaces the lure's bonus.
+- **Fat worms** grow from bone meal (20 bones a bag at the workbench, 10 fat worms from a bag, in the compost pile or the worm room). The jig takes them first. The bites come
+  as fast as with other worms, but the fish are bigger: with a fat worm more than half are big enough for the neighbour's big-fish tasks, without one a third, and trophy fish come twice as often. You can also grow them at home in the worm room (see The lower floor). The wolf and the bear take your worms too.
 - **Baited line** (UP at a hole) on the lake: it takes a raw roach, ruff or perch from your pack as bait. If you have more than one kind, ← and → choose,
-  ↑ sets the line and B leaves it. A pike, burbot or zander bites in about 48 min of real time. Then go and land it: a hooked fish gets away after 10 h.
+  ↑ sets the line and B leaves it. A pike, burbot or zander bites in about 48 min of real time. Then go and land it: a hooked fish gets away after 26 h.
 - **The bait matters**: with a roach 70% are pike, 15% burbot and 15% zander. With a ruff 55% are burbot, 30% zander and 15% pike. With a perch it is 55% pike, 30%
   burbot and 15% zander. Under the far ice zander get 15 points more. Burbot hunt at night: a line set between 18:00 and 6:00 gets them 15 points more often. Both
   come off the pike first. The lake's lines take your smallest fish of the kind.
@@ -172,7 +173,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   open (for jigging); fished-out holes don't count, and stay where they are. Drilling another freezes your oldest empty one
   that isn't fished out, or several if rested holes have put you over the limit. All holes together stop at 10. Holes must be a good way apart (about half a second's walk).
 - Every Fishing level up to 10 makes lines bite 4% faster, every later one 1%, and the jig 2% all the way. The rod upgrades take
-  another 10% each off the jig's wait, and 10%, 6% and 3% off the line's, and the neighbour's lures another 20-25% each. Tapping A speeds the jig up on top of that.
+  another 10% each off the jig's wait, and 10%, 6% and 3% off the line's, and the neighbour's lures another 20-25% each. Holding or tapping A speeds the jig up on top of that.
 
 ## Water
 
@@ -195,8 +196,8 @@ Fishing, Cooking, Woodcutting and Crafting go up to level 33. Level L needs 12 �
 972 XP, level 15 is 2352, level 30 is 10092, level 33 is 12288. What each one gives:
 
 - **Fishing**: faster bites, more lines, trout at 10.
-- **Cooking**: less burning (35% at level 1, down to 5%), and 2% more food from every meal per level.
-- **Woodcutting**: pine at 10, birch at 15, maple at 20, faster chopping.
+- **Cooking**: less burning (35% at level 1, 5% at level 10, nothing from level 25), and 2% more food from every meal per level.
+- **Woodcutting**: pine at 10, birch at 15, maple at 20, a better axe at 8, 13, 18, 23 and 28, faster chopping.
 - **Crafting**: gear tiers 2 and 3 need Crafting 3 and 6, skis 4, the maple bow 5.
 
 ## The bunker, room by room
@@ -222,6 +223,14 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
   The spoons stay at home, so no animal takes them, and a new winter starts without any.
 - **Rod** (the jig bites 10% faster a tier, lines 10%, then 6%, then 3%): 4 spruce + 2 bones, then 4 pine + 6 bones, then 4 birch + 12 bones.
 - **Sled** (+5 logs a tier, 4 tiers, 10 → 15 → 20 → 25 → 30): 6 spruce, then 6 pine (Crafting 3), then 6 birch (Crafting 6), last 8 birch + 6 smelted silver (Crafting 8).
+- **Axes**, one after the other. Each chops 8% faster than the one before and adds 8% to the chance that a second log comes with the first
+  (40% with the last), with its XP. The blade has another colour each time. Kalev's hatchet comes on top.
+  - **Spruce axe** (Woodcutting 8): 6 spruce + 8 bones
+  - **Pine axe** (13): 8 pine + 30 bones
+  - **Birch axe** (18): 8 birch + 90 bones
+  - **Maple axe** (23): 6 maple + 180 bones
+  - **Silver axe** (28): 250 bones + 4 smelted silver
+- **Bone meal**: 20 bones a bag, as many as you like. It feeds the compost pile (more potatoes, sooner, and fat worms) or the worm bed (fat worms). You carry the bags, so the wolf and the bear take them.
 - **Cord**: 3 fibres, as many as you like. Each bow needs one for its string. The fibres come from the bark of the old
   **willow** at the bog's west end (A, 6 fibres, enough for both bows, again after 8 hours), and 3 bird's nests in 20 have 3. The wolf and the bear take the fibres you carry; the cord stays at home.
 - **Net** (Fishing 12): 4 pine + 6 cord. Made once, it fishes by itself, see [Fishing](#fishing).
@@ -253,18 +262,57 @@ Potatoes are not food. They are money and the base for puskar. They grow in the 
 
 - The 4 wild plants in the bog ripen in 6 h, also while the game is off, then grow again. Dug up, a plant
   gives 2 potatoes, or 5 with compost. Dig out the compost pile next to them and you throw the compost on all 4 plants.
+  With **bone meal** in the pile a plant gives 8, and it is ripe after 4 h. With a bag on you, A at the empty pile puts it in, instead of the 5 bones; an hour later you dig it all out.
   It lasts until you dig the plant up. Bones on the plants are no longer needed.
 - **Puskar** heals 2 hearts and fills your energy at once, so keep a bottle or two before going hunting. Potatoes, puskar
   and roe have their own row at the bottom of the pack and take no place in it. To drink a bottle, open the pack, go
   down past the last fish (or UP from the top row), pick it and press A.
   You can drink with a heart missing or with energy below 90; otherwise you keep the bottle.
-- The **neighbour** on the far ice sells lures. Each is bought once a winter and is paid in potatoes and
-  bones: red spoon (burbot and zander on the und −20%), bloodworm jig (lake jigging −25%), silver minnow (trout and
-  grayling −20%), gold spinner (pike −20%).
+- The **neighbour** on the far ice gives fishing tasks for points, and sells for points: see below.
 - The **river neighbour** stands on the river's east bank. He sells gear for puskar, each once a winter: salmon fly
   (2 bottles, salmon bites twice as often), salmon bait (3, a salmon is in the river one hour in 3, not 4), ski wax (3, skis glide 25% faster)
   and wool socks (4, outside you tire 25% slower). His advice: eat river fish raw, and the roe too.
   Beside him on the bank lies his boat, deep in snow. It waits for spring, and there is nothing to do with it yet.
+
+### The neighbour's fishing tasks
+
+Stand by the neighbour on the far ice and press A. He wants some raw fish of one kind, and the top row says where it bites. A on that row gives him what you have in the pack,
+also a few at a time. When he has them all you get **points** and at once the next task. There is no hurry: a task waits until it is done. A catch he wants says how far you are, like TASK 3/5.
+Tasks give no XP of their own; the fish gave theirs when you caught it. Bring the fish before you go home to cook, because he takes them only raw.
+
+| Fish | From Fishing | How many | Points |
+|---|---|---|---|
+| Perch, roach | 1 | 4 to 9, 4 to 8 | 4 to 9, 4 to 8 |
+| Ruff | 1 | 3 to 6 | 5 to 10 |
+| Pike | 3 | 1 to 3 | 4 to 11 |
+| Whitefish | 5 | 2 to 5 | 4 to 9 |
+| Burbot | 5 | 1 or 2 | 5 or 10 |
+| Bream | 8 | 1 or 2 | 6 or 11 |
+| Ide | 8 | 1 or 2 | 5 or 10 |
+| Zander | 8 | 1 to 3 | 3 to 10 |
+| Grayling | 10 | 3 to 6 | 6 to 12 |
+| Trout | 10 | 1 or 2 | 6 or 12 |
+| Salmon | 15 | 1 | 12 |
+| Eel (with the headlamp) | 20 | 3 to 6 | 6 to 13 |
+| Asp (with the headlamp) | 20 | 1 or 2 | 7 or 13 |
+
+- The higher your level, the more he asks for. He never wants the same kind twice running, and a salmon only when one swims by within 3 hours.
+- **Every 5th task pays triple.** Its points are orange.
+- 1 task in 6 for perch, roach, ruff, whitefish or grayling is for one **big** fish, and he says how long it must be. It pays as much as 5 of them.
+- **Another task** swaps the one you have: once a day for free, after that for 3 points.
+
+What the points buy:
+
+| Thing | Points | What it does |
+|---|---|---|
+| Red spoon | 10 | burbot and zander bite 20% sooner on a baited line |
+| Bloodworm jig | 15 | the jig in the lake bites 25% sooner |
+| Silver minnow | 25 | trout and grayling bite 20% sooner |
+| Gold spinner | 35 | pike bite 20% sooner on a baited line |
+| Strong line, 3 steps | 40, 90, 160 | each: the pull meter fills 8% slower, and 8 points fewer fish get away from the river lines |
+| 1 silver | 30 | as often as you like, but only after your first wolf |
+
+The lures and the strong line last for the winter, and so do your points. No animal takes them.
 
 ## The cat
 
@@ -329,7 +377,7 @@ shoot, back off, climb out to rest, and come back. The first kill gives the bear
 
 Bright veins of silver run in the wall of the bear's cave, just past where the bear pads about, so it will smell you there.
 While it sleeps in its den you can't mine: lure it out and kill it first.
-A breaks off a piece of ore, which takes about 8 seconds, or half that if you keep tapping A; B or walking stops it. The veins give 3 pieces, then have silver again after 2 hours.
+A breaks off a piece of ore, which takes about 8 seconds, or half that if you hold A or keep tapping it; B or walking stops it. The veins give 3 pieces, then have silver again after 2 hours.
 
 Your first piece of silver comes from the first wolf (see Hunting). Take the ore to the **smoke sauna**: one heating (3 birch logs, a quarter of the home bucket) smelts all the ore you carry
 and fills your energy as usual. At the workshop bench the silver makes:
@@ -401,6 +449,7 @@ The lower floor has four side rooms. Walk to the wall and press A: it shows the 
   5 bones, and 5 worms grow from them, also while the game is off. The bed holds any number, so tap A as often
   as you have bones for. They come one by one, and all are grown 1 hour after the last feeding, 5 or 100. A takes the grown ones. A fish does a little better than 5 bones: UP opens the pack
   at your fish and A gives the picked one to the worms, however it was made. 5 worms and one more for each bone in it: 6 from a perch, 8 from a pike, 9 from a salmon.
+  With a bag of bone meal on you, A feeds the bed that first: 10 fat worms (see Worms).
   You can give one fish after another. Without food no new worms come, but the ones in the bed stay, and the wolf and the bear can't take them.
 
 **Trophy fish.** About one catch in 40 to 50 (a high Fishing level helps only a little) outgrows its kind's usual
@@ -420,9 +469,7 @@ harsh weather). The radio tells you the weather now, the fish that bites well, w
 weather does to you and how long until the next harsh weather. Between the news come tips for
 the game and little-known fish facts. A turns to the next one,
 The radio says when the next salmon is in the river, or how long this one stays.
-The radio also says what the neighbour buys today: every day he wants some raw fish of one kind
-(say 3 perch, or 1 pike) for potatoes. Go to him on the far ice, A opens his shop, and A on the top row
-sells, once a day. Trout and grayling orders come only once you can fish the river.
+The radio also reminds you of the neighbour's fishing task and how many fish he still waits for.
 B shows the record fish: every kind's biggest this winter, and in the EVER column the biggest anyone
 has caught online and the angler's name (yellow when it is yours; offline, your own biggest).
 You start with a random 5-letter name; change it under NAME in the GAME menu or in the clothes corner of the ladder room.
