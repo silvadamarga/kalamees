@@ -83,7 +83,7 @@ SPRITES = [
     ('u_hoard', 'u_hoard.png'), ('u_sword', 'u_sword.png'), ('u_frog', 'u_frog.png'),
     ('u_lava', 'u_lava.png'), ('i_worm', 'i_worm.png'),   # art/scripts/lava.py (Silver: lava under the bog, worms)
     ('tent', 'tent.png'),   # art/scripts/tent.py (Silver: the ice fishing tent)
-    ('bucket', 'bucket.png'), ('bucket_e', 'bucket_e.png'),   # art/scripts/bucket.py (Silver: a tin bucket)
+    ('bucket', 'bucket.png'), ('bucket_e', 'bucket_e.png'), ('bucket_s', 'bucket_s.png'), ('bucket_se', 'bucket_se.png'),   # art/scripts/bucket.py (Silver: a tin bucket)
 ]
 # Extras the game draws only when a graphics idea for them is picked (art/ideas.py). Each is always
 # emitted; without an idea it is an empty sprite (frames 0) and costs no flash.

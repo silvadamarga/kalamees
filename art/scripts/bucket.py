@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Wooden water bucket (Silver, Dec 20: made of spruce at the workbench): a little pail of
 staves with two iron hoops and a bail handle, 9x11. bucket.png is full (water under the rim),
-bucket_e.png the same pail empty. Writes art/png/bucket.png and bucket_e.png."""
+bucket_e.png the same pail empty. bucket_s.png and bucket_se.png are the same two smaller, 7x8, for the
+sled and the ice hole (Silver, Dec 26: too big on the sled). Writes all four into art/png/."""
 import os
 from PIL import Image
 
@@ -22,6 +23,15 @@ FULL = ["..kkkkk..",
         "dkkkkkkkd",
         ".dmmmmmd."]
 EMPTY = [r if y != 4 else "deeeeeeed" for y, r in enumerate(FULL)]
+SMALL = [".kkkkk.",
+         "k.....k",
+         "dyyyyyd",
+         "dqisiqd",
+         "dwywwmd",
+         "dkkkkkd",
+         "dwywwmd",
+         ".dmmmd."]
+SMALL_E = [r if y != 3 else "deeeeed" for y, r in enumerate(SMALL)]
 
 
 def save(rows, name):
@@ -36,3 +46,5 @@ def save(rows, name):
 
 save(FULL, 'bucket.png')
 save(EMPTY, 'bucket_e.png')
+save(SMALL, 'bucket_s.png')
+save(SMALL_E, 'bucket_se.png')

@@ -608,6 +608,28 @@ static void ide_lives_in_the_lake(void)
     CHECK(S.holes[0].kfish == F_EEL && S.holes[1].kfish == F_IDE);
 }
 
+/* The tent's stove fries what is in the pack, never soup, and only while it burns; without a hole A still drills one. */
+static void tent_stove_fries(void)
+{
+    winter();
+    S.under = 0; S.tent = 1; S.tent_heat = 60; S.stove = 0; S.water = WATER_FULL; S.spoon[0][0] = 1;
+    memset(S.holes, 0, sizeof S.holes); S.nholes = 1; S.holes[0].x = TENT_X;
+    memset(S.pack, 0, sizeof S.pack); S.npack = 2; S.pack[0].k = S.pack[1].k = IT_PR;
+    set_px(TENT_X - 20); frames(2);
+    press(BTN_A);
+    CHECK(R.act == ACT_COOK && S.nholes == 1);
+    for (int i = 0; i < 3000 && R.act; i++) frames(1);
+    CHECK(!R.act && raw_count() == 0 && S.npack == 2 && S.cook_xp > 0 && S.water == WATER_FULL);
+
+    S.pack[0].k = IT_PR; S.tent_heat = 0;            /* a cold stove cooks nothing */
+    press(BTN_A);
+    CHECK(!R.act && raw_count() == 1);
+
+    S.tent_heat = 60; S.nholes = 0; set_px(TENT_X + 20); frames(2);
+    press(BTN_A);
+    CHECK(R.act == ACT_DRILL && S.nholes == 1 && S.holes[0].x == TENT_X);
+}
+
 int main(void)
 {
     newer_save_stays_offline();
@@ -632,6 +654,7 @@ int main(void)
     bait_matters();
     new_fish_are_fish();
     ide_lives_in_the_lake();
+    tent_stove_fries();
     printf("rules: %d checks, %d wrong\n", checks, bad);
     return bad > 0;
 }
