@@ -1023,6 +1023,23 @@ static void b_stops(void)
     press(BTN_B); CHECK(!R.auto_dir && !R.info); int x = S.px; frames(30); CHECK(S.px == x);
     press(BTN_B); CHECK(R.info);
 }
+/* The reel's pitch and pace tell how full the pull meter is; really close to the ice it clicks at its fastest. */
+static void reel_tells_the_pull(void)
+{
+    winter(); kirp_at(RIVER_X + 130, DEP_BOT, 1000000); R.jig_leg = R.jig_bottle = 0; R.jig_fish = F_SALMON; fight_start();
+    int all = reel_all(R.jig_x), was = 0;
+    for (int p = 0; p <= 100; p += 5) {
+        int first = 0, gap = 0;
+        for (int near = 0; near <= 10; near++) {
+            R.pull = FULL_PULL / 100 * p; R.reel = imin(all, all * near / 10 + 1); R.sfx_n = R.sfx_i = 0; R.sfx_next = R.now; R.reel_odd = 1; R.reel_snd = R.now;   /* reel_odd: a click, not the creak */
+            int ms = 0; m_tone = 0;
+            while (!m_tone && ms < 1000) { R.now++; ms++; reel_click(); }
+            if (!near) { first = m_tone; gap = ms; }
+            CHECK(m_tone == first && ms == (near < 8 ? gap : 70));
+        }
+        CHECK(first > was && gap == 170 - p); was = first;
+    }
+}
 int main(void)
 {
     newer_save_stays_offline();
@@ -1064,6 +1081,7 @@ int main(void)
     pack_in_five_steps();
     keep_or_let_go();
     b_stops();
+    reel_tells_the_pull();
     printf("rules: %d checks, %d wrong\n", checks, bad);
     return bad > 0;
 }

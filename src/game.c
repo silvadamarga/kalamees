@@ -4866,11 +4866,13 @@ static void fight_step(int dt)
 }
 static int pull_high(void) { return R.pull > FULL_PULL * PULL_HIGH / 100; }
 /* The reel tells the meter too (Silver, Dec 26): it clicks while the fish comes up, faster and higher the harder it pulls, and
- * from PULL_HIGH on every other click is the line's low creak. Not through sfx(): the game's own sounds go first. */
+ * from PULL_HIGH on every other click is the line's low creak. In the last REEL_NEAR % of the way up it clicks at its fastest,
+ * the pitch still the meter's (Silver). Not through sfx(): the game's own sounds go first. */
+#define REEL_NEAR 20
 static void reel_click(void)
 {
-    int p = R.pull / (FULL_PULL / 100);
-    if (R.sfx_i < R.sfx_n || (int32_t)(R.now - R.sfx_next) < 0 || R.now - R.reel_snd < (uint32_t)(170 - p)) return;
+    int p = R.pull / (FULL_PULL / 100), all = reel_all(R.jig_x), near = R.reel >= all - all * REEL_NEAR / 100;
+    if (R.sfx_i < R.sfx_n || (int32_t)(R.now - R.sfx_next) < 0 || R.now - R.reel_snd < (uint32_t)(near ? 70 : 170 - p)) return;
     R.reel_snd = R.now; R.reel_odd ^= 1;
     if (pull_high() && R.reel_odd) plat_tone((uint16_t)(90 + p), 34);
     else plat_tone((uint16_t)(500 + 14 * p), 14);
@@ -8620,7 +8622,7 @@ static void draw_set_free(void)
 /* The tag under a line or a jig (Silver, Dec 26: the old box was ugly, and the fish and the lure on the line say what it is): only the time, in a
  * dark tag as wide as its text. Its lower edge fills up in c as the wait goes by (pct; -1: not known). hot: a bite, red and blinking.
  * On the black river it waits until the dark is laid over the picture (hole_boxes), to be readable. */
-typedef struct { int16_t x, y; int8_t pct; uint8_t hot, c; char text[8]; } HoleBox;
+typedef struct { int16_t x, y; int8_t pct; uint8_t hot, c; char text[12]; } HoleBox;
 static HoleBox box_late[MAX_HOLES];
 static int nbox_late;
 static void hole_tag(int cx, int y, int hot, const char *text, uint8_t c, int pct)
@@ -8639,7 +8641,7 @@ static void put_box(const HoleBox *b) { hole_tag(b->x, b->y, b->hot, b->text, b-
 static void hole_box(int hx, int y, int hot, const char *text, uint8_t c, int pct)
 {
     HoleBox b = {(int16_t)(hx - cam), (int16_t)y, (int8_t)iclamp(pct, -1, 100), (uint8_t)hot, c, {0}};
-    for (int i = 0; i < 7 && text[i]; i++) b.text[i] = text[i];
+    for (int i = 0; i < (int)sizeof b.text - 1 && text[i]; i++) b.text[i] = text[i];
     if (on_black(hx) && nbox_late < MAX_HOLES) box_late[nbox_late++] = b; else put_box(&b);
 }
 /* A fished-out hole is frozen over (Silver, Dec 26): a plug of new ice in its shaft, snow on top and cracks in it. It thaws from
@@ -8960,11 +8962,9 @@ static void draw_world(void)
             if (R.jig_bite) hole_box(hx, vy(end) + TUN.hole_box_dy + 12, 1, "BITE!", C_Y, -1);   /* lower, or it hides the fish */
             else hole_box(hx, vy(end) + TUN.hole_box_dy + 3, 0, buf, R.jig_worm == 2 ? C_O : C_Y,
                           100 - imax(0, jig_left_ms()) / imax(1, (int)(R.jig_end - R.jig_start) / 100));
-        } else if (R.bait_open && hole_at(px()) == i && bait_item(R.bait_k, 0) >= 0) {   /* choosing the bait: the fish itself, and how many you have */
-            int n = 0;
-            for (int k = 0; k < S.npack; k++) n += S.pack[k].k == RAW_OF[R.bait_k];
+        } else if (R.bait_open && hole_at(px()) == i && bait_item(R.bait_k, 0) >= 0) {   /* choosing the bait: the fish itself and its name (Silver, Dec 26; it was how many you have) */
             draw_bait_fish(R.bait_k, hx, end - 10, (uint32_t)i, 0);
-            SB b = sb(buf, sizeof buf); ss(&b, "< "); si(&b, n); ss(&b, " >");
+            SB b = sb(buf, sizeof buf); ss(&b, "< "); ss(&b, FISH_NAME[fish_ok(R.bait_k)]); ss(&b, " >");
             hole_box(hx, vy(end) + TUN.hole_box_dy, 0, buf, C_Y, -1);
         } else if (hole_resting(h)) {
             int e = h->empty - S.t;

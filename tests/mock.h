@@ -17,7 +17,8 @@ void plat_save(const void *data, uint32_t len) { if (len > sizeof m_save) abort(
 /* like the web and the Game & Watch: a save that doesn't fit gives 0 */
 uint32_t plat_load(void *data, uint32_t max) { if (m_len > max) return 0; memcpy(data, m_save, m_len); return m_len; }
 int plat_save_trusted(void) { return 1; }
-void plat_tone(uint16_t f, uint16_t ms) { (void)f; (void)ms; }
+static int m_tone;        /* the last tone's pitch */
+void plat_tone(uint16_t f, uint16_t ms) { m_tone = f; (void)ms; }
 void plat_voice(int ch, uint16_t f, uint16_t ms, uint8_t vol) { (void)ch; (void)f; (void)ms; (void)vol; }
 void plat_send_record(int fish, const char *name, int cm, uint32_t g) { m_sent++; (void)fish; (void)name; (void)cm; (void)g; }
 int plat_world_record(int fish, char *name, int *cm, uint32_t *g) { (void)fish; (void)name; (void)cm; (void)g; return 0; }
