@@ -661,6 +661,7 @@ static struct {
     uint8_t jig_dep, jig_bite, jig_bottle, strike;   /* the kirp's depth, DEP_*; 1 = a fish bites, 2 = UP hooked it and you reel it in; ...or a bottle, kept until it is pulled out; the last kirp landing was pulled in time */
     uint16_t misses; uint32_t jig_key, tap_key[3], miss_ms;   /* fish that got off the kirp; which draw this is (kirp_key), the last one tapped at each depth; R.now of the last miss */
     uint8_t reel_up, reel_on;             /* UP is held this frame; ...and was in the last one: the line comes in */
+    uint8_t sized, fight;                 /* the fish on the kirp has its size already; ...and how hard it pulls, in tenths */
     int8_t run_dir, look;                 /* the hooked fish runs that way (0: it rests); the side it faces */
     int pull, fight_ms, swim;             /* the pull meter, 0..FULL_PULL; ms left of this run or rest; how far beside the hole the fish is, px * 1000 */
     int reel; uint32_t reel_last, reel_snd;   /* how far the fish has come up, in ms of holding UP; R.now of the last step and of the reel's last clicks */
@@ -4506,35 +4507,42 @@ static void net_lift_finish(void)
     R.dirty = 1;
 }
 
+/* The size of a fish that is caught at x: R.fish_cm, R.fish_g. */
+static void roll_size(int f, int x, int pulled)
+{
+    int l = lv(S.fish_xp);
+    int far = on_far(x), lo, hi2;
+    fish_cm_range(f, &lo, &hi2);
+    hi2 += far * (hi2 - lo) / 10;               /* Silver, Dec 22: the fish like the shore too, only the biggest keep to the deep */
+    int r = rndn(1000);
+    if (luck_on() && rndn(100) < TUN.luck_pct) r = imax(r, rndn(1000));   /* the altar (Silver): big ones a bit likelier */
+    if (pulled) r = imax(r, rndn(1000));   /* pulled out in time (Dec 26): the same second try */
+    if (leg_freed(f)) r = imax(r, rndn(1000));      /* its legend was let go (Silver, Dec 24): the same second try, every time */
+    int top = imax(1, TUN.max_lvl) * 100, miss = imax(0, TUN.max_lvl - l) * TUN.size_lvl_pct;   /* Silver, Dec 22: the level matters only a little */
+    int skew = (r * r / 1000 * miss + r * (top - miss)) / top;
+    int mm = lo * 10 + skew * (hi2 - lo) / 100;
+    /* Trophy fish (Silver, Dec 21: "all players must not share the top of the hiscores"): a rare fish
+     * outgrows its kind's usual range; every trophy_step_pct longer is half as likely again, so a
+     * record can always be beaten but each one is rarer. Weights vary, so two never tie. The server's
+     * fish_ok mirrors this. */
+    int one = imax(1, TUN.trophy_one_in) * (top + miss) / top;
+    if (luck_on()) one = imax(1, one * 2 / 3);
+    if (rndn(one) == 0) {
+        int k = 0;
+        while (k < 14 && (rnd() >> 16 & 1)) k++;
+        mm = hi2 * 10 + hi2 * (k * 1000 + rndn(1000)) / 1000 * TUN.trophy_step_pct / 10;
+    }
+    R.fish_cm = mm / 10;
+    R.fish_g = (int)((int64_t)mm * mm * mm * GK[fish_ok(f)] / 10000 * (950 + rndn(101)) / 1000000);
+}
 static void land(int hi)
 {
     Hole *h = &S.holes[hi];
     {
         if (S.npack >= pack_cap()) { say("PACK FULL"); return; }
-        int f = h->fish, l = lv(S.fish_xp);
-        int far = on_far(h->x), lo, hi2;
-        fish_cm_range(f, &lo, &hi2);
-        hi2 += far * (hi2 - lo) / 10;               /* Silver, Dec 22: the fish like the shore too, only the biggest keep to the deep */
-        int r = rndn(1000);
-        if (luck_on() && rndn(100) < TUN.luck_pct) r = imax(r, rndn(1000));   /* the altar (Silver): big ones a bit likelier */
-        if (R.land_jig && R.strike) r = imax(r, rndn(1000));   /* pulled out in time (Dec 26): the same second try */
-        if (leg_freed(f)) r = imax(r, rndn(1000));      /* its legend was let go (Silver, Dec 24): the same second try, every time */
-        int top = imax(1, TUN.max_lvl) * 100, miss = imax(0, TUN.max_lvl - l) * TUN.size_lvl_pct;   /* Silver, Dec 22: the level matters only a little */
-        int skew = (r * r / 1000 * miss + r * (top - miss)) / top;
-        int mm = lo * 10 + skew * (hi2 - lo) / 100;
-        /* Trophy fish (Silver, Dec 21: "all players must not share the top of the hiscores"): a rare fish
-         * outgrows its kind's usual range; every trophy_step_pct longer is half as likely again, so a
-         * record can always be beaten but each one is rarer. Weights vary, so two never tie. The server's
-         * fish_ok mirrors this. */
-        int one = imax(1, TUN.trophy_one_in) * (top + miss) / top;
-        if (luck_on()) one = imax(1, one * 2 / 3);
-        if (rndn(one) == 0) {
-            int k = 0;
-            while (k < 14 && (rnd() >> 16 & 1)) k++;
-            mm = hi2 * 10 + hi2 * (k * 1000 + rndn(1000)) / 1000 * TUN.trophy_step_pct / 10;
-        }
-        R.fish_cm = mm / 10;
-        R.fish_g = (int)((int64_t)mm * mm * mm * GK[fish_ok(f)] / 10000 * (950 + rndn(101)) / 1000000);
+        int f = h->fish;
+        if (!(R.land_jig && R.strike && R.sized)) roll_size(f, h->x, R.land_jig && R.strike);   /* one you fought has its size since it was hooked */
+        R.sized = 0;
         R.leg = R.land_jig ? R.jig_leg : 0;
         if (R.leg) { R.fish_cm = 5 + rndn(5); R.fish_g = imax(1, R.fish_cm * R.fish_cm * R.fish_cm * GK[fish_ok(f)] / 10000); }   /* small (Silver) */
         /* Silver, Dec 22: river fish fight in the current and can get away; a better rod holds them. Dec 26: only on the und; on the kirp the fight decides, no luck after it (Silver). */
@@ -4577,13 +4585,19 @@ __attribute__((noinline)) static int bed_row(int hx)
     return y >= TUN.view_cut_y ? y + view_cut_h() : y;
 }
 __attribute__((noinline)) static int jig_row(int hx, int dep) { int b = bed_row(hx); return dep == DEP_BOT ? b : dep == DEP_MID ? 136 : imin(90, b - 8); }
-/* How hard each kind fights on the kirp, 0-10 (numbers Claude's). The ones that hook themselves also come up if you only hold UP. */
+/* How hard a middling one of each kind fights on the kirp, 0-10 (numbers Claude's); its size counts too (fight_start). The ones that hook themselves also come up if you only hold UP. */
 static const uint8_t FIGHT[NFISH] = {0, 2, 6, 6, 1, 4, 1, 4, 5, 4, 8, 3, 4, 7, 6, 10};
-__attribute__((noinline)) static int fight_str(void) { return R.jig_leg ? 3 : R.jig_bottle ? 0 : FIGHT[fish_ok(R.jig_fish)]; }
+__attribute__((noinline)) static int fight_str(void)       /* in tenths. Heavier ones pull harder (Silver, Dec 26): 60 % for the smallest of its kind, 140 % for the usual biggest, more for a trophy */
+{
+    if (R.jig_leg || R.jig_bottle) return R.jig_leg ? 30 : 0;
+    int lo, hi, f = fish_ok(R.jig_fish);
+    fish_cm_range(f, &lo, &hi);
+    return imin(TUN.fight_max * 10, FIGHT[f] * (100 - TUN.fight_size_pct + iclamp((R.fish_cm - lo) * 100 / imax(1, hi - lo), 0, 200) * 2 * TUN.fight_size_pct / 100) / 10);
+}
 /* Reeling in (Dec 26, Silver: "hold the up button and the fish moves up"): the ms UP has to be held from the kirp's depth, and the picture row the
  * fish is at after ms of it. It comes to just under the ice. */
 #define REEL_TOP 72
-__attribute__((noinline)) static int reel_all(int hx) { return imax(1, (TUN.reel_ms + (vy(jig_row(hx, R.jig_dep)) - vy(REEL_TOP)) * TUN.reel_row_ms) * (100 + fight_str() * TUN.fight_heavy_pct) / 100); }
+__attribute__((noinline)) static int reel_all(int hx) { return imax(1, (TUN.reel_ms + (vy(jig_row(hx, R.jig_dep)) - vy(REEL_TOP)) * TUN.reel_row_ms) * (1000 + R.fight * TUN.fight_heavy_pct) / 1000); }
 __attribute__((noinline)) static int reel_row(int hx, int ms, int all) { int y = vy(jig_row(hx, R.jig_dep)); return vy_row(y - (y - vy(REEL_TOP)) * iclamp(ms, 0, all) / imax(1, all)); }
 /* The fight (Silver, Dec 26: "some kind of meter so you need to let go when the pull is too high, like actual fishing; fish should move around
  * and pull the line"). The fish rests and runs by turns. Holding UP brings it up and fills the meter, much faster while it runs; letting go
@@ -4599,23 +4613,25 @@ __attribute__((noinline)) static int fight_room(int hx, int row, int dir)      /
 }
 static void fight_start(void)
 {
+    if (!R.jig_leg && !R.jig_bottle) { roll_size(R.jig_fish, R.jig_x, 1); R.sized = 1; }
+    R.fight = (uint8_t)fight_str();
     R.jig_bite = 2; R.reel = 0; R.reel_up = R.reel_on = 1; R.reel_last = R.reel_snd = R.now;
     R.pull = 0; R.swim = 0; R.run_dir = 0; R.look = 1; R.fight_ms = 500 + rndn(400);
 }
 static void fight_step(int dt)
 {
-    int str = fight_str(), hx = R.jig_x, all = reel_all(hx), row = reel_row(hx, R.reel, all);
+    int str = R.fight, hx = R.jig_x, all = reel_all(hx), row = reel_row(hx, R.reel, all);
     int l = fight_room(hx, row, -1), r = fight_room(hx, row, 1);
     if ((R.fight_ms -= dt) <= 0) {
         if (R.run_dir || !str) { R.run_dir = 0; R.fight_ms = 900 + rndn(900); }
         else {
             R.run_dir = l < 10 && r > l ? 1 : r < 10 && l > r ? -1 : rndn(2) ? 1 : -1;
-            R.look = R.run_dir; R.fight_ms = 500 + 60 * str + rndn(400); SFX(SFX_PLOP);
+            R.look = R.run_dir; R.fight_ms = 500 + 6 * str + rndn(400); SFX(SFX_PLOP);
         }
     }
     int run = R.run_dir != 0;
     if (R.reel_on) {
-        R.pull += dt * (TUN.fight_pull + str * (TUN.fight_pull_str + run * TUN.fight_run_str)) * imax(10, 100 - TUN.fight_rod_pct * S.tier[UP_ROD]) / 100;
+        R.pull += dt * (TUN.fight_pull * 10 + str * (TUN.fight_pull_str + run * TUN.fight_run_str)) / 10 * imax(10, 100 - TUN.fight_rod_pct * S.tier[UP_ROD]) / 100;
         R.reel += run ? dt / 4 : dt;
     } else {
         R.pull -= dt * TUN.fight_ease / (1 + run);
@@ -4623,7 +4639,7 @@ static void fight_step(int dt)
     }
     if (!str) R.pull = 0;                 /* a bottle only hangs there */
     R.pull = iclamp(R.pull, 0, FULL_PULL); R.reel = iclamp(R.reel, 0, all);
-    if (run) R.swim += R.run_dir * dt * (24 + 5 * str);
+    if (run) R.swim += R.run_dir * dt * (24 + str / 2);
     else { int s = dt * 14; R.swim = R.swim > 0 ? imax(0, R.swim - s) : imin(0, R.swim + s); if (R.reel_on && iabs(R.swim) > 2000) R.look = R.swim > 0 ? -1 : 1; }   /* turned back towards the hole */
     R.swim = iclamp(R.swim, -1000 * (l * (all - R.reel) / all), 1000 * (r * (all - R.reel) / all));   /* the nearer the ice, the closer to the hole */
 }

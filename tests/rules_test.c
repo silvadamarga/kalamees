@@ -420,7 +420,7 @@ static void reel_by_holding(void)
         kirp_at(OFS + 950, DEP_BOT, 400);
         R.jig_leg = 0; R.jig_fish = k == 2 ? F_PERCH : F_ZANDER;
         int m = R.misses, row = jig_row(R.jig_x, DEP_BOT), all = reel_all(R.jig_x);
-        CHECK(all > 1000 && all < 3500 && reel_row(R.jig_x, 0, all) == row && reel_row(R.jig_x, all, all) == REEL_TOP);
+        CHECK(all > 1000 && all < 4000 && reel_row(R.jig_x, 0, all) == row && reel_row(R.jig_x, all, all) == REEL_TOP);
         m_btn = BTN_UP; R.jig_end = R.now + (uint32_t)TUN.strike_ms + 200;
         frames(1); if (R.jig_dep != DEP_BOT) { R.jig_dep = DEP_BOT; R.jig_fish = k == 2 ? F_PERCH : F_ZANDER; R.jig_leg = 0; R.jig_end = R.now + (uint32_t)TUN.strike_ms + 200; }
         ms_go(400); CHECK(R.jig_bite == 1);   /* held since before the bite: not hooked */
@@ -466,6 +466,17 @@ static void fight_the_fish(void)
         if (getenv("FIGHT")) printf("%s only holding %d/%d, letting go %d/%d in %d ms, %d px aside\n", FISH_NAME[T[k].f], held, n, won, n, ms / n, side);
         CHECK(won == n && side > 3 && ms / n < 12000);
         CHECK(self_hook(T[k].f) ? held == n : held < n);
+    }
+    for (int f = F_PERCH; f < NFISH; f++) {     /* the heavier, the stronger; the size it fought with is the size you land */
+        int lo, hi, was = 0; fish_cm_range(f, &lo, &hi);
+        R.jig_leg = R.jig_bottle = 0; R.jig_fish = (uint8_t)f;
+        for (R.fish_cm = lo; R.fish_cm <= hi * 3 / 2; R.fish_cm++) { int st = fight_str(); CHECK(st >= was && st > 0 && st <= TUN.fight_max * 10); was = st; }
+        R.fish_cm = lo; was = fight_str(); R.fish_cm = hi; CHECK(fight_str() > was);
+    }
+    for (int i = 0; i < 20; i++) {
+        kirp_at(RIVER_X + 130, DEP_BOT, 1000000 + i); R.jig_leg = 0; R.jig_fish = F_TROUT; R.jig_end = R.now + (uint32_t)TUN.strike_ms; frames(2); R.jig_bottle = 0;
+        m_btn = BTN_UP; frames(1); int cm = R.fish_cm, g = R.fish_g; CHECK(R.jig_bite == 2 && cm > 0);
+        reel_in(); CHECK(R.act == ACT_LAND && R.fish_cm == cm && R.fish_g == g && !R.sized);
     }
     kirp_at(OFS + 950, DEP_TOP, 5000);        /* a legendary fish that tears loose is still there */
     S.holes[0].kleg = 1; S.holes[0].kfish = F_PERCH; R.jig_x = 0; jig_start(0); int m = R.misses;

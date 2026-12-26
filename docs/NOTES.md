@@ -726,7 +726,8 @@ Plan okayed by Silver, which fish and all numbers Claude's. No new save version.
   to reel_all(). strike_ms of slack and it counts as not pulled. UP held since before the bite hooks nothing, or a stuck button would fish by itself.
 - The fight (Silver: a meter, so you have to let go when the pull is too high, like actual fishing; the fish moves around and pulls the line; numbers Claude's): fight_step(). The fish rests and runs by turns.
   Holding fills R.pull by fight_pull + strength * fight_pull_str % a second, and strength * fight_run_str more in a run, when it also comes up at a quarter of the speed. At 100 % jig_take(hi, -1): it tears loose, a perch too,
-  but a legendary fish or a bottle bites again. The strengths are FIGHT[]: perch, roach and ruff come up by only holding, the salmon never does. fight_room() keeps the fish's mouth in the water, and R.swim narrows to 0 at the ice.
+  but a legendary fish or a bottle bites again. The strengths are FIGHT[] for a middling fish, and the size makes it 60 to 140 % of that, more for a trophy, fight_max at most (Silver: heavier fish pull stronger). So roll_size() is called when
+  the fish is hooked, and land() keeps that size: perch, roach and ruff come up by only holding, the salmon never does. fight_room() keeps the fish's mouth in the water, and R.swim narrows to 0 at the ice.
   No luck after the fight (Silver): the rivers' chance to get away (river_esc_pct, asp_esc_pct, wels_esc_pct) is only for the und.
   At the ice jig_take(hi, 1): a second try at the size as the altar's. When the time runs out only
   self_hook() fish land (perch, roach, ruff; the eel did for a few hours, Silver: not in the black river); others are missed (R.misses, the worm goes). A legendary fish or a bottle (R.jig_bottle) stays and bites again, and costs no worm.
@@ -738,7 +739,8 @@ Plan okayed by Silver, which fish and all numbers Claude's. No new save version.
   Any fish landed without UP gives afk_xp 9 (Silver: always the same XP), and a pulled one its own XP but never less than that, or pulling a ruff would pay less than waiting.
 - Balance (simulated, 20000 bites each, without the time to walk or empty the pack), Fishing XP an hour near the lake's ice at levels 1 and 30, hands-free and calm 650 and 2010, tapping and pulling 1350 and 4570: a bit under half.
   The best depth for tapping, half way down on the far ice, gives 1600 and 5400. Before Dec 26 a calm jig gave 770 and 2580, a tapped one 1260 and 3870. The rivers give nothing hands-free.
-  With the fight (1.7 to 7 s, a player 0.3 s late) and no luck after it, tapping and reeling at level 30 gives 4080 near the lake's ice, 4700 at its best depth, 6650 in the first river (5270 before Dec 26) and 9000 in the black one (6660 before).
+  With the fight (1.7 to 7 s on average, a player 0.3 s late) and no luck after it, tapping and reeling at level 30 gives 4060 near the lake's ice, 4640 at its best depth, 6460 in the first river (5270 before Dec 26) and 8760 in the black one (6660 before).
+  A player half a second late lands everything with the best rod, but on the first rod the biggest salmon and asp and the trophies tear loose. Only holding lands the smallest of nearly every kind.
 - Cost: about 4.3 KB more code (game.c for the Cortex-M7 with clang, before and after) and the fight 2.4 KB more. With the crystal headlamp of the same day counted, by estimate less than 1 KB of the Game & Watch's memory is left, so it may not fit. Not built for the device yet.
 - Zander on the kirp is 6 and 12 % of the tapped jigs at the bottom. The plan had that as the average of all depths, three times as much for one who stays at the bottom, and that was too much.
 

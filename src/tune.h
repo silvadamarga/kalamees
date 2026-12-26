@@ -57,6 +57,8 @@
     X(strike_ms,        3000, "Fishing", "Kirp: a fish holds on this long (ms, the end of its wait) until you press UP") \
     X(reel_ms,           700, "Fishing", "Kirp: holding UP brings the fish to the ice in this long (ms), and reel_row_ms more for each row of depth (Silver, Dec 26: the fish comes up while you hold)") \
     X(reel_row_ms,        12, "Fishing", "...ms for each row; after strike_ms of slack line it is off") \
+    X(fight_size_pct,     40, "Fishing", "Kirp fight: the smallest of a kind pulls this % weaker than its middling one, the biggest this % stronger (Silver, Dec 26: heavier fish pull stronger), a trophy more still") \
+    X(fight_max,          11, "Fishing", "Kirp fight: no fish is stronger than this") \
     X(fight_heavy_pct,    10, "Fishing", "Kirp fight: each point of a fish's strength (FIGHT in game.c, 0-10) makes it this % slower to bring up") \
     X(fight_pull,          5, "Fishing", "Kirp fight: holding UP fills the pull meter by this % a second (at 100 the fish tears loose; Silver, Dec 26: let go when the pull is too high)") \
     X(fight_pull_str,      5, "Fishing", "...and this much more for each point of strength") \
