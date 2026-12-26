@@ -158,7 +158,7 @@
     X(hot_pct,            35, "Radio", "The fish the forecast names: this % of catches where it lives are that fish") \
     X(hot_wait_pct,       70, "Radio", "The fish the forecast names bites after this % of the usual wait") \
     X(mast_h,             64, "Radio", "The radio aerial's mast: px above the snow (Silver: up into the sky)") \
-    X(escape_s,        36000, "Fishing", "Hooked fish gets away after (real s; Silver, Dec 26: a night or a workday, was 10800)") \
+    X(escape_s,        93600, "Fishing", "Hooked fish gets away after (real s; Silver, Dec 26: 26 h, so once a day is often enough; was 36000, and 10800 before)") \
     X(hole_catches,       10, "Fishing", "Fish per hole before it is fished out (Silver, Dec 23; was 8)") \
     X(hole_rest_min,      60, "Fishing", "Fished-out hole recovers after (game min)") \
     X(holes_extra,         1, "Fishing", "Open holes allowed = lines you can set + this; resting holes do not count (Silver: holes need a limit)") \
@@ -375,6 +375,20 @@
     X(fibre_ms,          4000, "Cord", "Stripping the willow takes (ms), three pulls") \
     X(nest_fibre_pct,      15, "Cord", "Bird's nest: % with fibres, out of the empty ones") \
     X(nest_fibres,          3, "Cord", "Fibres in a bird's nest") \
+    X(task_bonus_every,     5, "Tasks", "The neighbour's fishing tasks (Silver, Dec 26; all of this section's numbers Claude's, the kinds and counts are TASK in game.c): every so many pays more") \
+    X(task_bonus_x,         3, "Tasks", "...this many times the points") \
+    X(task_big_one_in,      6, "Tasks", "One task in this many for a common fish wants a single big one") \
+    X(task_big_pct,        80, "Tasks", "...at least this far (%) from the kind's smallest to its usual biggest") \
+    X(task_big_pay,         5, "Tasks", "...and pays as this many of them") \
+    X(task_new_lvls,       10, "Tasks", "A kind comes twice as often until you are this many levels past its own") \
+    X(task_salmon_h,        3, "Tasks", "A salmon is asked for only when one swims by within this many hours, this one counted") \
+    X(task_swap_pts,        3, "Tasks", "Swapping a task: one a day is free, then it takes these points") \
+    X(line_pts1,           40, "Tasks", "Strong line, 1st step: points") \
+    X(line_pts2,           90, "Tasks", "...the 2nd") \
+    X(line_pts3,          160, "Tasks", "...the 3rd") \
+    X(line_pull_pct,        8, "Tasks", "Strong line: each step makes the pull meter fill this % slower") \
+    X(line_hold_pct,        8, "Tasks", "...and takes this off the river lines' chance to get away") \
+    X(silver_pts,          30, "Tasks", "1 silver from the neighbour, once you have killed a wolf: points") \
     X(net_lv,              12, "Net", "Fishing level for the net (all of this section: Dec 25, numbers Claude's)") \
     X(net_cord,             6, "Net", "Cords in the net") \
     X(net_every_min,       90, "Net", "The net catches one after (game min), also with the game closed") \
@@ -493,6 +507,7 @@
     X(double_tap_ms,     300, "Skills", "Two taps within this many ms: left/right walk on by itself") \
     X(cook_ms,          5440, "Cooking", "Cooking one fish takes (ms, before act_speed_pct; the animation is 1360 a round) (Silver, Dec 24: slower, was 2720; number Claude's)") \
     X(spam_ms,           450, "Skills", "Tap A over and over while chopping or jigging: each tap keeps the work fast this long (ms) (Silver, Dec 21)") \
+    X(hold_ms,            250, "Skills", "...and A held longer than this (ms) works as fast as tapping (Silver, Dec 26)") \
     X(chop_spam_pct,     200, "Skills", "...chopping runs at this % speed while you keep tapping (was double tap, ~2x)") \
     X(jig_spam_pct,      200, "Skills", "...the river jig works at this % speed while you keep tapping (Silver, Dec 22: too fast, was 300)") \
     X(jig_spam_lake_pct, 140, "Skills", "...and the lake's, whose wait is shorter since Dec 26: tapped it is as fast as before") \

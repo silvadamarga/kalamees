@@ -2,8 +2,8 @@
  * It reads the state but only ever presses buttons: bot_buttons() is the player's hands, called once a frame by the
  * page in place of the real buttons. So whatever it does, a player could have done, in the same time.
  * How it plays is a row of STYLE: a newcomer, a lumberjack, one who never touches the buttons... The page sets them side by side.
- * It knows the lake near the ice, spruce, pine and birch, the stove, the workbench and the first floor's rooms. It does
- * not hunt, trade, farm, fish the rivers or go below. Watched on dev/bot.html,
+ * It knows the lake at every depth, the neighbour's fishing tasks in it and his shop, spruce, pine and birch, the stove, the workbench and the first floor's rooms. It does
+ * not hunt, farm, fish the rivers (it swaps those tasks when it may) or go below. Watched on dev/bot.html,
  * played by the dozen by tools/bot.mjs. */
 
 enum { BC_WALK, BC_CHOP, BC_FISH, BC_HOME, BC_REST, BC_WAIT, BC_THINK, NBC };
@@ -41,6 +41,13 @@ static const char *const BC_NAME[NBC] = {"Walking", "Chopping", "Fishing", "Cook
     X("Woodcutting 20 (maple)", lv(S.wc_xp) >= TREE[TR_MAPLE].req) \
     X("Fishing 20 (one more line)", lv(S.fish_xp) >= TUN.line3_lv) \
     X("Cooking 25 (nothing burns)", lv(S.cook_xp) >= TUN.burn_zero_lv) \
+    X("First fishing task done", bt.tasks > 0) \
+    X("5 tasks", bt.tasks >= 5) \
+    X("20 tasks", bt.tasks >= 20) \
+    X("Bloodworm jig", S.lures & 1 << LU_JIG) \
+    X("All four lures", (S.lures & 15) == 15) \
+    X("Strong line 1", S.line > 0) \
+    X("Strong line 3 (the shop is empty)", S.line >= LINE_MAX && (S.lures & 15) == 15) \
     X("Too tired", S.energy < TUN.energy_tired * ENERGY_ONE) \
     X("Stove went out", S.stove <= 0) \
     X("Food ran out", S.food <= 0) \
@@ -70,22 +77,25 @@ typedef struct {
     uint8_t eat_at, eat_fit, eat_to;     /* eats under this much food; ...or under this when a whole meal fits; and stops at this */
     uint8_t tired, rested, stove;        /* goes to rest under this much energy; up again at this; adds logs under this many minutes of fire */
     const uint8_t (*want)[2];
+    uint8_t tasks;                       /* does the neighbour's fishing tasks */
 } Style;
 static const Style STYLE[] = {
-    {"Newcomer", "Reads everything, reacts late, taps along once a hint says so", 1, TAP_HINT, 1, BF_NEED, 5, 3, 45, 0, 75, 18, 90, 120, WANT_NEW},
-    {"All-rounder", "Knows the game: taps, pulls, keeps lines out, does what is short", 0, TAP_ALWAYS, 1, BF_NEED, 8, 1, 45, 75, 90, 25, 80, 120, WANT_OLD},
-    {"Lumberjack", "Chops as long as a tree stands, fishes when hungry", 0, TAP_ALWAYS, 1, BF_WOOD, 5, 2, 40, 0, 80, 20, 80, 240, WANT_OLD},
-    {"Angler", "Lives on the ice, chops only for the fire", 0, TAP_ALWAYS, 1, BF_FISH, 10, 1, 45, 75, 90, 20, 80, 120, WANT_FISH},
-    {"Digger", "Every room first, gear later", 0, TAP_ALWAYS, 1, BF_WOOD, 6, 1, 45, 70, 90, 25, 80, 120, WANT_ROOMS},
-    {"Line setter", "Jigs only for bait, lives off the baited lines", 0, TAP_ALWAYS, 1, BF_LINES, 3, 1, 45, 0, 85, 25, 80, 120, WANT_FISH},
-    {"Hands-free", "Never taps along and never pulls: what hooks itself is dinner", 1, TAP_NEVER, 0, BF_NEED, 8, 3, 45, 0, 80, 18, 90, 120, WANT_NEW},
-    {"Careless", "Eats when starving, lets the fire go out, rests when it drops", 1, TAP_HINT, 1, BF_FISH, 8, 0, 1, 0, 40, 3, 50, 0, WANT_NEW},
+    {"Newcomer", "Reads everything, reacts late, taps along once a hint says so", 1, TAP_HINT, 1, BF_NEED, 5, 3, 45, 0, 75, 18, 90, 120, WANT_NEW, 1},
+    {"All-rounder", "Knows the game: taps, pulls, keeps lines out, does what is short", 0, TAP_ALWAYS, 1, BF_NEED, 8, 1, 45, 75, 90, 25, 80, 120, WANT_OLD, 1},
+    {"Lumberjack", "Chops as long as a tree stands, fishes when hungry", 0, TAP_ALWAYS, 1, BF_WOOD, 5, 2, 40, 0, 80, 20, 80, 240, WANT_OLD, 0},
+    {"Angler", "Lives on the ice, chops only for the fire", 0, TAP_ALWAYS, 1, BF_FISH, 10, 1, 45, 75, 90, 20, 80, 120, WANT_FISH, 1},
+    {"Digger", "Every room first, gear later", 0, TAP_ALWAYS, 1, BF_WOOD, 6, 1, 45, 70, 90, 25, 80, 120, WANT_ROOMS, 0},
+    {"Line setter", "Jigs only for bait, lives off the baited lines", 0, TAP_ALWAYS, 1, BF_LINES, 3, 1, 45, 0, 85, 25, 80, 120, WANT_FISH, 1},
+    {"Hands-free", "Never taps along and never pulls: what hooks itself is dinner", 1, TAP_NEVER, 0, BF_NEED, 8, 3, 45, 0, 80, 18, 90, 120, WANT_NEW, 1},
+    {"Careless", "Eats when starving, lets the fire go out, rests when it drops", 1, TAP_HINT, 1, BF_FISH, 8, 0, 1, 0, 40, 3, 50, 0, WANT_NEW, 0},
 };
 #define NSTYLE ((int)(sizeof STYLE / sizeof STYLE[0]))
 static struct {
     const Style *st;
     uint8_t on, task, rest, leave, logs_home, eating, stuffing, homeward;   /* homeward: nothing more to do out here */
     int session, away;            /* s of play before a break, and how long the break is; 0 = no breaks */
+    int tasks, pts, earned, was_task; int32_t shop_at;   /* tasks done, points earned; the game minute it may go to the shop again */
+    uint32_t task_ms, task_t[NFISH]; uint16_t task_c[NFISH]; uint32_t task_p[NFISH];   /* played ms on this task; and on all done of each kind, how many, and their points */
     uint32_t rng;
     uint32_t mask, down_until, next;   /* the button being tapped, until when, and when the next one may come */
     uint32_t last, seen, pull_at;      /* R.now of the last frame; when the thing to react to showed; when the hands last changed on the reel */
@@ -114,10 +124,25 @@ static uint32_t tap(uint32_t mask)
 
 /* ------------------------------------------------------------------ what there is */
 static int hole_free(const Hole *h) { return !h->fish && !hole_resting(h) && on_lake(h->x) && !on_far(h->x); }
+/* The neighbour's task: what it is to it, and where the kirp goes for it. */
+static int line_fish(int f) { return f == F_PIKE || f == F_BURBOT; }
+static int task_can(void)              /* a fish this one knows how to get */
+{
+    int f = S.task;
+    if (!bt.st->tasks || !f || f == F_TROUT || f == F_GRAYLING || f == F_SALMON || f == F_EEL || f == F_ASP) return 0;
+    if (line_fish(f)) return bt.st->bait > 0;
+    return self_hook(f) || (bt.st->pull && (f != F_ZANDER || bt.st->tap));
+}
+static int task_todo(void) { return task_can() && task_have() < S.task_left; }
+static int bot_dep(void)
+{
+    if (!task_todo()) return DEP_TOP;
+    return S.task == F_WHITEFISH || S.task == F_BREAM || (S.task == F_PERCH && !bt.st->slow) ? DEP_MID : S.task == F_RUFF || S.task == F_ZANDER ? DEP_BOT : DEP_TOP;
+}
 static int bot_hole(void)              /* the nearest hole to jig in, -1 none */
 {
-    int b = -1;
-    for (int i = 0; i < S.nholes; i++) if (hole_free(&S.holes[i]) && (b < 0 || iabs(S.holes[i].x - px()) < iabs(S.holes[b].x - px()))) b = i;
+    int b = -1, deep = bot_dep() == DEP_MID;
+    for (int i = 0; i < S.nholes; i++) if (hole_free(&S.holes[i]) && (!deep || has_mid(S.holes[i].x)) && (b < 0 || iabs(S.holes[i].x - px()) < iabs(S.holes[b].x - px()))) b = i;
     return b;
 }
 static int bot_flag(void)
@@ -129,7 +154,7 @@ static int bot_drill_x(void)           /* where a new hole fits, 0 nowhere */
 {
     if (drill_room() == -1) return 0;
     for (int x = OFS + 700; x < FAR_X - 20; x += 12) {
-        int ok = iabs(x - NEIGH_HOLE) >= TUN.hole_gap;
+        int ok = iabs(x - NEIGH_HOLE) >= TUN.hole_gap && (bot_dep() != DEP_MID || has_mid(x));
         for (int i = 0; i < S.nholes; i++) ok &= iabs(S.holes[i].x - x) >= TUN.hole_gap + 6;
         if (ok) return x;
     }
@@ -213,6 +238,28 @@ static uint32_t go(int under, int x, int tol)
     return px() < x ? BTN_RIGHT : BTN_LEFT;
 }
 
+/* At the neighbour's: give the fish, buy what the points allow, swap what it can't catch. */
+static int shop_want(void)             /* the row of what it buys next, -1 nothing now */
+{
+    static const uint8_t O[] = {LU_JIG, LU_SPOON, SR_LINE, LU_SPINNER, LU_MINNOW};
+    if (S.task && !task_can() && S.points >= shop_price(SR_SWAP)) return SR_SWAP;
+    for (int i = 0; i < (int)sizeof O; i++) { int p = shop_price(O[i]); if (p >= 0) return S.points >= p + 2 * TUN.task_swap_pts ? O[i] : -1; }   /* it keeps enough for two swaps */
+    return -1;
+}
+static int shop_go(void)               /* worth the walk? */
+{
+    if (!bt.st->tasks || S.fish_xp <= 0 || S.t < bt.shop_at) return 0;
+    return !S.task || task_have() > 0 || (!task_can() && S.points >= shop_price(SR_SWAP));
+}
+static uint32_t bot_shop(void)
+{
+    int w = task_have() ? -1 : shop_want(), row = w + 1;
+    if (R.shop_open == 2 || (w < 0 && !task_have())) { bt.shop_at = S.t + 2; return tap(BTN_B); }
+    goal(w < 0 ? "Giving the neighbour his fish" : w == SR_SWAP ? "Asking for another task" : "Buying from the neighbour");
+    if (R.shop_sel != row) return tap(BTN_DOWN);
+    return tap(BTN_A);
+}
+
 /* ------------------------------------------------------------------ one thing after another */
 /* The next button, with the hands free: nothing going on, no tap under way. */
 static uint32_t bot_think(void)
@@ -226,7 +273,8 @@ static uint32_t bot_think(void)
     if (R.away) { goal("Back again: reading what happened"); return tap(BTN_A); }
     if (S.asleep && (S.energy < 80 * ENERGY_ONE && S.food > 0)) { goal("Sleeping"); return 0; }
     if (S.asleep) return tap(BTN_A);
-    if (R.shop_open || R.radio_open || R.craft_open == 2) return tap(BTN_B);
+    if (R.shop_open) return bot_shop();
+    if (R.radio_open || R.craft_open == 2) return tap(BTN_B);
     if (R.bait_open) { goal("Choosing the bait"); return tap(BTN_UP); }
 
     const Style *st = bt.st;
@@ -295,7 +343,10 @@ static uint32_t bot_think(void)
         if (flag >= 0 && room > 0 && !bt.rest && !bt.leave && zone() == Z_ICE) {
             goal("A flag is up: pulling the line"); b = go(0, S.holes[flag].x, 6); return b ? b : tap(BTN_A);
         }
-        if (bt.rest || full || bt.leave || bt.homeward || (raw >= rawgoal && bt.task == BT_FISH)) {
+        if (zone() == Z_ICE && !bt.rest && shop_go() && (!S.task || !task_can() || task_have() >= S.task_left || bt.leave || bt.homeward || room <= 1)) {
+            goal("Going to the neighbour"); b = go(0, NEIGH_X, 6); return b ? b : tap(BTN_A);
+        }
+        if (bt.rest || full || bt.leave || bt.homeward || (raw >= rawgoal && bt.task == BT_FISH && !(task_todo() && room > 1))) {
             goal(bt.rest ? "Going home, tired" : full ? "Taking the logs home" : bt.leave ? "Going home before a break" : bt.homeward ? "Going home with what there is" : "Taking the fish home");
             return go(1, HATCH_X, 5);
         }
@@ -361,8 +412,11 @@ static uint32_t bot_jig(void)
     goal("Jigging");
     if (R.now < bt.next) return 0;
     int raw = raw_count(), goalraw = imax(1, imin(bt.st->raw, raw + pack_cap() - S.npack));
-    int line = want_line(raw);
-    if (raw >= goalraw || bt.leave || bot_flag() >= 0 || line || S.energy < bt.st->tired * ENERGY_ONE || (points(S.food) < bt.st->eat_at && bot_meal() >= 0)) return tap(BTN_B);
+    int line = want_line(raw), dep = bot_dep(), full = task_have() && task_have() >= S.task_left && task_can();
+    if (dep == DEP_MID && !has_mid(R.jig_x)) return tap(BTN_B);       /* too shallow here for what he wants */
+    if (dep != R.jig_dep && (!jig_seen() || R.jig_end - R.jig_start <= JIG_SEEN_S * 1000)) return tap(dep > R.jig_dep ? BTN_DOWN : BTN_UP);
+    if (full || (raw >= goalraw && !(task_todo() && pack_cap() - S.npack > 1)) || bt.leave || bot_flag() >= 0 || line || S.energy < bt.st->tired * ENERGY_ONE || (points(S.food) < bt.st->eat_at && bot_meal() >= 0)) return tap(BTN_B);
+    if (tap_along(TIP_JIG2) && dep == DEP_MID && S.task == F_WHITEFISH) return 0;      /* it is shy */
     if (tap_along(TIP_JIG2)) { tap(BTN_A); bt.next = R.now + (bt.st->slow ? 520 : 220); return BTN_A; }
     return 0;
 }
@@ -393,6 +447,13 @@ static void bot_count(void)
     bt.played += dt; bt.sess += dt;
     int cat = bot_cat(), i = 0;
     bt.cat_ms[cat] += dt;
+    if (S.task != bt.was_task || S.points > bt.pts) {   /* a new task: the last one was done if it paid */
+        int f = bt.was_task;
+        if (S.points > bt.pts && f) { bt.tasks++; bt.earned += S.points - bt.pts; bt.task_t[f] += bt.task_ms; bt.task_c[f]++; bt.task_p[f] += (uint32_t)(S.points - bt.pts); }
+        bt.was_task = S.task; bt.task_ms = 0;
+    }
+    bt.pts = S.points;
+    if (cat == BC_FISH || cat == BC_WALK) bt.task_ms += dt;
     if (S.under && box_total() > TUN.start_logs) bt.logs_home = 1;
 #define BOT_TEST(name, test) if (bt.first_t[i] < 0 && (test)) { bt.first_t[i] = S.t - S.born; bt.first_p[i] = (int32_t)(bt.played / 1000); } i++;
     BOT_FIRSTS(BOT_TEST)
@@ -463,9 +524,13 @@ DEV_EXPORT(bot_info) int32_t bot_info(int what)
     case 2: return bt.stuck;
     case 3: return bt.breaks;
     case 4: return S.t - S.born;
+    case 5: return bt.tasks;
+    case 6: return bt.earned;
     default: return 0;
     }
 }
+/* The tasks of kind f done: how many (0), the seconds of fishing and walking they took (1) and what they paid (2) */
+DEV_EXPORT(bot_task) int32_t bot_task(int f, int what) { f = iclamp(f, 0, NFISH - 1); return what == 0 ? bt.task_c[f] : what == 1 ? (int32_t)(bt.task_t[f] / 1000) : (int32_t)bt.task_p[f]; }
 DEV_EXPORT(bot_stuck_at) const char *bot_stuck_at(void) { return bt.stuck_at; }
 /* 0: the frames are not drawn, for playing many winters fast */
 DEV_EXPORT(dev_draw) void dev_draw(int on) { dev_nodraw = !on; }

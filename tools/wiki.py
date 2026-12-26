@@ -267,12 +267,23 @@ def weather_table():
                 for n, f, lo, hi, h in sorted(WEATHER, key=lambda w: w[4]))
 
 
-def order_list():
-    return ', '.join(f'{n} × {word(f[2:]).lower()}' for f, n, _ in ORDERS)
+def task_table():
+    """The neighbour's fishing tasks: the kind, from which level, how many, the points, and where it bites. The sums are task_pay()'s and task_lv()'s."""
+    own = {'TROUT': 'trout_lv', 'GRAYLING': 'trout_lv', 'SALMON': 'salmon_lv', 'EEL': 'black_lv', 'ASP': 'black_lv'}
+    pay = lambda n, each: max(1, (n * each + 5) // 10)
+    span = lambda a, b: str(a) if a == b else f'{a}–{b}'
+    sentence = lambda t: re.sub(r'\b(a)(?= alone|-d\b)', 'A', re.sub(r'(?<=\. )\w', lambda m: m[0].upper(), word(t)))   # the A button and new sentences
+    out = []
+    for (f, lv, n0, n1, each), how in zip(TASK, TASK_HOW):
+        f = f[2:]
+        out.append((f'<span class="ic">{fish_pic(f.lower())}</span><b>{word(f)}</b>', max(lv, TUNE.get(own.get(f), 1)), span(n0, n1),
+                    span(pay(n0, each), pay(n1, each)), sentence(how)))
+    return rows(sorted(out, key=lambda r: r[1]))
 
 
 TREE, ROOM, SHOP, RSHOP, WEATHER = (table(n) for n in ('TREE', 'ROOM', 'SHOP', 'RSHOP', 'WEATHER'))
-ORDERS = table('O')
+TASK = table('TASK')
+TASK_HOW = re.findall(r'"([^"]+)"', re.search(r'TASK_HOW\[NTASKS\] = \{(.*?)\};', GAME, re.S)[1])
 LEGENDS = re.findall(r'"([^"]+)"', re.search(r'LEG_NAME\[NLEG\] = \{(.*?)\}', GAME)[1])
 
 

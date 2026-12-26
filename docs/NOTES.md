@@ -39,7 +39,7 @@ Fishing (Silver's check-in pace): set lines are timed in real seconds, perch 20 
 TREE and RECIPE tables in src/game.c. The dev dashboard (below) changes them live.
 A hole gives 10 fish (8 until Dec 23, Silver), then is fished out for 1 h. Cooked perch = 1 h of food (pike 80 points, burnt 15 min).
 Trees give 3 logs: spruce (WC 1) 10-20 s, 45 min heat; pine (WC 10) 10-20 s, 66 min; birch (WC 15) ~30 s, 90 min (Dec 18: 15/22/30 min a log).
-Faster start (Silver, Dec 26): stumps grow back in 15 min (spruce, was 30), 25 (pine, was 45) and 35 (birch, was 60), maple still 60; a hooked fish waits 10 h, was 3 h (a night or a workday). A net's fish never get away; it is full after 12 h.
+Faster start (Silver, Dec 26): stumps grow back in 15 min (spruce, was 30), 25 (pine, was 45) and 35 (birch, was 60), maple still 60; a hooked fish waits 26 h (Silver okayed it: with 10 h, for a few hours that day, bots playing 30 min once a day never landed a big fish off a line; 3 h before). A net's fish never get away; it is full after 12 h.
 The bots showed why: after the first 4 minutes there was nothing to build until Woodcutting 10, about 1 h away, and with breaks of 4 h every fish on a line was gone. The times are Claude's.
 World: the bog (0-480) | mixed woods (480-800) | the river (800-1120) | old forest (1120-1760) |
 deep woods (1760-2400) | the picture (2400-3756) | far ice (3756-4396, then the dark forest to 5356 and the darkest forest to 6956, with the black river at 5996-6366; the biggest fish). The western ones are the
@@ -78,13 +78,13 @@ x 158/174/190/206 (art/scripts/potato.py: mound, sprout, leafy, flowering, ripe 
 themselves to ripe in 6 h of game time (also while the game is off) and start again after you dig them up.
 With compost (Plot.fed, from the pile; 2 bones a plant until Dec 25) 5 potatoes instead of 2. A when ripe digs them up.
 The potatoes show in the soil under each plant (draw_tubers): more and bigger as it grows, the whole harvest when ripe.
-Potatoes are money (lure shop) and later moonshine (Silver, Dec 17), not food: the stove no longer bakes them.
+Potatoes are for puskar only since the neighbour takes points (Dec 26; they were money in his lure shop too), not food: the stove no longer bakes them.
 Baked potatoes from older saves can still be eaten with B; the pack shows them only while you have some.
-Lure shop (v14, Silver): A next to the neighbour on the far ice (NEIGH_X) opens his shop. Paid in potatoes and
-bone meal (my call): RED SPOON perch lines -20% (3 spuds), BLOODWORM JIG jigging -25% (4 + 2 meal),
-SILVER MINNOW trout -20% (6 + 3 meal), GOLD SPINNER pike -20% (8 + 6 meal). Bought once, kept for the winter
+Lure shop (v14, Silver): A next to the neighbour on the far ice (NEIGH_X) opens his shop. Paid in the points of his fishing tasks
+(Silver, Dec 26, see "The neighbour's fishing tasks"; potatoes and bones before): RED SPOON burbot and zander lines -20%, BLOODWORM JIG lake jigging -25%,
+SILVER MINNOW trout and grayling -20%, GOLD SPINNER pike -20%. Bought once, kept for the winter
 (S.lures bits); they stack with the rod and lure upgrades. Prices and effects: the SHOP table in game.c. All numbers
-are mine, in tune.h's Potatoes group.
+are mine.
 The river (v12, Silver): a frozen river between the mixed woods and the old forest. Its picture is the lake shore
 (strip 560-719 of the picture, then mirrored) with band_river on top; ice from RIVER_X+58 to +262. Fish there:
 TROUT only (set line A, or jig DOWN; Silver: line 30 min (25 until Dec 23), jig 5 min, tune.h trout_wait_s / trout_jig_s; no tip-ups), needs Fishing 10 (tune.h trout_lv; Silver). Lines: lines_start (2) + one at Fishing 5, 20, 30 (5 at most; Silver, Dec 23); holes at least hole_gap (48 px) apart (Silver, Dec 23: more lines, wider gap; the numbers are Claude's). Open holes are limited to your lines + holes_extra (1); drilling one more freezes the oldest hole without a line (Silver). Fished-out (resting) holes don't count and never freeze while they rest, so drilling elsewhere can't skip a rest; once rested they count again, and the next drill freezes as many as it takes to get back to the limit; all holes together stop at MAX_HOLES (10). drill_room() decides; when A would be refused the prompt says HOLES RESTING or ALL HOLES IN USE instead of A:DRILL. No "fish left" box. Light shafts in the water: water_light() + gfx_shaft (tune.h water_light, 0 = off).
@@ -377,7 +377,7 @@ Walls in front of the angler (Silver, Dec 24): the posts between the rooms, on b
 More depth (Silver, Dec 24; the walls stay thin): draw_shadow darkens the angler's shape on the back wall, pushed away from the lamps and the fire (shadow_max), and a patch under the feet. Things on the front edge
 of the floor were tried and dropped (Silver). Round log walls (log_wall in art/bunker.py) in the woodshed, the bedroom and the ladder room; the sauna had its own.
 Keep tapping A (Silver: "more like spam click", replaced the double tap): each tap keeps chopping at chop_spam_pct
-200, jigging at jig_spam_pct 200 (300 until Dec 22) and mining silver at mine_spam_pct 200 (Silver, Dec 25) for spam_ms 450. The axe really swings faster (chop_start runs ahead) with chips
+200, jigging at jig_spam_pct 200 (300 until Dec 22) and mining silver at mine_spam_pct 200 (Silver, Dec 25) for spam_ms 450. Held longer than hold_ms (250) A does the same as tapped (Silver, Dec 26), also to the fish: jig_scare. The press that starts a job is no tap, and a held A starts nothing new, as everything else goes by fresh presses. The axe really swings faster (chop_start runs ahead) with chips
 flying, the lure bobs faster with bubbles. CHOP_LEAD now puts the strip's impact frame on the counted hit. Walking, chopping pace and set-line/jig bite times are unchanged.
 Size today (Dec 18, after maple and skis): art 284 KB compressed, whole wasm ~430 KB. World picture in RAM: 325 KB (1356x240 bytes); the
 starved screen is unpacked straight into the frame when it is shown.
@@ -396,7 +396,7 @@ und in about 12 min 45 s (was 5 min 20 s), a river one in 8 min (3 min 20 s). Lu
 Fixes from a code review of game.c (Dec 23): a dig face asks for itself (dig_sure, DF_*): the "A again" of one no longer digs
 another. A hole with a line or a hooked fish in it doesn't freeze over after hole_life_min; it does once that is out. The same for a fished-out hole until its rest ends (Dec 24). The death
 screen's * compares with ever_g(), as the rec_* fields have been 0 since v30. The hint while chopping and jigging is A:FAST B:STOP.
-Found and left alone: reaching Fishing 10 can change the neighbour's order of the day; a maple bow arrow can pass a hare in a
+Found and left alone: a maple bow arrow can pass a hare in a
 frame over ~40 ms; a salmon landed in a later hour uses up that hour's
 salmon; load_save doesn't check the counts in a damaged save.
 
@@ -511,8 +511,8 @@ straight from the disk. It has no network and saves nothing, so it makes no play
 The bots are src/bot.inc (dev builds only, never on the live page or the device). They read the state but only press buttons, through bot_buttons(), so they can do nothing
 a player couldn't. A style is one line of STYLE there: how fast it reacts, whether it taps along and pulls, what it goes out for first, when it eats, rests and feeds the stove, and the order it builds in
 (WANT_*); the page and the tool find a new one by themselves. A new first thing to time is one line in BOT_FIRSTS. dev/botrun.js runs one winter with its own clock, for the page, its workers and the tool.
-What they know: spruce, pine and birch up to the old forest, jigging near the ice and baited lines on the lake, the stove, the bench by the fire, and the first floor's rooms with rod, sled, bucket,
-spoon, pack, woodshed and the first three axes (the last two take maple and silver), and only once the meals have given the bones: eating the winter store for bones killed the Line setter who plays an hour a day. They do not hunt, trade, farm, follow treasure maps, fish the rivers or the far ice, or dig the radio and ladder rooms, so "nothing to do" means nothing of those.
+What they know: spruce, pine and birch up to the old forest, jigging at the depth the neighbour's task needs (else near the ice) and baited lines on the lake, his tasks and his shop (five of the eight styles do them; river tasks they swap), the stove, the bench by the fire, and the first floor's rooms with rod, sled, bucket,
+spoon, pack, woodshed and the first three axes (the last two take maple and silver), and only once the meals have given the bones: eating the winter store for bones killed the Line setter who plays an hour a day. They do not hunt, trade with the river neighbour, farm, follow treasure maps, fish the rivers or the far ice, or dig the radio and ladder rooms, so "nothing to do" means nothing of those.
 "Stuck" = nothing moved for 5 minutes: a fault in the bot or in the game.
 Speed (Dec 26): each bot of the wall has its own thread (`wallworker` in dev/bot.html) and is told how far to play; at Max they stay within 10 game minutes of each other, and the wall waits while "Play many" runs.
 While a bot only sits or sleeps the winter goes in 100 ms frames instead of 20 (bot_idle; the idea is from Carl's werewolf_sim.mjs on the branch speedrun-bot). A 24 h winter takes about 1 s on a PC.
@@ -786,6 +786,19 @@ Plan okayed by Silver, which fish and all numbers Claude's. No new save version.
 - Cost: about 4.3 KB more code (game.c for the Cortex-M7 with clang, before and after) and the fight 2.7 KB more. With the crystal headlamp of the same day counted, by estimate less than 1 KB of the Game & Watch's memory is left, so it may not fit. Not built for the device yet.
 - Zander on the kirp is 14 and 20 % of the tapped jigs at the bottom. It was 6 and 12 for a few hours, and then the bottom paid the least of all depths.
 
+## The neighbour's fishing tasks
+
+Silver, Dec 26: "make the neighbour give fishing tasks that give points that can be used for all the upgrades he gives", balanced and suited; like Slayer tasks in RuneScape. The kinds, counts and numbers are Claude's.
+They took the place of his order of the day (3 perch for 6 spuds, once a day). No new save version: S.task, task_left, task_cm, task_n, task_run, line and points are former pad bytes; order_day is now the day of the last free swap.
+- TASK[] in game.c: the kind, its level, the count at that level and at the top one, and `each`, tenths of a point for one fish. The rivers' levels (trout_lv, salmon_lv, black_lv) count too: task_lv().
+- Suited: task_ok() leaves out what you can't catch now. Eel and asp need the headlamp, a salmon has to come by within task_salmon_h hours. Wels is never asked for: only a line gets it, 1 time in 10. Kinds whose level you reached less than task_new_lvls ago come twice as often.
+- He takes only raw fish, the smallest that will do, a few at a time. Raw, or a cellar full of old fish would pay for every task at once. No XP (Silver: leave the XP alone).
+- Swaps keep a hands-free player, who can't get whitefish, bream or ide, from being stuck.
+- The strong line (S.line) slows the pull meter like a rod tier and helps the river lines; bites come no faster, so XP grows only by the few more salmon and asp that are landed. The neighbour's silver waits for S.bed_fur, so the first still comes from the wolf.
+- Balance, by the bots at 20 min every 4 h for a week (5 winters a style): a task takes 5 to 10 min of fishing and walking and pays 9 to 11 points on average, triples and all, about 70 to 130 points an hour on any lake kind.
+  All in all 55 to 69 points for each hour played, and the shop is empty but for the silver after 6 to 8 h. Hands-free 37 an hour, the Line setter 28. The bots don't fish the rivers, so those tasks go by the kirp's odds and waits with A held: 40 to 80 points an hour at the levels where they open (walk and triples not counted), the same as perch, roach and ide counted that way.
+- Before that, only the depth near the ice was worth anything to them; now every depth and bait has its turn.
+
 ## Whitefish (siig)
 
 Dec 23 (Silver), save v41: a whitefish bites only on the kirp, in the lake and the far ice, and a lot more often when
@@ -793,8 +806,7 @@ the player does not tap A to work faster. F_WHITEFISH / IT_WR, IT_WC, IT_WS. Sin
 whitefish_pct 30 % of the calm jigs there (it was 15 % of all). The first A tap of that jig calls jig_scare(), which mostly swaps it for another lake fish, so
 whitefish_tap_pct (6) of the tapped jigs get one. If it was already in sight (the last JIG_SEEN_S seconds) the game says
 so. A jig that begins while the last tap still counts is a tapped one. (First it was never when tapping; Silver changed
-that the same day.) Worms, lures and the silver kirp don't matter to it. No weather forecast names it, the neighbour does not
-order it and it has no legendary one. Its record is at the save's end, like the salmon's: use ever_cm(f) / ever_g(f).
+that the same day.) Worms, lures and the silver kirp don't matter to it. No weather forecast names it, and it has no legendary one. Its record is at the save's end, like the salmon's: use ever_cm(f) / ever_g(f).
 The pack page and the death screen show it once one is caught.
 Claude's numbers: 15% and 3%, 26 XP, 25-52 cm (GK 90), 110 food minutes, 1 bone, 16 cooking XP.
 Art: anim.py 'whitefish'. Its rows were appended to the committed atlas; a full rerun of anim.py redraws the older
@@ -814,7 +826,7 @@ Rules: Fishing black_lv 20. Kirp: eel, or near the ice an asp in asp_pct 6 % of 
 round. kirp_key settles it, so stopping and starting the jig can't draw again;
 a first tap (jig_scare) may turn the eel into an asp, never the other way. Und: live bait, asp_line_pct 15 % asp (40 until later that day), wels_line_pct 10 % wels, wels_big_pct 20 % with a bait fish over wels_big_cm 25, else burbot (the forecast's burbot counts).
 Getting away (since Dec 26 later that day only from the und): asp_esc_pct 45 % for the asp, wels_esc_pct 50 % for the wels, river_esc_pct for the others, less rod_hold_pct a rod tier. No net, no legendary fish, and none can be let go there.
-The neighbour does not order them, and they are not eaten raw. Ide 28-55 cm (GK 140), 32 XP; eel 45-95 cm (GK 20: thin, 95 cm is 1.7 kg), 36 XP, 150 food minutes; asp 45-85 cm (GK 100), 80 XP;
+The neighbour's tasks ask for eel and asp, never the wels. They are not eaten raw. Ide 28-55 cm (GK 140), 32 XP; eel 45-95 cm (GK 20: thin, 95 cm is 1.7 kg), 36 XP, 150 food minutes; asp 45-85 cm (GK 100), 80 XP;
 wels 80-150 cm (GK 70: 150 cm is 24 kg; a trophy up to 219 cm, still a byte in Item.cm; Item.g stops at 65.5 kg, the records don't), 140 XP, 420 food minutes.
 Items IT_IR to IT_SD come after the dried ones, so dried_of() has four exceptions. Counts and records are at the save's end (ide and asp in caught_black and so on,
 index f - F_IDE; eel and wels in caught_deep and so on, index f - F_EEL).

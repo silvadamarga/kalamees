@@ -100,9 +100,11 @@ static void lines_and_net_wait(void)
     S.net_min = 1;
     m_clock += TUN.escape_s - 300; frames(2);
     CHECK(S.nholes == 3 && S.holes[0].fish == F_PIKE && S.holes[0].flag);
-    CHECK(net_out() && net_fish() == (TUN.escape_s - 300) / 60 / net_every());
+    CHECK(net_out() && net_fish() == imin(net_cap(), (TUN.escape_s - 300) / 60 / net_every()));
     m_clock += 600; frames(2);
-    CHECK(S.holes[0].fish == F_NONE);
+    int pike = 0;                         /* its hole may have frozen over by now */
+    for (int i = 0; i < S.nholes; i++) pike += S.holes[i].fish == F_PIKE;
+    CHECK(!pike);
     m_clock += 26 * 3600; frames(2);
     CHECK(net_out() && net_fish() == net_cap());
 }
@@ -705,6 +707,143 @@ static void good_cooks_burn_nothing(void)
     }
 }
 
+/* The neighbour asks only for what you can catch, never the same kind twice running, and pays for it. */
+static void tasks_suit_you(void)
+{
+    winter();
+    int seen[NFISH] = {0}, big = 0;
+    for (int l = 1; l <= TUN.max_lvl; l++) for (int lamp = 0; lamp < 2; lamp++) {
+        S.fish_xp = LVL_XP * (l - 1) * (l - 1); S.were = lamp ? 2 : 0;
+        for (int i = 0; i < 300; i++) {
+            int was = S.task, lo, hi;
+            S.t_ofs = i * 60; S.task_run = 0;
+            task_new();
+            const TaskKind *k = task_kind(S.task);
+            CHECK(S.task && S.task != was && k->fish == S.task && l >= task_lv(k) && S.task_left == S.task_n);
+            CHECK(S.task_n >= 1 && S.task_n <= k->n1 && S.task_n <= pack_size() && task_pay() > 0);
+            if (S.task == F_EEL || S.task == F_ASP) CHECK(lamp && l >= TUN.black_lv);
+            if (S.task == F_TROUT || S.task == F_GRAYLING) CHECK(l >= TUN.trout_lv);
+            if (S.task == F_SALMON) CHECK(l >= TUN.salmon_lv && (salmon_hour(wx_now()) || salmon_hour(wx_now() + 1) || salmon_hour(wx_now() + 2)));
+            CHECK(S.task != F_WELS);
+            fish_cm_range(S.task, &lo, &hi);
+            if (S.task_cm) { big++; CHECK(S.task_n == 1 && S.task_cm > lo && S.task_cm < hi); }
+            seen[S.task]++;
+        }
+    }
+    for (int i = 0; i < NTASKS; i++) CHECK(seen[TASK[i].fish] > 0);
+    CHECK(big > 0);
+}
+static void at_neighbour(void)
+{
+    winter();
+    S.under = 0; S.nholes = 0; S.npack = 0; set_px(NEIGH_X); frames(2);
+}
+static void raw_fish(int f, int cm) { S.pack[S.npack++] = (Item){.k = RAW_OF[f], .cm = (uint8_t)cm, .g = {100, 1}}; }
+/* A at his place opens the tasks; he takes the raw fish he wants, no more, a few at a time, and pays for the last one. */
+static void task_is_paid(void)
+{
+    at_neighbour();
+    CHECK(!S.task);
+    press(BTN_A); CHECK(R.shop_open == 1 && S.task && !R.shop_sel);
+    int xp = S.fish_xp;
+    S.task = F_RUFF; S.task_cm = 0; S.task_n = S.task_left = 3; S.task_run = 0;
+    raw_fish(F_PERCH, 20); S.pack[S.npack++] = (Item){.k = IT_UC, .cm = 12};      /* another kind, and a fried one */
+    press(BTN_A); CHECK(S.npack == 2 && S.task_left == 3 && !S.points);
+    raw_fish(F_RUFF, 12);
+    press(BTN_A); CHECK(S.npack == 2 && S.task_left == 2 && !S.points && S.task == F_RUFF);
+    raw_fish(F_RUFF, 17); raw_fish(F_RUFF, 10); raw_fish(F_RUFF, 11);
+    int pay = task_pay();
+    press(BTN_A); CHECK(S.npack == 3 && S.pack[2].cm == 17 && S.points == pay && S.task != F_RUFF && S.task_run == 1);   /* he takes the small ones */
+    S.npack = 0; S.task = F_PERCH; S.task_n = S.task_left = 1; S.task_cm = 29;     /* a big one */
+    raw_fish(F_PERCH, 28); press(BTN_A); CHECK(S.npack == 1 && S.task_left == 1);
+    raw_fish(F_PERCH, 29); press(BTN_A); CHECK(S.npack == 1 && S.pack[0].cm == 28 && S.points > pay);
+    int sum = 0, best = 0;
+    for (int i = 0; i < TUN.task_bonus_every; i++) {      /* one in so many pays more */
+        S.task = F_ROACH; S.task_n = S.task_left = 4; S.task_cm = 0; S.npack = 0;
+        for (int k = 0; k < 4; k++) raw_fish(F_ROACH, 20);
+        int p = S.points; press(BTN_A); p = S.points - p; sum += p; best = imax(best, p);
+    }
+    CHECK(sum == best + best / TUN.task_bonus_x * (TUN.task_bonus_every - 1));
+    CHECK(S.fish_xp == xp);                               /* points only: tasks give no XP */
+    press(BTN_B); CHECK(!R.shop_open);
+}
+/* A catch he wants says how far you are. */
+static void catch_tells_the_task(void)
+{
+    winter();
+    S.task = F_BREAM; S.task_n = 3; S.task_left = 2; S.npack = 0; R.leg = 0;
+    R.flop_kind = F_BREAM; R.fish_cm = 40; R.fish_g = 900; land_finish();
+    CHECK(strstr(R.msg, " TASK 2/3"));
+    R.flop_kind = F_PERCH; land_finish(); CHECK(!strstr(R.msg, "TASK"));
+}
+/* What the points buy: once each, silver only after the wolf, one swap a day for nothing. */
+static void points_buy(void)
+{
+    at_neighbour(); press(BTN_A);
+    for (int u = 0; u <= SR_LINE; u++) for (int step = 0; step < (u == SR_LINE ? LINE_MAX : 1); step++) {
+        int p = shop_price(u);
+        CHECK(p > 0);
+        S.points = (uint16_t)(p - 1); shop_buy(u); CHECK(S.points == p - 1);
+        S.points = (uint16_t)p; shop_buy(u); CHECK(S.points == 0);
+    }
+    CHECK((S.lures & 15) == 15 && S.line == LINE_MAX);
+    S.points = 1000;
+    for (int u = 0; u <= SR_LINE; u++) shop_buy(u);
+    CHECK(S.points == 1000 && S.line == LINE_MAX);
+    S.bed_fur = 0; shop_buy(SR_SILVER); CHECK(!S.silver && S.points == 1000);
+    S.bed_fur = 1; shop_buy(SR_SILVER); CHECK(S.silver == 1 && S.points == 1000 - TUN.silver_pts);
+    int was = S.task, p = S.points;
+    shop_buy(SR_SWAP); CHECK(S.task != was && S.points == p);
+    was = S.task; shop_buy(SR_SWAP); CHECK(S.task != was && S.points == p - TUN.task_swap_pts);
+    minutes(DAY); CHECK(shop_price(SR_SWAP) == 0);
+    int row = 0;                                          /* and with the buttons: down to the last row and round */
+    for (int i = 0; i <= NSROWS; i++) { R.shop_open = 1; row = R.shop_sel; press(BTN_DOWN); CHECK(R.shop_sel == (row + 1) % (NSROWS + 1)); }
+}
+/* The strong line: the same pull fills the meter slower. */
+static void strong_line_holds(void)
+{
+    int pull[2];
+    for (int k = 0; k < 2; k++) {
+        winter(); kirp_at(OFS + 950, DEP_BOT, 100000);
+        S.line = k ? LINE_MAX : 0; R.jig_fish = F_PIKE; R.jig_leg = 0;
+        R.jig_end = R.now; frames(1); m_btn = BTN_UP; frames(2);
+        R.fight = 60; R.run_dir = 0; R.fight_ms = 100000; R.pull = 0; frames(20); pull[k] = R.pull; m_btn = 0;
+    }
+    CHECK(pull[0] > 0 && pull[1] > 0 && iabs(pull[1] * 100 / pull[0] - (100 - LINE_MAX * TUN.line_pull_pct)) <= 2);
+}
+/* A held works as fast as A tapped, for the kirp and the axe, scares the whitefish the same, and starts nothing else. */
+static void held_is_tapped(void)
+{
+    int left[3];
+    for (int k = 0; k < 3; k++) {                         /* nothing, tapped, held */
+        winter(); kirp_at(OFS + 950, DEP_TOP, 0); R.jig_leg = 0;
+        uint32_t end = R.jig_end; int t0 = (int)m_ms;
+        for (int i = 0; i < 300; i++) { m_btn = k == 2 || (k == 1 && i % 12 < 4) ? BTN_A : 0; frames(1); }
+        left[k] = (int)(end - R.jig_end); CHECK(R.jig_x && (int)m_ms - t0 == 300 * 16); m_btn = 0;
+    }
+    CHECK(left[0] == 0 && left[1] > 1000 && iabs(left[2] - left[1]) < left[1] / 5);
+    int calm = 0;
+    for (int i = 0; i < 400 && !calm; i++) {
+        winter(); S.misses = (uint16_t)i; kirp_at(OFS + 950, DEP_MID, 100000);
+        if (R.jig_fish != F_WHITEFISH || R.jig_leg) continue;
+        calm = 1;
+        m_btn = BTN_A; frames(4); m_btn = 0; frames(2); CHECK(R.jig_tapped);
+    }
+    CHECK(calm);
+    int ms[2];
+    for (int k = 0; k < 2; k++) {                         /* one log with the axe */
+        winter(); S.under = 0; S.nsled = 0; set_px(chop_spot(17)); frames(2);
+        tree(17)->left = 3; tree(17)->nest = 0; chop_start(17);
+        uint32_t t = m_ms;
+        for (int i = 0; i < 4000 && !S.nsled; i++) { m_btn = k ? BTN_A : 0; frames(1); }
+        ms[k] = (int)(m_ms - t); m_btn = 0; CHECK(S.nsled > 0);
+    }
+    CHECK(ms[1] < ms[0] * 3 / 4);
+    winter(); kirp_at(OFS + 950, DEP_TOP, 0); m_btn = BTN_A; frames(60);
+    R.jig_x = 0; S.npack = pack_size(); int holes = S.nholes, water = S.sled_water;
+    frames(60); CHECK(!R.act && !R.jig_x && S.nholes == holes && S.sled_water == water); m_btn = 0;
+}
+
 int main(void)
 {
     newer_save_stays_offline();
@@ -734,6 +873,12 @@ int main(void)
     axes_one_by_one();
     axes_give_more_logs();
     good_cooks_burn_nothing();
+    tasks_suit_you();
+    task_is_paid();
+    catch_tells_the_task();
+    points_buy();
+    strong_line_holds();
+    held_is_tapped();
     printf("rules: %d checks, %d wrong\n", checks, bad);
     return bad > 0;
 }

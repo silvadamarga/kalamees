@@ -264,13 +264,13 @@ static const struct { int16_t x, y, d; uint8_t pike; uint8_t dur; } SWIM[] = {  
 #define GROUND_Y 51                /* picture row the angler's boots stand on */
 #define NEIGH_X (FAR_X + 294)              /* neighbour on the far ice; his line goes down at +20 */
 #define NEIGH_HOLE (NEIGH_X + 20)
-/* v14 (Silver): the neighbour keeps a lure shop. Paid in potatoes and bones (my call: he has no
- * garden). Each lure is bought once a winter and makes one kind of bite come faster. */
+/* v14 (Silver): the neighbour keeps a lure shop. Paid in the points his fishing tasks give (Silver, Dec 26; it was
+ * potatoes and bones). Each lure is bought once a winter and makes one kind of bite come faster. */
 enum { LU_SPOON, LU_JIG, LU_MINNOW, LU_SPINNER, NLURES };
-typedef struct { const char *name, *effect; uint8_t potatoes, meal, pct; } ShopLure;
+typedef struct { const char *name, *effect; uint8_t points, pct; } ShopLure;
 static TUNE_CONST ShopLure SHOP[NLURES] = {
-    {"RED SPOON", "UND: BURBOT, ZANDER BITE 20% SOONER", 3, 0, 20}, {"BLOODWORM JIG", "LAKE JIG: BITES COME 25% SOONER", 4, 2, 25},
-    {"SILVER MINNOW", "RIVER: TROUT, GRAYLING 20% SOONER", 6, 3, 20}, {"GOLD SPINNER", "UND: PIKE BITES 20% SOONER", 8, 6, 20},
+    {"RED SPOON", "UND: BURBOT, ZANDER BITE 20% SOONER", 10, 20}, {"BLOODWORM JIG", "LAKE JIG: BITES COME 25% SOONER", 15, 25},
+    {"SILVER MINNOW", "RIVER: TROUT, GRAYLING 20% SOONER", 25, 20}, {"GOLD SPINNER", "UND: PIKE BITES 20% SOONER", 35, 20},
 };
 /* The river neighbour (Silver, Dec 22: no house, just an NPC): stands on the river's east bank and
  * sells gear for puskar. Each thing is bought once a winter; they are the upper four bits of
@@ -452,17 +452,19 @@ typedef struct {
     /* v10: the mixed woods (world x moved east by another 320) */
     Tree trees_w2[NTREES_W2];
     /* v11: fish ground into bone meal, fertilizer for the potato room to come (Silver) */
-    uint16_t bonemeal, pad11;               /* unused since v19: bone meal and bones are one (S.bones) */
+    uint16_t bonemeal, points;              /* bonemeal: unused since v19, bone meal and bones are one (S.bones); points: the neighbour's, for his tasks (Silver, Dec 26; was a pad, zero in every older save) */
     /* v12: the river and its trout (world x from RIVER_X on moved east by RIVER_W) */
     uint16_t caught_trout, best_trout_cm, rec_trout_cm, willow_wait;   /* willow_wait (Dec 25; was a pad, zero in every older save): minutes till the willow has bark again */
     uint32_t best_trout_g, rec_trout_g;
     /* v13: potatoes in the bog: plots, seed/raw potatoes and baked ones (Silver) */
     Plot plots[NPLOTS];
     uint16_t potatoes, baked;
-    /* v14: lures bought from the neighbour this winter (bit per SHOP entry) */
-    uint8_t lures, pad14[3];
-    /* v15: language, kept across winters (0 English, 1 Estonian) */
-    uint8_t lang, pad15[3];
+    /* v14: lures bought from the neighbour this winter (bit per SHOP entry). His fishing task (Silver, Dec 26; these were pad bytes,
+     * zero in every older save): the kind he wants (F_, 0 = none yet), how many are still to bring, and for a big one the least cm (0 = any) */
+    uint8_t lures, task, task_left, task_cm;
+    /* v15: language, kept across winters (0 English, 1 Estonian). The task's count at the start, tasks done since the last that paid
+     * more, the strong line's tier (Dec 26; were pad bytes too) */
+    uint8_t lang, task_n, task_run, line;
     /* v16: roach and burbot (Silver: the lake gives mostly perch or roach, bait for bigger fish) */
     uint16_t caught_roach, caught_burbot, best_roach_cm, best_burbot_cm;
     uint32_t best_roach_g, best_burbot_g;
@@ -510,7 +512,7 @@ typedef struct {
     uint32_t ever_g[NFISH_V30];
     int32_t hard_record;
     uint8_t hard_all, pad30[3];
-    int32_t order_day;                      /* the neighbour's order (Silver): calendar day + 1 it was sold, 0 = never */
+    int32_t order_day;                      /* calendar day + 1 of the last free swap of the neighbour's task (until Dec 26: his order was sold), 0 = never */
     /* v32: the player's name for the online records (Silver): 5 letters A-Z 0-9, space-padded, kept across winters */
     char name[5];
     uint8_t tmap, hatchet, notes;           /* notes: messages from bottles read, kept across winters (NOTE takes them in order); the treasure map carried (TMAP index + 1), 0 = none; Kalev's hatchet (0 none, 1 got it, 2 in use), for this winter only (Silver, Dec 24). In v32's pad bytes (zero in every older save) */
@@ -641,6 +643,7 @@ static struct {
     int32_t pxf;              /* player x in 1/256 px */
     uint8_t walking;
     int8_t auto_dir, tap_dir;           /* double tap left/right: walk on by itself (Silver) */
+    uint32_t a_down;                    /* when A was last pressed: held, it works faster (hold_ms) */
     uint32_t boost_ms, work_last;       /* last A tap while chopping, jigging or mining (keep tapping: work faster, Silver) */
     uint32_t tap_ms;
     uint8_t tap_n, run;                 /* quick taps the same way in a row; the third set you running */
@@ -1667,8 +1670,8 @@ static const char *const INTRO[][6] = {
     {"KEEP WARM", "THE WOODS ARE WEST {<}.", "{A} AT A TREE: CHOP. TAP TAP TAP", "AND THE CHIPS REALLY FLY.", "{↓} AT THE HATCH TAKES YOU HOME.", "{↑} FEEDS THE STOVE. GREEDY THING."},
     {"KEEP FED", "THE LAKE IS EAST {>}. {A} DRILLS.", "{↓} JIGS UP SOMETHING SMALL.", "{↑} SETS A LINE. SMALL FISH ON,", "BIG FISH OFF. THAT'S THE IDEA.", "RED FLAG UP? RUN!"},
     {"DINNER", "{A} AT THE STOVE COOKS THE LOT.", "YOU WILL BURN SOME. WE ALL DO.", "{TIME} OPENS THE PACK, {A} EATS.", "KEEP THE BONES: THEY BUY GEAR.", "YES, SOMEBODY IS WATCHING."},
-    {"THE LOCALS", "CAT: 3 FISH AND IT MOVES IN.", "NEIGHBOUR: SELLS LURES, EH.", "WOLF: 3 ARROWS. HOLD {B}, LET GO.", "BEAR: BRING A MAPLE BOW.", "NO MAPLE BOW? BRING FAST LEGS."},
-    {"BUTTONS", "{< >} WALK. 2 TAPS: GO, 3: RUN", "{A} DO IT. KEEP TAPPING: FASTER", "{↑ ↓} LINES, JIG, LADDERS", "{B} STOP, BOW, WHAT ROOM IS THIS?", "{TIME} PACK   {GAME} MENU"},
+    {"THE LOCALS", "CAT: 3 FISH AND IT MOVES IN.", "NEIGHBOUR: GIVES FISHING TASKS.", "WOLF: 3 ARROWS. HOLD {B}, LET GO.", "BEAR: BRING A MAPLE BOW.", "NO MAPLE BOW? BRING FAST LEGS."},
+    {"BUTTONS", "{< >} WALK. 2 TAPS: GO, 3: RUN", "{A} DO IT. HOLD OR TAP: FASTER", "{↑ ↓} LINES, JIG, LADDERS", "{B} STOP, BOW, WHAT ROOM IS THIS?", "{TIME} PACK   {GAME} MENU"},
     {"TIME RUNS", "THE WINTER HAS NO PAUSE BUTTON.", "GAME OFF? FISH STILL BITE,", "LOGS BURN, YOUR STOMACH GROWLS.", "LEAVE YOUR ANGLER AT HOME", "AND LOOK IN NOW AND THEN."},
 };
 #define NINTRO ((int)(sizeof INTRO / sizeof INTRO[0]))
@@ -1730,8 +1733,8 @@ static void tips_update(void)
         if (sp == SP_SHOP && tip(TIP_BENCH, "UPGRADE YOUR GEAR HERE")) return;
         if (sp == SP_DIG && tip(TIP_DIG, "DIG MORE ROOMS WITH LOGS")) return;
     }
-    if (R.chop >= 0 && tip(TIP_CHOP2, "KEEP TAPPING A: CHOP FASTER")) return;
-    if (R.jig_x) { tip(TIP_JIG2, "KEEP TAPPING A: JIG FASTER"); return; }   /* the rest wait till you stop */
+    if (R.chop >= 0 && tip(TIP_CHOP2, "HOLD OR TAP A: CHOP FASTER")) return;
+    if (R.jig_x) { tip(TIP_JIG2, "HOLD OR TAP A: JIG FASTER"); return; }   /* the rest wait till you stop */
     if (z == Z_WOODS && tip(TIP_TREE, "A AT A TREE: CHOP LOGS")) return;
     if (z == Z_ICE) {
         if (tip(TIP_ICE, "A: DRILL A HOLE")) return;
@@ -2750,6 +2753,8 @@ static const Sprite *hooked_spr(int f) { f = fish_ok(f); return f == F_WELS ? &S
 static const Sprite *flop_spr(int f) { return FLOP[fish_ok(f)]; }
 
 static int wx_now(void);
+static int task_fits(const Item *it);
+static void task_say(SB *b);
 static void land_finish(void)
 {
     int f = R.flop_kind & 0x7f, pike = f == F_PIKE, trout = f == F_TROUT;
@@ -2810,6 +2815,7 @@ static void land_finish(void)
         ss(&b, " +"); si(&b, roe); ss(&b, " ROE");
     }
     if (R.catch_rec) ss(&b, R.catch_rec == 2 ? " TOP OF THE HISCORES!" : " NEW RECORD!");
+    if (S.npack > n0 && task_fits(&S.pack[S.npack - 1])) task_say(&b);
     pop_xp(xp);
     R.catch_f = (uint8_t)f; R.catch_until = R.now + (R.catch_rec == 2 ? 6000 : 3500);   /* the catch card names it, big */
     { SB c = sb(R.catch_sub, sizeof R.catch_sub); si(&c, R.fish_cm); ss(&c, "CM "); weight(&c, R.fish_g); }
@@ -3266,7 +3272,10 @@ static const char *const TIPS[] = {
     "WEARY? A SMOKE SAUNA BRINGS ALL YOUR STRENGTH BACK AT ONCE.",
     "MAKE A BIRCH TENT FOR THE FAR ICE. WHILE ITS STOVE BURNS, FISHING THERE TAKES NO ENERGY.",
     "A BETTER AXE IS FASTER AND SOMETIMES GIVES TWO LOGS AT ONCE. IT TAKES BONES, SO GO FISHING.",
-    "A HOOKED FISH WAITS 10 HOURS FOR YOU, THEN IT IS GONE. MIND YOUR FLAGS.",
+    "A HOOKED FISH WAITS 26 HOURS FOR YOU, THEN IT IS GONE. MIND YOUR FLAGS.",
+    "THE NEIGHBOUR ON THE FAR ICE GIVES FISHING TASKS. HIS POINTS BUY LURES, A STRONGER LINE AND SILVER.",
+    "EVERY 5TH TASK OF THE NEIGHBOUR PAYS TRIPLE. ONE A DAY YOU MAY SWAP FOR FREE.",
+    "BRING THE NEIGHBOUR HIS FISH RAW. GO BY HIM BEFORE YOU GO HOME TO COOK.",
     "WHITEFISH ARE SHY. THEY SWIM HALF WAY DOWN IN THE LAKE AND LIKE A CALM KIRP: DON'T TAP A.",
     "UP AND DOWN MOVE THE KIRP. ROACH AND IDE SWIM NEAR THE ICE, BREAM HALF WAY DOWN, RUFF AT THE BOTTOM.",
     "PERCH, ROACH AND RUFF HOOK THEMSELVES. FOR ANY OTHER FISH HOLD UP WHEN THE KIRP BITES, AND LET GO WHEN IT PULLS TOO HARD.",
@@ -3553,49 +3562,113 @@ static void spread_dig(int k)              /* spadeful k of NPLOTS: its share of
     R.dirty = 1;
 }
 static int near_shop(int x) { return SPR_a_neighbour_jig.frames && iabs(x - NEIGH_X) < 16; }
-/* The neighbour's order of the day (Silver, Dec 20): every day he wants some raw fish of one kind
- * for potatoes, once. The radio says what; A on the order's row in his shop sells. From the day
- * and the winter's seed: only the day it was sold is saved. River fish only once you can catch
- * them. Counts and pay are mine. */
-typedef struct { uint8_t fish, n, pay; } Order;
-static Order order_today(void)
+/* The neighbour's fishing tasks (Silver, Dec 26: he gives tasks, and the points buy all that he sells; the kinds, counts and points are
+ * Claude's). It took the place of his order of the day. One at a time and no hurry: bring him the raw fish, a few at a time if you like,
+ * and he has the next one. A task takes some 5 to 10 minutes of fishing for its kind, and pays about a point a minute: `each` is the work in
+ * one fish, in tenths of a point. lv: the Fishing level he asks for it from (the rivers' own levels count too), then n0 at that level up to n1 at the top. */
+typedef struct { uint8_t fish, lv, n0, n1, each; } TaskKind;
+#define NTASKS 14
+static TUNE_CONST TaskKind TASK[NTASKS] = {
+    {F_PERCH, 1, 4, 9, 10}, {F_ROACH, 1, 4, 8, 10}, {F_RUFF, 1, 3, 6, 17}, {F_PIKE, 3, 1, 3, 35}, {F_WHITEFISH, 5, 2, 5, 18},
+    {F_BURBOT, 5, 1, 2, 50}, {F_BREAM, 8, 1, 2, 55}, {F_IDE, 8, 1, 2, 50}, {F_ZANDER, 8, 1, 3, 32}, {F_GRAYLING, 10, 3, 6, 20},
+    {F_TROUT, 10, 1, 2, 60}, {F_SALMON, 15, 1, 1, 120}, {F_EEL, 20, 3, 6, 21}, {F_ASP, 20, 1, 2, 65}};
+static const char *const TASK_HOW[NTASKS] = {
+    "THE KIRP, NEAR THE ICE OR HALF WAY", "THE KIRP, NEAR THE ICE", "THE KIRP, AT THE LAKE'S BOTTOM", "A BAITED LINE, BEST WITH A ROACH", "HALF WAY DOWN. LEAVE A ALONE",
+    "A BAITED LINE: A RUFF, OR AT NIGHT", "HALF WAY DOWN, BEST ON THE FAR ICE", "THE KIRP, NEAR THE ICE. IT IS RARE", "AT THE BOTTOM WITH A FAST KIRP", "THE RIVER, NEAR THE ICE",
+    "THE RIVER: A LINE, OR THE BOTTOM", "THE RIVER'S BOTTOM, SOON", "THE BLACK RIVER, AT THE BOTTOM", "THE BLACK RIVER, HIGH, A FAST KIRP"};
+static const TaskKind *task_kind(int f) { for (int i = 0; i < NTASKS; i++) if (TASK[i].fish == f) return &TASK[i]; return TASK; }
+static int task_lv(const TaskKind *k)
 {
-    static const Order O[9] = {{F_PERCH, 3, 6}, {F_ROACH, 3, 6}, {F_RUFF, 4, 6}, {F_BREAM, 1, 6}, {F_PIKE, 1, 6},   /* Silver: 6 spuds each */
-                               {F_ZANDER, 1, 6}, {F_BURBOT, 1, 6}, {F_TROUT, 2, 6}, {F_GRAYLING, 2, 6}};
-    uint32_t day = (uint32_t)(gt() / DAY);
-    return O[wx_hash(S.wx_seed ^ (day + 1u) * 0x85EBCA77u) % (lv(S.fish_xp) >= TUN.trout_lv ? 9u : 7u)];
+    int f = k->fish;
+    return imax(k->lv, f == F_TROUT || f == F_GRAYLING ? TUN.trout_lv : f == F_SALMON ? TUN.salmon_lv : f == F_EEL || f == F_ASP ? TUN.black_lv : 1);
 }
-static int order_done(void) { return S.order_day == gt() / DAY + 1; }
-static int order_have(int f)
+static int task_ok(const TaskKind *k)    /* could you catch it now? A salmon only when one comes by within task_salmon_h hours */
 {
-    int n = 0;
-    for (int i = 0; i < S.npack; i++) if (is_raw(S.pack[i].k) && item_fish(S.pack[i].k) == f) n++;
-    return n;
+    if (lv(S.fish_xp) < task_lv(k)) return 0;
+    if (k->fish == F_EEL || k->fish == F_ASP) return has_lamp();
+    if (k->fish != F_SALMON) return 1;
+    for (int a = 0; a < TUN.task_salmon_h; a++) if (salmon_hour(wx_now() + a)) return 1;
+    return 0;
 }
-static void order_sell(void)
+static int can_be_big(int f) { return f == F_PERCH || f == F_ROACH || f == F_RUFF || f == F_WHITEFISH || f == F_GRAYLING; }   /* the common ones: one in a few is big */
+static int task_more(void) { return S.task_run + 1 >= TUN.task_bonus_every; }   /* this one pays more */
+static int task_pay(void)
 {
-    Order o = order_today();
-    SB b = sb(R.msg, sizeof R.msg);
-    if (order_done()) { ss(&b, "NEIGHBOUR: ENOUGH FISH FOR TODAY"); return; }
-    if (order_have(o.fish) < o.n) { ss(&b, "NEED RAW "); ss(&b, FISH_NAME[o.fish]); ss(&b, " X"); si(&b, o.n); sfx(SFX_BAD, 2); return; }
-    for (int left = o.n, i = S.npack - 1; i >= 0 && left; i--)
-        if (is_raw(S.pack[i].k) && item_fish(S.pack[i].k) == o.fish) { remove_item(i); left--; }
-    S.potatoes = (uint16_t)imin(9999, S.potatoes + o.pay);
-    S.order_day = gt() / DAY + 1;
-    ss(&b, "NEIGHBOUR: THANKS, EH! +"); si(&b, o.pay); ss(&b, " SPUDS");
-    sfx(SFX_CATCH, 3);
+    int each = task_kind(S.task)->each;
+    return imax(1, ((S.task_cm ? each * TUN.task_big_pay : each * S.task_n) + 5) / 10) * (task_more() ? TUN.task_bonus_x : 1);
+}
+/* The next task: a kind you can catch and not the last one's, twice as likely while its level is still new to you. */
+static void task_new(void)
+{
+    int l = lv(S.fish_xp), was = S.task, w[NTASKS], sum = 0, i = 0;
+    for (int k = 0; k < NTASKS; k++) sum += w[k] = TASK[k].fish == was || !task_ok(&TASK[k]) ? 0 : l - task_lv(&TASK[k]) < TUN.task_new_lvls ? 2 : 1;
+    for (int r = rndn(sum); r >= w[i]; i++) r -= w[i];
+    const TaskKind *k = &TASK[i];
+    int from = task_lv(k), n = k->n0 + (k->n1 - k->n0) * (l - from) / imax(1, TUN.max_lvl - from), lo, hi;
+    S.task = k->fish; S.task_cm = 0;
+    if (can_be_big(k->fish) && rndn(imax(1, TUN.task_big_one_in)) == 0) {
+        fish_cm_range(k->fish, &lo, &hi);
+        n = 1; S.task_cm = (uint8_t)(lo + (hi - lo) * TUN.task_big_pct / 100);
+    }
+    S.task_n = S.task_left = (uint8_t)iclamp(n, 1, 99);
     R.dirty = 1;
+}
+static int task_fits(const Item *it) { return S.task && is_raw(it->k) && item_fish(it->k) == S.task && it->cm >= S.task_cm; }
+static int task_have(void) { int n = 0; for (int i = 0; i < S.npack; i++) n += task_fits(&S.pack[i]); return n; }
+/* " TASK 3/5" after a catch he wants: those he has and those in the pack */
+static void task_say(SB *b)
+{
+    ss(b, " TASK "); si(b, imin(S.task_n, S.task_n - S.task_left + task_have())); ss(b, "/"); si(b, S.task_n);
+}
+/* "5 RUFF" would need plurals in Estonian: RUFF X5, or RUFF 16CM+ */
+static void task_name(SB *b)
+{
+    ss(b, FISH_NAME[fish_ok(S.task)]);
+    if (S.task_cm) { ss(b, " "); si(b, S.task_cm); ss(b, "CM+"); } else { ss(b, " X"); si(b, S.task_n); }
+}
+static void task_give(void)
+{
+    SB b = sb(R.msg, sizeof R.msg);
+    int n = 0;
+    while (S.task_left) {
+        int best = -1;                       /* the smallest that will do: the big ones feed you */
+        for (int i = 0; i < S.npack; i++) if (task_fits(&S.pack[i]) && (best < 0 || S.pack[i].cm < S.pack[best].cm)) best = i;
+        if (best < 0) break;
+        remove_item(best); S.task_left--; n++;
+    }
+    if (!n) { ss(&b, "BRING THEM RAW: "); task_name(&b); sfx(SFX_BAD, 2); return; }
+    R.dirty = 1;
+    if (S.task_left) { ss(&b, "NEIGHBOUR: GOOD. STILL TO COME: "); si(&b, S.task_left); sfx(SFX_CATCH, 3); return; }
+    int pay = task_pay();
+    S.points = (uint16_t)imin(9999, S.points + pay);
+    S.task_run = (uint8_t)(task_more() ? 0 : S.task_run + 1);
+    ss(&b, "NEIGHBOUR: THANKS, EH! +"); si(&b, pay); ss(&b, " POINTS");
+    SFX(SFX_LEVEL);
+    task_new();
+}
+/* His rows after the task: the lures, then these */
+enum { SR_LINE = NLURES, SR_SILVER, SR_SWAP, NSROWS };
+#define LINE_MAX 3
+static int swap_free(void) { return S.order_day != gt() / DAY + 1; }
+static int shop_price(int u)             /* points, -1 = you have it */
+{
+    if (u < NLURES) return S.lures >> u & 1 ? -1 : SHOP[u].points;
+    if (u == SR_LINE) return S.line >= LINE_MAX ? -1 : S.line == 0 ? TUN.line_pts1 : S.line == 1 ? TUN.line_pts2 : TUN.line_pts3;
+    return u == SR_SILVER ? TUN.silver_pts : swap_free() ? 0 : TUN.task_swap_pts;
 }
 static void shop_buy(int u)
 {
-    const ShopLure *l = &SHOP[u];
     SB b = sb(R.msg, sizeof R.msg);
-    if (S.lures & (1 << u)) { ss(&b, "YOU HAVE THAT ONE"); return; }
-    if (S.potatoes < l->potatoes || S.bones < l->meal) { ss(&b, "NOT ENOUGH SPUDS OR BONES"); sfx(SFX_BAD, 2); return; }
-    S.potatoes = (uint16_t)(S.potatoes - l->potatoes);
-    S.bones = (uint16_t)(S.bones - l->meal);
-    S.lures |= (uint8_t)(1 << u);
-    ss(&b, "BOUGHT THE "); ss(&b, l->name);
+    int p = shop_price(u);
+    if (p < 0) { ss(&b, "YOU HAVE THAT ONE"); return; }
+    if (u == SR_SILVER && !S.bed_fur) { ss(&b, "SILVER ONLY AFTER YOUR FIRST WOLF"); sfx(SFX_BAD, 2); return; }   /* the wolf still gives the first */
+    if (u == SR_SILVER && S.silver >= 99) { ss(&b, "YOU HAVE PLENTY OF SILVER"); return; }
+    if (S.points < p) { ss(&b, "NOT ENOUGH POINTS. DO HIS TASKS"); sfx(SFX_BAD, 2); return; }
+    S.points = (uint16_t)(S.points - p);
+    if (u == SR_SWAP) { S.order_day = gt() / DAY + 1; task_new(); ss(&b, "NEIGHBOUR: THEN BRING ME "); task_name(&b); sfx(SFX_LOG, 1); return; }
+    if (u == SR_SILVER) { S.silver++; ss(&b, "+1 SILVER"); }
+    else if (u == SR_LINE) { S.line++; ss(&b, "STRONG LINE "); si(&b, S.line); ss(&b, "! FISH TEAR LOOSE LESS"); }
+    else { S.lures |= (uint8_t)(1 << u); ss(&b, "BOUGHT THE "); ss(&b, SHOP[u].name); }
     sfx(SFX_CATCH, 3);
     R.dirty = 1;
 }
@@ -4430,7 +4503,12 @@ static void press_a(void)
     }
     /* ice */
     int hi = hole_at(x);
-    if (hi < 0 && near_shop(x)) { R.shop_open = 1; say("NEIGHBOUR: LURES, EH?"); return; }
+    if (hi < 0 && near_shop(x)) {
+        int first = !S.task;
+        if (first) task_new();
+        R.shop_open = 1; R.shop_sel = 0; say(first ? "NEIGHBOUR: BRING ME FISH, I PAY IN POINTS" : "NEIGHBOUR: ANY FISH FOR ME, EH?");
+        return;
+    }
     if (hi < 0) {
         if (tent_cook_at(x)) { tent_cook(); return; }
         if (tent_round(x)) { say("TOO CLOSE TO THE TENT"); return; }
@@ -4542,6 +4620,7 @@ static void net_lift_finish(void)
     S.fish_xp += xp; pop_xp(xp);
     SB b = sb(R.msg, sizeof R.msg); ss(&b, "FROM THE NET: "); si(&b, n); ss(&b, " FISH");
     if (net_fish()) ss(&b, ". PACK FULL");
+    if (task_have()) task_say(&b);
     sfx(SFX_CATCH, 4);
     if (lv(S.fish_xp) > l0) banner("FISHING", lv(S.fish_xp));
     R.dirty = 1;
@@ -4588,7 +4667,7 @@ static void land(int hi)
         /* Silver, Dec 22: river fish fight in the current and can get away; a better rod holds them. Dec 26: only on the und; on the kirp the fight decides, no luck after it (Silver). */
         R.bottle = R.land_jig && !R.leg && R.jig_bottle;   /* settled when it bit */
         if (R.bottle) R.jig_bottle = 0;
-        int esc = on_lake(h->x) || R.land_jig ? 0 : imax(0, (f == F_ASP ? TUN.asp_esc_pct : f == F_WELS ? TUN.wels_esc_pct : TUN.river_esc_pct) - TUN.rod_hold_pct * S.tier[UP_ROD]);
+        int esc = on_lake(h->x) || R.land_jig ? 0 : imax(0, (f == F_ASP ? TUN.asp_esc_pct : f == F_WELS ? TUN.wels_esc_pct : TUN.river_esc_pct) - TUN.rod_hold_pct * S.tier[UP_ROD] - TUN.line_hold_pct * S.line);
         R.esc = (uint8_t)(rndn(100) < esc ? f : 0);
         R.flop_kind = R.esc || R.bottle ? 0 : (uint8_t)h->fish;
         R.flop_x = h->x + (S.face > 0 ? 14 : -14);
@@ -4672,7 +4751,7 @@ static void fight_step(int dt)
     }
     int run = R.run_dir != 0;
     if (R.reel_on) {
-        R.pull += dt * (TUN.fight_pull * 10 + str * (TUN.fight_pull_str + run * TUN.fight_run_str)) / 10 * imax(10, 100 - TUN.fight_rod_pct * S.tier[UP_ROD]) / 100;
+        R.pull += dt * (TUN.fight_pull * 10 + str * (TUN.fight_pull_str + run * TUN.fight_run_str)) / 10 * imax(10, 100 - TUN.fight_rod_pct * S.tier[UP_ROD]) / 100 * imax(10, 100 - TUN.line_pull_pct * S.line) / 100;
         R.reel += run ? dt / 4 : dt;
     } else {
         R.pull -= dt * TUN.fight_ease / (1 + run);
@@ -5563,6 +5642,7 @@ static void input(uint32_t dt)
 {
     uint32_t b = plat_buttons();
     uint32_t pr = b & ~R.prev_btn;
+    if (pr & BTN_A) R.a_down = R.now;
     R.prev_btn = b;
     bow_update(b);
     /* Silver: stand still by the stove a moment and you sit down on the bench; any button stands you up */
@@ -5748,12 +5828,12 @@ static void input(uint32_t dt)
         return;
     }
     if (R.shop_open) {
-        int n = R.shop_open == 2 ? NRGOODS - 1 : NLURES;   /* the lure shop's row 0 is the order of the day */
+        int n = R.shop_open == 2 ? NRGOODS - 1 : NSROWS;   /* the lure shop's row 0 is the task */
         R.shop_sel = (uint8_t)imin(R.shop_sel, n);
         if (pr & BTN_UP) R.shop_sel = (uint8_t)((R.shop_sel + n) % (n + 1));
         if (pr & BTN_DOWN) R.shop_sel = (uint8_t)((R.shop_sel + 1) % (n + 1));
         if ((pr & BTN_A) && R.shop_open == 2) rshop_buy(R.shop_sel);
-        else if (pr & BTN_A) { if (R.shop_sel) shop_buy(R.shop_sel - 1); else order_sell(); }
+        else if (pr & BTN_A) { if (R.shop_sel) shop_buy(R.shop_sel - 1); else task_give(); }
         if (pr & (BTN_B | BTN_TIME | BTN_LEFT | BTN_RIGHT)) { R.shop_open = 0; R.msg[0] = 0; }
         return;
     }
@@ -5781,6 +5861,12 @@ static void input(uint32_t dt)
         pr &= ~BTN_A;
     }
     if (R.act == ACT_MINE && (pr & BTN_A)) { R.boost_ms = R.now; pr &= ~BTN_A; }
+    /* Held, A works as fast as tapped (Silver, Dec 26), from hold_ms on: the press that began the work is no tap yet */
+    if ((b & BTN_A) && !R.show_pack && R.now - R.a_down >= (uint32_t)TUN.hold_ms && ((R.chop >= 0 && !busy()) || (R.jig_x && !busy()) || R.act == ACT_MINE)) {
+        R.boost_ms = R.now;
+        if (R.act != ACT_MINE) S.tips |= R.chop >= 0 ? TIP_CHOP2 : TIP_JIG2;
+        if (R.jig_x && R.chop < 0 && R.act != ACT_MINE) jig_scare();
+    }
     if (R.act == ACT_MINE && (pr & ~BTN_A)) {     /* it takes a while and the bear is near: anything but A stops it */
         R.act = ACT_NONE; say("STOPPED");
         if (pr & BTN_B) return;
@@ -9552,36 +9638,35 @@ __attribute__((noinline)) static void draw_spoon_card(void)
 
 static void draw_shop(void)
 {
-    char buf[40];
+    char buf[64];
     SB b;
+    int sel = R.shop_sel == 0, have = task_have(), k = (int)(task_kind(S.task) - TASK);
     draw_box(6, 22, 308, 198, C_K, C_B1);
-    gfx_text(14, 30, "NEIGHBOUR'S SHOP", C_Y);
-    gfx_sprite(&SPR_i_potato, 0, 200, 30, 0);
-    b = sb(buf, sizeof buf); si(&b, S.potatoes); ss(&b, "  BONES "); si(&b, S.bones); gfx_text_right(306, 30, buf, C_L);
-    {   /* the order of the day (Silver): he buys raw fish for potatoes once a day */
-        Order o = order_today();
-        int sel = R.shop_sel == 0, done = order_done(), have = order_have(o.fish);
-        draw_box(12, 42, 296, 30, sel ? C_B2 : C_K, sel ? C_Y : C_B2);
-        b = sb(buf, sizeof buf); ss(&b, "TODAY HE BUYS: "); ss(&b, FISH_NAME[o.fish]); ss(&b, " X"); si(&b, o.n);
-        gfx_text(20, 47, buf, C_W);
-        b = sb(buf, sizeof buf); si(&b, o.pay); ss(&b, " SPUDS"); gfx_text_right(300, 47, buf, C_Y);
+    gfx_text(14, 30, "NEIGHBOUR'S TASKS", C_Y);
+    b = sb(buf, sizeof buf); ss(&b, "POINTS "); si(&b, S.points); gfx_text_right(306, 30, buf, C_W);
+    draw_box(12, 42, 296, 44, sel ? C_B2 : C_K, sel ? C_Y : C_B2);
+    b = sb(buf, sizeof buf); ss(&b, "BRING ME "); task_name(&b); gfx_text(20, 48, buf, C_W);
+    b = sb(buf, sizeof buf); si(&b, task_pay()); ss(&b, " POINTS"); gfx_text_right(300, 48, buf, task_more() ? C_O : C_Y);
+    gfx_text(20, 60, TASK_HOW[k], C_I);
+    b = sb(buf, sizeof buf); ss(&b, "GIVEN "); si(&b, S.task_n - S.task_left); ss(&b, "/"); si(&b, S.task_n); ss(&b, ", RAW IN THE PACK "); si(&b, have);
+    gfx_text(20, 72, buf, have ? C_G1 : C_L);
+    for (int u = 0; u < NSROWS; u++) {
+        int y = 93 + u * 14, on = u + 1 == R.shop_sel, p = shop_price(u);
+        if (on) gfx_rect(12, y - 3, 296, 13, C_B2);
         b = sb(buf, sizeof buf);
-        if (done) ss(&b, "SOLD TODAY. BACK TOMORROW");
-        else { ss(&b, "ONCE A DAY, RAW FROM THE PACK: "); si(&b, have); }
-        gfx_text(20, 59, buf, done ? C_L : have >= o.n ? C_G1 : C_R);
-    }
-    gfx_text(14, 78, "LURES: BOUGHT ONCE, KEPT ALL WINTER", C_L);
-    for (int u = 0; u < NLURES; u++) {
-        const ShopLure *l = &SHOP[u];
-        int y = 90 + u * 32, sel = u + 1 == R.shop_sel, own = S.lures >> u & 1;
-        draw_box(12, y, 296, 30, sel ? C_B2 : C_K, sel ? C_Y : C_B2);
-        gfx_text(20, y + 5, l->name, C_W);
+        ss(&b, u < NLURES ? SHOP[u].name : u == SR_LINE ? "STRONG LINE" : u == SR_SILVER ? "1 SILVER" : "ANOTHER TASK");
+        if (u == SR_LINE) { ss(&b, " "); si(&b, imin(LINE_MAX, S.line + 1)); ss(&b, "/"); si(&b, LINE_MAX); }
+        gfx_text(20, y, buf, on ? C_Y : C_W);
         b = sb(buf, sizeof buf);
-        if (own) ss(&b, "YOURS");
-        else { si(&b, l->potatoes); ss(&b, " SPUDS"); if (l->meal) { ss(&b, " "); si(&b, l->meal); ss(&b, " BONES"); } }
-        gfx_text_right(300, y + 5, buf, own ? C_L : S.potatoes >= l->potatoes && S.bones >= l->meal ? C_G1 : C_R);
-        gfx_text(20, y + 17, l->effect, C_Y);       /* Silver: a line on what each one does */
+        if (p < 0) ss(&b, "YOURS"); else if (!p) ss(&b, "FREE TODAY"); else { si(&b, p); ss(&b, " POINTS"); }
+        gfx_text_right(300, y, buf, p < 0 ? C_L : S.points >= p && (u != SR_SILVER || S.bed_fur) ? C_G1 : C_R);
     }
+    gfx_rect(14, 192, 292, 1, C_B1);          /* a line on what the picked one does (Silver) */
+    int u = R.shop_sel - 1;
+    b = sb(buf, sizeof buf);
+    if (u < 0) { if (task_more()) ss(&b, "THIS TASK PAYS TRIPLE!"); else { ss(&b, "TASKS TILL ONE PAYS TRIPLE: "); si(&b, TUN.task_bonus_every - 1 - S.task_run); } }
+    else ss(&b, u < NLURES ? SHOP[u].effect : u == SR_LINE ? "FISH TEAR LOOSE AND GET AWAY LESS" : u == SR_SILVER ? (S.bed_fur ? "FOR ARROW TIPS, THE KIRP, UPGRADES" : "ONLY AFTER YOUR FIRST WOLF") : "ONE SWAP A DAY IS FREE");
+    gfx_text(20, 200, buf, u < 0 && task_more() ? C_O : C_Y);
 }
 
 /* The river neighbour's shop (Silver, Dec 22): gear for puskar. */
@@ -9824,12 +9909,11 @@ static void draw_radio(void)
     else if (k <= 24) { ss(&b, "HARSH WEATHER IN "); si(&b, (k * per - gt() % per + 59) / 60); ss(&b, " H: GET LOGS IN"); }
     else ss(&b, "NO HARSH WEATHER IN SIGHT");
     gfx_text(14, 103, buf, h == 3 || k <= 3 ? C_R : C_I);
-    {   /* the neighbour's order of the day (Silver) */
-        Order o = order_today();
+    {   /* the neighbour's task (Silver) */
         b = sb(buf, sizeof buf);
-        if (order_done()) ss(&b, "NEIGHBOUR HAS HIS FISH FOR TODAY");
-        else { ss(&b, "NEIGHBOUR BUYS: "); ss(&b, FISH_NAME[o.fish]); ss(&b, " X"); si(&b, o.n); ss(&b, ", "); si(&b, o.pay); ss(&b, " SPUDS"); }
-        gfx_text(14, 117, buf, order_done() ? C_L : C_G1);
+        if (S.task) { ss(&b, "NEIGHBOUR WANTS: "); task_name(&b); if (S.task_left < S.task_n) { ss(&b, ", LEFT: "); si(&b, S.task_left); } }
+        else ss(&b, "THE NEIGHBOUR HAS FISHING TASKS");
+        gfx_text(14, 117, buf, C_G1);
     }
     {   /* Silver (Dec 22): when the salmon is in the river; hours in a row are one stay */
         int a = 0, e, now;
@@ -10281,7 +10365,7 @@ static const char *hint(void)
     if (R.char_open) return "<>:COLOUR B:BACK";
     if (R.craft_open == 2) return "B:BACK";
     if (R.craft_open) return CRAFT_ORDER[R.craft_sel] == UP_SPOON ? "<>:WOOD A:CARVE B:BACK" : "↑↓:PICK A:MAKE B:BACK";
-    if (R.shop_open) return R.shop_sel || R.shop_open == 2 ? "A:BUY B:BACK" : "A:SELL B:BACK";
+    if (R.shop_open) return R.shop_open == 1 && !R.shop_sel ? "A:GIVE FISH B:BACK" : R.shop_open == 1 && R.shop_sel == SR_SWAP + 1 ? "A:SWAP B:BACK" : "A:BUY B:BACK";
     if (R.radio_open) return R.radio_rec ? "↑↓:PICK <>:PAGE B:CLOSE" : "<>:PAGE A:NEXT B:CLOSE";
     if (R.show_pack == 2) return "A:TAKE B:BACK";
     if (R.show_pack) return !R.pack_card ? (pack_cards() ? "D-PAD:PICK B:BACK" : "B:BACK") : sel_bottle() || (sel_tea() && S.thermos == 1) ? "A:DRINK B:BACK" : R.pack_sel < S.npack && (wbed_fish() || heap_fish()) ? "A:TO WORMS B:BACK" : sel_roe() || (R.pack_sel < S.npack && food_value(S.pack[R.pack_sel].k, 0)) ? "A:EAT B:BACK" : "B:BACK";
@@ -10340,7 +10424,7 @@ static const char *hint(void)
         }
     }
     int hi = hole_at(x);
-    if (hi < 0 && near_shop(x)) return "A:LURE SHOP";
+    if (hi < 0 && near_shop(x)) return S.task && task_have() ? "A:GIVE FISH" : "A:FISHING TASKS";
     if (hi < 0) {
         int full = drill_room() == -1;   /* A would be refused: say why */
         if (tent_cook_at(x)) return S.tent_heat && raw_big() >= 0 ? "A:COOK ↑:LOG" : "↑:LOG";

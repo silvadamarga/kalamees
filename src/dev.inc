@@ -156,6 +156,10 @@ static void dev_build(void)
     DEV_FIELD(1, "stuck_fox", "Gear", "Arrows stuck in the fox", S.stuck[2], 0, 0, 99);
     DEV_FIELD(1, "silver_kirp", "Gear", "Silver kirp tier 0..3", S.sil_kirp, 0, 0, 3);
     DEV_FIELD(1, "lures", "Gear", "Neighbours' goods, add up: 1 red spoon, 2 bloodworm jig, 4 silver minnow, 8 gold spinner, 16 salmon fly, 32 salmon bait, 64 ski wax, 128 wool socks", S.lures, 0, 0, 255);
+    DEV_FIELD(1, "points", "Gear", "The neighbour's points", S.points, 0, 0, 9999);
+    DEV_FIELD(1, "line", "Gear", "Strong line tier 0..3", S.line, 0, 0, 3);
+    DEV_FIELD(1, "task", "Gear", "The neighbour's task: the kind of fish (F_), 0 = none yet", S.task, 0, 0, NFISH - 1)->ro = 1;
+    DEV_FIELD(1, "task_left", "Gear", "...how many still to bring", S.task_left, 0, 0, 99)->ro = 1;
     DEV_FIELD(1, "skis", "Gear", "Skis made (0/1)", S.skis, 0, 0, 1);
     DEV_FIELD(1, "ore", "Stuff", "Silver ore carried", S.ore, 0, 0, 99);
     DEV_FIELD(1, "silver", "Stuff", "Smelted silver at home", S.silver, 0, 0, 99);
