@@ -395,6 +395,14 @@
     X(silver_tips,        10, "Silver", "Plain arrows one batch tips with silver, fewer if you have fewer (each fells a wolf; Silver, Dec 23: 10, was 3)") \
     X(silver_per_kirp,     3, "Silver", "Silver each star of the silver kirp takes") \
     X(silver_per_store,    3, "Silver", "Silver the last fish cellar and woodshed upgrades take, each (Silver, Dec 23; number Claude's)") \
+    X(axe1_lv,             8, "Axe", "Woodcutting level for the spruce axe (the axes: Silver, Dec 26, an idea from RuneScape; numbers Claude's)") \
+    X(axe2_lv,            13, "Axe", "...the pine axe") \
+    X(axe3_lv,            18, "Axe", "...the birch axe") \
+    X(axe4_lv,            23, "Axe", "...the maple axe") \
+    X(axe5_lv,            28, "Axe", "...the silver axe") \
+    X(axe_fast_pct,        8, "Axe", "Each axe swings this % faster, on top of Kalev's hatchet") \
+    X(axe_log_pct,         8, "Axe", "Each axe adds this % chance that a log comes with another one, with its XP") \
+    X(silver_per_axe,      4, "Silver", "Silver the silver axe takes") \
     X(silver_per_sled,     6, "Silver", "Silver the last sled upgrade takes (Silver, Dec 24)") \
     X(silver_kirp_pct,    20, "Silver", "Silver kirp: jigging bites come this % sooner with 1 star, lake and river") \
     X(silver_kirp_step_pct, 10, "Silver", "Silver kirp: % sooner still for each star after the first (3 stars)") \
@@ -459,7 +467,8 @@
     /* cooking */ \
     X(burn_start_pct10, 350, "Cooking", "Burn chance at cooking lv 1 (tenths of %)") \
     X(burn_lvl_pct10,    34, "Cooking", "Burn chance -tenths of % per cooking level") \
-    X(burn_floor_pct,     5, "Cooking", "Burn chance never below (%)") \
+    X(burn_floor_pct,     5, "Cooking", "Burn chance stops falling here (%)...") \
+    X(burn_zero_lv,      25, "Cooking", "...and goes down again, 1 % every 3 levels, to nothing at this Cooking level (Dec 26, Claude's)") \
     X(cook_perch_xp,     12, "Cooking", "Cooking XP for a perch") \
     X(cook_pike_xp,      30, "Cooking", "Cooking XP for a pike") \
     X(cook_roach_xp,      10, "Cooking", "Cooking XP for a roach") \

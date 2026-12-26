@@ -204,7 +204,9 @@ GEAR = {  # RECIPE's order (the UP_ enum in game.c): what each step gives, in Es
     'TENT': [('kaugel jääl: kuni selle ahi põleb, energiat ei kulu', 'on the far ice: no energy used while its stove burns')],
     'SPOON': [('vaja kalasupi keetmiseks; kogumiseks', 'needed to cook fish soup; to collect')],
     'CORD': [('mõlemale vibule ja võrgule', 'for both bows and the net')],
-    'FISH NET': [('püüab ise kahe lähestikku augu vahel', 'fishes by itself between two holes close together')]}
+    'FISH NET': [('püüab ise kahe lähestikku augu vahel', 'fishes by itself between two holes close together')],
+    'AXE': [('raiub {axe_fast_pct}% kiiremini, {axe_log_pct}% suurem võimalus saada teine palk kohe kaasa',
+             'chops {axe_fast_pct}% faster, {axe_log_pct}% more chance of a second log with each one')] * 5}
 
 
 def recipe_steps():
@@ -235,6 +237,8 @@ def tech_tree():
 def gear_table():
     steps = recipe_steps()
     sled4 = tuple(map(int, re.search(r'Recipe SLED_LAST = \{([\d, ]+)\};', GAME)[1].split(',')))   # the sled's 4th step
+    axes = [tuple(map(int, a.split(','))) for a in re.findall(r'\{([\d, ]+)\}', re.search(r'Recipe AXE\[NAXE\] = \{(.*?)\};', GAME)[1])]
+    axe_names = re.findall(r'"([^"]+)"', re.search(r'AXE_NAME\[NAXE\] = \{(.*?)\}', GAME)[1])
     out = []
     silver = {'SILVER TIPS': tx('hõbe {silver_per_tips}, nooled {silver_tips}', 'silver {silver_per_tips}, arrows {silver_tips}').format(**TUNE),
               'SILVER KIRP': tx('hõbe {silver_per_kirp}', 'silver {silver_per_kirp}').format(**TUNE)}
@@ -246,6 +250,11 @@ def gear_table():
     sled = tx('hõbe {silver_per_sled}', 'silver {silver_per_sled}').format(**TUNE)
     for i, (name, gives) in enumerate(GEAR.items()):
         for t, g in enumerate(gives):
+            if name == 'AXE':              # its own table, and Woodcutting levels
+                _, spruce, pine, birch, bones, _, maple = axes[t]
+                out.append((f'<b>{word(axe_names[t])}</b>', f"{tx('Puuraie', 'Woodcutting')} {TUNE[f'axe{t + 1}_lv']}",
+                            cost(spruce, pine, birch, maple, bones) + (tx(', hõbe {silver_per_axe}', ', silver {silver_per_axe}').format(**TUNE) if t == 4 else ''), tx(*g).format(**TUNE)))
+                continue
             lv, spruce, pine, birch, bones, _, maple = steps[3 * i + t] if t < 3 else sled4
             out.append((f'<b>{word(name)}</b>' + (f' {t + 1}' if len(gives) > 1 else ''), lv,
                         (cost(spruce, pine, birch, maple, bones) or silver[name]) + (f', {store}' if t == 2 and name in ('FISH CELLAR', 'WOODSHED') else f', {sled}' if t == 3 else bow if name == 'BOW' else tx(', {%s_cord} nööri, Kalapüük {%s_lv}', ', {%s_cord} cords, Fishing {%s_lv}').replace('%s', cords[name]).format(**TUNE) if name in cords else ''), tx(*g).format(**TUNE)))

@@ -648,6 +648,63 @@ static void tent_stove_fries(void)
     CHECK(R.act == ACT_DRILL && S.nholes == 1 && S.holes[0].x == TENT_X);
 }
 
+/* The axes: each from its Woodcutting level on, for its wood and bones, the last for silver too. */
+static void axes_one_by_one(void)
+{
+    winter();
+    S.rooms = 1; S.box[TR_SPRUCE] = S.box[TR_PINE] = S.box[TR_BIRCH] = S.box_maple = 60; S.bones = 1000; S.silver = 0;
+    CHECK(S.axe == 0 && tier_max(UP_AXE) == NAXE && swing_pct() == 100);
+    for (int t = 1; t <= NAXE; t++) {
+        const Recipe *q = recipe(UP_AXE);
+        int l = axe_lv(t), bones = S.bones, logs = box_total();
+        CHECK(l > (t > 1 ? axe_lv(t - 1) : 1) && l <= TUN.max_lvl);
+        S.wc_xp = LVL_XP * (l - 1) * (l - 1) - 1;
+        CHECK(!can_craft(UP_AXE, 0));
+        S.wc_xp++;
+        if (t == NAXE) { CHECK(!can_craft(UP_AXE, 0)); S.silver = (uint8_t)TUN.silver_per_axe; }
+        CHECK(can_craft(UP_AXE, 0));
+        S.bones = (uint16_t)(q->bones - 1); CHECK(!can_craft(UP_AXE, 0)); S.bones = (uint16_t)bones;
+        craft_finish(UP_AXE);
+        CHECK(S.axe == t && S.bones == bones - q->bones && box_total() == logs - q->spruce - q->pine - q->birch - q->maple);
+        CHECK(swing_pct() == 100 + t * TUN.axe_fast_pct);
+    }
+    CHECK(S.silver == 0 && !can_craft(UP_AXE, 0));
+}
+/* A log may come with another one, which counts as much: about axe_log_pct a tier, never past the sled's room, and never without an axe. */
+static void axes_give_more_logs(void)
+{
+    for (int axe = 0; axe <= NAXE; axe += NAXE) {
+        int cuts = 0, logs = 0;
+        winter();
+        S.axe = (uint8_t)axe; S.under = 0;
+        for (int i = 0; i < 4000; i++) {
+            Tree *tr = tree(17);
+            tr->left = 3; R.chop = 17; R.need = 1; R.swings = 0; R.chop_start = R.now - (uint32_t)SWING_MS - 1;
+            S.nsled = i & 1 ? 0 : (uint8_t)(sled_cap() - 1);
+            int n = S.nsled, xp = S.wc_xp;
+            swing_update();
+            CHECK(S.nsled > n && S.nsled <= sled_cap() && tr->left == 2);
+            CHECK(S.wc_xp - xp == (S.nsled - n) * TREE[tr->kind].xp);
+            if (i & 1) { cuts++; logs += S.nsled - n; }
+        }
+        int pct = 100 * (logs - cuts) / cuts;
+        CHECK(iabs(pct - axe * TUN.axe_log_pct) <= 4);
+        if (!axe) CHECK(logs == cuts);
+    }
+}
+/* Burning: less and less, and nothing from burn_zero_lv on. */
+static void good_cooks_burn_nothing(void)
+{
+    winter();
+    int was = 100;
+    for (int l = 1; l <= TUN.max_lvl; l++) {
+        S.cook_xp = LVL_XP * (l - 1) * (l - 1);
+        int p = burn_pct();
+        CHECK(p <= was && (p == 0) == (l >= TUN.burn_zero_lv));
+        was = p;
+    }
+}
+
 int main(void)
 {
     newer_save_stays_offline();
@@ -674,6 +731,9 @@ int main(void)
     new_fish_are_fish();
     ide_lives_in_the_lake();
     tent_stove_fries();
+    axes_one_by_one();
+    axes_give_more_logs();
+    good_cooks_burn_nothing();
     printf("rules: %d checks, %d wrong\n", checks, bad);
     return bad > 0;
 }

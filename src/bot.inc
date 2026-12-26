@@ -35,6 +35,12 @@ static const char *const BC_NAME[NBC] = {"Walking", "Chopping", "Fishing", "Cook
     X("Sled 2", S.tier[UP_SLED] > 1) \
     X("Woodcutting 15 (birch)", lv(S.wc_xp) >= TREE[TR_BIRCH].req) \
     X("Smokehouse dug", S.rooms > RM_SMOKE) \
+    X("Spruce axe", S.axe > 0) \
+    X("Pine axe", S.axe > 1) \
+    X("Birch axe", S.axe > 2) \
+    X("Woodcutting 20 (maple)", lv(S.wc_xp) >= TREE[TR_MAPLE].req) \
+    X("Fishing 20 (one more line)", lv(S.fish_xp) >= TUN.line3_lv) \
+    X("Cooking 25 (nothing burns)", lv(S.cook_xp) >= TUN.burn_zero_lv) \
     X("Too tired", S.energy < TUN.energy_tired * ENERGY_ONE) \
     X("Stove went out", S.stove <= 0) \
     X("Food ran out", S.food <= 0) \
@@ -48,11 +54,11 @@ enum { BT_NONE, BT_WOOD, BT_FISH };
 /* The order it builds in: BR + n digs the first floor's next room, else a workbench thing and its tier.
  * What needs a level it doesn't have yet is passed over till it does. */
 #define BR 100
-#define NWANT 15
-static const uint8_t WANT_NEW[NWANT][2] = {{BR, 0}, {UP_ROD, 1}, {UP_BUCKET, 1}, {UP_SLED, 1}, {BR + 1, 0}, {UP_SPOON, 1}, {UP_ROD, 2}, {BR + 2, 0}, {UP_SLED, 2}, {UP_PACK, 1}, {BR + 3, 0}, {UP_SHED, 1}, {BR + 4, 0}, {UP_ROD, 3}, {UP_SLED, 3}};
-static const uint8_t WANT_OLD[NWANT][2] = {{BR, 0}, {UP_SPOON, 1}, {UP_SLED, 1}, {UP_ROD, 1}, {UP_BUCKET, 1}, {BR + 1, 0}, {UP_SLED, 2}, {UP_ROD, 2}, {BR + 2, 0}, {UP_PACK, 1}, {BR + 3, 0}, {UP_SHED, 1}, {BR + 4, 0}, {UP_ROD, 3}, {UP_SLED, 3}};
-static const uint8_t WANT_ROOMS[NWANT][2] = {{BR, 0}, {BR + 1, 0}, {BR + 2, 0}, {BR + 3, 0}, {BR + 4, 0}, {UP_SLED, 1}, {UP_SPOON, 1}, {UP_ROD, 1}, {UP_BUCKET, 1}, {UP_SHED, 1}, {UP_SLED, 2}, {UP_ROD, 2}, {UP_PACK, 1}, {UP_SLED, 3}, {UP_ROD, 3}};
-static const uint8_t WANT_FISH[NWANT][2] = {{BR, 0}, {UP_ROD, 1}, {UP_SPOON, 1}, {UP_BUCKET, 1}, {UP_ROD, 2}, {UP_PACK, 1}, {UP_ROD, 3}, {UP_SLED, 1}, {BR + 1, 0}, {BR + 2, 0}, {BR + 3, 0}, {UP_SLED, 2}, {BR + 4, 0}, {UP_SHED, 1}, {UP_SLED, 3}};
+#define NWANT 18
+static const uint8_t WANT_NEW[NWANT][2] = {{BR, 0}, {UP_ROD, 1}, {UP_BUCKET, 1}, {UP_SLED, 1}, {BR + 1, 0}, {UP_AXE, 1}, {UP_SPOON, 1}, {UP_ROD, 2}, {BR + 2, 0}, {UP_SLED, 2}, {UP_AXE, 2}, {UP_PACK, 1}, {BR + 3, 0}, {UP_SHED, 1}, {BR + 4, 0}, {UP_AXE, 3}, {UP_ROD, 3}, {UP_SLED, 3}};
+static const uint8_t WANT_OLD[NWANT][2] = {{BR, 0}, {UP_SPOON, 1}, {UP_SLED, 1}, {UP_ROD, 1}, {UP_BUCKET, 1}, {BR + 1, 0}, {UP_AXE, 1}, {UP_SLED, 2}, {UP_ROD, 2}, {UP_AXE, 2}, {BR + 2, 0}, {UP_PACK, 1}, {BR + 3, 0}, {UP_SHED, 1}, {BR + 4, 0}, {UP_AXE, 3}, {UP_ROD, 3}, {UP_SLED, 3}};
+static const uint8_t WANT_ROOMS[NWANT][2] = {{BR, 0}, {BR + 1, 0}, {BR + 2, 0}, {BR + 3, 0}, {BR + 4, 0}, {UP_SLED, 1}, {UP_SPOON, 1}, {UP_ROD, 1}, {UP_BUCKET, 1}, {UP_AXE, 1}, {UP_SHED, 1}, {UP_SLED, 2}, {UP_ROD, 2}, {UP_AXE, 2}, {UP_PACK, 1}, {UP_SLED, 3}, {UP_AXE, 3}, {UP_ROD, 3}};
+static const uint8_t WANT_FISH[NWANT][2] = {{BR, 0}, {UP_ROD, 1}, {UP_SPOON, 1}, {UP_BUCKET, 1}, {UP_ROD, 2}, {UP_PACK, 1}, {UP_ROD, 3}, {UP_SLED, 1}, {UP_AXE, 1}, {BR + 1, 0}, {BR + 2, 0}, {BR + 3, 0}, {UP_SLED, 2}, {UP_AXE, 2}, {BR + 4, 0}, {UP_SHED, 1}, {UP_SLED, 3}, {UP_AXE, 3}};
 
 /* The play styles. A new one is one line here; the page and the tool find it by themselves. */
 enum { BF_NEED, BF_WOOD, BF_FISH, BF_LINES };   /* what it goes out for: what is short, wood first, fish first, only its baited lines */
@@ -173,8 +179,9 @@ static int bot_want(void)              /* UP_ or BR + room, -1 nothing left it c
         int need[3], bones, ok = 1;
         if (have_want(w[0], w[1]) || (w[0] < BR && !S.rooms) || (w[0] < BR && !store_dug(w[0]))) continue;
         if (w[0] >= BR && S.rooms != w[0] - BR) continue;
-        if (w[0] < BR && w[0] != UP_SPOON && lv(S.craft_xp) < recipe(w[0])->lv) continue;
+        if (w[0] < BR && w[0] != UP_SPOON && (lv(S.craft_xp) < recipe(w[0])->lv || lv(S.wc_xp) < wood_need(w[0]))) continue;
         want_cost(w[0], need, &bones);
+        if (w[0] == UP_AXE && S.bones < bones) continue;   /* so many bones come with the meals: it doesn't eat its winter store for them */
         for (int k = 0; k < 3; k++) if (need[k] && lv(S.wc_xp) < TREE[k].req && room_logs(k) < need[k]) ok = 0;
         if (ok) return w[0];
     }

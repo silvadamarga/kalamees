@@ -487,6 +487,14 @@ and roach in small schools. They are not caught and not saved.
 Add a knob: one `X(name, default, group, help)` line in src/tune.h, then use `TUN.name` in game.c.
 The dashboard lists it by itself. Device builds keep `TUN` const, so the values compile to constants as before.
 
+### The axes
+
+The axe ladder (Silver, Dec 26: a game true to RuneScape and idle games; numbers Claude's, tune section Axe): UP_AXE at the bench, five of them, AXE and AXE_NAME in src/game.c. S.axe (a pad byte
+after misses, no save bump) is the best one made, for this winter. wood_need() is the Woodcutting level, axe1_lv to axe5_lv: 8, 13, 18, 23, 28, between the trees' 10, 15 and 20, so Woodcutting always has something ahead.
+The levels past 20 gave nothing before. swing_pct() is how fast the axe swings (with Kalev's hatchet); in swing_update a log brings another one axe_log_pct % of the time a tier. The trees set the pace, not the axe, so the second log is the part you feel. The bench row has no stars for them: the name says which one is next, and Estonian needs the room.
+They cost bones on purpose: this is a fishing game, and the way to a better axe goes over the ice. Bones had little use after the first hours; the bots had 1800 left after a week.
+draw_angler colours SPR_a_axe, the golden blade's picture, by AXE_COL; the golden one goes before it when it is on. Burning stays at burn_floor_pct 5 from Cooking 10 to 12, then falls 1 % every 3 levels to nothing at burn_zero_lv 25; before, level 10 was the last that changed it.
+
 ### The bots: watching the early game
 
 Bots of different play styles start the same winter side by side, to see how the first hours go (Dec 26). `./build_dev.sh` makes `build/bot.html`; open it
@@ -504,7 +512,7 @@ The bots are src/bot.inc (dev builds only, never on the live page or the device)
 a player couldn't. A style is one line of STYLE there: how fast it reacts, whether it taps along and pulls, what it goes out for first, when it eats, rests and feeds the stove, and the order it builds in
 (WANT_*); the page and the tool find a new one by themselves. A new first thing to time is one line in BOT_FIRSTS. dev/botrun.js runs one winter with its own clock, for the page, its workers and the tool.
 What they know: spruce, pine and birch up to the old forest, jigging near the ice and baited lines on the lake, the stove, the bench by the fire, and the first floor's rooms with rod, sled, bucket,
-spoon, pack and woodshed. They do not hunt, trade, farm, follow treasure maps, fish the rivers or the far ice, or dig the radio and ladder rooms, so "nothing to do" means nothing of those.
+spoon, pack, woodshed and the first three axes (the last two take maple and silver), and only once the meals have given the bones: eating the winter store for bones killed the Line setter who plays an hour a day. They do not hunt, trade, farm, follow treasure maps, fish the rivers or the far ice, or dig the radio and ladder rooms, so "nothing to do" means nothing of those.
 "Stuck" = nothing moved for 5 minutes: a fault in the bot or in the game.
 Speed (Dec 26): each bot of the wall has its own thread (`wallworker` in dev/bot.html) and is told how far to play; at Max they stay within 10 game minutes of each other, and the wall waits while "Play many" runs.
 While a bot only sits or sleeps the winter goes in 100 ms frames instead of 20 (bot_idle; the idea is from Carl's werewolf_sim.mjs on the branch speedrun-bot). A 24 h winter takes about 1 s on a PC.

@@ -306,13 +306,13 @@ static const struct { int16_t x, y, d; uint8_t fish, dur, school; } NEW_SWIM[] =
 /* Crafting (Silver, Dec 17) at the bunker workbench: rod and sled in 3 tiers (tier 2 needs pine,
  * tier 3 birch), paid in logs from the log box and bones. Dec 18 (Silver): the stove and lure
  * upgrades are gone; a bow (wood, made once) and arrows (wood + bones, 5 a time) instead. */
-enum { UP_ROD, UP_SLED, UP_BOW, UP_ARROWS, UP_SKIS, UP_BUCKET, UP_CELLAR, UP_SHED, UP_PACK, UP_STILL, UP_TIPS, UP_KIRP, UP_TENT, UP_SPOON, UP_CORD, UP_NET, NUP };
+enum { UP_ROD, UP_SLED, UP_BOW, UP_ARROWS, UP_SKIS, UP_BUCKET, UP_CELLAR, UP_SHED, UP_PACK, UP_STILL, UP_TIPS, UP_KIRP, UP_TENT, UP_SPOON, UP_CORD, UP_NET, UP_AXE, NUP };
 #define NUP_SAVED 4                       /* Save.tier holds the first four; skis are Save.skis (v24) */
 typedef struct { uint8_t lv, spruce, pine, birch, bones, xp, maple; } Recipe;
-static const char *const UP_NAME[NUP] = {"ROD", "SLED", "BOW", "ARROWS", "SKIS", "BUCKET", "FISH CELLAR", "WOODSHED", "PACK", "PUSKAR STILL", "SILVER TIPS", "SILVER KIRP", "TENT", "SPOON", "CORD", "FISH NET"};
+static const char *const UP_NAME[NUP] = {"ROD", "SLED", "BOW", "ARROWS", "SKIS", "BUCKET", "FISH CELLAR", "WOODSHED", "PACK", "PUSKAR STILL", "SILVER TIPS", "SILVER KIRP", "TENT", "SPOON", "CORD", "FISH NET", "AXE"};
 /* The workbench menu (Silver, Dec 20): the gear, the bucket first, then the stores. One scrolling list (Dec 22). */
 #define CRAFT_ROWS 6                      /* rows that fit the box */
-static const uint8_t CRAFT_ORDER[NUP] = {UP_BUCKET, UP_SPOON, UP_ROD, UP_SLED, UP_CORD, UP_NET, UP_BOW, UP_ARROWS, UP_TIPS, UP_KIRP, UP_SKIS, UP_TENT, UP_PACK, UP_CELLAR, UP_SHED, UP_STILL};
+static const uint8_t CRAFT_ORDER[NUP] = {UP_BUCKET, UP_SPOON, UP_ROD, UP_SLED, UP_AXE, UP_CORD, UP_NET, UP_BOW, UP_ARROWS, UP_TIPS, UP_KIRP, UP_SKIS, UP_TENT, UP_PACK, UP_CELLAR, UP_SHED, UP_STILL};
 static TUNE_CONST Recipe RECIPE[NUP][3] = {
     /* rod: the kirp 10% faster per tier, the und 10, 6, 3% (rod_und_pct) */
     {{1, 4, 0, 0, 2, 25, 0}, {3, 0, 4, 0, 6, 60, 0}, {6, 0, 0, 4, 12, 120, 0}},
@@ -346,6 +346,8 @@ static TUNE_CONST Recipe RECIPE[NUP][3] = {
     {{1, 0, 0, 0, 0, 8, 0}, {0}, {0}},
     /* the net (Dec 25), made once: also cord, cord_cost(), and a Fishing level, fish_need() */
     {{1, 0, 4, 0, 0, 100, 0}, {0}, {0}},
+    /* the axes have a table of their own, AXE */
+    {{0}, {0}, {0}},
 };
 /* Spoons to collect (Silver, Dec 24): what is carved on the handle is luck, spoon_*_pct. Soup needs one, any of them. */
 enum { SPN_PLAIN, SPN_HEART, SPN_FISH, SPN_STAR, NSPOON };
@@ -354,6 +356,13 @@ static const uint8_t WOOD_ORDER[NTR] = {TR_SPRUCE, TR_PINE, TR_BIRCH, TR_MAPLE};
 
 /* the sled's 4th and last tier (Silver, Dec 24), also takes silver_per_sled silver, silver_cost() */
 static TUNE_CONST Recipe SLED_LAST = {8, 0, 0, 8, 0, 180, 0};
+
+/* The axes (Silver, Dec 26: a ladder of them, true to RuneScape): one after the other, each from its Woodcutting level (axe_lv) on.
+ * Logs of the wood in its name, and more and more bones, so the way to a better axe goes over the ice. The last takes silver instead of logs. */
+#define NAXE 5
+static TUNE_CONST Recipe AXE[NAXE] = {{1, 6, 0, 0, 8, 40, 0}, {1, 0, 8, 0, 30, 90, 0}, {1, 0, 0, 8, 90, 150, 0}, {1, 0, 0, 0, 180, 220, 6}, {1, 0, 0, 0, 250, 255, 0}};
+static const char *const AXE_NAME[NAXE] = {"SPRUCE AXE", "PINE AXE", "BIRCH AXE", "MAPLE AXE", "SILVER AXE"};
+static const uint8_t AXE_COL[NAXE][3] = {{C_W, C_G1, C_G2}, {C_Y, C_O, C_M}, {C_W, C_Q1, C_Q2}, {C_Y, C_R, C_M}, {C_W, C_W, C_I}};   /* the blade: light, steel, shade */
 
 /* Bunker rooms, dug in this order at the bunker's left end: logs for the beams, then
  * dig_min game minutes until the room is ready (the game can be off meanwhile). Silver (Dec 17):
@@ -568,7 +577,7 @@ typedef struct {
     uint16_t caught_black[2], best_black_cm[2], ever_black_cm[2];
     uint32_t best_black_g[2], ever_black_g[2];
     /* v51: eel (angerjas), in the black river instead of the ide, and wels (säga) there (Silver, Dec 26; f - F_EEL): the same */
-    uint16_t caught_deep[2], best_deep_cm[2], ever_deep_cm[2], misses, pad51;   /* misses (Dec 26; was a pad, zero in every older save): fish that got off the kirp, for kirp_key */
+    uint16_t caught_deep[2], best_deep_cm[2], ever_deep_cm[2], misses; uint8_t axe, pad51;   /* axe (Silver, Dec 26; was a pad byte, zero in every older save): the best one made this winter, 1..NAXE; misses (Dec 26; was a pad, zero in every older save): fish that got off the kirp, for kirp_key */
     uint32_t best_deep_g[2], ever_deep_g[2];
 } Save;
 /* gw/main_kalamees.c keeps the save in a buffer of SAVE_MAX (3584) bytes in a 4 KB flash slot */
@@ -1053,12 +1062,15 @@ static int wait_pct(void)
 static int rod_und_pct(int t) { return t == 1 ? TUN.rod_und1_pct : t == 2 ? TUN.rod_und2_pct : t == 3 ? TUN.rod_und3_pct : 0; }
 /* bite waits vary +-wait_jitter_pct (default 10: 90..110%) */
 static int jitter_pct(void) { return 100 - TUN.wait_jitter_pct + rndn(2 * TUN.wait_jitter_pct + 1); }
-static int burn_pct(void) { return imax(TUN.burn_floor_pct, (TUN.burn_start_pct10 - (lv(S.cook_xp) - 1) * TUN.burn_lvl_pct10 + 5) / 10); }
+/* down to burn_floor_pct fast, then slowly to nothing at burn_zero_lv */
+static int burn_floor(void) { return iclamp((TUN.burn_zero_lv - lv(S.cook_xp) + 2) / 3, 0, TUN.burn_floor_pct); }
+static int burn_pct(void) { return imax(burn_floor(), (TUN.burn_start_pct10 - (lv(S.cook_xp) - 1) * TUN.burn_lvl_pct10 + 5) / 10); }
 static int chop_speed(int kind) { return imax(TUN.chop_floor_pct, 100 - TUN.chop_lvl_pct * (lv(S.wc_xp) - TREE[kind].req)); }   /* % of base time */
-static int chop_secs(int kind) { return (TREE[kind].lo_ms + TREE[kind].hi_ms) / 2 * chop_speed(kind) / 1000 / (S.hatchet ? 100 + TUN.hatchet_pct : 100); }
+static int swing_pct(void) { return 100 + (S.hatchet ? TUN.hatchet_pct : 0) + TUN.axe_fast_pct * S.axe; }   /* how fast the axe swings: Kalev's hatchet, whichever look is on (Silver, Dec 24), and the axe made at the workbench */
+static int chop_secs(int kind) { return (TREE[kind].lo_ms + TREE[kind].hi_ms) / 2 * chop_speed(kind) / 1000 / swing_pct(); }
 /* Swings (TUN.swing_ms each, Silver: faster than the old 1.2 s) until the next log. */
 #define BASE_SWING_MS imax(200, TUN.swing_ms)
-#define SWING_MS (S.hatchet ? BASE_SWING_MS * 100 / (100 + TUN.hatchet_pct) : BASE_SWING_MS)   /* Kalev's hatchet swings faster, whichever look is on (Silver, Dec 24) */
+#define SWING_MS (BASE_SWING_MS * 100 / swing_pct())
 /* The chop strip hits the tree at 800 of its 1200 ms; drawn this far ahead, the axe hits as
  * each swing counts (and the chop sound plays), also when tapping A makes it swing faster. */
 #define CHOP_LEAD ((uint32_t)SWING_MS * 800 / 1200)
@@ -3253,6 +3265,7 @@ static const char *const TIPS[] = {
     "IN HARD FROST AND BLIZZARDS THE LEGENDARY FISH TAKE THE KIRP TWICE AS OFTEN.",
     "WEARY? A SMOKE SAUNA BRINGS ALL YOUR STRENGTH BACK AT ONCE.",
     "MAKE A BIRCH TENT FOR THE FAR ICE. WHILE ITS STOVE BURNS, FISHING THERE TAKES NO ENERGY.",
+    "A BETTER AXE IS FASTER AND SOMETIMES GIVES TWO LOGS AT ONCE. IT TAKES BONES, SO GO FISHING.",
     "A HOOKED FISH WAITS 10 HOURS FOR YOU, THEN IT IS GONE. MIND YOUR FLAGS.",
     "WHITEFISH ARE SHY. THEY SWIM HALF WAY DOWN IN THE LAKE AND LIKE A CALM KIRP: DON'T TAP A.",
     "UP AND DOWN MOVE THE KIRP. ROACH AND IDE SWIM NEAR THE ICE, BREAM HALF WAY DOWN, RUFF AT THE BOTTOM.",
@@ -5135,15 +5148,17 @@ static void eat_item(int i)
 
 /* The sled has 4 tiers, rod, silver kirp, fish cellar and woodshed 3, the bow 2 (the second of maple), arrows are made again and again,
  * skis once. */
-static int tier_max(int u) { return u == UP_TIPS || u == UP_SPOON || u == UP_CORD ? 99 : u == UP_TENT || u == UP_NET ? 1 : u == UP_SLED ? 4 : u == UP_KIRP || u == UP_CELLAR || u == UP_SHED || u < UP_BOW ? 3 : u == UP_BOW || u >= UP_BUCKET ? 2 : u == UP_SKIS ? 1 : 99; }
-static int tier_of(int u) { return u == UP_NET ? S.net_min > 0 : u == UP_SKIS ? S.skis : u == UP_TENT ? S.tent : u == UP_BUCKET ? S.bucket : u == UP_CELLAR ? S.cellar_tier : u == UP_SHED ? S.shed_tier : u == UP_PACK ? S.pack_tier : u == UP_STILL ? S.still_tier : u == UP_KIRP ? S.sil_kirp : u == UP_ARROWS || u == UP_TIPS || u == UP_SPOON || u == UP_CORD ? 0 : S.tier[u]; }
+static int tier_max(int u) { return u == UP_AXE ? NAXE : u == UP_TIPS || u == UP_SPOON || u == UP_CORD ? 99 : u == UP_TENT || u == UP_NET ? 1 : u == UP_SLED ? 4 : u == UP_KIRP || u == UP_CELLAR || u == UP_SHED || u < UP_BOW ? 3 : u == UP_BOW || u >= UP_BUCKET ? 2 : u == UP_SKIS ? 1 : 99; }
+static int tier_of(int u) { return u == UP_AXE ? S.axe : u == UP_NET ? S.net_min > 0 : u == UP_SKIS ? S.skis : u == UP_TENT ? S.tent : u == UP_BUCKET ? S.bucket : u == UP_CELLAR ? S.cellar_tier : u == UP_SHED ? S.shed_tier : u == UP_PACK ? S.pack_tier : u == UP_STILL ? S.still_tier : u == UP_KIRP ? S.sil_kirp : u == UP_ARROWS || u == UP_TIPS || u == UP_SPOON || u == UP_CORD ? 0 : S.tier[u]; }
 static int cord_cost(int u) { return u == UP_BOW ? TUN.bow_cord : u == UP_NET ? TUN.net_cord : 0; }   /* the bowstring and the net (Dec 25) */
 static int fish_need(int u) { return u == UP_NET ? TUN.net_lv : 0; }
-static int silver_cost(int u) { return u == UP_TIPS ? TUN.silver_per_tips : u == UP_KIRP ? TUN.silver_per_kirp : (u == UP_CELLAR || u == UP_SHED) && tier_of(u) == 2 ? TUN.silver_per_store : u == UP_SLED && tier_of(u) == 3 ? TUN.silver_per_sled : 0; }
+static int axe_lv(int t) { return t <= 1 ? TUN.axe1_lv : t == 2 ? TUN.axe2_lv : t == 3 ? TUN.axe3_lv : t == 4 ? TUN.axe4_lv : TUN.axe5_lv; }
+static int wood_need(int u) { return u == UP_AXE ? axe_lv(S.axe + 1) : 0; }
+static int silver_cost(int u) { return u == UP_TIPS ? TUN.silver_per_tips : u == UP_KIRP ? TUN.silver_per_kirp : (u == UP_CELLAR || u == UP_SHED) && tier_of(u) == 2 ? TUN.silver_per_store : u == UP_SLED && tier_of(u) == 3 ? TUN.silver_per_sled : u == UP_AXE && S.axe == NAXE - 1 ? TUN.silver_per_axe : 0; }
 /* the stores grow only once their room is dug */
 static int store_dug(int u) { return u == UP_CELLAR ? S.rooms > RM_CELLAR : u == UP_SHED ? S.rooms > RM_SHED : u == UP_STILL ? S.rooms > RM_STILL : 1; }
 static const char *dig_first(int u) { return u == UP_CELLAR ? "DIG THE FISH CELLAR FIRST" : u == UP_SHED ? "DIG THE WOODSHED FIRST" : "DIG THE PUSKAR ROOM FIRST"; }
-static const Recipe *recipe(int u) { return u == UP_SLED && tier_of(u) == 3 ? &SLED_LAST : &RECIPE[u][imin(tier_of(u), 2)]; }
+static const Recipe *recipe(int u) { return u == UP_AXE ? &AXE[imin(S.axe, NAXE - 1)] : u == UP_SLED && tier_of(u) == 3 ? &SLED_LAST : &RECIPE[u][imin(tier_of(u), 2)]; }
 static int can_craft(int u, int report)
 {
     if (u == UP_ARROWS && S.arrows > 99 - TUN.arrows_made) { if (report) say("THE QUIVER IS FULL"); return 0; }
@@ -5153,6 +5168,7 @@ static int can_craft(int u, int report)
     const Recipe *r = recipe(u);
     if (lv(S.craft_xp) < r->lv) { if (report) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "NEED CRAFTING "); si(&b, r->lv); } return 0; }
     if (lv(S.fish_xp) < fish_need(u)) { if (report) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "NEED FISHING "); si(&b, fish_need(u)); } return 0; }
+    if (lv(S.wc_xp) < wood_need(u)) { if (report) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "NEED WOODCUT "); si(&b, wood_need(u)); } return 0; }
     if (u == UP_CORD && S.fibres < TUN.cord_fibres) { if (report) say("FIBRES: WILLOW BARK, BIRD'S NESTS"); return 0; }
     if (S.cord < cord_cost(u)) { if (report) say(u == UP_BOW ? "IT NEEDS A CORD FOR THE STRING" : "NOT ENOUGH CORD"); return 0; }
     if (u == UP_SPOON && !*box_of(WOOD_ORDER[R.spoon_wood])) { if (report) say("NOT ENOUGH LOGS"); return 0; }
@@ -5192,6 +5208,7 @@ static void craft_finish(int u)
     S.craft_xp += r->xp;
     SB b = sb(R.msg, sizeof R.msg);
     if (u == UP_ARROWS) { S.arrows = (uint8_t)(S.arrows + TUN.arrows_made); ss(&b, "ARROWS: "); si(&b, S.arrows); }
+    else if (u == UP_AXE) { ss(&b, AXE_NAME[S.axe++]); ss(&b, "! FASTER, AND MORE LOGS"); }
     else if (u == UP_NET) { S.net_min = 1; ss(&b, "THE NET IS READY. DRILL TWO HOLES CLOSE TOGETHER"); }
     else if (u == UP_CORD) { S.fibres = (uint8_t)(S.fibres - TUN.cord_fibres); S.cord++; ss(&b, "CORD: "); si(&b, S.cord); }
     else if (u == UP_TIPS) { S.sil_arrows = (uint8_t)(S.sil_arrows + imin(plain_arrows(), TUN.silver_tips)); ss(&b, "SILVER ARROWS: "); si(&b, S.sil_arrows); }
@@ -5253,11 +5270,13 @@ static void swing_update(void)
     S.wc_xp += info->xp;
     S.sled[S.nsled++] = tr->kind;
     tr->left--;
+    int more = S.nsled < sled_cap() && S.axe && rndn(100) < TUN.axe_log_pct * S.axe;   /* a good axe: another log from the same cut */
+    if (more) { S.sled[S.nsled++] = tr->kind; S.wc_xp += info->xp; }
     int fell = tr->left <= 0, full = S.nsled >= sled_cap(), on = fell && !full ? next_tree(R.chop) : -1;
     int nest = !tr->nest && rndn(imax(1, TUN.nest_one_in)) == 0;
     if (fell) { tr->back = S.t + regrow_min(tr->kind); R.falling = R.chop; R.fall_left = S.face < 0; R.fall_start = R.now; sfx(SFX_FELL, 5); }
     else sfx(SFX_LOG, 2);
-    pop_xp(info->xp);
+    pop_xp(info->xp * (1 + more));
     if (nest) {
         if (R.nest_map == R.chop + 1) R.nest_map = 0;
         tr->nest = (uint8_t)iclamp(TUN.nest_min + 1, 1, 255);   /* + 1: this minute has already begun */
@@ -5267,10 +5286,13 @@ static void swing_update(void)
     else if (full) say("THE SLED IS FULL");
     else if (fell && on < 0 && TUN.chop_walk_px > 0) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "NO MORE NEAR HERE: "); ss(&b, info->name); }
     else if (fell) say("THE TREE FALLS");
-    else { SB b = sb(R.msg, sizeof R.msg); ss(&b, info->name); ss(&b, " LOG"); }
+    else { SB b = sb(R.msg, sizeof R.msg); ss(&b, info->name); ss(&b, more ? " LOG X2" : " LOG"); }
     if (fell || full) R.chop = -1;
     R.chop_to = (uint8_t)(on + 1); R.chop_go = R.now + 1650;
-    if (lv(S.wc_xp) > l0) banner("WOODCUTTING", lv(S.wc_xp));
+    if (lv(S.wc_xp) > l0) {
+        banner("WOODCUTTING", lv(S.wc_xp));
+        if (S.axe < NAXE && l0 < axe_lv(S.axe + 1) && lv(S.wc_xp) >= axe_lv(S.axe + 1)) say("A BETTER AXE WAITS AT THE WORKBENCH");
+    }
     R.dirty = 1;
 }
 
@@ -5392,10 +5414,17 @@ static void draw_angler_body(const Sprite *a, int f, int x, int y, int flip, int
     gfx_sprite_parts(hd, 0, 0, 0, x + left * scale, y + (top + 5 - (hd->h - 1)) * scale, flip, scale);
 }
 
+static int bright(int c) { uint32_t q = PALETTE_RGB[c]; return (int)((q >> 16 & 255) + (q >> 8 & 255) + (q & 255)); }
 static void draw_angler(const Sprite *a, int f, int x, int y, int flip, int scale)
 {
     draw_angler_body(a, f, x, y, flip, scale);
-    if (S.hatchet == 2 && a == &SPR_a_chop) gfx_sprite_parts(&SPR_a_axe, 0, 0, f, x, y, flip, scale);   /* Kalev's hatchet: a golden blade */
+    if (a != &SPR_a_chop || (S.hatchet != 2 && !S.axe)) return;
+    uint8_t map[1][256];
+    if (S.hatchet != 2) {                   /* the axe made at the workbench: the same blade in its own colours */
+        const uint8_t *col = AXE_COL[imin(S.axe, NAXE) - 1];
+        for (int c = 0; c < 256; c++) map[0][c] = col[c == C_Y ? 1 : bright(c) > bright(C_Y) ? 0 : 2];
+    }
+    gfx_sprite_parts(&SPR_a_axe, 0, S.hatchet == 2 ? 0 : (const uint8_t (*)[256])map, f, x, y, flip, scale);   /* Kalev's hatchet: a golden blade */
 }
 
 /* Character menu rows: BODY (when the build has the woman), a row per part, DONE. */
@@ -9430,7 +9459,7 @@ static void draw_craft(void)
 {
     char buf[40];
     SB b;
-    static const char *const EFFECT[NUP] = {"", "+5 LOGS", "HOLD B", "+5 ARROWS", "FASTER WALK", "WATER", "+30 FISH", "+30 LOGS", "+3 PLACES", "+1 BOTTLE", "1 HIT FELLS A WOLF", "", "SAVES ENERGY", "SOUP NEEDS ONE", "", "FISHES BY ITSELF"};   /* the rod's and the silver kirp's come from tune.h */
+    static const char *const EFFECT[NUP] = {"", "+5 LOGS", "HOLD B", "+5 ARROWS", "FASTER WALK", "WATER", "+30 FISH", "+30 LOGS", "+3 PLACES", "+1 BOTTLE", "1 HIT FELLS A WOLF", "", "SAVES ENERGY", "SOUP NEEDS ONE", "", "FISHES BY ITSELF", ""};   /* the rod's and the silver kirp's come from tune.h */
     int top = imax(0, imin(R.craft_sel - CRAFT_ROWS / 2, NUP - CRAFT_ROWS));
     draw_box(6, 22, 308, 198, C_K, C_B1);
     b = sb(buf, sizeof buf); ss(&b, "WORKBENCH  CRAFT LV "); si(&b, lv(S.craft_xp));
@@ -9445,7 +9474,7 @@ static void draw_craft(void)
     for (int n = top; n < top + CRAFT_ROWS; n++) {
         int u = CRAFT_ORDER[n], y = 54 + (n - top) * 27, sel = n == R.craft_sel;
         draw_box(12, y, 296, 26, sel ? C_B2 : C_K, sel ? C_Y : C_B2);
-        b = sb(buf, sizeof buf); ss(&b, UP_NAME[u]); ss(&b, " ");
+        b = sb(buf, sizeof buf); ss(&b, u == UP_AXE ? AXE_NAME[imin(S.axe, NAXE - 1)] : UP_NAME[u]); ss(&b, " ");
         if (u == UP_ARROWS) si(&b, S.arrows);
         else if (u == UP_TIPS) si(&b, S.sil_arrows);
         else if (u == UP_SPOON) si(&b, spoon_total());
@@ -9456,17 +9485,18 @@ static void draw_craft(void)
         if (u <= UP_BOW || (u >= UP_BUCKET && u != UP_TIPS && u != UP_TENT && u != UP_SPOON && u < UP_CORD)) { if (u >= UP_CELLAR && u <= UP_PACK) ss(&b, " "); for (int t = 0; t < tier_max(u); t++) ss(&b, t < tier_of(u) ? "*" : "-"); }
         gfx_text(20, y + 4, buf, C_W);
         if (tier_of(u) >= tier_max(u)) {
-            gfx_text_right(300, y + 4, u == UP_SKIS || u == UP_TENT || u >= UP_CORD ? "MADE" : "MAX", C_Y);
+            gfx_text_right(300, y + 4, u == UP_SKIS || u == UP_TENT || u == UP_CORD || u == UP_NET ? "MADE" : "MAX", C_Y);
             gfx_text(20, y + 15, u == UP_BOW ? "MAPLE BOW: HOLD B, LET GO" : u == UP_SKIS ? "WORN ON SNOW AND ICE" : u == UP_BUCKET ? "BIG BUCKET: 8 SOUPS" : u == UP_KIRP ? "LAKE AND RIVER, ALL WINTER" : u == UP_TENT ? "FAR ICE. BRING LOGS FOR ITS STOVE" : u == UP_NET ? "↑ AT TWO LAKE HOLES CLOSE TOGETHER" : "FULLY UPGRADED", C_L);
             continue;
         }
         if (u == UP_ROD) { char eb[32]; SB e = sb(eb, sizeof eb); ss(&e, "JIG -"); si(&e, TUN.rod_pct); ss(&e, "% LINE -"); si(&e, rod_und_pct(S.tier[u] + 1)); ss(&e, "%"); gfx_text_right(300, y + 4, eb, C_Y); }
         else if (u == UP_KIRP) { char eb[24]; SB e = sb(eb, sizeof eb); ss(&e, "KIRP -"); si(&e, kirp_pct(S.sil_kirp + 1)); ss(&e, "% WAIT"); gfx_text_right(300, y + 4, eb, C_Y); }
+        else if (u == UP_AXE) { char eb[32]; SB e = sb(eb, sizeof eb); ss(&e, "SPEED +"); si(&e, TUN.axe_fast_pct); ss(&e, "% LOGS +"); si(&e, TUN.axe_log_pct); ss(&e, "%"); gfx_text_right(300, y + 4, eb, C_Y); }
         else if (u == UP_CORD) { char eb[24]; SB e = sb(eb, sizeof eb); ss(&e, "FIBRES "); si(&e, S.fibres); gfx_text_right(300, y + 4, eb, C_Y); }
         else gfx_text_right(300, y + 4, u == UP_BOW && S.tier[u] ? "FAR, TAKES BEAR" : u == UP_BUCKET && S.bucket ? "2X WATER" : EFFECT[u], C_Y);
         if (!store_dug(u)) { gfx_text(20, y + 15, dig_first(u), C_R); continue; }
         const Recipe *r = recipe(u);
-        b = sb(buf, sizeof buf); if (fish_need(u)) { ss(&b, "FISHING "); si(&b, fish_need(u)); ss(&b, ":"); } else { ss(&b, "LV"); si(&b, r->lv); } ss(&b, " "); cost_text(&b, r);
+        b = sb(buf, sizeof buf); if (fish_need(u)) { ss(&b, "FISHING "); si(&b, fish_need(u)); ss(&b, ":"); } else if (wood_need(u)) { ss(&b, "WOODCUT "); si(&b, wood_need(u)); ss(&b, ":"); } else { ss(&b, "LV"); si(&b, r->lv); } ss(&b, " "); cost_text(&b, r);
         if (silver_cost(u)) { if (r->spruce + r->pine + r->birch + r->maple + r->bones) ss(&b, " "); si(&b, silver_cost(u)); ss(&b, " SILVER"); }
         if (cord_cost(u)) { ss(&b, " "); si(&b, cord_cost(u)); ss(&b, " CORD"); }
         if (u == UP_CORD) { si(&b, TUN.cord_fibres); ss(&b, " FIBRES"); }

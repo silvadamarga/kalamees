@@ -195,8 +195,8 @@ Fishing, Cooking, Woodcutting and Crafting go up to level 33. Level L needs 12 �
 972 XP, level 15 is 2352, level 30 is 10092, level 33 is 12288. What each one gives:
 
 - **Fishing**: faster bites, more lines, trout at 10.
-- **Cooking**: less burning (35% at level 1, down to 5%), and 2% more food from every meal per level.
-- **Woodcutting**: pine at 10, birch at 15, maple at 20, faster chopping.
+- **Cooking**: less burning (35% at level 1, 5% at level 10, nothing from level 25), and 2% more food from every meal per level.
+- **Woodcutting**: pine at 10, birch at 15, maple at 20, a better axe at 8, 13, 18, 23 and 28, faster chopping.
 - **Crafting**: gear tiers 2 and 3 need Crafting 3 and 6, skis 4, the maple bow 5.
 
 ## The bunker, room by room
@@ -222,6 +222,13 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
   The spoons stay at home, so no animal takes them, and a new winter starts without any.
 - **Rod** (the jig bites 10% faster a tier, lines 10%, then 6%, then 3%): 4 spruce + 2 bones, then 4 pine + 6 bones, then 4 birch + 12 bones.
 - **Sled** (+5 logs a tier, 4 tiers, 10 → 15 → 20 → 25 → 30): 6 spruce, then 6 pine (Crafting 3), then 6 birch (Crafting 6), last 8 birch + 6 smelted silver (Crafting 8).
+- **Axes**, one after the other. Each chops 8% faster than the one before and adds 8% to the chance that a second log comes with the first
+  (40% with the last), with its XP. The blade has another colour each time. Kalev's hatchet comes on top.
+  - **Spruce axe** (Woodcutting 8): 6 spruce + 8 bones
+  - **Pine axe** (13): 8 pine + 30 bones
+  - **Birch axe** (18): 8 birch + 90 bones
+  - **Maple axe** (23): 6 maple + 180 bones
+  - **Silver axe** (28): 250 bones + 4 smelted silver
 - **Cord**: 3 fibres, as many as you like. Each bow needs one for its string. The fibres come from the bark of the old
   **willow** at the bog's west end (A, 6 fibres, enough for both bows, again after 8 hours), and 3 bird's nests in 20 have 3. The wolf and the bear take the fibres you carry; the cord stays at home.
 - **Net** (Fishing 12): 4 pine + 6 cord. Made once, it fishes by itself, see [Fishing](#fishing).
