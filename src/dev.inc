@@ -162,6 +162,8 @@ static void dev_build(void)
     DEV_FIELD(1, "caught_grayling", "Winter", "Grayling (harjus) caught this winter", S.caught_grayling, 0, 0, 65535);
     DEV_FIELD(1, "caught_ide", "Winter", "Ide (säinas) caught this winter", S.caught_black[0], 0, 0, 65535);
     DEV_FIELD(1, "caught_asp", "Winter", "Asp (tõugjas) caught this winter", S.caught_black[1], 0, 0, 65535);
+    DEV_FIELD(1, "caught_eel", "Winter", "Eel (angerjas) caught this winter", S.caught_deep[0], 0, 0, 65535);
+    DEV_FIELD(1, "caught_wels", "Winter", "Wels (säga) caught this winter", S.caught_deep[1], 0, 0, 65535);
     DEV_FIELD(1, "caught_whitefish", "Winter", "Whitefish (siig) caught this winter", S.caught_whitefish, 0, 0, 65535);
     DEV_FIELD(1, "second", "Winter", "Second chance used this winter", S.second, 0, 0, 1);
     DEV_FIELD(1, "potatoes", "Winter", "Raw (seed) potatoes", S.potatoes, 0, 0, 999);

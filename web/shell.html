@@ -607,7 +607,7 @@ function cheats() {
   const act = (a, x = 0, y = 0) => ex.dev_action(a, x, y);
   const skip = (h) => { skew += h * 3600; store.set('kalamees.skew.v1', String(skew)); };
   const PLACES = ['Bunker', 'Lake', 'Far ice', 'River', 'Wolf', 'Bear cave', 'Sauna', 'Bog', 'Worm room', 'Aquarium', 'Black river'];   /* DA_PLACE's order */
-  const FOOD = [['Raw perch', 1], ['Raw pike', 3], ['Raw trout', 8], ['Raw salmon', 29], ['Raw whitefish', 32], ['Raw ide', 46], ['Raw asp', 50], ['Cooked perch', 2]];   /* IT_ numbers */
+  const FOOD = [['Raw perch', 1], ['Raw pike', 3], ['Raw trout', 8], ['Raw salmon', 29], ['Raw whitefish', 32], ['Raw ide', 46], ['Raw asp', 50], ['Raw eel', 54], ['Raw wels', 58], ['Cooked perch', 2]];   /* IT_ numbers */
   function show() {
     const top = box.scrollTop; box.textContent = '';
     button(rowOf('Cheats, staging only'), 'Close', () => { box.hidden = true; });
