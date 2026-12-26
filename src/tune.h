@@ -550,7 +550,8 @@
     /* other screen text and boxes */ \
     X(hole_box_dy,         6, "View: boxes & text", "Line timer box: px below the bait") \
     X(hole_box_y,         75, "View: boxes & text", "LEFT / OUT box top (picture row)") \
-    X(fish_size_var,      12, "View: boxes & text", "Fish swimming under the ice are up to this % smaller or bigger than drawn, each its own size (Silver, Dec 25; number Claude's)") \
+    X(fish_px_m,          60, "View: boxes & text", "Fish under the ice: px to a metre of fish, the same for every kind (Silver, Dec 26: true sizes; number Claude's)") \
+    X(fish_size_var,      12, "View: boxes & text", "Fish swimming under the ice are up to this % smaller or bigger than their kind, each its own size (Silver, Dec 25; number Claude's)") \
     X(bait_fish_pct,      75, "View: boxes & text", "The small fish on a baited line: % of its swimming size (Silver, Dec 23: a bit smaller; was 100)") \
     X(pop_y,              12, "View: boxes & text", "Floating +XP text start, surface (picture row)") \
     X(pop_ms,           1200, "View: boxes & text", "Floating +XP text shows this long (ms) (Silver, Dec 21: 2400 and 1500 too slow)") \

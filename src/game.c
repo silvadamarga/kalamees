@@ -285,22 +285,22 @@ static TUNE_CONST RiverGood RSHOP[NRGOODS] = {
 };
 static const struct { int16_t x, y, d; uint8_t dur; } EXTRA_SWIM[] = {   /* burbot, then roach */
     {OFS + 980, 182, 150, 60}, {FAR_X + 384, 176, 120, 50},
-    {OFS + 760, 84, 140, 26}, {OFS + 778, 91, 140, 26}, {OFS + 766, 97, 140, 26}, {FAR_X + 154, 86, 110, 22}, {FAR_X + 170, 92, 110, 22},   /* near the ice, where the kirp gets them (Dec 26) */
+    {OFS + 760, 84, 140, 26}, {OFS + 778, 91, 140, 26}, {FAR_X + 154, 86, 110, 22},   /* near the ice, where the kirp gets them (Dec 26) */
 };
 #define NBURBOT 2
 /* v26+: the fish added later swim too (Silver: "I didn't see them in the lake"), drawn after the
  * ones above so their seeds and the old fish stay as they were. Ruff keep to the bottom, bream
- * go about in schools mid-water, zander (a hunter) cruise deep and alone, grayling share the
- * river with the trout, whitefish go in pairs over the lake's deep, ide (Dec 26) by twos or alone. school != 0: those fish share one seed and turn together. */
+ * swim mid-water, two together under the far ice, zander (a hunter) cruise deep and alone, grayling share the
+ * river with the trout, whitefish over the lake's deep and ide (Dec 26) alone. Small schools only (Silver, Dec 26: too crowded; a pair of roach and one of bream are left). school != 0: those fish share one seed and turn together. */
 static const struct { int16_t x, y, d; uint8_t fish, dur, school; } NEW_SWIM[] = {
     {RIVER_X + 130, 126, 60, F_GRAYLING, 31, 0},
     {OFS + 770, 170, 80, F_RUFF, 23, 0}, {OFS + 1040, 164, 70, F_RUFF, 27, 0}, {OFS + 1112, 172, 60, F_RUFF, 33, 0},
-    {OFS + 905, 112, 100, F_BREAM, 38, 1}, {OFS + 922, 121, 100, F_BREAM, 38, 1}, {OFS + 896, 128, 100, F_BREAM, 38, 1},
+    {OFS + 905, 116, 100, F_BREAM, 38, 0},
     {OFS + 1010, 152, 130, F_ZANDER, 46, 0},
-    {FAR_X + 210, 118, 90, F_BREAM, 34, 2}, {FAR_X + 226, 128, 90, F_BREAM, 34, 2},
+    {FAR_X + 210, 118, 90, F_BREAM, 34, 1}, {FAR_X + 226, 128, 90, F_BREAM, 34, 1},
     {FAR_X + 310, 150, 120, F_ZANDER, 42, 0}, {FAR_X + 440, 166, 60, F_RUFF, 29, 0},
-    {OFS + 800, 140, 120, F_WHITEFISH, 36, 3}, {OFS + 818, 148, 120, F_WHITEFISH, 36, 3}, {FAR_X + 120, 142, 110, F_WHITEFISH, 32, 4},
-    {OFS + 960, 86, 110, F_IDE, 30, 5}, {OFS + 976, 93, 110, F_IDE, 30, 5}, {FAR_X + 380, 90, 90, F_IDE, 28, 0},
+    {OFS + 800, 144, 120, F_WHITEFISH, 36, 0}, {FAR_X + 120, 142, 110, F_WHITEFISH, 32, 0},
+    {OFS + 960, 88, 110, F_IDE, 30, 0}, {FAR_X + 380, 90, 90, F_IDE, 28, 0},
 };
 
 /* Crafting (Silver, Dec 17) at the bunker workbench: rod and sled in 3 tiers (tier 2 needs pine,
@@ -6124,18 +6124,31 @@ static void water_life(void)
         }
     }
 }
-/* A fish in the water like spr_water, at pct % of its size. While one is on the kirp, those near it are only half there, so you see which is yours */
-#define FIGHT_CLEAR 80
-static void draw_sized_fish(const Sprite *s, int f, int x, int y, int flip, int pct)
+/* How big a kind is in the water (Silver, Dec 26: true size differences): every fish by its length in cm on one scale, fish_px_m px to
+ * the metre, whatever size its picture is. BODY: how long the fish in the picture is, px. cm 0: the middle of what its kind gets.
+ * Nothing goes under FISH_MIN px, or a ruff is no longer a fish. */
+#define FISH_MIN 10
+static const uint8_t BODY[NFISH] = {20, 20, 32, 25, 15, 32, 17, 25, 30, 24, 54, 27, 27, 38, 56, 88};
+static int true_pct(int f, int cm)
 {
-    enum { PW = 64, PH = 32 };                             /* the eel is the longest that comes in sizes, 63 px */
+    int lo, hi;
+    f = fish_ok(f); fish_cm_range(f, &lo, &hi);
+    int len = imax(FISH_MIN, ((cm > 0 ? cm : (lo + hi) / 2) * TUN.fish_px_m + 50) / 100);
+    return imin(200, (len * 100 + BODY[f] / 2) / BODY[f]);
+}
+/* A fish in the water like spr_water, at pct % of its picture. While one is on the kirp, those near it are only half there, so you see
+ * which is yours (mine: this one is) */
+#define FIGHT_CLEAR 80
+static void draw_sized_fish(const Sprite *s, int f, int x, int y, int flip, int pct, int mine)
+{
+    enum { PW = 96, PH = 48 };                             /* the wels is the biggest, 92 x 45 px */
     static uint8_t px_[PW * PH];
     int w = s->fw * pct / 100, h = s->h * pct / 100, top = vy(y + h) - h;
-    if (s->fw > PW || s->h > PH) { spr_water(s, f, x, y, flip); return; }   /* the wels: as big as it is drawn */
+    if (s->fw > PW || s->h > PH) { spr_water(s, f, x, y, flip); return; }
     if (x + w <= cam || x >= cam + SCREEN_W) return;
     mset(px_, GFX_KEY, sizeof px_);
     gfx_sprite_into(px_, PW, PH, s, f, 0, 0, flip);
-    int thin = R.jig_x && R.jig_bite && !R.act && iabs(x + w / 2 - R.jig_x) < FIGHT_CLEAR;
+    int thin = !mine && R.jig_x && R.jig_bite && !R.act && iabs(x + w / 2 - R.jig_x) < FIGHT_CLEAR;
     const uint8_t *map = on_black(x + w / 2) ? 0 : water_map(y + h / 2);   /* the black river has a light of its own: black_light */
     for (int j = 0; j < h; j++)
         for (int i = 0; i < w; i++) {
@@ -6159,15 +6172,16 @@ static int draw_bait_fish(int kind, int hx, int end, uint32_t seed, int scared)
     int dy = (int)(t / 650u & 1);
     if (scared) { back = 0; dx = 4 + (int)(R.now / 90 & 1); dy = (int)(R.now / 130 & 1); }
     for (int y = 65; y < end; y++) gfx_rect(hx + dx * imax(0, y - (end - 14)) / 14 - cam, vy(y), 1, 1, C_I);
-    int pct = iclamp(TUN.bait_fish_pct, 20, 100);          /* Silver (Dec 23): a bit smaller than its own kind swimming free */
-    draw_sized_fish(s, anim_frame(s, scared || tug ? 0u - R.now : seed * 137u), hx + dx - (back ? s->fw - 1 - px_ : px_) * pct / 100, end + dy - py_ * pct / 100, back, pct);
+    int pct = imax(true_pct(kind, 0) * iclamp(TUN.bait_fish_pct, 20, 100) / 100, FISH_MIN * 100 / BODY[fish_ok(kind)]);   /* Silver (Dec 23): a bit smaller than its own kind swimming free */
+    draw_sized_fish(s, anim_frame(s, scared || tug ? 0u - R.now : seed * 137u), hx + dx - (back ? s->fw - 1 - px_ : px_) * pct / 100, end + dy - py_ * pct / 100, back, pct, 0);
     return hx + dx;
 }
 /* A fish going to and fro over d px (Silver: "not all the same direction", "speed as well"):
  * each on its own clock and speed (seed), every leg glides, darts or dashes, resting a moment, and drifting up and down a little.
  * A school shares a seed so it turns together; every fish still has its own size (fish_size_var, from its x). */
-static void swim(const Sprite *s, int x, int y, int d, int dur_s, uint32_t seed)
+static void swim(int kind, int x, int y, int d, int dur_s, uint32_t seed)
 {
+    const Sprite *s = water_spr(kind);
     if (!s->frames) return;
     uint32_t h = hash32(seed), period = dur_s * (550u + h % 1100u), half = period / 2;   /* own speed: 0.55..1.65x */
     uint32_t ph = (R.now + h % period) % period, cyc = (R.now + h % period) / half;
@@ -6183,8 +6197,14 @@ static void swim(const Sprite *s, int x, int y, int d, int dur_s, uint32_t seed)
     int off = (back ? 1024 - e : e) * d / 1024;
     if (h & 1) { off = d - off; back = !back; }                                    /* half start the other way */
     int dy = sway(9000 + h % 6000, 2 + (int)(h >> 8 & 1), h);
-    int var = iclamp(TUN.fish_size_var, 0, 50), pct = 100 - var + (int)(hash32(seed + (uint32_t)x * 2654435761u) % (uint32_t)(2 * var + 1));
-    draw_sized_fish(s, anim_frame(s, 0), x - s->fw * pct / 200 + off, y - s->h * pct / 200 + dy, back, pct);
+    int var = iclamp(TUN.fish_size_var, 0, 50), pct = true_pct(kind, 0) * (100 - var + (int)(hash32(seed + (uint32_t)x * 2654435761u) % (uint32_t)(2 * var + 1))) / 100;
+    draw_sized_fish(s, anim_frame(s, 0), x - s->fw * pct / 200 + off, y - s->h * pct / 200 + dy, back, pct, 0);
+}
+/* A fish at the hook: its mouth at mx, looking right (flip: left), its middle at row y. cm: its length, 0 = not known yet */
+static void fish_at(const Sprite *s, int kind, int cm, int mx, int y, int flip, int mine)
+{
+    int pct = true_pct(kind, cm), gap = (s->fw - BODY[fish_ok(kind)]) / 2 * pct / 100, w = s->fw * pct / 100;
+    draw_sized_fish(s, anim_frame(s, 0), flip ? mx - gap : mx - w + gap + 1, y - s->h * pct / 200, flip, pct, mine);
 }
 
 /* New sky above the picture: its top rows are a B2/K dither, so carry that on and fade it
@@ -7372,7 +7392,7 @@ static void draw_soil(int i0, int g)
 #define BLACK_D 134
 #define BLACK_ICE 11                    /* rows of ice, as thick as the hole's picture has it */
 static int black_in(int d) { return d < 6 ? 0 : (d - 6) * (d - 6) * 110 / (BLACK_D * BLACK_D) + wave(d * 7) / 24 + 2; }
-static void swim(const Sprite *s, int x, int y, int d, int dur_s, uint32_t seed);
+static void swim(int kind, int x, int y, int d, int dur_s, uint32_t seed);
 static void draw_got_away(void);
 static void draw_black_river(int g)
 {
@@ -7413,10 +7433,10 @@ static void draw_black_river(int g)
         int d = 9 + (int)(h >> 5) % (BLACK_D - 16), len = 7 + (int)(h >> 14 & 15), x = x0 + (int)((h & 1023) + R.now / (38 + (h >> 20 & 31))) % W, in = black_in(d);
         for (int i = 0; i < len; i++) if (x + i > x0 + in && x + i < x0 + W - in) npx(x + i, g + d, 30 - iabs(2 * i - len) - d / 12);
     }
-    swim(&SPR_a_burbot_swim, BLACK_ICE0 + 150, 181, 60, 44, 8017u); swim(&SPR_a_wels_big_swim, BLACK_ICE0 + 134, 155, 102, 71, 7001u);
+    swim(F_BURBOT, BLACK_ICE0 + 150, 181, 60, 44, 8017u); swim(F_WELS, BLACK_ICE0 + 134, 155, 102, 71, 7001u);
     static const struct { int16_t x, y, d; uint8_t dur; } EELS[] = {{58, 98, 110, 41}, {200, 106, 100, 44}, {150, 126, 110, 47}, {84, 148, 70, 53}};
-    for (int k = 0; k < 4; k++) swim(&SPR_a_eel_swim, BLACK_ICE0 + EELS[k].x, EELS[k].y, EELS[k].d, EELS[k].dur, 9001u + (uint32_t)k * 10u);
-    swim(&SPR_a_asp_swim, BLACK_ICE0 + 80, 138, 180, 23, 60013u); swim(&SPR_a_asp_swim, BLACK_ICE0 + 170, 114, 140, 19, 60029u);
+    for (int k = 0; k < 4; k++) swim(F_EEL, BLACK_ICE0 + EELS[k].x, EELS[k].y, EELS[k].d, EELS[k].dur, 9001u + (uint32_t)k * 10u);
+    swim(F_ASP, BLACK_ICE0 + 80, 138, 180, 23, 60013u); swim(F_ASP, BLACK_ICE0 + 170, 114, 140, 19, 60029u);
     draw_got_away();
     for (int k = 0; k < 13; k++) {                          /* glowing specks, carried along; they come and go */
         uint32_t h = hash32((uint32_t)k * 7717u + 5u), t = R.now + (h & 0xffff);
@@ -8253,14 +8273,13 @@ static int line_end(int hx)                     /* the picture row a line in a h
     return on_black(hx) ? iclamp(130 - iabs(hx - (BLACK_ICE0 + BLACK_ICE1) / 2) / 3, 70, 100) : on_river(hx) ? iclamp(118 - iabs(hx - RIVER_X - RIVER_W / 2), 70, 100)   /* deepest mid-river */
                         : iclamp(60 + (hx - OFS - 610) * 6 / 10, 70, 100);
 }
-enum { TG_NONE, TG_KIRP, TG_WORM, TG_FAT, TG_HOOK, TG_ROACH, TG_PERCH, TG_RUFF, TG_FLAG, TG_NET, TG_OUT, NTG };   /* what the tag at a hole shows: tag_icon() */
-static void hole_tag(int cx, int y, int hot, int what, const char *text, uint8_t c, int pct);
+static void hole_tag(int cx, int y, int hot, const char *text, uint8_t c, int pct);
 static void draw_net_box(int cx, int y)         /* how many fish are in the net */
 {
     int n = net_fish(), cap = imax(1, net_cap());
     char buf[16];
     SB b = sb(buf, sizeof buf); si(&b, n); ss(&b, "/"); si(&b, cap);
-    hole_tag(cx - cam, vy(y), n >= cap, TG_NET, buf, C_G1, n * 100 / cap);
+    hole_tag(cx - cam, vy(y), n >= cap, buf, C_G1, n * 100 / cap);
 }
 /* The net between its two holes (Dec 25): as wide as they are apart and less deep near the shore, so it is drawn here (net.png is only for the wiki). */
 static void draw_net(void)
@@ -8452,47 +8471,18 @@ static void draw_got_away(void)                 /* down from the hole and off, f
     const Sprite *s = water_spr(R.esc);
     int t = imin(1000, (int)((R.now - R.phase_start) * 1000 / imax(1, (int)R.phase_ms)));
     int side = R.flop_x > (R.flop_x > FAR_X ? (BLACK_ICE0 + BLACK_ICE1) / 2 : RIVER_X + RIVER_W / 2) ? -1 : 1;
-    spr_water(s, anim_frame(s, 0), R.flop_x - s->fw / 2 + side * (t * t / 1000) * 120 / 1000, 62 + 34 * (2000 - t) / 1000 * t / 1000 - s->h / 2, side < 0);
+    int pct = true_pct(R.esc, 0);
+    draw_sized_fish(s, anim_frame(s, 0), R.flop_x - s->fw * pct / 200 + side * (t * t / 1000) * 120 / 1000, 62 + 34 * (2000 - t) / 1000 * t / 1000 - s->h * pct / 200, side < 0, pct, 1);
 }
-/* The tag under a line or a jig (Silver, Dec 26: the old box was ugly, and a picture for each instead of a word): a small picture of what
- * hangs there and under it the time, in a dark tag as wide as its text. Its lower edge fills up in c as the wait goes by (pct; -1: not
- * known). hot: a bite, red and blinking. On the black river it waits until the dark is laid over the picture (hole_boxes), to be readable. */
-typedef struct { int16_t x, y; int8_t pct; uint8_t hot, what, c; char text[8]; } HoleBox;
+/* The tag under a line or a jig (Silver, Dec 26: the old box was ugly, and the fish and the lure on the line say what it is): only the time, in a
+ * dark tag as wide as its text. Its lower edge fills up in c as the wait goes by (pct; -1: not known). hot: a bite, red and blinking.
+ * On the black river it waits until the dark is laid over the picture (hole_boxes), to be readable. */
+typedef struct { int16_t x, y; int8_t pct; uint8_t hot, c; char text[8]; } HoleBox;
 static HoleBox box_late[MAX_HOLES];
 static int nbox_late;
-#define TAG_ICON_H 7
-/* The kirp, a worm, a fat one, a bare hook, a bait fish, the raised flag, the net, and a fish's bones over a hole that is fished out. 1 and 2: the bait fish's back and side */
-__attribute__((noinline)) static void tag_icon(int what, int cx, int y)
+static void hole_tag(int cx, int y, int hot, const char *text, uint8_t c, int pct)
 {
-    static const char ART[NTG][TAG_ICON_H][14] = {
-        [TG_KIRP] = {"..L..", "..W..", ".WWS.", ".WSL.", "..S..", "L.R.L", ".L.L."},
-        [TG_WORM] = {"", "", ".OO...OO..", "O..O.O..O.", "O..O.O..OO", "....O.....", ""},
-        [TG_FAT] = {"..OOO...OOO..", ".OYYOO.OYYOO.", "OYOOOO.OOOOOO", "OOO.OOYOO.OYO", "OOO.OOOOO.OOK", ".O...OOO..OO.", ""},
-        [TG_HOOK] = {"....L", "....L", "....L", "S...L", "SS..L", "L..LL", ".LLL."},
-        [TG_ROACH] = {"", "...111...R", ".1111111RR", "1K222221R.", ".2222222RR", "..R.R....R", ""},
-        [TG_PERCH] = {"...KK.....", "..1111...R", ".1K1K1K1RR", "1K2K2K21R.", ".2222222RR", "..R.R....R", ""},
-        [TG_RUFF] = {"..1.1.....", "..11111..1", ".11K1K1111", "1K222221..", ".222222111", "..1..1...1", ""},
-        [TG_FLAG] = {"LRR....", "LRRRR..", "LRRRRRR", "LRRRR..", "LRR....", "L......", "L......"},
-        [TG_NET] = {"YOYOYOYOY", "L...L...L", ".L.L.L.L.", "..L...L..", ".L.L.L.L.", "L...L...L", "S...S...S"},
-        [TG_OUT] = {"", "W..W.W...WW..", ".W..W.W.WWWW.", "WWWWWWWWWWKWW", ".W..W.W.WWWW.", "W..W.W...WW..", ""},
-    };
-    static const uint8_t BODY[3][2] = {{C_L, C_W}, {C_G1, C_Y}, {C_M, C_O}};
-    const char (*a)[14] = ART[what];
-    int w = 0, fish = what >= TG_ROACH && what <= TG_RUFF ? what - TG_ROACH : 0;
-    for (int j = 0; j < TAG_ICON_H; j++) { int n = 0; while (n < 14 && a[j][n]) n++; w = imax(w, n); }
-    for (int edge = 1; edge >= 0; edge--)                     /* first a dark outline, so it reads on the red too */
-        for (int j = 0; j < TAG_ICON_H; j++) for (int i = 0; i < w && a[j][i]; i++) {
-            char q = a[j][i];
-            if (q == '.') continue;
-            int x = cx - w / 2 + i, t = y + j;
-            if (edge) { gfx_rect(x - 1, t, 3, 1, C_K); gfx_rect(x, t - 1, 1, 3, C_K); continue; }
-            gfx_rect(x, t, 1, 1, q == '1' ? BODY[fish][0] : q == '2' ? BODY[fish][1] : q == 'W' ? C_W : q == 'S' ? C_S : q == 'L' ? C_L : q == 'O' ? C_O : q == 'Y' ? C_Y : q == 'R' ? C_R : C_K);
-        }
-}
-static int bait_icon(int f) { return f == F_PERCH ? TG_PERCH : f == F_RUFF ? TG_RUFF : TG_ROACH; }
-static void hole_tag(int cx, int y, int hot, int what, const char *text, uint8_t c, int pct)
-{
-    int w = imax(26, gfx_text_w(text) + 9), x = cx - w / 2, on = hot && (R.now / 250 & 1), up = what ? TAG_ICON_H + 2 : 0, h = 13 + up;
+    int w = imax(26, gfx_text_w(text) + 9), x = cx - w / 2, on = hot && (R.now / 250 & 1), h = 13;
     uint8_t edge = hot ? C_Y : C_B1;
     gfx_rect(x + 1, y + 1, w - 2, h - 2, on ? C_R : C_K);
     gfx_rect(x + 2, y, w - 4, 1, edge);                      /* the corners are left out: round */
@@ -8500,15 +8490,30 @@ static void hole_tag(int cx, int y, int hot, int what, const char *text, uint8_t
     gfx_rect(x, y + 2, 1, h - 4, edge); gfx_rect(x + w - 1, y + 2, 1, h - 4, edge);
     for (int k = 0; k < 4; k++) gfx_rect(k & 1 ? x + w - 2 : x + 1, k & 2 ? y + h - 2 : y + 1, 1, 1, edge);
     if (pct >= 0) gfx_rect(x + 2, y + h - 2, (w - 4) * imin(pct, 100) / 100, 2, c);
-    if (what) tag_icon(what, cx, y + 3);
-    gfx_text_center(cx + 1, y + 3 + up, text, hot ? C_Y : C_W);
+    gfx_text_center(cx + 1, y + 3, text, hot ? C_Y : C_W);
 }
-static void put_box(const HoleBox *b) { hole_tag(b->x, b->y, b->hot, b->what, b->text, b->c, b->pct); }
-static void hole_box(int hx, int y, int hot, int what, const char *text, uint8_t c, int pct)
+static void put_box(const HoleBox *b) { hole_tag(b->x, b->y, b->hot, b->text, b->c, b->pct); }
+static void hole_box(int hx, int y, int hot, const char *text, uint8_t c, int pct)
 {
-    HoleBox b = {(int16_t)(hx - cam), (int16_t)y, (int8_t)iclamp(pct, -1, 100), (uint8_t)hot, (uint8_t)what, c, {0}};
+    HoleBox b = {(int16_t)(hx - cam), (int16_t)y, (int8_t)iclamp(pct, -1, 100), (uint8_t)hot, c, {0}};
     for (int i = 0; i < 7 && text[i]; i++) b.text[i] = text[i];
     if (on_black(hx) && nbox_late < MAX_HOLES) box_late[nbox_late++] = b; else put_box(&b);
+}
+/* A fished-out hole is frozen over (Silver, Dec 26): a plug of new ice in its shaft, snow on top and cracks in it. It thaws from
+ * below while the hole rests: left is what is still to go, in percent. */
+static void draw_frozen(int hx, int left)
+{
+    int black = on_black(hx), thick = 5 + 11 * iclamp(left, 0, 100) / 100;
+    for (int j = 0; j < thick; j++) {
+        int half = j == 0 ? 4 : j < 3 ? 6 : 7;
+        for (int i = -half; i < half; i++) {
+            uint32_t h = hash32((uint32_t)(hx * 31 + j * 17 + i + 64) * 2654435761u);
+            int crack = i == (j < 7 ? j / 2 - 3 : 6 - j) || (j > 4 && j < 10 && i == j - 5), low = j == thick - 1;
+            uint8_t c = j < 2 ? h % 5 ? C_W : C_S : low || i == -half || i == half - 1 ? C_B1 : crack ? C_W : h % 11 == 0 ? C_S : j > 8 && (i + j) & 1 ? C_L : C_I;   /* clear blue ice, darker rim */
+            if (black) c = c == C_W ? C_I : c == C_S ? C_L : c == C_I ? C_B1 : C_B2;
+            gfx_rect(hx + i - cam, vy(47 + j), 1, 1, c);
+        }
+    }
 }
 static void hole_boxes(void) { for (int i = 0; i < nbox_late; i++) put_box(&box_late[i]); nbox_late = 0; }
 /* The fish on the kirp, fighting: the line slants to where it has swum, and the meter over the hole shows the pull. */
@@ -8523,7 +8528,7 @@ static void draw_fight(int hx, int end)
     else if (R.jig_bottle) spr_world(&SPR_a_bottle, 0, mx - 3, end - 1, 0);
     else {
         const Sprite *s = hooked_spr(R.jig_fish);
-        spr_water(s, anim_frame(s, 0), R.look < 0 ? mx - 6 : mx - s->fw + 6, end - 9 - imax(0, s->h - 26) / 2, R.look < 0);
+        fish_at(s, R.jig_fish, R.sized ? R.fish_cm : 0, R.look < 0 ? mx - 1 : mx + 1, end, R.look < 0, 1);
     }
     for (int i = 0; R.run_dir && i < 3; i++) {   /* it runs: bubbles trail behind */
         int t = (int)((R.now + (uint32_t)i * 170) % 500);
@@ -8626,15 +8631,15 @@ static void draw_world(void)
 
     /* fish swimming under the ice (burbot and roach only when picked in the Graphics tab) */
     for (int i = 0; i < NSWIM; i++)
-        swim(SWIM[i].pike == 2 ? &SPR_a_trout_swim : SWIM[i].pike ? &SPR_a_pike_swim : &SPR_a_perch_swim, SWIM[i].x, SWIM[i].y, SWIM[i].d, SWIM[i].dur, (uint32_t)i * 7919u + 5u);
+        swim(SWIM[i].pike == 2 ? F_TROUT : SWIM[i].pike ? F_PIKE : F_PERCH, SWIM[i].x, SWIM[i].y, SWIM[i].d, SWIM[i].dur, (uint32_t)i * 7919u + 5u);
     for (int i = 0; i < (int)(sizeof EXTRA_SWIM / sizeof EXTRA_SWIM[0]); i++)
-        swim(i < NBURBOT ? &SPR_a_burbot_swim : &SPR_a_roach_swim, EXTRA_SWIM[i].x, EXTRA_SWIM[i].y, EXTRA_SWIM[i].d, EXTRA_SWIM[i].dur,
+        swim(i < NBURBOT ? F_BURBOT : F_ROACH, EXTRA_SWIM[i].x, EXTRA_SWIM[i].y, EXTRA_SWIM[i].d, EXTRA_SWIM[i].dur,
              EXTRA_SWIM[i].dur * 104729u);   /* roach of a school share dur: one seed, they turn together */
     for (int i = 0; i < (int)(sizeof NEW_SWIM / sizeof NEW_SWIM[0]); i++)
-        swim(swim_spr(NEW_SWIM[i].fish), NEW_SWIM[i].x, NEW_SWIM[i].y, NEW_SWIM[i].d, NEW_SWIM[i].dur,
+        swim(NEW_SWIM[i].fish, NEW_SWIM[i].x, NEW_SWIM[i].y, NEW_SWIM[i].d, NEW_SWIM[i].dur,
              NEW_SWIM[i].school ? NEW_SWIM[i].school * 15485863u : (uint32_t)(i + 40) * 7919u + 5u);
     if (!on_black(R.flop_x)) draw_got_away();
-    if (salmon_here() && !(R.jig_x && R.jig_bite && R.jig_fish == F_SALMON) && !(R.act == ACT_LAND && (R.esc == F_SALMON || R.flop_kind == F_SALMON))) swim(&SPR_a_salmon_swim, RIVER_X + 118, 104, 84, 30, 271828u);   /* Silver: seldom, and you see it */
+    if (salmon_here() && !(R.jig_x && R.jig_bite && R.jig_fish == F_SALMON) && !(R.act == ACT_LAND && (R.esc == F_SALMON || R.flop_kind == F_SALMON))) swim(F_SALMON, RIVER_X + 118, 104, 84, 30, 271828u);   /* Silver: seldom, and you see it */
     water_light();
     water_life();
 
@@ -8726,7 +8731,8 @@ static void draw_world(void)
         Hole *h = &S.holes[i];
         int hx = h->x;
         if (on_black(hx)) draw_black_hole(hx); else spr_world(&SPR_hole, 0, hx - 12, 44, 0);
-        {   /* a glint drifting across the water in the hole's mouth */
+        if (hole_resting(h) && !h->fish) draw_frozen(hx, (h->empty - S.t) * 100 / imax(1, TUN.hole_rest_min));
+        else {   /* a glint drifting across the water in the hole's mouth */
             int gx = hx - 3 + (int)((R.now / 380 + (uint32_t)i * 3) % 6);
             if (gx - cam >= 0 && gx - cam < SCREEN_W) g_fb[vy(51) * SCREEN_W + gx - cam] = C_W;
         }
@@ -8748,20 +8754,20 @@ static void draw_world(void)
                 if (left <= 30) {
                     const Sprite *s = water_spr(f);
                     int nib = (R.now % 1400) * 3 / 700; nib = nib > 3 ? 6 - nib : nib;
-                    spr_water(s, anim_frame(s, 0), mouth - s->fw + nib, end - (live ? 13 : 8) - imax(0, s->h - 26) / 2, 0);
+                    fish_at(s, f, 0, mouth - 4 + nib, end - (live ? 4 : 0), 0, 0);
                 }
             } else {
                 const Sprite *s = hooked_spr(f);
                 if (jl && R.bottle) spr_world(&SPR_a_bottle, 0, hx - 3, end - 1, 0);
                 else if (jl && R.leg) draw_legend(R.leg - 1, 0, hx - 4 - cam, vy(end) - 1, 0, 3);
-                else spr_water(s, anim_frame(s, 0), hx - s->fw + 6, end - 9 - imax(0, s->h - 26) / 2, 0);
+                else fish_at(s, f, 0, hx + 1, end, 0, 0);
             }
             if (jl) continue;
             SB b = sb(buf, sizeof buf);
             if (h->flag) ss(&b, "BITE!");
             else if (left >= 3600) { si(&b, left / 3600); ss(&b, "H"); si2(&b, left / 60 % 60); }
             else { left = imax(0, left); si(&b, left / 60); ss(&b, ":"); si2(&b, left % 60); }
-            hole_box(hx, vy(end) + TUN.hole_box_dy, h->flag, h->flag ? TG_FLAG : bait ? bait_icon(h->bait) : TG_HOOK, buf, C_I, -1);   /* a surprise until landed */
+            hole_box(hx, vy(end) + TUN.hole_box_dy, h->flag, buf, C_I, -1);   /* a surprise until landed */
         } else if (R.jig_x == hx && R.jig_bite == 2) {
             draw_fight(hx, end);
         } else if (R.jig_x == hx) {        /* jigging: lure hops, a perch comes in near the end */
@@ -8772,7 +8778,7 @@ static void draw_world(void)
             int jend = imax(66, vy_row(vy(end) - 6 * bob));
             gfx_rect(hx - cam, vy(52), 1, vy(jend) - vy(52), C_I);
             if (R.jig_bite && R.jig_bottle && !R.jig_leg) spr_world(&SPR_a_bottle, 0, hx - 3, jend - 1, 0);
-            else if (R.jig_worm) spr_world(&SPR_a_bait, anim_frame(&SPR_a_bait, 0), hx - 2, jend, 0);
+            else if (R.jig_worm) for (int k = R.jig_worm == 2; k >= 0; k--) spr_world(&SPR_a_bait, anim_frame(&SPR_a_bait, 0), hx - 2 + k, jend + k, 0);   /* a fat one: twice as thick */
             else spr_world(&SPR_a_kirp, kirp_look(!on_lake(hx)), hx - SPR_a_kirp.ax, jend, 0);
             if (working_fast())                            /* tapping A: bubbles stream off the lure */
                 for (int i = 0; i < 3; i++) {
@@ -8782,25 +8788,25 @@ static void draw_world(void)
             int left = (int)((int32_t)(R.jig_end - R.now) / 1000);
             if (left <= JIG_SEEN_S && !(R.jig_bite && R.jig_bottle && !R.jig_leg)) {
                 int nib = (R.now % 1400) * 3 / 700; nib = nib > 3 ? 6 - nib : nib;
-                const Sprite *s = R.jig_bite ? hooked_spr(R.jig_fish) : swim_spr(R.jig_fish);
+                const Sprite *s = R.jig_bite ? hooked_spr(R.jig_fish) : water_spr(R.jig_fish);
                 if (R.jig_leg) draw_legend(R.jig_leg - 1, 0, hx - 8 + nib - cam, vy(end) - 1, 0, 3);
-                else if (R.jig_bite) spr_water(s, anim_frame(s, 0), hx - s->fw + 6, jend - 9 - imax(0, s->h - 26) / 2, 0);
-                else spr_water(s, anim_frame(s, 0), hx - s->fw - 2 + nib, end - 8, 0);
+                else if (R.jig_bite) fish_at(s, R.jig_fish, 0, hx + 1, jend, 0, 1);
+                else fish_at(s, R.jig_fish, 0, hx - 5 + nib, end + 1, 0, 1);
             }
             SB b = sb(buf, sizeof buf); left = imax(0, left); si(&b, left / 60); ss(&b, ":"); si2(&b, left % 60);
-            if (R.jig_bite) hole_box(hx, vy(end) + TUN.hole_box_dy + 12, 1, TG_NONE, "BITE!", C_Y, -1);   /* lower, or it hides the fish */
-            else hole_box(hx, vy(end) + TUN.hole_box_dy + 3, 0, R.jig_worm == 2 ? TG_FAT : R.jig_worm ? TG_WORM : TG_KIRP, buf, R.jig_worm == 2 ? C_O : C_Y,
+            if (R.jig_bite) hole_box(hx, vy(end) + TUN.hole_box_dy + 12, 1, "BITE!", C_Y, -1);   /* lower, or it hides the fish */
+            else hole_box(hx, vy(end) + TUN.hole_box_dy + 3, 0, buf, R.jig_worm == 2 ? C_O : C_Y,
                           100 - imax(0, jig_left_ms()) / imax(1, (int)(R.jig_end - R.jig_start) / 100));
         } else if (R.bait_open && hole_at(px()) == i && bait_item(R.bait_k, 0) >= 0) {   /* choosing the bait: the fish itself, and how many you have */
             int n = 0;
             for (int k = 0; k < S.npack; k++) n += S.pack[k].k == RAW_OF[R.bait_k];
             draw_bait_fish(R.bait_k, hx, end - 10, (uint32_t)i, 0);
             SB b = sb(buf, sizeof buf); ss(&b, "< "); si(&b, n); ss(&b, " >");
-            hole_box(hx, vy(end) + TUN.hole_box_dy, 0, bait_icon(R.bait_k), buf, C_Y, -1);
+            hole_box(hx, vy(end) + TUN.hole_box_dy, 0, buf, C_Y, -1);
         } else if (hole_resting(h)) {
             int e = h->empty - S.t;
             SB b = sb(buf, sizeof buf); si(&b, e / 60); ss(&b, ":"); si2(&b, e % 60);
-            hole_box(hx, vy(TUN.hole_box_y), 0, TG_OUT, buf, C_I, 100 - e * 100 / imax(1, TUN.hole_rest_min));
+            hole_box(hx, vy(TUN.hole_box_y), 0, buf, C_I, 100 - e * 100 / imax(1, TUN.hole_rest_min));
         }   /* Silver: no "fish left" box */
     }
 

@@ -482,7 +482,7 @@ Game & Watch). Ideas that replace game art must keep the animation names and cel
 names in OPTIONAL_ANIMS (art/export.py); when none is picked the sprite is empty (frames 0) and game.c skips
 it. Extras are scenery: the neighbour sits on the far ice (x 2290, no drilling at his hole), the fox trots
 in the deep woods, the raven hops on the bunker roof and keeps away from you, burbot swim along the bottom
-and roach in small schools. They are not caught and not saved.
+and a few roach near the ice. They are not caught and not saved. Most schools became single fish on Dec 26 (Silver: too crowded).
 
 Add a knob: one `X(name, default, group, help)` line in src/tune.h, then use `TUN.name` in game.c.
 The dashboard lists it by itself. Device builds keep `TUN` const, so the values compile to constants as before.
@@ -812,10 +812,10 @@ every 4 h earned some 1,800 in a week and spent 152. Those who now feed a worm r
 
 ## The tags under the holes
 
-Silver, Dec 26: the old box (a thick frame, LINE / JIG / OUT and the time) was ugly, and each thing should have a picture. hole_tag draws one round-cornered tag, as wide as its text: tag_icon's little picture and the
-time under it. The pictures (TG_*) are letters in game.c, one colour a letter: the kirp, a worm, a fat worm, the bait fish on the und (roach, perch or ruff), a bare hook in the rivers, a raised flag for a bite, the net, and
-a fish's bones over a hole that is fished out. The lower edge fills up as the kirp's wait, the hole's rest or the net goes on; a line has no such edge, as the save doesn't know when it was set. A bite and a full net blink red.
-It must stay under 48 px (hole_gap), or the tags of two lines lie on each other: 12:34 is 49, which just touches.
+Silver, Dec 26: the old box (a thick frame, LINE / JIG / OUT and the time) was ugly. hole_tag draws a round-cornered tag as wide as its text with only the time in it, as the fish and the lure on the line show what it is
+(small pictures in the tag were tried and dropped the same day). The lower edge fills up as the kirp's wait, the hole's rest or the net goes on; a line has no such edge, as the save doesn't know when it was set.
+A bite and a full net blink red. A tag of 12:34 is 49 px, so on holes hole_gap (48) apart two of them just touch.
+A fished-out hole looks frozen over (draw_frozen; Silver): a plug of new ice with snow on it that thaws from below until the hole has rested. A fat worm on the hook is drawn twice as thick.
 
 ## Whitefish (siig)
 
@@ -887,8 +887,11 @@ the room to come, marked NOT DUG YET. Any button closes it; A and B do nothing m
 B no longer draws the bow on the lower floor. Lines are at most 32 letters in both languages. When a room's rule
 changes in tune.h, change its text too. +3.8 KB wasm.
 
-Sizes (Silver, Dec 25): the fish swimming under the ice are each up to fish_size_var 12 % smaller or bigger than their picture (swim, draw_sized_fish),
-always the same one for the same fish. Only looks: the catch has nothing to do with it, and a fish at the bait is drawn as it is.
+Sizes (Silver, Dec 25): the fish swimming under the ice are each up to fish_size_var 12 % smaller or bigger than the middle of their kind (swim, draw_sized_fish),
+always the same one for the same fish. Only looks: the catch has nothing to do with it.
+True sizes (Silver, Dec 26): the pictures were on no common scale (a 13 cm ruff was 17 px, a 70 cm pike 32), so in the water every fish is drawn by its length in cm, fish_px_m 60 px to the metre (true_pct; BODY is the length of
+the fish in each picture). Swimmers, a fish at the bait and one on a line have the middle length of their kind; one being pulled up on the kirp has its own, so a trophy is seen. Under 10 px (FISH_MIN) nothing gets, so ruff and bait fish are a bit too big.
+Cards, the pack and the cellar keep the pictures as they are.
 
 Live bait (Silver, Dec 22): an und shows the small fish that baits it, hooked through the back and swimming on the line (draw_bait_fish), at bait_fish_pct 75 % of its drawn size (Silver, Dec 23: a bit smaller; the number is Claude's).
 Hole.bait remembers its kind (a former pad byte, so no new save version; 0 = an older line, drawn as a roach). In the last 30 s it pulls
