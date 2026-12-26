@@ -96,7 +96,8 @@
 <li><b>Depth:</b> the kirp starts near the ice. While you jig, ▲ and ▼ move it. The lake has three depths, shallow holes by the shore and both rivers two. Each has its own fish, the same ones for the hour or until your next catch or miss. If you move once you see the fish, it is scared and the wait starts over. Only A or ▲ in the last {{dec(strike_early_ms)}} s before the bite moves nothing: keep holding it and it hooks the fish.</li>
 <li><b>Pull:</b> when a fish bites, you have {{dec(strike_ms)}} s to press A or ▲. Hold it, and the fish comes up. If you were holding A to jig faster, let go and press it again. It swims about and pulls the line: let go when the meter down where BITE! was says so, and hold again when it has dropped. The rod and the reel tell you too: the harder it pulls, the deeper the rod bends and the faster and higher the reel clicks (just under the ice always at its fastest), and the line creaks when it is too much. An oversized fish takes longer to bring up. If the meter fills up, the fish tears loose, and if you leave the line slack for {{dec(strike_ms)}} s, it gets off. Small fish come up if you only hold; salmon, asp and eel fight the hardest, and the heavier the fish, the harder it pulls. Each rod upgrade makes the meter fill {{fight_rod_pct}}% slower. A fish you pull out gets a second try at a bigger size, and you see how big it is while you pull. <b>Perch, roach and ruff hook themselves</b>, so for them you can jig hands-free. Any other fish is gone without a pull, so in the rivers you always have to pull. A fish that comes up by itself always gives {{afk_xp}} XP. A bottle comes up by itself too. A legendary fish stays at the hole and bites again after the next fish.</li>
 <li><b>The catch:</b> he holds the fish up for {{dec(keep_mid_ms)}} s before he goes on, an undersized or oversized one or a record for {{dec(keep_ms)}} s. A keeps it, and so does waiting. B takes a picture and lets the fish go: the catch, its XP and the record still count. The card says when it is undersized (in the lowest {{under_pct}}% of its kind's usual sizes, or under them) or oversized (longer than its kind usually gets).</li>
-<li><b>Near the ice:</b> roach, perch and {{ide_pct}}% <b>ide</b>. <b>Half way down:</b> perch, whitefish, roach and bream, more bream under the far ice. <b>At the bottom:</b> perch and ruff, and <b>zander</b> if you tap A: {{zander_tap_pct}}%, under the far ice {{zander_tap_far_pct}}%.</li>
+<li><b>Near the ice:</b> roach, perch and {{ide_pct}}% <b>ide</b>. <b>Half way down:</b> perch, roach and whitefish. <b>At the bottom:</b> perch, ruff and bream, more bream under the far ice, and <b>zander</b> if you tap A: {{zander_tap_pct}}%, under the far ice {{zander_tap_far_pct}}%.</li>
+<li><b>Bigger fish keep to the bottom</b>, in the lake and both rivers: a fish jigged there gets another try at a bigger size. Only the salmon doesn't.</li>
 <li><b>Bottles:</b> about one jig bite in {{bottle_one_in}} is a bottle. If you carry no treasure map, {{bottle_map_pct}}% have one, and the rest a short message or a tip, the same as on the radio. The fish stays at the hole.</li>
 <li><b>Whitefish</b> are shy and like a calm jig half way down in the lake: {{whitefish_pct}}% of catches there when you don't tap A, only {{whitefish_tap_pct}}% when you do. Even one tap, or holding A, usually scares it off.</li>
 <li>A hole gives {{hole_catches}} fish, then rests for {{dur(hole_rest_min)}}. A resting hole has ice in it that melts from below, and the tag under it shows the time left. After {{dur(hole_life_min)}} a hole freezes over for good, but not while a line or a hooked fish is in it, or while it rests. Resting holes don't count towards your open holes. New holes must be a good way from the old ones.</li>
@@ -104,16 +105,17 @@
 </ul>
 <h3>The river and salmon</h3>
 <ul>
-<li>Trout and grayling need Fishing {{trout_lv}}, salmon needs {{salmon_lv}}. A line catches trout and {{grayling_line_pct}}% grayling. The jig catches mostly grayling, with {{trout_top_pct}}% trout near the ice and {{trout_kirp_pct}}% at the bottom. No bait is needed. At level {{trout_lv}} a line takes about {{dur(trout_wait_s / 60 * (100 - wait_lvl_pct * (trout_lv - 1)) / 100)}} and jigging {{dur(trout_jig_s / 60 * (100 - jig_lvl_pct * (trout_lv - 1)) / 100)}}.</li>
-<li>A salmon visits the river in about one hour out of {{salmon_one_in}}. You can see it under the ice, and the radio says when it is coming. While it is there, {{salmon_pct}}% of jigs at the bottom are salmon. It takes no line.</li>
+<li>Trout and grayling need Fishing {{trout_lv}}, salmon needs {{salmon_lv}}. A line catches trout and {{grayling_line_pct}}% grayling. With the jig, grayling keep near the ice and trout at the bottom: {{trout_top_pct}}% are trout near the ice and {{trout_kirp_pct}}% at the bottom. No bait is needed. At level {{trout_lv}} a line takes about {{dur(trout_wait_s / 60 * (100 - wait_lvl_pct * (trout_lv - 1)) / 100)}} and jigging {{dur(trout_jig_s / 60 * (100 - jig_lvl_pct * (trout_lv - 1)) / 100)}}.</li>
+<li>A salmon visits the river for an hour in turns with the wels of the black river: one of them comes every {{visit_h}} hours. You can see it under the ice, and the radio says when it is coming. While it is there, {{salmon_pct}}% of jigs at the bottom are salmon. It takes no line.</li>
 <li>A salmon gives roe: 1, or 2 from 80 cm and 3 from 100 cm.</li>
 <li>A fish on a line here gets away {{river_esc_pct}}% of the time as you pull it up. Each rod upgrade takes {{rod_hold_pct}} percentage points off that. On the jig only the fight decides.</li>
 </ul>
 <h3>The black river</h3>
 <ul>
 <li>It runs deep in the darkest forest and needs the headlamp (see the werewolf) and Fishing {{black_lv}}. The lamp shines down through the ice.</li>
-<li>The jig brings mostly <b>eel</b>, near the ice also trout and at the bottom {{black_burbot_pct}}% burbot. The <b>asp</b> hunts near the ice what runs: {{asp_tap_pct}}% of catches there when you tap A, only {{asp_pct}}% when you don't.</li>
-<li>A baited line catches an asp {{asp_line_pct}}% of the time and a <b>wels</b> {{wels_line_pct}}%, or {{wels_big_pct}}% with a bait fish over {{wels_big_cm}} cm, a zander {{zander_line_pct}}%, otherwise a burbot. The wels is the biggest fish of all and never takes the jig.</li>
+<li>With the jig, <b>eel</b> keep to the bottom, where the other {{black_burbot_pct}}% are burbot. Near the ice there are more trout than eel. The <b>asp</b> hunts near the ice what runs: {{asp_tap_pct}}% of catches there when you tap A, only {{asp_pct}}% when you don't.</li>
+<li>A baited line catches an asp {{asp_line_pct}}% of the time, a zander {{zander_line_pct}}%, otherwise a burbot.</li>
+<li>A <b>wels</b> takes turns with the salmon: every {{visit_h}} hours one of them comes for an hour, a salmon to the first river, next time a wels to the black river. You can see it under the ice, and the radio says which of them comes next. A baited line set while it is there gets it {{wels_line_pct}}% of the time, or {{wels_big_pct}}% with a bait fish over {{wels_big_cm}} cm. It is the biggest fish of all and never takes the jig.</li>
 <li>From a baited line, wels get away {{wels_esc_pct}}% of the time as you pull them up, asp {{asp_esc_pct}}%, burbot and zander {{river_esc_pct}}%. Rod upgrades help here too. The net doesn't work here.</li>
 </ul>
 <h3>Legendary fish</h3>
@@ -160,7 +162,7 @@
 <thead><tr><th>Room</th><th>Cost (logs)</th><th>What for</th></tr></thead>
 <tbody>
 {{rows([
-('<b>Radio room</b><br>to the right of the bed', cost(radio_spruce, radio_pine), 'Weather, news, records and salmon times.'),
+('<b>Radio room</b><br>to the right of the bed', cost(radio_spruce, radio_pine), 'Weather, news, records, and when salmon and wels come.'),
 ('<b>Ladder room</b><br>below the ladder, ▼', cost(low_spruce, low_pine, low_birch), 'The lower floor. Change your clothes here, and your name (also in the GAME menu).'),
 ('<b>Aquarium</b><br>lower floor, on the right', cost(aqua_spruce, aqua_pine), 'A home for legendary fish. Feed them worms and they grow.'),
 ('<b>Bone altar</b><br>lower floor, on the left', cost(altar_spruce, altar_pine), f'{altar_bones} bones give {dur(luck_min)} of fish luck, up to {dur(luck_max_min)} in all. Big and legendary fish come more often.'),
@@ -288,7 +290,7 @@
 <li><b>Harsh winter:</b> {{hard_pct}}% use, only {{hard_hearts}} hearts and its own record table. Your first game starts as a harsh winter.</li>
 </ul>
 <h3>Weather</h3>
-<p>The weather changes every {{dur(wx_period_min)}} and moves in waves of {{wx_wave}} changes. In each kind of weather one fish bites especially well.</p>
+<p>The weather changes every {{dur(wx_period_min)}} and moves in waves of {{wx_wave}} changes. In each kind of weather one fish bites especially well: at its own depth at least {{hot_pct}}% of the catches are that fish.</p>
 <div class="scroll"><table class="stack">
 <thead><tr><th>Weather</th><th>Type</th><th>Bites well</th><th>Wood use</th><th>Tiring outside</th></tr></thead>
 <tbody>

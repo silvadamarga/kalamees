@@ -292,6 +292,12 @@ static void catches_go_to_the_week(void)
     CHECK(m_catch_g == 2500);
 }
 
+/* The winter moved on to an hour whose weather has this fish. A pike never takes the kirp, so its weather is an ordinary one there. */
+static void weather_of(int f)
+{
+    for (S.t = S.born; hot_fish() != f && S.t < S.born + 40 * DAY; S.t += 60) { }
+    CHECK(hot_fish() == f);
+}
 /* The black river: its own fish on the kirp and the und, from its level; no net, no legendary fish let go there. */
 static int black_hole(void)
 {
@@ -303,7 +309,7 @@ static int black_hole(void)
 }
 static void black_river_fish(void)
 {
-    winter();
+    winter(); weather_of(F_PIKE);
     int x = black_hole(), asp[2] = {0, 0}, line = 0, wels = 0, big = 0, zander = 0, trout = 0, burbot = 0, n = 2000;
     CHECK(on_black(x) && !on_river(x) && !on_far(x) && !on_lake(x) && zone() == Z_ICE);
     CHECK(on_far(FAR_X + 10) && !on_far(x) && on_lake(FAR_X + 10) && !on_lake(RIVER_X + 100));
@@ -314,18 +320,35 @@ static void black_river_fish(void)
     S.fish_xp = 1000000;
     CHECK(!net_hole(&S.holes[0]) && leg_out(x) < 0);
     set_line(0, F_PIKE); CHECK(S.holes[0].fish == F_ASP || S.holes[0].fish == F_BURBOT || S.holes[0].fish == F_ZANDER || S.holes[0].fish == F_WELS); CHECK(S.npack == 0);
+    int32_t t = 0, tw = 0;                    /* an hour of the pike's weather without a wels, and one with it (in any weather: it goes before the forecast's fish) */
+    for (int32_t h = S.born; h < S.born + 60 * DAY && (!t || !tw); h += 60) { S.t = h; if (wels_hour(wx_now())) tw = h; else if (hot_fish() == F_PIKE) t = h; }
+    CHECK(t && tw);
     for (int i = 0; i < n; i++) {
-        S.fish_xp = 1000000 + i;
+        S.t = t; S.fish_xp = 1000000 + i;
         uint32_t key = kirp_key(x, DEP_TOP);
         int calm = kirp_fish(x, DEP_TOP, 0, key), fast = kirp_fish(x, DEP_TOP, 1, key);
         int low = kirp_fish(x, DEP_BOT, 1, kirp_key(x, DEP_BOT)); CHECK(low == F_EEL || low == F_BURBOT); burbot += low == F_BURBOT; trout += fast == F_TROUT;
         CHECK(calm == kirp_fish(x, DEP_TOP, 0, kirp_key(x, DEP_TOP)) && (calm == F_ASP || calm == F_EEL || calm == F_TROUT) && (calm != F_ASP || fast == F_ASP));
         asp[0] += calm == F_ASP; asp[1] += fast == F_ASP;
-        int b = black_big(15); CHECK(b == F_ASP || b == F_BURBOT || b == F_ZANDER || b == F_WELS); zander += b == F_ZANDER; line += b == F_ASP; wels += b == F_WELS; big += black_big(TUN.wels_big_cm + 1) == F_WELS;
+        S.t = t; int b = black_big(15); CHECK(b == F_ASP || b == F_BURBOT || b == F_ZANDER); zander += b == F_ZANDER; line += b == F_ASP;
+        S.t = tw; b = black_big(15); wels += b == F_WELS; big += black_big(TUN.wels_big_cm + 1) == F_WELS;
     }
     CHECK(iabs(asp[0] * 100 / n - TUN.asp_pct) <= 3 && iabs(asp[1] * 100 / n - TUN.asp_tap_pct) <= 5);
     CHECK(iabs(burbot * 100 / n - TUN.black_burbot_pct) <= 4 && iabs(trout * 100 / n - TUN.black_trout_pct * (100 - TUN.asp_tap_pct) / 100) <= 4 && zander > n / 10 && zander < n / 4);
-    CHECK(line > n / 20 && line < n / 4 && wels > n / 40 && wels < n / 6 && big > wels * 3 / 2);
+    CHECK(line > n / 20 && line < n / 4 && iabs(wels * 100 / n - TUN.wels_line_pct) <= 4 && iabs(big * 100 / n - TUN.wels_big_pct) <= 4);
+    S.t = tw; S.nholes = 2; S.holes[1] = S.holes[0]; S.holes[1].x = S.px + 60;     /* one at a time: the line that gets it has it, and it is seen until it bites */
+    for (int i = 0; i < 200 && S.holes[0].fish != F_WELS; i++) { S.holes[0].fish = F_NONE; R.act = ACT_NONE; S.npack = 1; S.pack[0].k = IT_RR; S.pack[0].cm = 30; CHECK(wels_seen()); set_line(0, F_PIKE); }
+    CHECK(S.holes[0].fish == F_WELS && !wels_hour(wx_now()) && wels_seen());
+    S.holes[0].flag = 1; CHECK(!wels_seen());
+    int here[2] = {0, 0}, h = 6000, last = 0; S.salmon_p = 0;     /* the salmon and the wels take turns, and the bait only adds salmon */
+    for (int i = 0; i < h; i++) {
+        int v = visitor(i); if (!v) continue;
+        CHECK(v != last && !(salmon_hour(i) && wels_hour(i))); last = v; here[v == F_WELS]++;
+    }
+    CHECK(here[0] == h / (2 * TUN.visit_h) && here[1] == here[0] && salmon_hour(0) && wels_hour(TUN.visit_h));
+    S.lures |= 1 << (NLURES + RG_BAIT); int more = 0;
+    for (int i = 0; i < h; i++) { more += salmon_hour(i); CHECK(visitor(i) == F_WELS ? i % (2 * TUN.visit_h) == TUN.visit_h : 1); }
+    CHECK(iabs(more - h / 3) < h / 50);
 }
 /* The kirp there: the first tap may bring the asp, and starting again changes nothing. */
 static void black_river_kirp(void)
@@ -377,25 +400,72 @@ static void depths_have_their_fish(void)
 {
     winter();
     static const struct { int x, dep; uint16_t may; } D[] = {
-        {OFS + 950, DEP_TOP, 1 << F_ROACH | 1 << F_PERCH | 1 << F_IDE}, {OFS + 950, DEP_MID, 1 << F_WHITEFISH | 1 << F_BREAM | 1 << F_ROACH | 1 << F_PERCH},
-        {OFS + 950, DEP_BOT, 1 << F_RUFF | 1 << F_PERCH | 1 << F_ZANDER}, {FAR_X + 200, DEP_BOT, 1 << F_RUFF | 1 << F_PERCH | 1 << F_ZANDER},
+        {OFS + 950, DEP_TOP, 1 << F_ROACH | 1 << F_PERCH | 1 << F_IDE}, {OFS + 950, DEP_MID, 1 << F_WHITEFISH | 1 << F_ROACH | 1 << F_PERCH},
+        {OFS + 950, DEP_BOT, 1 << F_RUFF | 1 << F_PERCH | 1 << F_BREAM | 1 << F_ZANDER}, {FAR_X + 200, DEP_BOT, 1 << F_RUFF | 1 << F_PERCH | 1 << F_BREAM | 1 << F_ZANDER},
         {RIVER_X + 130, DEP_TOP, 1 << F_TROUT | 1 << F_GRAYLING}, {RIVER_X + 130, DEP_BOT, 1 << F_TROUT | 1 << F_GRAYLING | 1 << F_SALMON}};
     for (int d = 0; d < (int)(sizeof D / sizeof *D); d++) {
-        int seen = 0, zander = 0, trout = 0, white[2] = {0, 0}, n = 3000;
+        int seen = 0, n = 3000;
         for (int i = 0; i < n; i++) {
             S.fish_xp = 1000000 + i; S.t_ofs = i % 97 * 60;
             uint32_t key = kirp_key(D[d].x, D[d].dep);
             int calm = kirp_fish(D[d].x, D[d].dep, 0, key), fast = kirp_fish(D[d].x, D[d].dep, 1, key);
             seen |= 1 << calm | 1 << fast; CHECK(calm != F_ZANDER);
-            zander += fast == F_ZANDER; trout += calm == F_TROUT; white[0] += calm == F_WHITEFISH; white[1] += fast == F_WHITEFISH;
         }
         CHECK(seen == D[d].may);
-        if (on_river(D[d].x) && D[d].dep == DEP_TOP) CHECK(iabs(trout * 100 / n - TUN.trout_top_pct) <= 3);
-        if (D[d].dep == DEP_MID) CHECK(iabs(white[0] * 100 / n - TUN.whitefish_pct) <= 4 && iabs(white[1] * 100 / n - TUN.whitefish_tap_pct) <= 3);
-        if (D[d].dep == DEP_BOT && on_lake(D[d].x)) CHECK(iabs(zander * 100 / n - (on_far(D[d].x) ? TUN.zander_tap_far_pct : TUN.zander_tap_pct)) <= 3);
     }
     CHECK(has_mid(OFS + 950) && has_mid(FAR_X + 200) && !has_mid(OFS + 640) && !has_mid(RIVER_X + 130) && !has_mid(BLACK_ICE0 + 150));
     for (int x = OFS + 610; x < FAR_X + 500; x += 7) CHECK(jig_row(x, DEP_TOP) < jig_row(x, DEP_BOT) && (!has_mid(x) || jig_row(x, DEP_MID) < jig_row(x, DEP_BOT)));
+}
+/* How many in 100 of the kirp's fish there are f, in the weather it is now and with no salmon about. */
+static int share(int x, int dep, int fast, int f)
+{
+    int n = 6000, got = 0;
+    S.salmon_p = (uint32_t)wx_now() + 1u;
+    for (int i = 0; i < n; i++) { S.fish_xp = 1000000 + i; got += kirp_fish(x, dep, fast, kirp_key(x, dep)) == f; }
+    return (got * 100 + n / 2) / n;
+}
+#define NEAR(a, b) CHECK(iabs((a) - (b)) <= 2)
+/* Each fish has its own depth (Dec 26), its weather brings more of it just there, and the bigger ones keep to the bottom. */
+static void fish_have_their_place(void)
+{
+    winter();
+    enum { LAKE = OFS + 950, FAR = FAR_X + 200, RIVER = RIVER_X + 130, BLACK = BLACK_ICE0 + 150 };
+    static const int W[] = {F_PIKE, F_PERCH, F_ROACH, F_RUFF, F_BREAM, F_ZANDER, F_TROUT, F_GRAYLING, F_BURBOT};
+    int hot = TUN.hot_pct;
+    weather_of(F_PIKE);
+    NEAR(share(LAKE, DEP_MID, 0, F_WHITEFISH), TUN.whitefish_pct); NEAR(share(LAKE, DEP_MID, 1, F_WHITEFISH), TUN.whitefish_tap_pct);
+    NEAR(share(LAKE, DEP_BOT, 1, F_ZANDER), TUN.zander_tap_pct); NEAR(share(FAR, DEP_BOT, 1, F_ZANDER), TUN.zander_tap_far_pct);
+    NEAR(share(LAKE, DEP_BOT, 0, F_BREAM), TUN.bream_pct); NEAR(share(FAR, DEP_BOT, 0, F_BREAM), TUN.bream_far_pct);
+    NEAR(share(LAKE, DEP_BOT, 0, F_RUFF), TUN.ruff_pct * (100 - TUN.bream_pct) / 100);
+    NEAR(share(RIVER, DEP_BOT, 0, F_TROUT), TUN.trout_kirp_pct); NEAR(share(RIVER, DEP_TOP, 0, F_TROUT), TUN.trout_top_pct);
+    NEAR(share(BLACK, DEP_TOP, 0, F_TROUT), TUN.black_trout_pct * (100 - TUN.asp_pct) / 100); NEAR(share(BLACK, DEP_BOT, 0, F_BURBOT), TUN.black_burbot_pct);
+    static const int X[] = {LAKE, FAR, RIVER, BLACK};
+    for (int x = 0; x < 4; x++) for (int d = 0; d < NDEP; d++) for (int fast = 0; fast < 2; fast++)   /* never nearly all the same */
+        for (int f = F_PERCH; f < NFISH && (d != DEP_MID || x < 2); f++) CHECK(share(X[x], d, fast, f) <= 67);
+    weather_of(F_ZANDER); NEAR(share(LAKE, DEP_BOT, 1, F_ZANDER), hot + (100 - hot) * TUN.zander_tap_pct / 100); CHECK(!share(LAKE, DEP_BOT, 0, F_ZANDER));
+    weather_of(F_TROUT); NEAR(share(RIVER, DEP_BOT, 0, F_TROUT), hot + (100 - hot) * TUN.trout_kirp_pct / 100); NEAR(share(RIVER, DEP_TOP, 0, F_TROUT), TUN.trout_top_pct);
+    NEAR(share(BLACK, DEP_TOP, 1, F_TROUT), (hot + (100 - hot) * TUN.black_trout_pct / 100) * (100 - TUN.asp_tap_pct) / 100);
+    weather_of(F_GRAYLING); NEAR(share(RIVER, DEP_TOP, 0, F_GRAYLING), 100 - (100 - hot) * TUN.trout_top_pct / 100); NEAR(share(RIVER, DEP_BOT, 0, F_GRAYLING), 100 - TUN.trout_kirp_pct);
+    weather_of(F_BURBOT); NEAR(share(BLACK, DEP_BOT, 0, F_BURBOT), hot + (100 - hot) * TUN.black_burbot_pct / 100);
+    weather_of(F_BREAM); NEAR(share(FAR, DEP_BOT, 0, F_BREAM), hot + (100 - hot) * TUN.bream_far_pct / 100);
+    for (int w = 0; w < 9; w++) {             /* in any weather each is likelier at its own depth */
+        weather_of(W[w]);
+        for (int fast = 0; fast < 2; fast++) {
+            CHECK(share(RIVER, DEP_BOT, fast, F_TROUT) > share(RIVER, DEP_TOP, fast, F_TROUT) * 5 / 4 && share(RIVER, DEP_TOP, fast, F_GRAYLING) > share(RIVER, DEP_BOT, fast, F_GRAYLING) * 5 / 4);
+            CHECK(W[w] == F_BURBOT || share(BLACK, DEP_BOT, fast, F_EEL) > share(BLACK, DEP_TOP, fast, F_EEL) * 5 / 4);
+            CHECK(share(LAKE, DEP_TOP, fast, F_ROACH) > share(LAKE, DEP_MID, fast, F_ROACH) * 5 / 4 && share(LAKE, DEP_BOT, fast, F_BREAM) > 0 && !share(LAKE, DEP_MID, fast, F_BREAM));
+        }
+    }
+    static const uint8_t F[] = {F_PERCH, F_TROUT, F_SALMON};
+    for (int k = 0; k < 4; k++) {             /* 3: a perch off a line */
+        long cm[2] = {0, 0};
+        for (int i = 0; i < 16000; i++) {
+            R.jig_x = k == 3 ? 0 : LAKE; R.land_jig = 0; R.jig_worm = 0; R.jig_dep = i & 1 ? DEP_BOT : DEP_TOP;
+            roll_size(F[k % 3], LAKE, 1); cm[i & 1] += R.fish_cm;
+        }
+        if (k < 2) CHECK(cm[1] > cm[0] * 103 / 100); else CHECK(iabs((int)(cm[1] - cm[0])) < cm[0] / 80);
+    }
+    R.jig_x = 0; R.jig_dep = DEP_TOP;
 }
 /* Moving the kirp is no new draw, keeps the wait's progress, and scares a fish that is already in sight. */
 static void moving_is_no_new_draw(void)
@@ -452,11 +522,13 @@ static void pull_or_lose(void)
         CHECK(S.npack == 1 && S.fish_xp - 300 == (k & 1 ? imax(TUN.afk_xp, fish_xp_of(SMALL[k / 2])) : TUN.afk_xp));
     }
     static const int WATER[] = {OFS + 950, FAR_X + 200, RIVER_X + 130, BLACK_ICE0 + 150};   /* near the lake's ice nearly all come up hands-free, in the rivers none */
+    int32_t t = S.t; weather_of(F_PIKE);
     for (int w = 0; w < 4; w++) for (int d = 0; d < NDEP; d += 2) {
         int free = 0, n = 1000;
         for (int i = 0; i < n; i++) { S.fish_xp = 1000000 + i; free += self_hook(kirp_fish(WATER[w], d, 0, kirp_key(WATER[w], d))); }
-        CHECK(w < 2 ? free > n * 8 / 10 : !free);
+        CHECK(w < 2 ? free > n * 3 / 4 : !free);
     }
+    S.t = t;
     for (int k = 0; k < 2; k++) {             /* 0: a legendary fish, 1: a bottle */
         kirp_at(OFS + 950, DEP_TOP, 5000);
         if (!k) { S.holes[0].kleg = 1; S.holes[0].kfish = F_PERCH; R.jig_x = 0; jig_start(0); CHECK(R.jig_leg == 1 && R.jig_fish == F_PERCH); }
@@ -1175,6 +1247,7 @@ int main(void)
     black_river_fish();
     black_river_kirp();
     depths_have_their_fish();
+    fish_have_their_place();
     moving_is_no_new_draw();
     pull_or_lose();
     reel_by_holding();

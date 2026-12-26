@@ -144,7 +144,7 @@ static int task_todo(void) { return task_can() && task_have() < S.task_left; }
 static int bot_dep(void)
 {
     if (!task_todo()) return DEP_TOP;
-    return S.task == F_WHITEFISH || S.task == F_BREAM || (S.task == F_PERCH && !bt.st->slow) ? DEP_MID : S.task == F_RUFF || S.task == F_ZANDER ? DEP_BOT : DEP_TOP;
+    return S.task == F_WHITEFISH || (S.task == F_PERCH && !bt.st->slow) ? DEP_MID : S.task == F_RUFF || S.task == F_BREAM || S.task == F_ZANDER ? DEP_BOT : DEP_TOP;
 }
 static int bot_hole(void)              /* the nearest hole to jig in, -1 none */
 {

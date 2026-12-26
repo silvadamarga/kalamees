@@ -15,15 +15,15 @@
     X(perch_wait_s,     1200, "Fishing", "Set line: perch bites after (real s, fishing lv 1)") \
     X(pike_wait_s,      2880, "Fishing", "Tip-up: pike bites after (real s, fishing lv 1; Silver, Dec 23: a bit slower, was 2400)") \
     X(roach_pct,          60, "Fishing", "Kirp near the ice: % roach, the rest perch (the kirp's depths and what bites where: Dec 26, numbers Claude's)") \
-    X(ruff_pct,           40, "Fishing", "Kirp at the bottom: % ruff (kiisk), the rest perch") \
-    X(bream_pct,          16, "Fishing", "Kirp half way down: % bream (latikas) of what the whitefish leaves (was 8 until Dec 26: Silver, not the same fish all the time)") \
+    X(ruff_pct,           40, "Fishing", "Kirp at the bottom: % ruff (kiisk) of what the zander and bream leave, the rest perch") \
+    X(bream_pct,          10, "Fishing", "Kirp at the bottom: % bream (latikas) of what the zander leaves (half way down until Dec 26, there 16; they live at the bottom)") \
     X(ide_pct,            10, "Fishing", "Kirp near the ice, lake and far ice: % ide (säinas); Silver, Dec 26: it lives in the lake, not the black river") \
-    X(bream_far_pct,      24, "Fishing", "Kirp half way down on the far ice: % bream (was 15)") \
-    X(roach_mid_pct,      20, "Fishing", "Kirp half way down: % roach (none until Dec 26), the rest perch") \
-    X(whitefish_pct,      30, "Fishing", "Kirp half way down: % whitefish (siig) when you don't tap A during that jig (Silver, Dec 23)") \
+    X(bream_far_pct,      15, "Fishing", "...and on the far ice (was 24 half way down)") \
+    X(roach_mid_pct,      35, "Fishing", "Kirp half way down: % roach of what the whitefish leaves, the rest perch (20 while the bream were there too)") \
+    X(whitefish_pct,      40, "Fishing", "Kirp half way down: % whitefish (siig) when you don't tap A during that jig (Silver, Dec 23); was 30 while the bream were there too") \
     X(whitefish_tap_pct,   6, "Fishing", "...and when you do tap A (Silver, Dec 23: more often without tapping)") \
-    X(zander_tap_pct,     14, "Fishing", "Kirp at the bottom: % zander (koha) when you tap A, none when you don't (was 6: the bottom paid least)") \
-    X(zander_tap_far_pct, 20, "Fishing", "...and on the far ice") \
+    X(zander_tap_pct,      8, "Fishing", "Kirp at the bottom: % zander (koha) when you tap A, none when you don't (was 14 until the bream and the bigger sizes came to the bottom, Dec 26)") \
+    X(zander_tap_far_pct, 12, "Fishing", "...and on the far ice (was 20)") \
     X(und_roach_burbot,   15, "Fishing", "Und with a roach: % burbot (all of the und's baits: Dec 26, numbers Claude's)") \
     X(und_roach_zander,   15, "Fishing", "...% zander, the rest pike") \
     X(und_ruff_burbot,    55, "Fishing", "Und with a ruff: % burbot") \
@@ -34,14 +34,14 @@
     X(night_from,         18, "Fishing", "The burbot's night starts (hour on the clock)") \
     X(night_to,            6, "Fishing", "...and ends") \
     X(und_far_zander,     15, "Fishing", "Und on the far ice: this much more zander, instead of pike first") \
-    X(trout_kirp_pct,     40, "Fishing", "River kirp at the bottom: % trout, the rest grayling (harjus), in any weather (Silver, Dec 23: trout a lot rarer, 20; Dec 26: more of them again)") \
+    X(trout_kirp_pct,     60, "Fishing", "River kirp at the bottom: % trout, the rest grayling (harjus), but for the forecast (Silver, Dec 23: trout a lot rarer, 20; Dec 26: more of them again); 40 for a while: trout like the bottom, grayling the ice") \
     X(trout_top_pct,      35, "Fishing", "...and near the ice, where the kirp starts (was 0 until Dec 26: Silver got only grayling; then 20 for some hours)") \
     X(jig_wait_s,         52, "Fishing", "Lake jigging: a bite after (real s, fishing lv 1; Silver: faster at the start, was 120, then 60; Dec 26: 43, hands-free not too weak, then 20 % longer: Silver, there are the points' upgrades now)") \
     X(jig_top_s,          42, "Fishing", "Lake jigging: a bite after (real s, top fishing level), even steps between; was 49, then 35") \
     X(trout_wait_s,     1800, "Fishing", "River line: a fish bites after (real s, fishing lv 1; Silver, Dec 23: a bit slower, was 1500)") \
     X(grayling_line_pct,   30, "Fishing", "River line: % grayling, the rest trout (Silver, Dec 26: some grayling too, was only trout; number Claude's)") \
     X(trout_jig_s,       288, "Fishing", "River jigging: grayling bites after (real s, fishing lv 1; Silver: worth the walk, was 300; Dec 26: 20 % longer, was 240)") \
-    X(salmon_one_in,       4, "Fishing", "A salmon swims in the river in one hour of this many (Silver; with the salmon bait one in 3)") \
+    X(visit_h,             2, "Fishing", "Every this many hours a big fish comes for an hour, in turns: a salmon to the river, a wels to the black one (Silver, Dec 26; so a salmon one hour in 4 as before, with the salmon bait one in 3)") \
     X(salmon_pct,         45, "Fishing", "While it is there: this % of the kirp's catches at the river's bottom are the salmon (it takes no und since Dec 26)") \
     X(salmon_xp,          90, "Fishing", "Fishing XP for a salmon") \
     X(salmon_cm_lo,       65, "Fishing", "Smallest salmon (cm)") \
@@ -53,12 +53,12 @@
     X(black_jig_s,       288, "Fishing", "Black river jigging: a bite after (real s, fishing lv 1), as in the other river") \
     X(asp_pct,            10, "Fishing", "Black river kirp near the ice: % asp (tõugjas) when you don't tap A during that jig (was 6)") \
     X(asp_tap_pct,        25, "Fishing", "...and when you do: the asp hunts what runs (35 for a few hours: the river paid too much)") \
-    X(black_trout_pct,    40, "Fishing", "...% trout of what the asp leaves, the rest eel (angerjas) (Silver, Dec 26: not eel all the time; number Claude's)") \
+    X(black_trout_pct,    55, "Fishing", "...% trout of what the asp leaves, the rest eel (angerjas) (Silver, Dec 26: not eel all the time; number Claude's); was 40: the eel belong at the bottom") \
     X(black_burbot_pct,   40, "Fishing", "Black river kirp at the bottom: % burbot, the rest eel (was only eel)") \
     X(asp_line_pct,       15, "Fishing", "Black river und (baited line): % asp") \
     X(zander_line_pct,    20, "Fishing", "...% zander (none until Dec 26), the rest burbot but for the wels") \
-    X(wels_line_pct,      10, "Fishing", "...and % wels (säga; Silver, Dec 26; all of its numbers Claude's), the biggest fish of all; it never takes the kirp") \
-    X(wels_big_pct,       20, "Fishing", "...with a big bait fish") \
+    X(wels_line_pct,      40, "Fishing", "...while a wels (säga; Silver, Dec 26; its numbers Claude's) is there, a line set gets it: % (10 at any time before that), the biggest fish of all; it never takes the kirp") \
+    X(wels_big_pct,       80, "Fishing", "...with a big bait fish") \
     X(wels_big_cm,        25, "Fishing", "A bait fish longer than this is a big one (cm)") \
     X(strike_early_ms,  2000, "Fishing", "Kirp: UP or A this long (ms) before the bite no longer moves the kirp; still held when the fish bites, it hooks it") \
     X(strike_ms,        3000, "Fishing", "Kirp: a fish holds on this long (ms, the end of its wait) until you press UP or A") \
@@ -126,6 +126,7 @@
     X(luck_min,           30, "Bunker", "One offering brings fish luck for (game min; Silver: 30)") \
     X(luck_max_min,      120, "Bunker", "Offerings add up to at most (game min) of fish luck") \
     X(luck_pct,           50, "Bunker", "Fish luck: this % of catches roll their size twice and keep the bigger; trophy fish come half again as often") \
+    X(deep_tries,          1, "Fishing", "Kirp at the bottom, lake and rivers: the size is rolled this many times more and the biggest counts (Dec 26: the bigger fish keep deep; not the salmon)") \
     X(trophy_one_in,      40, "Fishing", "One catch in this many (at the top Fishing level, a quarter more at level 1) outgrows its kind's usual biggest") \
     X(size_lvl_pct,       25, "Fishing", "How much the Fishing level matters for fish size (100: as before Dec 22, 0: not at all; Silver: not so much)") \
     X(small_pct,          12, "Fishing", "This % of the catches are smaller than their kind's usual smallest (Silver, Dec 26: more different sizes; these four numbers Claude's)") \
