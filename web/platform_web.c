@@ -23,6 +23,7 @@ IMPORT(js_top_winter) int32_t js_top_winter(int32_t list, int32_t i, char *name,
 IMPORT(js_top_info) int32_t js_top_info(int32_t list, int32_t i, int32_t *v);   /* v: 5 numbers, see platform.h */
 IMPORT(js_send_bear) void js_send_bear(uint32_t id, const char *name, int32_t mode, int32_t minutes);
 IMPORT(js_send_catch) void js_send_catch(int32_t fish, const char *name, int32_t cm, uint32_t g);
+IMPORT(js_send_respect) void js_send_respect(const char *name, int32_t n);
 IMPORT(js_send_were) void js_send_were(uint32_t id, const char *name, int32_t mode, int32_t minutes);
 IMPORT(js_backup_code) int32_t js_backup_code(char *code);
 IMPORT(js_restore) void js_restore(const char *code);
@@ -93,6 +94,7 @@ int plat_top_info(int list, int i, int32_t v[5]) { return js_top_info(list, i, v
 void plat_send_bear(uint32_t id, const char *name, int mode, int32_t minutes) { js_send_bear(id, name, mode, minutes); }
 void plat_send_catch(int fish, const char *name, int cm, uint32_t g) { js_send_catch(fish, name, cm, g); }
 void plat_send_were(uint32_t id, const char *name, int mode, int32_t minutes) { js_send_were(id, name, mode, minutes); }
+void plat_send_respect(const char *name, int n) { js_send_respect(name, n); }
 int plat_backup_code(char *code) { return js_backup_code(code); }
 void plat_restore(const char *code) { js_restore(code); }
 int plat_restore_status(void) { return js_restore_status(); }

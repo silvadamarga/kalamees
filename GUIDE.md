@@ -131,7 +131,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   bigger size, also in the rivers: win the fight and it is yours. You see how big it is while you pull. **Perch, roach and ruff hook themselves** and come up also without a pull, so for them
   you can jig hands-free. **Any other fish is gone** if you don't pull, and the worm with it. So in the rivers you always have to pull.
   A fish that comes up by itself gives 9 Fishing XP, whatever kind it is. A pulled one gives its own XP, and never less than 9. A bottle comes up by itself too. A legendary fish is never lost: it stays at the hole and bites again after the next fish.
-- **The catch**: he holds the fish up for 5 seconds before he goes on. A puts it away sooner.
+- **The catch**: he holds the fish up for 5 seconds before he goes on. A keeps it, and so does waiting. B takes a picture and lets the fish go: the catch, its XP and the record still count.
   The card says when it is **undersized** (in the smallest third of its kind's usual sizes) or **oversized** (longer than its kind usually gets).
 - **Near the ice**: mostly roach and perch, and 1 jig in 10 is an **ide**.
 - **Half way down**: perch, bream (1 in 12, 1 in 7 under the far ice) and the shy **whitefish**: 3 jigs in 10 if you leave A alone, but only 6 in 100
@@ -477,9 +477,9 @@ The radio also reminds you of the neighbour's fishing task and how many fish he 
 B shows the record fish: every kind's biggest this winter, and in the EVER column the biggest anyone
 has caught online and the angler's name (yellow when it is yours; offline, your own biggest).
 You start with a random 5-letter name; change it under NAME in the GAME menu or in the clothes corner of the ladder room.
-The radio has five pages, < and > turn them: the news (A: next), the record fish, BIGGEST THIS WEEK (the 50 players
+The radio has six pages, < and > turn them: the news (A: next), the record fish, BIGGEST THIS WEEK (the 50 players
 with the heaviest fish of the week, whatever kind it is; a new list starts every Monday), LONGEST HARSH (the 50 longest winters
-played harsh all the way) and a speedrun. Each player is once in each, with their best there. After a second
+played harsh all the way) a speedrun and RESPECT. Each player is once in each, with their best there. After a second
 chance (see Food) a harsh winter is no longer in the list, but its harsh part keeps its place. Winters still going are green, yours is
 yellow, and your own place is in the top corner. UP/DOWN picks a row (hold to scroll), and under the list you see
 about it: who caught the fish, how long it was and when, or the kind of winter, still going or ended, when it began, when the player was last seen and their
@@ -487,7 +487,7 @@ biggest fish. On the record fish page it tells how long the biggest fish was and
 when their food and hearts would have run out, and is back at once if they turn out to be alive. B closes the radio. Winters where the
 old testing tools sped up, skipped or paused time are not sent. The starved screen shows your place in LONGEST HARSH.
 The fifth page, WEREWOLF SPEEDRUN, is the 50 fastest from a winter's start to its werewolf (each player
-once, their best, with E/N/H). Its last message shows your time. Until somebody has killed one, the page is BEAR SPEEDRUN, the same to the first cave bear. B again closes the radio (it keeps playing until you climb out).
+once, their best, with E/N/H). Its last message shows your time. Until somebody has killed one, the page is BEAR SPEEDRUN, the same to the first cave bear. The sixth page, RESPECT, is for those Mother Nature respects most. B again closes the radio (it keeps playing until you climb out).
 
 Cold weather burns the stove faster and tires you faster outside:
 

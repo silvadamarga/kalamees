@@ -948,7 +948,7 @@ static void keep_or_let_go(void)
         winter(); kirp_at(RIVER_X + 130, DEP_BOT, 1000000); R.jig_leg = R.jig_bottle = 0; R.jig_fish = F_SALMON; S.roe = 1;
         jig_take(0, 1); CHECK(R.act == ACT_LAND);
         for (int i = 0; i < 1000 && R.phase < 2; i++) frames(1);
-        CHECK(keep_ask() && !strcmp(hint(), "A:KEEP") && S.npack == 1 && S.roe > 1 && S.caught_salmon == 1);
+        CHECK(keep_ask() && !strcmp(hint(), "A:KEEP B:RELEASE") && S.npack == 1 && S.roe > 1 && S.caught_salmon == 1);
         int xp = S.fish_xp, min = (int)R.keep_min; uint32_t t0 = R.phase_start;
         if (k) press(k == 1 ? BTN_A : BTN_B);
         CHECK(!k || !keep_ask());
@@ -966,6 +966,7 @@ static void keep_or_let_go(void)
         for (int i = 0; i < 1000 && R.phase < 2; i++) frames(1);
         CHECK(R.catch_size == (k & 1 ? 0 : -1)); press(k < 2 ? BTN_B : BTN_A);
         CHECK(S.respect == had + 1);
+        if (!k) CHECK(m_respect == S.respect);      /* sent to the hiscores */
         for (int i = 0; i < 1000 && R.act; i++) frames(1);
     }
     new_winter(m_clock); CHECK(S.respect == had + 1);

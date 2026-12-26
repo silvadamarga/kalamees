@@ -84,6 +84,7 @@ static const int16_t PLOT_X[NPLOTS] = {158, 174, 190, 206};
  * (art/bunker.py radio). Its aerial mast stands on the surface above it. */
 #define RADIO_X (OFS + 512)
 #define RADIO_W 56
+#define RADIO_PAGES 6                  /* R.radio_rec */
 #define STOOL_X (RADIO_X + 44)
 #define STOOL_UP 7                /* its seat is this many rows above the bench's */    /* the radio room's stool (art/scripts/bunker.py draw_radio) */
 /* The lower floor (Silver, Dec 20): DOWN at the core's ladder goes on down to a second floor.
@@ -479,7 +480,7 @@ typedef struct {
     /* v17: energy (Silver): drains outside, comes back by the warm stove, in bed and by eating */
     int32_t energy;
     /* v18: game mode (Silver): 0 medium (so a fresh save is medium), 1 easy, 2 hard; kept across winters */
-    uint8_t mode, thanks; uint16_t respect; /* thanks: the next so many fish you land get thanks_tries more tries at their size (let_go); respect (Silver, Dec 26; both were pad bytes, zero in every older save): undersized fish let go, kept across winters. A secret: shown nowhere, but every respect_every-th is rewarded (let_go) */
+    uint8_t mode, thanks; uint16_t respect; /* thanks: the next so many fish you land get thanks_tries more tries at their size (let_go); respect (Silver, Dec 26; both were pad bytes, zero in every older save): undersized fish let go, kept across winters and sent to the hiscores (send_respect); every respect_every-th is rewarded (let_go) */
     /* v20: the forest cat (Silver): fed cat_offers times it moves in, then eats a fish a day */
     uint8_t cat_fed, cat_home, cat_missed, pad20;
     int32_t cat_offer, cat_ate;             /* game minute of the last offer / the last daily meal */
@@ -759,7 +760,7 @@ static struct {
     uint8_t radio_open, news_k;   /* the radio's panel; news_k: how many times A turned to the next news */
     uint8_t radio_sel;            /* the picked row on the radio's record pages (Silver); UP/DOWN */
     uint32_t radio_rep;           /* when a held UP/DOWN next moves it */
-    uint8_t radio_rec;            /* the radio's page (Silver): 0 news, 1 record fish, 2 this week's biggest fish, 3 longest harsh winters, 4 speedrun; <> turns */
+    uint8_t radio_rec;            /* the radio's page (Silver): 0 news, 1 record fish, 2 this week's biggest fish, 3 longest harsh winters, 4 speedrun, 5 respect; <> turns */
     uint8_t winter_dead_sent;     /* this ended winter went to the online table */
     uint8_t soft_min;             /* minutes in a row not played harsh, with the menu open (sim_minute) */
     int32_t winter_sent;          /* S.t when this winter was last sent (every 15 game minutes) */
@@ -2744,7 +2745,14 @@ static void send_were(void)
     if (off_air()) return;
     if (nm[0] && S.were_min) plat_send_were(winter_id(), nm, S.mode % 3, S.were_min);
 }
-static void online_sync(void) { for (int f = F_PERCH; f < NFISH; f++) send_record(f); send_bear(); send_were(); R.winter_sent = -100000; }
+static void send_respect(void)
+{
+    char nm[6];
+    name_str(nm);
+    if (off_air()) return;
+    if (nm[0] && S.respect) plat_send_respect(nm, S.respect);
+}
+static void online_sync(void) { for (int f = F_PERCH; f < NFISH; f++) send_record(f); send_bear(); send_were(); send_respect(); R.winter_sent = -100000; }
 /* When this winter ends if you don't come back (Silver, Dec 22: the hiscores should know a player who died
  * with the game closed): the same minutes catch_up() would run, on a copy. No chance in sim_minute(), so
  * it is what you will find when you open the game. Winter minutes at the death, 0 = not within MAX_CATCHUP. */
@@ -3763,10 +3771,12 @@ static void cat_offer(void)
 static int near_cat(int x) { return !S.cat_home && !S.under && iabs(x - CAT_X) <= 10; }
 
 /* Keep it or let it go (Silver, Dec 26): he holds the catch up for keep_ms and you choose. It is in the pack already, so no answer keeps it, and so
- * does A; the pose then lasts as long as it always did (R.keep_min), so tapping A is no faster. B is a secret, no text in the game or the guides
- * tells of it (Silver): a picture is taken and the fish goes back. The catch, its XP and the record stay. */
+ * does A; the pose then lasts as long as it always did (R.keep_min), so tapping A is no faster. B: a picture is taken
+ * and the fish goes back. The catch, its XP and the record stay. An undersized one let go earns respect (a list on the radio); that nature then sends
+ * bigger fish is the secret, no text in the game or the guides tells of it (Silver). */
 static int keep_ask(void) { return R.act == ACT_LAND && R.phase == 2 && R.keep_min && !R.show_pack; }
 static void draw_fish_item(int k, int cx, int cy, int sc);
+static void send_respect(void);
 static void let_go(void)
 {
     int f = R.flop_kind & 0x7f;
@@ -3777,6 +3787,7 @@ static void let_go(void)
         SB n = sb(R.banner, sizeof R.banner); ss(&n, "MOTHER NATURE REWARDS YOUR KINDNESS");
         R.banner_until = R.now + 5000;
     }
+    if (R.catch_size < 0) send_respect();
     if (f == F_SALMON) S.roe = (uint16_t)imax(0, S.roe - roe_in(R.fish_cm));   /* it takes that along */
     SB b = sb(R.msg, sizeof R.msg); ss(&b, "CLICK! "); ss(&b, FISH_NAME[f]); ss(&b, " SWIMS OFF");
     R.keep_min = 0; R.catch_until = R.now; R.phase = 3; R.dirty = 1;
@@ -5895,8 +5906,8 @@ static void input(uint32_t dt)
     }
     if (R.radio_open) {
         /* Silver: B shows the record fish; B again (or any way out) closes, A goes back to the news */
-        /* Silver: five pages, <> turns them round, A the next news, B closes (it keeps playing) */
-        if (pr & (BTN_LEFT | BTN_RIGHT)) { R.radio_rec = (uint8_t)((R.radio_rec + ((pr & BTN_LEFT) ? 4 : 1)) % 5); R.radio_sel = 0; sfx(SFX_LOG, 1); }
+        /* Silver: six pages, <> turns them round, A the next news, B closes (it keeps playing) */
+        if (pr & (BTN_LEFT | BTN_RIGHT)) { R.radio_rec = (uint8_t)((R.radio_rec + ((pr & BTN_LEFT) ? RADIO_PAGES - 1 : 1)) % RADIO_PAGES); R.radio_sel = 0; sfx(SFX_LOG, 1); }
         if (b & (BTN_UP | BTN_DOWN)) {   /* Silver (Dec 22): scroll the records; held, it keeps going */
             int n = radio_rows();
             if (n && ((pr & (BTN_UP | BTN_DOWN)) || (int32_t)(R.now - R.radio_rep) >= 0)) {
@@ -9946,19 +9957,20 @@ static void draw_records(void)
         gfx_text_right(306, 198, buf, C_Y);
     }
 }
-/* Which of the radio's five pages is on: five dots at the top (Silver). */
+/* Which of the radio's pages is on: a dot for each at the top (Silver). */
 static void radio_dots(void)
 {
-    for (int i = 0; i < 5; i++) gfx_rect(170 + i * 8, 32, 4, 4, i == R.radio_rec ? C_Y : C_B1);
+    for (int i = 0; i < RADIO_PAGES; i++) gfx_rect(168 + i * 8, 32, 4, 4, i == R.radio_rec ? C_Y : C_B1);
 }
 /* This week's biggest fish and the longest winters (Silver, Dec 20): everyone's best, UP/DOWN scrolls (Dec 22) and the picked row's
  * facts are under the list; your own place is in the corner. Still going = green, yours = yellow.
- * list 1 harsh winters, 2 bear speedrun, 4 werewolf speedrun, 5 this week's biggest fish, a player's heaviest of any kind
+ * list 1 harsh winters, 2 bear speedrun, 4 werewolf speedrun, 6 respect, 5 this week's biggest fish, a player's heaviest of any kind
  * (Silver, Dec 26: instead of list 0, the winters not harsh all the way; 3 is the record fish in plat_top_info). */
 #define WIN_ROWS 9
 #define LIST_BEAR 2
 #define LIST_WERE 4
 #define LIST_WEEK 5
+#define LIST_RESPECT 6                 /* undersized fish let go (Silver, Dec 26), in the minutes of plat_top_winter */
 static int winters_n(int list, int *own)
 {
     char nm[6]; int32_t min; int mode, fl, n = 0;
@@ -9966,11 +9978,11 @@ static int winters_n(int list, int *own)
     for (int r; n < TOP_MAX && (r = plat_top_winter(list, n, nm, &min, &mode, &fl)); n++) if (fl & 2) *own = r;
     return n;
 }
-/* The list on the radio's page. The last page is the werewolf speedrun; until somebody is on it, the bear's stays there. */
+/* The list on the radio's page. The fifth page is the werewolf speedrun; until somebody is on it, the bear's stays there. */
 static int radio_list(void)
 {
     int own;
-    return R.radio_rec == 2 ? LIST_WEEK : R.radio_rec == 3 ? 1 : winters_n(LIST_WERE, &own) ? LIST_WERE : LIST_BEAR;
+    return R.radio_rec == 2 ? LIST_WEEK : R.radio_rec == 3 ? 1 : R.radio_rec == 5 ? LIST_RESPECT : winters_n(LIST_WERE, &own) ? LIST_WERE : LIST_BEAR;
 }
 /* What UP/DOWN moves through on the radio's page. */
 static int radio_rows(void)
@@ -9985,12 +9997,13 @@ static void winter_info(int list, int i, int mode, int fl)
     int32_t v[5];
     int known = plat_top_info(list, i, v);
     SB b = sb(buf, sizeof buf);
-    ss(&b, MODE[list == 1 ? 2 : mode % 3]);
+    ss(&b, list == LIST_RESPECT ? "MOTHER NATURE SEES WHO IS KIND" : MODE[list == 1 ? 2 : mode % 3]);   /* only a hint at how to earn it */
     if (list < LIST_BEAR) { ss_raw(&b, ", "); ss(&b, (fl & 1) ? "STILL GOING" : "ENDED"); }
     gfx_text(14, 170, buf, (fl & 1) ? C_G1 : C_W);
     if (!known) return;                          /* the server's older lists have no more to tell */
     b = sb(buf, sizeof buf);
-    if (list >= LIST_BEAR) { ss(&b, list == LIST_WERE ? "WEREWOLF KILLED " : "BEAR KILLED "); ago(&b, v[1]); }
+    if (list == LIST_RESPECT) { ss(&b, "LAST EARNED "); ago(&b, v[1]); }
+    else if (list >= LIST_BEAR) { ss(&b, list == LIST_WERE ? "WEREWOLF KILLED " : "BEAR KILLED "); ago(&b, v[1]); }
     else { ss(&b, "BEGAN "); ago(&b, v[0]); ss_raw(&b, ", "); ss(&b, "SEEN "); ago(&b, v[1]); }
     gfx_text(14, 183, buf, C_L);
     if (S.tampered || v[2] < 0) return;
@@ -10018,7 +10031,7 @@ static void draw_winters(int list)
 {
     static const char MODE_C[3] = {'N', 'E', 'H'};
     char buf[24], nm[6];
-    gfx_text(14, 30, list == LIST_WERE ? "WEREWOLF SPEEDRUN" : list == LIST_BEAR ? "BEAR SPEEDRUN" : list == LIST_WEEK ? "BIGGEST THIS WEEK" : "LONGEST HARSH", C_Y);
+    gfx_text(14, 30, list == LIST_WERE ? "WEREWOLF SPEEDRUN" : list == LIST_BEAR ? "BEAR SPEEDRUN" : list == LIST_WEEK ? "BIGGEST THIS WEEK" : list == LIST_RESPECT ? "RESPECT" : "LONGEST HARSH", C_Y);
     int own, n = winters_n(list, &own);
     SB h = sb(buf, sizeof buf); ss(&h, "YOU: "); si(&h, own);
     gfx_text_right(306, 30, own ? buf : "KALAMEES FM", own ? C_Y : C_L);
@@ -10044,11 +10057,11 @@ static void draw_winters(int list)
         if (list == LIST_BEAR || list == LIST_WERE) { char m[2] = {MODE_C[mode % 3], 0}; gfx_text(290, y, m, c); }
         gfx_tr = keep;
         if (list == LIST_WEEK) { week_row(i, y, nm, c, i == sel); continue; }
-        b = sb(buf, sizeof buf); dur(&b, min);
-        gfx_text_right(list == 1 ? 298 : 274, y, buf, c);
+        b = sb(buf, sizeof buf); if (list == LIST_RESPECT) si(&b, min); else dur(&b, min);
+        gfx_text_right(list == 1 || list == LIST_RESPECT ? 298 : 274, y, buf, c);
     }
     if (n) gfx_rect(14, 165, 292, 1, C_B1);
-    else gfx_text_center(160, 100, list == LIST_WEEK && winters_n(1, &own) ? "NO FISH YET THIS WEEK" : "NO SIGNAL. TRY LATER.", C_L);
+    else gfx_text_center(160, 100, list == LIST_WEEK && winters_n(1, &own) ? "NO FISH YET THIS WEEK" : list == LIST_RESPECT && winters_n(1, &own) ? "NOBODY YET" : "NO SIGNAL. TRY LATER.", C_L);
     if (S.tampered) gfx_text_center(160, 196, "YOUR SAVE WAS CHANGED: OFF THE AIR", C_R);
 }
 static void draw_radio(void)
@@ -10555,7 +10568,7 @@ static const char *hint(void)
     if (R.nest_pop) return R.nest_pop == NP_MAP || R.nest_pop == NP_BOTTLE_MAP ? "TIME:LOOK A:OK" : "A:OK";
     if (S.asleep) return "ANY KEY:WAKE";
     if (R.act == ACT_SHOOT && R.phase == 0) return "LET GO:SHOOT";
-    if (keep_ask()) return "A:KEEP";
+    if (keep_ask()) return "A:KEEP B:RELEASE";
     if (R.act == ACT_MINE) return "A:FASTER B:STOP";
     if (R.act == ACT_COOK && !R.cook_stop && raw_count() > 1) return "B:STOP";
     if (R.act == ACT_CRAFT && R.act_flag == UP_SPOON && !R.spoon_stop) return "B:STOP";

@@ -27,6 +27,8 @@ int plat_top_winter(int list, int i, char *name, int32_t *minutes, int *mode, in
 void plat_send_bear(uint32_t id, const char *name, int mode, int32_t minutes) { m_sent++; (void)id; (void)name; (void)mode; (void)minutes; }
 static int m_catch_g;     /* the last fish sent for the week's list */
 void plat_send_catch(int fish, const char *name, int cm, uint32_t g) { m_sent++; m_catch_g = (int)g; (void)fish; (void)name; (void)cm; }
+static int m_respect;
+void plat_send_respect(const char *name, int n) { m_sent++; m_respect = n; (void)name; }
 void plat_send_were(uint32_t id, const char *name, int mode, int32_t minutes) { m_sent++; (void)id; (void)name; (void)mode; (void)minutes; }
 int plat_top_info(int list, int i, int32_t v[5]) { (void)list; (void)i; (void)v; return 0; }
 int plat_backup_code(char *code) { memcpy(code, "ABCDEF", 7); return 1; }

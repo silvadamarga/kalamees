@@ -52,8 +52,10 @@ int plat_top_winter(int list, int i, char *name, int32_t *minutes, int *mode, in
 void plat_send_bear(uint32_t id, const char *name, int mode, int32_t minutes);
 /* The same to the winter's werewolf: list 4 of plat_top_winter. */
 void plat_send_were(uint32_t id, const char *name, int mode, int32_t minutes);
+/* Respect (Silver, Dec 26): how many undersized fish this player ever let go. Read it as list 6 of plat_top_winter, the number in minutes. */
+void plat_send_respect(const char *name, int n);
 /* More about row i of those lists, or list 3 row = fish kind for the record fish (Silver, Dec 22).
- * v: hours since the winter began, hours since the player was last seen (bear, werewolf: killed, fish: caught),
+ * v: hours since the winter began, hours since the player was last seen (bear, werewolf: killed, fish: caught, respect: earned),
  * the player's biggest fish: kind, cm, g; -1 = unknown. Returns 0 when nothing is known. */
 int plat_top_info(int list, int i, int32_t v[5]);
 /* Online save backup (Silver, Dec 21: iOS wiped the home screen app). The web uploads every save

@@ -768,10 +768,13 @@ Plan okayed by Silver, which fish and all numbers Claude's. No new save version.
 - A pulls as UP does (Silver, Dec 26): the block above "keep tapping A" in input(). R.a_pull is an A pressed for a pull and still held: it hooks, reels (R.reel_up) and doesn't work the jig fast afterwards.
   An A held since before the bite, to jig fast, hooks nothing, as with UP; the bar then says PRESS A AGAIN. In the last strike_early_ms before the bite a first A is no tap, so it scares no whitefish; one within 0.9 s after a miss isn't either.
 - The catch is held up for keep_ms (5000) (Silver: pause, 5 seconds, keep or release; "take the picture and release, hidden mechanic"): R.keep_min, keep_ask(), let_go(). The fish is in the pack before that, so closing the game keeps it. A or nothing keeps it,
-  and with A the pose is as long as before, so tapping is no faster. B (Silver; DOWN for the first hours) takes a picture (flash, click), the fish drops back into the hole and swims off under the ice (draw_set_free, while he jigs again): catch, XP and record stay, a salmon takes its roe along. That is a secret: the bar says only A:KEEP, and
-  GUIDE.md and the wiki tell only of the pause. Legendary fish and bottles are held up as before.
-  The card says UNDERSIZED or OVERSIZED (Silver; size_class(), under_pct 35: about 1 in 3 hands-free and 1 in 8 pulled). Letting an undersized one go adds 1 to S.respect (Silver: hidden respect points), kept across winters. It is shown only on the dev dashboard, but every respect_every (3) of them
-  a banner says MOTHER NATURE REWARDS YOUR KINDNESS and the next thanks_fish (5) fish you land roll their size thanks_tries (2) times more (S.thanks; Silver: a bit bigger, the next 5 catches).
+  and with A the pose is as long as before, so tapping is no faster. B (Silver; DOWN for the first hours) takes a picture (flash, click), the fish drops back into the hole and swims off under the ice (draw_set_free, while he jigs again): catch, XP and record stay, a salmon takes its roe along. The bar says A:KEEP B:RELEASE
+  (the button was a secret for the first hours; Silver: the secret is the bigger fish, not the buttons). Legendary fish and bottles are held up as before.
+  The card says UNDERSIZED or OVERSIZED (Silver; size_class(), under_pct 35: about 1 in 3 hands-free and 1 in 8 pulled). Letting an undersized one go adds 1 to S.respect (Silver: respect points, in the hiscores), kept across winters. Every respect_every (3) of them
+  a banner says MOTHER NATURE REWARDS YOUR KINDNESS and the next thanks_fish (5) fish you land roll their size thanks_tries (2) times more (S.thanks; Silver: a bit bigger, the next 5 catches). That the fish get bigger is the secret:
+  no text in the game, GUIDE.md or the wiki tells of it. They don't say either which fish earn respect (Claude's).
+  Respect online: let_go and online_sync call plat_send_respect, table respect and submit_respect in docs/hiscores.sql (the number only grows, at most one fish in 10 s after the first report), list 6, the radio's 6th page.
+  Without the new SQL on the server the page says NOBODY YET.
   Hands-free each fish takes about 4 s longer (not in the XP rates below).
 - While a fish is on (jig_bite), left and right do nothing (Silver: they walked away from it); B stops.
 - The fight (Silver: a meter, so you have to let go when the pull is too high, like actual fishing; the fish moves around and pulls the line; numbers Claude's): fight_step(). The fish rests and runs by turns.

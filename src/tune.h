@@ -524,7 +524,7 @@
     X(respect_every,       3, "Fishing", "This many undersized fish let go bring nature's thanks (a secret; Silver, Dec 26, number Claude's)") \
     X(thanks_tries,        2, "Fishing", "...the next thanks_fish fish landed roll their size this many times more and keep the biggest") \
     X(thanks_fish,         5, "Fishing", "...so many fish (Silver: 5 catches)") \
-    X(keep_ms,           5000, "Skills", "The catch is held up this long (ms) for you to keep it (A, or nothing) or let it go (B, a secret) (Silver, Dec 26: 5 seconds)") \
+    X(keep_ms,           5000, "Skills", "The catch is held up this long (ms) for you to keep it (A, or nothing) or let it go (B) (Silver, Dec 26: 5 seconds)") \
     X(land_time_pct,     115, "Skills", "Landing a fish (reeling in, the flop, holding it up) takes this % of the time it would at act_speed_pct (Silver, Dec 25: a tiny bit slower; number Claude's)") \
     /* view: how the 240-row world picture sits on the screen (no game rules) */ \
     X(view_lift,          30, "View: world", "World moved down by (px); the gap on top is new night sky") \

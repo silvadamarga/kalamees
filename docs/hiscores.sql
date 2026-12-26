@@ -76,19 +76,47 @@ end $function$;
 revoke all on function public.submit_week(uuid, integer, text, integer, integer, integer) from public;
 grant execute on function public.submit_week(uuid, integer, text, integer, integer, integer) to anon, authenticated;
 
+-- Respect (Dec 26): undersized fish a player ever let go. The game sends the whole number each time. It only grows, and after the
+-- first number no faster than one fish in 10 seconds of real time. Only submit_respect writes here and only hiscores() reads it.
+create table if not exists public.respect (
+  player uuid primary key,
+  name text not null,
+  points integer not null,
+  first_points integer not null,
+  first_at timestamptz not null default now(),
+  at timestamptz not null default now()
+);
+alter table public.respect enable row level security;
+revoke all on public.respect from public, anon, authenticated;
+
+create or replace function public.submit_respect(p_player uuid, p_name text, p_points integer)
+returns void language plpgsql security definer set search_path to 'public'
+as $function$
+begin
+  if p_player is null or p_name is null or p_name !~ '^[A-Z0-9 ]{1,5}$' or p_points is null or p_points not between 1 and 65535 then return; end if;
+  insert into respect as r (player, name, points, first_points) values (p_player, p_name, p_points, p_points)
+    on conflict (player) do update set name = excluded.name,
+      points = greatest(r.points, least(excluded.points, r.first_points + 1 + floor(extract(epoch from now() - r.first_at) / 10)::int)),
+      at = case when excluded.points > r.points then now() else r.at end
+    where excluded.points > r.points or excluded.name <> r.name;
+end $function$;
+revoke all on function public.submit_respect(uuid, text, integer) from public;
+grant execute on function public.submit_respect(uuid, text, integer) to anon, authenticated;
+
 -- which address a time came from, as for the other tables (docs/player_ips.sql)
 do $$ begin
   if to_regprocedure('public.log_player_ip()') is not null then
     create or replace trigger log_player_ip after insert or update on public.were_runs for each row execute function public.log_player_ip();
     create or replace trigger log_player_ip after insert or update on public.week_fish for each row execute function public.log_player_ip();
+    create or replace trigger log_player_ip after insert or update on public.respect for each row execute function public.log_player_ip();
   end if;
 end $$;
 
 -- The radio's online lists in one call (Silver, Dec 22): list 0 longest winters that were not harsh
 -- all the way (only old pages show it since Dec 26), 1 longest harsh (Silver, Dec 23: split, so that a player who died in a harsh winter gets a second
 -- chance with a normal one; before, list 0 had every winter), 2 bear speedrun (the best 50 of each, each player once, plus the caller's own row), 3 the record fish (rank = fish), 4 werewolf speedrun (as 2),
--- 5 this week's biggest fish (the best 50 and the caller's own row).
--- began_h / seen_h: hours since the winter began / the player was last seen (bear, werewolf: killed, fish: caught).
+-- 5 this week's biggest fish (the best 50 and the caller's own row), 6 respect (as 5, the points in minutes).
+-- began_h / seen_h: hours since the winter began / the player was last seen (bear, werewolf: killed, fish: caught, respect: earned).
 -- winters.dies: the minutes a winter will last if its player stays away, worked out by the game when it is put
 -- away (winter_dies() in src/game.c). It is only a forecast: until then the time grows with the clock, after it
 -- the winter shows as ended, and nothing is stored, so a player who comes back alive (or kept playing offline)
@@ -130,6 +158,8 @@ as $function$
     select distinct on (f.fish) f.* from fish_records f order by f.fish, f.g desc, f.at
   ), wk as (
     select f.*, (row_number() over (order by f.g desc, f.at))::int as rk from week_fish f where f.week = this_week()
+  ), resp as (
+    select f.*, (row_number() over (order by f.points desc, f.at))::int as rk from respect f
   )
   select * from (
     select r.list::smallint, r.rk, r.name, r.minutes, r.mode, r.alive, coalesce(r.player = p_player, false),
@@ -143,6 +173,10 @@ as $function$
       null, null, false, coalesce(wk.player = p_player, false),
       null, floor(extract(epoch from now() - wk.at) / 3600)::int, wk.fish, wk.cm, wk.g
     from wk where wk.rk <= 50 or wk.player = p_player
+    union all
+    select 6::smallint, resp.rk, resp.name, resp.points, null, false, coalesce(resp.player = p_player, false),
+      null, floor(extract(epoch from now() - resp.at) / 3600)::int, big.fish, big.cm, big.g
+    from resp left join big on big.player = resp.player where resp.rk <= 50 or resp.player = p_player
   ) q(list, rank, name, minutes, mode, alive, mine, began_h, seen_h, fish, cm, g)
   order by q.list, q.rank
 $function$;
