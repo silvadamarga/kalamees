@@ -169,6 +169,7 @@
     X(pike_xp,            40, "Fishing", "Fishing XP for a pike") \
     X(roach_xp,            8, "Fishing", "Fishing XP for a roach") \
     X(burbot_xp,          30, "Fishing", "Fishing XP for a burbot") \
+    X(afk_xp,              9, "Fishing", "Fishing XP for any fish the kirp lands hands-free, without UP (Silver, Dec 26: always the same; number Claude's)") \
     X(ruff_xp,             6, "Fishing", "Fishing XP for a ruff") \
     X(bream_xp,           25, "Fishing", "Fishing XP for a bream") \
     X(whitefish_xp,       26, "Fishing", "Fishing XP for a whitefish (Claude's)") \

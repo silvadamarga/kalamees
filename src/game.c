@@ -654,7 +654,7 @@ static struct {
     /* landing */
     uint8_t esc;                  /* a river fish that gets away while it is pulled up: its kind, else 0 */
     uint8_t flop_kind, land_jig, jig_fish, jig_tapped;   /* land_jig: this landing came from jigging (kirp); jig_tapped: A was tapped during this jig */
-    uint8_t jig_dep, jig_bite, jig_bottle, strike;   /* the kirp's depth, DEP_*; a fish is on and UP pulls it out; ...or a bottle, kept until it is pulled out; this landing was pulled in time */
+    uint8_t jig_dep, jig_bite, jig_bottle, strike;   /* the kirp's depth, DEP_*; a fish is on and UP pulls it out; ...or a bottle, kept until it is pulled out; the last kirp landing was pulled in time */
     uint16_t misses; uint32_t jig_key, tap_key[3], miss_ms;   /* fish that got off the kirp; which draw this is (kirp_key), the last one tapped at each depth; R.now of the last miss */
     uint8_t bait_open, bait_k;            /* choosing the und's bait at a hole; its F_ kind, 0 = none chosen yet */
     uint8_t jig_worm, jig_leg, leg, catch_leg, leg_show;   /* legendary fish, LEG_FISH index + 1: nibbling, being landed, on the catch card; leg_show: the one the tank's sign names */
@@ -2751,6 +2751,7 @@ static void land_finish(void)
         it->cm = (uint8_t)imin(255, R.fish_cm); it->g[0] = (uint8_t)g; it->g[1] = (uint8_t)(g >> 8);
     }
     int xp = fish_xp_of(f);
+    if (R.land_jig) xp = R.strike ? imax(xp, TUN.afk_xp) : TUN.afk_xp;   /* hands-free: the same for every fish (Silver, Dec 26); a pull never gives less */
     S.fish_xp += xp;
     if (f == F_PIKE) S.caught_pike++; else if (trout) S.caught_trout++; else if (f == F_ROACH) S.caught_roach++;
     else if (f == F_BURBOT) S.caught_burbot++; else if (f == F_PERCH) S.caught_perch++;
@@ -4712,7 +4713,6 @@ static void jig_take(int hi, int pulled)
     if (pulled) sfx(SFX_LOG, 1);
     R.land_jig = 1; R.strike = (uint8_t)pulled;
     land(hi);
-    R.strike = 0;
     R.land_jig = R.act == ACT_LAND;
     if (R.land_jig && R.leg) h->kfish = h->kleg = 0;
     if (R.land_jig && !R.bottle && R.jig_worm && S.worms) S.worms--;            /* the bite takes the worm; stopping early keeps it */

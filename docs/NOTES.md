@@ -727,7 +727,8 @@ Plan okayed by Silver, which fish and all numbers Claude's. No new save version.
   are several kinds; bait_item() takes the smallest of the kind, in the black river the biggest. The first river's und gives only trout. The net fishes any depth with lake_small, and its big ones as with a perch by day.
 - Hands-free (Silver: don't nerf it too much, but no more fish for it): the lake's wait is shorter instead, jig_wait_s 43 and jig_top_s 35 (were 60 and 49), and tapping there speeds it up
   less, jig_spam_lake_pct 140 (200 in the rivers), so a tapped jig is as fast as before. The kirp starts near the ice, where hands-free loses the least.
-- Balance (simulated, 20000 bites each, without the time to walk or empty the pack), Fishing XP an hour near the lake's ice at levels 1 and 30, hands-free and calm 630 and 1960, tapping and pulling 1290 and 4360: a bit under half.
+  Any fish landed without UP gives afk_xp 9 (Silver: always the same XP), and a pulled one its own XP but never less than that, or pulling a ruff would pay less than waiting.
+- Balance (simulated, 20000 bites each, without the time to walk or empty the pack), Fishing XP an hour near the lake's ice at levels 1 and 30, hands-free and calm 650 and 2010, tapping and pulling 1350 and 4570: a bit under half.
   The best depth for tapping, half way down on the far ice, gives 1600 and 5400. Before Dec 26 a calm jig gave 770 and 2580, a tapped one 1260 and 3870. The rivers give nothing hands-free.
 - Cost: about 4.3 KB more code (game.c for the Cortex-M7 with clang, before and after), so by estimate about 4 KB of the Game & Watch's memory is left. Not built for the device yet.
 - Zander on the kirp is 6 and 12 % of the tapped jigs at the bottom. The plan had that as the average of all depths, three times as much for one who stays at the bottom, and that was too much.

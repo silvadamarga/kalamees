@@ -326,6 +326,14 @@ static void pull_or_lose(void)
                int d = R.jig_dep; press(BTN_UP); CHECK(R.jig_x && R.jig_dep == d); }   /* a pull just too late moves nothing */
     }
     CHECK(lost > 0 && self > 0 && pulled > 0);
+    static const uint8_t SMALL[] = {F_PERCH, F_ROACH, F_RUFF};      /* hands-free XP is the same for every fish, a pull never gives less */
+    for (int k = 0; k < 6; k++) {
+        kirp_at(OFS + 950, DEP_BOT, 300);
+        R.jig_leg = 0; R.jig_bottle = 0; R.jig_fish = SMALL[k / 2];
+        jig_take(0, k & 1); CHECK(R.act == ACT_LAND);
+        ms_go(2500);
+        CHECK(S.npack == 1 && S.fish_xp - 300 == (k & 1 ? imax(TUN.afk_xp, fish_xp_of(SMALL[k / 2])) : TUN.afk_xp));
+    }
     static const int WATER[] = {OFS + 950, FAR_X + 200, RIVER_X + 130, BLACK_ICE0 + 150};   /* near the lake's ice nearly all come up hands-free, in the rivers none */
     for (int w = 0; w < 4; w++) for (int d = 0; d < NDEP; d += 2) {
         int free = 0, n = 1000;

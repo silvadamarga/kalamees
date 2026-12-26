@@ -126,7 +126,8 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   20 seconds; if you move then, it is scared and the wait starts over.
 - **Pull**: when a fish bites, "BITE!" flashes for 3 seconds. Press ↑ to pull it out. A fish pulled out in time gets a second try at a
   bigger size, and river fish get away 10 points less. **Perch, roach and ruff hook themselves** and come up also without ↑, so for them
-  you can jig hands-free. **Any other fish is gone** if you don't pull, and the worm with it. So in the rivers you always have to pull. A legendary fish and a bottle are never lost: they bite again until you pull.
+  you can jig hands-free. **Any other fish is gone** if you don't pull, and the worm with it. So in the rivers you always have to pull.
+  A fish that comes up without ↑ gives 9 Fishing XP, whatever kind it is. A pulled one gives its own XP, and never less than 9. A legendary fish and a bottle are never lost: they bite again until you pull.
 - **Near the ice**: mostly roach and perch, and 1 jig in 10 is an **ide**.
 - **Half way down**: perch, bream (1 in 12, 1 in 7 under the far ice) and the shy **whitefish**: 3 jigs in 10 if you leave A alone, but only 6 in 100
   if you tap. Even one tap usually scares it off and a commoner fish comes instead. It never takes a baited line or lives in the river.
