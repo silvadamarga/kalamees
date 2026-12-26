@@ -3,7 +3,7 @@
  * page in place of the real buttons. So whatever it does, a player could have done, in the same time.
  * How it plays is a row of STYLE: a newcomer, a lumberjack, one who never touches the buttons... The page sets them side by side.
  * It knows the lake at every depth, the neighbour's fishing tasks in it and his shop, spruce, pine and birch, the stove, the workbench and the first floor's rooms. It does
- * not hunt, farm, fish the rivers (it swaps those tasks when it may) or go below. Watched on dev/bot.html,
+ * not hunt, grow potatoes, fish the rivers (it swaps those tasks when it may). Some dig on down to the worm room and feed it bone meal. Watched on dev/bot.html,
  * played by the dozen by tools/bot.mjs. */
 
 enum { BC_WALK, BC_CHOP, BC_FISH, BC_HOME, BC_REST, BC_WAIT, BC_THINK, NBC };
@@ -48,6 +48,9 @@ static const char *const BC_NAME[NBC] = {"Walking", "Chopping", "Fishing", "Cook
     X("All four lures", (S.lures & 15) == 15) \
     X("Strong line 1", S.line > 0) \
     X("Strong line 3 (the shop is empty)", S.line >= LINE_MAX && (S.lures & 15) == 15) \
+    X("Worm room dug", S.wroom == 1) \
+    X("First bone meal", S.bonemeal > 0) \
+    X("First fat worm on the kirp", R.jig_worm == 2 && R.jig_x) \
     X("Too tired", S.energy < TUN.energy_tired * ENERGY_ONE) \
     X("Stove went out", S.stove <= 0) \
     X("Food ran out", S.food <= 0) \
@@ -61,6 +64,10 @@ enum { BT_NONE, BT_WOOD, BT_FISH };
 /* The order it builds in: BR + n digs the first floor's next room, else a workbench thing and its tier.
  * What needs a level it doesn't have yet is passed over till it does. */
 #define BR 100
+#define BL 110                             /* + 0 the ladder room, then the altar, the sauna and the worm room; for those who farm, after the rest */
+#define NBL 4
+#define FARM_BAGS 3                       /* bags of bone meal at a time */
+#define FARM_KEEP 60                      /* bones it keeps back from the worms */
 #define NWANT 18
 static const uint8_t WANT_NEW[NWANT][2] = {{BR, 0}, {UP_ROD, 1}, {UP_BUCKET, 1}, {UP_SLED, 1}, {BR + 1, 0}, {UP_AXE, 1}, {UP_SPOON, 1}, {UP_ROD, 2}, {BR + 2, 0}, {UP_SLED, 2}, {UP_AXE, 2}, {UP_PACK, 1}, {BR + 3, 0}, {UP_SHED, 1}, {BR + 4, 0}, {UP_AXE, 3}, {UP_ROD, 3}, {UP_SLED, 3}};
 static const uint8_t WANT_OLD[NWANT][2] = {{BR, 0}, {UP_SPOON, 1}, {UP_SLED, 1}, {UP_ROD, 1}, {UP_BUCKET, 1}, {BR + 1, 0}, {UP_AXE, 1}, {UP_SLED, 2}, {UP_ROD, 2}, {UP_AXE, 2}, {BR + 2, 0}, {UP_PACK, 1}, {BR + 3, 0}, {UP_SHED, 1}, {BR + 4, 0}, {UP_AXE, 3}, {UP_ROD, 3}, {UP_SLED, 3}};
@@ -77,17 +84,17 @@ typedef struct {
     uint8_t eat_at, eat_fit, eat_to;     /* eats under this much food; ...or under this when a whole meal fits; and stops at this */
     uint8_t tired, rested, stove;        /* goes to rest under this much energy; up again at this; adds logs under this many minutes of fire */
     const uint8_t (*want)[2];
-    uint8_t tasks;                       /* does the neighbour's fishing tasks */
+    uint8_t tasks, farm;                 /* does the neighbour's fishing tasks; digs a worm room and feeds it bone meal */
 } Style;
 static const Style STYLE[] = {
-    {"Newcomer", "Reads everything, reacts late, taps along once a hint says so", 1, TAP_HINT, 1, BF_NEED, 5, 3, 45, 0, 75, 18, 90, 120, WANT_NEW, 1},
-    {"All-rounder", "Knows the game: taps, pulls, keeps lines out, does what is short", 0, TAP_ALWAYS, 1, BF_NEED, 8, 1, 45, 75, 90, 25, 80, 120, WANT_OLD, 1},
-    {"Lumberjack", "Chops as long as a tree stands, fishes when hungry", 0, TAP_ALWAYS, 1, BF_WOOD, 5, 2, 40, 0, 80, 20, 80, 240, WANT_OLD, 0},
-    {"Angler", "Lives on the ice, chops only for the fire", 0, TAP_ALWAYS, 1, BF_FISH, 10, 1, 45, 75, 90, 20, 80, 120, WANT_FISH, 1},
-    {"Digger", "Every room first, gear later", 0, TAP_ALWAYS, 1, BF_WOOD, 6, 1, 45, 70, 90, 25, 80, 120, WANT_ROOMS, 0},
-    {"Line setter", "Jigs only for bait, lives off the baited lines", 0, TAP_ALWAYS, 1, BF_LINES, 3, 1, 45, 0, 85, 25, 80, 120, WANT_FISH, 1},
-    {"Hands-free", "Never taps along and never pulls: what hooks itself is dinner", 1, TAP_NEVER, 0, BF_NEED, 8, 3, 45, 0, 80, 18, 90, 120, WANT_NEW, 1},
-    {"Careless", "Eats when starving, lets the fire go out, rests when it drops", 1, TAP_HINT, 1, BF_FISH, 8, 0, 1, 0, 40, 3, 50, 0, WANT_NEW, 0},
+    {"Newcomer", "Reads everything, reacts late, taps along once a hint says so", 1, TAP_HINT, 1, BF_NEED, 5, 3, 45, 0, 75, 18, 90, 120, WANT_NEW, 1, 0},
+    {"All-rounder", "Knows the game: taps, pulls, keeps lines out, does what is short", 0, TAP_ALWAYS, 1, BF_NEED, 8, 1, 45, 75, 90, 25, 80, 120, WANT_OLD, 1, 1},
+    {"Lumberjack", "Chops as long as a tree stands, fishes when hungry", 0, TAP_ALWAYS, 1, BF_WOOD, 5, 2, 40, 0, 80, 20, 80, 240, WANT_OLD, 0, 0},
+    {"Angler", "Lives on the ice, chops only for the fire", 0, TAP_ALWAYS, 1, BF_FISH, 10, 1, 45, 75, 90, 20, 80, 120, WANT_FISH, 1, 1},
+    {"Digger", "Every room first, gear later", 0, TAP_ALWAYS, 1, BF_WOOD, 6, 1, 45, 70, 90, 25, 80, 120, WANT_ROOMS, 0, 1},
+    {"Line setter", "Jigs only for bait, lives off the baited lines", 0, TAP_ALWAYS, 1, BF_LINES, 3, 1, 45, 0, 85, 25, 80, 120, WANT_FISH, 1, 0},
+    {"Hands-free", "Never taps along and never pulls: what hooks itself is dinner", 1, TAP_NEVER, 0, BF_NEED, 8, 3, 45, 0, 80, 18, 90, 120, WANT_NEW, 1, 0},
+    {"Careless", "Eats when starving, lets the fire go out, rests when it drops", 1, TAP_HINT, 1, BF_FISH, 8, 0, 1, 0, 40, 3, 50, 0, WANT_NEW, 0, 0},
 };
 #define NSTYLE ((int)(sizeof STYLE / sizeof STYLE[0]))
 static struct {
@@ -189,10 +196,13 @@ static int bot_meal(void)              /* the biggest thing in the pack that can
 }
 
 /* ------------------------------------------------------------------ what it wants next */
-static int have_want(int u, int t) { return u >= BR ? S.rooms > u - BR : u == UP_SPOON ? spoon_total() > 0 : tier_of(u) >= t; }
+static int low_dug(int k) { return k == 0 ? S.low == 1 : k == 1 ? S.altar == 1 : k == 2 ? S.sauna == 1 : S.wroom == 1; }
+static RoomInfo low_info(int k) { RoomInfo r = {"LADDER ROOM", (uint8_t)TUN.low_spruce, (uint8_t)TUN.low_pine, (uint8_t)TUN.low_birch, 0}; return k ? lroom_info(k) : r; }   /* the altar, sauna and worms are LR_ 1, 2, 3 */
+static int have_want(int u, int t) { return u >= BL ? low_dug(u - BL) : u >= BR ? S.rooms > u - BR : u == UP_SPOON ? spoon_total() > 0 : tier_of(u) >= t; }
 static void want_cost(int u, int need[3], int *bones)
 {
     *bones = 0;
+    if (u >= BL) { RoomInfo r = low_info(u - BL); need[TR_SPRUCE] = r.spruce; need[TR_PINE] = r.pine; need[TR_BIRCH] = r.birch; return; }
     if (u >= BR) { const RoomInfo *r = &ROOM[u - BR]; need[TR_SPRUCE] = r->spruce; need[TR_PINE] = r->pine; need[TR_BIRCH] = r->birch; return; }
     const Recipe *r = recipe(u);
     need[TR_SPRUCE] = r->spruce + (u == UP_SPOON); need[TR_PINE] = r->pine; need[TR_BIRCH] = r->birch; *bones = r->bones;
@@ -210,8 +220,16 @@ static int bot_want(void)              /* UP_ or BR + room, -1 nothing left it c
         for (int k = 0; k < 3; k++) if (need[k] && lv(S.wc_xp) < TREE[k].req && room_logs(k) < need[k]) ok = 0;
         if (ok) return w[0];
     }
+    for (int k = 0; bt.st->farm && S.rooms >= NROOMS && k < NBL; k++) if (!low_dug(k)) {
+        int need[3], bones;
+        want_cost(BL + k, need, &bones);
+        return lv(S.wc_xp) >= TREE[TR_BIRCH].req || !need[TR_BIRCH] ? BL + k : -1;
+    }
     return -1;
 }
+/* The worm room: worms to take, or bone meal for it; a bag is made when the bones allow */
+static int farm_make(void) { return bt.st->farm && S.wroom == 1 && S.bonemeal < FARM_BAGS && !S.wgrow && !S.wbed && S.worms < 2 * TUN.meal_worms && S.bones >= FARM_KEEP + recipe(UP_MEAL)->bones; }
+static int farm_go(void) { return bt.st->farm && S.wroom == 1 && (S.wbed > 0 || (S.bonemeal > 0 && S.wgrow < FARM_BAGS * TUN.meal_worms)); }
 static int want_kind(int u)            /* the wood it still needs, -1 none */
 {
     int need[3], bones;
@@ -222,7 +240,7 @@ static int want_kind(int u)            /* the wood it still needs, -1 none */
     return -1;
 }
 static int want_bones(int u) { int need[3], b = 0; if (u >= 0) want_cost(u, need, &b); return S.bones < b; }
-static const char *want_name(int u) { return u >= BR ? ROOM[u - BR].name : UP_NAME[u]; }
+static const char *want_name(int u) { return u >= BL ? low_info(u - BL).name : u >= BR ? ROOM[u - BR].name : UP_NAME[u]; }
 
 /* ------------------------------------------------------------------ getting about */
 static int want_line(int raw) { return bt.st->bait && raw >= bt.st->bait && bait_kinds() && lines_out() < max_lines(); }
@@ -232,7 +250,7 @@ static uint32_t go(int under, int x, int tol)
 {
     if (S.under != under) {
         if (iabs(px() - HATCH_X) > 5) return px() < HATCH_X ? BTN_RIGHT : BTN_LEFT;
-        return tap(under ? BTN_DOWN : BTN_UP);
+        return tap(under > S.under ? BTN_DOWN : BTN_UP);
     }
     if (iabs(px() - x) <= tol) return 0;
     return px() < x ? BTN_RIGHT : BTN_LEFT;
@@ -307,11 +325,23 @@ static uint32_t bot_think(void)
 
     int flag = bot_flag(), full = S.nsled >= sled_cap(), rawgoal = imax(1, imin(st->raw, raw + room));
 
+    if (S.under == 2) {                 /* the lower floor: dig on, take the worms, feed them, and up again */
+        if (want > BL && kind < 0) {
+            goal2("Digging: ", want_name(want));
+            b = go(2, low_left(), 3); return b ? b : tap(BTN_A);
+        }
+        if (farm_go()) { goal(S.wbed ? "Taking the worms" : "Feeding the worms bone meal"); b = go(2, WBED_X + 40, 8); return b ? b : tap(BTN_A); }
+        goal("Climbing up"); return go(1, HATCH_X, 5);
+    }
     if (home) {
         bt.task = BT_NONE; bt.homeward = 0;
         if (!R.craft_open && box_total() > 0 && (S.stove < st->stove || (S.stove <= 0 && raw) || (box_total() > box_cap() - 10 && S.stove < 1200))) { goal("Feeding the stove"); b = go(1, OFS + 402, 4); return b ? b : tap(BTN_DOWN); }
         if (!R.craft_open && raw && S.stove > 0) { goal("Cooking"); b = go(1, OFS + 402, 4); return b ? b : tap(BTN_A); }
-        if (want >= 0 && !R.craft_open && kind < 0 && !want_bones(want) && (want >= BR || can_craft(want, 0))) {
+        if (!R.craft_open && !(farm_make() && can_craft(UP_MEAL, 0)) && (farm_go() || (want >= BL && kind < 0))) { goal("Down to the lower floor"); return want == BL ? (b = go(1, HATCH_X, 5)) ? b : tap(BTN_DOWN) : go(2, HATCH_X, 5); }
+        if (want < 0 || want >= BL) {
+            if (farm_make() && can_craft(UP_MEAL, 0)) want = UP_MEAL, kind = -1;
+        }
+        if (want >= 0 && want < BL && !R.craft_open && kind < 0 && !want_bones(want) && (want >= BR || can_craft(want, 0))) {
             goal2(want >= BR ? "Digging: " : "Making: ", want_name(want));
             b = go(1, want >= BR ? bunker_left() + 10 : room_x(RM_SHOP) + 30, 3);
             return b ? b : tap(BTN_A);

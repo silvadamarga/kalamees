@@ -11,7 +11,7 @@ Everything turns on two stores: **wood** and **fish**.
 
 - Wood keeps the stove lit. A lit stove makes food last longer, lets you cook, and is where you rest.
 - Fish is food. Eating a fish also gives **bones**, and bones pay for nearly everything else: gear,
-  arrows, worms.
+  arrows, worms, bone meal.
 - Logs also pay for gear and for every new room. So early on you are always short of wood.
 
 A good rhythm: chop a sled full of logs, set lines on the lake, go home, cook, rest by the fire, and come
@@ -141,7 +141,9 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   Feed it 5 bones with A for 5 worms, or fish from the pack with UP, as many as you like: 5 worms for each, whatever fish it is. The worms are there 1 hour after the last feeding,
   also while the game is off. While they grow you can add more fish. The first pile of a winter has 5 worms. You can carry 999 worms.
   The jig uses a worm by itself if you have one, one for each bite, and
-  otherwise your lure. A worm replaces the lure's bonus. You can also grow them at home in the worm room (see The lower floor). The wolf and the bear take your worms too.
+  otherwise your lure. A worm replaces the lure's bonus.
+- **Fat worms** grow from bone meal (20 bones a bag at the workbench, 10 fat worms from a bag, in the compost pile or the worm room). The jig takes them first. The bites come
+  as fast as with other worms, but the fish are bigger: with a fat worm more than half are big enough for the neighbour's big-fish tasks, without one a third, and trophy fish come twice as often. You can also grow them at home in the worm room (see The lower floor). The wolf and the bear take your worms too.
 - **Baited line** (UP at a hole) on the lake: it takes a raw roach, ruff or perch from your pack as bait. If you have more than one kind, ← and → choose,
   ↑ sets the line and B leaves it. A pike, burbot or zander bites in about 48 min of real time. Then go and land it: a hooked fish gets away after 26 h.
 - **The bait matters**: with a roach 70% are pike, 15% burbot and 15% zander. With a ruff 55% are burbot, 30% zander and 15% pike. With a perch it is 55% pike, 30%
@@ -228,6 +230,7 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
   - **Birch axe** (18): 8 birch + 90 bones
   - **Maple axe** (23): 6 maple + 180 bones
   - **Silver axe** (28): 250 bones + 4 smelted silver
+- **Bone meal**: 20 bones a bag, as many as you like. It feeds the compost pile (more potatoes, sooner, and fat worms) or the worm bed (fat worms). You carry the bags, so the wolf and the bear take them.
 - **Cord**: 3 fibres, as many as you like. Each bow needs one for its string. The fibres come from the bark of the old
   **willow** at the bog's west end (A, 6 fibres, enough for both bows, again after 8 hours), and 3 bird's nests in 20 have 3. The wolf and the bear take the fibres you carry; the cord stays at home.
 - **Net** (Fishing 12): 4 pine + 6 cord. Made once, it fishes by itself, see [Fishing](#fishing).
@@ -259,6 +262,7 @@ Potatoes are not food. They are money and the base for puskar. They grow in the 
 
 - The 4 wild plants in the bog ripen in 6 h, also while the game is off, then grow again. Dug up, a plant
   gives 2 potatoes, or 5 with compost. Dig out the compost pile next to them and you throw the compost on all 4 plants.
+  With **bone meal** in the pile a plant gives 8, and it is ripe after 4 h. With a bag on you, A at the empty pile puts it in, instead of the 5 bones; an hour later you dig it all out.
   It lasts until you dig the plant up. Bones on the plants are no longer needed.
 - **Puskar** heals 2 hearts and fills your energy at once, so keep a bottle or two before going hunting. Potatoes, puskar
   and roe have their own row at the bottom of the pack and take no place in it. To drink a bottle, open the pack, go
@@ -445,6 +449,7 @@ The lower floor has four side rooms. Walk to the wall and press A: it shows the 
   5 bones, and 5 worms grow from them, also while the game is off. The bed holds any number, so tap A as often
   as you have bones for. They come one by one, and all are grown 1 hour after the last feeding, 5 or 100. A takes the grown ones. A fish does a little better than 5 bones: UP opens the pack
   at your fish and A gives the picked one to the worms, however it was made. 5 worms and one more for each bone in it: 6 from a perch, 8 from a pike, 9 from a salmon.
+  With a bag of bone meal on you, A feeds the bed that first: 10 fat worms (see Worms).
   You can give one fish after another. Without food no new worms come, but the ones in the bed stay, and the wolf and the bear can't take them.
 
 **Trophy fish.** About one catch in 40 to 50 (a high Fishing level helps only a little) outgrows its kind's usual

@@ -206,7 +206,8 @@ GEAR = {  # RECIPE's order (the UP_ enum in game.c): what each step gives, in Es
     'CORD': [('mõlemale vibule ja võrgule', 'for both bows and the net')],
     'FISH NET': [('püüab ise kahe lähestikku augu vahel', 'fishes by itself between two holes close together')],
     'AXE': [('raiub {axe_fast_pct}% kiiremini, {axe_log_pct}% suurem võimalus saada teine palk kohe kaasa',
-             'chops {axe_fast_pct}% faster, {axe_log_pct}% more chance of a second log with each one')] * 5}
+             'chops {axe_fast_pct}% faster, {axe_log_pct}% more chance of a second log with each one')] * 5,
+    'BONE MEAL': [('{meal_worms} paksu ussi kompostihunnikust või ussitoast; hunnikus ka rohkem kartuleid', '{meal_worms} fat worms from the compost pile or the worm room; in the pile also more potatoes')]}
 
 
 def recipe_steps():

@@ -235,7 +235,7 @@ static void worms_without_limit(void)
     CHECK(S.wbed == 100 && !S.wgrow);
     press(BTN_A); frames(60);
     CHECK(S.worms == 100 && !S.wbed);
-    worms_add(890); S.wbed = 50; press(BTN_A); frames(60);      /* 999 is all you can carry, the rest stay in the bed */
+    worms_add(890, 0); S.wbed = 50; press(BTN_A); frames(60);      /* 999 is all you can carry, the rest stay in the bed */
     CHECK(S.worms == 999 && S.wbed == 41);
     S.bones = 50; press(BTN_A); frames(60);
     CHECK(S.worms == 999 && S.wbed == 41 && S.bones == 50);
@@ -844,6 +844,59 @@ static void held_is_tapped(void)
     frames(60); CHECK(!R.act && !R.jig_x && S.nholes == holes && S.sled_water == water); m_btn = 0;
 }
 
+/* Bone meal: 20 bones a bag at the bench. In the compost pile: more potatoes, sooner, and fat worms; in the worm bed only the worms. */
+static void bone_meal_feeds(void)
+{
+    winter();
+    S.rooms = 1; S.under = 1; int bones = recipe(UP_MEAL)->bones;
+    S.bones = (uint16_t)(bones - 1); CHECK(!can_craft(UP_MEAL, 0));
+    S.bones = (uint16_t)(bones + 7); craft_finish(UP_MEAL); CHECK(S.bonemeal == 1 && S.bones == 7);
+    S.under = 0; set_px(COMPOST_X); S.heap = 0; frames(2);
+    int bags = S.bonemeal;
+    press(BTN_A); frames(60); CHECK(S.bonemeal == bags - 1 && S.bones == 7 && S.heap == TUN.meal_worms && S.heap_fat == S.heap && !worms_left());
+    press(BTN_A); frames(60); CHECK(S.bones == 7 && S.heap == TUN.meal_worms);          /* A again while it works takes nothing */
+    S.food = FOOD_MAX; minutes(TUN.worm_back_min + 1);
+    for (int i = 0; i < NPLOTS; i++) { S.plots[i].fed = 0; S.plots[i].planted = S.t; }
+    S.worms = 3; S.fat = 0;
+    set_px(COMPOST_X); press(BTN_A); frames(400);
+    CHECK(S.worms == 3 + TUN.meal_worms && S.fat == TUN.meal_worms && compost_empty() && !S.heap_fat);
+    for (int i = 0; i < NPLOTS; i++) CHECK(S.plots[i].fed == 2 && plot_stage(i) < 4);
+    spread_dig(0); CHECK(S.plots[NPLOTS - 1].fed == 2);                                /* plain compost on top doesn't make it worse */
+    S.food = FOOD_MAX; minutes(TUN.potato_meal_min);
+    for (int i = 0; i < NPLOTS; i++) CHECK(plot_stage(i) == 4);
+    int spuds = S.potatoes; plot_act(0); CHECK(S.potatoes == spuds + TUN.potato_meal_yield && !S.plots[0].fed);
+    S.plots[0].planted = S.t - TUN.potato_meal_min; CHECK(plot_stage(0) < 4);           /* a plain one takes its time */
+
+    winter();
+    S.low = S.altar = S.sauna = S.wroom = 1; S.under = 2; set_px(WBED_X + 40); S.bones = 5; S.bonemeal = 1;
+    press(BTN_A); frames(60); CHECK(!S.bonemeal && S.bones == 5 && S.wgrow == TUN.meal_worms && S.bed_fat == TUN.meal_worms);
+    press(BTN_A); frames(60); CHECK(!S.bones && S.wgrow + S.wbed == TUN.meal_worms + TUN.wroom_worms && S.bed_fat == TUN.meal_worms);
+    S.food = FOOD_MAX; minutes(TUN.wroom_min + 1);
+    press(BTN_A); frames(60); CHECK(S.worms == TUN.meal_worms + TUN.wroom_worms && S.fat == TUN.meal_worms && !S.bed_fat);
+}
+/* Fat worms: first on the hook, one for a fish, the bites come as with a plain one, the fish are bigger. */
+static void fat_worms_big_fish(void)
+{
+    winter(); kirp_at(OFS + 950, DEP_TOP, 5000); S.worms = 4; S.fat = 2; jig_go(0);
+    CHECK(R.jig_worm == 2); int fat_ms = (int)(R.jig_end - R.jig_start);
+    S.fat = 0; jig_go(0); CHECK(R.jig_worm == 1 && (int)(R.jig_end - R.jig_start) == fat_ms);
+    S.fat = 2; jig_go(0); R.jig_leg = 0; R.jig_bottle = 0; R.jig_fish = F_PERCH;
+    jig_take(0, 1); CHECK(S.worms == 3 && S.fat == 1);
+    frames(200); R.jig_x = 0; set_px(S.holes[0].x); S.holes[0].fish = F_NONE; S.holes[0].flag = 0;
+    jig_go(0); R.jig_leg = 0; jig_take(0, -1); CHECK(S.worms == 2 && !S.fat && R.jig_worm == 1);
+    long cm[3] = {0}; int lo, hi, big[3] = {0};
+    fish_cm_range(F_PERCH, &lo, &hi);
+    for (int k = 0; k < 3; k++) for (int i = 0; i < 4000; i++) {
+        R.jig_x = OFS + 950; R.jig_worm = (uint8_t)k; roll_size(F_PERCH, OFS + 950, 1);
+        cm[k] += R.fish_cm; big[k] += R.fish_cm > hi;
+    }
+    CHECK(iabs((int)(cm[0] - cm[1])) < cm[0] / 50 && cm[2] > cm[1] * 105 / 100 && big[2] > big[1] * 3 / 2);
+    R.jig_x = 0; R.land_jig = 0; long und = 0;                    /* a fish off a line knows nothing of it */
+    for (int i = 0; i < 4000; i++) { roll_size(F_PERCH, OFS + 950, 1); und += R.fish_cm; }
+    CHECK(iabs((int)(und - cm[1])) < cm[1] / 50);
+    S.worms = 1; S.fat = 1; R.jig_worm = 2; worm_used(); CHECK(!S.worms && !S.fat);
+}
+
 int main(void)
 {
     newer_save_stays_offline();
@@ -879,6 +932,8 @@ int main(void)
     points_buy();
     strong_line_holds();
     held_is_tapped();
+    bone_meal_feeds();
+    fat_worms_big_fish();
     printf("rules: %d checks, %d wrong\n", checks, bad);
     return bad > 0;
 }

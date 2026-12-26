@@ -468,12 +468,17 @@
     X(potato_grow_min,   360, "Potatoes", "Wild potato plants are ripe after (game min), then grow again") \
     X(potato_yield,        2, "Potatoes", "Potatoes dug up from a plant") \
     X(potato_fed_yield,    5, "Potatoes", "Potatoes dug up when it got compost") \
+    X(potato_meal_yield,   8, "Potatoes", "Potatoes dug up when its compost had bone meal in it (Silver, Dec 26: a stronger fertilizer; its numbers are Claude's)") \
+    X(potato_meal_min,   240, "Potatoes", "...and it is ripe after this (game min)") \
     X(potato_food_min,    45, "Potatoes", "Baked potato = this many minutes of warm drain") \
     X(cook_potato_xp,      4, "Potatoes", "Cooking XP for baking a potato") \
     /* the compost pile in the bog (Silver, Dec 23: worms that make the kirp fast; 5 a pile and 1 h are Silver's numbers) */ \
     X(lava_glow,          75, "View", "Light the lava under the bog throws on the soil, % (0 = none)") \
     X(worm_dig,            5, "Fishing", "Worms in the compost pile for its bones, and for every fish (Silver, Dec 26: any number of fish)") \
     X(compost_bones,       5, "Fishing", "Bones the empty compost pile takes, or fish instead (Silver, Dec 25: it needs food like the worm room; number as there)") \
+    X(meal_worms,         10, "Fishing", "Fat worms from a bag of bone meal, in the compost pile or the worm bed (Silver, Dec 26; numbers Claude's)") \
+    X(fat_tries,           2, "Fishing", "Kirp with a fat worm: the fish's size is rolled this many times more, and the biggest counts") \
+    X(fat_trophy_x,        2, "Fishing", "...and trophy fish come this many times as often") \
     X(spread_ms,        5200, "Fishing", "Digging out the compost pile (ms): four spadefuls on the potatoes, the worms on the way") \
     X(worm_back_min,      60, "Fishing", "The compost pile's worms are there this long after it was last fed (game min)") \
     X(worm_ms,           630, "Fishing", "Taking the grown worms out of the worm bed (ms)") \
@@ -547,8 +552,6 @@
     X(hole_box_y,         75, "View: boxes & text", "LEFT / OUT box top (picture row)") \
     X(fish_size_var,      12, "View: boxes & text", "Fish swimming under the ice are up to this % smaller or bigger than drawn, each its own size (Silver, Dec 25; number Claude's)") \
     X(bait_fish_pct,      75, "View: boxes & text", "The small fish on a baited line: % of its swimming size (Silver, Dec 23: a bit smaller; was 100)") \
-    X(hole_box_w,         44, "View: boxes & text", "Hole box width") \
-    X(hole_box_h,         22, "View: boxes & text", "Hole box height (text rows at +3 and +12)") \
     X(pop_y,              12, "View: boxes & text", "Floating +XP text start, surface (picture row)") \
     X(pop_ms,           1200, "View: boxes & text", "Floating +XP text shows this long (ms) (Silver, Dec 21: 2400 and 1500 too slow)") \
     X(pop_rise,          18, "View: boxes & text", "...and rises this many px, fast first then slowing (Silver: smoother)") \

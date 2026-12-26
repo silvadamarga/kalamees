@@ -64,7 +64,7 @@
 <li>Järvekala tuleb enne küpsetada. Algaja kõrvetab umbes iga kolmanda, sest Kokkamine 1 tähendab {{burn_start_pct10 // 10}}% riski.</li>
 <li><b>Kuivata kala ahju kohal.</b> Iga ▲ ahju juures riputab nöörile ühe toore kala, suurema enne, kuni 12 tükki. Sooja ahju kohal on kala {{dur(dry_min)}} pärast kuiv, ka siis, kui mäng on kinni. ▲ võtab kuivad alla. Kuiv kala ei rikne ja täidab kõhtu {{dry_food_pct - 100}}% rohkem kui küps.</li>
 <li><b>Kalasupp ei kõrbe kunagi.</b> Kui kodus on vett ja puulusikas, keedab A ahju juures suppi. Lusikas ei kulu ära. Pangetäiest saab 4 suppi.</li>
-<li>Iga söödud kala annab luid. Kodus iseenesest söödud kala annab ainult 1. Luudega maksad varustuse ja noolte eest.</li>
+<li>Iga söödud kala annab luid. Kodus iseenesest söödud kala annab ainult 1. Luudega maksad varustuse, noolte ja kondijahu eest.</li>
 </ul>
 <h3>Energia</h3>
 <p>Täis energia kestab õues {{dur(energy_out_min)}} ja punkris {{dur(energy_in_min)}}. Kui seda on alla {{energy_tired}}, kõnnid aeglasemalt. Tagasi tuleb see sooja ahju ees pingil ja voodis, mõlemas nullist {{rest_fast_to}}-ni {{rest_fast_min}} minutiga. Ülejäänu võtab pingil {{dur(energy_rest_min * (100 - rest_fast_to) / 100)}} ja voodis {{dur(energy_sleep_min * (100 - rest_fast_to) / 100)}}. Energiat saad ka söögist (+{{energy_eat}}) ja puskarist (kohe täis).</p>
@@ -87,6 +87,7 @@
 <ul>
 <li><b>Kirp (▼)</b> on kiire: kala umbes iga {{jig_wait_s}} s järel, kõrgema tasemega kiiremini. See jätkub ise, kuni kott on täis. Töötab ainult siis, kui mäng on lahti.</li>
 <li><b>Ussiga</b> {{pic('i_worm')}} võtab kirp {{worm_pct}}% varem. Kaeva raba kompostihunnikust {{worm_dig}} ussi või kasvata neid ussitoas. Anna tühjale hunnikule {{compost_bones}} konti (A), saad {{worm_dig}} ussi, või nii palju kalu, kui tahad (▲), iga kala eest {{worm_dig}} ussi. Ussid on valmis {{dur(worm_back_min)}} pärast viimast söötmist. Iga näkk võtab ühe ussi. Kui usse pole, kirbutad landiga.</li>
+<li><b>Paksud ussid</b> kasvavad kondijahust, mida teed tööpingil luudest. Kotist saab {{meal_worms}} ussi, kas kompostihunnikust või ussitoast. Kala võtab sama kiiresti kui teiste ussidega, aga on suurem, ja hiigelkalu tuleb {{fat_trophy_x}} korda sagedamini. Kirp võtab paksud ussid esimesena.</li>
 <li><b>Und (▲)</b> püüab sinu eest ka siis, kui mäng on kinni. Tule {{dur(escape_s / 60)}} jooksul välja võtma, muidu kala pääseb.</li>
 <li><b>Sööt loeb:</b> haugile on parim särg ({{100 - und_roach_burbot - und_roach_zander}}%), lutsule ({{und_ruff_burbot}}%) ja kohale ({{und_ruff_zander}}%) kiisk. Ahvenaga saad {{100 - und_perch_burbot - und_perch_zander}}% hauge ja {{und_perch_burbot}}% lutse. Kui sul on mitut liiki, vali ◀ ▶ ja ▲ paneb unna. Kell {{night_from}}:00 kuni {{night_to}}:00 pandud und saab rohkem lutse ja kauge jää all on rohkem kohasid.</li>
 <li>Alguses on sul {{lines_start}} unda. Ühe saad juurde Kalapüügi tasemetel {{line2_lv}}, {{line3_lv}} ja {{line4_lv}}.</li>
@@ -163,7 +164,7 @@
 ('<b>Akvaarium</b><br>alumisel korrusel paremal', cost(aqua_spruce, aqua_pine), 'Kodu legendaarsetele kaladele. Usse süües nad kasvavad.'),
 ('<b>Luualtar</b><br>alumisel korrusel vasakul', cost(altar_spruce, altar_pine), f'{altar_bones} luud annavad {dur(luck_min)} kalaõnne, kokku kuni {dur(luck_max_min)}. Suured ja legendaarsed kalad tulevad sagedamini.'),
 ('<b>Suitsusaun</b><br>alumisel korrusel altarist vasakul', cost(0, sauna_pine, sauna_birch), f'Täidab energia kohe. Üks kütmine võtab {sauna_logs} kasepalki ja {sauna_water * 25}% pangetäiest vett. Sulatab ka hõbemaagi. Enne kaeva altar.'),
-('<b>Ussituba</b><br>alumisel korrusel saunast vasakul', cost(wroom_spruce, 0, wroom_birch), f'{wroom_bones} konti annavad {dur(wroom_min)} jooksul {wroom_worms} ussi. Ükskõik mis kala kotist (▲) annab {wroom_fish} ussi ja iga oma luu kohta ühe juurde. Kasti mahub usse piiramatult ja suur hulk valmib sama ajaga kui väike. Enne kaeva saun.'),
+('<b>Ussituba</b><br>alumisel korrusel saunast vasakul', cost(wroom_spruce, 0, wroom_birch), f'{wroom_bones} konti annavad {dur(wroom_min)} jooksul {wroom_worms} ussi. Ükskõik mis kala kotist (▲) annab {wroom_fish} ussi ja iga oma luu kohta ühe juurde. Kasti mahub usse piiramatult ja suur hulk valmib sama ajaga kui väike. Kotitäis kondijahu annab {meal_worms} paksu ussi. Enne kaeva saun.'),
 ])}}
 </tbody></table></div>
 <h3>Kass ja hiired</h3>
@@ -211,7 +212,7 @@
 <section id="kaubad">
 <h2>Kartul, puskar ja naabrid</h2>
 <div class="game">{{pic('potato', 16, 4, 64)}} {{pic('i_puskar', 0, 4)}} {{pic('river_npc', 26, 4)}}</div>
-<p><b>Kartulist saab puskarit, süüa seda ei saa.</b> Rabas, kus maa all on laava ja lund pole, kasvab 4 metsikut taime, mis valmivad {{dur(potato_grow_min)}} pärast. Taim annab {{potato_yield}} kartulit. Kompostiga annab {{potato_fed_yield}}: kaeva kõrval olev kompostihunnik tühjaks ja viskad komposti kõigile 4 taimele.</p>
+<p><b>Kartulist saab puskarit, süüa seda ei saa.</b> Rabas, kus maa all on laava ja lund pole, kasvab 4 metsikut taime, mis valmivad {{dur(potato_grow_min)}} pärast. Taim annab {{potato_yield}} kartulit. Kompostiga annab {{potato_fed_yield}}: kaeva kõrval olev kompostihunnik tühjaks ja viskad komposti kõigile 4 taimele. Kui hunnikus on kotitäis <b>kondijahu</b>, annab taim {{potato_meal_yield}} kartulit ja valmib {{dur(potato_meal_min)}} pärast.</p>
 <p><b>Puskar</b> ravib kohe {{puskar_hearts}} südant, täidab energia ja on raha jõenaabri juures. Enne jahti tasub paar pudelit varuda.</p>
 <h3>Naaber kaugel jääl</h3>
 <p>Ta annab <b>kalaülesandeid</b>, ühe korraga: too talle nii mitu ühte liiki toorest kala. Kiiret pole ja võid tuua mitmes jaos. Kui ülesanne on täidetud, saad punktid ja kohe uue ülesande. Ta küsib ainult kalu, mida sinu kalapüügi tase lubab püüda, ja raadio tuletab meelde, mida ta tahab.</p>

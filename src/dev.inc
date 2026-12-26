@@ -135,6 +135,8 @@ static void dev_build(void)
     DEV_FIELD(1, "fibres", "Stuff", "Fibres for cord", S.fibres, 0, 0, 99);
     DEV_FIELD(1, "cord", "Stuff", "Cord at home", S.cord, 0, 0, 99);
     DEV_FIELD(1, "worms", "Stuff", "Worms for the kirp", S.worms, 0, 0, 99);
+    DEV_FIELD(1, "fat", "Stuff", "Fat ones among them", S.fat, 0, 0, 999);
+    DEV_FIELD(1, "bonemeal", "Stuff", "Bags of bone meal carried", S.bonemeal, 0, 0, 99);
     DEV_FIELD(1, "cat_fed", "Stuff", "Fish given to the wild cat", S.cat_fed, 0, 0, 9);
     DEV_FIELD(1, "cat_home", "Stuff", "Cat lives in the bunker (0/1)", S.cat_home, 0, 0, 1);
     DEV_FIELD(1, "rooms", "Stuff", "Bunker rooms dug: 0 none, 1 workshop, 2 +fish cellar, 3 +woodshed, 4 +smokehouse, 5 +puskar room", S.rooms, 0, 0, NROOMS);

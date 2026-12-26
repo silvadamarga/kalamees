@@ -17,6 +17,7 @@ static void sane(void)
 {
     MUST(S.version == SAVE_VERSION && S.size == sizeof S);
     MUST(S.food >= 0 && S.food <= FOOD_MAX);
+    MUST(S.fat <= S.worms && S.heap_fat <= S.heap && S.bed_fat <= S.wbed + S.wgrow);
     MUST(S.energy >= 0 && S.energy <= ENERGY_MAX);
     MUST(S.stove >= 0);
     MUST(S.hp <= 5 && (S.hp > 0 || S.dead));
@@ -55,7 +56,7 @@ static void gifts(void)
     S.food = FOOD_MAX / 2; S.energy = ENERGY_MAX; S.hp = (int8_t)hp_max(); S.stove = 300;
     S.box[0] = S.box[1] = S.box[2] = S.box_maple = 40; S.bones = 200;
     S.fish_xp = S.cook_xp = S.wc_xp = S.craft_xp = r(20000);
-    S.water = WATER_FULL; S.potatoes = 10; if (S.worms < 5) worms_add(5); S.silver = 5; S.points = (uint16_t)r(200); S.fibres = 6; S.cord = 3;
+    S.water = WATER_FULL; S.potatoes = 10; if (S.worms < 5) worms_add(5, r(6)); S.silver = 5; S.points = (uint16_t)r(200); S.bonemeal = (uint16_t)r(3); S.fibres = 6; S.cord = 3;
     S.arrows = 8; S.sil_arrows = 4; S.puskar = 1;
     S.roe = 2; S.thermos = 1; S.tent = 1; S.tier[UP_BOW] = 2;
     if (!S.net_min) S.net_min = 1;
