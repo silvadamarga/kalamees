@@ -109,6 +109,22 @@ static void lines_and_net_wait(void)
     CHECK(net_out() && net_fish() == net_cap());
 }
 
+/* The net takes no line: with all of them out there is still room for its two holes, and with it in for all the lines. */
+static void net_takes_no_line(void)
+{
+    winter(); S.fish_xp = 1000000; S.net_min = 1; S.nholes = 0;
+    int n = max_lines(), x = OFS + 700, a, b;
+    for (int i = 0; i < n; i++) S.holes[S.nholes++] = (Hole){.x = x + 60 * i, .fish = F_PIKE, .made = S.t, .ready_s = m_clock + 90000};
+    x += 60 * n;
+    CHECK(lines_out() == n && drill_room(x) == -2);
+    S.holes[S.nholes++] = (Hole){.x = x, .made = S.t};
+    CHECK(drill_room(x + TUN.hole_gap) == -2 && drill_room(x + 200) == n);           /* next to it for the net, elsewhere that one freezes over */
+    S.holes[S.nholes++] = (Hole){.x = x + TUN.hole_gap, .made = S.t};
+    CHECK(net_fits(n)); net_set(n); CHECK(net_fits(n + 1)); net_set(n + 1);
+    CHECK(net_ends(&a, &b) == 2 && lines_out() == n && drill_room(x + 200) == -2);   /* and one to jig in */
+    S.holes[0].fish = F_NONE; CHECK(lines_out() == n - 1);
+}
+
 /* The darkest forest: its headlamp (the first werewolf's crystal) lights by itself and is out again elsewhere.
  * You see a little without it and a little more in its beam ahead of you: the snow is darker behind you, but not black. */
 static int bright_of(uint32_t q) { return (int)((q >> 16 & 255) + (q >> 8 & 255) + (q & 255)); }
@@ -247,7 +263,13 @@ static void worms_without_limit(void)
     CHECK(at_wbed(px()));
     for (int i = 0; i < 20; i++) { press(BTN_A); frames(60); }
     CHECK(S.bones == 0 && S.wgrow + S.wbed == 100);
-    S.food = FOOD_MAX; minutes(TUN.wroom_min + 1);
+    int grown = S.wbed;                                            /* one after another, wroom_min each */
+    S.wgrow_min = 0; minutes(TUN.wroom_min - 1); CHECK(S.wbed == grown);
+    minutes(1); CHECK(S.wbed == grown + 1 && S.wgrow == 99 - grown);
+    minutes(TUN.wroom_min / 2); S.bones = TUN.wroom_bones;          /* more food doesn't start the one that is growing over */
+    wbed_feed(TUN.wroom_worms, 0); frames(60); CHECK(S.wgrow_min >= TUN.wroom_min / 2);
+    S.bones = 0; S.wbed = 97; S.wgrow = 3;                         /* the last three, to be quick */
+    while (S.wgrow && S.hp > 0) { S.food = FOOD_MAX; minutes(1); }
     CHECK(S.wbed == 100 && !S.wgrow);
     press(BTN_A); frames(60);
     CHECK(S.worms == 100 && !S.wbed);
@@ -438,7 +460,7 @@ static void pull_or_lose(void)
     for (int k = 0; k < 2; k++) {             /* 0: a legendary fish, 1: a bottle */
         kirp_at(OFS + 950, DEP_TOP, 5000);
         if (!k) { S.holes[0].kleg = 1; S.holes[0].kfish = F_PERCH; R.jig_x = 0; jig_start(0); CHECK(R.jig_leg == 1 && R.jig_fish == F_PERCH); }
-        else R.jig_bottle = 1;
+        else { R.jig_bottle = 1; R.jig_leg = 0; }   /* a legendary fish that happens to be here would go first */
         for (int n = 0; n < 2 && !k; n++) {   /* missed: it stays, but another fish bites first */
             R.jig_end = R.now + (uint32_t)TUN.strike_ms + 40;
             ms_go(TUN.strike_ms + 200);
@@ -893,7 +915,7 @@ static void bone_meal_feeds(void)
     S.low = S.altar = S.sauna = S.wroom = 1; S.under = 2; set_px(WBED_X + 40); S.bones = 5; S.bonemeal = 1;
     press(BTN_A); frames(60); CHECK(!S.bonemeal && S.bones == 5 && S.wgrow == TUN.meal_worms && S.bed_fat == TUN.meal_worms);
     press(BTN_A); frames(60); CHECK(!S.bones && S.wgrow + S.wbed == TUN.meal_worms + TUN.wroom_worms && S.bed_fat == TUN.meal_worms);
-    S.food = FOOD_MAX; minutes(TUN.wroom_min + 1);
+    while (S.wgrow && S.hp > 0) { S.food = FOOD_MAX; minutes(1); }
     press(BTN_A); frames(60); CHECK(S.worms == TUN.meal_worms + TUN.wroom_worms && S.fat == TUN.meal_worms && !S.bed_fat);
 }
 /* Fat worms: first on the hook, one for a fish, the bites come as with a plain one, the fish are bigger. */
@@ -946,6 +968,46 @@ static void a_pulls_too(void)
     R.boost_ms = 0; R.pull = FULL_PULL; frames(1); m_btn = 0; frames(1); CHECK(!R.jig_bite && R.jig_x && !R.jig_tapped);      /* torn loose: a press too late is no tap */
     m_btn = BTN_A; ms_go(600); CHECK(!R.jig_tapped && !working_fast()); m_btn = 0; frames(1);
 }
+/* The tips and the bottles' messages are one set: each bottle has the next one, the radio has them all, and every one fits its box. */
+static void one_set_of_tips(void)
+{
+    winter();
+    uint8_t seen[NPOST] = {0}, heard[NPOST] = {0};
+    S.tmap = 1;
+    for (int i = 0; i < NPOST; i++) { bottle_finish(); CHECK(R.nest_pop == NP_NOTE && !seen[R.note]); seen[R.note] = 1; CHECK(note_ms() >= TUN.note_pop_ms); }
+    CHECK(S.notes == 0); R.nest_pop = 0; S.tmap = 0;
+    for (S.lang = 0; S.lang < 2; S.lang++) {
+        for (int i = 0; i < NPOST; i++) CHECK(draw_wrapped(0, 0, 30, 99, tr(post(i)), -1) <= 7 && draw_wrapped(0, 0, 36, 99, tr(post(i)), -1) <= 4);
+        int kind, n = 1;
+        for (int k = 0; k < n; k++) {
+            char buf[200]; SB b = sb(buf, sizeof buf); n = news_text(&b, k, &kind);
+            for (int i = 0; i < NPOST; i++) if (str_eq(buf, tr(post(i)))) { heard[i] |= (uint8_t)(1 << S.lang); CHECK(kind == (post_note(i) ? NK_NOTE : NK_TIP)); }
+        }
+    }
+    S.lang = 0;
+    for (int i = 0; i < NPOST; i++) CHECK(heard[i] == 3);
+    int first = 0, tunes = 0, kind;                                /* the radio's texts and its music go in random order */
+    char was[200] = "", buf[200];
+    for (int i = 0; i < 20; i++) { R.news_seed = rnd(); SB b = sb(buf, sizeof buf); news_text(&b, 0, &kind); first += !str_eq(buf, was); memcpy(was, buf, sizeof was); }
+    CHECK(first > 10);
+    R.radio_open = 1; music_update();
+    for (int i = 0; i < 60; i++) {
+        int t = R.mus_tune; tunes |= 1 << t;
+        R.mus_i = TUNES[t].len; R.bas_i = TUNES[t].blen; music_update(); CHECK(R.mus_tune != t && R.mus_tune < NTUNES);
+    }
+    CHECK(tunes == (1 << NTUNES) - 1); R.radio_open = 0; music_update();
+}
+/* The bucket: the last one is of maple and bones, and holds three of the first. */
+static void bucket_in_three_steps(void)
+{
+    winter(); S.craft_xp = 1000000;
+    for (int t = 0; t < tier_max(UP_BUCKET); t++) {
+        S.box[TR_SPRUCE] = S.box[TR_PINE] = S.box_maple = 9; S.bones = 99;
+        craft_finish(UP_BUCKET); CHECK(S.bucket == t + 1 && water_cap() == WATER_FULL * (t + 1));
+    }
+    CHECK(S.bucket == 3 && S.box_maple == 5 && S.bones == 69 && !can_craft(UP_BUCKET, 0));
+    S.water = 0; S.sled_water = (uint8_t)water_cap(); unload_sled(); CHECK(S.water == 12 && !S.sled_water);
+}
 /* The pack grows in five steps, and holds and shows as many. */
 static void pack_in_five_steps(void)
 {
@@ -962,7 +1024,7 @@ static void pack_in_five_steps(void)
     press(BTN_TIME); press(BTN_A); for (int i = 0; i < 20; i++) press(BTN_DOWN);
     CHECK(R.pack_sel == MAX_PACK - 3); press(BTN_B); press(BTN_B);
 }
-/* He holds the catch up for 5 s: A or nothing keeps it, B lets it go. The catch and its XP count either way, a salmon takes its roe along. */
+/* He holds the catch up for 5 s, a usual one for less: A or nothing keeps it, B lets it go. The catch and its XP count either way, a salmon takes its roe along. */
 static void keep_or_let_go(void)
 {
     for (int k = 0; k < 3; k++) {
@@ -976,8 +1038,10 @@ static void keep_or_let_go(void)
         for (int i = 0; i < 1000 && R.act; i++) frames(1);
         int ms = (int)(R.now - t0);
         CHECK(R.jig_x && S.fish_xp == xp && S.caught_salmon == 1 && S.npack == (k < 2) && (S.roe > 1) == (k < 2));
-        if (k < 2) CHECK(iabs(ms - (k ? min : TUN.keep_ms)) < 40);
+        if (k < 2) CHECK(iabs(ms - (k ? min : hold_ms())) < 40);
     }
+    for (int k = -1; k < 3; k++) { R.catch_size = (int8_t)(k < 2 ? k : 0); R.catch_rec = k == 2; CHECK(hold_ms() == (k ? TUN.keep_ms : TUN.keep_mid_ms)); }
+    CHECK(TUN.keep_mid_ms < TUN.keep_ms);
     int lo, hi; fish_cm_range(F_PERCH, &lo, &hi);                /* the card tells the size, and an undersized one let go is respected, also next winter */
     CHECK(size_class(F_PERCH, lo) == -1 && !size_class(F_PERCH, (lo + hi) / 2) && !size_class(F_PERCH, hi) && size_class(F_PERCH, hi + 1) == 1);
     winter(); kirp_at(OFS + 950, DEP_TOP, 400); R.jig_leg = R.jig_bottle = 0; R.jig_fish = F_PERCH; fight_start();      /* an oversized one takes longer to bring up */
@@ -1100,6 +1164,7 @@ int main(void)
     easier_is_not_harsh();
     clock_set_back();
     lines_and_net_wait();
+    net_takes_no_line();
     too_dark_without_lamp();
     wolf_gives_fur_and_head();
     werewolf_roams();
@@ -1133,6 +1198,8 @@ int main(void)
     fat_worms_big_fish();
     a_pulls_too();
     small_dry_big_smoke();
+    one_set_of_tips();
+    bucket_in_three_steps();
     pack_in_five_steps();
     keep_or_let_go();
     b_stops();
