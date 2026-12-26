@@ -71,6 +71,8 @@ the woods past it. A log lasts a little shorter than at home (90%). The stove ho
 **Running.** Tap left or right twice and you walk on by yourself; three times and you run on, 20% faster (25% on skis). It eats energy fast, 6% a second, and at
 20% you slow to a walk. Another tap, any other button or the other direction stops you, and so does opening the pack or the GAME menu.
 
+**B stops** whatever you are doing: drilling, crafting, stripping bark, digging, drawing water, lifting the net and so on. Nothing is used up, and nothing comes of it. Only cooking first finishes the fish in the pan.
+
 **Hearts.** You have 5. Only starving, the wolf and the bear take them. **One comes back every 2 hours** while you rest (in bed, or on the bench by the lit stove; the game off at home counts), once the heart that hunger was emptying is full again. Puskar gives +2 at once.
 When the last heart goes the winter ends, unless the wolf or the bear took it
 (see Hunting).
@@ -118,7 +120,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 - **Jig** (DOWN at a hole, stand still): a roach or perch in about 45 s. It is quick, but it stops if
   you move or press B. **Hold A or keep tapping it** to work the jig
   faster, 1.4x in the lake and 2x in the rivers. After a catch it keeps jigging by itself until the pack is full
-  (only while the game is open).
+  (only while the game is open); B while he lands a fish keeps the fish but ends the jigging.
 - **Depth**: the kirp starts near the ice. While you jig, ↓ lowers the kirp and ↑ raises it. The lake has three depths, shown by small marks beside the line: near the ice,
   half way down and at the bottom. Shallow holes by the shore and both rivers have two. Each depth has its own fish. They stay the same
   for the hour or until your next catch or miss, so moving up and down or starting again finds the same ones. You see the fish by the kirp for the last
@@ -131,7 +133,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   bigger size, also in the rivers: win the fight and it is yours. You see how big it is while you pull. **Perch, roach and ruff hook themselves** and come up also without a pull, so for them
   you can jig hands-free. **Any other fish is gone** if you don't pull, and the worm with it. So in the rivers you always have to pull.
   A fish that comes up by itself gives 9 Fishing XP, whatever kind it is. A pulled one gives its own XP, and never less than 9. A bottle comes up by itself too. A legendary fish is never lost: it stays at the hole and bites again after the next fish.
-- **The catch**: he holds the fish up for 5 seconds before he goes on. A keeps it, and so does waiting. B takes a picture and lets the fish go: the catch, its XP and the record still count.
+- **The catch**: he holds the fish up for 5 seconds before he goes on. A keeps it, and so does waiting. B takes a picture and lets the fish go: the catch, its XP and the record still count. Press B once more to stop jigging too.
   The card says when it is **undersized** (in the smallest third of its kind's usual sizes, or under them) or **oversized** (longer than its kind usually gets).
 - **Near the ice**: mostly roach and perch, and 1 jig in 10 is an **ide**.
 - **Half way down**: perch, bream (1 in 12, 1 in 7 under the far ice) and the shy **whitefish**: 3 jigs in 10 if you leave A alone, but only 6 in 100
@@ -222,7 +224,7 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
 
 - **Spoons**: 1 log of any wood each, LEFT/RIGHT picks the wood. You need one to cook fish soup; the rest are to collect. The handle
   is luck: 70% plain, 20% a heart, 8% a fish, 2% a star, so there are 16 kinds in the 4 woods. UP at the bench shows your rack. Crafting
-  XP: spruce 3, pine 6, birch 9, maple 14. He carves on by himself until that wood runs out or 10 logs are left in the box; B stops.
+  XP: spruce 3, pine 6, birch 9, maple 14. He carves on by himself until that wood runs out or 10 logs are left in the box; B stops at once, an arrow after the one in his hands.
   The spoons stay at home, so no animal takes them, and a new winter starts without any.
 - **Rod** (the jig bites 10% faster a tier, lines 10%, then 6%, then 3%): 4 spruce + 2 bones, then 4 pine + 6 bones, then 4 birch + 12 bones.
 - **Sled** (+5 logs a tier, 4 tiers, 10 → 15 → 20 → 25 → 30): 6 spruce, then 6 pine (Crafting 3), then 6 birch (Crafting 6), last 8 birch + 6 smelted silver (Crafting 8).

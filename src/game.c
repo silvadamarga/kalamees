@@ -679,6 +679,7 @@ static struct {
     uint32_t fall_start;
     /* landing */
     uint8_t esc;                  /* a river fish that gets away while it is pulled up: its kind, else 0 */
+    uint8_t jig_quit;                    /* B during a kirp landing: no new jig after it */
     uint8_t flop_kind, land_jig, jig_fish, jig_tapped;   /* land_jig: this landing came from jigging (kirp); jig_tapped: A was tapped during this jig */
     uint8_t jig_dep, jig_bite, jig_bottle, strike;   /* the kirp's depth, DEP_*; 1 = a fish bites, 2 = UP hooked it and you reel it in; ...or a bottle; the last kirp landing was pulled in time */
     uint32_t jig_key, tap_key[3], miss_ms;   /* which draw this is (kirp_key), the last one tapped at each depth; R.now of the last miss */
@@ -3040,7 +3041,7 @@ static void act_update(void)
             return;
         }
         if (R.phase == 3) { R.phase = 4; SFX(SFX_PLOP); if (R.act_hole >= 0 && R.act_hole < S.nholes) { R.free_t = R.now + 300; R.free_x = S.holes[R.act_hole].x; R.free_f = (uint8_t)fish_ok(R.flop_kind & 0x7f); R.free_cm = (uint8_t)imin(255, R.fish_cm); } start_phase(&SPR_a_addlog, 700); return; }
-        if (R.land_jig) again = R.act_hole;
+        if (R.land_jig && !R.jig_quit) again = R.act_hole;
         R.flop_kind = 0; R.land_jig = 0; R.leg = 0; R.esc = 0; R.bottle = 0;
         break;
     case ACT_DRILL: say("DRILLED"); break;
@@ -5024,7 +5025,7 @@ static void jig_take(int hi, int pulled)
         return;
     }
     h->fish = R.jig_fish; h->flag = 1; h->ready_s = R.now_s;
-    R.land_jig = 1; R.strike = (uint8_t)pulled;
+    R.land_jig = 1; R.jig_quit = 0; R.strike = (uint8_t)pulled;
     land(hi);
     R.land_jig = R.act == ACT_LAND;
     if (R.land_jig && R.leg) h->kfish = h->kleg = 0;
@@ -5708,6 +5709,28 @@ static void pack_pick(int i)
     int j = jar_at(R.pack_sel);
     say(map_at(R.pack_sel) ? "TREASURE MAP" : j >= 0 ? LEG_NAME[j] : R.pack_sel >= S.npack ? POCKET_NAME[imax(0, pocket_at(R.pack_sel))] : item_name(S.pack[R.pack_sel].k));
 }
+/* B stops whatever he is doing (Silver, Dec 26). These take and give nothing until they are done, so they stop at once; the compost pile
+ * keeps the spadefuls already dug. A kirp landing runs to its end, but no new jig follows. Not here: cooking (the fish in the pan is finished,
+ * by then you see whether it burns), climbing, the bow (B draws it), and the short ones that have already happened when they start. */
+static int act_stoppable(void)
+{
+    switch (R.act) {
+    case ACT_DRILL: case ACT_FIBRE: case ACT_LIFT: case ACT_CRAFT: case ACT_SMOKE: case ACT_HANG: case ACT_WATER:
+    case ACT_SAUNA: case ACT_MINE: case ACT_TREASURE: case ACT_FEED: case ACT_SPREAD: case ACT_BAIT: return 1;
+    case ACT_LAND: return R.land_jig && !R.jig_quit && !keep_ask();
+    default: return 0;
+    }
+}
+static void act_stop(void)
+{
+    R.dirty = 1;
+    if (R.act == ACT_LAND) { R.jig_quit = 1; say("STOPPED JIGGING"); return; }
+    if (R.act == ACT_SAUNA) { R.phase_ms = 0; return; }  /* the heat has done its work: he only gets up sooner */
+    if (R.act == ACT_DRILL && S.nholes) S.nholes--;      /* the hole begun is the last one */
+    R.act = ACT_NONE; R.chop = -1;
+    R.sfx_n = R.sfx_i = 0;                               /* the drill falls silent */
+    say("STOPPED");
+}
 static void pack_input(uint32_t pr)
 {
     if (pr & BTN_B) {                               /* B: leave the item card first, then the pack */
@@ -5958,7 +5981,7 @@ static void input(uint32_t dt)
         }
     }
     if (R.act == ACT_COOK && !R.show_pack && !R.cook_stop && raw_count() > 1 && (pr & ~(BTN_A | BTN_TIME))) { R.cook_stop = 1; say("THE REST STAY RAW"); return; }
-    if (R.act == ACT_CRAFT && R.act_flag == UP_SPOON && !R.show_pack && !R.spoon_stop && (pr & ~(BTN_A | BTN_TIME))) { R.spoon_stop = 1; say("THE LAST ONE"); return; }
+    if (R.act == ACT_CRAFT && R.act_flag == UP_SPOON && !R.show_pack && !R.spoon_stop && (pr & ~(BTN_A | BTN_B | BTN_TIME))) { R.spoon_stop = 1; say("THE LAST ONE"); return; }
     if (R.chop_to && !R.show_pack) {         /* on the way to a tree: A is only a tap too many, the pack only a pause */
         if ((pr & ~(BTN_A | BTN_TIME)) || (b & (BTN_LEFT | BTN_RIGHT))) { R.chop_to = 0; say("STOPPED"); if (pr & BTN_B) return; }
         pr &= ~BTN_A;
@@ -5967,6 +5990,7 @@ static void input(uint32_t dt)
         if (pr & BTN_B) let_go(); else { R.phase_ms = R.keep_min; R.keep_min = 0; }
         pr &= ~(BTN_A | BTN_B);
     }
+    if ((pr & BTN_B) && !R.show_pack && act_stoppable()) { act_stop(); return; }
     /* A pulls as UP does (Silver, Dec 26): it hooks the fish that bites, held it reels it in, and just before the bite it waits for it. Such a press
      * is no tap to work faster, nor is one that came too late, or it would scare the next whitefish. */
     R.a_held = (b & BTN_A) != 0;
@@ -5996,7 +6020,7 @@ static void input(uint32_t dt)
         R.act = ACT_NONE; say("STOPPED");
         if (pr & BTN_B) return;
     }
-    if (R.chop >= 0 && (pr & BTN_B) && !busy()) { R.chop = -1; say("STOPPED"); return; }
+    if (R.chop >= 0 && (pr & BTN_B)) { R.chop = -1; say("STOPPED"); return; }
     if (R.jig_x && R.jig_bite && !R.show_pack) { b &= ~(BTN_LEFT | BTN_RIGHT); pr &= ~(BTN_LEFT | BTN_RIGHT); }   /* a fish is on: left and right don't walk away from it (Silver, Dec 26), B still stops */
     if (!(b & R.up_early) || !R.jig_x || R.show_pack) R.up_early = 0;
     if (R.up_early && R.jig_bite == 1) { if (R.up_early == BTN_A) R.a_pull = 1; R.up_early = 0; kirp_hook(); }   /* a moment too soon, and still held */
@@ -6014,6 +6038,8 @@ static void input(uint32_t dt)
     if (pr & BTN_TIME) { R.show_pack = !R.show_pack; R.pack_card = 0; R.msg[0] = 0; R.walking = 0; R.auto_dir = 0; R.run = 0; return; }
     if (R.show_pack) { if (R.show_pack == 2) cellar_input(pr); else pack_input(pr); return; }
 
+    /* B only stops the walk, it doesn't open the room's info or draw the bow too, unless there is something to shoot */
+    if (R.auto_dir && (pr & BTN_B) && !game_ahead() && !bear_ahead() && !were_ahead()) { R.auto_dir = 0; R.run = 0; R.walking = 0; return; }
     /* Silver: double tap left or right to walk on by itself; any other press stops it */
     if (pr & (BTN_LEFT | BTN_RIGHT)) {
         int d = (pr & BTN_LEFT) ? -1 : 1;
@@ -10615,7 +10641,7 @@ static const char *hint(void)
     if (keep_ask()) return "A:KEEP B:RELEASE";
     if (R.act == ACT_MINE) return "A:FASTER B:STOP";
     if (R.act == ACT_COOK && !R.cook_stop && raw_count() > 1) return "B:STOP";
-    if (R.act == ACT_CRAFT && R.act_flag == UP_SPOON && !R.spoon_stop) return "B:STOP";
+    if (act_stoppable()) return "B:STOP";
     if (busy()) return "...";
     if (R.jig_x) return R.jig_bite == 2 && pull_high() ? "LET GO!" : R.jig_bite == 1 && R.a_held ? "PRESS A AGAIN" : R.jig_bite ? "HOLD A OR ↑" : "↑↓ A:FAST B:STOP";
     if (R.bait_open) return "←→:BAIT ↑:SET B:NO";

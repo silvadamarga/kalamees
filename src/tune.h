@@ -57,7 +57,7 @@
     X(wels_big_cm,        25, "Fishing", "A bait fish longer than this is a big one (cm)") \
     X(strike_early_ms,  2000, "Fishing", "Kirp: UP or A this long (ms) before the bite no longer moves the kirp; still held when the fish bites, it hooks it") \
     X(strike_ms,        3000, "Fishing", "Kirp: a fish holds on this long (ms, the end of its wait) until you press UP or A") \
-    X(reel_ms,           700, "Fishing", "Kirp: holding UP brings the fish to the ice in this long (ms), and reel_row_ms more for each row of depth (Silver, Dec 26: the fish comes up while you hold)") \
+    X(reel_ms,           750, "Fishing", "Kirp: holding UP brings the fish to the ice in this long (ms), and reel_row_ms more for each row of depth (Silver, Dec 26: the fish comes up while you hold)") \
     X(reel_row_ms,        12, "Fishing", "...ms for each row; after strike_ms of slack line it is off") \
     X(fight_size_pct,     40, "Fishing", "Kirp fight: the smallest of a kind pulls this % weaker than its middling one, the biggest this % stronger (Silver, Dec 26: heavier fish pull stronger), a trophy more still") \
     X(fight_max,          11, "Fishing", "Kirp fight: no fish is stronger than this") \

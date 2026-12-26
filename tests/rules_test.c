@@ -998,6 +998,31 @@ static void keep_or_let_go(void)
     for (int i = 0; i < 1000 && R.act; i++) { frames(1); CHECK(!keep_ask()); }
 }
 
+/* B stops what he does: nothing is used up and nothing comes of it. */
+static void b_stops(void)
+{
+    static const uint8_t ACT[] = {ACT_FIBRE, ACT_LIFT, ACT_CRAFT, ACT_SMOKE, ACT_HANG, ACT_WATER, ACT_MINE, ACT_TREASURE, ACT_FEED, ACT_BAIT};
+    winter(); S.fibres = 0; S.sled_water = 0; S.worms = 3; S.npack = 1; S.pack[0] = (Item){.k = IT_PR, .cm = 15};
+    for (int i = 0; i < (int)sizeof ACT; i++) {
+        Save was = S;
+        R.act_flag = UP_ROD; start_act(ACT[i], &SPR_a_chop, 3000); frames(5);
+        CHECK(R.act == ACT[i] && strstr(hint(), "B:STOP"));
+        press(BTN_B); CHECK(!R.act && !R.info && !strcmp(R.msg, "STOPPED"));
+        CHECK(S.fibres == was.fibres && S.sled_water == was.sled_water && S.worms == was.worms && S.npack == was.npack && S.ore == was.ore);
+    }
+    winter(); set_px(OFS + 950); S.nholes = 0; press(BTN_A); CHECK(R.act == ACT_DRILL && S.nholes == 1);      /* a hole half drilled is none */
+    press(BTN_B); CHECK(!R.act && !S.nholes);
+    for (int k = 0; k < 2; k++) {                                /* B while a fish is landed: it is caught, but no new jig follows. B at the question lets it go, B again stops */
+        winter(); kirp_at(OFS + 950, DEP_TOP, 400); R.jig_leg = R.jig_bottle = 0; R.jig_fish = F_PERCH; jig_take(0, 1);
+        if (k) { for (int i = 0; i < 1000 && R.phase < 2; i++) frames(1); press(BTN_B); CHECK(R.phase >= 3); }
+        CHECK(!strcmp(hint(), "B:STOP")); press(BTN_B); CHECK(R.act == ACT_LAND && R.jig_quit);
+        for (int i = 0; i < 1000 && R.act; i++) frames(1);
+        CHECK(!R.act && !R.jig_x && S.npack == !k && !S.holes[0].fish);
+    }
+    winter(); S.under = 1; set_px(OFS + 440); press(BTN_RIGHT); press(BTN_RIGHT); CHECK(R.auto_dir == 1);      /* walking on by himself: B stops, no room info */
+    press(BTN_B); CHECK(!R.auto_dir && !R.info); int x = S.px; frames(30); CHECK(S.px == x);
+    press(BTN_B); CHECK(R.info);
+}
 int main(void)
 {
     newer_save_stays_offline();
@@ -1038,6 +1063,7 @@ int main(void)
     a_pulls_too();
     pack_in_five_steps();
     keep_or_let_go();
+    b_stops();
     printf("rules: %d checks, %d wrong\n", checks, bad);
     return bad > 0;
 }

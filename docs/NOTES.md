@@ -779,6 +779,10 @@ Plan okayed by Silver, which fish and all numbers Claude's. No new save version.
   Without the new SQL on the server the page says NOBODY YET.
   Hands-free each fish takes about 4 s longer (not in the XP rates below).
 - While a fish is on (jig_bite), left and right do nothing (Silver: they walked away from it); B stops.
+- B always stops what he does (Silver, Dec 26; the exceptions are Claude's): act_stoppable() and act_stop() in game.c. The actions there take and give nothing until they are done, so they end at once, and the bar says B:STOP. A hole half drilled
+  is gone. During a kirp landing B sets R.jig_quit: the fish still comes, no new jig follows (at the question B lets it go, and B once more stops). Walking on by himself, B only stops, without the room's info or the bow, unless there is something to shoot.
+  Not stopped: cooking until the fish in the pan is done (by then you see whether it burns), climbing, and the short actions that have already happened when they start.
+- Reeling in is a little slower (Silver, Dec 26: a bit slower, then less than the first try; number Claude's): reel_ms 700 to 750. The XP rates below are from before that.
 - The fight (Silver: a meter, so you have to let go when the pull is too high, like actual fishing; the fish moves around and pulls the line; numbers Claude's): fight_step(). The fish rests and runs by turns.
   Holding fills R.pull by fight_pull + strength * fight_pull_str % a second, and strength * fight_run_str more in a run, when it also comes up at a quarter of the speed. At 100 % jig_take(hi, -1): it tears loose, a perch too,
   but a legendary fish stays (a bottle doesn't pull). The strengths are FIGHT[] for a middling fish, and the size makes it 60 to 140 % of that, more for a trophy, fight_max at most (Silver: heavier fish pull stronger). An oversized one needs fight_over_pct (20) % more reeling too (Silver: a bit longer; about a quarter longer in all, reel_all()). So roll_size() is called when
