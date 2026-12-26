@@ -43,9 +43,8 @@
     X(salmon_xp,          90, "Fishing", "Fishing XP for a salmon") \
     X(salmon_cm_lo,       65, "Fishing", "Smallest salmon (cm)") \
     X(salmon_cm_hi,      110, "Fishing", "Biggest salmon (cm)") \
-    X(river_esc_pct,      25, "Fishing", "River: % of trout and grayling that get away while you pull them up (Silver: they can; number mine)") \
-    X(salmon_esc_pct,     40, "Fishing", "River: % of salmon that get away while you pull them up; it stays in the river and can bite again") \
-    X(rod_hold_pct,        5, "Fishing", "River: each rod tier takes this off the chance to get away") \
+    X(river_esc_pct,      25, "Fishing", "River lines (und): % of trout, and burbot in the black river, that get away while you pull them up (Silver: they can; number mine). Not on the kirp: there you fight them (Dec 26)") \
+    X(rod_hold_pct,        5, "Fishing", "River lines: each rod tier takes this off the chance to get away") \
     X(salmon_lv,          15, "Fishing", "Fishing level needed for the river's salmon (Silver)") \
     X(black_lv,           20, "Fishing", "Fishing level needed for the black river in the darkest forest (all of its numbers: Dec 26, Claude's)") \
     X(black_jig_s,       240, "Fishing", "Black river jigging: a bite after (real s, fishing lv 1), as in the other river") \
@@ -64,9 +63,8 @@
     X(fight_run_str,       4, "Fishing", "...and this much more again for each point while the fish runs") \
     X(fight_ease,         90, "Fishing", "Kirp fight: letting go empties the meter by this % a second, half as fast while the fish runs") \
     X(fight_rod_pct,      10, "Fishing", "Kirp fight: each rod tier makes the meter fill this % slower") \
-    X(strike_hold_pct,    10, "Fishing", "Pulled in time: this much less chance that a river fish gets away") \
-    X(asp_esc_pct,        45, "Fishing", "Black river: % of asp that get away while you pull them up (eel and burbot: river_esc_pct)") \
-    X(wels_esc_pct,       50, "Fishing", "Black river: % of wels that get away while you pull them up") \
+    X(asp_esc_pct,        45, "Fishing", "Black river lines: % of asp that get away while you pull them up (burbot: river_esc_pct)") \
+    X(wels_esc_pct,       50, "Fishing", "Black river lines: % of wels that get away while you pull them up") \
     X(ide_xp,             32, "Fishing", "Fishing XP for an ide") \
     X(eel_xp,             36, "Fishing", "Fishing XP for an eel (all of its numbers: Dec 26, Claude's)") \
     X(asp_xp,             80, "Fishing", "Fishing XP for an asp") \

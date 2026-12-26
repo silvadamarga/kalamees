@@ -128,7 +128,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   It swims about and pulls the line, and the **meter** over the hole shows how hard. When the fish runs, the meter fills fast: let go at "LET GO!", and hold again
   when it has dropped. If it fills up, the fish tears loose. While you don't hold, the fish takes back some line, and after 3 seconds of slack line it is off.
   Perch, roach and ruff come up if you only hold. Salmon, asp and eel fight the hardest, and each rod tier makes the meter fill 10% slower. A fish pulled out gets a second try at a
-  bigger size, and river fish get away 10 points less. **Perch, roach and ruff hook themselves** and come up also without ↑, so for them
+  bigger size, also in the rivers: win the fight and it is yours. **Perch, roach and ruff hook themselves** and come up also without ↑, so for them
   you can jig hands-free. **Any other fish is gone** if you don't pull, and the worm with it. So in the rivers you always have to pull.
   A fish that comes up without ↑ gives 9 Fishing XP, whatever kind it is. A pulled one gives its own XP, and never less than 9. A legendary fish and a bottle are never lost: they bite again until you pull.
 - **Near the ice**: mostly roach and perch, and 1 jig in 10 is an **ide**.
@@ -153,13 +153,13 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 - **Salmon** (from Fishing 15): about one hour in 4 a salmon swims through the river. You can see it under the ice, and the bar says so
   when you come to the river. While it is there, 45 in 100 jigs at the bottom are the salmon. It takes no line. There is only one
   at a time. It is 65-110 cm, feeds twice as much as a pike and gives 1 roe, 2 from 80 cm, 3 from 100 cm.
-- **River fish can get away** while you pull them up: trout and grayling 25%, salmon 40%, and 5 points less for each
-  rod tier. A salmon that got away stays in the river and can bite again. Legendary fish never get away.
+- **A trout on a baited line can get away** while you pull it up: 25%, and 5 points less for each rod tier. On the kirp only the fight decides.
+  A salmon that got away stays in the river and can bite again.
 - **The black river** (deep in the darkest forest, from Fishing 20): eel, asp and wels catfish live only here. The jig brings mostly eel, at the bottom nothing else. The asp hunts near the ice what runs, so
   it is the whitefish the other way round: 1 jig in 3 there brings one if you tap A, only 6 in 100 if you don't. Worms work too, and
   otherwise the river neighbour's lure. A baited line takes bait as on the lake, but your biggest fish of the kind. It gets a wels 1 time in 10, or 1 in 5 with a bait fish over 25 cm, an asp 15 times in 100, else a burbot.
   The wels is the biggest fish of all, 80-150 cm, and never takes the jig.
-  Wels get away 50% of the time while you pull them up, asp 45%, eel and burbot 25%, 5 points less for each rod tier. The net doesn't go in here.
+  From a baited line, wels get away 50% of the time while you pull them up, asp 45%, burbot 25%, 5 points less for each rod tier. On the kirp only the fight decides. The net doesn't go in here.
 - **Far ice** (east of the lake): the fish bite as well as by the shore, but the very biggest keep to the deep
   here, and there are more bream and zander.
 - **Net** (from the workbench): it catches fish by itself, also with the game closed. It hangs between two holes: drill two on the lake close together (as near as the game lets you,

@@ -4537,10 +4537,10 @@ static void land(int hi)
         R.fish_g = (int)((int64_t)mm * mm * mm * GK[fish_ok(f)] / 10000 * (950 + rndn(101)) / 1000000);
         R.leg = R.land_jig ? R.jig_leg : 0;
         if (R.leg) { R.fish_cm = 5 + rndn(5); R.fish_g = imax(1, R.fish_cm * R.fish_cm * R.fish_cm * GK[fish_ok(f)] / 10000); }   /* small (Silver) */
-        /* Silver, Dec 22: river fish fight in the current and can get away; a better rod holds them. Legendary ones stay on. */
+        /* Silver, Dec 22: river fish fight in the current and can get away; a better rod holds them. Dec 26: only on the und; on the kirp the fight decides, no luck after it (Silver). */
         R.bottle = R.land_jig && !R.leg && R.jig_bottle;   /* settled when it bit */
         if (R.bottle) R.jig_bottle = 0;
-        int esc = on_lake(h->x) || R.leg || R.bottle ? 0 : imax(0, (f == F_SALMON ? TUN.salmon_esc_pct : f == F_ASP ? TUN.asp_esc_pct : f == F_WELS ? TUN.wels_esc_pct : TUN.river_esc_pct) - TUN.rod_hold_pct * S.tier[UP_ROD] - (R.land_jig && R.strike ? TUN.strike_hold_pct : 0));
+        int esc = on_lake(h->x) || R.land_jig ? 0 : imax(0, (f == F_ASP ? TUN.asp_esc_pct : f == F_WELS ? TUN.wels_esc_pct : TUN.river_esc_pct) - TUN.rod_hold_pct * S.tier[UP_ROD]);
         R.esc = (uint8_t)(rndn(100) < esc ? f : 0);
         R.flop_kind = R.esc || R.bottle ? 0 : (uint8_t)h->fish;
         R.flop_x = h->x + (S.face > 0 ? 14 : -14);

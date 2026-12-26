@@ -460,7 +460,7 @@ static void fight_the_fish(void)
                 side = imax(side, iabs(dx)); CHECK(iabs(dx) <= FIGHT_ROOM && bed_row(R.jig_x + dx) >= row - 3);
             }
             m_btn = 0;
-            CHECK(R.act == ACT_LAND ? R.strike && R.misses == m : R.misses == m + 1);
+            CHECK(R.act == ACT_LAND ? R.strike && !R.esc && R.misses == m : R.misses == m + 1);
             if (i < n) held += R.act == ACT_LAND; else { won += R.act == ACT_LAND; ms += (int)(R.now - t0); }
         }
         if (getenv("FIGHT")) printf("%s only holding %d/%d, letting go %d/%d in %d ms, %d px aside\n", FISH_NAME[T[k].f], held, n, won, n, ms / n, side);

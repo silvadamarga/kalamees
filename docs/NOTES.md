@@ -727,8 +727,8 @@ Plan okayed by Silver, which fish and all numbers Claude's. No new save version.
 - The fight (Silver: a meter, so you have to let go when the pull is too high, like actual fishing; the fish moves around and pulls the line; numbers Claude's): fight_step(). The fish rests and runs by turns.
   Holding fills R.pull by fight_pull + strength * fight_pull_str % a second, and strength * fight_run_str more in a run, when it also comes up at a quarter of the speed. At 100 % jig_take(hi, -1): it tears loose, a perch too,
   but a legendary fish or a bottle bites again. The strengths are FIGHT[]: perch, roach and ruff come up by only holding, the salmon never does. fight_room() keeps the fish's mouth in the water, and R.swim narrows to 0 at the ice.
-  The river's own chance to get away (river_esc_pct and so on) is still rolled after the fight.
-  At the ice jig_take(hi, 1): a second try at the size as the altar's, and strike_hold_pct 10 less to get away. When the time runs out only
+  No luck after the fight (Silver): the rivers' chance to get away (river_esc_pct, asp_esc_pct, wels_esc_pct) is only for the und.
+  At the ice jig_take(hi, 1): a second try at the size as the altar's. When the time runs out only
   self_hook() fish land (perch, roach, ruff; the eel did for a few hours, Silver: not in the black river); others are missed (R.misses, the worm goes). A legendary fish or a bottle (R.jig_bottle) stays and bites again, and costs no worm.
   UP within 0.9 s after a miss does nothing, or a late pull would move the kirp.
 - Und: lake_big(bait, far, night) from the und_* numbers; the pike goes first when they pass 100. und_night() uses the clock on the screen when the line is set. bait_input() chooses the bait when there
@@ -738,6 +738,7 @@ Plan okayed by Silver, which fish and all numbers Claude's. No new save version.
   Any fish landed without UP gives afk_xp 9 (Silver: always the same XP), and a pulled one its own XP but never less than that, or pulling a ruff would pay less than waiting.
 - Balance (simulated, 20000 bites each, without the time to walk or empty the pack), Fishing XP an hour near the lake's ice at levels 1 and 30, hands-free and calm 650 and 2010, tapping and pulling 1350 and 4570: a bit under half.
   The best depth for tapping, half way down on the far ice, gives 1600 and 5400. Before Dec 26 a calm jig gave 770 and 2580, a tapped one 1260 and 3870. The rivers give nothing hands-free.
+  With the fight (1.7 to 7 s, a player 0.3 s late) and no luck after it, tapping and reeling at level 30 gives 4080 near the lake's ice, 4700 at its best depth, 6650 in the first river (5270 before Dec 26) and 9000 in the black one (6660 before).
 - Cost: about 4.3 KB more code (game.c for the Cortex-M7 with clang, before and after) and the fight 2.4 KB more. With the crystal headlamp of the same day counted, by estimate less than 1 KB of the Game & Watch's memory is left, so it may not fit. Not built for the device yet.
 - Zander on the kirp is 6 and 12 % of the tapped jigs at the bottom. The plan had that as the average of all depths, three times as much for one who stays at the bottom, and that was too much.
 
@@ -768,7 +769,7 @@ only, on_lake all that is neither river, so don't test x >= FAR_X alone for the 
 Rules: Fishing black_lv 20. Kirp: eel, or near the ice an asp in asp_pct 6 % of the jigs, asp_tap_pct 35 % of those where A was tapped, the whitefish's rule turned
 round. kirp_key settles it, so stopping and starting the jig can't draw again;
 a first tap (jig_scare) may turn the eel into an asp, never the other way. Und: live bait, asp_line_pct 15 % asp (40 until later that day), wels_line_pct 10 % wels, wels_big_pct 20 % with a bait fish over wels_big_cm 25, else burbot (the forecast's burbot counts).
-Getting away: asp_esc_pct 45 % for the asp, wels_esc_pct 50 % for the wels, river_esc_pct for the others, less rod_hold_pct a rod tier. No net, no legendary fish, and none can be let go there.
+Getting away (since Dec 26 later that day only from the und): asp_esc_pct 45 % for the asp, wels_esc_pct 50 % for the wels, river_esc_pct for the others, less rod_hold_pct a rod tier. No net, no legendary fish, and none can be let go there.
 The neighbour does not order them, and they are not eaten raw. Ide 28-55 cm (GK 140), 32 XP; eel 45-95 cm (GK 20: thin, 95 cm is 1.7 kg), 36 XP, 150 food minutes; asp 45-85 cm (GK 100), 80 XP;
 wels 80-150 cm (GK 70: 150 cm is 24 kg; a trophy up to 219 cm, still a byte in Item.cm; Item.g stops at 65.5 kg, the records don't), 140 XP, 420 food minutes.
 Items IT_IR to IT_SD come after the dried ones, so dried_of() has four exceptions. Counts and records are at the save's end (ide and asp in caught_black and so on,
@@ -797,7 +798,7 @@ His boat (Silver, Dec 25): art/scripts/boat.py, a haabjas (an aspen dugout) full
 The river neighbour is just an NPC (Silver: no house): art/scripts/river_npc.py (plus i_roe.png), RNPC_X; shop_open 2,
 RSHOP table priced in puskar (Silver: puskar only), bought goods are S.lures bits 4-7 (all 8 bits are used now); salmon bait makes it one hour in 3 (Silver). Puskar takes no pack place any more
 (Silver); its card comes after the fish. What he sells, prices and chances are mine.
-River fish can get away (Silver): land() rolls R.esc (river_esc_pct 25, salmon_esc_pct 40, minus rod_hold_pct 5 a rod
+River fish can get away (Silver; since Dec 26 only from the und, on the kirp the fight decides): land() rolls R.esc (river_esc_pct 25, minus rod_hold_pct 5 a rod
 tier; not legendary fish). ACT_LAND then shows the fish dart off instead of the flop and the pose; no catch is counted
 and jigging goes on by itself. River fish can be eaten raw (Silver): food_value(), raw_river_pct 80 of cooked; trout
 180 and grayling 140 food minutes (were 90 and 70). Roe too (Silver): a card (after the puskar's)
