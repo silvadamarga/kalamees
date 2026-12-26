@@ -941,7 +941,7 @@ static void pack_in_five_steps(void)
     press(BTN_TIME); press(BTN_A); for (int i = 0; i < 20; i++) press(BTN_DOWN);
     CHECK(R.pack_sel == MAX_PACK - 3); press(BTN_B); press(BTN_B);
 }
-/* He holds the catch up for 5 s: A or nothing keeps it, DOWN lets it go. The catch and its XP count either way, a salmon takes its roe along. */
+/* He holds the catch up for 5 s: A or nothing keeps it, B lets it go. The catch and its XP count either way, a salmon takes its roe along. */
 static void keep_or_let_go(void)
 {
     for (int k = 0; k < 3; k++) {
@@ -950,7 +950,7 @@ static void keep_or_let_go(void)
         for (int i = 0; i < 1000 && R.phase < 2; i++) frames(1);
         CHECK(keep_ask() && !strcmp(hint(), "A:KEEP") && S.npack == 1 && S.roe > 1 && S.caught_salmon == 1);
         int xp = S.fish_xp, min = (int)R.keep_min; uint32_t t0 = R.phase_start;
-        if (k) press(k == 1 ? BTN_A : BTN_DOWN);
+        if (k) press(k == 1 ? BTN_A : BTN_B);
         CHECK(!k || !keep_ask());
         for (int i = 0; i < 1000 && R.act; i++) frames(1);
         int ms = (int)(R.now - t0);
@@ -964,7 +964,7 @@ static void keep_or_let_go(void)
         kirp_at(OFS + 950, DEP_TOP, 400); R.jig_leg = R.jig_bottle = 0; R.jig_fish = F_PERCH;
         jig_take(0, 1); R.fish_cm = k & 1 ? hi : lo;
         for (int i = 0; i < 1000 && R.phase < 2; i++) frames(1);
-        CHECK(R.catch_size == (k & 1 ? 0 : -1)); press(k < 2 ? BTN_DOWN : BTN_A);
+        CHECK(R.catch_size == (k & 1 ? 0 : -1)); press(k < 2 ? BTN_B : BTN_A);
         CHECK(S.respect == had + 1);
         for (int i = 0; i < 1000 && R.act; i++) frames(1);
     }
@@ -974,7 +974,7 @@ static void keep_or_let_go(void)
         kirp_at(OFS + 950, DEP_TOP, 400); R.jig_leg = R.jig_bottle = 0; R.jig_fish = F_PERCH;
         jig_take(0, 1); R.fish_cm = lo;
         for (int i = 0; i < 1000 && R.phase < 2; i++) frames(1);
-        press(BTN_DOWN); CHECK(S.thanks == (k ? TUN.thanks_fish + 1 - k : 0) && (k != 1 || strstr(R.banner, "MOTHER NATURE")));
+        press(BTN_B); CHECK(S.thanks == (k ? TUN.thanks_fish + 1 - k : 0) && (k != 1 || strstr(R.banner, "MOTHER NATURE")));
         for (int i = 0; i < 1000 && R.act; i++) frames(1);
     }
     long sum[2] = {0};

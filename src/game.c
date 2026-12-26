@@ -3763,7 +3763,7 @@ static void cat_offer(void)
 static int near_cat(int x) { return !S.cat_home && !S.under && iabs(x - CAT_X) <= 10; }
 
 /* Keep it or let it go (Silver, Dec 26): he holds the catch up for keep_ms and you choose. It is in the pack already, so no answer keeps it, and so
- * does A; the pose then lasts as long as it always did (R.keep_min), so tapping A is no faster. DOWN is a secret, no text in the game or the guides
+ * does A; the pose then lasts as long as it always did (R.keep_min), so tapping A is no faster. B is a secret, no text in the game or the guides
  * tells of it (Silver): a picture is taken and the fish goes back. The catch, its XP and the record stay. */
 static int keep_ask(void) { return R.act == ACT_LAND && R.phase == 2 && R.keep_min && !R.show_pack; }
 static void draw_fish_item(int k, int cx, int cy, int sc);
@@ -5933,9 +5933,9 @@ static void input(uint32_t dt)
         if ((pr & ~(BTN_A | BTN_TIME)) || (b & (BTN_LEFT | BTN_RIGHT))) { R.chop_to = 0; say("STOPPED"); if (pr & BTN_B) return; }
         pr &= ~BTN_A;
     }
-    if (keep_ask() && (pr & (BTN_A | BTN_DOWN))) {
-        if (pr & BTN_DOWN) let_go(); else { R.phase_ms = R.keep_min; R.keep_min = 0; }
-        pr &= ~(BTN_A | BTN_DOWN);
+    if (keep_ask() && (pr & (BTN_A | BTN_B))) {
+        if (pr & BTN_B) let_go(); else { R.phase_ms = R.keep_min; R.keep_min = 0; }
+        pr &= ~(BTN_A | BTN_B);
     }
     /* A pulls as UP does (Silver, Dec 26): it hooks the fish that bites, held it reels it in, and just before the bite it waits for it. Such a press
      * is no tap to work faster, nor is one that came too late, or it would scare the next whitefish. */
