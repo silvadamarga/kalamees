@@ -1252,6 +1252,39 @@ static void small_dry_big_smoke(void)
     smoke_a(); CHECK(!R.act && S.nsmoke == 1);
     S.npack = 0; put_raw(F_PIKE, 0); CHECK(raw_for(RAW_DRY) < 0 && raw_for(RAW_SMOKE) == 0);
 }
+/* One press at the stove goes on till it is hand_fill_pct full, each log a bit warmer than one it takes by itself; B stops it. */
+static void stove_by_hand(void)
+{
+    int fill = STOVE_MAX * TUN.hand_fill_pct / 100, h = hand_heat(TR_SPRUCE);
+    CHECK(h > log_heat(TR_SPRUCE));
+    winter(); S.under = 1; S.stove = fill - 3 * h; memset(S.box, 0, sizeof S.box); S.box[TR_SPRUCE] = 20; S.box_maple = 2;
+    stove_log(); CHECK(R.act == ACT_ADDLOG && S.box[TR_SPRUCE] == 19); ms_go(10000);
+    CHECK(!R.act && S.stove >= fill - 1 && S.stove < fill + h && S.box[TR_SPRUCE] >= 16 && S.box[TR_SPRUCE] <= 17);
+    int left = S.box[TR_SPRUCE]; S.stove = fill;
+    stove_log(); ms_go(3000); CHECK(S.box[TR_SPRUCE] == left - 1);                      /* above that one log a press */
+    S.stove = STOVE_MAX; stove_log(); CHECK(!R.act && S.box[TR_SPRUCE] == left - 1);
+    S.stove = 100; set_px(OFS + 404); press(BTN_DOWN); CHECK(R.act == ACT_ADDLOG && S.box[TR_SPRUCE] == left - 2);
+    press(BTN_DOWN); CHECK(stove_more());                                               /* a tap too many stops nothing */
+    press(BTN_B); CHECK(!stove_more() && R.act == ACT_ADDLOG); ms_go(3000); CHECK(!R.act && S.box[TR_SPRUCE] == left - 2);
+    S.stove = 100; S.box[TR_SPRUCE] = 2; stove_log(); ms_go(1500);                     /* the spruce runs out: the maple waits for another press */
+    CHECK(!R.act && !S.box[TR_SPRUCE] && S.box_maple == 2 && !strcmp(R.msg, "SPRUCE IS USED UP. ↓:ADD MORE"));
+    stove_log(); ms_go(10000); CHECK(!box_total());
+    S.stove = 0; S.box[TR_SPRUCE] = 1; SimOut o = {0}; home_upkeep(&o); CHECK(S.stove == log_heat(TR_SPRUCE));
+}
+/* The tent's stove is filled with DOWN too, off the sled: the best wood first, and one press takes one kind. */
+static void tent_by_hand(void)
+{
+    winter();
+    S.under = 0; S.tent = 1; S.nholes = 0; S.energy = ENERGY_MAX; S.tent_heat = 0;
+    set_px(TENT_X - 10);
+    S.nsled = 6; memset(S.sled, TR_SPRUCE, 6);
+    press(BTN_UP); CHECK(!R.act && S.nsled == 6);
+    press(BTN_DOWN); CHECK(R.act == ACT_ADDLOG && S.nsled == 5); ms_go(10000);
+    CHECK(!R.act && S.tent_heat * 100 >= (tent_heat_max() - 2) * TUN.hand_fill_pct && S.tent_heat <= tent_heat_max() && S.nsled >= 1 && S.nsled <= 2);
+    S.tent_heat = 0; S.nsled = 4; memset(S.sled, TR_SPRUCE, 4); S.sled[2] = TR_BIRCH;
+    press(BTN_DOWN); ms_go(5000); CHECK(!R.act && S.nsled == 3 && sled_log(TR_BIRCH) < 0);
+    press(BTN_DOWN); press(BTN_B); ms_go(5000); CHECK(!R.act && S.nsled == 2);
+}
 
 int main(void)
 {
@@ -1297,6 +1330,8 @@ int main(void)
     fat_worms_big_fish();
     a_pulls_too();
     small_dry_big_smoke();
+    stove_by_hand();
+    tent_by_hand();
     one_set_of_tips();
     bucket_in_three_steps();
     pack_in_five_steps();

@@ -670,6 +670,8 @@ static struct {
     int chop;
     uint8_t chop_to;              /* walking on to this tree (TREE_POS index + 1) to chop it, or TO_WILLOW, 0 = not */
     uint8_t cook_n, cook_burnt, cook_stop;   /* cooking the whole pack: done so far, burnt of them, stop after this one */
+    uint8_t log_go, log_kind;     /* logs into the stove by hand: go on with the next one (0 = stop after this one), of this wood */
+    int log_n, log_sum;           /* ...how many so far, and the heat they gave */
     uint32_t chop_go;             /* ...and sets off at this R.now: the last tree comes down first */
     uint32_t chop_start;
     int swings, need;
@@ -1704,7 +1706,7 @@ static void catch_up(int64_t now_s)
  * the game's own sprites (intro_scene; Silver, Dec 24: make it more fun). A line fits 34 letters. */
 static const char *const INTRO[][6] = {
     {"KALAMEES", "YOU HAVE A HOLE IN THE GROUND", "AND A HOLE IN THE ICE.", "WHAT MORE DOES ONE NEED?", "STAY WARM. STAY FED.", "STAY AWAY FROM THE BEAR."},
-    {"KEEP WARM", "THE WOODS ARE WEST {<}.", "{A} AT A TREE: CHOP. TAP TAP TAP", "AND THE CHIPS REALLY FLY.", "{↓} AT THE HATCH TAKES YOU HOME.", "{↑} FEEDS THE STOVE. GREEDY THING."},
+    {"KEEP WARM", "THE WOODS ARE WEST {<}.", "{A} AT A TREE: CHOP. TAP TAP TAP", "AND THE CHIPS REALLY FLY.", "{↓} AT THE HATCH TAKES YOU HOME.", "{↓} FEEDS THE STOVE. GREEDY THING."},
     {"KEEP FED", "THE LAKE IS EAST {>}. {A} DRILLS.", "{↓} JIGS UP SOMETHING SMALL.", "{↑} SETS A LINE. SMALL FISH ON,", "BIG FISH OFF. THAT'S THE IDEA.", "RED FLAG UP? RUN!"},
     {"DINNER", "{A} AT THE STOVE COOKS THE LOT.", "YOU WILL BURN SOME. WE ALL DO.", "{TIME} OPENS THE PACK, {A} EATS.", "KEEP THE BONES: THEY BUY GEAR.", "YES, SOMEBODY IS WATCHING."},
     {"THE LOCALS", "CAT: 3 FISH AND IT MOVES IN.", "NEIGHBOUR: GIVES FISHING TASKS.", "WOLF: 3 ARROWS. HOLD {B}, LET GO.", "BEAR: BRING A MAPLE BOW.", "NO MAPLE BOW? BRING FAST LEGS."},
@@ -1918,7 +1920,38 @@ static void tent_ice(void)
     for (int i = 0; i < S.nholes; i++) if (i == keep || iabs(S.holes[i].x - TENT_X) > TENT_HALF) S.holes[n++] = S.holes[i];
     S.nholes = (uint8_t)n; R.act_hole = -1;
 }
-static void tent_log(void)
+/* Logs put in by hand, at home (stove_next) and in the tent: the message, and is there another one of the same wood to go on with?
+ * One press never starts on another kind: the better wood is for the workbench (Silver, Dec 26). */
+static void log_msg(int h)
+{
+    R.log_n++; R.log_sum += h;
+    SB b = sb(R.msg, sizeof R.msg);
+    if (R.log_n == 1) { ss(&b, "ADDED A LOG +"); si(&b, burn_time(h)); ss(&b, "M"); }
+    else { ss(&b, "LOGS ADDED: "); si(&b, R.log_n); ss(&b, " +"); dur(&b, burn_time(R.log_sum)); }
+}
+static int sled_log(int kind) { for (int i = 0; i < S.nsled; i++) if (S.sled[i] == kind) return i; return -1; }
+static int log_left(void) { return S.under ? *box_of(R.log_kind) > 0 : sled_log(R.log_kind) >= 0; }
+static int stove_low(void) { return S.under ? S.stove * 100 < STOVE_MAX * TUN.hand_fill_pct : S.tent_heat * 100 < tent_heat_max() * TUN.hand_fill_pct; }
+static int stove_more(void)
+{
+    return R.act == ACT_ADDLOG && R.log_go && log_left() && stove_low() && (S.under || S.tent_heat + tent_log_heat(R.log_kind) <= tent_heat_max());
+}
+static void log_end(void)                /* it stopped as that wood ran out, and there is other wood: say so */
+{
+    if (!R.log_go || log_left() || !stove_low() || (S.under ? box_total() : S.nsled) <= 0) return;
+    SB b = sb(R.msg, sizeof R.msg); ss(&b, TREE[R.log_kind].name); ss(&b, " IS USED UP. ↓:ADD MORE");
+}
+static void tent_next(void)
+{
+    int at = sled_log(R.log_kind), h = tent_log_heat(R.log_kind), cold = !S.tent_heat;
+    S.tent_heat = (uint8_t)imin(tent_heat_max(), S.tent_heat + h);
+    S.nsled--;
+    for (int i = at; i < S.nsled; i++) S.sled[i] = S.sled[i + 1];
+    log_msg(h);
+    if (cold) say("THE TENT WARMS UP. NO ENERGY USED HERE");
+    start_act(ACT_ADDLOG, &SPR_a_addlog, 660);
+}
+static void tent_log(void)               /* DOWN in the tent (Silver, Dec 26; it was UP) */
 {
     int at = -1, h = 0;
     if (!S.nsled) { say("NO LOGS ON THE SLED"); return; }
@@ -1927,13 +1960,9 @@ static void tent_log(void)
         if (k > h && (!S.tent_heat || S.tent_heat + k <= tent_heat_max())) { h = k; at = i; }
     }
     if (at < 0) { say("THE STOVE IS FULL"); return; }
-    if (S.tent_heat) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "ADDED A LOG +"); si(&b, burn_time(h)); ss(&b, "M"); }
-    else say("THE TENT WARMS UP. NO ENERGY USED HERE");
-    S.tent_heat = (uint8_t)imin(tent_heat_max(), S.tent_heat + h);
-    S.nsled--;
-    for (int i = at; i < S.nsled; i++) S.sled[i] = S.sled[i + 1];
-    set_px(TENT_X - 5); S.face = -1;   /* left of the hole's reach, so UP again adds another */
-    start_act(ACT_ADDLOG, &SPR_a_addlog, 660);
+    set_px(TENT_X - 5); S.face = -1;   /* left of the hole's reach, so DOWN again adds another */
+    R.log_go = 1; R.log_n = R.log_sum = 0; R.log_kind = S.sled[at];
+    tent_next();
 }
 static void dig_anim(void);
 static int rooms_w(int n) { int w = 0; for (int k = 0; k < n && k < NROOMS; k++) w += ROOM_WS[k]; return w; }
@@ -2954,6 +2983,17 @@ static void take_down(Item *a, uint8_t *cnt, int xp_pct, const char *what)
     if (lv(S.cook_xp) > l0) banner("COOKING", lv(S.cook_xp));
     R.dirty = 1;
 }
+/* A log into the stove at home by hand: it gives a bit more heat than one the stove takes by itself, and the next one of
+ * that wood follows till the stove is hand_fill_pct full (Silver, Dec 26). Above that each press adds one. */
+static int hand_heat(int kind) { return log_heat(kind) * TUN.hand_log_pct / 100; }
+static void stove_next(void)
+{
+    int h = hand_heat(R.log_kind);
+    (*box_of(R.log_kind))--;
+    S.stove = imin(STOVE_MAX, S.stove + h);
+    log_msg(h);
+    start_act(ACT_ADDLOG, &SPR_a_addlog, 660);
+}
 static void cook_start(int x)
 {
     set_px(x); S.face = -1;
@@ -2966,7 +3006,7 @@ static int tent_cook_at(int x) { return in_tent(x) && hole_at(x) < 0 && (tent_ho
 static void tent_cook(void)
 {
     if (raw_big() < 0) { say("NO RAW FISH"); return; }
-    if (!S.tent_heat) { say("COLD STOVE. ↑:ADD LOG"); return; }
+    if (!S.tent_heat) { say("COLD STOVE. ↓:ADD LOG"); return; }
     cook_start(TENT_X - 5);                        /* the pan over the stove; tent_log's place too */
 }
 static void hang_start(int act, int x)
@@ -3092,6 +3132,7 @@ static void act_update(void)
         if (lv(S.cook_xp) > l0) banner("COOKING", lv(S.cook_xp));
         break;
     }
+    case ACT_ADDLOG: if (stove_more()) { if (S.under) stove_next(); else tent_next(); return; } log_end(); break;
     case ACT_CLIMB_DOWN: if (R.climb_low) say("THE LADDER ROOM"); else if (S.px >= DARK_X) say(bear_asleep() ? "THE CAVE. SOMETHING SNORES" : "THE CAVE. SOMETHING DRIPS"); else if (!unload_sled()) { say("HOME"); SFX(SFX_HATCH); } break;
     case ACT_CLIMB_UP: say(R.climb_low ? "BUNKER" : "OUT IN THE COLD"); break;
     case ACT_CRAFT:
@@ -5180,13 +5221,10 @@ static void jig_update(void)
 static void stove_log(void)               /* DOWN at the stove at home (Silver, Dec 24; it was UP) */
 {
     if (box_total() <= 0) { say("NO LOGS IN THE BOX"); return; }
-    int k = burn_kind();
-    if (S.stove > STOVE_MAX - log_heat(k)) { say("THE STOVE IS FULL"); return; }
-    (*box_of(k))--;
-    S.stove = imin(STOVE_MAX, S.stove + log_heat(k));
+    if (S.stove > STOVE_MAX - hand_heat(burn_kind())) { say("THE STOVE IS FULL"); return; }
     set_px(OFS + 404); S.face = -1;
-    SB b = sb(R.msg, sizeof R.msg); ss(&b, "ADDED A LOG +"); si(&b, burn_time(log_heat(k))); ss(&b, "M");
-    start_act(ACT_ADDLOG, &SPR_a_addlog, 660);
+    R.log_go = 1; R.log_n = R.log_sum = 0; R.log_kind = (uint8_t)burn_kind();
+    stove_next();
 }
 
 static void press_up(void)
@@ -5223,7 +5261,6 @@ static void press_up(void)
     if (heap_fish()) { wbed_up(); return; }
     if (z != Z_ICE) return;
     int hi = hole_at(x);
-    if (hi < 0 && in_tent(x)) { tent_log(); return; }   /* UP adds a log (at home it is DOWN now): anywhere in the tent but at its hole (Silver, Dec 23: A is for drilling) */
     if (hi < 0) { say("STAND AT A HOLE"); return; }
     /* Silver (Dec 20): UP sets the und, DOWN jigs (kirp), A draws water */
     Hole *h = &S.holes[hi];
@@ -5293,6 +5330,7 @@ static void press_down(void)
     if (z == Z_BUNKER && spot(x) == SP_STOVE) { stove_log(); return; }
     if (z != Z_ICE) return;
     int hi = hole_at(x);
+    if (hi < 0 && in_tent(x)) { tent_log(); return; }   /* as at home: anywhere in the tent but at its hole (Silver, Dec 23: A is for drilling) */
     if (hi < 0) return;
     if (!S.holes[hi].fish) { jig_start(hi); return; }
     if (!S.holes[hi].flag) say("WAITING...");   /* Silver: DOWN no longer pulls a set line (the bait was lost) */
@@ -6101,6 +6139,7 @@ static void input(uint32_t dt)
         }
     }
     if (R.act == ACT_COOK && !R.show_pack && !R.cook_stop && raw_count() > 1 && (pr & ~(BTN_A | BTN_TIME))) { R.cook_stop = 1; say("THE REST STAY RAW"); return; }
+    if (stove_more() && !R.show_pack && (pr & ~(BTN_A | BTN_DOWN | BTN_TIME))) { R.log_go = 0; say("STOPPED"); return; }   /* DOWN is only a tap too many */
     if (R.act == ACT_CRAFT && R.act_flag == UP_SPOON && !R.show_pack && !R.spoon_stop && (pr & ~(BTN_A | BTN_B | BTN_TIME))) { R.spoon_stop = 1; say("THE LAST ONE"); return; }
     if (R.chop_to && !R.show_pack) {         /* on the way to a tree: A is only a tap too many, the pack only a pause */
         if ((pr & ~(BTN_A | BTN_TIME)) || (b & (BTN_LEFT | BTN_RIGHT))) { R.chop_to = 0; say("STOPPED"); if (pr & BTN_B) return; }
@@ -10843,6 +10882,7 @@ static const char *hint(void)
     if (keep_ask()) return "A:KEEP B:RELEASE";
     if (R.act == ACT_MINE) return "A:FASTER B:STOP";
     if (R.act == ACT_COOK && !R.cook_stop && raw_count() > 1) return "B:STOP";
+    if (stove_more()) return "B:STOP";
     if (act_stoppable()) return "B:STOP";
     if (busy()) return "...";
     if (R.jig_x) return R.jig_bite == 2 && pull_high() ? "LET GO!" : R.jig_bite == 1 && R.a_held ? "PRESS A AGAIN" : R.jig_bite ? "HOLD A OR ↑" : "↑↓ A:FAST B:STOP";
@@ -10893,8 +10933,8 @@ static const char *hint(void)
     if (hi < 0 && near_shop(x)) return S.task && task_have() ? "A:GIVE FISH" : "A:FISHING TASKS";
     if (hi < 0) {
         int full = drill_room(x) == -1;   /* A would be refused: say why */
-        if (tent_cook_at(x)) return S.tent_heat && raw_big() >= 0 ? "A:COOK ↑:LOG" : "↑:LOG";
-        if (in_tent(x)) return !tent_hole() && !full ? "A:DRILL ↑:LOG" : "↑:LOG";
+        if (tent_cook_at(x)) return S.tent_heat && raw_big() >= 0 ? "A:COOK ↓:LOG" : "↓:LOG";
+        if (in_tent(x)) return !tent_hole() && !full ? "A:DRILL ↓:LOG" : "↓:LOG";
         return tent_round(x) ? "" : !full ? (net_drill(x) ? "A:DRILL FOR THE NET" : "A:DRILL") : rest_left() ? "HOLES RESTING" : "ALL HOLES IN USE";
     }
     Hole *h = &S.holes[hi];
