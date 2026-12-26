@@ -66,7 +66,7 @@ static void gifts(void)
     for (int i = 0; i < 4; i++) tree(r(NTREES_ALL))->nest = 200;
     /* pack, sled and cellar often full or nearly: that is where one too many would go wrong */
     static const uint8_t K[] = {IT_PR, IT_PC, IT_KR, IT_KC, IT_RR, IT_TR};
-    if (r(2)) S.pack_tier = 2, S.tier[UP_SLED] = 4, S.cellar_tier = 3;
+    if (r(2)) S.pack_tier = (uint8_t)(r(2) ? 2 : tier_max(UP_PACK)), S.tier[UP_SLED] = 4, S.cellar_tier = 3;
     for (S.npack = 0; S.npack < pack_cap() - r(3); S.npack++) S.pack[S.npack] = (Item){.k = K[r(6)], .cm = 30, .g = {100, 1}, .made = S.t};
     for (S.nsled = 0; S.nsled < sled_cap() - r(3); S.nsled++) S.sled[S.nsled] = (uint8_t)r(NTR);
     for (int left = r(3), x = OFS + 640; x < FAR_X + 400 && S.nholes < MAX_HOLES - left; x += 60) {
@@ -84,7 +84,7 @@ static void play(int frames, int gift)
     int left = 0;
     frame_no = 0;
     game_init();
-    if (S.npack > pack_size()) S.pack_tier = 2;   /* the test saves have a full pack whatever its tier */
+    if (S.npack > pack_size()) S.pack_tier = (uint8_t)tier_max(UP_PACK);   /* the test saves have a full pack whatever its tier */
     sane();
     for (frame_no = 0; frame_no < frames; frame_no++) {
         if (left-- <= 0) {

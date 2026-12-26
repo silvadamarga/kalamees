@@ -47,3 +47,5 @@ A(caught_deep, 5 + i) A(best_deep_cm, 71 + i) A(ever_deep_cm, 74 + i) A(best_dee
 F(task, 6) F(task_left, 2) F(task_cm, 0) F(task_n, 4) F(task_run, 3) F(line, 1) F(points, 57)
 /* bone meal and fat worms, in former pad bytes (Dec 26) */
 F(fat, 2) F(heap_fat, 3) F(bed_fat, 5)
+/* respect for the undersized fish let go, in former pad bytes (Dec 26) */
+F(respect, 6) F(thanks, 3)

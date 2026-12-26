@@ -123,13 +123,16 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   half way down and at the bottom. Shallow holes by the shore and both rivers have two. Each depth has its own fish. They stay the same
   for the hour or until your next catch or miss, so moving up and down or starting again finds the same ones. You see the fish by the kirp for the last
   20 seconds; if you move then, it is scared and the wait starts over. Only ↑ in the last 2 seconds before the bite moves nothing.
-- **Pull**: when a fish bites, "BITE!" flashes for 3 seconds. Press ↑ in that time and hold it: the fish comes up while you hold. A moment too soon is fine too, if you keep holding.
+- **Pull**: when a fish bites, "BITE!" flashes for 3 seconds. Press A or ↑ in that time and hold it: the fish comes up while you hold. A moment too soon is fine too, if you keep holding.
+  If you were holding A to jig faster, let go and press it again.
   It swims about and pulls the line, and the **meter** over the hole shows how hard. When the fish runs, the meter fills fast: let go at "LET GO!", and hold again
   when it has dropped. If it fills up, the fish tears loose. While you don't hold, the fish takes back some line, and after 3 seconds of slack line it is off.
-  ← and → do nothing while a fish is on; B lets it go. Perch, roach and ruff come up if you only hold. Salmon, asp and eel fight the hardest, a heavy fish harder than a small one of its kind, and each rod tier makes the meter fill 10% slower. A fish pulled out gets a second try at a
-  bigger size, also in the rivers: win the fight and it is yours. You see how big it is while you pull. **Perch, roach and ruff hook themselves** and come up also without ↑, so for them
+  ← and → do nothing while a fish is on; B lets it go. Perch, roach and ruff come up if you only hold A or ↑. Salmon, asp and eel fight the hardest, a heavy fish harder than a small one of its kind, and each rod tier makes the meter fill 10% slower. A fish pulled out gets a second try at a
+  bigger size, also in the rivers: win the fight and it is yours. You see how big it is while you pull. **Perch, roach and ruff hook themselves** and come up also without a pull, so for them
   you can jig hands-free. **Any other fish is gone** if you don't pull, and the worm with it. So in the rivers you always have to pull.
-  A fish that comes up without ↑ gives 9 Fishing XP, whatever kind it is. A pulled one gives its own XP, and never less than 9. A bottle comes up without ↑ too. A legendary fish is never lost: it stays at the hole and bites again after the next fish.
+  A fish that comes up by itself gives 9 Fishing XP, whatever kind it is. A pulled one gives its own XP, and never less than 9. A bottle comes up by itself too. A legendary fish is never lost: it stays at the hole and bites again after the next fish.
+- **The catch**: he holds the fish up for 5 seconds before he goes on. A puts it away sooner.
+  The card says when it is **undersized** (in the smallest third of its kind's usual sizes) or **oversized** (longer than its kind usually gets).
 - **Near the ice**: mostly roach and perch, and 1 jig in 10 is an **ide**.
 - **Half way down**: perch, bream (1 in 12, 1 in 7 under the far ice) and the shy **whitefish**: 3 jigs in 10 if you leave A alone, but only 6 in 100
   if you tap or hold it. Even one tap usually scares it off and a commoner fish comes instead. It never takes a baited line or lives in the river.
@@ -247,7 +250,8 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
 The bench is one list: UP/DOWN scrolls it (hold to go faster). The gear above comes first (the bucket and the spoons on top), then the pack and the rooms:
 
 - **Fish cellar** (+30 places a tier, 3 tiers, 60 → 90 → 120 → 150): 6 pine + 10 bones (Crafting 3), then 6 birch + 20 bones (Crafting 6), last 8 birch + 3 smelted silver (Crafting 8). Dig the cellar first.
-- **Pack** (+3 places a tier, 12 → 15 → 18): 3 birch + 4 bones (Crafting 3), then 6 birch + 8 bones (Crafting 6).
+- **Pack** (+3 places a tier, 5 tiers, 12 → 15 → 18 → 21 → 24 → 27): 3 birch + 4 bones (Crafting 3), 6 birch + 8 bones (Crafting 6), 8 birch + 30 bones + 2 cord (Crafting 8), 4 maple + 60 bones + 2 cord (Crafting 10), last 6 maple + 90 bones + 4 smelted silver (Crafting 12).
+  From 21 places on the pack's screen scrolls: arrows beside its name show that there is more.
 - **Woodshed** (+30 logs a tier, 3 tiers, 60 → 90 → 120 → 150): 8 spruce (Crafting 2), then 8 pine (Crafting 5), last 8 birch + 3 smelted silver (Crafting 8). Dig the woodshed first.
 - **Puskar still** (1 more bottle a run a tier, up to 3): 6 birch (Crafting 5), then 4 birch + 2 maple (Crafting 8). Dig the puskar room first.
 

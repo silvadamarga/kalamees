@@ -54,8 +54,8 @@
     X(wels_line_pct,      10, "Fishing", "...and % wels (säga; Silver, Dec 26; all of its numbers Claude's), the biggest fish of all; it never takes the kirp") \
     X(wels_big_pct,       20, "Fishing", "...with a big bait fish") \
     X(wels_big_cm,        25, "Fishing", "A bait fish longer than this is a big one (cm)") \
-    X(strike_early_ms,  2000, "Fishing", "Kirp: UP this long (ms) before the bite no longer moves the kirp; still held when the fish bites, it hooks it") \
-    X(strike_ms,        3000, "Fishing", "Kirp: a fish holds on this long (ms, the end of its wait) until you press UP") \
+    X(strike_early_ms,  2000, "Fishing", "Kirp: UP or A this long (ms) before the bite no longer moves the kirp; still held when the fish bites, it hooks it") \
+    X(strike_ms,        3000, "Fishing", "Kirp: a fish holds on this long (ms, the end of its wait) until you press UP or A") \
     X(reel_ms,           700, "Fishing", "Kirp: holding UP brings the fish to the ice in this long (ms), and reel_row_ms more for each row of depth (Silver, Dec 26: the fish comes up while you hold)") \
     X(reel_row_ms,        12, "Fishing", "...ms for each row; after strike_ms of slack line it is off") \
     X(fight_size_pct,     40, "Fishing", "Kirp fight: the smallest of a kind pulls this % weaker than its middling one, the biggest this % stronger (Silver, Dec 26: heavier fish pull stronger), a trophy more still") \
@@ -320,7 +320,7 @@
     X(shed_step,          30, "Bunker", "Woodshed upgrade at the workbench: + logs per tier (3 tiers, the last for silver)") \
     X(cellar_cap,         60, "Bunker", "Fish cellar holds this many fish (max 150 with upgrades)") \
     X(cellar_step,        30, "Bunker", "Fish cellar upgrade at the workbench: + places per tier (3 tiers, the last for silver)") \
-    X(pack_step,           3, "Bunker", "Pack upgrade at the workbench: + places per tier (2 tiers, max 18)") \
+    X(pack_step,           3, "Bunker", "Pack upgrade at the workbench: + places per tier (5 tiers, max 27)") \
     X(smoke_food_pct,    125, "Bunker", "Smoked fish: food as % of cooked (never goes bad)") \
     X(smoke_per_log,       4, "Bunker", "Fish one log smokes (Silver, Dec 25: about 3 logs for the 12)") \
     X(smoke_min,          60, "Bunker", "Fish on the smokehouse's lines is smoked after (game min; like dry_min; number Claude's)") \
@@ -391,6 +391,7 @@
     X(silver_pts,          30, "Tasks", "1 silver from the neighbour, once you have killed a wolf: points") \
     X(net_lv,              12, "Net", "Fishing level for the net (all of this section: Dec 25, numbers Claude's)") \
     X(net_cord,             6, "Net", "Cords in the net") \
+    X(pack_cord,            2, "Cord", "Cords in the straps of the 3rd and the 4th pack upgrade, each (Dec 26; number Claude's)") \
     X(net_every_min,       90, "Net", "The net catches one after (game min), also with the game closed") \
     X(net_hold,             8, "Net", "Fish the net holds until you lift it") \
     X(net_span,            80, "Net", "The net's two holes are at most this far apart (px; hole_gap at least)") \
@@ -417,6 +418,7 @@
     X(axe_fast_pct,        8, "Axe", "Each axe swings this % faster, on top of Kalev's hatchet") \
     X(axe_log_pct,         8, "Axe", "Each axe adds this % chance that a log comes with another one, with its XP") \
     X(silver_per_axe,      4, "Silver", "Silver the silver axe takes") \
+    X(silver_per_pack,     4, "Silver", "Silver the last pack upgrade takes (Dec 26; number Claude's)") \
     X(silver_per_sled,     6, "Silver", "Silver the last sled upgrade takes (Silver, Dec 24)") \
     X(silver_kirp_pct,    20, "Silver", "Silver kirp: jigging bites come this % sooner with 1 star, lake and river") \
     X(silver_kirp_step_pct, 10, "Silver", "Silver kirp: % sooner still for each star after the first (3 stars)") \
@@ -518,6 +520,11 @@
     X(jig_spam_lake_pct, 140, "Skills", "...and the lake's, whose wait is shorter since Dec 26: tapped it is as fast as before") \
     X(mine_spam_pct,     200, "Skills", "...mining silver runs at this % speed while you keep tapping (Silver, Dec 25; the number is the chopping's)") \
     X(act_speed_pct,     130, "Skills", "Actions (drill, set line, land, cook, climb, eat...) play at this % speed (Silver, Dec 21: 100 laggy, 160 a bit too fast)") \
+    X(under_pct,          35, "Fishing", "A catch in the lowest this % of its kind's usual sizes is undersized (Silver, Dec 26; number Claude's)") \
+    X(respect_every,       3, "Fishing", "This many undersized fish let go bring nature's thanks (a secret; Silver, Dec 26, number Claude's)") \
+    X(thanks_tries,        2, "Fishing", "...the next thanks_fish fish landed roll their size this many times more and keep the biggest") \
+    X(thanks_fish,         5, "Fishing", "...so many fish (Silver: 5 catches)") \
+    X(keep_ms,           5000, "Skills", "The catch is held up this long (ms) for you to keep it (A, or nothing) or let it go (DOWN, a secret) (Silver, Dec 26: 5 seconds)") \
     X(land_time_pct,     115, "Skills", "Landing a fish (reeling in, the flop, holding it up) takes this % of the time it would at act_speed_pct (Silver, Dec 25: a tiny bit slower; number Claude's)") \
     /* view: how the 240-row world picture sits on the screen (no game rules) */ \
     X(view_lift,          30, "View: world", "World moved down by (px); the gap on top is new night sky") \

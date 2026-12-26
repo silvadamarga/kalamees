@@ -182,6 +182,8 @@ static void dev_build(void)
     DEV_FIELD(1, "caught_eel", "Winter", "Eel (angerjas) caught this winter", S.caught_deep[0], 0, 0, 65535);
     DEV_FIELD(1, "caught_wels", "Winter", "Wels (säga) caught this winter", S.caught_deep[1], 0, 0, 65535);
     DEV_FIELD(1, "caught_whitefish", "Winter", "Whitefish (siig) caught this winter", S.caught_whitefish, 0, 0, 65535);
+    DEV_FIELD(1, "respect", "Winter", "Undersized fish let go (a secret; kept across winters)", S.respect, 0, 0, 65535);
+    DEV_FIELD(1, "thanks", "Winter", "Fish still to come with nature's thanks (bigger)", S.thanks, 0, 0, 255);
     DEV_FIELD(1, "second", "Winter", "Second chance used this winter", S.second, 0, 0, 1);
     DEV_FIELD(1, "potatoes", "Winter", "Raw (seed) potatoes", S.potatoes, 0, 0, 999);
     DEV_FIELD(1, "baked", "Winter", "Baked potatoes", S.baked, 0, 0, 999);

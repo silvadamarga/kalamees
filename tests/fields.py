@@ -9,7 +9,7 @@ from pathlib import Path
 HERE = Path(__file__).parent
 SKIP = {  # not kept, or checked by save_test.c itself
     'magic', 'version', 'size', 'px', 'npack', 'nsled', 'nholes', 'ncellar', 'ndry', 'nsmoke', 'nlying',
-    'pack', 'pack12', 'sled25', 'cellar', 'cellar12', 'cellar60', 'trees', 'trees_w', 'trees_w2', 'trees_m', 'holes', 'plots',
+    'pack', 'pack12', 'pack18', 'sled25', 'cellar', 'cellar12', 'cellar60', 'trees', 'trees_w', 'trees_w2', 'trees_m', 'holes', 'plots',
     'lying', 'dry', 'smoke', 'spoon',
     'smoke_tier', 'wall_fish',  # unused
     'worms8', 'wbed8', 'wgrow8', 'wfed8',  # moved in v49 to worms, wbed, wgrow and wfed, which have them now
