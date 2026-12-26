@@ -14,39 +14,60 @@
     /* fishing: set lines are timed in real seconds */ \
     X(perch_wait_s,     1200, "Fishing", "Set line: perch bites after (real s, fishing lv 1)") \
     X(pike_wait_s,      2880, "Fishing", "Tip-up: pike bites after (real s, fishing lv 1; Silver, Dec 23: a bit slower, was 2400)") \
-    X(roach_pct,          40, "Fishing", "Lake jig: % roach (the rest perch); Silver: mostly perch or roach") \
-    X(burbot_pct,         35, "Fishing", "Baited tip-up: % burbot (the rest pike)") \
-    X(ruff_pct,           15, "Fishing", "Kirp (jig) on the lake: % ruff (kiisk); mine") \
-    X(bream_pct,           3, "Fishing", "Kirp on the lake: % bream (latikas); Silver: too many, was 6") \
-    X(ide_pct,             4, "Fishing", "Kirp on the lake and the far ice: % ide (säinas); Silver, Dec 26: it lives in the lake, not the black river (number Claude's)") \
-    X(bream_far_pct,      10, "Fishing", "Kirp on the far ice: % bream; Silver: too many, was 25") \
-    X(whitefish_pct,      15, "Fishing", "Kirp on the lake: % whitefish (siig) when you don't tap A during that jig (Silver, Dec 23; number Claude's)") \
-    X(whitefish_tap_pct,   3, "Fishing", "...and when you do tap A (Silver, Dec 23: more often without tapping; number Claude's)") \
-    X(zander_pct,         15, "Fishing", "Und (baited line): % zander (koha), the rest pike/burbot; mine") \
-    X(zander_far_pct,     30, "Fishing", "Und on the far ice: % zander; mine") \
-    X(grayling_pct,       90, "Fishing", "River kirp (jig): % grayling (harjus), the rest trout, in any weather (Silver, Dec 23: trout a lot rarer; was 45)") \
-    X(grayling_line_pct,  20, "Fishing", "River und (line): % grayling (harjus), the rest trout; mine") \
-    X(jig_wait_s,         60, "Fishing", "Lake jigging: a bite after (real s, fishing lv 1; Silver: faster at the start, was 120)") \
-    X(jig_top_s,          49, "Fishing", "Lake jigging: a bite after (real s, top fishing level), even steps between; 50 at level 30, as it was") \
+    X(roach_pct,          60, "Fishing", "Kirp near the ice: % roach, the rest perch (the kirp's depths and what bites where: Dec 26, numbers Claude's)") \
+    X(ruff_pct,           40, "Fishing", "Kirp at the bottom: % ruff (kiisk), the rest perch") \
+    X(bream_pct,           8, "Fishing", "Kirp half way down: % bream (latikas), the rest perch") \
+    X(ide_pct,            10, "Fishing", "Kirp near the ice, lake and far ice: % ide (säinas); Silver, Dec 26: it lives in the lake, not the black river") \
+    X(bream_far_pct,      15, "Fishing", "Kirp half way down on the far ice: % bream") \
+    X(whitefish_pct,      30, "Fishing", "Kirp half way down: % whitefish (siig) when you don't tap A during that jig (Silver, Dec 23)") \
+    X(whitefish_tap_pct,   6, "Fishing", "...and when you do tap A (Silver, Dec 23: more often without tapping)") \
+    X(zander_tap_pct,     14, "Fishing", "Kirp at the bottom: % zander (koha) when you tap A, none when you don't (was 6: the bottom paid least)") \
+    X(zander_tap_far_pct, 20, "Fishing", "...and on the far ice") \
+    X(und_roach_burbot,   15, "Fishing", "Und with a roach: % burbot (all of the und's baits: Dec 26, numbers Claude's)") \
+    X(und_roach_zander,   15, "Fishing", "...% zander, the rest pike") \
+    X(und_ruff_burbot,    55, "Fishing", "Und with a ruff: % burbot") \
+    X(und_ruff_zander,    30, "Fishing", "...% zander, the rest pike") \
+    X(und_perch_burbot,   30, "Fishing", "Und with a perch: % burbot") \
+    X(und_perch_zander,   15, "Fishing", "...% zander, the rest pike") \
+    X(und_night_burbot,   15, "Fishing", "Und set at night: this much more burbot, instead of pike first") \
+    X(night_from,         18, "Fishing", "The burbot's night starts (hour on the clock)") \
+    X(night_to,            6, "Fishing", "...and ends") \
+    X(und_far_zander,     15, "Fishing", "Und on the far ice: this much more zander, instead of pike first") \
+    X(trout_kirp_pct,     20, "Fishing", "River kirp at the bottom: % trout, the rest grayling (harjus), in any weather; near the ice only grayling (Silver, Dec 23: trout a lot rarer)") \
+    X(jig_wait_s,         43, "Fishing", "Lake jigging: a bite after (real s, fishing lv 1; Silver: faster at the start, was 120, then 60; Dec 26: hands-free not too weak)") \
+    X(jig_top_s,          35, "Fishing", "Lake jigging: a bite after (real s, top fishing level), even steps between; was 49") \
     X(trout_wait_s,     1800, "Fishing", "River line: trout bites after (real s, fishing lv 1; Silver, Dec 23: a bit slower, was 1500)") \
     X(trout_jig_s,       240, "Fishing", "River jigging: grayling bites after (real s, fishing lv 1; Silver: worth the walk, was 300)") \
     X(salmon_one_in,       4, "Fishing", "A salmon swims in the river in one hour of this many (Silver; with the salmon bait one in 3)") \
-    X(salmon_pct,         30, "Fishing", "While it is there: this % of river catches, kirp or und, are the salmon") \
+    X(salmon_pct,         45, "Fishing", "While it is there: this % of the kirp's catches at the river's bottom are the salmon (it takes no und since Dec 26)") \
     X(salmon_xp,          90, "Fishing", "Fishing XP for a salmon") \
     X(salmon_cm_lo,       65, "Fishing", "Smallest salmon (cm)") \
     X(salmon_cm_hi,      110, "Fishing", "Biggest salmon (cm)") \
-    X(river_esc_pct,      25, "Fishing", "River: % of trout and grayling that get away while you pull them up (Silver: they can; number mine)") \
-    X(salmon_esc_pct,     40, "Fishing", "River: % of salmon that get away while you pull them up; it stays in the river and can bite again") \
-    X(rod_hold_pct,        5, "Fishing", "River: each rod tier takes this off the chance to get away") \
+    X(river_esc_pct,      25, "Fishing", "River lines (und): % of trout, and burbot in the black river, that get away while you pull them up (Silver: they can; number mine). Not on the kirp: there you fight them (Dec 26)") \
+    X(rod_hold_pct,        5, "Fishing", "River lines: each rod tier takes this off the chance to get away") \
     X(salmon_lv,          15, "Fishing", "Fishing level needed for the river's salmon (Silver)") \
     X(black_lv,           20, "Fishing", "Fishing level needed for the black river in the darkest forest (all of its numbers: Dec 26, Claude's)") \
     X(black_jig_s,       240, "Fishing", "Black river jigging: a bite after (real s, fishing lv 1), as in the other river") \
-    X(asp_pct,             6, "Fishing", "Black river kirp: % asp (tõugjas) when you don't tap A during that jig, the rest eel (angerjas; Silver, Dec 26: instead of the ide)") \
-    X(asp_tap_pct,        25, "Fishing", "...and when you do: the asp hunts what runs") \
-    X(asp_line_pct,       40, "Fishing", "Black river und (baited line): % asp, the rest burbot but for the wels") \
+    X(asp_pct,             6, "Fishing", "Black river kirp near the ice: % asp (tõugjas) when you don't tap A during that jig, the rest eel (angerjas); at the bottom only eel") \
+    X(asp_tap_pct,        25, "Fishing", "...and when you do: the asp hunts what runs (35 for a few hours: the river paid too much)") \
+    X(asp_line_pct,       15, "Fishing", "Black river und (baited line): % asp, the rest burbot but for the wels") \
     X(wels_line_pct,      10, "Fishing", "...and % wels (säga; Silver, Dec 26; all of its numbers Claude's), the biggest fish of all; it never takes the kirp") \
-    X(asp_esc_pct,        45, "Fishing", "Black river: % of asp that get away while you pull them up (eel and burbot: river_esc_pct)") \
-    X(wels_esc_pct,       50, "Fishing", "Black river: % of wels that get away while you pull them up") \
+    X(wels_big_pct,       20, "Fishing", "...with a big bait fish") \
+    X(wels_big_cm,        25, "Fishing", "A bait fish longer than this is a big one (cm)") \
+    X(strike_early_ms,  2000, "Fishing", "Kirp: UP this long (ms) before the bite no longer moves the kirp; still held when the fish bites, it hooks it") \
+    X(strike_ms,        3000, "Fishing", "Kirp: a fish holds on this long (ms, the end of its wait) until you press UP") \
+    X(reel_ms,           700, "Fishing", "Kirp: holding UP brings the fish to the ice in this long (ms), and reel_row_ms more for each row of depth (Silver, Dec 26: the fish comes up while you hold)") \
+    X(reel_row_ms,        12, "Fishing", "...ms for each row; after strike_ms of slack line it is off") \
+    X(fight_size_pct,     40, "Fishing", "Kirp fight: the smallest of a kind pulls this % weaker than its middling one, the biggest this % stronger (Silver, Dec 26: heavier fish pull stronger), a trophy more still") \
+    X(fight_max,          11, "Fishing", "Kirp fight: no fish is stronger than this") \
+    X(fight_heavy_pct,    10, "Fishing", "Kirp fight: each point of a fish's strength (FIGHT in game.c, 0-10) makes it this % slower to bring up") \
+    X(fight_pull,          5, "Fishing", "Kirp fight: holding UP fills the pull meter by this % a second (at 100 the fish tears loose; Silver, Dec 26: let go when the pull is too high)") \
+    X(fight_pull_str,      6, "Fishing", "...and this much more for each point of strength") \
+    X(fight_run_str,       5, "Fishing", "...and this much more again for each point while the fish runs") \
+    X(fight_ease,         90, "Fishing", "Kirp fight: letting go empties the meter by this % a second, half as fast while the fish runs") \
+    X(fight_rod_pct,      10, "Fishing", "Kirp fight: each rod tier makes the meter fill this % slower") \
+    X(asp_esc_pct,        45, "Fishing", "Black river lines: % of asp that get away while you pull them up (burbot: river_esc_pct)") \
+    X(wels_esc_pct,       50, "Fishing", "Black river lines: % of wels that get away while you pull them up") \
     X(ide_xp,             32, "Fishing", "Fishing XP for an ide") \
     X(eel_xp,             36, "Fishing", "Fishing XP for an eel (all of its numbers: Dec 26, Claude's)") \
     X(asp_xp,             80, "Fishing", "Fishing XP for an asp") \
@@ -157,6 +178,7 @@
     X(pike_xp,            40, "Fishing", "Fishing XP for a pike") \
     X(roach_xp,            8, "Fishing", "Fishing XP for a roach") \
     X(burbot_xp,          30, "Fishing", "Fishing XP for a burbot") \
+    X(afk_xp,              9, "Fishing", "Fishing XP for any fish the kirp lands hands-free, without UP (Silver, Dec 26: always the same; number Claude's)") \
     X(ruff_xp,             6, "Fishing", "Fishing XP for a ruff") \
     X(bream_xp,           25, "Fishing", "Fishing XP for a bream") \
     X(whitefish_xp,       26, "Fishing", "Fishing XP for a whitefish (Claude's)") \
@@ -360,6 +382,11 @@
     X(net_span,            80, "Net", "The net's two holes are at most this far apart (px; hole_gap at least)") \
     X(net_white_pct,       30, "Net", "% of the net's fish that are whitefish") \
     X(net_big_pct,         30, "Net", "% of the net's fish that are pike, burbot or zander, the rest small lake fish") \
+    X(net_roach_pct,       40, "Net", "The net's small lake fish: % roach of what the three below leave, the rest perch (the odds the kirp had before its depths)") \
+    X(net_ruff_pct,        15, "Net", "...% ruff") \
+    X(net_ide_pct,          4, "Net", "...% ide") \
+    X(net_bream_pct,        3, "Net", "...% bream") \
+    X(net_bream_far_pct,   10, "Net", "...% bream on the far ice") \
     X(net_xp_pct,          50, "Net", "Fishing XP for a fish from the net, % of one you caught yourself") \
     X(ore_pieces,          3, "Silver", "Pieces of ore in the silver veins in the bear's cave") \
     X(ore_regrow_min,    120, "Silver", "Mined out veins have silver again after (game min; Silver, Dec 23: 2 h, was a day)") \
@@ -458,7 +485,8 @@
     X(cook_ms,          5440, "Cooking", "Cooking one fish takes (ms, before act_speed_pct; the animation is 1360 a round) (Silver, Dec 24: slower, was 2720; number Claude's)") \
     X(spam_ms,           450, "Skills", "Tap A over and over while chopping or jigging: each tap keeps the work fast this long (ms) (Silver, Dec 21)") \
     X(chop_spam_pct,     200, "Skills", "...chopping runs at this % speed while you keep tapping (was double tap, ~2x)") \
-    X(jig_spam_pct,      200, "Skills", "...the jig works at this % speed while you keep tapping (Silver, Dec 22: too fast, was 300)") \
+    X(jig_spam_pct,      200, "Skills", "...the river jig works at this % speed while you keep tapping (Silver, Dec 22: too fast, was 300)") \
+    X(jig_spam_lake_pct, 140, "Skills", "...and the lake's, whose wait is shorter since Dec 26: tapped it is as fast as before") \
     X(mine_spam_pct,     200, "Skills", "...mining silver runs at this % speed while you keep tapping (Silver, Dec 25; the number is the chopping's)") \
     X(act_speed_pct,     130, "Skills", "Actions (drill, set line, land, cook, climb, eat...) play at this % speed (Silver, Dec 21: 100 laggy, 160 a bit too fast)") \
     X(land_time_pct,     115, "Skills", "Landing a fish (reeling in, the flop, holding it up) takes this % of the time it would at act_speed_pct (Silver, Dec 25: a tiny bit slower; number Claude's)") \

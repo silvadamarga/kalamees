@@ -28,16 +28,19 @@ What a cooked, middle-sized fish is worth, in time with the stove lit (normal wi
 
 | Fish | Food | Bones | Where |
 |---|---|---|---|
-| Roach | 15 min | 1 | lake, jigging |
-| Perch | 23 min | 1 | lake, jigging |
-| Whitefish | 1 h 25 min | 1 | lake, jigging, mostly without tapping A |
+| Roach | 15 min | 1 | lake, jigging near the ice |
+| Perch | 23 min | 1 | lake, jigging at any depth |
+| Ruff | 12 min | 1 | lake, jigging at the bottom |
+| Whitefish | 1 h 25 min | 1 | lake, jigging half way down, mostly without tapping A |
+| Bream | 1 h 10 min | 2 | lake, jigging half way down, most under the far ice |
 | Grayling | 1 h 48 min | 1 | river, from Fishing 10 |
-| Ide | 1 h 40 min | 2 | lake, jigging, now and then |
+| Ide | 1 h 40 min | 2 | lake, jigging near the ice, now and then |
 | Eel | 1 h 55 min | 1 | the black river, jigging, from Fishing 20 |
 | Trout | 2 h 20 min | 2 | river, from Fishing 10 |
-| Pike | 2 h 20 min | 3 | lake, baited line |
-| Burbot | 2 h 20 min | 2 | lake, baited line |
-| Asp | 3 h 28 min | 4 | the black river, baited line or a fast jig, from Fishing 20 |
+| Pike | 2 h 20 min | 3 | lake, baited line, best with a roach |
+| Zander | 2 h 20 min | 3 | lake, baited line, or a fast jig at the bottom |
+| Burbot | 2 h 20 min | 2 | lake and black river, baited line, best with a ruff and at night |
+| Asp | 3 h 28 min | 4 | the black river, a fast jig near the ice, seldom a baited line, from Fishing 20 |
 | Salmon | 4 h 37 min | 4 | river, seldom, from Fishing 15 |
 | Wels catfish | 5 h 23 min | 5 | the black river, baited line, seldom, from Fishing 20 |
 | Burnt (any) | 6 min | 1 | the stove at a low Cooking level |
@@ -113,14 +116,25 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 ## Fishing
 
 - With a full pack you can't jig or set a line (the bottom bar says PACK FULL).
-- **Jig** (DOWN at a hole, stand still): a roach or perch in about 1 min. It is quick, but it stops if
-  you move or press B or the arrows. **Keep tapping A** to work the jig
-  about 2x as fast. After a catch it keeps jigging by itself until the pack is full
+- **Jig** (DOWN at a hole, stand still): a roach or perch in about 45 s. It is quick, but it stops if
+  you move or press B. **Keep tapping A** to work the jig
+  faster, 1.4x in the lake and 2x in the rivers. After a catch it keeps jigging by itself until the pack is full
   (only while the game is open).
-- The first jig at a hole decides which fish waits there. It stays the same if you stop and jig again, until you catch it or it gets away.
-- **Whitefish** are shy. In the lake about 1 jig in 7 brings a whitefish if you leave A alone, but only 3 in 100
-  if you tap: even one tap during the jig usually scares it off and a commoner fish comes instead. They never take a baited line or live in the river.
-- **Ide** also live in the lake, by the shore and under the far ice: about 1 jig in 25 brings one.
+- **Depth**: the kirp starts near the ice. While you jig, ↓ lowers the kirp and ↑ raises it. The lake has three depths, shown by small marks beside the line: near the ice,
+  half way down and at the bottom. Shallow holes by the shore and both rivers have two. Each depth has its own fish. They stay the same
+  for the hour or until your next catch or miss, so moving up and down or starting again finds the same ones. You see the fish by the kirp for the last
+  20 seconds; if you move then, it is scared and the wait starts over. Only ↑ in the last 2 seconds before the bite moves nothing.
+- **Pull**: when a fish bites, "BITE!" flashes for 3 seconds. Press ↑ in that time and hold it: the fish comes up while you hold. A moment too soon is fine too, if you keep holding.
+  It swims about and pulls the line, and the **meter** over the hole shows how hard. When the fish runs, the meter fills fast: let go at "LET GO!", and hold again
+  when it has dropped. If it fills up, the fish tears loose. While you don't hold, the fish takes back some line, and after 3 seconds of slack line it is off.
+  ← and → do nothing while a fish is on; B lets it go. Perch, roach and ruff come up if you only hold. Salmon, asp and eel fight the hardest, a heavy fish harder than a small one of its kind, and each rod tier makes the meter fill 10% slower. A fish pulled out gets a second try at a
+  bigger size, also in the rivers: win the fight and it is yours. **Perch, roach and ruff hook themselves** and come up also without ↑, so for them
+  you can jig hands-free. **Any other fish is gone** if you don't pull, and the worm with it. So in the rivers you always have to pull.
+  A fish that comes up without ↑ gives 9 Fishing XP, whatever kind it is. A pulled one gives its own XP, and never less than 9. A bottle comes up without ↑ too. A legendary fish is never lost: it stays at the hole and bites again after the next fish.
+- **Near the ice**: mostly roach and perch, and 1 jig in 10 is an **ide**.
+- **Half way down**: perch, bream (1 in 12, 1 in 7 under the far ice) and the shy **whitefish**: 3 jigs in 10 if you leave A alone, but only 6 in 100
+  if you tap. Even one tap usually scares it off and a commoner fish comes instead. It never takes a baited line or lives in the river.
+- **At the bottom**: perch and ruff. **Zander** hunt what runs: if you tap A, 1 jig in 7 brings one, 1 in 5 under the far ice. Without tapping none.
 - **Bottles**: about one jig bite in 30, in the lake or the river, is a bottle. If you carry no treasure map (see Wood), every other one has one in it,
   the rest a short message. It comes instead of the fish, but the fish stays at the hole and the worm on the hook.
 - **Worms** make the jig twice as fast, on the lake and in the river. Dig them from the compost pile in the bog, just east of
@@ -129,20 +143,23 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   also while the game is off. While they grow you can add more fish. The first pile of a winter has 5 worms. You can carry 999 worms.
   The jig uses a worm by itself if you have one, one for each bite, and
   otherwise your lure. A worm replaces the lure's bonus. You can also grow them at home in the worm room (see The lower floor). The wolf and the bear take your worms too.
-- **Baited line** (UP at a hole) on the lake: it takes a raw roach or perch from your pack as bait. A pike or burbot
-  bites in about 48 min of real time. Then go and land it: a hooked fish gets away after 3 h.
-- **River**: trout and grayling, from Fishing 10. A line gets mostly trout, the jig mostly grayling (1 trout in 10). A line takes 30 min and
+- **Baited line** (UP at a hole) on the lake: it takes a raw roach, ruff or perch from your pack as bait. If you have more than one kind, ← and → choose,
+  ↑ sets the line and B leaves it. A pike, burbot or zander bites in about 48 min of real time. Then go and land it: a hooked fish gets away after 3 h.
+- **The bait matters**: with a roach 70% are pike, 15% burbot and 15% zander. With a ruff 55% are burbot, 30% zander and 15% pike. With a perch it is 55% pike, 30%
+  burbot and 15% zander. Under the far ice zander get 15 points more. Burbot hunt at night: a line set between 18:00 and 6:00 gets them 15 points more often. Both
+  come off the pike first. The lake's lines take your smallest fish of the kind.
+- **River**: trout and grayling, from Fishing 10. A line gets trout. The jig gets grayling near the ice, and at the bottom 1 trout in 5. A line takes 30 min and
   jigging 4 min at Fishing 1 pace. No bait needed, and they are worth more food and XP than the small lake fish.
 - **Salmon** (from Fishing 15): about one hour in 4 a salmon swims through the river. You can see it under the ice, and the bar says so
-  when you come to the river. While it is there, 3 river catches in 10 (jig or line) are the salmon. There is only one
+  when you come to the river. While it is there, 45 in 100 jigs at the bottom are the salmon. It takes no line. There is only one
   at a time. It is 65-110 cm, feeds twice as much as a pike and gives 1 roe, 2 from 80 cm, 3 from 100 cm.
-- **River fish can get away** while you pull them up: trout and grayling 25%, salmon 40%, and 5 points less for each
-  rod tier. A salmon that got away stays in the river and can bite again. Legendary fish never get away.
-- **The black river** (deep in the darkest forest, from Fishing 20): eel, asp and wels catfish live only here. The jig brings mostly eel. The asp hunts what runs, so
-  it is the whitefish the other way round: 1 jig in 4 brings one if you tap A, only 6 in 100 if you don't. Worms work too, and
-  otherwise the river neighbour's lure. A baited line takes a raw roach or perch as on the lake, and gets an asp 2 times in 5, a wels 1 time in 10, else a burbot.
+- **A trout on a baited line can get away** while you pull it up: 25%, and 5 points less for each rod tier. On the kirp only the fight decides.
+  A salmon that got away stays in the river and can bite again.
+- **The black river** (deep in the darkest forest, from Fishing 20): eel, asp and wels catfish live only here. The jig brings mostly eel, at the bottom nothing else. The asp hunts near the ice what runs, so
+  it is the whitefish the other way round: 1 jig in 4 there brings one if you tap A, only 6 in 100 if you don't. Worms work too, and
+  otherwise the river neighbour's lure. A baited line takes bait as on the lake, but your biggest fish of the kind. It gets a wels 1 time in 10, or 1 in 5 with a bait fish over 25 cm, an asp 15 times in 100, else a burbot.
   The wels is the biggest fish of all, 80-150 cm, and never takes the jig.
-  Wels get away 50% of the time while you pull them up, asp 45%, eel and burbot 25%, 5 points less for each rod tier. The net doesn't go in here.
+  From a baited line, wels get away 50% of the time while you pull them up, asp 45%, burbot 25%, 5 points less for each rod tier. On the kirp only the fight decides. The net doesn't go in here.
 - **Far ice** (east of the lake): the fish bite as well as by the shore, but the very biggest keep to the deep
   here, and there are more bream and zander.
 - **Net** (from the workbench): it catches fish by itself, also with the game closed. It hangs between two holes: drill two on the lake close together (as near as the game lets you,
