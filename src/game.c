@@ -471,7 +471,7 @@ typedef struct {
     /* v23: the cave bear (Silver): arrows in it, game minute it died (0 = alive); the bear suit
      * it gives (0 none, 1 got it, 2 wearing it) */
     uint8_t bear_hits, bear_suit, wolf_head, bear_bait;   /* bear_bait (Dec 25; was a pad byte, zero in older saves): raw fish laid before its den */
-      /* wolf_head (Silver, Dec 21; was a pad byte, zero in older saves; from the werewolf since Dec 25, before from the first wolf): 0 none, 1 got it, 2 wearing it */
+      /* wolf_head (Silver, Dec 21; was a pad byte, zero in older saves; from the first wolf, on Dec 25 and 26 from the werewolf): 0 none, 1 got it, 2 wearing it */
     int32_t bear_dead;
     /* v24: maple (Silver): its logs in the box (box[] holds the first three kinds), the skis
      * made from it (0 none, 1 made) and the maples at the dark forest's edge */
@@ -572,6 +572,10 @@ typedef struct {
 _Static_assert(sizeof(Save) <= 3584, "the save no longer fits the Game & Watch save buffer");
 
 static Save S;
+/* The headlamp (Silver, Dec 26): the winter's first werewolf leaves a glowing crystal, and that is its light. No field of its own: S.were tells. */
+static int has_lamp(void) { return S.were >= 2; }
+#define DARK_STOP (DARKER_X - 50)          /* too dark to go on from here without it */
+static int walk_end(void) { return has_lamp() ? WORLD_W - 12 : DARK_STOP; }   /* as far east as you can walk */
 /* The biggest of a kind ever (kept across winters). */
 static int imax(int a, int b);
 static uint16_t *ever_cm(int f) { return f == F_SALMON ? &S.ever_salmon_cm : f == F_WHITEFISH ? &S.ever_whitefish_cm : f >= F_EEL ? &S.ever_deep_cm[f - F_EEL] : f >= F_IDE ? &S.ever_black_cm[f - F_IDE] : &S.ever_cm[f]; }
@@ -643,7 +647,7 @@ static struct {
     uint32_t chop_go;             /* ...and sets off at this R.now: the last tree comes down first */
     uint32_t chop_start;
     int swings, need;
-    uint8_t area, at_boat, at_end, guttered;   /* at_end: at the darkest forest's far end, its line was said */ 
+    uint8_t area, at_boat, at_end, guttered;   /* at_end: as far east as you can walk (walk_end), its line was said */
          /* at_boat: by the snowed-in boat, its line was said */
     int falling;
     uint8_t fall_left;            /* it falls away from you: to the left */
@@ -693,6 +697,7 @@ static struct {
     uint8_t bear_mad, arr_ug, arr_sil, pad_b;   /* bear_mad: it comes for you; arr_ug: the arrow was shot in the cave; arr_sil: it has a silver tip */
     uint8_t were_mad, were_body;     /* the werewolf comes for you; it lies dead where it fell (not saved) */
     uint32_t were_wake, were_swipe, were_hit_at, were_howl;   /* as the bear's below */
+    uint8_t crystal;                 /* the popup about the crystal comes after the fang's */
     uint32_t fang_at;                /* the popup about its fang opens then (0 = none to come) */
     uint32_t were_hurt_at, were_die_at, were_look;   /* silver hit it; it fell; you look its way until (ms, 0 = no) */
     uint32_t bear_wake;              /* it has smelled the fish and comes out of its den then (ms), 0 = no */
@@ -1115,7 +1120,7 @@ static void new_winter(int64_t clock)
 #endif
     for (int i = 0; i < NTREES_ALL; i++) { tree(i)->kind = TREE_POS[i].kind; tree(i)->left = (int8_t)tree_logs(tree(i)->kind); }
     R.act = ACT_NONE; R.chop = -1; R.chop_to = 0; R.falling = -1; R.flop_kind = 0; R.land_jig = 0; R.esc = 0; R.bottle = 0; R.jig_x = 0; R.arr_state = 0; R.act_hole = -1; R.sitting = 0; R.walking = 0; R.auto_dir = 0; R.run = 0;
-    R.show_pack = 0; R.away = 0; R.craft_open = 0; R.shop_open = 0; R.radio_open = 0; R.menu_open = 0; R.char_open = 0; R.nest_pop = 0; R.fang_at = 0; R.banner_until = 0; R.pop_until = 0; R.catch_until = 0;
+    R.show_pack = 0; R.away = 0; R.craft_open = 0; R.shop_open = 0; R.radio_open = 0; R.menu_open = 0; R.char_open = 0; R.nest_pop = 0; R.fang_at = 0; R.crystal = 0; R.banner_until = 0; R.pop_until = 0; R.catch_until = 0;
     R.pxf = S.px << 8;
     say("DAY 1. STAY WARM, STAY FED.");
     R.dirty = 1;
@@ -1259,6 +1264,7 @@ static int load_save(void)
     migrate(from);
     S.pad_trap = 0;
     tent_ice();
+    if (!S.under && S.px > walk_end()) S.px = (int16_t)walk_end();   /* left in the darkest forest when everybody still had a lamp */
     return 1;
 }
 
@@ -3202,6 +3208,7 @@ static const char *const TIPS[] = {
     "THERE IS SILVER IN THE WALL OF THE BEAR'S CAVE. SMELT IT IN THE SMOKE SAUNA. ONE SILVER ARROW FELLS A WOLF, THREE THE CAVE BEAR.",
     "A BURROW GOES ON BEHIND THE BEAR'S DEN. WHAT LIVES THERE LOVES SALMON AND FEARS ONLY SILVER.",
     "THE WEREWOLF LEAVES A FANG. KEEP IT: THE RIVER NEIGHBOUR SAYS NOTHING HOLDS A BIG FISH LIKE ONE.",
+    "THE DARKEST FOREST IS TOO DARK WITHOUT A LIGHT. THE WEREWOLF GUARDS A CRYSTAL THAT GLOWS.",
     "GIVE THE WILD CAT 3 FISH AND IT MOVES IN WITH YOU.",
     "NO CAT AT HOME? MICE TAKE A FISH FROM THE CELLAR EVERY 8 HOURS.",
     "THE LONGER THE FISH, THE MORE IT FILLS YOU.",
@@ -3679,7 +3686,7 @@ static void prowl(Beast *b, uint32_t dt, int speed)
     if (b->xf < (BEAR_HOME - BEAR_RANGE) << 8) b->dir = 1;
     if (b->xf > (BEAR_HOME + BEAR_RANGE) << 8) b->dir = -1;
 }
-enum { NP_NONE, NP_EMPTY, NP_SILVER, NP_BONES, NP_WORMS, NP_FIBRES, NP_MAP, NP_NOTE, NP_BOTTLE_MAP /* these two: from a bottle */, NP_FANG };   /* the popup, R.nest_pop */
+enum { NP_NONE, NP_EMPTY, NP_SILVER, NP_BONES, NP_WORMS, NP_FIBRES, NP_MAP, NP_NOTE, NP_BOTTLE_MAP /* these two: from a bottle */, NP_FANG, NP_CRYSTAL };   /* the popup, R.nest_pop */
 static void were_update(uint32_t dt, int x)
 {
     if (R.fang_at && (int32_t)(R.now - R.fang_at) >= 0 && !R.show_pack && !R.menu_open && !S.dead) {
@@ -3985,8 +3992,8 @@ static int arrow_hits(int ax)
             S.bones = (uint16_t)imin(9999, S.bones + TUN.bones_were);
             sfx(SFX_LEVEL, 4);
             if (!first) { ss(&b, "THE WEREWOLF IS DOWN! +"); si(&b, TUN.bones_were); ss(&b, " BONES AND A FANG"); return AH_GONE; }
-            S.wolf_head = 2;                          /* its head goes on yours (it was the wolf's until Dec 25) */
-            ss(&b, "+"); si(&b, TUN.bones_were); ss(&b, " BONES AND ITS HEAD. WOLVES WILL LET YOU BE");
+            R.crystal = 1;                            /* and has_lamp() from now on */
+            ss(&b, "+"); si(&b, TUN.bones_were); ss(&b, " BONES AND A FANG. WOLVES WILL LET YOU BE");
             S.were_min = imax(1, S.t - S.born);       /* the winter's first is its speedrun time */
             SB bb = sb(R.banner, sizeof R.banner); ss(&bb, "WEREWOLF SPEEDRUN "); dur(&bb, S.were_min); R.banner_until = R.now + 6000;
             send_were();
@@ -4066,10 +4073,11 @@ static int arrow_hits(int ax)
                 if (TUN.wolf_silver) { ss(&b, ", "); si(&b, TUN.wolf_silver); ss(&b, " SILVER"); }
                 ss(&b, ", FUR");
             }   /* Silver: its fur goes on the bed */
+            if (!S.wolf_head) { S.wolf_head = 2; ss(&b, ", HEAD"); }   /* and its head on yours (Silver, Dec 26); a winter whose first wolf fell while the werewolf had it gets it from the next */
             sfx(SFX_LEVEL, 4);
         } else {
             ss(&b, R.wolf_mad || S.were >= 2 ? "HIT THE WOLF " : "THE WOLF ATTACKS! "); si(&b, S.wolf_hits); ss(&b, "/"); si(&b, TUN.wolf_arrows);
-            R.wolf_mad = S.were < 2; R.wolf.until = R.now + 200;   /* in the werewolf's pelt you are one of its own */
+            R.wolf_mad = S.were < 2; R.wolf.until = R.now + 200;   /* who killed the werewolf is one of its own */
             R.wolf.moving = 0;   /* a short flinch, then at you */
             sfx(SFX_GROWL, 3);
         }
@@ -4084,7 +4092,7 @@ static void lying_remove(int i) { S.nlying--; for (; i < S.nlying; i++) S.lying[
 static void arrow_lie(int x, int ug, int left, int n, int sil)
 {
     if (!n) return;
-    x = iclamp(x, ug ? CAVE_L + 24 : 12, ug ? CAVE_R - 24 : WORLD_W - 12);   /* as far as you can walk */
+    x = iclamp(x, ug ? CAVE_L + 24 : 12, ug ? CAVE_R - 24 : walk_end());   /* as far as you can walk */
     for (int i = 0; i < S.nlying; i++) {
         Bundle *q = &S.lying[i];
         if (!(q->at & LIE_UG) == !!ug || iabs((q->at & LIE_X) - x) > 3 || q->n + n > 255) continue;
@@ -5142,7 +5150,7 @@ static void draw_angler_body(const Sprite *a, int f, int x, int y, int flip, int
             if (h < 3) *q = *q == fur ? light : fur;
         }
     }
-    const Sprite *hd = whead ? &SPR_wolf_head : &SPR_suit_head;     /* the bear's (or the werewolf's, Silver) head, worn as a hood */
+    const Sprite *hd = whead ? &SPR_wolf_head : &SPR_suit_head;     /* the bear's (or the wolf's, Silver) head, worn as a hood */
     int left = flip ? a->fw - 1 - (x0 - 3) - (hd->fw - 1) : x0 - 3;
     gfx_sprite_parts(hd, 0, 0, 0, x + left * scale, y + (top + 5 - (hd->h - 1)) * scale, flip, scale);
 }
@@ -5415,7 +5423,11 @@ static void input(uint32_t dt)
     if (S.dead) R.nest_pop = 0;
     int fang_new = R.nest_pop == NP_FANG && R.now - R.nest_pop_t < (uint32_t)imax(0, TUN.fang_pop_ms);   /* it comes right after the fight: it stays a moment, and the buttons work on */
     if (R.nest_pop && pr && !fang_new) {   /* any button shuts the nest's popup, A only after a moment: you may be tapping it to chop faster */
-        if ((pr & ~BTN_A) || R.now - R.nest_pop_t >= (uint32_t)imax(0, R.nest_pop == NP_NOTE ? TUN.note_pop_ms : TUN.nest_pop_ms)) R.nest_pop = 0;
+        if ((pr & ~BTN_A) || R.now - R.nest_pop_t >= (uint32_t)imax(0, R.nest_pop == NP_NOTE ? TUN.note_pop_ms : TUN.nest_pop_ms)) {
+            int more = R.nest_pop == NP_FANG && R.crystal;
+            R.nest_pop = 0;
+            if (more) { R.crystal = 0; R.nest_pop = NP_CRYSTAL; R.nest_pop_t = R.now; SFX(SFX_GIFT); }
+        }
         pr &= ~BTN_A;
         if (pr & BTN_B) return;   /* A and B do nothing more */
     }
@@ -5530,7 +5542,7 @@ static void input(uint32_t dt)
     int to = R.chop_to == TO_WILLOW ? WILLOW_X + 12 * willow_side() : R.chop_to ? chop_spot(R.chop_to - 1) : 0;
     int dir = (b & BTN_LEFT) ? -1 : (b & BTN_RIGHT) ? 1 : !R.chop_to ? R.auto_dir : (int32_t)(R.now - R.chop_go) < 0 ? 0 : to < px() ? -1 : 1;   /* the tree comes down first */
     if (dir && !busy()) {
-        int lo = S.under ? (S.px >= DARK_X ? CAVE_L + 24 : S.under == 2 ? low_left() : bunker_left() + 8) : 12, hi = S.under ? (S.px >= DARK_X ? CAVE_R - 24 : S.under == 2 ? low_right() : S.radio == 1 ? RADIO_X + RADIO_W - 6 : RADIO_X - 3) : WORLD_W - 12;
+        int lo = S.under ? (S.px >= DARK_X ? CAVE_L + 24 : S.under == 2 ? low_left() : bunker_left() + 8) : 12, hi = S.under ? (S.px >= DARK_X ? CAVE_R - 24 : S.under == 2 ? low_right() : S.radio == 1 ? RADIO_X + RADIO_W - 6 : RADIO_X - 3) : walk_end();
         if (!R.walking) { R.walking = 1; R.walk_start = R.now; }
         R.chop = -1;
         S.face = (int8_t)dir;
@@ -5543,8 +5555,8 @@ static void input(uint32_t dt)
         int by = !S.under && iabs(S.px - BOAT_X) <= 12;      /* a hint each time you come to it */
         if (by && !R.at_boat) say("A BOAT, SNOWED IN TILL SPRING");
         R.at_boat = (uint8_t)by;
-        int end = !S.under && S.px >= WORLD_W - 24;
-        if (end && !R.at_end) say("NO WAY ON FROM HERE");
+        int end = !S.under && S.px >= walk_end() - 12;
+        if (end && !R.at_end) say(has_lamp() ? "NO WAY ON FROM HERE" : "TOO DARK TO GO ON. YOU NEED A LIGHT");
         R.at_end = (uint8_t)end;
         if (area != R.area && !by) {                         /* the old forest begins by the boat: its name after the hint */
             if (area == 1) say("DEEP WOODS: PINE AND BIRCH");
@@ -6691,17 +6703,17 @@ static void draw_dark_forest(void)
     }
 }
 /* The darkest forest (Silver, Dec 26: "focus on the darkness"). Its trees are giants and shut out the sky (draw_darker_trees). draw_darkest lays
- * the dark over the finished picture: you see just a little of it, and a little more in the beam of your headlamp, which
- * everybody has and which lights by itself out here. It shines the way you face and reaches less far the deeper you go; behind
+ * the dark over the finished picture: you see just a little of it, and a little more in the beam of your headlamp, the
+ * werewolf's crystal (has_lamp; without it you can't go in), which lights by itself out here. It shines the way you face and reaches less far the deeper you go; behind
  * you it is dark. Something is out there, one thing and never more (Silver: fewer eyes, scary): its eyes open right behind you
- * when the lamp's flame gutters, and when you stand still it comes closer with every blink. Walk and it is gone. It never touches you. */
+ * when the crystal's light gutters, and when you stand still it comes closer with every blink. Walk and it is gone. It never touches you. */
 #define LAMP_X (DARKER_X - 40)             /* lit from here on */
 static int lamp_dx = 5, lamp_dy = 28;      /* the lamp on his hat in this frame: px ahead of him, px over the ground (lamp_find) */
-static int lamp_on(void) { return !S.under && !S.asleep && px() >= LAMP_X; }
+static int lamp_on(void) { return has_lamp() && !S.under && !S.asleep && px() >= LAMP_X; }
 static int lamp_dir(void) { return S.face < 0 ? -1 : 1; }
 static int lamp_wx(void) { return px() + lamp_dir() * lamp_dx; }
 static int lamp_wy(void) { return GROUND_Y - lamp_dy; }
-/* The flame gutters once in FLAME_MS: ms into it, -1 while it burns well */
+/* The light gutters once in FLAME_MS: ms into it, -1 while it shines well */
 #define FLAME_MS 17000u
 #define GUTTER_MS 1700
 static int gutter_t(void)
@@ -7285,11 +7297,11 @@ static void lamp_find(const Sprite *a, int f)              /* where the front of
     if (top < 0) { lamp_dx = 5; lamp_dy = 28; return; }
     lamp_dx = x1 - a->ax; lamp_dy = a->ay - top - 2;
 }
-static void draw_lamp(void)                                 /* a miner's lamp on the front of the hat */
+static void draw_lamp(void)                                 /* the crystal in a miner's lamp on the front of the hat */
 {
     if (!lamp_on()) return;
     int x = lamp_wx() - cam, y = vy(lamp_wy()), d = lamp_dir(), low = gutter_t() >= 350;
-    gfx_rect(d > 0 ? x - 1 : x, y - 1, 2, 3, C_I);         /* the reflector and the flame in it */
+    gfx_rect(d > 0 ? x - 1 : x, y - 1, 2, 3, C_I);         /* the reflector and the crystal in it */
     gfx_rect(x + d, y - 1, 1, 3, low ? C_M : C_Y); gfx_rect(x + d, y, 1, 1, low ? C_O : C_W);
     if (!low) gfx_rect(x + 2 * d, y, 1, 1, C_W);
 }
@@ -9656,7 +9668,7 @@ static void draw_char(void)
         }
         if (sel) { gfx_text(196, y + 7, "<", C_Y); gfx_text(274, y + 7, ">", C_Y); }
         if (p == CR_WOLF) {
-            gfx_text(154, y + 7, "WEREWOLF", C_L);
+            gfx_text(154, y + 7, "WOLF", C_L);
             gfx_text_right(sel ? 272 : 280, y + 7, S.wolf_head == 2 ? "ON" : "OFF", C_W);
             continue;
         }
@@ -9800,8 +9812,18 @@ static void draw_fang_pop(void)      /* what the werewolf left (Dec 25) */
     gfx_text_center(cx, y + 13, "A WEREWOLF'S FANG!", C_Y);
     gfx_text_center(cx, y + 28, "SOMEONE MAY WANT IT", C_W);
 }
+static void draw_crystal_pop(void)   /* the winter's first werewolf's other gift (Silver, Dec 26) */
+{
+    const int x = 30, y = 98, w = 260, h = 48, cx = x + 42 + (w - 42 - 6) / 2;
+    draw_box(x, y, w, h, C_K, C_Y);
+    gfx_sprite_parts(&SPR_i_crystal, 0, 0, 0, x + 10, y + (h - 3 * SPR_i_crystal.h) / 2, 0, 3);
+    gfx_text_center(cx, y + 9, "A GLOWING CRYSTAL!", C_Y);
+    gfx_text_center(cx, y + 22, "IT IS YOUR HEADLAMP NOW,", C_W);
+    gfx_text_center(cx, y + 33, "FOR THE DARKEST FOREST", C_W);
+}
 static void draw_nest_pop(void)
 {
+    if (R.nest_pop == NP_CRYSTAL) { draw_crystal_pop(); return; }
     if (R.nest_pop == NP_FANG) { draw_fang_pop(); return; }
     if (R.nest_pop >= NP_NOTE) { draw_bottle_pop(); return; }
     const int x = 40, y = 98, w = 240, h = 56, cx = x + 46 + (w - 46 - 6) / 2;   /* in the ground, under you: you see the chopping go on */
