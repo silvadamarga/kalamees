@@ -158,7 +158,7 @@
     X(hot_pct,            35, "Radio", "The fish the forecast names: this % of catches where it lives are that fish") \
     X(hot_wait_pct,       70, "Radio", "The fish the forecast names bites after this % of the usual wait") \
     X(mast_h,             64, "Radio", "The radio aerial's mast: px above the snow (Silver: up into the sky)") \
-    X(escape_s,        10800, "Fishing", "Hooked fish gets away after (real s)") \
+    X(escape_s,        36000, "Fishing", "Hooked fish gets away after (real s; Silver, Dec 26: a night or a workday, was 10800)") \
     X(hole_catches,       10, "Fishing", "Fish per hole before it is fished out (Silver, Dec 23; was 8)") \
     X(hole_rest_min,      60, "Fishing", "Fished-out hole recovers after (game min)") \
     X(holes_extra,         1, "Fishing", "Open holes allowed = lines you can set + this; resting holes do not count (Silver: holes need a limit)") \
@@ -267,9 +267,9 @@
     X(xmas_from,        1201, "Stove & wood", "The spruces wear Christmas lights from this date (month * 100 + day; Silver, Dec 24; the dates are Claude's)") \
     X(xmas_to,           106, "Stove & wood", "The last day of the Christmas lights on the spruces (month * 100 + day)") \
     X(tree_logs,           3, "Stove & wood", "Logs per tree") \
-    X(regrow_spruce,      30, "Stove & wood", "A spruce stump grows back after (game min; Silver, Dec 24: was 60 for all trees, the first hour was a 50 min wait)") \
-    X(regrow_pine,        45, "Stove & wood", "A pine stump grows back after (game min; Silver, Dec 24: was 60)") \
-    X(regrow_birch,       60, "Stove & wood", "A birch stump grows back after (game min)") \
+    X(regrow_spruce,      15, "Stove & wood", "A spruce stump grows back after (game min; Silver, Dec 26: was 30, and 60 for all trees until Dec 24, the first hour was a 50 min wait)") \
+    X(regrow_pine,        25, "Stove & wood", "A pine stump grows back after (game min; Silver, Dec 26: was 45, 60 until Dec 24)") \
+    X(regrow_birch,       35, "Stove & wood", "A birch stump grows back after (game min; Silver, Dec 26: was 60)") \
     X(regrow_maple,       60, "Stove & wood", "A maple stump grows back after (game min)") \
     X(chop_reach_px,      32, "Stove & wood", "A picks the nearest standing tree this near (px) and walks to it; with a treasure map in the pack only 14, as A digs on open ground (Silver, Dec 25; number Claude's)") \
     X(chop_walk_px,      360, "Stove & wood", "A tree falls: walk on to the next one of its kind this near (px), till the sled is full; 0 = stop (Silver, Dec 24; number Claude's)") \

@@ -85,7 +85,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 
 ## Wood
 
-- Each tree gives 3 logs. Its stump grows back in 30 minutes for a spruce, 45 for a pine and an hour for a birch or a maple.
+- Each tree gives 3 logs. Its stump grows back in 15 minutes for a spruce, 25 for a pine, 35 for a birch and an hour for a maple.
 - **Spruce**: from Woodcutting 1, about 35 min of heat a log in normal weather. **Pine**: from Woodcutting 10, 51 min.
   **Birch**: from Woodcutting 15, 1 h 10 min and slower to chop. **Maple**: from Woodcutting 20, 1 h 33 min, the
   slowest; two maples stand where the dark forest begins, past the far ice. Every level above a tree's own
@@ -144,7 +144,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   The jig uses a worm by itself if you have one, one for each bite, and
   otherwise your lure. A worm replaces the lure's bonus. You can also grow them at home in the worm room (see The lower floor). The wolf and the bear take your worms too.
 - **Baited line** (UP at a hole) on the lake: it takes a raw roach, ruff or perch from your pack as bait. If you have more than one kind, ← and → choose,
-  ↑ sets the line and B leaves it. A pike, burbot or zander bites in about 48 min of real time. Then go and land it: a hooked fish gets away after 3 h.
+  ↑ sets the line and B leaves it. A pike, burbot or zander bites in about 48 min of real time. Then go and land it: a hooked fish gets away after 10 h.
 - **The bait matters**: with a roach 70% are pike, 15% burbot and 15% zander. With a ruff 55% are burbot, 30% zander and 15% pike. With a perch it is 55% pike, 30%
   burbot and 15% zander. Under the far ice zander get 15 points more. Burbot hunt at night: a line set between 18:00 and 6:00 gets them 15 points more often. Both
   come off the pike first. The lake's lines take your smallest fish of the kind.

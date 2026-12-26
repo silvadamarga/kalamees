@@ -39,6 +39,8 @@ Fishing (Silver's check-in pace): set lines are timed in real seconds, perch 20 
 TREE and RECIPE tables in src/game.c. The dev dashboard (below) changes them live.
 A hole gives 10 fish (8 until Dec 23, Silver), then is fished out for 1 h. Cooked perch = 1 h of food (pike 80 points, burnt 15 min).
 Trees give 3 logs: spruce (WC 1) 10-20 s, 45 min heat; pine (WC 10) 10-20 s, 66 min; birch (WC 15) ~30 s, 90 min (Dec 18: 15/22/30 min a log).
+Faster start (Silver, Dec 26): stumps grow back in 15 min (spruce, was 30), 25 (pine, was 45) and 35 (birch, was 60), maple still 60; a hooked fish waits 10 h, was 3 h (a night or a workday). A net's fish never get away; it is full after 12 h.
+The bots showed why: after the first 4 minutes there was nothing to build until Woodcutting 10, about 1 h away, and with breaks of 4 h every fish on a line was gone. The times are Claude's.
 World: the bog (0-480) | mixed woods (480-800) | the river (800-1120) | old forest (1120-1760) |
 deep woods (1760-2400) | the picture (2400-3756) | far ice (3756-4396, then the dark forest to 5356 and the darkest forest to 6956, with the black river at 5996-6366; the biggest fish). The western ones are the
 deep-woods soil with their own 320x56 sky-and-treeline band on top (band_bog/mix/old/river.png from art/scripts/west.py,
