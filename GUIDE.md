@@ -39,7 +39,7 @@ What a cooked, middle-sized fish is worth, in time with the stove lit (normal wi
 | Trout | 2 h 20 min | 2 | river, from Fishing 10 |
 | Pike | 2 h 20 min | 3 | lake, baited line, best with a roach |
 | Zander | 2 h 20 min | 3 | lake, baited line, or a fast jig at the bottom |
-| Burbot | 2 h 20 min | 2 | lake and black river, baited line, best with a ruff and at night |
+| Burbot | 2 h 20 min | 2 | lake, baited line, best with a ruff and at night; black river, baited line or jigging at the bottom |
 | Asp | 3 h 28 min | 4 | the black river, a fast jig near the ice, seldom a baited line, from Fishing 20 |
 | Salmon | 4 h 37 min | 4 | river, seldom, from Fishing 15 |
 | Wels catfish | 5 h 23 min | 5 | the black river, baited line, seldom, from Fishing 20 |
@@ -127,7 +127,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   20 seconds; if you move then, it is scared and the wait starts over. Only ↑ in the last 2 seconds before the bite moves nothing.
 - **Pull**: when a fish bites, "BITE!" flashes for 3 seconds. Press A or ↑ in that time and hold it: the fish comes up while you hold. A moment too soon is fine too, if you keep holding.
   If you were holding A to jig faster, let go and press it again.
-  It swims about and pulls the line, and the **meter** over the hole shows how hard. When the fish runs, the meter fills fast: let go at "LET GO!", and hold again
+  It swims about and pulls the line, and the **meter** under the lure, where "BITE!" was, shows how hard. When the fish runs, the meter fills fast: let go at "LET GO!", and hold again
   when it has dropped. If it fills up, the fish tears loose. You can see and hear it too: the rod bends deeper and the reel clicks faster and higher the harder it pulls (just under the ice always at its fastest), and the line creaks when it is time to let go. An oversized fish takes longer to bring up. While you don't hold, the fish takes back some line, and after 3 seconds of slack line it is off.
   ← and → do nothing while a fish is on; B lets it go. Perch, roach and ruff come up if you only hold A or ↑. Salmon, asp and eel fight the hardest, a heavy fish harder than a small one of its kind, and each rod tier makes the meter fill 10% slower. A fish pulled out gets a second try at a
   bigger size, also in the rivers: win the fight and it is yours. You see how big it is while you pull. **Perch, roach and ruff hook themselves** and come up also without a pull, so for them
@@ -136,7 +136,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 - **The catch**: he holds the fish up for 5 seconds before he goes on. A keeps it, and so does waiting. B takes a picture and lets the fish go: the catch, its XP and the record still count. Press B once more to stop jigging too.
   The card says when it is **undersized** (in the smallest third of its kind's usual sizes, or under them) or **oversized** (longer than its kind usually gets).
 - **Near the ice**: mostly roach and perch, and 1 jig in 10 is an **ide**.
-- **Half way down**: perch, bream (1 in 12, 1 in 7 under the far ice) and the shy **whitefish**: 3 jigs in 10 if you leave A alone, but only 6 in 100
+- **Half way down**: perch, some roach, bream (1 in 7 if you tap A, 1 in 9 if you don't; under the far ice 2 in 9 and 1 in 6) and the shy **whitefish**: 3 jigs in 10 if you leave A alone, but only 6 in 100
   if you tap or hold it. Even one tap usually scares it off and a commoner fish comes instead. It never takes a baited line or lives in the river.
 - **At the bottom**: perch and ruff. **Zander** hunt what runs: if you tap A, 1 jig in 7 brings one, 1 in 5 under the far ice. Without tapping none. Holding A counts as tapping.
 - **Bottles**: about one jig bite in 30, in the lake or the river, is a bottle. If you carry no treasure map (see Wood), every other one has one in it,
@@ -154,18 +154,18 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 - **The bait matters**: with a roach 70% are pike, 15% burbot and 15% zander. With a ruff 55% are burbot, 30% zander and 15% pike. With a perch it is 55% pike, 30%
   burbot and 15% zander. Under the far ice zander get 15 points more. Burbot hunt at night: a line set between 18:00 and 6:00 gets them 15 points more often. Both
   come off the pike first. The lake's lines take your smallest fish of the kind.
-- **River**: trout and grayling, from Fishing 10. A line gets trout. The jig gets mostly grayling: near the ice 1 in 5 is a trout, at the bottom 2 in 5. A line takes 30 min and
+- **River**: trout and grayling, from Fishing 10. A line gets trout, and 3 times in 10 a grayling. The jig gets mostly grayling: near the ice 1 in 3 is a trout, at the bottom 2 in 5. A line takes 30 min and
   jigging about 5 min at Fishing 1 pace. No bait needed, and they are worth more food and XP than the small lake fish.
 - **Salmon** (from Fishing 15): about one hour in 4 a salmon swims through the river. You can see it under the ice, and the bar says so
   when you come to the river. While it is there, 45 in 100 jigs at the bottom are the salmon. It takes no line. There is only one
   at a time. It is 65-110 cm, feeds twice as much as a pike and gives 1 roe, 2 from 80 cm, 3 from 100 cm.
-- **A trout on a baited line can get away** while you pull it up: 25%, and 5 points less for each rod tier. On the kirp only the fight decides.
+- **A fish on a river line can get away** while you pull it up: 25%, and 5 points less for each rod tier. On the kirp only the fight decides.
   A salmon that got away stays in the river and can bite again.
-- **The black river** (deep in the darkest forest, from Fishing 20): eel, asp and wels catfish live only here. The jig brings mostly eel, at the bottom nothing else. The asp hunts near the ice what runs, so
-  it is the whitefish the other way round: 1 jig in 4 there brings one if you tap A, only 6 in 100 if you don't. Worms work too, and
-  otherwise the river neighbour's lure. A baited line takes bait as on the lake, but your biggest fish of the kind. It gets a wels 1 time in 10, or 1 in 5 with a bait fish over 25 cm, an asp 15 times in 100, else a burbot.
+- **The black river** (deep in the darkest forest, from Fishing 20): eel, asp and wels catfish live only here. The jig brings mostly eel, near the ice also trout and at the bottom 2 burbot in 5. The asp hunts near the ice what runs, so
+  it is the whitefish the other way round: 1 jig in 4 there brings one if you tap A, only 1 in 10 if you don't. Worms work too, and
+  otherwise the river neighbour's lure. A baited line takes bait as on the lake, but your biggest fish of the kind. It gets a wels 1 time in 10, or 1 in 5 with a bait fish over 25 cm, an asp 15 times in 100, a zander 20 times, else a burbot.
   The wels is the biggest fish of all, 80-150 cm, and never takes the jig.
-  From a baited line, wels get away 50% of the time while you pull them up, asp 45%, burbot 25%, 5 points less for each rod tier. On the kirp only the fight decides. The net doesn't go in here.
+  From a baited line, wels get away 50% of the time while you pull them up, asp 45%, burbot and zander 25%, 5 points less for each rod tier. On the kirp only the fight decides. The net doesn't go in here.
 - **Far ice** (east of the lake): the fish bite as well as by the shore, but the very biggest keep to the deep
   here, and there are more bream and zander.
 - **Net** (from the workbench): it catches fish by itself, also with the game closed. It hangs between two holes: drill two on the lake close together (as near as the game lets you,
@@ -293,13 +293,13 @@ Tasks give no XP of their own; the fish gave theirs when you caught it. Bring th
 | Pike | 3 | 1 to 3 | 4 to 11 |
 | Whitefish | 5 | 2 to 5 | 4 to 9 |
 | Burbot | 5 | 1 or 2 | 5 or 10 |
-| Bream | 8 | 1 or 2 | 6 or 11 |
+| Bream | 8 | 1 to 3 | 4 to 11 |
 | Ide | 8 | 1 or 2 | 5 or 10 |
 | Zander | 8 | 1 to 3 | 3 to 10 |
-| Grayling | 10 | 3 to 6 | 6 to 12 |
+| Grayling | 10 | 3 to 6 | 7 to 14 |
 | Trout | 10 | 1 or 2 | 6 or 12 |
 | Salmon | 15 | 1 | 12 |
-| Eel (with the headlamp) | 20 | 3 to 6 | 6 to 13 |
+| Eel (with the headlamp) | 20 | 2 to 4 | 6 to 13 |
 | Asp (with the headlamp) | 20 | 1 or 2 | 7 or 13 |
 
 - The higher your level, the more he asks for. He never wants the same kind twice running, and a salmon only when one swims by within 3 hours.
