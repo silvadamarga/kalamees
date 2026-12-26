@@ -116,17 +116,17 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 ## Fishing
 
 - With a full pack you can't jig or set a line (the bottom bar says PACK FULL).
-- **Jig** (DOWN at a hole, stand still): a roach or perch in about 1 min. It is quick, but it stops if
+- **Jig** (DOWN at a hole, stand still): a roach or perch in about 45 s. It is quick, but it stops if
   you move or press B. **Keep tapping A** to work the jig
-  about 2x as fast. After a catch it keeps jigging by itself until the pack is full
+  faster, 1.4x in the lake and 2x in the rivers. After a catch it keeps jigging by itself until the pack is full
   (only while the game is open).
-- **Depth**: while you jig, ↓ lowers the kirp and ↑ raises it. The lake has three depths, shown by small marks beside the line: near the ice,
+- **Depth**: the kirp starts near the ice. While you jig, ↓ lowers the kirp and ↑ raises it. The lake has three depths, shown by small marks beside the line: near the ice,
   half way down and at the bottom. Shallow holes by the shore and both rivers have two. Each depth has its own fish. They stay the same
   for the hour or until your next catch or miss, so moving up and down or starting again finds the same ones. You see the fish by the kirp for the last
   20 seconds; if you move then, it is scared and the wait starts over.
 - **Pull**: when a fish bites, "BITE!" flashes for 3 seconds. Press ↑ to pull it out. A fish pulled out in time gets a second try at a
-  bigger size, and river fish get away 10 points less. **Perch, roach, ruff and eel hook themselves** and come up also without ↑, so for them
-  you can jig hands-free. **Any other fish is gone** if you don't pull, and the worm with it. A legendary fish and a bottle are never lost: they bite again until you pull.
+  bigger size, and river fish get away 10 points less. **Perch, roach and ruff hook themselves** and come up also without ↑, so for them
+  you can jig hands-free. **Any other fish is gone** if you don't pull, and the worm with it. So in the rivers you always have to pull. A legendary fish and a bottle are never lost: they bite again until you pull.
 - **Near the ice**: mostly roach and perch, and 1 jig in 10 is an **ide**.
 - **Half way down**: perch, bream (1 in 12, 1 in 7 under the far ice) and the shy **whitefish**: 3 jigs in 10 if you leave A alone, but only 6 in 100
   if you tap. Even one tap usually scares it off and a commoner fish comes instead. It never takes a baited line or lives in the river.

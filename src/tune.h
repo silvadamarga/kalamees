@@ -34,8 +34,8 @@
     X(night_to,            6, "Fishing", "...and ends") \
     X(und_far_zander,     15, "Fishing", "Und on the far ice: this much more zander, instead of pike first") \
     X(trout_kirp_pct,     20, "Fishing", "River kirp at the bottom: % trout, the rest grayling (harjus), in any weather; near the ice only grayling (Silver, Dec 23: trout a lot rarer)") \
-    X(jig_wait_s,         60, "Fishing", "Lake jigging: a bite after (real s, fishing lv 1; Silver: faster at the start, was 120)") \
-    X(jig_top_s,          49, "Fishing", "Lake jigging: a bite after (real s, top fishing level), even steps between; 50 at level 30, as it was") \
+    X(jig_wait_s,         43, "Fishing", "Lake jigging: a bite after (real s, fishing lv 1; Silver: faster at the start, was 120, then 60; Dec 26: hands-free not too weak)") \
+    X(jig_top_s,          35, "Fishing", "Lake jigging: a bite after (real s, top fishing level), even steps between; was 49") \
     X(trout_wait_s,     1800, "Fishing", "River line: trout bites after (real s, fishing lv 1; Silver, Dec 23: a bit slower, was 1500)") \
     X(trout_jig_s,       240, "Fishing", "River jigging: grayling bites after (real s, fishing lv 1; Silver: worth the walk, was 300)") \
     X(salmon_one_in,       4, "Fishing", "A salmon swims in the river in one hour of this many (Silver; with the salmon bait one in 3)") \
@@ -470,7 +470,8 @@
     X(cook_ms,          5440, "Cooking", "Cooking one fish takes (ms, before act_speed_pct; the animation is 1360 a round) (Silver, Dec 24: slower, was 2720; number Claude's)") \
     X(spam_ms,           450, "Skills", "Tap A over and over while chopping or jigging: each tap keeps the work fast this long (ms) (Silver, Dec 21)") \
     X(chop_spam_pct,     200, "Skills", "...chopping runs at this % speed while you keep tapping (was double tap, ~2x)") \
-    X(jig_spam_pct,      200, "Skills", "...the jig works at this % speed while you keep tapping (Silver, Dec 22: too fast, was 300)") \
+    X(jig_spam_pct,      200, "Skills", "...the river jig works at this % speed while you keep tapping (Silver, Dec 22: too fast, was 300)") \
+    X(jig_spam_lake_pct, 140, "Skills", "...and the lake's, whose wait is shorter since Dec 26: tapped it is as fast as before") \
     X(mine_spam_pct,     200, "Skills", "...mining silver runs at this % speed while you keep tapping (Silver, Dec 25; the number is the chopping's)") \
     X(act_speed_pct,     130, "Skills", "Actions (drill, set line, land, cook, climb, eat...) play at this % speed (Silver, Dec 21: 100 laggy, 160 a bit too fast)") \
     X(land_time_pct,     115, "Skills", "Landing a fish (reeling in, the flop, holding it up) takes this % of the time it would at act_speed_pct (Silver, Dec 25: a tiny bit slower; number Claude's)") \

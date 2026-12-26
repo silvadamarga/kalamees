@@ -14,7 +14,7 @@
 <ol>
 <li><b>Chop wood.</b> The woods are to the west. Press A at a tree. The sled holds {{sled_base}} logs.</li>
 <li><b>Light the stove.</b> Climb down the hatch, stand at the stove and press ↓. In the warmth your food lasts longer.</li>
-<li><b>Go to the lake.</b> A drills a hole, ↓ jigs. The first perch or roach comes in about {{dur(jig_wait_s / 60)}}.</li>
+<li><b>Go to the lake.</b> A drills a hole, ↓ jigs. The first perch or roach comes in about {{jig_wait_s}} s.</li>
 <li><b>Set a line.</b> Press ↑ at the hole, with a raw roach, ruff or perch as bait. In about {{dur(pike_wait_s / 60)}} the flag is up and a pike, burbot or zander is on the line.</li>
 <li><b>Cook and eat.</b> A at the stove cooks all your raw fish, the biggest first. B stops. To eat, open the pack with TIME, pick a fish and press A.</li>
 <li><b>Dig rooms.</b> The workshop comes first. After that, fish and chop a little extra every day.</li>
@@ -29,7 +29,7 @@
 <tbody>
 <tr><td><b>◀ ▶</b></td><td>arrows, A and D</td><td>Walk. Tap twice to keep walking; any other button stops you. Tap three times to run: {{run_pct - 100}}% faster ({{run_ski_pct - 100}}% on skis), but it takes {{run_energy}}% of your energy a second and stops at {{run_stop}}%.</td></tr>
 <tr><td><b>▲ ▼</b></td><td>arrows, W and S</td><td>Set a line (▲) or jig (▼) at a hole, put wood in the stove, climb up and down the ladder.</td></tr>
-<tr><td><b>A</b></td><td>X, K, space</td><td>Act: chop, drill, cook, dig. Keep tapping while you chop, jig or mine silver to work twice as fast.</td></tr>
+<tr><td><b>A</b></td><td>X, K, space</td><td>Act: chop, drill, cook, dig. Keep tapping while you chop, jig or mine silver to work up to twice as fast.</td></tr>
 <tr><td><b>B</b></td><td>Z, J</td><td>Stop working. Outside, hold and let go to shoot the bow. At home, it tells what the room is for.</td></tr>
 <tr><td><b>TIME</b></td><td>T</td><td>Pack, supplies and skills.</td></tr>
 <tr><td><b>GAME</b></td><td>G, Enter</td><td>Menu: difficulty, language, how to play, new winter.</td></tr>
@@ -85,15 +85,15 @@
 </tbody></table></div>
 <h3>Jigging and baited lines</h3>
 <ul>
-<li><b>Jigging (▼)</b> is quick: a fish about every {{dur(jig_wait_s / 60)}}, faster at higher levels. It goes on by itself until the pack is full. It works only while the game is open.</li>
+<li><b>Jigging (▼)</b> is quick: a fish about every {{jig_wait_s}} s, faster at higher levels. It goes on by itself until the pack is full. It works only while the game is open.</li>
 <li><b>Worms</b> {{pic('i_worm')}} make jigging {{worm_pct}}% quicker. Dig {{worm_dig}} from the compost pile in the bog, or grow them in the worm room. Feed the empty pile {{compost_bones}} bones (A) for {{worm_dig}} worms, or as many fish as you like (▲), {{worm_dig}} worms for each. They are there {{dur(worm_back_min)}} after the last feeding. Each bite takes one worm. Without worms you jig with your lure.</li>
 <li><b>A baited line (▲)</b>, called “und” in the game, fishes for you even when the game is closed. Come and land the fish within {{dur(escape_s / 60)}}, or it gets away.</li>
 <li><b>The bait matters:</b> a roach is best for pike ({{100 - und_roach_burbot - und_roach_zander}}%), a ruff for burbot ({{und_ruff_burbot}}%) and zander ({{und_ruff_zander}}%). A perch gets {{100 - und_perch_burbot - und_perch_zander}}% pike and {{und_perch_burbot}}% burbot. If you have several kinds, ◀ ▶ choose and ▲ sets the line. A line set between {{night_from}}:00 and {{night_to}}:00 gets more burbot, and the far ice has more zander.</li>
 <li>You start with {{lines_start}} lines. You get one more at Fishing levels {{line2_lv}}, {{line3_lv}} and {{line4_lv}}.</li>
 <li>{{pic('net')}} <b>The net</b> (Fishing {{net_lv}}) hangs between two lake holes close together. Drill them, then press ▲ at each: an und goes in with an end of the net, no bait fish needed. The net takes 2 of your lines. It catches a fish every {{dur(net_every_min)}}, {{net_hold}} at most. {{net_white_pct}}% are whitefish and {{net_big_pct}}% pike, burbot or zander.</li>
 <li>The net works even when the game is closed. A lifts it. ▲ at an empty net takes it out, so you can set it elsewhere. Its fish give {{net_xp_pct}}% of the XP and set no records. You make it of cord at the workbench.</li>
-<li><b>Depth:</b> while you jig, ▲ and ▼ move the kirp. The lake has three depths, shallow holes by the shore and both rivers two. Each has its own fish, the same ones for the hour or until your next catch or miss. If you move once you see the fish, it is scared and the wait starts over.</li>
-<li><b>Pull:</b> when a fish bites, you have {{dec(strike_ms)}} s to press ▲. In time, the fish gets a second try at a bigger size and river fish get away {{strike_hold_pct}} percentage points less. <b>Perch, roach, ruff and eel hook themselves</b>, so for them you can jig hands-free. Any other fish is gone without a pull. A legendary fish and a bottle bite again until you pull.</li>
+<li><b>Depth:</b> the kirp starts near the ice. While you jig, ▲ and ▼ move it. The lake has three depths, shallow holes by the shore and both rivers two. Each has its own fish, the same ones for the hour or until your next catch or miss. If you move once you see the fish, it is scared and the wait starts over.</li>
+<li><b>Pull:</b> when a fish bites, you have {{dec(strike_ms)}} s to press ▲. In time, the fish gets a second try at a bigger size and river fish get away {{strike_hold_pct}} percentage points less. <b>Perch, roach and ruff hook themselves</b>, so for them you can jig hands-free. Any other fish is gone without a pull, so in the rivers you always have to pull. A legendary fish and a bottle bite again until you pull.</li>
 <li><b>Near the ice:</b> roach, perch and {{ide_pct}}% <b>ide</b>. <b>Half way down:</b> perch, whitefish and bream, more bream under the far ice. <b>At the bottom:</b> perch and ruff, and <b>zander</b> if you tap A: {{zander_tap_pct}}%, under the far ice {{zander_tap_far_pct}}%.</li>
 <li><b>Bottles:</b> about one jig bite in {{bottle_one_in}} is a bottle. If you carry no treasure map, {{bottle_map_pct}}% have one, and the rest a short message. The fish stays at the hole.</li>
 <li><b>Whitefish</b> are shy and like a calm jig half way down in the lake: {{whitefish_pct}}% of catches there when you don't tap A, only {{whitefish_tap_pct}}% when you do. Even one tap usually scares it off.</li>

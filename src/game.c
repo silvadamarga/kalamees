@@ -1120,7 +1120,7 @@ static void new_winter(int64_t clock)
     if (!S.ever_g[F_PIKE]) { S.ever_cm[F_PIKE] = 64; S.ever_g[F_PIKE] = 3000; S.ever_cm[F_BREAM] = 41; S.ever_g[F_BREAM] = 1100; }   /* records for the wall picture */
 #endif
     for (int i = 0; i < NTREES_ALL; i++) { tree(i)->kind = TREE_POS[i].kind; tree(i)->left = (int8_t)tree_logs(tree(i)->kind); }
-    R.act = ACT_NONE; R.chop = -1; R.chop_to = 0; R.falling = -1; R.flop_kind = 0; R.land_jig = 0; R.esc = 0; R.bottle = 0; R.jig_x = 0; R.jig_bottle = 0; R.jig_dep = DEP_MID; R.bait_open = 0; R.bait_k = 0; R.arr_state = 0; R.act_hole = -1; R.sitting = 0; R.walking = 0; R.auto_dir = 0; R.run = 0;
+    R.act = ACT_NONE; R.chop = -1; R.chop_to = 0; R.falling = -1; R.flop_kind = 0; R.land_jig = 0; R.esc = 0; R.bottle = 0; R.jig_x = 0; R.jig_bottle = 0; R.jig_dep = DEP_TOP; R.bait_open = 0; R.bait_k = 0; R.arr_state = 0; R.act_hole = -1; R.sitting = 0; R.walking = 0; R.auto_dir = 0; R.run = 0;
     R.show_pack = 0; R.away = 0; R.craft_open = 0; R.shop_open = 0; R.radio_open = 0; R.menu_open = 0; R.char_open = 0; R.nest_pop = 0; R.fang_at = 0; R.banner_until = 0; R.pop_until = 0; R.catch_until = 0;
     R.pxf = S.px << 8;
     say("DAY 1. STAY WARM, STAY FED.");
@@ -3223,7 +3223,7 @@ static const char *const TIPS[] = {
     "A HOOKED FISH WAITS 3 HOURS FOR YOU, THEN IT IS GONE. MIND YOUR FLAGS.",
     "WHITEFISH ARE SHY. THEY SWIM HALF WAY DOWN IN THE LAKE AND LIKE A CALM KIRP: DON'T TAP A.",
     "UP AND DOWN MOVE THE KIRP. ROACH AND IDE SWIM NEAR THE ICE, BREAM HALF WAY DOWN, RUFF AT THE BOTTOM.",
-    "PERCH, ROACH, RUFF AND EEL HOOK THEMSELVES. FOR ANY OTHER FISH PRESS UP WHEN THE KIRP BITES.",
+    "PERCH, ROACH AND RUFF HOOK THEMSELVES. FOR ANY OTHER FISH PRESS UP WHEN THE KIRP BITES.",
     "ZANDER HUNT AT THE BOTTOM, MOST OF THEM UNDER THE FAR ICE. TAP A AND KEEP THE KIRP FAST.",
     "ROACH IS THE BEST BAIT FOR PIKE, RUFF FOR BURBOT. BURBOT HUNT AT NIGHT.",
     "THE WELS WANTS A BIG BAIT FISH. TAKE THE LONGEST PERCH OR ROACH YOU HAVE.",
@@ -4564,8 +4564,8 @@ static int bed_row(int hx)
 static int jig_row(int hx, int dep) { int b = bed_row(hx); return dep == DEP_BOT ? b : dep == DEP_MID ? 136 : imin(80, b - 8); }
 static int has_mid(int hx) { return on_lake(hx) && bed_row(hx) >= 148; }
 /* These hook themselves, so they come up hands-free; every other fish is gone unless you pull it out with UP (Dec 26, Silver: "hands free
- * jigging possible for certain fish only"; which ones is Claude's). */
-static int self_hook(int f) { return f == F_PERCH || f == F_ROACH || f == F_RUFF || f == F_EEL; }
+ * jigging possible for certain fish only", and none in the black river). */
+static int self_hook(int f) { return f == F_PERCH || f == F_ROACH || f == F_RUFF; }
 /* What the kirp gets at x at that depth. Two of them mind how you work it: the whitefish (Silver, Dec 23) is shy, and the first tap on A
  * mostly scares it off; the zander at the lake's bottom and the asp near the black river's ice hunt what runs, so a tap brings them (jig_scare).
  * The salmon is at the river's bottom, where you see it swim. */
@@ -4664,7 +4664,7 @@ static void jig_move(int d)
 /* Tap A over and over while chopping or jigging (Silver, Dec 21: "more like spam click to work
  * faster"): each tap keeps the work fast for TUN.spam_ms. Fast chopping runs the swing clock at
  * chop_spam_pct, so the axe really swings faster and every hit still lands on the impact frame;
- * fast jigging runs the jig (and its bite timer) at jig_spam_pct, mining the silver at mine_spam_pct (Dec 25). */
+ * fast jigging runs the jig (and its bite timer) at jig_spam_pct (jig_spam_lake_pct in the lake), mining the silver at mine_spam_pct (Dec 25). */
 static void work_fast_update(void)
 {
     uint32_t dt = R.now - R.work_last;
@@ -4675,7 +4675,7 @@ static void work_fast_update(void)
         uint32_t k = dt * (uint32_t)imax(0, TUN.mine_spam_pct - 100) / 100;
         R.act_start -= k; R.phase_start -= k;   /* the blows ring and swing faster too */
     } else if (R.jig_x && !R.act && !R.jig_bite) {
-        uint32_t k = dt * (uint32_t)imax(0, TUN.jig_spam_pct - 100) / 100;
+        uint32_t k = dt * (uint32_t)imax(0, (on_lake(R.jig_x) ? TUN.jig_spam_lake_pct : TUN.jig_spam_pct) - 100) / 100;
         R.jig_start -= k;   /* the lure bobs faster too */
         R.jig_end = (int32_t)(R.jig_end - R.now) > (int32_t)k ? R.jig_end - k : R.now;
     }

@@ -714,18 +714,21 @@ Dec 23 (Silver): a message too long for the room beside the button hint scrolls 
 
 Dec 26 (Silver: up and down set how deep you jig, then up pulls the fish out; hands-free jigging only for certain fish; the fish go where they live in nature).
 Plan okayed by Silver, which fish and all numbers Claude's. No new save version.
-- Depths: DEP_TOP, DEP_MID, DEP_BOT (R.jig_dep, not saved; the game starts at the middle). jig_row() is where the kirp hangs, bed_row() follows the drawn bed by hand: change
+- Depths: DEP_TOP, DEP_MID, DEP_BOT (R.jig_dep, not saved; the game starts near the ice, where every fish lands hands-free). jig_row() is where the kirp hangs, bed_row() follows the drawn bed by hand: change
   it with the picture. has_mid() is false in shallow holes and the rivers. The roach and ide that swim about were moved up to where they bite.
 - What bites: kirp_fish(x, depth, fast, key), with lake_small() for the common ones. Everything random in it comes from kirp_key(): the weather's seed, fish_xp, the hour, the hole, the depth
   and R.misses. So moving, stopping or reloading is no new draw, a catch or a miss is. R.tap_key remembers per depth that the draw was tapped, so a scared whitefish stays away.
   Hole.kfish and kleg now hold only a legendary fish (LEG_DEP: each kind at one depth); an ordinary kfish in an older save is ignored.
 - jig_move() keeps the wait's progress; once the fish is in sight (JIG_SEEN_S) the wait starts over. Late in the game waits are shorter than that, so there every move starts over.
 - The bite: the last strike_ms (3000) of the wait. UP calls jig_take(hi, 1): a second try at the size as the altar's, and strike_hold_pct 10 less to get away. When the time runs out only
-  self_hook() fish land (perch, roach, ruff, eel); others are missed (R.misses, the worm goes). A legendary fish or a bottle (R.jig_bottle) stays and bites again, and costs no worm.
+  self_hook() fish land (perch, roach, ruff; the eel did for a few hours, Silver: not in the black river); others are missed (R.misses, the worm goes). A legendary fish or a bottle (R.jig_bottle) stays and bites again, and costs no worm.
   UP within 0.9 s after a miss does nothing, or a late pull would move the kirp.
 - Und: lake_big(bait, far, night) from the und_* numbers; the pike goes first when they pass 100. und_night() uses the clock on the screen when the line is set. bait_input() chooses the bait when there
   are several kinds; bait_item() takes the smallest of the kind, in the black river the biggest. The first river's und gives only trout. The net fishes any depth with lake_small, and its big ones as with a perch by day.
-- Balance (simulated, 20000 bites each, without the time to walk or empty the pack), Fishing XP an hour in the lake at levels 1 and 30: hands-free and calm 340 to 480 and 1110 to 1520 (it was 770 to 820 and 2580), pulling and tapping 1180 to 1630 and 4340 to 5370 (it was 1260 to 1360 and 3870). So hands-free gives about a third of active play. The first river gives nothing hands-free, the black one eel.
+- Hands-free (Silver: don't nerf it too much, but no more fish for it): the lake's wait is shorter instead, jig_wait_s 43 and jig_top_s 35 (were 60 and 49), and tapping there speeds it up
+  less, jig_spam_lake_pct 140 (200 in the rivers), so a tapped jig is as fast as before. The kirp starts near the ice, where hands-free loses the least.
+- Balance (simulated, 20000 bites each, without the time to walk or empty the pack), Fishing XP an hour near the lake's ice at levels 1 and 30, hands-free and calm 630 and 1960, tapping and pulling 1290 and 4360: a bit under half.
+  The best depth for tapping, half way down on the far ice, gives 1600 and 5400. Before Dec 26 a calm jig gave 770 and 2580, a tapped one 1260 and 3870. The rivers give nothing hands-free.
 - Cost: about 4.3 KB more code (game.c for the Cortex-M7 with clang, before and after), so by estimate about 4 KB of the Game & Watch's memory is left. Not built for the device yet.
 - Zander on the kirp is 6 and 12 % of the tapped jigs at the bottom. The plan had that as the average of all depths, three times as much for one who stays at the bottom, and that was too much.
 

@@ -287,7 +287,7 @@ static void moving_is_no_new_draw(void)
     for (int i = 0; i < 100; i++) {
         kirp_at(OFS + 950, DEP_MID, 100 + i);
         int f = R.jig_fish, all = (int)(R.jig_end - R.jig_start);
-        m_ms += 20000; R.now = m_ms;
+        m_ms += 2000; R.now = m_ms;   /* not in sight yet in any weather */
         CHECK(!jig_seen());
         int left = jig_left_ms();
         jig_move(1); CHECK(R.jig_dep == DEP_BOT); jig_move(1); CHECK(R.jig_dep == DEP_BOT);
@@ -326,6 +326,12 @@ static void pull_or_lose(void)
                int d = R.jig_dep; press(BTN_UP); CHECK(R.jig_x && R.jig_dep == d); }   /* a pull just too late moves nothing */
     }
     CHECK(lost > 0 && self > 0 && pulled > 0);
+    static const int WATER[] = {OFS + 950, FAR_X + 200, RIVER_X + 130, BLACK_ICE0 + 150};   /* near the lake's ice nearly all come up hands-free, in the rivers none */
+    for (int w = 0; w < 4; w++) for (int d = 0; d < NDEP; d += 2) {
+        int free = 0, n = 1000;
+        for (int i = 0; i < n; i++) { S.fish_xp = 1000000 + i; free += self_hook(kirp_fish(WATER[w], d, 0, kirp_key(WATER[w], d))); }
+        CHECK(w < 2 ? free > n * 8 / 10 : !free);
+    }
     for (int k = 0; k < 2; k++) {             /* 0: a legendary fish, 1: a bottle */
         kirp_at(OFS + 950, DEP_TOP, 5000);
         if (!k) { S.holes[0].kleg = 1; S.holes[0].kfish = F_PERCH; R.jig_x = 0; jig_start(0); CHECK(R.jig_leg == 1 && R.jig_fish == F_PERCH); }
