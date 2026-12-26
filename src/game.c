@@ -10457,6 +10457,9 @@ void game_init(void)
     night_init(); night_luts();               /* the darkest forest's light: about 50 ms on the Game & Watch, too long to do on the way in */
 }
 
+#ifdef KALAMEES_DEV
+static int dev_nodraw;       /* the bot's fast winters skip the picture (bot.inc) */
+#endif
 void game_frame(void)
 {
     R.now = plat_millis();
@@ -10488,8 +10491,10 @@ void game_frame(void)
     music_update();
     sfx_update();
     if (R.built_rooms != S.rooms) bunker_build();   /* also after a new winter or a dev snapshot */
-    draw();
-    plat_present(g_fb);
+#ifdef KALAMEES_DEV
+    if (!dev_nodraw)
+#endif
+    { draw(); plat_present(g_fb); }
     if (R.dirty && R.now - R.last_save > 1000) save_now();
 }
 

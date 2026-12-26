@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalamees bots</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:dark;--bg:#0c1018;--panel:#131a26;--panel2:#1a2232;--ink:#e6ebf5;--mute:#8e9ab2;--line:#2a3448;--grid:#232c3d;--acc:#f2c46a;--bad:#ff7a7a;
+  --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23;--s7:#9887ef}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{padding:14px;max-width:1800px;margin:auto}
+#wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,max(300px,(100% - 36px)/4)),1fr));gap:12px;margin-bottom:14px}
+.bot{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px;position:relative;text-align:left;display:flex;flex-direction:column;gap:3px;justify-content:flex-start}
+.bot[aria-pressed=true]{background:var(--panel);color:var(--ink);border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.bot canvas{display:block;width:100%;aspect-ratio:4/3;image-rendering:pixelated;border-radius:6px;background:#000}
+.bot .h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.bot .h b{font-size:15px}
+.bot .g{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bot .s{font-variant-numeric:tabular-nums}
+.bot .veil{position:absolute;left:8px;right:8px;top:8px;aspect-ratio:4/3;border-radius:6px;background:rgba(6,9,16,.72);display:grid;place-items:center;font-weight:650;text-align:center;padding:10px}
+.bot .veil[hidden]{display:none}
+#one{display:grid;grid-template-columns:minmax(0,640px) minmax(0,1fr);gap:14px;align-items:start}#one[hidden]{display:none}
+.two{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(300px,1fr);gap:14px;align-items:start}
+@media(max-width:1000px){#one,.two{grid-template-columns:minmax(0,1fr)}}
+td.best{font-weight:700;color:var(--acc)}
+.bar{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px;align-items:center;font-size:12.5px;margin-bottom:5px}.bar .split{height:16px;margin:0}
+#news{list-style:none;margin:0;padding:0;max-height:300px;overflow:auto;font-size:13px}#news li{padding:3px 0;border-bottom:1px solid var(--grid)}#news time{color:var(--mute);display:inline-block;min-width:64px;font-variant-numeric:tabular-nums}
+.chips label{border:1px solid var(--line);border-radius:99px;padding:3px 10px;cursor:pointer}.chips input{accent-color:var(--acc)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:14px}
+h1{font-size:17px;margin:0 0 10px}h2{font-size:14px;margin:0 0 8px}
+button,select,input,textarea{font:inherit;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:4px 10px;min-height:32px}
+button{cursor:pointer}button:hover{border-color:var(--mute)}
+button[aria-pressed=true]{background:#1d2a4f;color:var(--acc);border-color:#3b4f8a}
+button.go{background:var(--acc);color:#1a1405;border-color:var(--acc);font-weight:650}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+label.f{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--mute)}label.f>*{color:var(--ink);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.row.mid{align-items:center}
+input[type=number]{width:84px}textarea{width:100%;min-height:60px;font:12.5px/1.4 ui-monospace,monospace;resize:vertical}
+#cv{display:block;width:100%;aspect-ratio:4/3;image-rendering:pixelated;border-radius:6px;background:#000}
+.now{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center;margin:10px 0}
+#goal{font-size:17px;font-weight:650}
+.pad{display:flex;gap:4px}.pad span{font:600 12px ui-monospace,monospace;border:1px solid var(--line);border-radius:5px;min-width:26px;text-align:center;padding:3px 5px;color:var(--mute)}
+.pad span.on{background:var(--acc);color:#1a1405;border-color:var(--acc)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin-top:10px}
+.stats div{background:var(--panel2);border-radius:7px;padding:5px 8px}.stats small{display:block;color:var(--mute);font-size:12px}.stats b{font-weight:600;font-variant-numeric:tabular-nums}
+.mute{color:var(--mute);font-size:12.5px}.bad{color:var(--bad)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:4px 8px;border-bottom:1px solid var(--grid);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left;white-space:normal}
+th{color:var(--mute);font-weight:600;font-size:12px}td.no{color:var(--mute)}
+.split{display:flex;gap:2px;height:22px;margin-bottom:8px}.split i{display:block;border-radius:4px;min-width:0}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px}.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+.ch{position:relative;margin-top:6px}.ch canvas{width:100%;height:92px;display:block}.ch .t{display:flex;justify-content:space-between;font-size:12.5px}.ch .t span{color:var(--mute)}
+.scroll{overflow:auto}
+.seeds button{min-height:26px;padding:1px 8px;margin:2px}
+summary{cursor:pointer;color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+<div class="card">
+  <h1>Bots: the start of a winter, side by side</h1>
+  <div class="row">
+    <label class="f">Winter<select id="mode"><option value="2">Harsh (first game)</option><option value="0">Normal</option><option value="1">Easy</option></select></label>
+    <label class="f">They play<select id="pat"><option value="0,0">Without a break</option><option value="20,240">20 min, then 4 h away</option><option value="20,480">20 min, then 8 h away</option><option value="60,600">1 h, then 10 h away</option></select></label>
+    <label class="f">Starts at<select id="hour"></select></label>
+    <label class="f">Seed<input type="number" id="seed" min="1" value="1"></label>
+    <button class="go" id="start">New winter</button><button id="next">Next seed</button>
+  </div>
+  <div class="row mid chips" id="chips" style="margin-top:10px" role="group" aria-label="Play styles on the wall"></div>
+  <details style="margin:10px 0"><summary>Try other numbers from tune.h</summary>
+    <textarea id="tune" spellcheck="false" aria-label="Changed tuning numbers" placeholder="jig_wait_s = 60&#10;escape_s = 21600"></textarea></details>
+  <div class="row mid">
+    <button id="pause">Pause</button><span id="speeds" class="row mid"></span>
+    <label class="mute"><input type="checkbox" id="stop" style="min-height:0"> pause at every first</label>
+    <b id="clock"></b>
+  </div>
+  <p class="mute" id="err" role="status" style="margin:6px 0 0"></p>
+</div>
+<div id="wall"></div>
+<div id="one" class="card" hidden>
+  <div>
+    <canvas id="cv" width="320" height="240" aria-label="Game screen of the picked bot"></canvas>
+    <div class="now"><div><div id="goal">-</div><div class="mute" id="msg"></div></div>
+      <div class="pad" id="pad" aria-label="Buttons it presses"></div></div>
+    <div class="row mid">
+      <button id="take" title="Play this one on yourself; press again and the bot goes on">Take over</button>
+      <button id="snd" aria-pressed="false">Sound off</button><button id="close">Close</button>
+    </div>
+    <p class="mute" id="keys" hidden>You play: arrows or WASD, X or Space = A, Z = B, T = TIME, G = GAME. The other bots play on beside you.</p>
+  </div>
+  <div>
+    <h2 id="who"></h2><p class="mute" id="note" style="margin:0"></p>
+    <div class="stats" id="stats"></div>
+    <div class="ch"><div class="t"><span>Food, of 100</span><b id="v0"></b></div><canvas id="c0"></canvas></div>
+    <div class="ch"><div class="t"><span>Stove, hours of heat</span><b id="v1"></b></div><canvas id="c1"></canvas></div>
+    <div class="ch"><div class="t"><span>Hearts</span><b id="v2"></b></div><canvas id="c2"></canvas></div>
+  </div>
+</div>
+<div class="two">
+  <div class="card">
+    <div class="row mid" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">What happens when</h2>
+      <span class="row mid"><label class="mute">Show <select id="show"><option value="now">this winter</option><option value="many" disabled>the middle of many</option></select></label>
+      <label class="mute">in <select id="unit"><option value="at">winter time</option><option value="played">time played</option></select></label>
+      <label class="mute">Winters each <input type="number" id="n" min="1" max="200" value="10"></label><label class="mute">Hours <input type="number" id="hours" min="1" max="240" value="24"></label><button id="many">Play many</button></span></div>
+    <p class="mute" id="mstat">The first to get there is in yellow. "Play many" runs winters of every style on the wall in the background.</p>
+    <div class="scroll"><table id="firsts"></table></div>
+    <div class="seeds" id="seeds"></div>
+  </div>
+  <div>
+    <div class="card"><h2>Where the playing time goes</h2><div class="leg" id="leg" style="margin-bottom:8px"></div><div id="bars"></div></div>
+    <div class="card"><h2>News</h2><ul id="news"></ul></div>
+  </div>
+</div>
+</main>
+<script id="runner">
+__BOTRUN__
+</script>
+<script id="wallworker" type="text/plain">
+/* One bot of the wall, in its own thread: plays on to the time it is told, then sends its picture and numbers. */
+let r, img = null, hist = 0, seen = -1, told = 0;
+const NAMES = ['hearts', 'food', 'energy', 'box_spruce', 'box_pine', 'box_birch', 'box_maple', 'bones', 'pack', 'sled', 'tier_rod', 'tier_sled'];
+const at = () => r.time() - r.start + r.ms % 1000 / 1000;
+const firsts = () => { let n = 0; for (let i = r.ex.bot_firsts(); i--;) if (r.ex.bot_first(i, 0) >= 0) n++; return n; };
+function samples() {                   /* the new ones: one a game minute, also for the time away */
+  const e = r.ex, n = e.dev_hist_count(), cap = e.dev_hist_cap(), a = new Int32Array(e.memory.buffer, e.dev_hist_ptr(), cap * 3), out = [], fresh = n < hist;
+  for (let j = Math.max(fresh ? 0 : hist, n - cap); j < n; j++) { const o = j % cap * 3; out.push([a[o] - 480, a[o + 1] / 100, (a[o + 2] >> 8) / 60, a[o + 2] & 255]); }
+  hist = n; return { fresh, out };
+}
+function send(hit) {
+  const n = firsts(), now = performance.now(), all = n !== seen || r.dead || now - told > 300;
+  if (all) { seen = n; told = now; }
+  const m = { at: at(), time: r.time(), dead: r.dead, minutes: r.minutes, played: r.played, buttons: r.buttons, hit, img, goal: r.str(r.ex.bot_goal()), msg: r.str(r.ex.dev_msg()),
+    st: Object.fromEntries(NAMES.map((k) => [k, r.state(k)])), lv: [2, 3, 4, 5].map((i) => r.ex.dev_info(i)), hist: samples(), rep: all ? r.report() : null, bad: r.badTune };
+  postMessage(m, img ? [img] : []); img = null;
+}
+onmessage = async ({ data: d }) => {
+  if (d.wasm) {
+    r = await BotRun.make(d.wasm, d.o, { present: (p) => { img = r ? r.ex.memory.buffer.slice(p, p + 320 * 240 * 4) : null; }, tone: (f, ms) => { if (f && r && d.sound !== false) postMessage({ tone: [f, ms] }); } });
+    r.frame(); send(false); return;
+  }
+  if (d.bot !== undefined && d.bot !== r.bot) { r.bot = d.bot; if (d.bot) r.ex.bot_go_on(1); }
+  r.held = d.held; r.on.tone = d.sound ? (f, ms) => { if (f) postMessage({ tone: [f, ms] }); } : null;
+  const until = performance.now() + 24, n0 = d.stop ? firsts() : 0; let hit = false;
+  r.ex.dev_draw(0);
+  for (let i = 1; !r.dead && at() < d.to - BotRun.STEP / 1000; i++) {
+    r.frame();
+    if (d.stop && i % 5 === 0 && firsts() > n0) { hit = true; break; }
+    if (i % 200 === 0 && performance.now() > until) break;
+  }
+  r.ex.dev_draw(1); if (!r.dead && (hit || at() < d.to)) r.frame(); else if (r.dead) r.frame();
+  send(hit);
+};
+</script>
+<script>
+{
+const B64 = "__WASM_BASE64__";
+const $ = (id) => document.getElementById(id);
+const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (v !== false && v != null) e.setAttribute(k, v); e.append(...kids.map((c) => c.nodeType ? c : String(c))); return e; };
+const hm = (m) => m == null || m < 0 ? '-' : m >= 60 ? `${Math.floor(m / 60)}h ${String(Math.round(m) % 60).padStart(2, '0')}m` : `${Math.round(m)}m`;
+const ms = (s) => s < 600 ? `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s` : hm(s / 60);
+const COLOR = ['--s1', '--s2', '--s3', '--s4', '--s5', '--s6', '--s7'];
+const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+let wasm = null;
+const ctx = $('cv').getContext('2d');
+let styles = [], bots = [], one = null;      /* the wall, and the one shown big */
+let speed = 4, paused = false, sound = false, many = null, ac = null, last = 0, target = 0, tick = 0;
+
+for (let h = 0; h < 24; h++) $('hour').append(el('option', { value: h }, `${String(h).padStart(2, '0')}:00`));
+$('hour').value = 10;
+const PAD = [['◀', 1], ['▶', 2], ['▲', 4], ['▼', 8], ['A', 16], ['B', 32], ['TIME', 128]];
+for (const [t] of PAD) $('pad').append(el('span', {}, t));
+
+/* ---- settings */
+function settings() {
+  const tune = {};
+  for (const l of $('tune').value.split('\n')) { const m = l.match(/^\s*([a-z]\w*(?:\.\w+)*)\s*[=:]\s*(-?\d+)/i); if (m) tune[m[1]] = +m[2]; }
+  const [session, away] = $('pat').value.split(',').map(Number);
+  return { seed: Math.max(1, +$('seed').value || 1), mode: +$('mode').value, session, away, hour: +$('hour').value, tune };
+}
+const picked = () => [...document.querySelectorAll('#chips input:checked')].map((c) => +c.value);
+
+let wurl = null;
+const workerUrl = () => wurl ||= URL.createObjectURL(new Blob([$('runner').textContent + $('wallworker').textContent], { type: 'text/javascript' }));
+function got(b, m) {                   /* what a bot's thread sent */
+  b.busy = false; b.rep = m.rep || b.rep; b.s = m;
+  if (m.img) b.img.data.set(new Uint8ClampedArray(m.img));
+  if (m.hist.fresh) b.hist = [];
+  b.hist.push(...m.hist.out);
+  if (!b.tile) return;                 /* its first one: the wall isn't up yet */
+  if (m.rep && news(b)) tick = 0;
+  if (m.hit) { target = Math.min(target, m.at); setPause(true); }
+  if (m.dead) tick = 0;
+  tile(b); if (one === b) big();
+}
+
+/* ---- the wall: a bot of each style, the same winter, one clock */
+let starting = 0;
+async function start() {
+  const o = settings(), turn = ++starting, was = one && one.style;
+  const list = await Promise.all(picked().map(async (style) => {
+    const b = { style, seen: 0, hist: [], img: new ImageData(320, 240), done: new Set(), bot: true, held: 0, busy: true };
+    b.w = new Worker(workerUrl());
+    await new Promise((ok, no) => {
+      b.w.onmessage = (e) => { if (e.data.tone) { if (one === b) beep(...e.data.tone); return; } got(b, e.data); ok(); };
+      b.w.onerror = (e) => { no(new Error(`${styles[style].name}: ${e.message}`)); err(`${styles[style].name} stopped: ${e.message}`); };
+      b.w.postMessage({ wasm, o: { ...o, style } });
+    });
+    return b;
+  }));
+  if (turn !== starting) { list.forEach((b) => b.w.terminate()); return; }         /* a newer start came meanwhile */
+  bots.forEach((b) => b.w.terminate());
+  bots = list; target = 0; $('news').textContent = '';
+  const bad = bots.length ? bots[0].s.bad : [];
+  err(bad.length ? `No such number in tune.h: ${bad.join(', ')}` : '');
+  $('wall').textContent = '';
+  for (const b of bots) {
+    b.cv = el('canvas', { width: 320, height: 240 }); b.ctx = b.cv.getContext('2d');
+    b.goal = el('div', { class: 'g' }); b.stat = el('div', { class: 's mute' }); b.age = el('span', { class: 'mute' }); b.veil = el('div', { class: 'veil', hidden: '' });
+    b.tile = el('button', { class: 'bot', title: styles[b.style].note, 'aria-pressed': 'false', onclick: () => open(one === b ? null : b) }, b.cv, b.veil, el('div', { class: 'h' }, el('b', {}, styles[b.style].name), b.age), b.goal, b.stat);
+    $('wall').append(b.tile);
+  }
+  open(bots.find((b) => b.style === was) || null, true);
+  setPause(false); ui();
+}
+function err(t) { $('err').textContent = t; $('err').className = t ? 'bad' : 'mute'; }
+function beep(f, ms) {
+  ac ||= new AudioContext();
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+  o.type = 'square'; o.frequency.value = f; g.gain.value = 0.04; o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + ms / 1000);
+}
+
+/* ---- one of them, big */
+function open(b, quiet) {
+  if (one && !one.bot && one !== b) giveBack();
+  one = b; $('one').hidden = !b;
+  for (const x of bots) x.tile.setAttribute('aria-pressed', x === b);
+  if (b) { $('who').textContent = styles[b.style].name; $('note').textContent = styles[b.style].note; big(); if (!quiet) $('one').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  controls();
+}
+function giveBack() { one.held = 0; one.bot = true; }
+$('close').onclick = () => open(null);
+$('take').onclick = () => { if (!one) return; if (one.bot) { one.bot = false; one.held = 0; speed = 1; } else giveBack(); setPause(false); };
+
+/* ---- controls */
+const SPEEDS = [[1, '1×'], [4, '4×'], [16, '16×'], [60, '60×'], [1e6, 'Max']];
+for (const [s, t] of SPEEDS) $('speeds').append(el('button', { 'data-s': s, onclick: () => { speed = s; controls(); } }, t));
+function controls() {
+  document.querySelectorAll('[data-s]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.s === speed));
+  $('pause').textContent = paused ? 'Go on' : 'Pause';
+  const you = one && !one.bot;
+  $('take').textContent = you ? 'Let the bot go on' : 'Take over'; $('keys').hidden = !you;
+  $('snd').textContent = sound ? 'Sound on' : 'Sound off'; $('snd').setAttribute('aria-pressed', sound);
+}
+function setPause(p) { paused = p; controls(); }
+$('pause').onclick = () => setPause(!paused);
+$('snd').onclick = () => { sound = !sound; controls(); };
+$('start').onclick = () => start();
+$('next').onclick = () => { $('seed').value = +$('seed').value + 1; start(); };
+const KEYS = { ArrowLeft: 1, KeyA: 1, ArrowRight: 2, KeyD: 2, ArrowUp: 4, KeyW: 4, ArrowDown: 8, KeyS: 8, KeyX: 16, Space: 16, KeyZ: 32, KeyG: 64, KeyT: 128 };
+addEventListener('keydown', (e) => { if (!one || one.bot || !KEYS[e.code] || e.target.closest('input,textarea,select')) return; one.held |= KEYS[e.code]; e.preventDefault(); });
+addEventListener('keyup', (e) => { if (one && KEYS[e.code]) one.held &= ~KEYS[e.code]; if (one && !one.bot && e.code === 'Space') e.preventDefault(); });
+addEventListener('blur', () => { if (one) one.held = 0; });
+
+/* ---- the panels */
+function table() {
+  const t = $('firsts'), unit = $('unit').value, old = $('show').value === 'many' && many;
+  const cols = old ? [...new Set(old.map((r) => r.style))].sort((a, b) => a - b).map((st) => ({ st, sum: BotRun.sum(old.filter((r) => r.style === st)) }))
+    : bots.map((b) => ({ st: b.style, sum: b.rep.firsts.map((f) => ({ name: f.name, at: f.at < 0 ? null : f.at, played: f.at < 0 ? null : f.played, n: 1, of: 1 })) }));
+  t.textContent = ''; if (!cols.length) return;
+  t.append(el('tr', {}, el('th', {}, 'First time'), ...cols.map((c) => el('th', {}, styles[c.st].name))));
+  cols[0].sum.forEach((f, i) => {
+    const v = cols.map((c) => c.sum[i][unit]), got = v.filter((x) => x !== null), best = cols.length > 1 && got.length ? Math.min(...got) : -1;
+    t.append(el('tr', {}, el('td', {}, f.name), ...cols.map((c, k) => { const s = c.sum[i];
+      return el('td', { class: v[k] === null ? 'no' : v[k] === best && got.filter((x) => x === best).length < cols.length / 2 ? 'best' : '', title: old && s.n ? `${s.n} of ${s.of} winters, ${hm(s.min)} to ${hm(s.max)}` : null },
+        v[k] === null ? '-' : (unit === 'at' ? hm(v[k]) : ms(v[k])) + (s.n < s.of ? ` (${s.n}/${s.of})` : '')); })));
+  });
+}
+function bars() {
+  const old = $('show').value === 'many' && many, rows = old ? [...new Set(old.map((r) => r.style))].sort((a, b) => a - b).map((st) => ({ st, cats: old.filter((r) => r.style === st).map((r) => r.cats) })) : bots.map((b) => ({ st: b.style, cats: [b.rep.cats] }));
+  $('bars').textContent = ''; $('leg').textContent = ''; if (!rows.length) return;
+  rows[0].cats[0].forEach((c, i) => $('leg').append(el('span', {}, el('i', { style: `background:var(${COLOR[i]})` }), c.name)));
+  for (const r of rows) {
+    const s = r.cats[0].map((c, i) => r.cats.reduce((a, x) => a + x[i].s, 0)), all = s.reduce((a, b) => a + b, 0) || 1;
+    const tip = r.cats[0].map((c, i) => `${c.name} ${Math.round(100 * s[i] / all)}%`).join(', ');
+    $('bars').append(el('div', { class: 'bar', title: tip }, el('span', {}, styles[r.st].name), el('div', { class: 'split', role: 'img', 'aria-label': tip }, ...s.map((v, i) => v ? el('i', { style: `flex:${v} 1 0;background:var(${COLOR[i]})` }) : ''))));
+  }
+}
+$('show').onchange = $('unit').onchange = () => { table(); bars(); };
+const CH = [{ max: 100, fmt: (v) => Math.round(v) }, { max: 24, fmt: (v) => hm(v * 60) }, { max: 5, step: true, fmt: (v) => v }];
+CH.forEach((c, i) => { $('c' + i).addEventListener('pointermove', (e) => { CH.x = e.offsetX; charts(); }); $('c' + i).addEventListener('pointerleave', () => { CH.x = null; charts(); }); });
+function charts() {
+  if (!one) return;
+  const hist = one.hist;
+  CH.forEach((c, i) => {
+    const cv = $('c' + i), d = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight, L = 28, B = 16, T = 6;
+    if (cv.width !== Math.round(W * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); }
+    const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
+    const t1 = Math.max(60, hist.length ? hist[hist.length - 1][0] : 60), X = (t) => L + t / t1 * (W - L - 6), Y = (v) => T + (H - T - B) * (1 - Math.min(1, v / c.max));
+    g.font = '11px system-ui'; g.fillStyle = css('--mute'); g.strokeStyle = css('--grid'); g.lineWidth = 1;
+    for (const v of [0, c.max]) { const y = Math.round(Y(v)) + 0.5; g.beginPath(); g.moveTo(L, y); g.lineTo(W - 6, y); g.stroke(); g.textAlign = 'right'; g.fillText(v, L - 5, y + 4); }
+    g.textAlign = 'left'; g.fillText('0', L, H - 3); g.textAlign = 'right'; g.fillText(hm(t1), W - 6, H - 3);
+    if (!hist.length) { $('v' + i).textContent = ''; return; }
+    g.strokeStyle = css('--s1'); g.lineWidth = 2; g.lineJoin = 'round'; g.beginPath();
+    const st = Math.max(1, Math.floor(hist.length / (W * 2))); let py = null;
+    for (let j = 0; j < hist.length; j += st) { const x = X(hist[j][0]), y = Y(hist[j][i + 1]); if (py === null) g.moveTo(x, y); else { if (c.step) g.lineTo(x, py); g.lineTo(x, y); } py = y; }
+    g.stroke();
+    let p = hist[hist.length - 1];
+    if (CH.x != null) {
+      const at = (CH.x - L) / (W - L - 6) * t1; p = hist.reduce((a, b) => Math.abs(b[0] - at) < Math.abs(a[0] - at) ? b : a);
+      const x = Math.round(X(p[0])) + 0.5; g.strokeStyle = css('--mute'); g.lineWidth = 1; g.beginPath(); g.moveTo(x, T); g.lineTo(x, H - B); g.stroke();
+      g.fillStyle = css('--s1'); g.beginPath(); g.arc(x, Y(p[i + 1]), 4, 0, 7); g.fill();
+    }
+    $('v' + i).textContent = c.fmt(p[i + 1]) + (CH.x != null ? ` at ${hm(p[0])}` : '');
+  });
+}
+const aheadMin = (b) => (b.s.at - target) / 60;
+function tile(b) {
+  const r = b.s, s = (n) => r.st[n], away = aheadMin(b);
+  b.ctx.putImageData(b.img, 0, 0);
+  b.goal.textContent = b.bot || r.dead ? r.goal : 'You play';
+  b.age.textContent = r.dead ? `died at ${hm(r.minutes)}` : '♥'.repeat(Math.max(0, s('hearts')));
+  b.stat.textContent = `Food ${s('food')} · energy ${s('energy')} · logs ${s('box_spruce') + s('box_pine') + s('box_birch') + s('box_maple')} · bones ${s('bones')}`;
+  b.veil.hidden = !(r.dead || away > 5);
+  b.veil.textContent = r.dead ? `Dead after ${hm(r.minutes)}` : `Game put away, back in ${hm(away)}`;
+}
+function big() {
+  if (!one) return;
+  const r = one.s, s = (n) => r.st[n], d = new Date(r.time * 1000);
+  ctx.putImageData(one.img, 0, 0);
+  $('goal').textContent = one.goal.textContent; $('msg').textContent = r.msg;
+  [...$('pad').children].forEach((x, i) => x.classList.toggle('on', !!(r.buttons & PAD[i][1])));
+  if (tick % 20 && $('stats').childElementCount) return;
+  charts();
+  const rows = [['Winter', hm(r.minutes)], ['Played', ms(r.played)], ['Clock', `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`], ['Hearts', s('hearts')], ['Pack · sled', `${s('pack')} · ${s('sled')}`], ['Fish · cook', `${r.lv[0]} · ${r.lv[1]}`], ['Wood · craft', `${r.lv[2]} · ${r.lv[3]}`], ['Rod · sled tier', `${s('tier_rod')} · ${s('tier_sled')}`]];
+  $('stats').textContent = ''; for (const [a, b] of rows) $('stats').append(el('div', {}, el('small', {}, a), el('b', {}, b)));
+}
+function ui() {
+  for (const b of bots) tile(b);
+  big(); if ($('show').value === 'now') { table(); bars(); }
+  $('clock').textContent = `${hm(clock() / 60)} into the winter`;
+  const stuck = bots.filter((b) => b.rep.stuck);
+  if (stuck.length) err('Nothing moved for 5 minutes: ' + stuck.map((b) => `${styles[b.style].name} (${b.rep.stuckAt})`).join(', '));
+}
+function news(b) {                     /* has a first happened? */
+  const n = b.rep.firsts.filter((f) => f.at >= 0).length;
+  if (n === b.seen) return false;
+  b.rep.firsts.forEach((f, i) => { if (f.at < 0 || b.done.has(i)) return; b.done.add(i); $('news').prepend(el('li', {}, el('time', {}, hm(f.at)), el('b', {}, styles[b.style].name), ': ' + f.name)); });
+  while ($('news').childElementCount > 200) $('news').lastChild.remove();
+  b.seen = n; return true;
+}
+
+/* ---- many winters of each style, in background workers */
+let workers = [], resume = () => {};
+$('many').onclick = () => {
+  if (workers.length) { stopMany('Stopped.'); return; }
+  const o = { ...settings(), hours: +$('hours').value || 24 }, each = Math.min(200, Math.max(1, +$('n').value || 10)), got = [];
+  const todo = Array.from({ length: each }, (_, i) => picked().map((style) => ({ ...o, style, seed: o.seed + i }))).flat(), n = todo.length, t0 = performance.now();
+  if (!n) return;
+  const went = !paused; setPause(true);      /* the wall waits: all the cores for these */
+  resume = () => { if (went) setPause(false); resume = () => {}; };
+  $('many').textContent = 'Stop'; $('mstat').textContent = `0 of ${n} winters…`; $('seeds').textContent = '';
+  const url = URL.createObjectURL(new Blob([$('runner').textContent + '\nonmessage = async (e) => { if (e.data.wasm) { self.w = e.data.wasm; return; } postMessage(await BotRun.play(self.w, e.data)); };'], { type: 'text/javascript' }));
+  for (let i = 0; i < Math.min(n, Math.max(1, (navigator.hardwareConcurrency || 4) - 2)); i++) {
+    const w = new Worker(url), next = () => { if (todo.length) w.postMessage(todo.shift()); };
+    w.onmessage = (e) => {
+      got.push(e.data); next(); $('mstat').textContent = `${got.length} of ${n} winters…`;
+      if (got.length < n) return;
+      many = got.sort((a, b) => a.style - b.style || a.seed - b.seed);
+      $('show').querySelector('[value=many]').disabled = false; $('show').value = 'many';
+      const died = many.filter((r) => r.dead || r.stuck);
+      stopMany(`${each} winters each of up to ${o.hours} h, in ${Math.round((performance.now() - t0) / 1000)} s, seeds ${o.seed} to ${o.seed + each - 1}${Object.keys(o.tune).length ? ', with ' + Object.entries(o.tune).map(([k, v]) => `${k} ${v}`).join(', ') : ''}. ${many.filter((r) => r.dead).length} of ${n} died.${died.length ? ' Watch one that did:' : ''}`);
+      for (const r of died.slice(0, 60)) $('seeds').append(el('button', { onclick: () => { $('seed').value = r.seed; start().then(() => { const b = bots.find((x) => x.style === r.style); if (b) open(b); }); } }, `${styles[r.style].name}, seed ${r.seed}: ${r.dead ? `† ${hm(r.minutes)}` : 'stuck'}`));
+      table(); bars();
+    };
+    w.onerror = (e) => stopMany('A worker failed: ' + e.message);
+    w.postMessage({ wasm }); next(); workers.push(w);
+  }
+};
+function stopMany(text) { workers.forEach((w) => w.terminate()); workers = []; resume(); $('many').textContent = 'Play many'; $('mstat').textContent = text; }
+
+/* ---- the clock: target is how far into the winter (s) all of them may play. It never runs far ahead of the slowest one,
+   so they stay together (at Max within 10 game minutes); one that came back from a break early waits. */
+const clock = () => { const live = bots.filter((b) => !b.s.dead); return live.length ? Math.min(target, ...live.map((b) => b.s.at)) : target; };
+function loop(t) {
+  const dt = Math.min(100, t - last); last = t;
+  const live = bots.filter((b) => !b.s.dead);
+  if (live.length && !paused) {
+    const nearest = Math.min(...live.map((b) => b.s.at)), stop = $('stop').checked;
+    if (nearest > target + 60) target = nearest;       /* everybody is away: on to the first one back */
+    const lead = Math.min(stop ? 20 : 600, Math.max(1, speed * 0.15));
+    target = Math.max(target, Math.min(target + dt / 1000 * speed, nearest + lead));
+    for (const b of live) if (!b.busy && b.s.at < target) { b.busy = true; b.w.postMessage({ to: target, stop, bot: b.bot, held: b.held, sound: sound && one === b && speed <= 4 }); }
+    if (tick++ % 20 === 0) ui();
+  } else if (tick) { tick = 0; ui(); }
+  requestAnimationFrame(loop);
+}
+controls();
+WebAssembly.compile(Uint8Array.from(atob(B64), (c) => c.charCodeAt(0))).then(async (m) => {
+  wasm = m; styles = await BotRun.styles(wasm);
+  styles.forEach((s, i) => $('chips').append(el('label', { title: s.note }, el('input', { type: 'checkbox', value: i, checked: '', onchange: () => start(), style: 'min-height:0' }), ' ' + s.name)));
+  await start(); requestAnimationFrame((t) => { last = t; loop(t); });
+}).catch((e) => err('Could not start: ' + e.message));
+}
+</script>
+</body>
+</html>

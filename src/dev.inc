@@ -17,7 +17,7 @@ typedef struct {
     uint8_t ro;             /* read-only in the dashboard */
 } Knob;
 
-#define DEV_MAX_KNOBS 384
+#define DEV_MAX_KNOBS 1024
 static Knob dev_k[2][DEV_MAX_KNOBS];
 static int dev_n[2];
 static char dev_pool[6144];
@@ -274,7 +274,7 @@ DEV_EXPORT(dev_action) int dev_action(int a, int arg, int arg2)
         add_item((uint8_t)arg);
         return 1;
     case DA_BITE_NOW:
-        for (int i = 0; i < S.nholes; i++) if (S.holes[i].fish && !S.holes[i].flag) S.holes[i].ready_s = R.now_s;
+        for (int i = 0; i < S.nholes; i++) if (S.holes[i].fish && S.holes[i].fish != F_NET && !S.holes[i].flag) S.holes[i].ready_s = R.now_s;   /* the net never bites */
         return 1;
     case DA_TREES_BACK:
         for (int i = 0; i < NTREES_ALL; i++) tree(i)->left = (int8_t)tree_logs(tree(i)->kind);
@@ -393,10 +393,12 @@ DEV_EXPORT(dev_restore) int dev_restore(void)
     if (!load_save()) return 0;
     int64_t d = plat_unix_time() - S.clock;
     S.clock += d;
-    for (int i = 0; i < S.nholes; i++) S.holes[i].ready_s += d;
+    for (int i = 0; i < S.nholes; i++) if (S.holes[i].fish != F_NET) S.holes[i].ready_s += d;
     R.pxf = S.px << 8;                  /* save_now() writes the position from R */
     save_now();
     game_init();
     return 1;
 }
 DEV_EXPORT(dev_save_now) void dev_save_now(void) { save_now(); }
+
+#include "bot.inc"      /* a bot that plays the early game (dev/bot.html, tools/bot.mjs) */

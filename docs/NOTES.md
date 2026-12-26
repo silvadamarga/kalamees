@@ -24,7 +24,7 @@ art/ideas.py       graphics ideas -> art/ideas/ (Graphics tab in the dev dashboa
 web/               browser layer (online records: a Supabase table, see "Online records") (WebAssembly via plain clang) + page shell
 dev/               test/tuning dashboard page (see "Dev dashboard")
 gw/                Game & Watch layer for retro-go (see "Game & Watch" below)
-tools/             inline_html.py (single-file page), sim.mjs + topng.py (headless test)
+tools/             inline_html.py (single-file page), sim.mjs + topng.py (headless test), bot.mjs (a bot plays the early game)
 tests/             run.sh: old saves, random play, the built wasm (see "Tests")
 build_web.sh       builds build/index.html
 build_dev.sh       builds build/dev.wasm + build/dev.html (the dashboard)
@@ -406,8 +406,6 @@ Open from the code review of Dec 25 (its four about lost winters are fixed, see 
 - submit_were in docs/hiscores.sql has no lowest believable time and no limit on rows per player.
 - web/shell.html keydown: game keys are taken with Cmd, Ctrl or Alt held too. On a Mac no keyup follows Cmd + a letter, so he walks on by himself. Skip keys with a modifier.
 - web/shell.html keydown: Space and Enter pass only for `.dbg button`, so the Wiki link (`.dbg a`) and VÄRV (`#col`) don't work from the keyboard.
-- Dashboard: DEV_MAX_KNOBS (384) is less than tune.h's 435 numbers; dev_add() drops the rest and all tree and recipe knobs, and buildTables() then stops on a missing one (cellInput in dev/index.html).
-- Dashboard: dev_restore() moves the net's ready_s too and overflows it. Skip F_NET. Dev and staging builds only.
 
 Save format: Save in src/game.c is append-only. Add new fields at the end, bump SAVE_VERSION and give
 them defaults in migrate(); saves from SAVE_OLDEST (5) upward load and upgrade. A save newer than the
@@ -488,6 +486,28 @@ and roach in small schools. They are not caught and not saved.
 
 Add a knob: one `X(name, default, group, help)` line in src/tune.h, then use `TUN.name` in game.c.
 The dashboard lists it by itself. Device builds keep `TUN` const, so the values compile to constants as before.
+
+### The bots: watching the early game
+
+Bots of different play styles start the same winter side by side, to see how the first hours go (Dec 26). `./build_dev.sh` makes `build/bot.html`; open it
+straight from the disk. It has no network and saves nothing, so it makes no players.
+
+- The wall: one bot of each style, all on one clock, from 1x to as fast as it goes. Click one to see it big, with the buttons it presses, its food, stove and hearts; "Take over" lets you
+  play on from there while the others go on.
+- The table: when each of them first did what (first fish, workshop, rod 1...), the first to get there in yellow; beside it where their playing time goes, and the news as it happens.
+- "Play many" runs winters of every style in the background and puts the middle ones in the table; those that died can be watched. The same settings, style and seed
+  always give the same winter. "Try other numbers" takes `name = value` lines from tune.h, for the wall and the many.
+- "They play" is about breaks: 20 min, then 4 h away means a bot goes home, its clock jumps, and it waits on the wall for the others. Winter time counts the breaks, time played doesn't.
+- `node tools/bot.mjs --n 10 --hours 24 --session 20 --away 240 --tune escape_s=21600` does the same in the terminal; `--style lumberjack` shows one style with its quickest and slowest.
+
+The bots are src/bot.inc (dev builds only, never on the live page or the device). They read the state but only press buttons, through bot_buttons(), so they can do nothing
+a player couldn't. A style is one line of STYLE there: how fast it reacts, whether it taps along and pulls, what it goes out for first, when it eats, rests and feeds the stove, and the order it builds in
+(WANT_*); the page and the tool find a new one by themselves. A new first thing to time is one line in BOT_FIRSTS. dev/botrun.js runs one winter with its own clock, for the page, its workers and the tool.
+What they know: spruce, pine and birch up to the old forest, jigging near the ice and baited lines on the lake, the stove, the bench by the fire, and the first floor's rooms with rod, sled, bucket,
+spoon, pack and woodshed. They do not hunt, trade, farm, follow treasure maps, fish the rivers or the far ice, or dig the radio and ladder rooms, so "nothing to do" means nothing of those.
+"Stuck" = nothing moved for 5 minutes: a fault in the bot or in the game.
+Speed (Dec 26): each bot of the wall has its own thread (`wallworker` in dev/bot.html) and is told how far to play; at Max they stay within 10 game minutes of each other, and the wall waits while "Play many" runs.
+While a bot only sits or sleeps the winter goes in 100 ms frames instead of 20 (bot_idle; the idea is from Carl's werewolf_sim.mjs on the branch speedrun-bot). A 24 h winter takes about 1 s on a PC.
 
 ## Game & Watch (retro-go)
 
