@@ -405,8 +405,8 @@ need Fishing 15, and back off: 4 seconds later it comes, wherever you are in the
 A silver arrow stops it only for a moment, so you won't get all 13 into it in one go: shoot, run for the rope before it is on you, climb out, and come back for more.
 Plain arrows fall off it, and the silver ones are used up.
 
-Its wounds stay. If you climb out, it doesn't go back to sleep: it prowls the cave as the bear did and comes when you are within 120 px. Its rounds go right up to the silver veins,
-so mine while it is at the far end and watch it. If it gets you, you lose what you carry, as with the bear.
+Its wounds stay. If you climb out, it doesn't go back to sleep: it prowls near the den as the bear did and comes when you are within 120 px. Once a silver arrow has hit it, it roams the **whole cave**,
+from the den to past the rope, so look around as you climb down (on the rope it lets you be) and mine silver while it is far off. If it gets you, you lose what you carry, as with the bear.
 
 It gives 20 bones. For the rest of the winter the wolf takes you for its own and doesn't attack, even when you shoot it.
 
@@ -414,7 +414,7 @@ The first one also leaves a **glowing crystal**. It becomes your headlamp, and w
 
 Every werewolf also leaves a **fang**. The pack counts them, and no animal takes them from you. They have no use yet, but the river neighbour says to hold on to them.
 
-**It comes back** 8 hours after you kill it, again and again, and prowls the cave from then on: one salmon is enough for the whole winter. Each kill takes 13 silver arrows and gives 20 bones and a fang; the crystal comes with the first,
+**It comes back** 8 hours after you kill it, again and again, and roams the whole cave from then on: one salmon is enough for the whole winter. Each kill takes 13 silver arrows and gives 20 bones and a fang; the crystal comes with the first,
 and only the first counts for the speedrun. From the moment you lure it out the cave is the werewolf's, and no new bear moves in until the next winter.
 While a bear sleeps in the den you can't get at the burrow.
 

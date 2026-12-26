@@ -464,6 +464,7 @@
     X(were_hurt_ms,       250, "Hunting", "A silver arrow stops the werewolf this long (ms; was 500, and quick shots kept it from ever reaching you)") \
     X(were_swipe_ms,     1200, "Hunting", "A werewolf at your side claws every ms (each time -1 heart)") \
     X(were_speed,         18, "Hunting", "Once out, the werewolf prowls the cave at (px/s), as the bear does (Silver, Dec 25; the number is the bear's)") \
+    X(were_turn_pct,      25, "Hunting", "Roaming the whole cave (once hit or killed), the werewolf turns back after this % of its stops, else it walks on (number Claude's)") \
     X(were_notice_px,    120, "Hunting", "The prowling werewolf comes for you this close in the cave (px; the bear's; was 180, when it waited in the den)") \
     X(were_wake_ms,      4000, "Hunting", "It comes out of its burrow this long after the salmon is laid (ms)") \
     X(bones_were,          20, "Hunting", "Bones from the werewolf") \

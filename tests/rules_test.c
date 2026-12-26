@@ -160,6 +160,22 @@ static void wolf_gives_fur_and_head(void)
     S.were = 1; S.were_hits = (uint8_t)(TUN.were_arrows - 1); S.under = 1; set_px(LAIR_CX + 60); R.were.xf = LAIR_CX << 8; R.arr_ug = 1; R.arr_sil = 1;
     CHECK(arrow_hits(LAIR_CX) == AH_GONE && S.were == 2 && !S.wolf_head);
 }
+/* The werewolf keeps to the den's end until silver has hit it or it has been killed; then it walks the whole cave.
+ * It lets you be while you are on the rope. */
+static void werewolf_roams(void)
+{
+    for (int k = 0; k < 3; k++) {                 /* only lured out, hit once, back from the dead */
+        winter();
+        S.bear_suit = 1; S.bear_dead = S.t | 1; S.were = k == 2 ? 3 : 1; S.were_hits = k == 1; frames(2);
+        int lo = 1 << 30, hi = 0;
+        for (int i = 0; i < 20 * 60 * 50; i++) { were_update(20, 0); R.now += 20; lo = imin(lo, R.were.xf >> 8); hi = imax(hi, R.were.xf >> 8); }
+        CHECK(lo >= CAVE_L + 36 && lo < CAVE_L + 60);
+        CHECK(k ? hi > CAVE_X && hi < CAVE_R - 36 : hi <= BEAR_HOME + BEAR_RANGE + 2);
+    }
+    S.under = 1; set_px(CAVE_X); R.were.xf = CAVE_X << 8; R.were_mad = 0;
+    R.act = ACT_CLIMB_DOWN; were_update(20, CAVE_X); CHECK(!R.were_mad);
+    R.act = ACT_NONE; were_update(20, CAVE_X); CHECK(R.were_mad);
+}
 static void headlamp_lights_itself(void)
 {
     winter();
@@ -1066,6 +1082,7 @@ int main(void)
     lines_and_net_wait();
     too_dark_without_lamp();
     wolf_gives_fur_and_head();
+    werewolf_roams();
     headlamp_lights_itself();
     bats_wake_and_come_back();
     worms_without_limit();

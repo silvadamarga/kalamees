@@ -3880,13 +3880,16 @@ static int bear_alive(void) { return !S.bear_dead || (!S.were && S.t - S.bear_de
 static int in_cave(void) { return S.under && S.px >= DARK_X; }
 /* The werewolf (libahunt; Dec 25, an idea from the players): behind the bear's den goes a burrow. With the winter's first bear shot
  * and the den empty, a salmon laid there brings it out. Only silver hurts it, were_arrows of them, and the tips stay
- * in it. Once out it prowls the cave as the bear did (prowl) until it is dead, wounds and all, and
- * were_respawn_min later it is back and prowls again, with no salmon. Its pelt keeps the wolf off you. */
+ * in it. Once out it prowls by the den as the bear did (prowl) until it is dead, wounds and all, and
+ * were_respawn_min later it is back and prowls again, with no salmon. Once silver has hit it, or it has been killed,
+ * it roams the whole cave (were_roams; Silver, Dec 26). Its pelt keeps the wolf off you. */
 #define WERE_REACH 34                /* its claws reach you from here */
+#define WERE_EDGE 40                 /* roaming, it turns this far from the cave's ends */
 #define WERE_HOWL_MS 1600            /* it comes out howling: time to back off */
 static int burrow_open(void) { return S.were == 0 && S.bear_suit && !bear_alive(); }
 static int were_up(void) { return S.were == 1 || S.were == 3; }
 static int were_out(void) { return were_up() && !R.were_wake; }
+static int were_roams(void) { return S.were == 3 || S.were_hits; }   /* S.were 3: killed before */
 static int were_ahead(void)
 {
     int d = ((R.were.xf >> 8) - px()) * (S.face < 0 ? -1 : 1);
@@ -3914,18 +3917,18 @@ static void burrow_a(void)
     R.act_flag = 1;
     start_act(ACT_BAIT, &SPR_a_addlog, 900);
 }
-/* The bear, and the werewolf after it, pads about near the den, stopping now and then. */
-static void prowl(Beast *b, uint32_t dt, int speed)
+/* The bear, and the werewolf after it, pads about between two places (lo, hi), stopping now and then; after turn % of the stops it goes back the other way. */
+static void prowl(Beast *b, uint32_t dt, int speed, int lo, int hi, int turn)
 {
     if ((int32_t)(R.now - b->until) >= 0) {
         b->moving = !b->moving;
         b->until = R.now + (b->moving ? 4000 + (uint32_t)rndn(5000) : 2500 + (uint32_t)rndn(3000));
-        if (b->moving && rndn(2)) b->dir = (int8_t)-b->dir;
+        if (b->moving && rndn(100) < turn) b->dir = (int8_t)-b->dir;
     }
     if (!b->moving) return;
     b->xf += b->dir * (int32_t)dt * speed * 256 / 1000;
-    if (b->xf < (BEAR_HOME - BEAR_RANGE) << 8) b->dir = 1;
-    if (b->xf > (BEAR_HOME + BEAR_RANGE) << 8) b->dir = -1;
+    if (b->xf < lo << 8) b->dir = 1;
+    if (b->xf > hi << 8) b->dir = -1;
 }
 enum { NP_NONE, NP_EMPTY, NP_SILVER, NP_BONES, NP_WORMS, NP_FIBRES, NP_MAP, NP_NOTE, NP_BOTTLE_MAP /* these two: from a bottle */, NP_FANG, NP_CRYSTAL };   /* the popup, R.nest_pop */
 static void were_update(uint32_t dt, int x)
@@ -3948,7 +3951,11 @@ static void were_update(uint32_t dt, int x)
     }
     int d = x - (R.were.xf >> 8);
     if (!R.were_mad) {
-        if (!in_cave() || iabs(d) >= near || S.dead) { prowl(&R.were, dt, TUN.were_speed); return; }
+        if (!in_cave() || iabs(d) >= near || S.dead || R.act == ACT_CLIMB_DOWN) {       /* on the rope it lets you be: it may stand right under it */
+            int all = were_roams();
+            prowl(&R.were, dt, TUN.were_speed, all ? CAVE_L + WERE_EDGE : BEAR_HOME - BEAR_RANGE, all ? CAVE_R - WERE_EDGE : BEAR_HOME + BEAR_RANGE, all ? TUN.were_turn_pct : 50);
+            return;
+        }
         R.were.moving = 0;
         R.were_mad = 1; R.were.until = R.were_howl = R.were_look = R.now + WERE_HOWL_MS; R.were_hit_at = R.were_hurt_at = 0;
         say("A WEREWOLF! ONLY SILVER HURTS IT"); SFX(SFX_HOWL);
@@ -4074,7 +4081,7 @@ static void bear_update(uint32_t dt, int x)
         }
         return;
     }
-    prowl(&R.bear, dt, TUN.bear_speed);
+    prowl(&R.bear, dt, TUN.bear_speed, BEAR_HOME - BEAR_RANGE, BEAR_HOME + BEAR_RANGE, 50);
 }
 /* The frog by the bog's warm pool (Silver, Dec 23: "add a frog to the bog"; awake, the lava keeps the pool
  * open). It sits on the bank and croaks; come close and it leaps in, only its eyes showing, until you leave.
