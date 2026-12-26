@@ -266,7 +266,7 @@ static int black_hole(void)
 static void black_river_fish(void)
 {
     winter();
-    int x = black_hole(), asp[2] = {0, 0}, line = 0, wels = 0, big = 0, n = 2000;
+    int x = black_hole(), asp[2] = {0, 0}, line = 0, wels = 0, big = 0, zander = 0, trout = 0, burbot = 0, n = 2000;
     CHECK(on_black(x) && !on_river(x) && !on_far(x) && !on_lake(x) && zone() == Z_ICE);
     CHECK(on_far(FAR_X + 10) && !on_far(x) && on_lake(FAR_X + 10) && !on_lake(RIVER_X + 100));
     S.fish_xp = 0;
@@ -275,17 +275,18 @@ static void black_river_fish(void)
     set_line(0, F_PIKE); CHECK(!S.holes[0].fish && S.npack == 1);
     S.fish_xp = 1000000;
     CHECK(!net_hole(&S.holes[0]) && leg_out(x) < 0);
-    set_line(0, F_PIKE); CHECK(S.holes[0].fish == F_ASP || S.holes[0].fish == F_BURBOT || S.holes[0].fish == F_WELS); CHECK(S.npack == 0);
+    set_line(0, F_PIKE); CHECK(S.holes[0].fish == F_ASP || S.holes[0].fish == F_BURBOT || S.holes[0].fish == F_ZANDER || S.holes[0].fish == F_WELS); CHECK(S.npack == 0);
     for (int i = 0; i < n; i++) {
         S.fish_xp = 1000000 + i;
         uint32_t key = kirp_key(x, DEP_TOP);
         int calm = kirp_fish(x, DEP_TOP, 0, key), fast = kirp_fish(x, DEP_TOP, 1, key);
-        CHECK(kirp_fish(x, DEP_BOT, 1, kirp_key(x, DEP_BOT)) == F_EEL);
-        CHECK(calm == kirp_fish(x, DEP_TOP, 0, kirp_key(x, DEP_TOP)) && (calm == F_ASP || calm == F_EEL) && (calm != F_ASP || fast == F_ASP));
+        int low = kirp_fish(x, DEP_BOT, 1, kirp_key(x, DEP_BOT)); CHECK(low == F_EEL || low == F_BURBOT); burbot += low == F_BURBOT; trout += fast == F_TROUT;
+        CHECK(calm == kirp_fish(x, DEP_TOP, 0, kirp_key(x, DEP_TOP)) && (calm == F_ASP || calm == F_EEL || calm == F_TROUT) && (calm != F_ASP || fast == F_ASP));
         asp[0] += calm == F_ASP; asp[1] += fast == F_ASP;
-        int b = black_big(15); CHECK(b == F_ASP || b == F_BURBOT || b == F_WELS); line += b == F_ASP; wels += b == F_WELS; big += black_big(TUN.wels_big_cm + 1) == F_WELS;
+        int b = black_big(15); CHECK(b == F_ASP || b == F_BURBOT || b == F_ZANDER || b == F_WELS); zander += b == F_ZANDER; line += b == F_ASP; wels += b == F_WELS; big += black_big(TUN.wels_big_cm + 1) == F_WELS;
     }
     CHECK(iabs(asp[0] * 100 / n - TUN.asp_pct) <= 3 && iabs(asp[1] * 100 / n - TUN.asp_tap_pct) <= 5);
+    CHECK(iabs(burbot * 100 / n - TUN.black_burbot_pct) <= 4 && iabs(trout * 100 / n - TUN.black_trout_pct * (100 - TUN.asp_tap_pct) / 100) <= 4 && zander > n / 10 && zander < n / 4);
     CHECK(line > n / 20 && line < n / 4 && wels > n / 40 && wels < n / 6 && big > wels * 3 / 2);
 }
 /* The kirp there: the first tap may bring the asp, and starting again changes nothing. */
@@ -302,7 +303,7 @@ static void black_river_kirp(void)
         CHECK(f == kirp_fish(x, DEP_TOP, 0, kirp_key(x, DEP_TOP)));
         jig_scare();
         CHECK(R.jig_fish == kirp_fish(x, DEP_TOP, 1, R.jig_key));
-        if (f == F_EEL && R.jig_fish == F_ASP) turned++; else stayed++;
+        if (f != F_ASP && R.jig_fish == F_ASP) turned++; else stayed++;
         f = R.jig_fish; R.jig_x = 0;
         jig_start(0); CHECK(R.jig_fish == f && R.jig_tapped);
         R.jig_x = 0;
@@ -338,7 +339,7 @@ static void depths_have_their_fish(void)
 {
     winter();
     static const struct { int x, dep; uint16_t may; } D[] = {
-        {OFS + 950, DEP_TOP, 1 << F_ROACH | 1 << F_PERCH | 1 << F_IDE}, {OFS + 950, DEP_MID, 1 << F_WHITEFISH | 1 << F_BREAM | 1 << F_PERCH},
+        {OFS + 950, DEP_TOP, 1 << F_ROACH | 1 << F_PERCH | 1 << F_IDE}, {OFS + 950, DEP_MID, 1 << F_WHITEFISH | 1 << F_BREAM | 1 << F_ROACH | 1 << F_PERCH},
         {OFS + 950, DEP_BOT, 1 << F_RUFF | 1 << F_PERCH | 1 << F_ZANDER}, {FAR_X + 200, DEP_BOT, 1 << F_RUFF | 1 << F_PERCH | 1 << F_ZANDER},
         {RIVER_X + 130, DEP_TOP, 1 << F_TROUT | 1 << F_GRAYLING}, {RIVER_X + 130, DEP_BOT, 1 << F_TROUT | 1 << F_GRAYLING | 1 << F_SALMON}};
     for (int d = 0; d < (int)(sizeof D / sizeof *D); d++) {
@@ -558,7 +559,7 @@ static void fight_the_fish(void)
     jig_take(0, -1); CHECK(R.jig_x && !R.jig_leg && S.misses == m && S.holes[0].kleg == 1);
     R.jig_fish = F_ROACH; jig_take(0, 0); CHECK(R.act == ACT_LAND && !R.leg); ms_go(LANDED); CHECK(R.jig_x && R.jig_leg == 1);
 }
-/* The und: the bait matters, the first river gives only trout, and with several kinds you choose. */
+/* The und: the bait matters, the first river gives trout and some grayling, and with several kinds you choose. */
 static void bait_matters(void)
 {
     winter();
@@ -586,7 +587,9 @@ static void bait_matters(void)
     ms_go(1000);
     black_hole(); S.fish_xp = 1000000; S.npack = 2; S.pack[0] = (Item){.k = IT_RR, .cm = 15}; S.pack[1] = (Item){.k = IT_PR, .cm = 30};
     CHECK(bait_auto(1) == F_PERCH);
-    for (int i = 0; i < 200; i++) { kirp_at(RIVER_X + 130, DEP_TOP, 1000000 + i); R.jig_x = 0; set_line(0, F_TROUT); CHECK(S.holes[0].fish == F_TROUT); }
+    int gray = 0;
+    for (int i = 0; i < 1000; i++) { kirp_at(RIVER_X + 130, DEP_TOP, 1000000 + i); R.jig_x = 0; set_line(0, F_TROUT); int f = S.holes[0].fish; CHECK(f == F_TROUT || f == F_GRAYLING); gray += f == F_GRAYLING; }
+    CHECK(iabs(gray / 10 - TUN.grayling_line_pct) <= 6);
 }
 /* Its fish through the pack, the stove, the smoker and the drying lines, and in the records, also of the next winter. */
 static void new_fish_are_fish(void)
