@@ -294,7 +294,7 @@ The **wolf** stares at you until you shoot it. Then it charges (faster than you 
 every 1 s, so have 3 arrows ready and don't stop. Going underground or getting 250 px away makes it give
 up.
 
-The first wolf you kill gives **1 silver** (already smelted, enough to tip 10 arrows) and its **fur**. Later wolves of the same winter give only bones. The fur goes on your bed: asleep under it, food
+The first wolf you kill gives **1 silver** (already smelted, enough to tip 10 arrows), its **fur** and its **head**, a headdress you can wear (character menu, at the clothes in the ladder room: WOLF ON/OFF). Later wolves of the same winter give only bones. The fur goes on your bed: asleep under it, food
 lasts longer (drains at 50% instead of 75%) and the last 20 of your energy fill in 4 min instead of 6.
 
 If the wolf, the bear or the werewolf takes your last heart, the winter doesn't end. You wake in bed with 1 heart and
@@ -303,8 +303,9 @@ again: 4 maple, 4 bones). The bunker, cellar, log box, other gear and skills sta
 
 ## The darkest forest
 
-Past the cave's mouth the trees are giants and their crowns close overhead, so no moonlight gets in: you see just a little. You have a headlamp for it from the start. It lights by itself when you
-come and never runs out. Its beam shows a little more, only the way you face, and reaches less far the deeper you go; behind you it stays dark. Now and then its flame nearly dies.
+Past the cave's mouth the trees are giants and their crowns close overhead, so no moonlight gets in: you see just a little. Without a light it is
+too dark to go in at all. The winter's first **werewolf** leaves a glowing crystal, and that becomes your **headlamp** for the rest of the winter. It lights by itself when you
+come and never runs out. Its beam shows a little more, only the way you face, and reaches less far the deeper you go; behind you it stays dark. Now and then its light nearly dies.
 
 Deep in the forest you come out on the ice of the **black river** (see Fishing). There are no trees on it, but the crowns still close overhead. Your headlamp
 shines down through the ice, so stand still and look at what swims by. The something else keeps away from the ice.
@@ -350,12 +351,13 @@ Plain arrows fall off it, and the silver ones are used up.
 Its wounds stay. If you climb out, it doesn't go back to sleep: it prowls the cave as the bear did and comes when you are within 120 px. Its rounds go right up to the silver veins,
 so mine while it is at the far end and watch it. If it gets you, you lose what you carry, as with the bear.
 
-It gives 20 bones and its **head**, a headdress you can wear (character menu, at the clothes in the ladder room: WEREWOLF ON/OFF). For the rest of the winter
-the wolf takes you for its own and doesn't attack, even when you shoot it and with the head off too.
+It gives 20 bones. For the rest of the winter the wolf takes you for its own and doesn't attack, even when you shoot it.
+
+The first one also leaves a **glowing crystal**. It becomes your headlamp, and with it you can go into the darkest forest. No animal takes it from you, but it is gone with the winter.
 
 Every werewolf also leaves a **fang**. The pack counts them, and no animal takes them from you. They have no use yet, but the river neighbour says to hold on to them.
 
-**It comes back** 8 hours after you kill it, again and again, and prowls the cave from then on: one salmon is enough for the whole winter. Each kill takes 13 silver arrows and gives 20 bones and a fang; the head comes with the first,
+**It comes back** 8 hours after you kill it, again and again, and prowls the cave from then on: one salmon is enough for the whole winter. Each kill takes 13 silver arrows and gives 20 bones and a fang; the crystal comes with the first,
 and only the first counts for the speedrun. From the moment you lure it out the cave is the werewolf's, and no new bear moves in until the next winter.
 While a bear sleeps in the den you can't get at the burrow.
 

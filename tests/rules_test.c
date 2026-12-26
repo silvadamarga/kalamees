@@ -89,7 +89,7 @@ static void clock_set_back(void)
     CHECK(S.holes[0].fish == F_PIKE && S.holes[0].flag);
 }
 
-/* The darkest forest: its headlamp needs nothing, lights by itself and is out again elsewhere.
+/* The darkest forest: its headlamp (the first werewolf's crystal) lights by itself and is out again elsewhere.
  * You see a little without it and a little more in its beam ahead of you: the snow is darker behind you, but not black. */
 static int bright_of(uint32_t q) { return (int)((q >> 16 & 255) + (q >> 8 & 255) + (q & 255)); }
 static int snow_ahead(int at)               /* how bright the ground is 45 to 75 px east of there, on average */
@@ -98,9 +98,52 @@ static int snow_ahead(int at)               /* how bright the ground is 45 to 75
     for (int x = at + 45; x < at + 75; x++) for (int y = -4; y <= 1; y++) sum += bright_of(PALETTE_RGB[g_fb[vy(GROUND_Y + y) * SCREEN_W + x - cam]]);
     return sum / 180;
 }
+/* Without it the forest is shut: on foot, for arrows and for a save left in there. The crystal's popup follows the fang's, the first time only. */
+static void too_dark_without_lamp(void)
+{
+    winter();
+    S.food = FOOD_MAX;
+    set_px(DARK_STOP - 60); m_btn = BTN_RIGHT; frames(200); m_btn = 0; frames(2);
+    CHECK(px() == DARK_STOP && !lamp_on() && R.at_end && CAVE_X < DARK_STOP - 12);
+    S.nlying = 0; arrow_lie(DARK_STOP + 90, 0, 0, 1, 0);
+    CHECK(S.nlying == 1 && (S.lying[0].at & LIE_X) == DARK_STOP);
+    set_px(DARKER_X + 700); game_suspend(); game_init(); frames(2);
+    CHECK(px() == DARK_STOP);
+    for (int kill = 0; kill < 2; kill++) {
+        S.were = kill ? 3 : 1; S.were_hits = (uint8_t)(TUN.were_arrows - 1); S.under = 1; set_px(LAIR_CX + 60); R.were.xf = (LAIR_CX + 20) << 8;
+        R.arr_ug = 1; R.arr_sil = 1;
+        CHECK(arrow_hits(LAIR_CX + 20) == AH_GONE && has_lamp());
+        frames(400);
+        CHECK(R.nest_pop == NP_FANG);
+        press(BTN_B);
+        CHECK(R.nest_pop == (kill ? NP_NONE : NP_CRYSTAL));
+        frames(60); press(BTN_B);
+        CHECK(R.nest_pop == NP_NONE);
+    }
+    S.under = 0; set_px(DARK_STOP - 20); m_btn = BTN_RIGHT; frames(120); m_btn = 0; frames(2);
+    CHECK(px() > DARKER_X && lamp_on());
+    int at = px(); game_suspend(); game_init(); frames(2);
+    CHECK(px() == at);
+}
+/* The first wolf gives silver, its fur and its head, a later one only bones, unless you still have no head; the werewolf gives none. */
+static void wolf_gives_fur_and_head(void)
+{
+    winter();
+    for (int kill = 0; kill < 3; kill++) {
+        if (kill == 2) S.wolf_head = 0;       /* the first one fell while the head was the werewolf's */
+        S.wolf_dead = 0; S.wolf_hits = 0; R.beasts_ok = 1; R.wolf.xf = WOLF_HOME << 8; R.arr_ug = 0; R.arr_sil = 1;
+        CHECK(wolf_alive() && arrow_hits(WOLF_HOME) == AH_STUCK + ST_WOLF && S.wolf_dead);
+        CHECK(S.bed_fur == 1 && S.silver == TUN.wolf_silver && S.wolf_head == (kill == 1 ? 1 : 2));
+        S.wolf_head = 1;                      /* taken off: it stays off */
+    }
+    winter();
+    S.were = 1; S.were_hits = (uint8_t)(TUN.were_arrows - 1); S.under = 1; set_px(LAIR_CX + 60); R.were.xf = LAIR_CX << 8; R.arr_ug = 1; R.arr_sil = 1;
+    CHECK(arrow_hits(LAIR_CX) == AH_GONE && S.were == 2 && !S.wolf_head);
+}
 static void headlamp_lights_itself(void)
 {
     winter();
+    S.were = 2;
     S.food = FOOD_MAX;
     set_px(DARK_X + 500); frames(2);
     CHECK(!lamp_on());
@@ -130,6 +173,7 @@ static void headlamp_lights_itself(void)
 static void bats_wake_and_come_back(void)
 {
     winter();
+    S.were = 2;                             /* the lamp */
     S.food = FOOD_MAX;
     _Static_assert(sizeof R.bat_ms / sizeof R.bat_ms[0] == NROOST, "one time for each roost");
     for (int i = 0; i < NROOST; i++) CHECK(roost_x(i) > DARKER_X && roost_x(i) < WORLD_W - 30);
@@ -436,6 +480,8 @@ int main(void)
     harsh_and_back_is_harsh();
     easier_is_not_harsh();
     clock_set_back();
+    too_dark_without_lamp();
+    wolf_gives_fur_and_head();
     headlamp_lights_itself();
     bats_wake_and_come_back();
     worms_without_limit();
