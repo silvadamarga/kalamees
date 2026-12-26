@@ -121,7 +121,7 @@
     X(wroom_bones,         5, "Bunker", "Bones for one feeding of the worm bed, an A tap (Silver, Dec 23; was 3)") \
     X(wroom_worms,         5, "Bunker", "Worms that grow from one feeding") \
     X(wroom_fish,          5, "Bunker", "Worms that grow from a fish in the worm bed, and one more for every bone it has (Silver, Dec 24: a little better than bones; number Claude's)") \
-    X(wroom_min,          60, "Bunker", "All the fed worms grow in this long, however many (game min, 255 at most; Silver, Dec 23)") \
+    X(wroom_min,          60, "Bunker", "One worm in the worm bed grows this long, one after another (game min, 255 at most; Silver, Dec 26; was all of them in 60)") \
     X(altar_bones,         5, "Bunker", "Bones for one offering at the altar") \
     X(luck_min,           30, "Bunker", "One offering brings fish luck for (game min; Silver: 30)") \
     X(luck_max_min,      120, "Bunker", "Offerings add up to at most (game min) of fish luck") \
@@ -172,7 +172,7 @@
     X(escape_s,        93600, "Fishing", "Hooked fish gets away after (real s; Silver, Dec 26: 26 h, so once a day is often enough; was 36000, and 10800 before)") \
     X(hole_catches,       10, "Fishing", "Fish per hole before it is fished out (Silver, Dec 23; was 8)") \
     X(hole_rest_min,      60, "Fishing", "Fished-out hole recovers after (game min)") \
-    X(holes_extra,         1, "Fishing", "Open holes allowed = lines you can set + this; resting holes do not count (Silver: holes need a limit)") \
+    X(holes_extra,         1, "Fishing", "Open holes allowed = lines you can set + this; resting holes and the net's two do not count (Silver: holes need a limit)") \
     X(water_light,        50, "Fishing", "Light shafts in the water: brightness (64 = one shade step, 0 = off); holes get 1.5x") \
     X(water_life,          1, "View: world", "Drifting specks and rising bubbles in the water (0 = off)") \
     X(fish_tint,          24, "View: world", "Fish in the water pulled toward the lake's teal by this % (blends them in)") \
@@ -295,7 +295,7 @@
     X(bottle_one_in,      30, "Fishing", "The kirp brings up a bottle instead of the fish one bite in this many (Silver, Dec 24; number Claude's)") \
     X(bottle_map_pct,     50, "Fishing", "Bottle: % with a treasure map when you carry none, the rest have a message (Silver, Dec 24)") \
     X(fang_pop_ms,      2000, "Hunting", "Popup with the werewolf's fang: buttons don't shut it before this long (ms), as you were just shooting (number Claude's)") \
-    X(note_pop_ms,      3000, "Fishing", "Bottle with a message: A shuts the popup only after this long (ms), so tapping A to jig does not (number Claude's)") \
+    X(note_pop_ms,      3000, "Fishing", "Bottle with a message: A shuts the popup only after this long (ms; longer for a long text), so tapping A to jig does not (number Claude's)") \
     X(map_dig_px,          5, "Stove & wood", "Treasure map: dig this near the X (px) (number Claude's)") \
     X(map_silver,          2, "Stove & wood", "Silver in a treasure chest that has silver (number Claude's)") \
     X(chest_silver_pct,   30, "Stove & wood", "Treasure chest after the hatchet, the mittens and the thermos: % with silver (Silver, Dec 24: a random chest; the odds are Claude's)") \
@@ -454,14 +454,14 @@
     X(bear_wake_ms,      4000, "Hunting", "...and it comes this long after the last one: time to back off (ms; number Claude's)") \
     X(bear_speed,         18, "Hunting", "The cave bear pads about at (px/s)") \
     X(bear_charge,        70, "Hunting", "An angry bear comes at you at (px/s; you walk ~86) (Silver, Dec 23: faster now that you can run, was 40)") \
-    X(run_pct,           120, "Hunting", "Three quick taps left or right: you run at this % of walking speed (Silver, Dec 23)") \
-    X(run_ski_pct,       125, "Hunting", "The same on skis: at this % of skiing speed (Silver, Dec 23)") \
+    X(run_pct,           132, "Hunting", "Three quick taps left or right: you run at this % of walking speed (Silver, Dec 23; Dec 26 10% faster, was 120)") \
+    X(run_ski_pct,       138, "Hunting", "The same on skis: at this % of skiing speed (Silver, Dec 23; Dec 26 10% faster, was 125)") \
     X(run_energy,          6, "Hunting", "Running takes this many energy points a second (Silver, Dec 23: fast, but 8 was a bit much)") \
     X(run_stop,           20, "Hunting", "Running stops at this much energy, you walk on (Silver, Dec 23); below energy_tired the walk is slower too") \
     X(bear_swipe_ms,    1400, "Hunting", "A bear at your side swipes every ms (each swipe -1 heart)") \
     X(bear_notice_px,    120, "Hunting", "The bear smells you in the cave this close and comes (px)") \
     X(were_arrows,         13, "Hunting", "Silver arrows it takes to bring the werewolf down (Silver, Dec 25: 13, was 5; the other were_ numbers: Dec 25, Claude's)") \
-    X(were_charge,         95, "Hunting", "The werewolf comes at you at (px/s; you walk ~86 and run ~103; was 80)") \
+    X(were_charge,         95, "Hunting", "The werewolf comes at you at (px/s; you walk ~86 and run ~113; was 80)") \
     X(were_hurt_ms,       250, "Hunting", "A silver arrow stops the werewolf this long (ms; was 500, and quick shots kept it from ever reaching you)") \
     X(were_swipe_ms,     1200, "Hunting", "A werewolf at your side claws every ms (each time -1 heart)") \
     X(were_speed,         18, "Hunting", "Once out, the werewolf prowls the cave at (px/s), as the bear does (Silver, Dec 25; the number is the bear's)") \
@@ -539,6 +539,7 @@
     X(thanks_tries,        2, "Fishing", "...the next thanks_fish fish landed roll their size this many times more and keep the biggest") \
     X(thanks_fish,         5, "Fishing", "...so many fish (Silver: 5 catches)") \
     X(keep_ms,           5000, "Skills", "The catch is held up this long (ms) for you to keep it (A, or nothing) or let it go (B) (Silver, Dec 26: 5 seconds)") \
+    X(keep_mid_ms,       2500, "Skills", "The same for a usual catch: not undersized, oversized or a record (Silver, Dec 26: goes away faster; number Claude's)") \
     X(land_time_pct,     115, "Skills", "Landing a fish (reeling in, the flop, holding it up) takes this % of the time it would at act_speed_pct (Silver, Dec 25: a tiny bit slower; number Claude's)") \
     /* view: how the 240-row world picture sits on the screen (no game rules) */ \
     X(view_lift,          30, "View: world", "World moved down by (px); the gap on top is new night sky") \

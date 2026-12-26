@@ -326,8 +326,9 @@ static TUNE_CONST Recipe RECIPE[NUP][3] = {
     {{1, 1, 0, 0, 2, 8, 0}, {0}, {0}},
     /* skis (Silver, Dec 18): maple, made once; faster on snow and ice (only [0] is used) */
     {{4, 0, 0, 0, 4, 60, 4}, {0}, {0}},
-    /* bucket (Silver, Dec 20): wooden, of spruce; UP at an ice hole fills it. Tier 2 (Silver): a big one, twice the water */
-    {{1, 1, 0, 0, 0, 10, 0}, {3, 0, 4, 0, 4, 40, 0}, {0}},
+    /* bucket (Silver, Dec 20): wooden, of spruce; UP at an ice hole fills it. Tier 2 (Silver): a big one, twice the water.
+     * Tier 3 (Silver, Dec 26: maple and bones; how many, and three times the water, are Claude's) */
+    {{1, 1, 0, 0, 0, 10, 0}, {3, 0, 4, 0, 4, 40, 0}, {8, 0, 0, 0, 30, 150, 4}},
     /* fish cellar (Silver, Dec 20): + cellar_step places per tier, 3 tiers; the last (Silver, Dec 23) also takes silver, silver_cost() */
     {{3, 0, 6, 0, 10, 60, 0}, {6, 0, 0, 6, 20, 120, 0}, {8, 0, 0, 8, 0, 180, 0}},
     /* woodshed (Silver, Dec 20): + shed_step logs per tier, 3 tiers; the last (Silver, Dec 23) also takes silver, silver_cost() */
@@ -513,7 +514,7 @@ typedef struct {
     union { Item cellar60[OLD_CELLAR]; Item pack[MAX_PACK]; };
     /* v29: water (Silver): one tin bucket on the sled, one at home, in quarters (WATER_FULL);
      * fish soup takes a quarter, a puskar a whole bucket */
-    uint8_t sled_water, water, bucket, pad29;   /* bucket: 1 = made at the workbench (Silver) */
+    uint8_t sled_water, water, bucket, pad29;   /* bucket: 1 = made at the workbench (Silver), 2 the big one, 3 the maple one */
     /* v30: the biggest of every kind ever (kept across winters; the radio's record page, Silver),
      * and the harsh winter (Silver): the longest winter played on hard all the way, and whether
      * this one still is (switching away from hard in the menu ends that) */
@@ -524,7 +525,7 @@ typedef struct {
     int32_t order_day;                      /* calendar day + 1 of the last free swap of the neighbour's task (until Dec 26: his order was sold), 0 = never */
     /* v32: the player's name for the online records (Silver): 5 letters A-Z 0-9, space-padded, kept across winters */
     char name[5];
-    uint8_t tmap, hatchet, notes;           /* notes: messages from bottles read, kept across winters (NOTE takes them in order); the treasure map carried (TMAP index + 1), 0 = none; Kalev's hatchet (0 none, 1 got it, 2 in use), for this winter only (Silver, Dec 24). In v32's pad bytes (zero in every older save) */
+    uint8_t tmap, hatchet, notes;           /* notes: messages from bottles read, kept across winters (post() has them in order); the treasure map carried (TMAP index + 1), 0 = none; Kalev's hatchet (0 none, 1 got it, 2 in use), for this winter only (Silver, Dec 24). In v32's pad bytes (zero in every older save) */
     int32_t bear_min;                       /* v33: minutes from the winter's start to its first bear (Silver: bear speedrun), 0 = not yet */
     /* v34: store upgrades at the workbench (Silver): fish cellar and woodshed tiers, and the
      * cellar moved to a bigger array (cellar60 is only read to move it) */
@@ -550,7 +551,7 @@ typedef struct {
      * pieces taken from them; ore carried, smelted silver at home, how many of S.arrows have silver tips, the silver kirp's tier (0 = none) */
     int32_t ore_out;
     uint8_t ore_used, ore, silver, sil_arrows, sil_kirp;
-    uint8_t wbed8, wgrow8, wgrow_min;       /* the worm room's bed (Silver, Dec 23): wgrow_min: minutes since the last feeding; in v39's pad bytes (zero in every older save). wbed8, wgrow8: only read to move them (v49) */
+    uint8_t wbed8, wgrow8, wgrow_min;       /* the worm room's bed (Silver, Dec 23): wgrow_min: minutes the next worm has grown (until Dec 26 minutes since the last feeding); in v39's pad bytes (zero in every older save). wbed8, wgrow8: only read to move them (v49) */
     /* v40: worms from the compost pile (Silver, Dec 23): game minute it was last fed (0 = never). worms8 (carried) and
      * worm_used (dug from the pile's 5) are only read to move them (v49). The bog also grew by BOG_NEW px at BOG_CUT: world
      * x east of that moved east */
@@ -582,7 +583,7 @@ typedef struct {
     int32_t shut_at;                        /* the last game minute you were out: how long the hatch has been shut, for the snow on it (Silver, Dec 25) */
     int32_t were_min;                       /* v48: minutes from the winter's start to its werewolf (the werewolf speedrun, Dec 25), 0 = not yet */
     /* v49: many more worms (Silver, Dec 26; they were bytes): carried, in the compost pile, and in the worm bed: grown,
-     * still to come, and still to come at the last feeding (0 = not known) */
+     * and still to come. wfed: not used since Dec 26 (it was how many were still to come at the last feeding) */
     uint16_t worms, heap, wbed, wgrow, wfed, fat;   /* fat (Dec 26; was a pad, zero in every older save): how many of the carried worms are fat ones */
     /* v50: ide and asp (Dec 26; f - F_IDE; both were the black river's until v51): caught this winter, the biggest this winter and ever */
     uint16_t caught_black[2], best_black_cm[2], ever_black_cm[2];
@@ -703,7 +704,7 @@ static struct {
     uint8_t frog; uint32_t frog_t;        /* the bog's frog: FROG_*, R.now when that began */
     uint32_t steam_at;                    /* R.now of the last water on the sauna's stones */
     uint32_t offer_at, splash_at;         /* R.now of the last offering (the fire leaps) and of the last fish let into the tank */
-    uint8_t bottle, bottle_next, note;    /* a bottle on the kirp, not the fish; the staging cheat: the next bite is one, 1 with a message, 2 with a map; the NOTE on the popup */
+    uint8_t bottle, bottle_next, note;    /* a bottle on the kirp, not the fish; the staging cheat: the next bite is one, 1 with a message, 2 with a map; the post() on the popup */
     int flop_x;
     int fish_cm, fish_g;
     /* ui */
@@ -760,7 +761,7 @@ static struct {
     int built_rooms;              /* rooms stamped into world_pix, -1 = none yet */
     int built_radio, built_low;
     uint8_t climb_low;            /* this climb is between the bunker and the lower floor */   /* S.radio, S.low when world_pix was built */
-    uint8_t radio_open, news_k;   /* the radio's panel; news_k: how many times A turned to the next news */
+    uint8_t radio_open; uint16_t news_k; uint32_t news_seed;   /* the radio's panel; news_k: how many times A turned to the next news; news_seed: their order, new each time you sit down */
     uint8_t radio_sel;            /* the picked row on the radio's record pages (Silver); UP/DOWN */
     uint32_t radio_rep;           /* when a held UP/DOWN next moves it */
     uint8_t radio_rec;            /* the radio's page (Silver): 0 news, 1 record fish, 2 this week's biggest fish, 3 longest harsh winters, 4 speedrun, 5 respect; <> turns */
@@ -775,7 +776,7 @@ static struct {
     uint16_t sfx[16][2];
     uint8_t sfx_n, sfx_i;
     uint32_t sfx_next;
-    uint8_t mus_tune, mus_i, mus_on;  /* the radio's music (Silver): part (TUNES[1] first), its next note, playing */
+    uint8_t mus_tune, mus_i, mus_on;  /* the radio's music (Silver): part (a TUNES[]), its next note, playing */
     uint32_t mus_next;                /* R.now its next note starts */
     uint8_t bas_i;                    /* the bass voice's next note */
     uint32_t bas_next, mus_start;     /* its next note; when you sat down (the fade in) */
@@ -1007,24 +1008,24 @@ static void music_voice(int ch, const uint8_t *n, int len, int unit, uint8_t *i,
     *next = (uint32_t)(R.now - *next) < 100u ? *next + (uint32_t)ms : R.now + (uint32_t)ms;   /* keeps the beat */
 }
 /* Lead and bass on their own voices (plat_voice), so the button sounds no longer stop the tune.
- * Silver: one piece with no pauses: the three tunes run straight into each other (each ends on a
- * lead-in to the next), from the harmony on whenever you sit down; it fades in over 1.5 s then
- * and fades out when you get up. */
+ * Silver: one piece with no pauses: the three tunes run straight into each other, in random order, never the
+ * same one twice in a row (Silver, Dec 26; until then always from the harmony on); it fades in over 1.5 s when
+ * you sit down and fades out when you get up. */
 static void music_update(void)
 {
     if (!R.radio_open) {
         if (R.mus_on) { plat_voice(0, 0, 0, 0); plat_voice(1, 0, 0, 0); }
         R.mus_on = 0; return;
     }
-    if (!R.mus_on) {                    /* sat down: tune in, then the piece from its start */
-        R.mus_on = 1; R.mus_i = 0; R.bas_i = 0; R.mus_tune = 1;
+    if (!R.mus_on) {                    /* sat down: tune in, then any of the tunes from its start */
+        R.mus_on = 1; R.mus_i = 0; R.bas_i = 0; R.mus_tune = (uint8_t)rndn(NTUNES);
         sfx(SFX_TUNING, 7);
         R.mus_next = R.bas_next = R.mus_start = R.now + 600;
         return;
     }
     int t = R.mus_tune;
     if (R.mus_i >= TUNES[t].len && R.bas_i >= TUNES[t].blen) {      /* straight on with the next part, on the beat */
-        R.mus_tune = (uint8_t)(t = (t + 1) % NTUNES); R.mus_i = 0; R.bas_i = 0;
+        R.mus_tune = (uint8_t)(t = (t + 1 + rndn(NTUNES - 1)) % NTUNES); R.mus_i = 0; R.bas_i = 0;
         R.bas_next = R.mus_next;
     }
     int fade = imin(256, imax(0, (int)(R.now - R.mus_start)) * 256 / 1500 + 40);
@@ -1048,22 +1049,24 @@ static int max_lines(void) { return lines_at(lv(S.fish_xp)); }
 static int max_holes(void) { return imax(1, imin(MAX_HOLES, max_lines() + TUN.holes_extra)); }
 /* A fished-out hole stays open while it rests: drilling new ones must not clear the rest */
 static int hole_resting(const Hole *h) { return h->empty && S.t < h->empty; }
-/* Room for a new hole. Resting holes keep their place and do not count towards max_holes, but all
+/* Room for a new hole at x. Resting holes and the net's two keep their place and do not count towards max_holes, and a hole that
+ * makes a pair for the net may be one more, so all your lines can stay in (Silver, Dec 26). But all
  * holes together stop at MAX_HOLES. -2: room; else the oldest hole with no line, not resting, which
  * freezes over to make room (Silver); -1: no new hole. Rested holes count again, so there can be more
  * than one to freeze: ask again after each. Lines alone at the limit are -1 at once: none freezes for nothing. */
-static int drill_room(void)
+static int net_drill(int x);
+static int drill_room(int x)
 {
-    int open = 0, lined = 0, old = -1;
+    int open = 0, lined = 0, old = -1, max = max_holes() + net_drill(x);
     for (int i = 0; i < S.nholes; i++) {
         const Hole *h = &S.holes[i];
-        if (hole_resting(h)) continue;
+        if (hole_resting(h) || h->fish == F_NET) continue;
         open++;
         if (h->fish) lined++;
         else if (old < 0 || h->made < S.holes[old].made) old = i;
     }
-    if (lined >= max_holes()) return -1;
-    return open < max_holes() && S.nholes < MAX_HOLES ? -2 : old;
+    if (lined >= max) return -1;
+    return open < max && S.nholes < MAX_HOLES ? -2 : old;
 }
 /* Game minutes until the first resting hole is fished again, 0 if none rests */
 static int rest_left(void)
@@ -1599,12 +1602,9 @@ static void sim_minute(SimOut *o)
         SB b = sb(R.msg, sizeof R.msg); ss(&b, "CELLAR MICE ATE A "); ss(&b, FISH_NAME[item_fish(k)]);
         o->mice++;
     }
-    if (S.wgrow) {                          /* the worm bed: one by one, all of them wroom_min after the last feeding however many (Silver, Dec 23) */
-        int all = imax(1, TUN.wroom_min), left;
-        if (S.wfed < S.wgrow) S.wfed = S.wgrow;
-        S.wgrow_min++;
-        left = imin(S.wgrow, S.wfed - S.wfed * imin(S.wgrow_min, all) / all);
-        S.wbed = (uint16_t)imin(65535, S.wbed + S.wgrow - left); S.wgrow = (uint16_t)left;
+    if (S.wgrow && ++S.wgrow_min >= TUN.wroom_min) {   /* the worm bed: one after another, wroom_min each (Silver, Dec 26) */
+        S.wgrow_min = 0; S.wgrow--;
+        S.wbed = (uint16_t)imin(65535, S.wbed + 1);
     }
     if (S.food <= 0) {
         S.food = 0; S.regen_acc = 0;
@@ -1724,7 +1724,7 @@ static const char *const ROOM_TEXT[NRT][4] = {
     {"AQUARIUM", "JIG FOR SIX LEGENDARY FISH.", "FEED THEM WORMS. LET THEM GO", "WHEN THEY OUTGROW THE TANK."},
     {"BONE ALTAR", "5 BONES: 30 MIN OF FISH LUCK.", "BIG AND LEGENDARY FISH", "COME MORE OFTEN."},
     {"SMOKE SAUNA", "FULL ENERGY, AND SMELTS SILVER.", "HEATING IT TAKES 3 BIRCH LOGS", "AND SOME WATER FROM THE BUCKET."},
-    {"WORM ROOM", "5 BONES GROW 5 WORMS IN AN HOUR.", "A FISH GROWS A FEW MORE.", "BONE MEAL GROWS 10 FAT ONES."},
+    {"WORM ROOM", "5 BONES GROW 5 WORMS, 1 AN HOUR.", "A FISH GROWS A FEW MORE.", "BONE MEAL GROWS 10 FAT ONES."},
     {"STOVE", "COOK FISH, OR DRY SMALL ONES.", "WITH NO FIRE YOU GET HUNGRY", "FASTER. THE BENCH GIVES ENERGY."},
     {"BED", "SLEEP GIVES ENERGY, SAVES FOOD.", "WHEN FED, RESTING HEALS", "A HEART EVERY 2 HOURS."},
     {"BUNKER", "YOUR HOME: A STOVE AND A BED.", "DIG MORE ROOMS WITH LOGS.", "B TELLS WHAT A ROOM IS FOR."},
@@ -1844,7 +1844,7 @@ static int plot_stage(int i)
     int grow = plot_grow(p), el = S.t - p->planted;
     return el >= grow ? 4 : 1 + imax(0, el) * 3 / grow;
 }
-static int lines_out(void) { int n = 0; for (int i = 0; i < S.nholes; i++) if (S.holes[i].fish) n++; return n; }
+static int lines_out(void) { int n = 0; for (int i = 0; i < S.nholes; i++) if (S.holes[i].fish && S.holes[i].fish != F_NET) n++; return n; }   /* the net takes none of them (Silver, Dec 26; it took 2) */
 static int find_item(uint8_t k) { for (int i = 0; i < S.npack; i++) if (S.pack[i].k == k) return i; return -1; }
 /* A cooked fish to eat (they go bad): big ones first. */
 static int first_cooked(void)
@@ -1870,7 +1870,7 @@ static int cat_pick(const Item *arr, int n)
     return -1;
 }
 static int box_cap(void) { return imax(1, S.rooms > RM_SHED ? TUN.shed_cap + TUN.shed_step * S.shed_tier : TUN.box_cap); }
-static int water_cap(void) { return S.bucket > 1 ? 2 * WATER_FULL : WATER_FULL; }   /* the big bucket (Silver) holds two */
+static int water_cap(void) { return imax(1, S.bucket) * WATER_FULL; }   /* the big bucket (Silver) holds two, the maple one three */
 static int cellar_cap(void) { return iclamp(TUN.cellar_cap + TUN.cellar_step * S.cellar_tier, 1, MAX_CELLAR); }
 /* Sled logs go into the log box when you climb down the hatch (Silver, Dec 23: only then, not on walking past it),
  * as many as fit; the rest stay on the sled. */
@@ -2266,14 +2266,15 @@ __attribute__((noinline)) static void sauna_a(void)
     start_act(ACT_SAUNA, &SPR_a_sit, 4800);
 }
 /* The worm room (Silver, Dec 23: "a worm growing room that needs bones to feed the worms"): a feeding of
- * wroom_bones bones grows wroom_worms worms, all within wroom_min minutes of the last feeding, also while the game is off
- * (sim_minute). A takes the grown ones, and with none to take it feeds the bed, tap after tap: it holds any number
+ * wroom_bones bones grows wroom_worms worms, one after another, wroom_min minutes each (Silver, Dec 26; until then all
+ * within an hour of the last feeding), also while the game is off (sim_minute). A takes the grown ones, and with none to take it feeds the bed, tap after tap: it holds any number
  * (Silver, Dec 26; it was 25). Without bones nothing grows, but nothing dies either. */
-static int wbed_wait(void) { return S.wgrow ? imax(0, TUN.wroom_min - S.wgrow_min) : 0; }   /* minutes till all the fed ones have grown */
-static void wbed_feed(int n, int fat)      /* n more worms to grow, fat ones or not, and the hour starts over */
+static int wbed_wait(void) { return S.wgrow ? imax(0, S.wgrow * TUN.wroom_min - S.wgrow_min) : 0; }   /* minutes till all the fed ones have grown */
+static void wbed_feed(int n, int fat)      /* n more worms to grow, fat ones or not, after those already growing */
 {
     if (fat) S.bed_fat = (uint8_t)imin(255, S.bed_fat + n);
-    S.wgrow = S.wfed = (uint16_t)imin(65535, S.wgrow + n); S.wgrow_min = 0;
+    if (!S.wgrow) S.wgrow_min = 0;
+    S.wgrow = (uint16_t)imin(65535, S.wgrow + n);
     set_px(WBED_X + 59); S.face = -1;
     SB b = sb(R.msg, sizeof R.msg);
     si(&b, S.wgrow); ss(&b, fat && S.bed_fat >= S.wbed + S.wgrow ? " FAT WORMS IN " : " WORMS IN "); dur(&b, wbed_wait());
@@ -2667,6 +2668,7 @@ static void fish_cm_range(int f, int *lo, int *hi)
     }
 }
 /* -1: undersized, in the lowest under_pct % of its kind's usual sizes; 1: oversized, longer than those (Silver, Dec 26) */
+static int hold_ms(void) { return imax(1, R.catch_size || R.catch_rec ? TUN.keep_ms : TUN.keep_mid_ms); }   /* how long the catch and its card stay: a usual one goes sooner (Silver, Dec 26) */
 static int size_class(int f, int cm)
 {
     int lo, hi;
@@ -2875,7 +2877,7 @@ static void land_finish(void)
     if (R.catch_rec) ss(&b, R.catch_rec == 2 ? " TOP OF THE HISCORES!" : " NEW RECORD!");
     if (S.npack > n0 && task_fits(&S.pack[S.npack - 1])) task_say(&b);
     pop_xp(xp);
-    R.catch_f = (uint8_t)f; R.catch_until = R.now + (uint32_t)imax(R.catch_rec == 2 ? 6000 : 3500, TUN.keep_ms); R.catch_size = (int8_t)size_class(f, R.fish_cm);   /* the catch card names it, big */
+    R.catch_f = (uint8_t)f; R.catch_size = (int8_t)size_class(f, R.fish_cm); R.catch_until = R.now + (uint32_t)imax(R.catch_rec == 2 ? 6000 : 0, hold_ms());   /* the catch card names it, big */
     { SB c = sb(R.catch_sub, sizeof R.catch_sub); si(&c, R.fish_cm); ss(&c, "CM "); weight(&c, R.fish_g); }
     if (R.catch_rec == 2) SFX(SFX_LEVEL); else sfx(SFX_CATCH, 4);
     if (lv(S.fish_xp) > l0) banner("FISHING", lv(S.fish_xp));
@@ -3053,7 +3055,7 @@ static void act_update(void)
             if (R.bottle) bottle_finish(); else land_finish();
             start_phase(&SPR_a_hold, 1280);   /* the fish itself: draw_hang */
             R.keep_min = R.bottle || R.leg ? 0 : R.phase_ms;
-            if (R.keep_min) R.phase_ms = (uint32_t)imax((int)R.keep_min, TUN.keep_ms);
+            if (R.keep_min) R.phase_ms = (uint32_t)imax((int)R.keep_min, hold_ms());
             R.flop_kind = R.flop_kind | 0x80;   /* keep kind for the pose, hide the flop */
             return;
         }
@@ -3302,7 +3304,6 @@ static const char *const NEWS[] = {
     "FROG IN THE BOG SLEEPS THROUGH THE WHOLE WINTER. AGAIN.",
     "TROUT REFUSES TO SWIM IN THE LAKE. 'TOO MUDDY.'",
     "OLD SOCK FOUND IN A SMOKEHOUSE. SMELLS OF SMOKED PERCH.",
-    "WEATHERMAN LOOKS OUT OF THE WINDOW. 'STILL WINTER.'",
     "RIVER NEIGHBOUR TAKES NO COIN, ONLY PUSKAR. HIS BOOKS ARE IN FINE ORDER, HE SAYS.",
     "ANGLER SWEARS THE SALMON THAT GOT AWAY WAS THIS LONG. LISTENERS CANNOT SEE HIS HANDS.",
     "OLDEST ANGLER BY THE LAKE SHARES HIS SECRET: 'SIT. WAIT. THEN SIT SOME MORE.'",
@@ -3316,7 +3317,6 @@ static const char *const TIPS[] = {
     "COOKED FISH DON'T GO BAD IN THE CELLAR. STORE THEM BEFORE YOU GO HUNTING.",
     "FED AND RESTING IN BED OR BY THE STOVE, A HEART COMES BACK EVERY 2 HOURS.",
     "NO FOOD? A HEART EMPTIES IN 12 HOURS. WITH FOOD IT FILLS AGAIN, JUST AS SLOWLY.",
-    "A RAW RUFF MAKES GOOD BAIT TOO.",
     "THE FISH LIKE THE SHORE WELL, BUT THE BIGGEST KEEP TO THE DEEP UNDER THE FAR ICE. SO DO THE BREAM.",
     "TIRED? SIT ON THE BENCH BY A LIT STOVE, OR SLEEP.",
     "OUT IN THE COLD YOU GET HUNGRY TWICE AS FAST.",
@@ -3340,9 +3340,7 @@ static const char *const TIPS[] = {
     "THE DARKEST FOREST IS TOO DARK WITHOUT A LIGHT. THE WEREWOLF GUARDS A CRYSTAL THAT GLOWS.",
     "GIVE THE WILD CAT 3 FISH AND IT MOVES IN WITH YOU.",
     "NO CAT AT HOME? MICE TAKE A FISH FROM THE CELLAR EVERY 8 HOURS.",
-    "THE LONGER THE FISH, THE MORE IT FILLS YOU.",
     "LEFT AT HOME YOU EAT BY YOURSELF, BUT A FISH THEN FILLS A QUARTER LESS. EAT FROM THE PACK AND THEY LAST LONGER.",
-    "SLEEPING, YOU GET HUNGRY A QUARTER SLOWER.",
     "SKIS ARE HALF AGAIN AS FAST ON SNOW AND ICE.",
     "OFFER 5 BONES AT THE BONE ALTAR AND BIG FISH COME A BIT MORE OFTEN FOR HALF AN HOUR.",
     "NOW AND THEN A SMALL FISH OF A STRANGE COLOUR TAKES THE KIRP. AN AQUARIUM KEEPS IT ALIVE.",
@@ -3364,6 +3362,28 @@ static const char *const TIPS[] = {
     "IN THE BLACK RIVER, DEEP IN THE DARKEST FOREST, THE ASP HUNTS NEAR THE ICE. TAP A AND KEEP THE KIRP FAST.",
 };
 #define NTIPS ((int)(sizeof TIPS / sizeof TIPS[0]))
+/* Messages from bottles (Silver, Dec 24; texts are Claude's). Kalev's tell a story. */
+static const char *const NOTE[] = {
+    "IF YOU CAN READ THIS, YOU HAVE NOTHING BITING EITHER.",
+    "I BURIED MY GOOD HATCHET. NOW I FORGET WHERE. KALEV",
+    "THIS BOTTLE WAS FULL WHEN I STARTED WRITING.",
+    "THERE IS SILVER IN THE BEAR'S CAVE! KALEV",
+    "LOST AT SEA! CORRECTION: IT IS A LAKE. WALKED HOME.",
+    "A CAT TOOK THREE FISH FROM ME. NOW IT HAS MY BED TOO.",
+    "THE BEAR SLEEPS ALL WINTER. I WILL JUST GO IN. KALEV",
+    "PLEASE RETURN THE BOTTLE. DEPOSIT 10 CENTS.",
+    "THE BEAR DOES NOT SLEEP ALL WINTER. KALEV",
+    "DEAR SANTA, I WISH FOR A WARMER HOLE IN THE ICE.",
+    "LOOKING FOR A FRIEND WITH A SAUNA. SEND SAUNA PHOTO.",
+    "TELL MY WIFE I AM FISHING. SHE KNOWS. TELL HER AGAIN.",
+};
+#define NNOTES ((int)(sizeof NOTE / sizeof NOTE[0]))
+/* The tips and the bottles' messages are one set (Silver, Dec 26): the radio goes through it between its news, and each
+ * bottle has the next one of it (S.notes). A message, a tip, a message... then the rest of the tips. */
+#define NPOST (NNOTES + NTIPS)
+_Static_assert(NTIPS >= NNOTES && NPOST < 100, "post() takes a tip for every message, and news_text ids 200 to 299");
+static int post_note(int i) { return i < 2 * NNOTES && !(i & 1); }
+static const char *post(int i) { return post_note(i) ? NOTE[i / 2] : TIPS[i < 2 * NNOTES ? i / 2 : i - NNOTES]; }
 static const char *const FACTS[] = {
     "A HAABJAS IS A BOAT CARVED FROM A SINGLE ASPEN LOG. ITS SIDES ARE SPREAD OPEN OVER A FIRE.",
     "THE BURBOT IS THE ONLY COD OF FRESH WATER. IT SPAWNS UNDER THE ICE IN MIDWINTER.",
@@ -3379,13 +3399,14 @@ static const char *const FACTS[] = {
     "UNDER THE ICE THE WATER AT THE BOTTOM IS THE WARMEST: ABOUT 4 DEGREES.",
 };
 #define NFACTS ((int)(sizeof FACTS / sizeof FACTS[0]))
-enum { NK_NEWS, NK_TIP, NK_FACT };
+enum { NK_NEWS, NK_TIP, NK_FACT, NK_NOTE };
 static int news_text(SB *b, int k, int *kind)
 {
-    int ids[NNEWS + NTIPS + NFACTS + 7], n = 0;
-    for (int i = 0; i < NNEWS || i < NTIPS || i < NFACTS; i++) {   /* a story, a tip, a fact, in turn */
+    _Static_assert(NNEWS + NPOST + NFACTS + 7 <= 99, "Silver, Dec 26: 99 texts on the radio at most, a new one takes an old one's place");
+    int ids[NNEWS + NPOST + NFACTS + 7], n = 0;
+    for (int i = 0; i < NNEWS || i < NPOST || i < NFACTS; i++) {
         if (i < NNEWS) ids[n++] = i;
-        if (i < NTIPS) ids[n++] = 200 + i;
+        if (i < NPOST) ids[n++] = 200 + i;
         if (i < NFACTS) ids[n++] = 300 + i;
     }
     if (S.best_pike_cm) ids[n++] = 100;
@@ -3397,10 +3418,12 @@ static int news_text(SB *b, int k, int *kind)
     int caught = S.caught_perch + S.caught_pike + S.caught_trout + S.caught_roach + S.caught_burbot + S.caught_ruff +
                  S.caught_bream + S.caught_zander + S.caught_grayling + S.caught_salmon + S.caught_whitefish + S.caught_black[0] + S.caught_black[1] + S.caught_deep[0] + S.caught_deep[1];
     if (caught >= 10) ids[n++] = 105;
-    int id = ids[(int)((wx_hash(S.wx_seed ^ (uint32_t)wx_period(S.t + S.t_ofs) * 31u) + (uint32_t)k) % (uint32_t)n)];
-    *kind = id >= 300 ? NK_FACT : id >= 200 || id == 106 ? NK_TIP : NK_NEWS;
+    uint32_t seed = R.news_seed + (uint32_t)(k / n);              /* shuffled (Silver, Dec 26): none again until all have been, then another order */
+    for (int i = n - 1; i > 0; i--) { int j = (int)(wx_hash(seed * 0x9E3779B1u + (uint32_t)i) % (uint32_t)(i + 1)), o = ids[i]; ids[i] = ids[j]; ids[j] = o; }
+    int id = ids[k % n];
+    *kind = id >= 300 ? NK_FACT : id >= 200 && post_note(id - 200) ? NK_NOTE : id >= 200 || id == 106 ? NK_TIP : NK_NEWS;
     if (id >= 300) { ss(b, FACTS[id - 300]); return n; }
-    if (id >= 200) { ss(b, TIPS[id - 200]); return n; }
+    if (id >= 200) { ss(b, post(id - 200)); return n; }
     switch (id) {
     case 100: ss(b, "LOCAL ANGLER'S BIGGEST PIKE: "); si(b, S.best_pike_cm); ss(b, " CM. 'IT WAS BIGGER,' SAYS THE ANGLER."); break;
     case 101: ss(b, "DAY "); si(b, gt() / DAY + 1); ss(b, ": SOMEONE STILL LIVES UNDER THE SNOW BY THE LAKE. NEIGHBOURS CURIOUS."); break;
@@ -3791,7 +3814,7 @@ static void cat_offer(void)
 }
 static int near_cat(int x) { return !S.cat_home && !S.under && iabs(x - CAT_X) <= 10; }
 
-/* Keep it or let it go (Silver, Dec 26): he holds the catch up for keep_ms and you choose. It is in the pack already, so no answer keeps it, and so
+/* Keep it or let it go (Silver, Dec 26): he holds the catch up for hold_ms() and you choose. It is in the pack already, so no answer keeps it, and so
  * does A; the pose then lasts as long as it always did (R.keep_min), so tapping A is no faster. B: a picture is taken
  * and the fish goes back. The catch, its XP and the record stay. An undersized one let go earns respect (a list on the radio); that nature then sends
  * bigger fish is the secret, no text in the game or the guides tells of it (Silver). */
@@ -4495,24 +4518,7 @@ static void map_found(void)
 }
 /* A bottle on the kirp (Silver, Dec 24: bottles from fishing with a clue scroll or just a short message; odds and
  * texts are Claude's). It comes up instead of the fish, which stays at the hole, and the worm stays on the hook.
- * The messages come one after another, so none repeats until all are read; Kalev's tell a story. */
-static const char *const NOTE[][2] = {
-    {"IF YOU CAN READ THIS, YOU", "HAVE NOTHING BITING EITHER."},
-    {"I BURIED MY GOOD HATCHET.", "NOW I FORGET WHERE. KALEV"},
-    {"THIS BOTTLE WAS FULL WHEN", "I STARTED WRITING."},
-    {"WHITEFISH ARE SHY. LEAVE", "THE KIRP ALONE AND WAIT."},
-    {"THERE IS SILVER IN THE", "BEAR'S CAVE! KALEV"},
-    {"LOST AT SEA! CORRECTION:", "IT IS A LAKE. WALKED HOME."},
-    {"A CAT TOOK THREE FISH FROM", "ME. NOW IT HAS MY BED TOO."},
-    {"THE BEAR SLEEPS ALL WINTER.", "I WILL JUST GO IN. KALEV"},
-    {"PLEASE RETURN THE BOTTLE.", "DEPOSIT 10 CENTS."},
-    {"WORMS WORK TWICE AS FAST.", "I TASTED ONE TO BE SURE."},
-    {"THE BEAR DOES NOT SLEEP", "ALL WINTER. KALEV"},
-    {"DEAR SANTA, I WISH FOR", "A WARMER HOLE IN THE ICE."},
-    {"LOOKING FOR A FRIEND WITH", "A SAUNA. SEND SAUNA PHOTO."},
-    {"TELL MY WIFE I AM FISHING.", "SHE KNOWS. TELL HER AGAIN."},
-};
-#define NNOTES ((int)(sizeof NOTE / sizeof NOTE[0]))
+ * What they say is post(): one after another, so none repeats until all are read. */
 static void bottle_finish(void)
 {
     int map = !S.tmap && S.npack < pack_cap() && (R.bottle_next ? R.bottle_next == 2 : rndn(100) < TUN.bottle_map_pct);
@@ -4520,11 +4526,12 @@ static void bottle_finish(void)
     R.nest_pop_t = R.now; R.msg[0] = 0;
     if (map) { map_found(); R.nest_pop = NP_BOTTLE_MAP; }
     else {
-        R.note = (uint8_t)(S.notes % NNOTES); S.notes = (uint8_t)((R.note + 1) % NNOTES);
+        R.note = (uint8_t)(S.notes % NPOST); S.notes = (uint8_t)((R.note + 1) % NPOST);
         R.nest_pop = NP_NOTE; SFX(SFX_GIFT);
     }
     R.dirty = 1;
 }
+static int note_ms(void) { int n = 0; for (const char *t = tr(post(R.note % NPOST)); *t; t++) n++; return TUN.note_pop_ms * imax(60, n) / 60; }   /* a long one takes longer to read */
 static void nest_take(int i)
 {
     int r = rndn(100) - TUN.nest_silver_pct, map = R.nest_map == i + 1;
@@ -4594,7 +4601,7 @@ static void press_a(void)
         case SP_STILL: still_a(); return;
         case SP_RDIG: radio_dig(); return;
         case SP_RADIO:
-            R.radio_open = 1; R.radio_rec = 0; R.radio_sel = 0; R.walking = 0; R.auto_dir = 0; R.news_k = 0;
+            R.radio_open = 1; R.radio_rec = 0; R.radio_sel = 0; R.walking = 0; R.auto_dir = 0; R.news_k = 0; R.news_seed = rnd();
             if (!R.radio_on_ms) R.radio_on_ms = R.now | 1;
             set_px(STOOL_X); S.face = -1;                   /* on the stool, facing the radio */
             say("RADIO ON");
@@ -4630,14 +4637,14 @@ static void press_a(void)
         else for (int i = 0; i < S.nholes; i++) if (iabs(S.holes[i].x - x) < TUN.hole_gap) { say("TOO CLOSE"); return; }
         if (SPR_a_neighbour_jig.frames && iabs(x - NEIGH_HOLE) < TUN.hole_gap) { say("THAT IS HIS SPOT"); return; }
         if (on_lake(x) && x < OFS + 628) { say("FURTHER OUT"); return; }   /* before the limit: no hole freezes for nothing */
-        int old = drill_room();
+        int old = drill_room(x);
         if (old == -1) {
             SB b = sb(R.msg, sizeof R.msg);
             if (rest_left()) { ss(&b, "HOLES RESTING. ONE BACK IN "); si(&b, rest_left()); ss(&b, " MIN"); }
             else { ss(&b, "MAX "); si(&b, max_holes()); ss(&b, " HOLES"); }
             sfx(SFX_BAD, 2); return;
         }
-        for (; old >= 0; old = drill_room()) {   /* Silver: at the limit the oldest hole without a line freezes over (more if rested ones are back); a fished-out one waits out its rest */
+        for (; old >= 0; old = drill_room(x)) {   /* Silver: at the limit the oldest hole without a line freezes over (more if rested ones are back); a fished-out one waits out its rest */
             for (int i = old; i < S.nholes - 1; i++) S.holes[i] = S.holes[i + 1];
             S.nholes--;
             if (R.act_hole == old) R.act_hole = -1; else if (R.act_hole > old) R.act_hole--;
@@ -4682,10 +4689,9 @@ static int net_pair(int x, int hi)
 }
 static int net_drill(int x) { int i = on_lake(x) ? net_pair(x, -1) : -1; return i >= 0 && iabs(S.holes[i].x - x) >= TUN.hole_gap; }   /* a hole drilled here would do for the net */
 static int net_fits(int hi) { return !S.holes[hi].fish && net_hole(&S.holes[hi]) && net_pair(S.holes[hi].x, hi) >= 0; }
-static void net_set(int hi)                     /* UP at such a hole: an und with an end of the net, no bait. Each end is one of your lines */
+static void net_set(int hi)                     /* UP at such a hole: an und with an end of the net, no bait. It takes none of your lines */
 {
     int a, b, n = net_ends(&a, &b);
-    if (lines_out() + 2 - n > max_lines()) { SB m = sb(R.msg, sizeof R.msg); ss(&m, "THE NET TAKES 2 LINES. MAX "); si(&m, max_lines()); sfx(SFX_BAD, 2); return; }
     Hole *h = &S.holes[hi];
     h->fish = F_NET; h->flag = 0; h->ready_s = 0x7fffffffffffffffLL;   /* it never bites like a line */
     S.net_min = 1;
@@ -5421,7 +5427,7 @@ static void eat_item(int i)
 
 /* The pack has 5 tiers, the sled 4, rod, silver kirp, fish cellar and woodshed 3, the bow 2 (the second of maple), arrows are made again and again,
  * skis once. */
-static int tier_max(int u) { return u == UP_AXE ? NAXE : u == UP_PACK ? NPACK : u == UP_MEAL || u == UP_TIPS || u == UP_SPOON || u == UP_CORD ? 99 : u == UP_TENT || u == UP_NET ? 1 : u == UP_SLED ? 4 : u == UP_KIRP || u == UP_CELLAR || u == UP_SHED || u < UP_BOW ? 3 : u == UP_BOW || u >= UP_BUCKET ? 2 : u == UP_SKIS ? 1 : 99; }
+static int tier_max(int u) { return u == UP_AXE ? NAXE : u == UP_PACK ? NPACK : u == UP_MEAL || u == UP_TIPS || u == UP_SPOON || u == UP_CORD ? 99 : u == UP_TENT || u == UP_NET ? 1 : u == UP_SLED ? 4 : u == UP_KIRP || u == UP_BUCKET || u == UP_CELLAR || u == UP_SHED || u < UP_BOW ? 3 : u == UP_BOW || u >= UP_BUCKET ? 2 : u == UP_SKIS ? 1 : 99; }
 static int tier_of(int u) { return u == UP_AXE ? S.axe : u == UP_NET ? S.net_min > 0 : u == UP_SKIS ? S.skis : u == UP_TENT ? S.tent : u == UP_BUCKET ? S.bucket : u == UP_CELLAR ? S.cellar_tier : u == UP_SHED ? S.shed_tier : u == UP_PACK ? S.pack_tier : u == UP_STILL ? S.still_tier : u == UP_KIRP ? S.sil_kirp : u == UP_ARROWS || u == UP_TIPS || u == UP_SPOON || u == UP_CORD || u == UP_MEAL ? 0 : S.tier[u]; }
 static int cord_cost(int u) { return u == UP_BOW ? TUN.bow_cord : u == UP_NET ? TUN.net_cord : u == UP_PACK && (S.pack_tier == 2 || S.pack_tier == 3) ? TUN.pack_cord : 0; }   /* the bowstring and the net (Dec 25), the bigger packs' straps */
 static int fish_need(int u) { return u == UP_NET ? TUN.net_lv : 0; }
@@ -5491,7 +5497,7 @@ static void craft_finish(int u)
     else if (u == UP_BOW) { if (++S.tier[u] > 1) ss(&b, "MAPLE BOW: FAST, FLIES FAR"); else ss(&b, "A BOW! OUTSIDE HOLD B, LET GO"); }
     else if (u == UP_SKIS) { S.skis = 1; ss(&b, "SKIS! FASTER ON SNOW AND ICE"); }
     else if (u == UP_TENT) { S.tent = 1; tent_ice(); ss(&b, "THE TENT STANDS ON THE FAR ICE"); }
-    else if (u == UP_BUCKET) { if (++S.bucket > 1) ss(&b, "BIG BUCKET: 2X WATER"); else ss(&b, "A BUCKET! A AT AN ICE HOLE"); }
+    else if (u == UP_BUCKET) { if (++S.bucket > 1) ss(&b, S.bucket > 2 ? "MAPLE BUCKET: 3X WATER" : "BIG BUCKET: 2X WATER"); else ss(&b, "A BUCKET! A AT AN ICE HOLE"); }
     else if (u == UP_PACK) { S.pack_tier++; ss(&b, "THE PACK HOLDS "); si(&b, pack_size()); }
     else if (u == UP_STILL) { S.still_tier++; ss(&b, "THE STILL MAKES "); si(&b, 1 + S.still_tier); ss(&b, " BOTTLES"); }
     else if (u == UP_CELLAR) { S.cellar_tier++; ss(&b, "THE CELLAR HOLDS "); si(&b, cellar_cap()); ss(&b, " FISH"); }
@@ -5987,7 +5993,7 @@ static void input(uint32_t dt)
     if (S.dead) R.nest_pop = 0;
     int fang_new = R.nest_pop == NP_FANG && R.now - R.nest_pop_t < (uint32_t)imax(0, TUN.fang_pop_ms);   /* it comes right after the fight: it stays a moment, and the buttons work on */
     if (R.nest_pop && pr && !fang_new) {   /* any button shuts the nest's popup, A only after a moment: you may be tapping it to chop faster */
-        if ((pr & ~BTN_A) || R.now - R.nest_pop_t >= (uint32_t)imax(0, R.nest_pop == NP_NOTE ? TUN.note_pop_ms : TUN.nest_pop_ms)) {
+        if ((pr & ~BTN_A) || R.now - R.nest_pop_t >= (uint32_t)imax(0, R.nest_pop == NP_NOTE ? note_ms() : TUN.nest_pop_ms)) {
             int more = R.nest_pop == NP_FANG && R.crystal;
             R.nest_pop = 0;
             if (more) { R.crystal = 0; R.nest_pop = NP_CRYSTAL; R.nest_pop_t = R.now; SFX(SFX_GIFT); }
@@ -9958,14 +9964,14 @@ static void draw_craft(void)
         gfx_text(20, y + 4, buf, C_W);
         if (tier_of(u) >= tier_max(u)) {
             gfx_text_right(300, y + 4, u == UP_SKIS || u == UP_TENT || u == UP_CORD || u == UP_NET ? "MADE" : "MAX", C_Y);
-            gfx_text(20, y + 15, u == UP_BOW ? "MAPLE BOW: HOLD B, LET GO" : u == UP_SKIS ? "WORN ON SNOW AND ICE" : u == UP_BUCKET ? "BIG BUCKET: 8 SOUPS" : u == UP_KIRP ? "LAKE AND RIVER, ALL WINTER" : u == UP_TENT ? "FAR ICE. BRING LOGS FOR ITS STOVE" : u == UP_NET ? "↑ AT TWO LAKE HOLES CLOSE TOGETHER" : "FULLY UPGRADED", C_L);
+            gfx_text(20, y + 15, u == UP_BOW ? "MAPLE BOW: HOLD B, LET GO" : u == UP_SKIS ? "WORN ON SNOW AND ICE" : u == UP_BUCKET ? "MAPLE BUCKET: 12 SOUPS" : u == UP_KIRP ? "LAKE AND RIVER, ALL WINTER" : u == UP_TENT ? "FAR ICE. BRING LOGS FOR ITS STOVE" : u == UP_NET ? "↑ AT TWO LAKE HOLES CLOSE TOGETHER" : "FULLY UPGRADED", C_L);
             continue;
         }
         if (u == UP_ROD) { char eb[32]; SB e = sb(eb, sizeof eb); ss(&e, "JIG -"); si(&e, TUN.rod_pct); ss(&e, "% LINE -"); si(&e, rod_und_pct(S.tier[u] + 1)); ss(&e, "%"); gfx_text_right(300, y + 4, eb, C_Y); }
         else if (u == UP_KIRP) { char eb[24]; SB e = sb(eb, sizeof eb); ss(&e, "KIRP -"); si(&e, kirp_pct(S.sil_kirp + 1)); ss(&e, "% WAIT"); gfx_text_right(300, y + 4, eb, C_Y); }
         else if (u == UP_AXE) { char eb[32]; SB e = sb(eb, sizeof eb); ss(&e, "SPEED +"); si(&e, TUN.axe_fast_pct); ss(&e, "% LOGS +"); si(&e, TUN.axe_log_pct); ss(&e, "%"); gfx_text_right(300, y + 4, eb, C_Y); }
         else if (u == UP_CORD) { char eb[24]; SB e = sb(eb, sizeof eb); ss(&e, "FIBRES "); si(&e, S.fibres); gfx_text_right(300, y + 4, eb, C_Y); }
-        else gfx_text_right(300, y + 4, u == UP_BOW && S.tier[u] ? "FAR, TAKES BEAR" : u == UP_BUCKET && S.bucket ? "2X WATER" : EFFECT[u], C_Y);
+        else gfx_text_right(300, y + 4, u == UP_BOW && S.tier[u] ? "FAR, TAKES BEAR" : u == UP_BUCKET && S.bucket ? (S.bucket > 1 ? "3X WATER" : "2X WATER") : EFFECT[u], C_Y);
         if (!store_dug(u)) { gfx_text(20, y + 15, dig_first(u), C_R); continue; }
         const Recipe *r = recipe(u);
         b = sb(buf, sizeof buf); if (fish_need(u)) { ss(&b, "FISHING "); si(&b, fish_need(u)); ss(&b, ":"); } else if (wood_need(u)) { ss(&b, "WOODCUT "); si(&b, wood_need(u)); ss(&b, ":"); } else { ss(&b, "LV"); si(&b, r->lv); } ss(&b, " "); cost_text(&b, r);
@@ -10079,12 +10085,13 @@ static void draw_rshop(void)
 }
 
 /* The radio (Silver): the weather now and which fish bites well, the next change, and news. */
-static void draw_wrapped(int x, int y, int cols, int rows, const char *t, uint8_t c)
+static int draw_wrapped(int x, int y, int cols, int rows, const char *t, int c)   /* returns its rows; c < 0 only counts them */
 {
     const char *(*keep)(const char *) = gfx_tr;
     gfx_tr = 0;                                  /* already translated: don't look the pieces up again */
     char line[64];
-    for (int r = 0; r < rows && *t; r++) {
+    int r = 0;
+    for (; r < rows && *t; r++) {
         int n = 0, chars = 0, cut = -1, cut_at = 0;
         const char *p = t;
         while (*p && chars < cols) {
@@ -10095,11 +10102,12 @@ static void draw_wrapped(int x, int y, int cols, int rows, const char *t, uint8_
         }
         if (*p && *p != ' ' && cut > 0) { n = cut; p = t + cut_at; }
         line[n] = 0;
-        gfx_text(x, y + r * 11, line, c);
+        if (c >= 0) gfx_text(x, y + r * 11, line, (uint8_t)c);
         while (*p == ' ') p++;
         t = p;
     }
     gfx_tr = keep;
+    return r;
 }
 /* The radio's record page (Silver, Dec 20): every kind, this winter's biggest and the biggest
  * ever; yellow when this winter's is the record. */
@@ -10320,7 +10328,7 @@ static void draw_radio(void)
     gfx_rect(14, 144, 292, 1, C_B1);
     b = sb(buf, sizeof buf);
     int kind, n = news_text(&b, R.news_k, &kind);
-    gfx_text(14, 151, kind == NK_TIP ? "TIP" : kind == NK_FACT ? "DID YOU KNOW?" : "NEWS", C_Y);
+    gfx_text(14, 151, kind == NK_NOTE ? "A MESSAGE IN A BOTTLE!" : kind == NK_TIP ? "TIP" : kind == NK_FACT ? "DID YOU KNOW?" : "NEWS", C_Y);
     char hd[16]; SB hb = sb(hd, sizeof hd); si(&hb, R.news_k % n + 1); ss(&hb, "/"); si(&hb, n);
     gfx_text_right(306, 151, hd, C_L);
     draw_wrapped(14, 165, 36, 4, buf, C_W);
@@ -10638,15 +10646,17 @@ static void draw_info(void)
     for (int i = 1; i < 4; i++) gfx_text(30, 34 + i * 13, t[i], C_W);
 }
 
-/* What was in the bottle: a message or a treasure map */
+/* What was in the bottle: a message or a tip, the box as high as it needs, or a treasure map */
 static void draw_bottle_pop(void)
 {
-    const int x = 20, y = 98, w = 280, h = 56, cx = x + 32 + (w - 32 - 6) / 2;
+    const char *t = tr(post(R.note % NPOST));
+    const int map = R.nest_pop == NP_BOTTLE_MAP, rows = map ? 2 : draw_wrapped(0, 0, 30, 8, t, -1);
+    const int x = 20, w = 280, h = 34 + 11 * rows, y = 126 - h / 2, cx = x + 32 + (w - 32 - 6) / 2;
     draw_box(x, y, w, h, C_K, C_Y);
     gfx_sprite_parts(&SPR_a_bottle, 0, 0, 0, x + 12, y + (h - 2 * SPR_a_bottle.h) / 2, 0, 2);   /* twice its size */
     gfx_text_center(cx, y + 8, "A MESSAGE IN A BOTTLE!", C_Y);
-    if (R.nest_pop == NP_BOTTLE_MAP) { gfx_text_center(cx, y + 24, "YOU FOUND:", C_L); gfx_text_center(cx, y + 38, "TREASURE MAP", C_W); return; }
-    for (int i = 0; i < 2; i++) gfx_text_center(cx, y + 24 + 14 * i, NOTE[R.note % NNOTES][i], C_W);
+    if (map) { gfx_text_center(cx, y + 24, "YOU FOUND:", C_L); gfx_text_center(cx, y + 38, "TREASURE MAP", C_W); return; }
+    draw_wrapped(x + 34, y + 25, 30, 8, t, C_W);
 }
 /* What was in the bird's nest (Silver, Dec 24: a popup) */
 static void draw_fang_pop(void)      /* what the werewolf left (Dec 25) */
@@ -10815,7 +10825,7 @@ static const char *hint(void)
     int hi = hole_at(x);
     if (hi < 0 && near_shop(x)) return S.task && task_have() ? "A:GIVE FISH" : "A:FISHING TASKS";
     if (hi < 0) {
-        int full = drill_room() == -1;   /* A would be refused: say why */
+        int full = drill_room(x) == -1;   /* A would be refused: say why */
         if (tent_cook_at(x)) return S.tent_heat && raw_big() >= 0 ? "A:COOK ↑:LOG" : "↑:LOG";
         if (in_tent(x)) return !tent_hole() && !full ? "A:DRILL ↑:LOG" : "↑:LOG";
         return tent_round(x) ? "" : !full ? (net_drill(x) ? "A:DRILL FOR THE NET" : "A:DRILL") : rest_left() ? "HOLES RESTING" : "ALL HOLES IN USE";

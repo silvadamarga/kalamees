@@ -159,7 +159,7 @@ static int bot_flag(void)
 }
 static int bot_drill_x(void)           /* where a new hole fits, 0 nowhere */
 {
-    if (drill_room() == -1) return 0;
+    if (drill_room(0) == -1) return 0;
     for (int x = OFS + 700; x < FAR_X - 20; x += 12) {
         int ok = iabs(x - NEIGH_HOLE) >= TUN.hole_gap && (bot_dep() != DEP_MID || has_mid(x));
         for (int i = 0; i < S.nholes; i++) ok &= iabs(S.holes[i].x - x) >= TUN.hole_gap + 6;

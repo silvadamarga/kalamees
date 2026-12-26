@@ -68,7 +68,7 @@ in the tent, also with the game off. It gives none back, and food goes as fast a
 UP in the tent (but not at its hole) burns one, the best wood first: maple, birch, pine, spruce. The sled is emptied only when you climb down the hatch, so bring the logs straight from
 the woods past it. A log lasts a little shorter than at home (90%). The stove holds 4 spruce logs, about 2 h 10 min in normal weather, and burns faster in the cold like the stove at home. The box left of the tent shows the time left. The tent has one hole, always in its middle. Stand still in the tent for 2 seconds and you sit down on its bench, by the hole, facing it and the stove; you jig from the bench too. To add a log, step left to the stove. A there fries every raw fish in the pack, as at home and with the same risk of burning; there is no soup in the tent. You can't drill close round the tent from outside. When you make the tent, a hole already inside it moves to the middle and any others there freeze over.
 
-**Running.** Tap left or right twice and you walk on by yourself; three times and you run on, 20% faster (25% on skis). It eats energy fast, 6% a second, and at
+**Running.** Tap left or right twice and you walk on by yourself; three times and you run on, 32% faster (38% on skis). It eats energy fast, 6% a second, and at
 20% you slow to a walk. Another tap, any other button or the other direction stops you, and so does opening the pack or the GAME menu.
 
 **B stops** whatever you are doing: drilling, crafting, stripping bark, digging, drawing water, lifting the net and so on. Nothing is used up, and nothing comes of it. Only cooking first finishes the fish in the pan.
@@ -133,14 +133,14 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   bigger size, also in the rivers: win the fight and it is yours. You see how big it is while you pull. **Perch, roach and ruff hook themselves** and come up also without a pull, so for them
   you can jig hands-free. **Any other fish is gone** if you don't pull, and the worm with it. So in the rivers you always have to pull.
   A fish that comes up by itself gives 9 Fishing XP, whatever kind it is. A pulled one gives its own XP, and never less than 9. A bottle comes up by itself too. A legendary fish is never lost: it stays at the hole and bites again after the next fish.
-- **The catch**: he holds the fish up for 5 seconds before he goes on. A keeps it, and so does waiting. B takes a picture and lets the fish go: the catch, its XP and the record still count. Press B once more to stop jigging too.
+- **The catch**: he holds the fish up for 5 seconds before he goes on, a usual one (not undersized, oversized or a record) for 2.5. A keeps it, and so does waiting. B takes a picture and lets the fish go: the catch, its XP and the record still count. Press B once more to stop jigging too.
   The card says when it is **undersized** (in the smallest third of its kind's usual sizes, or under them) or **oversized** (longer than its kind usually gets).
 - **Near the ice**: mostly roach and perch, and 1 jig in 10 is an **ide**.
 - **Half way down**: perch, some roach, bream (1 in 7 if you tap A, 1 in 9 if you don't; under the far ice 2 in 9 and 1 in 6) and the shy **whitefish**: 3 jigs in 10 if you leave A alone, but only 6 in 100
   if you tap or hold it. Even one tap usually scares it off and a commoner fish comes instead. It never takes a baited line or lives in the river.
 - **At the bottom**: perch and ruff. **Zander** hunt what runs: if you tap A, 1 jig in 7 brings one, 1 in 5 under the far ice. Without tapping none. Holding A counts as tapping.
 - **Bottles**: about one jig bite in 30, in the lake or the river, is a bottle. If you carry no treasure map (see Wood), every other one has one in it,
-  the rest a short message. It comes instead of the fish, but the fish stays at the hole and the worm on the hook.
+  the rest a short message or a tip, the same ones the radio has. It comes instead of the fish, but the fish stays at the hole and the worm on the hook.
 - **Worms** make the jig twice as fast, on the lake and in the river. Dig them from the compost pile in the bog, just east of
   the potatoes: A digs out the whole pile: 5 worms, and the compost goes on the potatoes (see Potatoes). Then the pile is empty.
   Feed it 5 bones with A for 5 worms, or fish from the pack with UP, as many as you like: 5 worms for each, whatever fish it is. The worms are there 1 hour after the last feeding,
@@ -169,7 +169,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 - **Far ice** (east of the lake): the fish bite as well as by the shore, but the very biggest keep to the deep
   here, and there are more bream and zander.
 - **Net** (from the workbench): it catches fish by itself, also with the game closed. It hangs between two holes: drill two on the lake close together (as near as the game lets you,
-  or a little further) and press ↑ at each. Each gets an und with an end of the net and no bait fish, and takes one of your lines. Then it catches a fish every hour and a half,
+  or a little further) and press ↑ at each. Each gets an und with an end of the net and no bait fish. The net takes none of your lines, and its holes don't count towards how many you can have. Then it catches a fish every hour and a half,
   3 in 10 whitefish and 3 in 10 pike, burbot or zander. At 8 fish it is full and stops until you lift it: stand there and press A. Its fish give half the XP and set no records.
   ↑ at an empty net takes it out, so you can set it elsewhere. Its holes don't freeze over while it is in.
 - Each hole gives 10 fish, then it is fished out for an hour: ice fills it and melts from below, and the tag under it shows the time left. Holes freeze over for good after a day, but one with a line or a hooked fish in it
@@ -247,7 +247,8 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
   it has no snow, and not underground).
 - **Tent**: 4 birch, made once. It stands on the far ice; with its stove lit you use no energy in it (see Energy).
 - **Bucket**: 1 spruce. A wooden pail to fetch water from an ice hole (see Water). Then the **big bucket**: 4 pine + 4 bones
-  (Crafting 3), both buckets hold twice as much (8 soups; a puskar still takes one old bucketful).
+  (Crafting 3), both buckets hold twice as much (8 soups; a puskar still takes one old bucketful). Last the **maple bucket**: 4 maple + 30 bones
+  (Crafting 8), both hold three times as much as the first (12 soups, or 3 puskar runs).
 
 The bench is one list: UP/DOWN scrolls it (hold to go faster). The gear above comes first (the bucket and the spoons on top), then the pack and the rooms:
 
@@ -453,7 +454,7 @@ The lower floor has four side rooms. Walk to the wall and press A: it shows the 
   the home bucket, and your energy is full at once. It also smelts the silver ore you carry. With full energy and no ore it takes nothing.
 - **Worm room** (left of the sauna once that is dug, 8 spruce, 8 birch). Grow your own worms for the jig: A feeds the bed
   5 bones, and 5 worms grow from them, also while the game is off. The bed holds any number, so tap A as often
-  as you have bones for. They come one by one, and all are grown 1 hour after the last feeding, 5 or 100. A takes the grown ones. A fish does a little better than 5 bones: UP opens the pack
+  as you have bones for. The worms grow one after another, 1 hour each: 5 take 5 hours, 10 take 10. Feeding more makes the row longer and never starts it over. A takes the grown ones. A fish does a little better than 5 bones: UP opens the pack
   at your fish and A gives the picked one to the worms, however it was made. 5 worms and one more for each bone in it: 6 from a perch, 8 from a pike, 9 from a salmon.
   With a bag of bone meal on you, A feeds the bed that first: 10 fat worms (see Worms).
   You can give one fish after another. Without food no new worms come, but the ones in the bed stay, and the wolf and the bear can't take them.
@@ -476,7 +477,7 @@ The weather changes every hour, and each kind of weather has a fish that bites w
 makes up about a third of the catches where it lives, and it bites after 70% of the usual wait (55% in
 harsh weather). The radio tells you the weather now, the fish that bites well, what comes next, what the
 weather does to you and how long until the next harsh weather. Between the news come tips for
-the game and little-known fish facts. A turns to the next one,
+the game, the messages from the bottles and little-known fish facts, in random order. A turns to the next one,
 The radio says when the next salmon is in the river, or how long this one stays.
 The radio also reminds you of the neighbour's fishing task and how many fish he still waits for.
 B shows the record fish: every kind's biggest this winter, and in the EVER column the biggest anyone

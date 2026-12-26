@@ -205,14 +205,15 @@ Dipping the bucket (Silver, Dec 26: no rope): anim.py's 'dip' (row appended to t
 The stove at home takes the best wood first when it feeds itself (Silver, Dec 23; auto_kind in home_upkeep): maple, birch, pine, spruce. A log you add by hand (DOWN; UP until Dec 24) is the lowest kind first (Silver; burn_kind), as in the smoker and still.
 Worm room (Silver, Dec 23: "a worm growing room that needs bones to feed the worms"; left of the sauna: Silver; costs and numbers Claude's): LR_WORMS,
 left of the sauna and dug after it (for one commit, 8d40c80, it was right of the aquarium). wbed_a takes the grown worms, or with none feeds the bed
-wroom_bones (5, was 3) for wroom_worms (5), all grown wroom_min (60) after the last feeding, however many (Silver; S.wfed has how many), any number of them (Silver, Dec 26; the limit was 25, wroom_cap); sim_minute grows them, so also
+wroom_bones (5, was 3) for wroom_worms (5). They grow one after another, wroom_min (60) each, so 24 a day at most (Silver, Dec 26; until then all of them within an hour of the last feeding, and S.wfed had how many: not used now). S.wgrow_min is the
+age of the one growing, and feeding more doesn't start it over. The bed holds any number of them (Silver, Dec 26; the limit was 25, wroom_cap); sim_minute grows them, so also
 while away. A fish feeds it too (Silver, Dec 24: raw or cooked from the pack, a little better than bones): UP at the bed opens the pack, A gives the picked one (wbed_give; there A never eats);
 wroom_fish 5 worms + its fish_bones (Claude's). Any fish, however it was made (Dec 25, spare_fish picks the first one shown). Unfed worms don't die. S.wroom is in v40's pad bytes and S.wgrow_min in v39's; the counts moved to v49. Room art:
 bunker.py draw_worms (room_worms.png); draw_wbed puts the worms and the uneaten bones in the earth. `bunker.py aqua` redraws the other
 three rooms with a few pixels changed: git checkout those.
 Running (Silver, Dec 23), everywhere: double tap left or right walks on by itself, triple tap runs on by itself (R.run with auto_dir, taps
 within spam_ms), stopped the same way. run_energy 6 points a second (8 was a bit much, Silver), at run_stop 20 (Silver, Dec 23; was 0) back to a walk, which goes on. Art: anim.py 'run' (row appended to the committed atlas),
-run_pct 120 of the walk, on skis run_ski_pct 125 of skiing (Silver). bear_charge went from 40 to 50, then 70 (faster still, now that you can run). Both numbers Claude's.
+run_pct 132 of the walk, on skis run_ski_pct 138 of skiing (Silver; 120 and 125 until Dec 26, when both got 10% faster). bear_charge went from 40 to 50, then 70 (faster still, now that you can run). Both numbers Claude's.
 The hunting ladder (Dec 25; PRs 92, 95, 98 and 102 joined): each animal gives what the next one takes. The first wolf's silver (wolf_silver 1) tips 10 arrows, 3 fell the bear (4 until it went from 10 arrows to 8) and 13 the werewolf (Silver; was 5), so it always takes more than one batch.
 The werewolf's fang (Silver, Dec 25: a drop): every kill adds one to S.fangs (v44's old pad byte, no save bump). No use yet; the plan is a hook from the river neighbour. The popup (NP_FANG, art/scripts/fang.py) opens 2.5 s after
 the kill (R.fang_at), and for fang_pop_ms (2000) buttons don't shut it but still work, as you were just shooting. beast_got_you leaves the fangs. A row in the pack; hints on the radio and from the river neighbour, who greets you differently with one.
@@ -260,6 +261,8 @@ from S.wx_seed, never the same twice in a row (wx_kind: (p + 2r) mod 9, r 0..3, 
 pool (kirp lake, und lake, river) and bites after hot_wait_pct (70%) of the wait. News: NEWS table plus a few about
 your own winter (news_text). The dial glows and notes rise while it plays; it goes off when you climb out.
 Between the stories come TIPS (true rules of this game, keep them in step with tune.h) and FACTS (real fish facts).
+The tips and the bottles' messages (NOTE) are one set, post() (Silver, Dec 26): the radio plays all of it, a bottle's message under A MESSAGE IN A BOTTLE!, and a bottle has the next one of it, a message and a tip in turn, then the rest of the tips.
+The radio's texts come shuffled (R.news_seed, new each time you sit down), none again until all have been, and its three tunes in random order, never the same twice in a row (Silver, Dec 26). 99 texts at most, those about your own winter counted (Silver): a new one takes an old one's place. Until then the news went story, tip, fact from a place set by the hour, and the music always began with the harmony.
 The core's calendar shows today's day number in black in the middle of its page (Silver; it replaced the tallies).
 Real clock (Silver, Dec 18): the clock on screen is the device's local time. S.t still counts game minutes from 480;
 gt() = S.t + S.t_ofs, and clock_sync() moves t_ofs to the real local time (plat_utc_offset(): web = browser zone,
@@ -296,7 +299,7 @@ Fish net (Dec 25, an idea from the players: fishing should count for more; all n
 so it works with the game closed. net_lift_finish draws the fish when you lift them, takes what fits in the pack and leaves the rest. Ordinary sizes, no trophies, no records sent,
 net_xp_pct 50 % of the XP. A fish trap by the shore was made with it and taken out before it went live (Silver, Dec 25); its save bytes, pad_trap, are zeroed on load.
 It hangs (Silver, Dec 25: two holes close together, an und in each, no bait fish) between two lake holes hole_gap to net_span (80 px) apart, not the tent's and none that rests. Its ends are holes with
-fish = F_NET (200, no fish kind) and a ready_s that never comes, so they stay open, count as lines (lines_out, so the net takes 2) and never bite. No save bump: the holes were saved already. net_set (UP, before the
+fish = F_NET (200, no fish kind) and a ready_s that never comes, so they stay open and never bite. They count neither as lines (lines_out) nor as holes (drill_room; Silver, Dec 26; the net took 2 lines before), and the hole that makes the pair may be one over the limit, so it goes in with every line out. No save bump: the holes were saved already. net_set (UP, before the
 baited line when net_fits) puts an end in, net_take (UP again) lifts the fish first and then takes both ends out. S.net_min counts only while both are in (net_out) and starts again at 1 when they come out.
 draw_net draws it as wide as the holes are apart; net.png is only for the wiki. Far ice or not is asked where you lift it: more bream and zander there.
 Spoons (Silver, Dec 24: a wood sink that levels Crafting, any wood, 1 log 1 spoon, to collect, and soup needs one; few designs to keep
@@ -307,6 +310,8 @@ bench). The spoon in the soup is not used up. Art: art/scripts/spoon.py, 4 frame
 Rod (bites -10%/tier), sled (+5 logs/tier; a 4th tier for silver_per_sled 6 silver, Silver, Dec 24, with 8 birch at Crafting 8, SLED_LAST, those two Claude's;
 its 5 new places lie over the old pack12 in the save, so no new save version), stove (logs +25% heat/tier), lures (bigger fish, pike -10%/tier).
 Tier 1 needs spruce, tier 2 pine, tier 3 birch; Crafting level 1/3/6.
+Bucket: 1 spruce, then the big one (4 pine, 4 bones, Crafting 3), then the maple one (Silver, Dec 26: a last upgrade for bones and maple; 4 maple, 30 bones, Crafting 8 and three times the water are Claude's).
+water_cap is S.bucket times WATER_FULL, for the one on the sled and the one at home alike.
 
 Colour: 8-bit. The frame and all art are palette indices, one byte per pixel. art/export.py builds the palette
 from the art: indices 0-15 are the original 16 colours (C_K, C_B2, ... in assets.h), and any other RGB colour a
@@ -351,8 +356,8 @@ minutes left of thermos_min 60 (Silver: every hour), counted down in sim_minute;
 More clues come later (Silver).
 Bottles (Silver, Dec 24: from fishing, a clue scroll or just a short message; odds, texts and the rest are Claude's): one kirp bite in bottle_one_in (30) is
 a bottle, R.bottle, decided when it bites, never in place of a legendary fish. The fish stays at the hole (kfish), the worm on the hook, the hole's count as it was. bottle_finish
-gives a map (bottle_map_pct 50, Silver, if you carry none) or the next NOTE; S.notes (v32's last pad byte, no save version bump) counts them, kept across winters. The popup is the nest's,
-NP_NOTE and NP_BOTTLE_MAP; A shuts a message only after note_pop_ms 3000. A NOTE line has 29 letters at most, in both languages. Art: art/scripts/bottle.py. Cheats: DA_BOTTLE.
+gives a map (bottle_map_pct 50, Silver, if you carry none) or the next post() (see TIPS); S.notes (v32's last pad byte, no save version bump) counts them, kept across winters. The popup is the nest's,
+NP_NOTE and NP_BOTTLE_MAP; A shuts a message only after note_pop_ms 3000, later when it is longer than two lines (note_ms). The box is as high as the text needs (draw_wrapped, 30 letters a line). Art: art/scripts/bottle.py. Cheats: DA_BOTTLE.
 Christmas spruces (Silver, Dec 24): from xmas_from to xmas_to (Dec 1 to Jan 6, Claude's dates) by the device's own date, xmas(), draw_xmas puts a star, baubles
 and blinking lights over every spruce in TREE_POS. All in code, no pictures. When one falls they drop off it. Bare: the dark forest's spruces and those on the treasure map.
 Tiny birds in the trees (Silver, Dec 24): draw_birds, NBIRDS 12 over all the woods, great tits and bullfinches (art/scripts/birds.py).
@@ -772,7 +777,7 @@ Plan okayed by Silver, which fish and all numbers Claude's. No new save version.
   strike_early_ms (2000) before it doesn't move the kirp (it cost the whole wait, up to 3 minutes in a river), and still held at the bite it hooks the fish (R.up_early).
 - A pulls as UP does (Silver, Dec 26): the block above "keep tapping A" in input(). R.a_pull is an A pressed for a pull and still held: it hooks, reels (R.reel_up) and doesn't work the jig fast afterwards.
   An A held since before the bite, to jig fast, hooks nothing, as with UP; the bar then says PRESS A AGAIN. In the last strike_early_ms before the bite a first A is no tap, so it scares no whitefish; one within 0.9 s after a miss isn't either.
-- The catch is held up for keep_ms (5000) (Silver: pause, 5 seconds, keep or release; "take the picture and release, hidden mechanic"): R.keep_min, keep_ask(), let_go(). The fish is in the pack before that, so closing the game keeps it. A or nothing keeps it,
+- The catch and its card stay for keep_ms (5000), a usual one, with nothing on its card, for keep_mid_ms (2500; Silver: undersized and oversized as before, normal goes faster; number Claude's): hold_ms() (Silver: pause, 5 seconds, keep or release; "take the picture and release, hidden mechanic"): R.keep_min, keep_ask(), let_go(). The fish is in the pack before that, so closing the game keeps it. A or nothing keeps it,
   and with A the pose is as long as before, so tapping is no faster. B (Silver; DOWN for the first hours) takes a picture (flash, click), the fish drops back into the hole and swims off under the ice (draw_set_free, while he jigs again): catch, XP and record stay, a salmon takes its roe along. The bar says A:KEEP B:RELEASE
   (the button was a secret for the first hours; Silver: the secret is the bigger fish, not the buttons). Legendary fish and bottles are held up as before.
   The card says UNDERSIZED or OVERSIZED (Silver; size_class(), under_pct 35: undersized are about 2 in 5 hands-free and 1 in 4 pulled, oversized 1 in 13 (Silver: more common; by the sizes, see small_pct); the rest have no text). It takes turns with NEW RECORD! and TOP OF THE HISCORES!. Letting an undersized one go adds 1 to S.respect (Silver: respect points, in the hiscores), kept across winters. Every respect_every (3) of them
@@ -839,7 +844,7 @@ They took the place of his order of the day (3 perch for 6 spuds, once a day). N
 ## Bone meal and fat worms
 
 Silver, Dec 26: "bones can be made into bone meal for stronger fertilizer for spuds and worms", and of two ways: "fat worms bring bigger fish". The numbers are Claude's. It is there because bones piled up: bots who play 20 min
-every 4 h earned some 1,800 in a week and spent 152. Those who now feed a worm room spend 1,170 to 2,010, and their Fishing level at the end is about the same (51, 51 and 49; before 51, 51 and 47).
+every 4 h earned some 1,800 in a week and spent 152. Those who now feed a worm room spend 1,170 to 2,010, and their Fishing level at the end is about the same (51, 51 and 49; before 51, 51 and 47). Measured before the bed's worms took an hour each (later on Dec 26); not since.
 - A bag is 20 bones at the workbench (UP_MEAL). S.bonemeal counts the bags you carry; the field had been 0 in every save since v19. The wolf and the bear take them.
 - A at the empty compost pile or the worm bed takes a bag first if you have one, else bones as before. A bag gives meal_worms 10 fat worms. So a fat worm costs 2 bones and a plain one 1: better, not cheaper, or bones would go even further.
 - Fat ones are counted inside the old numbers: S.fat of S.worms, S.heap_fat of S.heap, S.bed_fat of S.wbed + S.wgrow (former pad bytes, no new save version). They grow first and go on the hook first; the aquarium gets the plain ones first.
