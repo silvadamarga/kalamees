@@ -5726,6 +5726,7 @@ static void input(uint32_t dt)
         if (pr & BTN_B) return;
     }
     if (R.chop >= 0 && (pr & BTN_B) && !busy()) { R.chop = -1; say("STOPPED"); return; }
+    if (R.jig_x && R.jig_bite && !R.show_pack) { b &= ~(BTN_LEFT | BTN_RIGHT); pr &= ~(BTN_LEFT | BTN_RIGHT); }   /* a fish is on: left and right don't walk away from it (Silver, Dec 26), B still stops */
     if (R.jig_bite == 2) R.reel_up = (b & BTN_UP) && !R.show_pack;
     if (R.jig_x && !R.show_pack && (pr & (BTN_UP | BTN_DOWN)) && !(pr & (BTN_B | BTN_LEFT | BTN_RIGHT))) {   /* UP hooks the fish, held it reels it in; else they move the kirp */
         if (R.jig_bite) {
@@ -5735,6 +5736,7 @@ static void input(uint32_t dt)
         return;
     }
     if (R.jig_x && (pr & (BTN_B | BTN_LEFT | BTN_RIGHT))) { jig_stop("STOPPED JIGGING"); return; }
+    if (R.jig_x) b &= ~(BTN_LEFT | BTN_RIGHT);   /* still held from the fight: not a step either */
     if (pr & BTN_TIME) { R.show_pack = !R.show_pack; R.pack_card = 0; R.msg[0] = 0; R.walking = 0; R.auto_dir = 0; R.run = 0; return; }
     if (R.show_pack) { if (R.show_pack == 2) cellar_input(pr); else pack_input(pr); return; }
 

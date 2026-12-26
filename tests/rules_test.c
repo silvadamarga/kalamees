@@ -478,6 +478,18 @@ static void fight_the_fish(void)
         m_btn = BTN_UP; frames(1); int cm = R.fish_cm, g = R.fish_g; CHECK(R.jig_bite == 2 && cm > 0);
         reel_in(); CHECK(R.act == ACT_LAND && R.fish_cm == cm && R.fish_g == g && !R.sized);
     }
+    for (int k = 0; k < 2; k++) {             /* left and right don't leave a fish that is on, also held from then on; B does, and so do they before the bite */
+        int d = k ? BTN_RIGHT : BTN_LEFT;
+        kirp_at(OFS + 950, DEP_BOT, 400); R.jig_leg = 0; R.jig_fish = F_ZANDER; R.jig_end = R.now + (uint32_t)TUN.strike_ms; frames(2); R.jig_bottle = 0;
+        int x = S.px; press(d); CHECK(R.jig_bite == 1 && S.px == x);
+        m_btn = BTN_UP | d; frames(1); CHECK(R.jig_bite == 2);   /* a slanted press hooks it */
+        ms_go(300); CHECK(R.jig_bite == 2 && R.reel > 200 && S.px == x);
+        R.pull = FULL_PULL; frames(1); CHECK(R.jig_x && !R.jig_bite);
+        ms_go(300); CHECK(R.jig_x && S.px == x && !R.walking); m_btn = 0; frames(2);
+        press(d); CHECK(!R.jig_x);
+        kirp_at(OFS + 950, DEP_BOT, 400); R.jig_leg = 0; R.jig_fish = F_ZANDER; R.jig_end = R.now + (uint32_t)TUN.strike_ms; frames(2); R.jig_bottle = 0;
+        hold_up(200); CHECK(R.jig_bite == 2); press(BTN_B); CHECK(!R.jig_x && !R.act);
+    }
     kirp_at(OFS + 950, DEP_TOP, 5000);        /* a legendary fish that tears loose is still there */
     S.holes[0].kleg = 1; S.holes[0].kfish = F_PERCH; R.jig_x = 0; jig_start(0); int m = R.misses;
     jig_take(0, -1); CHECK(R.jig_x && R.jig_leg == 1 && R.misses == m && S.holes[0].kleg == 1);
