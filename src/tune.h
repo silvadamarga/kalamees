@@ -274,6 +274,8 @@
     X(heart_regen_min,   120, "Food", "Fed and resting (bed or by the lit stove), a heart comes back every (game min) (Silver)") \
     /* stove and wood */ \
     X(stove_max_min,    1440, "Stove & wood", "Stove holds at most (game min of heat)") \
+    X(hand_log_pct,      120, "Stove & wood", "A log you put in the stove at home yourself gives this % of its heat (Silver, Dec 26: a bit more; number Claude's)") \
+    X(hand_fill_pct,      80, "Stove & wood", "DOWN at the stove, at home or in the tent, goes on adding logs of the same wood till it is this % full (Silver, Dec 26)") \
     X(start_stove_min,   480, "Stove & wood", "Stove heat at the start of a winter (min)") \
     X(start_logs,          2, "Stove & wood", "Spruce logs in the box at the start") \
     X(xmas_from,        1201, "Stove & wood", "The spruces wear Christmas lights from this date (month * 100 + day; Silver, Dec 24; the dates are Claude's)") \

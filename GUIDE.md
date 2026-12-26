@@ -65,7 +65,7 @@ and from puskar or Kalev's thermos (full at once). Resting is quick at first: em
 
 **The ice fishing tent** is made once at the workbench from 4 birch logs. It then stands on the far ice, at the deep end of the lake, past the neighbour. While its small stove burns you use no energy
 in the tent, also with the game off. It gives none back, and food goes as fast as anywhere outside. The stove burns logs from your sled:
-UP in the tent (but not at its hole) burns one, the best wood first: maple, birch, pine, spruce. The sled is emptied only when you climb down the hatch, so bring the logs straight from
+DOWN in the tent (but not at its hole) puts them in, the best wood first: maple, birch, pine, spruce. As at home it goes on with the same wood until the stove is 80% full, and B stops. The sled is emptied only when you climb down the hatch, so bring the logs straight from
 the woods past it. A log lasts a little shorter than at home (90%). The stove holds 4 spruce logs, about 2 h 10 min in normal weather, and burns faster in the cold like the stove at home. The box left of the tent shows the time left. The tent has one hole, always in its middle. Stand still in the tent for 2 seconds and you sit down on its bench, by the hole, facing it and the stove; you jig from the bench too. To add a log, step left to the stove. A there fries every raw fish in the pack, as at home and with the same risk of burning; there is no soup in the tent. You can't drill close round the tent from outside. When you make the tent, a hole already inside it moves to the middle and any others there freeze over.
 
 **Running.** Tap left or right twice and you walk on by yourself; three times and you run on, 32% faster (38% on skis). It eats energy fast, 6% a second, and at
@@ -111,6 +111,8 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 - **Hold A or keep tapping it** while chopping: you chop about twice as fast. B or walking stops chopping.
 - When the fire is about to go out, the stove takes the best wood from the box by itself: maple, birch, pine, then spruce, also with the game off. So make your
   maple gear in time, or add logs yourself: DOWN at the stove puts in the plainest wood first, spruce. The smoker and still burn spruce first too.
+- **DOWN at the stove goes on by itself**: log after log of the same wood until the stove is 80% full or that wood runs out. Press again to start on the next kind,
+  so the better wood is safe for the workbench. B or an arrow (not DOWN) stops. Above 80% each press adds one log. A log you add yourself gives a fifth more heat than one the stove takes. The ice fishing tent's stove fills the same way, without the extra heat.
 - The stove holds at most 24 h of heat. The log box holds 30 logs, or 60 with the woodshed.
 - The sled holds 10 logs, and each sled upgrade adds 5. Logs that don't fit in the box stay on the sled, and digging a room uses those first.
 
