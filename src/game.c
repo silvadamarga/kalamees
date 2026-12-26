@@ -4875,9 +4875,8 @@ static int kirp_fish(int x, int dep, int fast, uint32_t key)
     int r = kirp_roll(key, KR_SPECIAL, 100), far = on_far(x);
     if (on_black(x)) return dep == DEP_TOP && r < (fast ? TUN.asp_tap_pct : TUN.asp_pct) ? F_ASP : F_EEL;
     if (!on_lake(x)) {
-        if (dep != DEP_BOT) return F_GRAYLING;
-        if (lv(S.fish_xp) >= TUN.salmon_lv && salmon_here() && r < TUN.salmon_pct * (river_good(RG_FLY) ? RSHOP[RG_FLY].pct : 100) / 100) return F_SALMON;
-        return kirp_roll(key, KR_KIND, 100) < TUN.trout_kirp_pct ? F_TROUT : F_GRAYLING;
+        if (dep == DEP_BOT && lv(S.fish_xp) >= TUN.salmon_lv && salmon_here() && r < TUN.salmon_pct * (river_good(RG_FLY) ? RSHOP[RG_FLY].pct : 100) / 100) return F_SALMON;
+        return kirp_roll(key, KR_KIND, 100) < (dep == DEP_BOT ? TUN.trout_kirp_pct : TUN.trout_top_pct) ? F_TROUT : F_GRAYLING;
     }
     if (dep == DEP_MID && r < (fast ? TUN.whitefish_tap_pct : TUN.whitefish_pct)) return F_WHITEFISH;
     if (dep == DEP_BOT && fast && r < (far ? TUN.zander_tap_far_pct : TUN.zander_tap_pct)) return F_ZANDER;

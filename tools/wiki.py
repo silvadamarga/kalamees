@@ -45,10 +45,10 @@ def tx(estonian, english):
 
 
 def word(text):
-    """The game's own word, in sentence case (Estonian: its short FOREL is spelled out)."""
+    """The game's own word, in sentence case."""
     if LANG == 'en':
         return text.capitalize()
-    return re.sub(r"\bforel\b", "forell", ET[text].capitalize(), flags=re.I).capitalize()
+    return ET[text].capitalize()
 
 
 def dur(minutes):

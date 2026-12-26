@@ -33,7 +33,8 @@
     X(night_from,         18, "Fishing", "The burbot's night starts (hour on the clock)") \
     X(night_to,            6, "Fishing", "...and ends") \
     X(und_far_zander,     15, "Fishing", "Und on the far ice: this much more zander, instead of pike first") \
-    X(trout_kirp_pct,     20, "Fishing", "River kirp at the bottom: % trout, the rest grayling (harjus), in any weather; near the ice only grayling (Silver, Dec 23: trout a lot rarer)") \
+    X(trout_kirp_pct,     40, "Fishing", "River kirp at the bottom: % trout, the rest grayling (harjus), in any weather (Silver, Dec 23: trout a lot rarer, 20; Dec 26: more of them again)") \
+    X(trout_top_pct,      20, "Fishing", "...and near the ice, where the kirp starts (was 0 until Dec 26: Silver got only grayling)") \
     X(jig_wait_s,         52, "Fishing", "Lake jigging: a bite after (real s, fishing lv 1; Silver: faster at the start, was 120, then 60; Dec 26: 43, hands-free not too weak, then 20 % longer: Silver, there are the points' upgrades now)") \
     X(jig_top_s,          42, "Fishing", "Lake jigging: a bite after (real s, top fishing level), even steps between; was 49, then 35") \
     X(trout_wait_s,     1800, "Fishing", "River line: trout bites after (real s, fishing lv 1; Silver, Dec 23: a bit slower, was 1500)") \

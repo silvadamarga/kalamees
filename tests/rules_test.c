@@ -340,17 +340,18 @@ static void depths_have_their_fish(void)
     static const struct { int x, dep; uint16_t may; } D[] = {
         {OFS + 950, DEP_TOP, 1 << F_ROACH | 1 << F_PERCH | 1 << F_IDE}, {OFS + 950, DEP_MID, 1 << F_WHITEFISH | 1 << F_BREAM | 1 << F_PERCH},
         {OFS + 950, DEP_BOT, 1 << F_RUFF | 1 << F_PERCH | 1 << F_ZANDER}, {FAR_X + 200, DEP_BOT, 1 << F_RUFF | 1 << F_PERCH | 1 << F_ZANDER},
-        {RIVER_X + 130, DEP_TOP, 1 << F_GRAYLING}, {RIVER_X + 130, DEP_BOT, 1 << F_TROUT | 1 << F_GRAYLING | 1 << F_SALMON}};
+        {RIVER_X + 130, DEP_TOP, 1 << F_TROUT | 1 << F_GRAYLING}, {RIVER_X + 130, DEP_BOT, 1 << F_TROUT | 1 << F_GRAYLING | 1 << F_SALMON}};
     for (int d = 0; d < (int)(sizeof D / sizeof *D); d++) {
-        int seen = 0, zander = 0, white[2] = {0, 0}, n = 3000;
+        int seen = 0, zander = 0, trout = 0, white[2] = {0, 0}, n = 3000;
         for (int i = 0; i < n; i++) {
             S.fish_xp = 1000000 + i; S.t_ofs = i % 97 * 60;
             uint32_t key = kirp_key(D[d].x, D[d].dep);
             int calm = kirp_fish(D[d].x, D[d].dep, 0, key), fast = kirp_fish(D[d].x, D[d].dep, 1, key);
             seen |= 1 << calm | 1 << fast; CHECK(calm != F_ZANDER);
-            zander += fast == F_ZANDER; white[0] += calm == F_WHITEFISH; white[1] += fast == F_WHITEFISH;
+            zander += fast == F_ZANDER; trout += calm == F_TROUT; white[0] += calm == F_WHITEFISH; white[1] += fast == F_WHITEFISH;
         }
         CHECK(seen == D[d].may);
+        if (on_river(D[d].x) && D[d].dep == DEP_TOP) CHECK(iabs(trout * 100 / n - TUN.trout_top_pct) <= 3);
         if (D[d].dep == DEP_MID) CHECK(iabs(white[0] * 100 / n - TUN.whitefish_pct) <= 4 && iabs(white[1] * 100 / n - TUN.whitefish_tap_pct) <= 3);
         if (D[d].dep == DEP_BOT && on_lake(D[d].x)) CHECK(iabs(zander * 100 / n - (on_far(D[d].x) ? TUN.zander_tap_far_pct : TUN.zander_tap_pct)) <= 3);
     }

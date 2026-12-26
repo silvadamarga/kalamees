@@ -152,7 +152,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 - **The bait matters**: with a roach 70% are pike, 15% burbot and 15% zander. With a ruff 55% are burbot, 30% zander and 15% pike. With a perch it is 55% pike, 30%
   burbot and 15% zander. Under the far ice zander get 15 points more. Burbot hunt at night: a line set between 18:00 and 6:00 gets them 15 points more often. Both
   come off the pike first. The lake's lines take your smallest fish of the kind.
-- **River**: trout and grayling, from Fishing 10. A line gets trout. The jig gets grayling near the ice, and at the bottom 1 trout in 5. A line takes 30 min and
+- **River**: trout and grayling, from Fishing 10. A line gets trout. The jig gets mostly grayling: near the ice 1 in 5 is a trout, at the bottom 2 in 5. A line takes 30 min and
   jigging about 5 min at Fishing 1 pace. No bait needed, and they are worth more food and XP than the small lake fish.
 - **Salmon** (from Fishing 15): about one hour in 4 a salmon swims through the river. You can see it under the ice, and the bar says so
   when you come to the river. While it is there, 45 in 100 jigs at the bottom are the salmon. It takes no line. There is only one
