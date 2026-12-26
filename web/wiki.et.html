@@ -85,31 +85,33 @@
 </tbody></table></div>
 <h3>Kirp ja und</h3>
 <ul>
-<li><b>Kirp (▼)</b> on kiire: kala umbes iga {{dur(jig_wait_s / 60)}} järel, kõrgema tasemega kiiremini. Seisa paigal, kuni kott on täis. Töötab ainult siis, kui mäng on lahti.</li>
+<li><b>Kirp (▼)</b> on kiire: kala umbes iga {{dur(jig_wait_s / 60)}} järel, kõrgema tasemega kiiremini. See jätkub ise, kuni kott on täis. Töötab ainult siis, kui mäng on lahti.</li>
 <li><b>Ussiga</b> {{pic('i_worm')}} võtab kirp {{worm_pct}}% varem. Kaeva raba kompostihunnikust {{worm_dig}} ussi või kasvata neid ussitoas. Anna tühjale hunnikule {{compost_bones}} konti (A), saad {{worm_dig}} ussi, või nii palju kalu, kui tahad (▲), iga kala eest {{worm_dig}} ussi. Ussid on valmis {{dur(worm_back_min)}} pärast viimast söötmist. Iga näkk võtab ühe ussi. Kui usse pole, kirbutad landiga.</li>
 <li><b>Und (▲)</b> püüab sinu eest ka siis, kui mäng on kinni. Tule {{dur(escape_s / 60)}} jooksul välja võtma, muidu kala pääseb.</li>
+<li><b>Sööt loeb:</b> haugile on parim särg ({{100 - und_roach_burbot - und_roach_zander}}%), lutsule ({{und_ruff_burbot}}%) ja kohale ({{und_ruff_zander}}%) kiisk. Ahvenaga saad {{100 - und_perch_burbot - und_perch_zander}}% hauge ja {{und_perch_burbot}}% lutse. Kui sul on mitut liiki, vali ◀ ▶ ja ▲ paneb unna. Kell {{night_from}}:00 kuni {{night_to}}:00 pandud und saab rohkem lutse ja kauge jää all on rohkem kohasid.</li>
 <li>Alguses on sul {{lines_start}} unda. Ühe saad juurde Kalapüügi tasemetel {{line2_lv}}, {{line3_lv}} ja {{line4_lv}}.</li>
 <li>{{pic('net')}} <b>Võrk</b> (Kalapüük {{net_lv}}) käib kahe lähestikku järveaugu vahele. Puuri augud ja vajuta kummagi juures ▲: auku läheb und võrgu otsaga, söödakala pole vaja. Võrk võtab 2 unda. See püüab kala iga {{dur(net_every_min)}} järel, kuni {{net_hold}} tükki. {{net_white_pct}}% on siiad ning {{net_big_pct}}% haugid, lutsud või kohad.</li>
 <li>Võrk püüab ka siis, kui mäng on kinni. Tõsta see välja nupuga A. Tühja võrgu juures võtab ▲ selle välja ja saad ta mujale panna. Võrgukala annab {{net_xp_pct}}% XP-d ja rekordeid ei tee. Võrgu teed töölaual nöörist.</li>
-<li>Esimene kirbutamine augu juures otsustab, milline kala seal ootab. Kui lõpetad ja alustad uuesti, on kala sama, kuni saad ta kätte või ta pääseb.</li>
+<li><b>Sügavus:</b> kirbutades liigutavad ▲ ja ▼ kirpu. Järves on kolm sügavust, madalates aukudes kalda ääres ja mõlemas jões kaks. Igal sügavusel on oma kala, sama terve tunni või kuni järgmise saagi või möödalaskmiseni. Kui liigutad kirpu siis, kui kala on juba näha, ehmub ta ära ja ootamine algab otsast.</li>
+<li><b>Tõmba:</b> kui kala näkkab, on sul {{dec(strike_ms)}} s aega vajutada ▲. Kui jõuad, saab kala teise võimaluse olla suurem ja jõekala pääseb {{strike_hold_pct}} protsendipunkti harvem. <b>Ahven, särg, kiisk ja angerjas jäävad ise konksu otsa</b>, nii et neid saab kirbutada käed vabad. Iga muu kala läheb ilma tõmbamata minema. Legendaarne kala ja pudel näkkavad uuesti, kuni tõmbad.</li>
+<li><b>Jää all:</b> särg, ahven ja {{ide_pct}}% <b>säinas</b>. <b>Poolel sügavusel:</b> ahven, siig ja latikas, kauge jää all latikaid rohkem. <b>Põhjas:</b> ahven ja kiisk ning A-d klõpsides ka <b>koha</b>: {{zander_tap_pct}}%, kauge jää all {{zander_tap_far_pct}}%.</li>
 <li><b>Pudelid:</b> umbes iga {{bottle_one_in}}. kala asemel tuleb kirbuga välja pudel. {{bottle_map_pct}}% pudelitest on aardekaart, kui sul seda veel pole, ülejäänutes lühike kiri. Kala jääb augu juurde alles.</li>
-<li><b>Siig</b> on arg ja eelistab järves rahulikku kirpu: {{whitefish_pct}}% saagist, kui sa A-d ei klõpsi, ja ainult {{whitefish_tap_pct}}%, kui klõpsid. Juba üks klõps peletab siia enamasti minema.</li>
-<li>Vahel võtab järves kirpu ka <b>säinas</b>, nii kalda ääres kui ka kauge jää all.</li>
+<li><b>Siig</b> on arg ja eelistab järves poolel sügavusel rahulikku kirpu: {{whitefish_pct}}% sealsest saagist, kui sa A-d ei klõpsi, ja ainult {{whitefish_tap_pct}}%, kui klõpsid. Juba üks klõps peletab siia enamasti minema.</li>
 <li>Auk annab {{hole_catches}} kala, siis puhkab {{dur(hole_rest_min)}}. {{dur(hole_life_min)}} pärast jäätub auk kinni, aga mitte siis, kui selles on und või konksu otsas kala või kui see puhkab. Puhkavad augud lahtiste aukude hulka ei loe. Uus auk peab vanadest parajalt kaugel olema.</li>
 <li>Kalda ääres võtab kala sama hästi, aga suurimad on sügaval kauge jää all.</li>
 </ul>
 <h3>Jõgi ja lõhe</h3>
 <ul>
-<li>Forell ja harjus vajavad Kalapüügi taset {{trout_lv}}, lõhe taset {{salmon_lv}}. Unnaga saab enamasti forelli, kirbuga enamasti harjust. Sööta pole vaja. Tasemel {{trout_lv}} võtab unnaga umbes {{dur(trout_wait_s / 60 * (100 - wait_lvl_pct * (trout_lv - 1)) / 100)}}, kirbuga {{dur(trout_jig_s / 60 * (100 - jig_lvl_pct * (trout_lv - 1)) / 100)}}.</li>
-<li>Lõhe käib jões umbes iga {{salmon_one_in}}. tund. Sa näed teda jää all ja raadio ütleb, millal ta tuleb. Siis on {{salmon_pct}}% jõesaagist lõhe.</li>
+<li>Forell ja harjus vajavad Kalapüügi taset {{trout_lv}}, lõhe taset {{salmon_lv}}. Unnaga saab forelli. Kirbuga saab jää all harjust ja põhjas ka {{trout_kirp_pct}}% forelle. Sööta pole vaja. Tasemel {{trout_lv}} võtab unnaga umbes {{dur(trout_wait_s / 60 * (100 - wait_lvl_pct * (trout_lv - 1)) / 100)}}, kirbuga {{dur(trout_jig_s / 60 * (100 - jig_lvl_pct * (trout_lv - 1)) / 100)}}.</li>
+<li>Lõhe käib jões umbes iga {{salmon_one_in}}. tund. Sa näed teda jää all ja raadio ütleb, millal ta tuleb. Siis on {{salmon_pct}}% põhjas kirbuga saadud kaladest lõhe. Unda ta ei võta.</li>
 <li>Lõhest saad kalamarja: 1, alates 80 cm 2 ja alates 100 cm 3.</li>
 <li>Jõekala võib väljatõmbamisel pääseda: forell ja harjus {{river_esc_pct}}%, lõhe {{salmon_esc_pct}}%. Iga unna parandus võtab sellest {{rod_hold_pct}} protsendipunkti maha.</li>
 </ul>
 <h3>Must jõgi</h3>
 <ul>
 <li>See voolab sügaval pimedaimas metsas ja vajab Kalapüügi taset {{black_lv}}. Pealamp paistab läbi jää vette.</li>
-<li>Kirbuga saab enamasti <b>angerjat</b>. <b>Tõugjas</b> jahib kõike, mis põgeneb: {{asp_tap_pct}}% saagist, kui sa A-d klõpsid, ja ainult {{asp_pct}}%, kui ei klõpsi.</li>
-<li>Unnaga saab {{asp_line_pct}}% kordadest tõugja ja {{wels_line_pct}}% kordadest <b>säga</b>, muidu lutsu. Säga on kõige suurem kala ja kirpu ta ei võta.</li>
+<li>Kirbuga saab enamasti <b>angerjat</b>. <b>Tõugjas</b> jahib jää all kõike, mis põgeneb: {{asp_tap_pct}}% sealsest saagist, kui sa A-d klõpsid, ja ainult {{asp_pct}}%, kui ei klõpsi.</li>
+<li>Unnaga saab {{asp_line_pct}}% kordadest tõugja ja {{wels_line_pct}}% kordadest <b>säga</b> (üle {{wels_big_cm}} cm söödakalaga {{wels_big_pct}}%), muidu lutsu. Säga on kõige suurem kala ja kirpu ta ei võta.</li>
 <li>Väljatõmbamisel pääseb säga {{wels_esc_pct}}% kordadest, tõugjas {{asp_esc_pct}}%, angerjas ja luts {{river_esc_pct}}%. Unna parandused aitavad ka siin. Võrku siia panna ei saa.</li>
 </ul>
 <h3>Legendaarsed kalad</h3>

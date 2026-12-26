@@ -85,31 +85,33 @@
 </tbody></table></div>
 <h3>Jigging and baited lines</h3>
 <ul>
-<li><b>Jigging (▼)</b> is quick: a fish about every {{dur(jig_wait_s / 60)}}, faster at higher levels. Stand still until the pack is full. It works only while the game is open.</li>
+<li><b>Jigging (▼)</b> is quick: a fish about every {{dur(jig_wait_s / 60)}}, faster at higher levels. It goes on by itself until the pack is full. It works only while the game is open.</li>
 <li><b>Worms</b> {{pic('i_worm')}} make jigging {{worm_pct}}% quicker. Dig {{worm_dig}} from the compost pile in the bog, or grow them in the worm room. Feed the empty pile {{compost_bones}} bones (A) for {{worm_dig}} worms, or as many fish as you like (▲), {{worm_dig}} worms for each. They are there {{dur(worm_back_min)}} after the last feeding. Each bite takes one worm. Without worms you jig with your lure.</li>
 <li><b>A baited line (▲)</b>, called “und” in the game, fishes for you even when the game is closed. Come and land the fish within {{dur(escape_s / 60)}}, or it gets away.</li>
+<li><b>The bait matters:</b> a roach is best for pike ({{100 - und_roach_burbot - und_roach_zander}}%), a ruff for burbot ({{und_ruff_burbot}}%) and zander ({{und_ruff_zander}}%). A perch gets {{100 - und_perch_burbot - und_perch_zander}}% pike and {{und_perch_burbot}}% burbot. If you have several kinds, ◀ ▶ choose and ▲ sets the line. A line set between {{night_from}}:00 and {{night_to}}:00 gets more burbot, and the far ice has more zander.</li>
 <li>You start with {{lines_start}} lines. You get one more at Fishing levels {{line2_lv}}, {{line3_lv}} and {{line4_lv}}.</li>
 <li>{{pic('net')}} <b>The net</b> (Fishing {{net_lv}}) hangs between two lake holes close together. Drill them, then press ▲ at each: an und goes in with an end of the net, no bait fish needed. The net takes 2 of your lines. It catches a fish every {{dur(net_every_min)}}, {{net_hold}} at most. {{net_white_pct}}% are whitefish and {{net_big_pct}}% pike, burbot or zander.</li>
 <li>The net works even when the game is closed. A lifts it. ▲ at an empty net takes it out, so you can set it elsewhere. Its fish give {{net_xp_pct}}% of the XP and set no records. You make it of cord at the workbench.</li>
-<li>The first jig at a hole decides which fish waits there. It stays the same if you stop and jig again, until you catch it or it gets away.</li>
+<li><b>Depth:</b> while you jig, ▲ and ▼ move the kirp. The lake has three depths, shallow holes by the shore and both rivers two. Each has its own fish, the same ones for the hour or until your next catch or miss. If you move once you see the fish, it is scared and the wait starts over.</li>
+<li><b>Pull:</b> when a fish bites, you have {{dec(strike_ms)}} s to press ▲. In time, the fish gets a second try at a bigger size and river fish get away {{strike_hold_pct}} percentage points less. <b>Perch, roach, ruff and eel hook themselves</b>, so for them you can jig hands-free. Any other fish is gone without a pull. A legendary fish and a bottle bite again until you pull.</li>
+<li><b>Near the ice:</b> roach, perch and {{ide_pct}}% <b>ide</b>. <b>Half way down:</b> perch, whitefish and bream, more bream under the far ice. <b>At the bottom:</b> perch and ruff, and <b>zander</b> if you tap A: {{zander_tap_pct}}%, under the far ice {{zander_tap_far_pct}}%.</li>
 <li><b>Bottles:</b> about one jig bite in {{bottle_one_in}} is a bottle. If you carry no treasure map, {{bottle_map_pct}}% have one, and the rest a short message. The fish stays at the hole.</li>
-<li><b>Whitefish</b> are shy and like a calm jig in the lake: {{whitefish_pct}}% of catches when you don't tap A, only {{whitefish_tap_pct}}% when you do. Even one tap usually scares it off.</li>
-<li><b>Ide</b> also bite on the jig in the lake now and then, by the shore and under the far ice alike.</li>
+<li><b>Whitefish</b> are shy and like a calm jig half way down in the lake: {{whitefish_pct}}% of catches there when you don't tap A, only {{whitefish_tap_pct}}% when you do. Even one tap usually scares it off.</li>
 <li>A hole gives {{hole_catches}} fish, then rests for {{dur(hole_rest_min)}}. After {{dur(hole_life_min)}} the hole freezes over, but not while a line or a hooked fish is in it, or while it rests. Resting holes don't count towards your open holes. New holes must be a good way from the old ones.</li>
 <li>Fish bite just as well by the shore, but the biggest are in the deep under the far ice.</li>
 </ul>
 <h3>The river and salmon</h3>
 <ul>
-<li>Trout and grayling need Fishing {{trout_lv}}, salmon needs {{salmon_lv}}. A line catches mostly trout, the jig mostly grayling. No bait is needed. At level {{trout_lv}} a line takes about {{dur(trout_wait_s / 60 * (100 - wait_lvl_pct * (trout_lv - 1)) / 100)}} and jigging {{dur(trout_jig_s / 60 * (100 - jig_lvl_pct * (trout_lv - 1)) / 100)}}.</li>
-<li>A salmon visits the river in about one hour out of {{salmon_one_in}}. You can see it under the ice, and the radio says when it is coming. While it is there, {{salmon_pct}}% of river catches are salmon.</li>
+<li>Trout and grayling need Fishing {{trout_lv}}, salmon needs {{salmon_lv}}. A line catches trout. The jig catches grayling near the ice, and {{trout_kirp_pct}}% trout at the bottom. No bait is needed. At level {{trout_lv}} a line takes about {{dur(trout_wait_s / 60 * (100 - wait_lvl_pct * (trout_lv - 1)) / 100)}} and jigging {{dur(trout_jig_s / 60 * (100 - jig_lvl_pct * (trout_lv - 1)) / 100)}}.</li>
+<li>A salmon visits the river in about one hour out of {{salmon_one_in}}. You can see it under the ice, and the radio says when it is coming. While it is there, {{salmon_pct}}% of jigs at the bottom are salmon. It takes no line.</li>
 <li>A salmon gives roe: 1, or 2 from 80 cm and 3 from 100 cm.</li>
 <li>River fish can get away as you pull them up: trout and grayling {{river_esc_pct}}%, salmon {{salmon_esc_pct}}%. Each rod upgrade takes {{rod_hold_pct}} percentage points off that.</li>
 </ul>
 <h3>The black river</h3>
 <ul>
 <li>It runs deep in the darkest forest and needs Fishing {{black_lv}}. Your headlamp shines down through the ice.</li>
-<li>The jig brings mostly <b>eel</b>. The <b>asp</b> hunts what runs: {{asp_tap_pct}}% of catches when you tap A, only {{asp_pct}}% when you don't.</li>
-<li>A baited line catches an asp {{asp_line_pct}}% of the time and a <b>wels</b> {{wels_line_pct}}%, otherwise a burbot. The wels is the biggest fish of all and never takes the jig.</li>
+<li>The jig brings mostly <b>eel</b>. The <b>asp</b> hunts near the ice what runs: {{asp_tap_pct}}% of catches there when you tap A, only {{asp_pct}}% when you don't.</li>
+<li>A baited line catches an asp {{asp_line_pct}}% of the time and a <b>wels</b> {{wels_line_pct}}%, or {{wels_big_pct}}% with a bait fish over {{wels_big_cm}} cm, otherwise a burbot. The wels is the biggest fish of all and never takes the jig.</li>
 <li>Wels get away {{wels_esc_pct}}% of the time as you pull them up, asp {{asp_esc_pct}}%, eel and burbot {{river_esc_pct}}%. Rod upgrades help here too. The net doesn't work here.</li>
 </ul>
 <h3>Legendary fish</h3>

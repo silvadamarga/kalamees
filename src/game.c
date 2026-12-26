@@ -201,6 +201,9 @@ static int dried_of(int f) { return f == F_IDE ? IT_ID : f == F_ASP ? IT_QD : f 
 enum { NLEG = 6, NLEG_LAKE = 4 };         /* the first four bite on the lake, the rest in the river */
 static const uint8_t LEG_FISH[NLEG] = {F_PERCH, F_ROACH, F_RUFF, F_BREAM, F_TROUT, F_GRAYLING};   /* art/bunker.py LEGENDS order */
 static const char *const LEG_NAME[NLEG] = {"GOLDEN PERCH", "EMERALD ROACH", "FIRE RUFF", "MOON BREAM", "AURORA TROUT", "ICE GRAYLING"};
+/* The kirp's depths (Dec 26): near the ice, half way down and at the bottom, each with its own fish. A shallow hole by
+ * the shore and the rivers have no middle. */
+enum { DEP_TOP, DEP_MID, DEP_BOT, NDEP };
 static int big_fish(int f) { return f == F_PIKE || f == F_BURBOT || f == F_ZANDER || f == F_ASP || f == F_WELS; }   /* the bait (und) catches */
 static int on_river(int x) { return x >= RIVER_X && x < RIVER_X + RIVER_W; }
 static int on_black(int x) { return x >= BLACK_ICE0 && x <= BLACK_ICE1; }   /* the black river */
@@ -282,7 +285,7 @@ static TUNE_CONST RiverGood RSHOP[NRGOODS] = {
 };
 static const struct { int16_t x, y, d; uint8_t dur; } EXTRA_SWIM[] = {   /* burbot, then roach */
     {OFS + 980, 182, 150, 60}, {FAR_X + 384, 176, 120, 50},
-    {OFS + 760, 100, 140, 26}, {OFS + 778, 107, 140, 26}, {OFS + 766, 113, 140, 26}, {FAR_X + 154, 104, 110, 22}, {FAR_X + 170, 110, 110, 22},
+    {OFS + 760, 84, 140, 26}, {OFS + 778, 91, 140, 26}, {OFS + 766, 97, 140, 26}, {FAR_X + 154, 86, 110, 22}, {FAR_X + 170, 92, 110, 22},   /* near the ice, where the kirp gets them (Dec 26) */
 };
 #define NBURBOT 2
 /* v26+: the fish added later swim too (Silver: "I didn't see them in the lake"), drawn after the
@@ -297,7 +300,7 @@ static const struct { int16_t x, y, d; uint8_t fish, dur, school; } NEW_SWIM[] =
     {FAR_X + 210, 118, 90, F_BREAM, 34, 2}, {FAR_X + 226, 128, 90, F_BREAM, 34, 2},
     {FAR_X + 310, 150, 120, F_ZANDER, 42, 0}, {FAR_X + 440, 166, 60, F_RUFF, 29, 0},
     {OFS + 800, 140, 120, F_WHITEFISH, 36, 3}, {OFS + 818, 148, 120, F_WHITEFISH, 36, 3}, {FAR_X + 120, 142, 110, F_WHITEFISH, 32, 4},
-    {OFS + 960, 118, 110, F_IDE, 30, 5}, {OFS + 976, 125, 110, F_IDE, 30, 5}, {FAR_X + 380, 120, 90, F_IDE, 28, 0},
+    {OFS + 960, 86, 110, F_IDE, 30, 5}, {OFS + 976, 93, 110, F_IDE, 30, 5}, {FAR_X + 380, 90, 90, F_IDE, 28, 0},
 };
 
 /* Crafting (Silver, Dec 17) at the bunker workbench: rod and sled in 3 tiers (tier 2 needs pine,
@@ -389,7 +392,7 @@ typedef struct { uint8_t k, cm; uint8_t g[2]; int32_t made; } Item;   /* cm/g: s
 typedef struct { int8_t left; uint8_t kind; uint8_t nest, nest_l; int32_t back; } Tree;   /* nest: a bird's nest lies by it, for this many more minutes (Silver, Dec 24); nest_l: on its left side (Dec 25). Both were pad bytes, zero in every older save */
 /* ready_s: device time (s) when the fish bites. Line waits are in real seconds. */
 typedef struct { int16_t x; uint8_t fish, flag; int32_t made, empty; uint8_t catches, bait, kfish, kleg; int64_t ready_s; } Hole;   /* bait: F_ kind on the und's hook, 0 = unknown (lines set before Dec 22);
- * kfish, kleg: the F_ kind (and LEG_FISH index + 1) waiting here for the kirp, 0 = none yet (Silver, Dec 23; were pad bytes, 0) */
+ * kfish, kleg: the legendary fish waiting here for the kirp, its F_ kind and LEG_FISH index + 1, 0 = none (Silver, Dec 23; were pad bytes, 0). Until Dec 26 any fish: one without a kleg counts for nothing now */
 typedef struct { int32_t planted; uint8_t on, fed, pad[2]; } Plot;   /* planted: game minute the plant started growing; on: unused since potatoes grow wild */
 
 /* Arrows lying in one place (v42): at = world x and flags, n of them, sil with silver tips. */
@@ -651,6 +654,9 @@ static struct {
     /* landing */
     uint8_t esc;                  /* a river fish that gets away while it is pulled up: its kind, else 0 */
     uint8_t flop_kind, land_jig, jig_fish, jig_tapped;   /* land_jig: this landing came from jigging (kirp); jig_tapped: A was tapped during this jig */
+    uint8_t jig_dep, jig_bite, jig_bottle, strike;   /* the kirp's depth, DEP_*; a fish is on and UP pulls it out; ...or a bottle, kept until it is pulled out; this landing was pulled in time */
+    uint16_t misses; uint32_t jig_key, tap_key[3], miss_ms;   /* fish that got off the kirp; which draw this is (kirp_key), the last one tapped at each depth; R.now of the last miss */
+    uint8_t bait_open, bait_k;            /* choosing the und's bait at a hole; its F_ kind, 0 = none chosen yet */
     uint8_t jig_worm, jig_leg, leg, catch_leg, leg_show;   /* legendary fish, LEG_FISH index + 1: nibbling, being landed, on the catch card; leg_show: the one the tank's sign names */
     uint8_t lap; uint32_t lap_t;          /* the cat: LAP_*, R.now when that began */
     struct { uint8_t on, from, pon, pfrom; uint32_t t, until; } bird[NBIRDS];   /* in the trees: TREE_POS index and perch it sits on (or flies to since t) and came from; sits until; until 0 = not placed yet */
@@ -1114,7 +1120,7 @@ static void new_winter(int64_t clock)
     if (!S.ever_g[F_PIKE]) { S.ever_cm[F_PIKE] = 64; S.ever_g[F_PIKE] = 3000; S.ever_cm[F_BREAM] = 41; S.ever_g[F_BREAM] = 1100; }   /* records for the wall picture */
 #endif
     for (int i = 0; i < NTREES_ALL; i++) { tree(i)->kind = TREE_POS[i].kind; tree(i)->left = (int8_t)tree_logs(tree(i)->kind); }
-    R.act = ACT_NONE; R.chop = -1; R.chop_to = 0; R.falling = -1; R.flop_kind = 0; R.land_jig = 0; R.esc = 0; R.bottle = 0; R.jig_x = 0; R.arr_state = 0; R.act_hole = -1; R.sitting = 0; R.walking = 0; R.auto_dir = 0; R.run = 0;
+    R.act = ACT_NONE; R.chop = -1; R.chop_to = 0; R.falling = -1; R.flop_kind = 0; R.land_jig = 0; R.esc = 0; R.bottle = 0; R.jig_x = 0; R.jig_bottle = 0; R.jig_dep = DEP_MID; R.bait_open = 0; R.bait_k = 0; R.arr_state = 0; R.act_hole = -1; R.sitting = 0; R.walking = 0; R.auto_dir = 0; R.run = 0;
     R.show_pack = 0; R.away = 0; R.craft_open = 0; R.shop_open = 0; R.radio_open = 0; R.menu_open = 0; R.char_open = 0; R.nest_pop = 0; R.fang_at = 0; R.banner_until = 0; R.pop_until = 0; R.catch_until = 0;
     R.pxf = S.px << 8;
     say("DAY 1. STAY WARM, STAY FED.");
@@ -2873,6 +2879,7 @@ static void smoke_a(void)
 }
 
 static void jig_start(int hi);
+static int view_cut_h(void);
 static int bark_step(void);
 static void spread_dig(int k);
 static void willow_finish(void);
@@ -3214,8 +3221,13 @@ static const char *const TIPS[] = {
     "WEARY? A SMOKE SAUNA BRINGS ALL YOUR STRENGTH BACK AT ONCE.",
     "MAKE A BIRCH TENT FOR THE FAR ICE. WHILE ITS STOVE BURNS, FISHING THERE TAKES NO ENERGY.",
     "A HOOKED FISH WAITS 3 HOURS FOR YOU, THEN IT IS GONE. MIND YOUR FLAGS.",
-    "WHITEFISH ARE SHY. IN THE LAKE THEY LIKE A CALM KIRP: DON'T TAP A.",
-    "IN THE BLACK RIVER, DEEP IN THE DARKEST FOREST, THE ASP HUNTS WHAT RUNS. TAP A AND KEEP THE KIRP FAST.",
+    "WHITEFISH ARE SHY. THEY SWIM HALF WAY DOWN IN THE LAKE AND LIKE A CALM KIRP: DON'T TAP A.",
+    "UP AND DOWN MOVE THE KIRP. ROACH AND IDE SWIM NEAR THE ICE, BREAM HALF WAY DOWN, RUFF AT THE BOTTOM.",
+    "PERCH, ROACH, RUFF AND EEL HOOK THEMSELVES. FOR ANY OTHER FISH PRESS UP WHEN THE KIRP BITES.",
+    "ZANDER HUNT AT THE BOTTOM, MOST OF THEM UNDER THE FAR ICE. TAP A AND KEEP THE KIRP FAST.",
+    "ROACH IS THE BEST BAIT FOR PIKE, RUFF FOR BURBOT. BURBOT HUNT AT NIGHT.",
+    "THE WELS WANTS A BIG BAIT FISH. TAKE THE LONGEST PERCH OR ROACH YOU HAVE.",
+    "IN THE BLACK RIVER, DEEP IN THE DARKEST FOREST, THE ASP HUNTS NEAR THE ICE. TAP A AND KEEP THE KIRP FAST.",
 };
 #define NTIPS ((int)(sizeof TIPS / sizeof TIPS[0]))
 static const char *const FACTS[] = {
@@ -3268,27 +3280,35 @@ static int news_text(SB *b, int k, int *kind)
     return n;
 }
 
-/* A at a lake hole: a plain line (perch or roach, Silver); UP: a tip-up baited with a small
- * raw fish from the pack (pike or burbot). The kind is drawn now but stays a surprise until
- * it is landed. River: trout. */
-static int lake_small(int far)       /* the kirp (jig): perch, roach, ruff, an ide now and then; bream mostly out on the far ice */
+/* What the kirp gets at a depth is settled by the hour, the hole, your fishing XP and the fish missed so far: moving up
+ * and down, or stopping and starting again, is no new draw; the next catch or miss is. kirp_roll: 0..n-1 of that draw,
+ * another one for every what. */
+static uint32_t kirp_key(int x, int dep) { return wx_hash(wx_hash(S.wx_seed ^ (uint32_t)S.fish_xp * 2654435761u ^ (uint32_t)(x + wx_now() * 8192) * 0x9E3779B1u) + (uint32_t)(dep + R.misses * NDEP) * 0x85EBCA6Bu); }
+enum { KR_SPECIAL, KR_HOT, KR_KIND, KR_ROACH, KR_LEG, KR_WHICH, KR_WAIT };
+static int kirp_roll(uint32_t key, int what, int n) { return (int)(wx_hash(key + (uint32_t)what * 0xC2B2AE3Du) % (uint32_t)imax(1, n)); }
+static int lake_small(int dep, int far, uint32_t key)   /* the lake's common fish at a depth; the net takes them from any */
 {
-    static const uint8_t POOL[] = {F_PERCH, F_ROACH, F_RUFF, F_BREAM, F_NONE};
-    int h = hot_pick(POOL);
-    if (h) return h;
-    int r = rndn(100), b = far ? TUN.bream_far_pct : TUN.bream_pct;
-    if (r < b) return F_BREAM;
-    if (r < b + TUN.ruff_pct) return F_RUFF;
-    if (r < b + TUN.ruff_pct + TUN.ide_pct) return F_IDE;
-    return rndn(100) < TUN.roach_pct ? F_ROACH : F_PERCH;
+    static const uint8_t HOT[NDEP][3] = {{F_ROACH, F_PERCH, F_NONE}, {F_BREAM, F_PERCH, F_NONE}, {F_RUFF, F_PERCH, F_NONE}};
+    int h = hot_fish(), r = kirp_roll(key, KR_KIND, 100);
+    for (const uint8_t *p = HOT[dep]; *p; p++) if (*p == h && kirp_roll(key, KR_HOT, 100) < TUN.hot_pct) return h;
+    if (dep == DEP_TOP) return r < TUN.ide_pct ? F_IDE : kirp_roll(key, KR_ROACH, 100) < TUN.roach_pct ? F_ROACH : F_PERCH;
+    if (dep == DEP_MID) return r < (far ? TUN.bream_far_pct : TUN.bream_pct) ? F_BREAM : F_PERCH;
+    return r < TUN.ruff_pct ? F_RUFF : F_PERCH;
 }
-static int lake_big(int far)         /* the und (baited line): pike, burbot, zander */
+/* The lake's und: pike, burbot or zander, and the bait matters (Dec 26): roach for pike, ruff for burbot and zander.
+ * Burbot hunt at night, by the clock on the screen. */
+static int und_night(void) { int h = gt() % DAY / 60; return TUN.night_from > TUN.night_to ? h >= TUN.night_from || h < TUN.night_to : h >= TUN.night_from && h < TUN.night_to; }
+static int lake_big(int bait, int far, int night)
 {
     static const uint8_t POOL[] = {F_PIKE, F_BURBOT, F_ZANDER, F_NONE};
     int h = hot_pick(POOL);
     if (h) return h;
-    if (rndn(100) < (far ? TUN.zander_far_pct : TUN.zander_pct)) return F_ZANDER;
-    return rndn(100) < TUN.burbot_pct ? F_BURBOT : F_PIKE;
+    int b = bait == F_ROACH ? TUN.und_roach_burbot : bait == F_RUFF ? TUN.und_ruff_burbot : TUN.und_perch_burbot;
+    int z = bait == F_ROACH ? TUN.und_roach_zander : bait == F_RUFF ? TUN.und_ruff_zander : TUN.und_perch_zander;
+    if (far) z += TUN.und_far_zander;
+    if (night) b += TUN.und_night_burbot;
+    int r = rndn(100);
+    return r < b ? F_BURBOT : r < b + z ? F_ZANDER : F_PIKE;   /* past 100 the pike goes first, then zander */
 }
 /* The salmon (Silver, Dec 22: seldom in the river, but when it is there you can catch it): one swims
  * through in one weather period (an hour) of salmon_one_in, from the clock and the winter's seed. You
@@ -3305,58 +3325,66 @@ static int salmon_here(void)
     for (int i = 0; i < S.nholes; i++) if (S.holes[i].fish == F_SALMON) return 0;
     return 1;
 }
-static int river_fish(int und)  /* the und: mostly trout, the kirp: mostly grayling, whatever the forecast (Silver, Dec 23); or the salmon when it is about */
-{
-    if (lv(S.fish_xp) >= TUN.salmon_lv && salmon_here() && rndn(100) < TUN.salmon_pct * (river_good(RG_FLY) ? RSHOP[RG_FLY].pct : 100) / 100) return F_SALMON;
-    if (!und) return rndn(100) < TUN.grayling_pct ? F_GRAYLING : F_TROUT;
-    static const uint8_t POOL[] = {F_TROUT, F_GRAYLING, F_NONE};
-    int h = hot_pick(POOL);
-    return h ? h : rndn(100) < TUN.grayling_line_pct ? F_GRAYLING : F_TROUT;
-}
-/* The black river in the darkest forest (Dec 26). The kirp: eel (Silver; the ide until v51), and an asp now and then. The asp hunts what runs, so tapping A,
- * which scares a whitefish off, brings it (jig_scare). Whether one is by the hole is settled for the hour and until your next catch:
- * starting the jig again changes nothing, and one that got away may take it again. The und: asp or burbot, on live bait, and seldom the wels
- * (Silver), the biggest fish of all: only there. */
-static int black_small(int x, int fast)
-{
-    uint32_t h = wx_hash(S.wx_seed ^ (uint32_t)S.fish_xp * 2654435761u ^ (uint32_t)(x + wx_now() * 8192) * 0x9E3779B1u);
-    return (int)(h % 100u) < (fast ? TUN.asp_tap_pct : TUN.asp_pct) ? F_ASP : F_EEL;
-}
-static int black_big(void)
+/* The black river in the darkest forest (Dec 26), its und: burbot, asp now and then, and seldom the wels (Silver), the
+ * biggest fish of all: only there, and it wants a big bait fish. */
+static int black_big(int bait_cm)
 {
     static const uint8_t POOL[] = {F_BURBOT, F_NONE};
-    int h = hot_pick(POOL);
+    int h = hot_pick(POOL), wels = bait_cm > TUN.wels_big_cm ? TUN.wels_big_pct : TUN.wels_line_pct;
     int r = rndn(100);
-    return h ? h : r < TUN.wels_line_pct ? F_WELS : r < TUN.wels_line_pct + TUN.asp_line_pct ? F_ASP : F_BURBOT;
+    return h ? h : r < wels ? F_WELS : r < wels + TUN.asp_line_pct ? F_ASP : F_BURBOT;
+}
+/* The small fish in the pack an und can take: a roach, a ruff, else a perch (F_ kinds; the raw ones), and which one of a kind goes on: the biggest in
+ * the black river, for the wels, the smallest in the lake. -1 = none. */
+static const uint8_t BAITS[3] = {F_ROACH, F_RUFF, F_PERCH};
+static int bait_item(int kind, int big)
+{
+    int best = -1;
+    for (int i = 0; i < S.npack; i++)
+        if (S.pack[i].k == RAW_OF[kind] && (best < 0 || (big ? S.pack[i].cm > S.pack[best].cm : S.pack[i].cm < S.pack[best].cm))) best = i;
+    return best;
+}
+static int bait_kinds(void) { int n = 0; for (int i = 0; i < 3; i++) n += bait_item(BAITS[i], 0) >= 0; return n; }
+static int bait_auto(int black)          /* the kind you chose last, if you have it; in the black river first of all the biggest */
+{
+    int best = 0;
+    if (R.bait_k && bait_item(R.bait_k, 0) >= 0 && (!black || R.bait_open)) return R.bait_k;
+    for (int i = 0; i < 3; i++) {
+        int k = bait_item(BAITS[i], 1);
+        if (k >= 0 && (!best || (black && S.pack[k].cm > S.pack[bait_item(best, 1)].cm))) best = BAITS[i];
+    }
+    return best;
+}
+static int line_ok(int hi, int fish)     /* may an und go in here? Says why not */
+{
+    const Hole *h = &S.holes[hi];
+    if (hole_resting(h)) {
+        SB b = sb(R.msg, sizeof R.msg); ss(&b, "FISHED OUT. BACK IN "); si(&b, h->empty - S.t); ss(&b, " MIN");
+        return 0;
+    }
+    if (lines_out() >= max_lines()) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "MAX "); si(&b, max_lines()); ss(&b, max_lines() > 1 ? " LINES" : " LINE"); return 0; }
+    if (fish == F_TROUT && !trout_ok()) return 0;
+    if (on_black(h->x) && !black_ok()) return 0;
+    if (S.npack >= pack_cap()) { say("PACK FULL"); return 0; }   /* Silver: no und with a full pack */
+    if (fish == F_PIKE && !bait_kinds()) { say("BAIT: RAW ROACH/PERCH"); return 0; }
+    return 1;
 }
 static void set_line(int hi, int fish)
 {
     Hole *h = &S.holes[hi];
-    if (hole_resting(h)) {
-        SB b = sb(R.msg, sizeof R.msg); ss(&b, "FISHED OUT. BACK IN "); si(&b, h->empty - S.t); ss(&b, " MIN");
-        return;
-    }
-    if (lines_out() >= max_lines()) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "MAX "); si(&b, max_lines()); ss(&b, max_lines() > 1 ? " LINES" : " LINE"); return; }
-    if (fish == F_TROUT && !trout_ok()) return;
-    if (on_black(h->x) && !black_ok()) return;
-    if (S.npack >= pack_cap()) { say("PACK FULL"); return; }   /* Silver: no und with a full pack */
-    if (fish == F_PIKE) {
-        int i = find_item(IT_RR);                   /* live bait: a roach, a ruff, else a perch */
-        if (i < 0) i = find_item(IT_UR);
-        if (i < 0) i = find_item(IT_PR);
-        if (i < 0) { say("BAIT: RAW ROACH/PERCH"); return; }
-        h->bait = (uint8_t)item_fish(S.pack[i].k);
+    int bait = fish == F_PIKE, black = on_black(h->x), cm = 0;
+    if (!line_ok(hi, fish)) return;
+    if (bait) {
+        int i = bait_item(bait_auto(black), black);
+        h->bait = (uint8_t)item_fish(S.pack[i].k); cm = S.pack[i].cm;
         remove_item(i);
     }
-    int bait = fish == F_PIKE;
-    int wait = (bait ? TUN.pike_wait_s : fish == F_TROUT ? TUN.trout_wait_s : TUN.perch_wait_s) * jitter_pct() / 100 * wait_pct() / 100;
+    int wait = (bait ? TUN.pike_wait_s : TUN.trout_wait_s) * jitter_pct() / 100 * wait_pct() / 100;
     if (on_far(h->x)) wait = wait * TUN.far_wait_pct / 100;
     { int off = 0; for (int t = 1; t <= S.tier[UP_ROD]; t++) off += rod_und_pct(t); wait = wait * imax(0, 100 - off) / 100; }
     int lu = fish == F_TROUT ? LU_MINNOW : LU_SPINNER;
-    if (bait) fish = on_black(h->x) ? black_big() : lake_big(on_far(h->x));
-    if (bait && fish != F_PIKE) lu = LU_SPOON;      /* the und's other fish (there are no plain perch lines any more) */
-    else if (fish == F_PERCH) fish = lake_small(on_far(h->x));
-    else if (fish == F_TROUT) fish = river_fish(1);   /* Silver: grayling in the river too */
+    if (bait) fish = black ? black_big(cm) : lake_big(h->bait, on_far(h->x), und_night());   /* the first river's und: trout only (Dec 26) */
+    if (bait && fish != F_PIKE) lu = LU_SPOON;      /* the und's other fish */
     wait = hot_wait(fish, wait);                    /* the radio's fish bites sooner */
     if (S.lures & (1 << lu)) wait = wait * (100 - SHOP[lu].pct) / 100;
     wait = imax(5, wait);
@@ -4440,7 +4468,7 @@ static void net_lift_finish(void)
 {
     int n = 0, xp = 0, l0 = lv(S.fish_xp), far = px() >= FAR_X;
     while (net_fish() && S.npack < pack_cap()) {
-        int r = rndn(100), f = r < TUN.net_white_pct ? F_WHITEFISH : r < TUN.net_white_pct + TUN.net_big_pct ? lake_big(far) : lake_small(far), lo, hi;
+        int r = rndn(100), f = r < TUN.net_white_pct ? F_WHITEFISH : r < TUN.net_white_pct + TUN.net_big_pct ? lake_big(F_PERCH, far, 0) : lake_small(rndn(NDEP), far, rnd()), lo, hi;
         fish_cm_range(f, &lo, &hi);
         r = rndn(1000);
         int64_t mm = lo * 10 + r * r / 1000 * (hi - lo) / 100;
@@ -4474,6 +4502,7 @@ static void land(int hi)
         hi2 += far * (hi2 - lo) / 10;               /* Silver, Dec 22: the fish like the shore too, only the biggest keep to the deep */
         int r = rndn(1000);
         if (luck_on() && rndn(100) < TUN.luck_pct) r = imax(r, rndn(1000));   /* the altar (Silver): big ones a bit likelier */
+        if (R.land_jig && R.strike) r = imax(r, rndn(1000));   /* pulled out in time (Dec 26): the same second try */
         if (leg_freed(f)) r = imax(r, rndn(1000));      /* its legend was let go (Silver, Dec 24): the same second try, every time */
         int top = imax(1, TUN.max_lvl) * 100, miss = imax(0, TUN.max_lvl - l) * TUN.size_lvl_pct;   /* Silver, Dec 22: the level matters only a little */
         int skew = (r * r / 1000 * miss + r * (top - miss)) / top;
@@ -4494,8 +4523,9 @@ static void land(int hi)
         R.leg = R.land_jig ? R.jig_leg : 0;
         if (R.leg) { R.fish_cm = 5 + rndn(5); R.fish_g = imax(1, R.fish_cm * R.fish_cm * R.fish_cm * GK[fish_ok(f)] / 10000); }   /* small (Silver) */
         /* Silver, Dec 22: river fish fight in the current and can get away; a better rod holds them. Legendary ones stay on. */
-        R.bottle = R.land_jig && !R.leg && (R.bottle_next || rndn(imax(1, TUN.bottle_one_in)) == 0);
-        int esc = on_lake(h->x) || R.leg || R.bottle ? 0 : imax(0, (f == F_SALMON ? TUN.salmon_esc_pct : f == F_ASP ? TUN.asp_esc_pct : f == F_WELS ? TUN.wels_esc_pct : TUN.river_esc_pct) - TUN.rod_hold_pct * S.tier[UP_ROD]);
+        R.bottle = R.land_jig && !R.leg && R.jig_bottle;   /* settled when it bit */
+        if (R.bottle) R.jig_bottle = 0;
+        int esc = on_lake(h->x) || R.leg || R.bottle ? 0 : imax(0, (f == F_SALMON ? TUN.salmon_esc_pct : f == F_ASP ? TUN.asp_esc_pct : f == F_WELS ? TUN.wels_esc_pct : TUN.river_esc_pct) - TUN.rod_hold_pct * S.tier[UP_ROD] - (R.land_jig && R.strike ? TUN.strike_hold_pct : 0));
         R.esc = (uint8_t)(rndn(100) < esc ? f : 0);
         R.flop_kind = R.esc || R.bottle ? 0 : (uint8_t)h->fish;
         R.flop_x = h->x + (S.face > 0 ? 14 : -14);
@@ -4521,59 +4551,115 @@ static int kirp_pct(int t) { return t ? imin(100, TUN.silver_kirp_pct + TUN.silv
  * TUN.jig_wait_s (a little faster with Fishing level, and with the rod). Moving or any
  * button stops it. Not saved: closing the game stops jigging. */
 #define JIG_SEEN_S 20                     /* the jig's fish shows by the lure this long before it bites */
-/* Whitefish (Silver, Dec 23): a shy lake fish, only for the kirp, and a lot more often when you don't tap A
- * to work faster. whitefish_pct of the calm jigs are for it; the first tap during such a jig mostly scares it
- * off and another lake fish comes instead (jig_scare), so that whitefish_tap_pct of the tapped jigs get one. */
 static int working_fast(void) { return R.boost_ms && R.now - R.boost_ms < (uint32_t)imax(1, TUN.spam_ms); }
-static int jig_lake_fish(int far) { return rndn(100) < (R.jig_tapped ? TUN.whitefish_tap_pct : TUN.whitefish_pct) ? F_WHITEFISH : lake_small(far); }
-/* The first jig at a hole draws its fish, and that one waits there until it bites (Silver, Dec 23), also with the game
- * closed. A new draw only when it can't be there any more: the salmon swam on, or you have that legendary one by now. */
-static int jig_kept(const Hole *h)
+/* The picture rows the kirp hangs at (Dec 26). The bottom follows the bed: it slopes down from the lake's shore, is a V
+ * under the first river and flat with steep sides under the black one. */
+static int bed_row(int hx)
 {
-    if (!h->kfish || h->kfish >= NFISH || h->kleg > NLEG) return 0;
-    if (h->kleg && leg_have(h->kleg - 1)) return 0;
-    return h->kfish != F_SALMON || salmon_here();
+    int d = on_black(hx) ? iabs(hx - (BLACK_ICE0 + BLACK_ICE1) / 2) - 90 : on_river(hx) ? iabs(hx - RIVER_X - RIVER_W / 2) : hx - OFS - 640;
+    int y = on_black(hx) ? 162 - imax(0, d) * 11 / 10 : on_river(hx) ? 142 - d * 7 / 10 : 106 + d * 45 / 100;   /* rows as if the view had no cut */
+    y = iclamp(y - 10, 72, 138);
+    return y >= TUN.view_cut_y ? y + view_cut_h() : y;
 }
-static void jig_start(int hi)
+static int jig_row(int hx, int dep) { int b = bed_row(hx); return dep == DEP_BOT ? b : dep == DEP_MID ? 136 : imin(80, b - 8); }
+static int has_mid(int hx) { return on_lake(hx) && bed_row(hx) >= 148; }
+/* These hook themselves, so they come up hands-free; every other fish is gone unless you pull it out with UP (Dec 26, Silver: "hands free
+ * jigging possible for certain fish only"; which ones is Claude's). */
+static int self_hook(int f) { return f == F_PERCH || f == F_ROACH || f == F_RUFF || f == F_EEL; }
+/* What the kirp gets at x at that depth. Two of them mind how you work it: the whitefish (Silver, Dec 23) is shy, and the first tap on A
+ * mostly scares it off; the zander at the lake's bottom and the asp near the black river's ice hunt what runs, so a tap brings them (jig_scare).
+ * The salmon is at the river's bottom, where you see it swim. */
+static int kirp_fish(int x, int dep, int fast, uint32_t key)
 {
-    Hole *h = &S.holes[hi];
-    if (hole_resting(h)) { say("FISHED OUT"); return; }
-    if (on_river(h->x) && !trout_ok()) return;
-    if (on_black(h->x) && !black_ok()) return;
-    if (S.npack >= pack_cap()) { say("PACK FULL"); return; }   /* Silver: no jigging with a full pack */
+    int r = kirp_roll(key, KR_SPECIAL, 100), far = on_far(x);
+    if (on_black(x)) return dep == DEP_TOP && r < (fast ? TUN.asp_tap_pct : TUN.asp_pct) ? F_ASP : F_EEL;
+    if (!on_lake(x)) {
+        if (dep != DEP_BOT) return F_GRAYLING;
+        if (lv(S.fish_xp) >= TUN.salmon_lv && salmon_here() && r < TUN.salmon_pct * (river_good(RG_FLY) ? RSHOP[RG_FLY].pct : 100) / 100) return F_SALMON;
+        return kirp_roll(key, KR_KIND, 100) < TUN.trout_kirp_pct ? F_TROUT : F_GRAYLING;
+    }
+    if (dep == DEP_MID && r < (fast ? TUN.whitefish_tap_pct : TUN.whitefish_pct)) return F_WHITEFISH;
+    if (dep == DEP_BOT && fast && r < (far ? TUN.zander_tap_far_pct : TUN.zander_tap_pct)) return F_ZANDER;
+    return lake_small(dep, far, key);
+}
+/* A legendary fish: a kind of this depth you don't have yet (Silver: one of each). Once it has shown itself it waits at the
+ * hole, also with the game closed, until you catch it (Hole.kleg). 0 = none, else its LEG_FISH index + 1. */
+static const uint8_t LEG_DEP[NLEG] = {DEP_TOP, DEP_TOP, DEP_BOT, DEP_MID, DEP_BOT, DEP_TOP};   /* as LEG_FISH */
+static int kirp_leg(Hole *h, int dep, uint32_t key)
+{
+    if (h->kleg > NLEG || !h->kleg || leg_have(h->kleg - 1)) h->kfish = h->kleg = 0;
+    if (h->kleg) return LEG_DEP[h->kleg - 1] == dep ? h->kleg : 0;
+    if (on_black(h->x)) return 0;
+    int harsh = wx_h(wx_now()) == 3;        /* Silver: harsh weather and the altar's fish luck bring them out */
+    int one_in = harsh && luck_on() ? TUN.leg_both_in : harsh ? TUN.leg_harsh_in : luck_on() ? TUN.leg_luck_in : TUN.leg_one_in;
+    int river = !on_lake(h->x), k0 = river ? NLEG_LAKE : 0, k1 = river ? NLEG : NLEG_LAKE, left = 0;
+    for (int k = k0; k < k1; k++) left += LEG_DEP[k] == dep && !leg_have(k);
+    if (!left || kirp_roll(key, KR_LEG, 10000) >= 10000 / imax(1, one_in)) return 0;
+    int k = k0;
+    for (int n = kirp_roll(key, KR_WHICH, left); LEG_DEP[k] != dep || leg_have(k) || n--; k++) { }
+    h->kleg = (uint8_t)(k + 1); h->kfish = LEG_FISH[k]; R.dirty = 1;
+    return k + 1;
+}
+/* The fish at the kirp's depth and how long it takes, with left_pm of 1000 of the wait still to go. */
+static void jig_draw(Hole *h, int left_pm)
+{
     int river = !on_lake(h->x), black = on_black(h->x), lu = river ? LU_MINNOW : LU_JIG;   /* each water its own lure, the two rivers the same */
     int l = lv(S.fish_xp) - 1, top = imax(1, TUN.max_lvl - 1);
-    int wait = river ? (black ? TUN.black_jig_s : TUN.trout_jig_s) * jitter_pct() / 100 * imax(0, 100 - TUN.jig_lvl_pct * l) / 100
-                     : (TUN.jig_wait_s * top - (TUN.jig_wait_s - TUN.jig_top_s) * l) * jitter_pct() / (100 * top);
-    R.jig_worm = S.worms > 0;               /* Silver, Dec 23: a worm on the hook if you have one, else the lure */
+    uint32_t key = R.jig_key = kirp_key(h->x, R.jig_dep);
+    int jit = 100 - TUN.wait_jitter_pct + kirp_roll(key, KR_WAIT, 2 * TUN.wait_jitter_pct + 1);
+    int wait = river ? (black ? TUN.black_jig_s : TUN.trout_jig_s) * jit / 100 * imax(0, 100 - TUN.jig_lvl_pct * l) / 100
+                     : (TUN.jig_wait_s * top - (TUN.jig_wait_s - TUN.jig_top_s) * l) * jit / (100 * top);
     if (R.jig_worm) wait = wait * imax(0, 100 - TUN.worm_pct) / 100;
     else if (S.lures & (1 << lu)) wait = wait * (100 - SHOP[lu].pct) / 100;
     wait = wait * (100 - kirp_pct(S.sil_kirp)) / 100;   /* Silver, Dec 23: in the lake and the river */
     if (on_far(h->x)) wait = wait * TUN.far_wait_pct / 100;
     wait = imax(5, wait * (100 - TUN.rod_pct * S.tier[UP_ROD]) / 100);
-    int kept = jig_kept(h);                 /* stopping and starting again is no new draw */
-    R.jig_tapped = !kept && working_fast();   /* the last tap still counts */
-    R.jig_fish = kept ? h->kfish : (uint8_t)(black ? black_small(h->x, R.jig_tapped) : river ? river_fish(0) : jig_lake_fish(on_far(h->x)));   /* the one nibbling at the end */
-    R.jig_leg = kept ? h->kleg : 0;
-    int harsh = wx_h(wx_now()) == 3;        /* Silver: harsh weather and the altar's fish luck bring them out */
-    int one_in = harsh && luck_on() ? TUN.leg_both_in : harsh ? TUN.leg_harsh_in : luck_on() ? TUN.leg_luck_in : TUN.leg_one_in;
-    int k0 = river ? NLEG_LAKE : 0, k1 = black ? k0 : river ? NLEG : NLEG_LAKE, left = 0;
-    for (int k = k0; k < k1; k++) left += !leg_have(k);
-    if (!kept && left && rndn(imax(1, one_in)) == 0) {   /* a legendary one: a kind of this water you don't have yet (Silver: one of each) */
-        int k = k0;
-        for (int n = rndn(left); leg_have(k) || n--; k++) { }
-        R.jig_leg = (uint8_t)(k + 1); R.jig_fish = LEG_FISH[k];
-    }
-    if (!kept) { h->kfish = R.jig_fish; h->kleg = R.jig_leg; R.dirty = 1; }
-    wait = imax(5, hot_wait(R.jig_fish, wait));   /* Silver, Dec 23: no 20 s floor any more, the bonuses count in full */
-    R.jig_x = h->x; R.jig_start = R.now; R.jig_end = R.now + (uint32_t)wait * 1000;
+    if (working_fast()) R.tap_key[R.jig_dep] = key;   /* the last tap still counts */
+    R.jig_tapped = R.tap_key[R.jig_dep] == key;       /* and so do those before you stopped or moved */
+    R.jig_leg = (uint8_t)kirp_leg(h, R.jig_dep, key);
+    R.jig_fish = R.jig_leg ? LEG_FISH[R.jig_leg - 1] : (uint8_t)kirp_fish(h->x, R.jig_dep, R.jig_tapped, key);   /* the one nibbling at the end */
+    wait = imax(5, hot_wait(R.jig_fish, wait)) * 1000;   /* Silver, Dec 23: no 20 s floor any more, the bonuses count in full */
+    int left = imax(imin(wait, 5000), (int)((int64_t)wait * left_pm / 1000));
+    R.jig_x = h->x; R.jig_bite = 0;
+    R.jig_end = R.now + (uint32_t)left; R.jig_start = R.jig_end - (uint32_t)wait;
+}
+static int jig_go(int hi)
+{
+    Hole *h = &S.holes[hi];
+    if (hole_resting(h)) { say("FISHED OUT"); return 0; }
+    if (on_river(h->x) && !trout_ok()) return 0;
+    if (on_black(h->x) && !black_ok()) return 0;
+    if (S.npack >= pack_cap()) { say("PACK FULL"); return 0; }   /* Silver: no jigging with a full pack */
+    R.jig_worm = S.worms > 0;               /* Silver, Dec 23: a worm on the hook if you have one, else the lure */
+    if (R.jig_dep == DEP_MID && !has_mid(h->x)) R.jig_dep = DEP_TOP;
+    jig_draw(h, 1000);
     R.walking = 0;
     if (S.tent && h->x == TENT_X) S.face = -1;                  /* the tent's: on its bench */
     else if (in_tent(h->x - 12 * S.face)) S.face = (int8_t)-S.face;   /* one by its wall: sit outside */
     set_px(h->x - 12 * S.face);  /* sit on the sled: the jig pose's line drops 12 px in front */
+    S.tips |= TIP_JIG | TIP_LINE | TIP_FLAG;
+    return 1;
+}
+static void jig_start(int hi)
+{
+    if (!jig_go(hi)) return;
     if (R.jig_worm) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "WORM ON THE HOOK, "); si(&b, S.worms); ss(&b, " LEFT"); }
     else say("JIGGING WITH THE LURE");
-    S.tips |= TIP_JIG | TIP_LINE | TIP_FLAG;
+}
+static int jig_left_ms(void) { return (int32_t)(R.jig_end - R.now); }
+static int jig_seen(void) { return jig_left_ms() / 1000 <= JIG_SEEN_S; }
+/* UP and DOWN move the kirp (Dec 26, Silver: "set how deep u jig"). The wait goes on, but a fish you already see is scared
+ * and the wait starts over. */
+static void jig_move(int d)
+{
+    int hi = hole_at(R.jig_x), dep = R.jig_dep + d;
+    if (hi < 0) return;
+    if (dep == DEP_MID && !has_mid(R.jig_x)) dep += d;
+    if (dep < 0 || dep >= NDEP) return;
+    int all = (int)(R.jig_end - R.jig_start), seen = jig_seen();
+    R.jig_dep = (uint8_t)dep;
+    jig_draw(&S.holes[hi], seen ? 1000 : (int)((int64_t)imax(0, jig_left_ms()) * 1000 / imax(1, all)));
+    sfx(SFX_LOG, 1);
 }
 /* Tap A over and over while chopping or jigging (Silver, Dec 21: "more like spam click to work
  * faster"): each tap keeps the work fast for TUN.spam_ms. Fast chopping runs the swing clock at
@@ -4588,47 +4674,63 @@ static void work_fast_update(void)
     else if (R.act == ACT_MINE) {
         uint32_t k = dt * (uint32_t)imax(0, TUN.mine_spam_pct - 100) / 100;
         R.act_start -= k; R.phase_start -= k;   /* the blows ring and swing faster too */
-    } else if (R.jig_x && !R.act) {
+    } else if (R.jig_x && !R.act && !R.jig_bite) {
         uint32_t k = dt * (uint32_t)imax(0, TUN.jig_spam_pct - 100) / 100;
         R.jig_start -= k;   /* the lure bobs faster too */
         R.jig_end = (int32_t)(R.jig_end - R.now) > (int32_t)k ? R.jig_end - k : R.now;
     }
 }
-static void jig_scare(void)              /* A was tapped: a whitefish seldom stays for that; only a jig's first tap counts */
+static void jig_scare(void)              /* A was tapped: only a jig's first tap counts, and not once the fish is on */
 {
-    int first = !R.jig_tapped;
-    R.jig_tapped = 1;
-    if (first && on_black(R.jig_x)) {     /* the other way round: the asp comes for a kirp that runs */
-        int hi = hole_at(R.jig_x);
-        if (R.jig_fish != F_EEL || black_small(hi >= 0 ? S.holes[hi].x : R.jig_x, 1) != F_ASP) return;
-        if ((int32_t)(R.jig_end - R.now) / 1000 <= JIG_SEEN_S) say("AN ASP CHASES THE EEL OFF");
-        R.jig_fish = F_ASP;
-        if (hi >= 0) { S.holes[hi].kfish = F_ASP; R.dirty = 1; }
-        return;
-    }
-    if (!first || R.jig_fish != F_WHITEFISH || rndn(imax(1, TUN.whitefish_pct)) < TUN.whitefish_tap_pct) return;
-    if ((int32_t)(R.jig_end - R.now) / 1000 <= JIG_SEEN_S) say("WHITEFISH SCARED OFF");   /* you saw it */
-    R.jig_fish = (uint8_t)lake_small(on_far(R.jig_x));
-    int hi = hole_at(R.jig_x);
-    if (hi >= 0) { S.holes[hi].kfish = R.jig_fish; R.dirty = 1; }
+    if (R.jig_bite || R.jig_tapped) return;
+    R.jig_tapped = 1; R.tap_key[R.jig_dep] = R.jig_key;
+    if (R.jig_leg) return;
+    int was = R.jig_fish, f = kirp_fish(R.jig_x, R.jig_dep, 1, R.jig_key);
+    if (was == f || (f != F_ASP && f != F_ZANDER && was != F_WHITEFISH)) return;
+    R.jig_fish = (uint8_t)f;
+    if (jig_seen()) say(f == F_ASP ? "AN ASP CHASES THE EEL OFF" : f == F_ZANDER ? "A ZANDER CHASES IT OFF" : "WHITEFISH SCARED OFF");   /* you saw it */
 }
 static void jig_stop(const char *why) { if (R.jig_x) { R.jig_x = 0; if (why) say(why); } }
+/* The bite is over: pulled out with UP in time, or the time ran out. Then only the fish that hook themselves come up; a legendary
+ * one and a bottle bite again later, any other is gone, with the worm, and the kirp goes on for the next. */
+static void jig_take(int hi, int pulled)
+{
+    Hole *h = &S.holes[hi];
+    int bottle = R.jig_bottle && !R.jig_leg;
+    R.jig_x = 0; R.jig_bite = 0;
+    if (!pulled && (R.jig_leg || bottle || !self_hook(R.jig_fish))) {
+        int f = R.jig_fish, stays = R.jig_leg || bottle;
+        if (!stays) { R.misses++; if (R.jig_worm && S.worms) S.worms--; R.dirty = 1; }
+        R.miss_ms = R.now;
+        if (!jig_go(hi)) return;
+        if (stays) say("IT LET GO. PULL WITH ↑ NEXT TIME");
+        else { SB b = sb(R.msg, sizeof R.msg); ss(&b, FISH_NAME[f]); ss(&b, " GOT AWAY!"); ss(&b, " PULL WITH ↑"); }
+        sfx(SFX_BAD, 2);
+        return;
+    }
+    h->fish = R.jig_fish; h->flag = 1; h->ready_s = R.now_s;
+    if (pulled) sfx(SFX_LOG, 1);
+    R.land_jig = 1; R.strike = (uint8_t)pulled;
+    land(hi);
+    R.strike = 0;
+    R.land_jig = R.act == ACT_LAND;
+    if (R.land_jig && R.leg) h->kfish = h->kleg = 0;
+    if (R.land_jig && !R.bottle && R.jig_worm && S.worms) S.worms--;            /* the bite takes the worm; stopping early keeps it */
+    if (R.act != ACT_LAND) { h->fish = F_NONE; h->flag = 0; }   /* pack full: it gets away */
+}
 static void jig_update(void)
 {
     if (!R.jig_x) return;
     int hi = hole_at(R.jig_x);
     if (hi < 0 || S.holes[hi].fish) { jig_stop(0); return; }
-    if ((int32_t)(R.now - R.jig_end) < 0) return;
-    R.jig_x = 0;
-    Hole *h = &S.holes[hi];
-    h->fish = R.jig_fish; h->flag = 1; h->ready_s = R.now_s;
-    sfx(SFX_FLAG, 5);
-    R.land_jig = 1;
-    land(hi);
-    if (!R.bottle) h->kfish = h->kleg = 0;  /* the next jig here draws a new one */
-    R.land_jig = R.act == ACT_LAND;
-    if (R.land_jig && !R.bottle && R.jig_worm && S.worms) S.worms--;            /* the bite takes the worm; stopping early keeps it */
-    if (R.act != ACT_LAND) { h->fish = F_NONE; h->flag = 0; }   /* pack full: it gets away */
+    if (!R.jig_bite) {
+        if (jig_left_ms() > TUN.strike_ms) return;
+        R.jig_bite = 1; R.jig_end = R.now + (uint32_t)TUN.strike_ms;   /* it is on: from here UP pulls it out */
+        if (!R.jig_leg && !R.jig_bottle) R.jig_bottle = R.bottle_next || rndn(imax(1, TUN.bottle_one_in)) == 0;
+        say("BITE! PULL WITH ↑"); sfx(SFX_FLAG, 5);
+        return;
+    }
+    if (jig_left_ms() <= 0) jig_take(hi, 0);
 }
 static void stove_log(void)               /* DOWN at the stove at home (Silver, Dec 24; it was UP) */
 {
@@ -4684,7 +4786,27 @@ static void press_up(void)
     if (h->fish == F_NET) { net_take(); return; }
     if (h->fish) { say("WAITING..."); return; }
     if (net_fits(hi)) { net_set(hi); return; }
-    set_line(hi, on_river(h->x) ? F_TROUT : F_PIKE);
+    int fish = on_river(h->x) ? F_TROUT : F_PIKE;
+    if (fish == F_PIKE && bait_kinds() > 1) {         /* which small fish goes on (Dec 26) */
+        if (!line_ok(hi, fish)) return;
+        R.bait_k = (uint8_t)bait_auto(on_black(h->x)); R.bait_open = 1; R.walking = 0; R.auto_dir = 0;
+        R.msg[0] = 0;
+        return;
+    }
+    set_line(hi, fish);
+}
+/* Choosing the bait at a hole: left and right change it, UP or A sets the line, anything else leaves. */
+static void bait_input(uint32_t pr)
+{
+    int hi = hole_at(px());
+    if (hi < 0 || S.holes[hi].fish || busy() || !bait_kinds()) { R.bait_open = 0; return; }
+    if (pr & (BTN_LEFT | BTN_RIGHT)) {
+        int i = 0;
+        while (i < 2 && BAITS[i] != R.bait_k) i++;
+        do i = (i + ((pr & BTN_LEFT) ? 2 : 1)) % 3; while (bait_item(BAITS[i], 0) < 0);
+        R.bait_k = BAITS[i]; sfx(SFX_LOG, 1);
+    } else if (pr & (BTN_UP | BTN_A)) { set_line(hi, F_PIKE); R.bait_open = 0; }
+    else if (pr) R.bait_open = 0;
 }
 
 static void dip_water(int hi, int x)
@@ -5479,6 +5601,7 @@ static void input(uint32_t dt)
         if (pr & (BTN_B | BTN_TIME | BTN_LEFT | BTN_RIGHT)) { R.shop_open = 0; R.msg[0] = 0; }
         return;
     }
+    if (R.bait_open) { bait_input(pr); return; }
     if ((pr & BTN_A) && !busy() && !R.show_pack) {           /* a nest by the tree goes before everything else A does there */
         int n = nest_at(px());
         if (n >= 0 && S.npack < pack_cap()) { nest_take(n); pr &= ~BTN_A; }
@@ -5507,7 +5630,12 @@ static void input(uint32_t dt)
         if (pr & BTN_B) return;
     }
     if (R.chop >= 0 && (pr & BTN_B) && !busy()) { R.chop = -1; say("STOPPED"); return; }
-    if (R.jig_x && (pr & (BTN_B | BTN_UP | BTN_DOWN | BTN_LEFT | BTN_RIGHT))) { jig_stop("STOPPED JIGGING"); return; }
+    if (R.jig_x && (pr & (BTN_UP | BTN_DOWN)) && !(pr & (BTN_B | BTN_LEFT | BTN_RIGHT))) {   /* UP pulls the fish out, else they move the kirp */
+        if (R.jig_bite) { int hi = hole_at(R.jig_x); if ((pr & BTN_UP) && hi >= 0) jig_take(hi, 1); }
+        else if (!R.miss_ms || R.now - R.miss_ms > 900) jig_move((pr & BTN_UP) ? -1 : 1);   /* a pull that came too late is no move */
+        return;
+    }
+    if (R.jig_x && (pr & (BTN_B | BTN_LEFT | BTN_RIGHT))) { jig_stop("STOPPED JIGGING"); return; }
     if (pr & BTN_TIME) { R.show_pack = !R.show_pack; R.pack_card = 0; R.msg[0] = 0; R.walking = 0; R.auto_dir = 0; R.run = 0; return; }
     if (R.show_pack) { if (R.show_pack == 2) cellar_input(pr); else pack_input(pr); return; }
 
@@ -5600,6 +5728,7 @@ static int vy(int y)
     int c = iclamp(y - TUN.view_cut_y, 0, view_cut_h());
     return y + TUN.view_lift - c;
 }
+static int vy_row(int y) { y -= TUN.view_lift; return y < TUN.view_cut_y ? y : y + view_cut_h(); }   /* back: the picture row at a screen row */
 static uint32_t hash32(uint32_t h) { h ^= h >> 16; h *= 0x7feb352du; h ^= h >> 15; h *= 0x846ca68bu; h ^= h >> 16; return h; }
 static void spr_world(const Sprite *s, int f, int wx, int wy, int flip)
 {
@@ -8206,12 +8335,12 @@ static void draw_world(void)
             if (gx - cam >= 0 && gx - cam < SCREEN_W) g_fb[vy(49) * SCREEN_W + gx - cam] = C_W;
         }
         if (h->fish == F_NET) { draw_net_end(hx); continue; }
-        int end = line_end(hx);
+        int jl = R.act == ACT_LAND && R.land_jig && R.act_hole == i;   /* a kirp catch: no tip-up, no box */
+        int end = jl || R.jig_x == hx ? jig_row(hx, R.jig_dep) : line_end(hx);
         char buf[16];
         if (h->fish) {
             int f = h->fish, bait = big_fish(f);
             int flap = h->flag && ((R.now / 250) & 1) ? -1 : 0;
-            int jl = R.act == ACT_LAND && R.land_jig && R.act_hole == i;   /* a kirp catch: no tip-up, no box */
             if (!jl) spr_world(h->flag ? &SPR_tipup_up : &SPR_tipup_down, 0, hx - 11, 22 + flap, 0);
             int left = (int)(h->ready_s - R.now_s);    /* seconds */
             int live = bait && !h->flag, mouth = hx - 2;    /* the small fish is still on the hook; where the big one's mouth comes */
@@ -8238,10 +8367,13 @@ static void draw_world(void)
             hole_box(hx, vy(end) + TUN.hole_box_dy, h->flag ? C_R : C_K, h->flag ? C_Y : C_B1, on_river(hx) ? "TROUT" : bait ? "BAIT" : "LINE", C_W, buf);   /* a surprise until landed */
         } else if (R.jig_x == hx) {        /* jigging: lure hops, a perch comes in near the end */
             if (luck_on()) for (int i = 0; i < 3; i++) glint(hx - 9 + i * 9 - cam, vy(43) - 3 * (i & 1), (uint32_t)i + 11u, C_Y);   /* fish luck over the hole */
-            int bob = (int)((R.now - R.jig_start) / 350 % 4); bob = bob == 3 ? 1 : bob;
-            int jend = end - 6 * bob;
+            for (int d = 0; d < NDEP; d++)     /* the depths there are: a tick each, bright where the kirp is */
+                if (d != DEP_MID || has_mid(hx)) gfx_rect(hx + 5 - cam, vy(jig_row(hx, d)) + 1, d == R.jig_dep ? 5 : 3, 1, d == R.jig_dep ? C_Y : C_I);
+            int bob = (int)((R.now - R.jig_start) / 350 % 4); bob = R.jig_bite ? (int)(R.now / 90 & 1) - 1 : bob == 3 ? 1 : bob;
+            int jend = imax(66, vy_row(vy(end) - 6 * bob));
             gfx_rect(hx - cam, vy(52), 1, vy(jend) - vy(52), C_I);
-            if (R.jig_worm) spr_world(&SPR_a_bait, anim_frame(&SPR_a_bait, 0), hx - 2, jend, 0);
+            if (R.jig_bite && R.jig_bottle && !R.jig_leg) spr_world(&SPR_a_bottle, 0, hx - 3, jend - 1, 0);
+            else if (R.jig_worm) spr_world(&SPR_a_bait, anim_frame(&SPR_a_bait, 0), hx - 2, jend, 0);
             else spr_world(&SPR_a_kirp, kirp_look(!on_lake(hx)), hx - SPR_a_kirp.ax, jend, 0);
             if (working_fast())                            /* tapping A: bubbles stream off the lure */
                 for (int i = 0; i < 3; i++) {
@@ -8249,14 +8381,22 @@ static void draw_world(void)
                     gfx_rect(hx - 3 + i * 3 + (t / 120 & 1) - cam, vy(jend + 4 - t * (24 + i * 6) / 1000), 1, 1, C_W);
                 }
             int left = (int)((int32_t)(R.jig_end - R.now) / 1000);
-            if (left <= JIG_SEEN_S) {
+            if (left <= JIG_SEEN_S && !(R.jig_bite && R.jig_bottle && !R.jig_leg)) {
                 int nib = (R.now % 1400) * 3 / 700; nib = nib > 3 ? 6 - nib : nib;
-                const Sprite *s = swim_spr(R.jig_fish);
+                const Sprite *s = R.jig_bite ? hooked_spr(R.jig_fish) : swim_spr(R.jig_fish);
                 if (R.jig_leg) draw_legend(R.jig_leg - 1, 0, hx - 8 + nib - cam, vy(end) - 1, 0, 3);
+                else if (R.jig_bite) spr_water(s, anim_frame(s, 0), hx - s->fw + 6, jend - 9 - imax(0, s->h - 26) / 2, 0);
                 else spr_water(s, anim_frame(s, 0), hx - s->fw - 2 + nib, end - 8, 0);
             }
             SB b = sb(buf, sizeof buf); left = imax(0, left); si(&b, left / 60); ss(&b, ":"); si2(&b, left % 60);
-            hole_box(hx, vy(end) + TUN.hole_box_dy, C_K, C_Y, R.jig_worm ? "WORM" : "JIG", C_Y, buf);
+            if (R.jig_bite) hole_box(hx, vy(end) + TUN.hole_box_dy + 12, R.now / 200 & 1 ? C_R : C_K, C_Y, "BITE!", C_Y, "↑");   /* lower, or it hides the fish */
+            else hole_box(hx, vy(end) + TUN.hole_box_dy, C_K, C_Y, R.jig_worm ? "WORM" : "JIG", C_Y, buf);
+        } else if (R.bait_open && hole_at(px()) == i && bait_item(R.bait_k, 0) >= 0) {   /* choosing the bait: the fish itself, and how many you have */
+            int n = 0;
+            for (int k = 0; k < S.npack; k++) n += S.pack[k].k == RAW_OF[R.bait_k];
+            draw_bait_fish(R.bait_k, hx, end - 10, (uint32_t)i, 0);
+            SB b = sb(buf, sizeof buf); ss(&b, "< "); si(&b, n); ss(&b, " >");
+            hole_box(hx, vy(end) + TUN.hole_box_dy, C_K, C_Y, FISH_NAME[R.bait_k], C_Y, buf);
         } else if (hole_resting(h)) {
             int e = h->empty - S.t;
             SB b = sb(buf, sizeof buf); si(&b, e / 60); ss(&b, ":"); si2(&b, e % 60);
@@ -9900,7 +10040,8 @@ static const char *hint(void)
     if (R.act == ACT_COOK && !R.cook_stop && raw_count() > 1) return "B:STOP";
     if (R.act == ACT_CRAFT && R.act_flag == UP_SPOON && !R.spoon_stop) return "B:STOP";
     if (busy()) return "...";
-    if (R.jig_x) return "A:FAST B:STOP";
+    if (R.jig_x) return R.jig_bite ? "↑:PULL" : "↑↓ A:FAST B:STOP";
+    if (R.bait_open) return "←→:BAIT ↑:SET B:NO";
     int z = zone(), x = px();
     if (z == Z_CAVE) return iabs(x - CAVE_X) <= 8 ? "↑:CLIMB OUT" : at_ore(x) && ore_left() && !R.bear_mad && !R.were_mad && !bear_asleep() ? "A:MINE" : at_lair(x) && bear_asleep() ? (R.bear_wake ? "" : spare_fish() >= 0 ? "A:LAY A FISH" : "BRING FISH") : at_lair(x) && burrow_open() ? (salmon_at() >= 0 && S.sil_arrows >= TUN.were_arrows ? "A:LAY SALMON" : "A BURROW...") : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
     if (z == Z_WOODS && iabs(x - CAVE_X) <= 10 && !game_ahead()) return "↓:CAVE";

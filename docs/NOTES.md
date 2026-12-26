@@ -152,18 +152,15 @@ of the werewolf's fang, Näkk. A frame takes a little under twice as long as in 
 Maple, skis and the maple bow (Silver, Dec 18, save v24): a fourth tree, MAPLE (TR_MAPLE, Woodcutting 20 = the top level), three of them where the dark forest begins (TREE_POS DARK_X+86/130/172; the scenery spruce at 180 went). ~35 s a tree, 60 XP, 40 min of heat a log. Maple logs are Save.box_maple (box[] holds the first three kinds; box_of(k), box_total()); the stove, smoker and still burn spruce, pine, birch, maple last (burn_kind). Art: art/scripts/maple.py (tree + an 8-frame fall at 206 ms, ~8 KB). Workbench: SKIS (UP_SKIS, Save.skis, 4 maple + 4 bones, Craft 4): outside on snow and ice (not the bog, not underground) you go skis_pct 150% (on_skis, ski_pct), with their own kick-and-glide animation with poles (anim.py "ski", appended to the atlas; standing still the same boards are drawn by draw_skis). BOW tier 2 = the maple bow (3 maple + 6 bones, Craft 5): full draw bow2_draw_ms 600, arrows fly bow2_speed 330 px/s for as long, so ~185 px instead of 134. Save.tier keeps its 4 slots (NUP_SAVED); the craft list is 5 rows. Numbers mine, tune.h.
 Ruff, bream and zander (Silver, Dec 18, save v25): kiisk, latikas and koha, drawn by anim.py's fish_img like perch,
 pike and trout (swim, hooked, flop, a pile picture; items IT_U*/IT_E*/IT_Z* raw, cooked, smoked). The kirp (jig, DOWN)
-gives perch, roach, ruff (ruff_pct) and bream (bream_pct, bream_far_pct on the far ice); the und (baited line) gives
-pike, burbot and zander (zander_pct, zander_far_pct); a raw ruff is bait too. The jig picks its fish when it starts, so
-the right kind nibbles. That fish then waits at the hole (Silver, Dec 23: no new chance every cast; Hole.kfish / kleg, two old pad
-bytes, so no new save version) until it bites; jig_kept() draws again only if the salmon has left or you already have that legendary one,
-and a scared whitefish is swapped for good. Numbers mine, tune.h. Catching (Silver): the und lands hand over hand ('pull'), the kirp lands
+gives perch, roach, ruff and bream; the und (baited line) gives
+pike, burbot and zander; a raw ruff is bait too. What bites where changed on Dec 26, see "The kirp's depths, pulling, and the und's bait". Numbers mine, tune.h. Catching (Silver): the und lands hand over hand ('pull'), the kirp lands
 sitting on the sled ('jig_hook': strike, the rod bends, reel, lift; no tip-up), and every kind is then held up the same
 way: 'hold' is the angler with the raised hand and hang_<kind> only that fish, drawn over him (game.c HANG). Food by
 length (Silver): a fish's cm sets its food, the kind's food at the middle of its size range (tune food_by_cm).
 The pack shows this winter's catch as each kind's pile picture and count. art/export.py stores a frame that repeats an
 earlier one only once (this saved ~14 KB). Grayling (harjus, Silver): the river now gives trout and grayling (the big
-violet sail fin); jig grayling_pct, line grayling_line_pct, same Fishing 10 gate. Trout are a lot rarer on the kirp than grayling
-(Silver, Dec 23): grayling_pct 90 (was 45; the 90 is Claude's), and the forecast's fish doesn't change that share (river_fish(0)). The und keeps 20. Size after: art 288 KB, wasm 437 KB.
+violet sail fin), same Fishing 10 gate. Trout are a lot rarer on the kirp than grayling
+(Silver, Dec 23), and the forecast's fish doesn't change that share. Size after: art 288 KB, wasm 437 KB.
 Lower floor (Silver, Dec 20, no save version bump: S.low and S.wall_fish took v34's two pad bytes): the ladder room
 (art/bunker.py ladder -> room_ladder.png, 72x78, picture x 400..471, rows 140..217, stamped by bunker_build) under the
 core round the ladder, which goes on down through a hatch in the core floor. S.under is 2 down there (zone Z_LOW, floor
@@ -567,8 +564,8 @@ Pack card: the fish from the water (swim_spr, 3x, still swimming when raw; cooke
 (detailed fish, Dec 17) is not used: Silver preferred the old pictures in the water and in the pack.
 The woodshed shows a LOG BOX panel with spruce, pine and birch counts while you stand in it.
 
-Lake catch (Silver, Dec 17, save v16): jigging (DOWN, "kirp") gives perch or roach (tune.h roach_pct 40); UP sets
-the line (Dec 20, Silver: UP und, DOWN kirp, A water; was A) ("und") baited with a raw roach (else perch) from the pack, pike or burbot (burbot_pct 35). The kind is
+Lake catch (Silver, Dec 17, save v16): jigging (DOWN, "kirp") gives perch or roach (tune.h roach_pct); UP sets
+the line (Dec 20, Silver: UP und, DOWN kirp, A water; was A) ("und") baited with a raw roach (else perch) from the pack, pike or burbot. The kind is
 drawn when the line goes in but the hole only says BAIT until it is landed (no plain line: Silver).
 Roach and burbot (F_ROACH, F_BURBOT; items IT_RR/RC/RS, IT_LR/LC/LS) cook, smoke, spoil, store
 and grind like the rest; art/scripts/new_fish.py makes their icons and flop frames from the picked roach / burbot
@@ -713,12 +710,31 @@ land beside it (WebKit 235684, 235171). fit() also counts the height, so B stays
 Dec 23 (Silver): a message too long for the room beside the button hint scrolls slowly to its end, rests and starts over
 (draw(), tune foot_scroll 24 px/s, foot_hold_ms 1500; Claude's numbers). Before, it was cut off. R.msg holds 95 bytes (was 47).
 
+## The kirp's depths, pulling, and the und's bait
+
+Dec 26 (Silver: up and down set how deep you jig, then up pulls the fish out; hands-free jigging only for certain fish; the fish go where they live in nature).
+Plan okayed by Silver, which fish and all numbers Claude's. No new save version.
+- Depths: DEP_TOP, DEP_MID, DEP_BOT (R.jig_dep, not saved; the game starts at the middle). jig_row() is where the kirp hangs, bed_row() follows the drawn bed by hand: change
+  it with the picture. has_mid() is false in shallow holes and the rivers. The roach and ide that swim about were moved up to where they bite.
+- What bites: kirp_fish(x, depth, fast, key), with lake_small() for the common ones. Everything random in it comes from kirp_key(): the weather's seed, fish_xp, the hour, the hole, the depth
+  and R.misses. So moving, stopping or reloading is no new draw, a catch or a miss is. R.tap_key remembers per depth that the draw was tapped, so a scared whitefish stays away.
+  Hole.kfish and kleg now hold only a legendary fish (LEG_DEP: each kind at one depth); an ordinary kfish in an older save is ignored.
+- jig_move() keeps the wait's progress; once the fish is in sight (JIG_SEEN_S) the wait starts over. Late in the game waits are shorter than that, so there every move starts over.
+- The bite: the last strike_ms (3000) of the wait. UP calls jig_take(hi, 1): a second try at the size as the altar's, and strike_hold_pct 10 less to get away. When the time runs out only
+  self_hook() fish land (perch, roach, ruff, eel); others are missed (R.misses, the worm goes). A legendary fish or a bottle (R.jig_bottle) stays and bites again, and costs no worm.
+  UP within 0.9 s after a miss does nothing, or a late pull would move the kirp.
+- Und: lake_big(bait, far, night) from the und_* numbers; the pike goes first when they pass 100. und_night() uses the clock on the screen when the line is set. bait_input() chooses the bait when there
+  are several kinds; bait_item() takes the smallest of the kind, in the black river the biggest. The first river's und gives only trout. The net fishes any depth with lake_small, and its big ones as with a perch by day.
+- Balance (simulated, 20000 bites each, without the time to walk or empty the pack), Fishing XP an hour in the lake at levels 1 and 30: hands-free and calm 340 to 480 and 1110 to 1520 (it was 770 to 820 and 2580), pulling and tapping 1180 to 1630 and 4340 to 5370 (it was 1260 to 1360 and 3870). So hands-free gives about a third of active play. The first river gives nothing hands-free, the black one eel.
+- Cost: about 4.3 KB more code (game.c for the Cortex-M7 with clang, before and after), so by estimate about 4 KB of the Game & Watch's memory is left. Not built for the device yet.
+- Zander on the kirp is 6 and 12 % of the tapped jigs at the bottom. The plan had that as the average of all depths, three times as much for one who stays at the bottom, and that was too much.
+
 ## Whitefish (siig)
 
 Dec 23 (Silver), save v41: a whitefish bites only on the kirp, in the lake and the far ice, and a lot more often when
-the player does not tap A to work faster. F_WHITEFISH / IT_WR, IT_WC, IT_WS. jig_lake_fish() draws it at the start of a
-jig (whitefish_pct 15). The first A tap of that jig calls jig_scare(), which mostly swaps it for another lake fish, so
-whitefish_tap_pct (3) of the tapped jigs get one. If it was already in sight (the last JIG_SEEN_S seconds) the game says
+the player does not tap A to work faster. F_WHITEFISH / IT_WR, IT_WC, IT_WS. Since Dec 26 it is only half way down: kirp_fish() gives it in
+whitefish_pct 30 % of the calm jigs there (it was 15 % of all). The first A tap of that jig calls jig_scare(), which mostly swaps it for another lake fish, so
+whitefish_tap_pct (6) of the tapped jigs get one. If it was already in sight (the last JIG_SEEN_S seconds) the game says
 so. A jig that begins while the last tap still counts is a tapped one. (First it was never when tapping; Silver changed
 that the same day.) Worms, lures and the silver kirp don't matter to it. No weather forecast names it, the neighbour does not
 order it and it has no legendary one. Its record is at the save's end, like the salmon's: use ever_cm(f) / ever_g(f).
@@ -732,14 +748,14 @@ The server's fish_ok must know fish 11 (docs/fish_ok.sql) before whitefish recor
 
 Dec 26 (Silver: a river in the darkest forest with its own fish, "for example asp"; the rules and all numbers are Claude's), save v50.
 The kirp's fish there was the ide for a day. Silver, the same day: the ide belongs in the lake and an eel in the black river, save v51. So lake_small gives an ide
-in ide_pct 4 % of the kirp's fish, on the far ice too, and so may the net. migrate() turns an ide waiting at a hole in the black river into an eel.
+in ide_pct 10 % of the kirp's fish near the ice, on the far ice too, and so may the net. migrate() turns an ide waiting at a hole in the black river into an eel.
 Also Silver, the same day: a bigger river, 370 px of ice instead of 220 (wider than the screen, so you never see both banks) and 12 rows deeper, and the wels (F_WELS), the
 biggest fish of all: wels_line_pct 10 % of the und's fish, never on the kirp.
 Ice from BLACK_ICE0 to BLACK_ICE1 (DARKER_X + 640 to 1010), on_black(x). Three waters now: on_river is the first river only, on_far the far ice
 only, on_lake all that is neither river, so don't test x >= FAR_X alone for the far ice. zone() gives Z_ICE there.
-Rules: Fishing black_lv 20. Kirp: eel, or an asp in asp_pct 6 % of the jigs, asp_tap_pct 25 % of those where A was tapped, the whitefish's rule turned
-round. black_small settles it from a hash of the weather's seed, fish_xp, the hour and the hole, so stopping and starting the jig can't draw again;
-a first tap (jig_scare) may turn the eel into an asp, never the other way. Und: live bait, asp_line_pct 40 % asp, wels_line_pct 10 % wels, else burbot (the forecast's burbot counts).
+Rules: Fishing black_lv 20. Kirp: eel, or near the ice an asp in asp_pct 6 % of the jigs, asp_tap_pct 35 % of those where A was tapped, the whitefish's rule turned
+round. kirp_key settles it, so stopping and starting the jig can't draw again;
+a first tap (jig_scare) may turn the eel into an asp, never the other way. Und: live bait, asp_line_pct 15 % asp (40 until later that day), wels_line_pct 10 % wels, wels_big_pct 20 % with a bait fish over wels_big_cm 25, else burbot (the forecast's burbot counts).
 Getting away: asp_esc_pct 45 % for the asp, wels_esc_pct 50 % for the wels, river_esc_pct for the others, less rod_hold_pct a rod tier. No net, no legendary fish, and none can be let go there.
 The neighbour does not order them, and they are not eaten raw. Ide 28-55 cm (GK 140), 32 XP; eel 45-95 cm (GK 20: thin, 95 cm is 1.7 kg), 36 XP, 150 food minutes; asp 45-85 cm (GK 100), 80 XP;
 wels 80-150 cm (GK 70: 150 cm is 24 kg; a trophy up to 219 cm, still a byte in Item.cm; Item.g stops at 65.5 kg, the records don't), 140 XP, 420 food minutes.
@@ -762,8 +778,8 @@ It bites from Fishing 15 (salmon_lv, Silver); below that you only see it. The sa
 length (Silver: big; 58 px, salmon_pack is its small picture for the pack grid) and shares the river with one trout and
 one grayling. The radio's first page tells the next salmon
 hours (Silver; salmon_hour() looks ahead). salmon_here(): from the weather period and the winter's seed, one hour in salmon_one_in (4, Silver); gone once caught
-(S.salmon_p) or while on a line. It swims visibly in the river then, and river_fish() gives it salmon_pct (30) of the
-time. S.ever_cm / ever_g hold 10 kinds and cannot grow, so the salmon's record is at the save's end: always go through
+(S.salmon_p) or while on a line. It swims visibly in the river then, and kirp_fish() gives it salmon_pct (45) of the
+time at the bottom (no und since Dec 26; it was 30 % of both). S.ever_cm / ever_g hold 10 kinds and cannot grow, so the salmon's record is at the save's end: always go through
 ever_cm(f) / ever_g(f). Roe (S.roe) is a counter, only for eating; potatoes, puskar and roe show in a pocket row under the pack grid and take no places (Silver, Dec 22; PK_, pocket_at).
 His boat (Silver, Dec 25): art/scripts/boat.py, a haabjas (an aspen dugout) full of snow at BOAT_X, its bow and an oar sticking out, only scenery so far. Coming within 12 px of it says a line (R.at_boat, once each time), and the radio has a story and a fact about it.
 The river neighbour is just an NPC (Silver: no house): art/scripts/river_npc.py (plus i_roe.png), RNPC_X; shop_open 2,
