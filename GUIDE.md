@@ -124,7 +124,10 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   half way down and at the bottom. Shallow holes by the shore and both rivers have two. Each depth has its own fish. They stay the same
   for the hour or until your next catch or miss, so moving up and down or starting again finds the same ones. You see the fish by the kirp for the last
   20 seconds; if you move then, it is scared and the wait starts over.
-- **Pull**: when a fish bites, "BITE!" flashes for 3 seconds. Press ↑ to pull it out. A fish pulled out in time gets a second try at a
+- **Pull**: when a fish bites, "BITE!" flashes for 3 seconds. Press ↑ in that time and hold it: the fish comes up while you hold.
+  It swims about and pulls the line, and the **meter** over the hole shows how hard. When the fish runs, the meter fills fast: let go at "LET GO!", and hold again
+  when it has dropped. If it fills up, the fish tears loose. While you don't hold, the fish takes back some line, and after 3 seconds of slack line it is off.
+  Perch, roach and ruff come up if you only hold. Salmon, asp and eel fight the hardest, and each rod tier makes the meter fill 10% slower. A fish pulled out gets a second try at a
   bigger size, and river fish get away 10 points less. **Perch, roach and ruff hook themselves** and come up also without ↑, so for them
   you can jig hands-free. **Any other fish is gone** if you don't pull, and the worm with it. So in the rivers you always have to pull.
   A fish that comes up without ↑ gives 9 Fishing XP, whatever kind it is. A pulled one gives its own XP, and never less than 9. A legendary fish and a bottle are never lost: they bite again until you pull.

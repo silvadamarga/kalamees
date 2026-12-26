@@ -55,7 +55,15 @@
     X(wels_line_pct,      10, "Fishing", "...and % wels (säga; Silver, Dec 26; all of its numbers Claude's), the biggest fish of all; it never takes the kirp") \
     X(wels_big_pct,       20, "Fishing", "...with a big bait fish") \
     X(wels_big_cm,        25, "Fishing", "A bait fish longer than this is a big one (cm)") \
-    X(strike_ms,        3000, "Fishing", "Kirp: a fish holds on this long (ms, the end of its wait); UP pulls it out") \
+    X(strike_ms,        3000, "Fishing", "Kirp: a fish holds on this long (ms, the end of its wait) until you press UP") \
+    X(reel_ms,           700, "Fishing", "Kirp: holding UP brings the fish to the ice in this long (ms), and reel_row_ms more for each row of depth (Silver, Dec 26: the fish comes up while you hold)") \
+    X(reel_row_ms,        12, "Fishing", "...ms for each row; after strike_ms of slack line it is off") \
+    X(fight_heavy_pct,    10, "Fishing", "Kirp fight: each point of a fish's strength (FIGHT in game.c, 0-10) makes it this % slower to bring up") \
+    X(fight_pull,          5, "Fishing", "Kirp fight: holding UP fills the pull meter by this % a second (at 100 the fish tears loose; Silver, Dec 26: let go when the pull is too high)") \
+    X(fight_pull_str,      5, "Fishing", "...and this much more for each point of strength") \
+    X(fight_run_str,       4, "Fishing", "...and this much more again for each point while the fish runs") \
+    X(fight_ease,         90, "Fishing", "Kirp fight: letting go empties the meter by this % a second, half as fast while the fish runs") \
+    X(fight_rod_pct,      10, "Fishing", "Kirp fight: each rod tier makes the meter fill this % slower") \
     X(strike_hold_pct,    10, "Fishing", "Pulled in time: this much less chance that a river fish gets away") \
     X(asp_esc_pct,        45, "Fishing", "Black river: % of asp that get away while you pull them up (eel and burbot: river_esc_pct)") \
     X(wels_esc_pct,       50, "Fishing", "Black river: % of wels that get away while you pull them up") \

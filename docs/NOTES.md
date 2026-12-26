@@ -722,7 +722,13 @@ Plan okayed by Silver, which fish and all numbers Claude's. No new save version.
   and R.misses. So moving, stopping or reloading is no new draw, a catch or a miss is. R.tap_key remembers per depth that the draw was tapped, so a scared whitefish stays away.
   Hole.kfish and kleg now hold only a legendary fish (LEG_DEP: each kind at one depth); an ordinary kfish in an older save is ignored.
 - jig_move() keeps the wait's progress; once the fish is in sight (JIG_SEEN_S) the wait starts over. Late in the game waits are shorter than that, so there every move starts over.
-- The bite: the last strike_ms (3000) of the wait. UP calls jig_take(hi, 1): a second try at the size as the altar's, and strike_hold_pct 10 less to get away. When the time runs out only
+- The bite: the last strike_ms (3000) of the wait (jig_bite 1). UP hooks the fish (jig_bite 2), and it comes up as long as UP is held (Silver: hold the button and the fish moves up): R.reel counts
+  to reel_all(). strike_ms of slack and it counts as not pulled. UP held since before the bite hooks nothing, or a stuck button would fish by itself.
+- The fight (Silver: a meter, so you have to let go when the pull is too high, like actual fishing; the fish moves around and pulls the line; numbers Claude's): fight_step(). The fish rests and runs by turns.
+  Holding fills R.pull by fight_pull + strength * fight_pull_str % a second, and strength * fight_run_str more in a run, when it also comes up at a quarter of the speed. At 100 % jig_take(hi, -1): it tears loose, a perch too,
+  but a legendary fish or a bottle bites again. The strengths are FIGHT[]: perch, roach and ruff come up by only holding, the salmon never does. fight_room() keeps the fish's mouth in the water, and R.swim narrows to 0 at the ice.
+  The river's own chance to get away (river_esc_pct and so on) is still rolled after the fight.
+  At the ice jig_take(hi, 1): a second try at the size as the altar's, and strike_hold_pct 10 less to get away. When the time runs out only
   self_hook() fish land (perch, roach, ruff; the eel did for a few hours, Silver: not in the black river); others are missed (R.misses, the worm goes). A legendary fish or a bottle (R.jig_bottle) stays and bites again, and costs no worm.
   UP within 0.9 s after a miss does nothing, or a late pull would move the kirp.
 - Und: lake_big(bait, far, night) from the und_* numbers; the pike goes first when they pass 100. und_night() uses the clock on the screen when the line is set. bait_input() chooses the bait when there
@@ -732,7 +738,7 @@ Plan okayed by Silver, which fish and all numbers Claude's. No new save version.
   Any fish landed without UP gives afk_xp 9 (Silver: always the same XP), and a pulled one its own XP but never less than that, or pulling a ruff would pay less than waiting.
 - Balance (simulated, 20000 bites each, without the time to walk or empty the pack), Fishing XP an hour near the lake's ice at levels 1 and 30, hands-free and calm 650 and 2010, tapping and pulling 1350 and 4570: a bit under half.
   The best depth for tapping, half way down on the far ice, gives 1600 and 5400. Before Dec 26 a calm jig gave 770 and 2580, a tapped one 1260 and 3870. The rivers give nothing hands-free.
-- Cost: about 4.3 KB more code (game.c for the Cortex-M7 with clang, before and after), so by estimate about 3 KB of the Game & Watch's memory is left, with the crystal headlamp of the same day counted. Not built for the device yet.
+- Cost: about 4.3 KB more code (game.c for the Cortex-M7 with clang, before and after) and the fight 2.4 KB more. With the crystal headlamp of the same day counted, by estimate less than 1 KB of the Game & Watch's memory is left, so it may not fit. Not built for the device yet.
 - Zander on the kirp is 6 and 12 % of the tapped jigs at the bottom. The plan had that as the average of all depths, three times as much for one who stays at the bottom, and that was too much.
 
 ## Whitefish (siig)
