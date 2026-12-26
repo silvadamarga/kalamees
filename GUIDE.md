@@ -127,7 +127,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   It swims about and pulls the line, and the **meter** over the hole shows how hard. When the fish runs, the meter fills fast: let go at "LET GO!", and hold again
   when it has dropped. If it fills up, the fish tears loose. While you don't hold, the fish takes back some line, and after 3 seconds of slack line it is off.
   ← and → do nothing while a fish is on; B lets it go. Perch, roach and ruff come up if you only hold. Salmon, asp and eel fight the hardest, a heavy fish harder than a small one of its kind, and each rod tier makes the meter fill 10% slower. A fish pulled out gets a second try at a
-  bigger size, also in the rivers: win the fight and it is yours. **Perch, roach and ruff hook themselves** and come up also without ↑, so for them
+  bigger size, also in the rivers: win the fight and it is yours. You see how big it is while you pull. **Perch, roach and ruff hook themselves** and come up also without ↑, so for them
   you can jig hands-free. **Any other fish is gone** if you don't pull, and the worm with it. So in the rivers you always have to pull.
   A fish that comes up without ↑ gives 9 Fishing XP, whatever kind it is. A pulled one gives its own XP, and never less than 9. A bottle comes up without ↑ too. A legendary fish is never lost: it stays at the hole and bites again after the next fish.
 - **Near the ice**: mostly roach and perch, and 1 jig in 10 is an **ide**.
@@ -167,8 +167,8 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   or a little further) and press ↑ at each. Each gets an und with an end of the net and no bait fish, and takes one of your lines. Then it catches a fish every hour and a half,
   3 in 10 whitefish and 3 in 10 pike, burbot or zander. At 8 fish it is full and stops until you lift it: stand there and press A. Its fish give half the XP and set no records.
   ↑ at an empty net takes it out, so you can set it elsewhere. Its holes don't freeze over while it is in.
-- Each hole gives 10 fish, then it is fished out for an hour. Holes freeze over after a day, but one with a line or a hooked fish in it
-  stays open until you take the line out or the fish gets away, and a fished-out one stays open until its hour is up.
+- Each hole gives 10 fish, then it is fished out for an hour: ice fills it and melts from below, and the tag under it shows the time left. Holes freeze over for good after a day, but one with a line or a hooked fish in it
+  stays open until you take the line out or the fish gets away, and a fished-out one keeps its place until its hour is up.
 - You get 2 lines, 3 at Fishing 5, 4 at 20 and 5 at 30. You can have one hole more than your lines
   open (for jigging); fished-out holes don't count, and stay where they are. Drilling another freezes your oldest empty one
   that isn't fished out, or several if rested holes have put you over the limit. All holes together stop at 10. Holes must be a good way apart (about half a second's walk).
