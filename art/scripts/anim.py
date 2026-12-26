@@ -950,18 +950,21 @@ def bent_rod(ang, bend, length=11, lift=0, splash=0):
     return f
 
 
+# While the fish is on, the first four are how hard it pulls (Dec 26), 0 lightly to 3 leaning back with all
+# his weight. They have no rod: game.c draws it (draw_rod), bent as far as the pull meter is full. Their front
+# hands are HOOK_HAND there.
 jig_hook = []
-JH = [   # (back hand, front hand, rod angle, bend, line lift, splash, bob)
-    ((CX + 6, FY - 10), (CX + 8, FY - 17), -70, 25, 0, 0, 0),      # strike: the tip snaps up
-    ((CX + 5, FY - 12), (CX + 8, FY - 15), -45, 80, 0, 1, 1),      # it bends double
-    ((CX + 3, FY - 9), (CX + 8, FY - 14), -40, 72, 0, 0, 0),       # reel
-    ((CX + 6, FY - 13), (CX + 8, FY - 15), -45, 85, 0, 1, 1),     # reel, it pulls back
-    ((CX + 5, FY - 18), (CX + 7, FY - 21), -75, 65, 3, 2, 0),      # lift
-    ((CX + 4, FY - 21), (CX + 6, FY - 24), -85, 50, 6, 3, 0),      # out of the hole
+JH = [   # (back hand, front hand, lean, bob, front foot, rod: angle, bend, line lift, splash)
+    ((CX + 6, FY - 11), (CX + 9, FY - 15), 1, 0, 7, None),
+    ((CX + 5, FY - 11), (CX + 8, FY - 14), 0, 0, 7, None),
+    ((CX + 4, FY - 10), (CX + 7, FY - 13), -1, 0, 8, None),
+    ((CX + 2, FY - 10), (CX + 5, FY - 13), -3, 1, 9, None),
+    ((CX + 5, FY - 18), (CX + 7, FY - 21), 1, 0, 7, (-75, 65, 3, 2)),      # lift
+    ((CX + 4, FY - 21), (CX + 6, FY - 24), 1, 0, 7, (-85, 50, 6, 3)),      # out of the hole
 ]
-for hb, hf, ang, bend, lift, spl, bob in JH:
-    jig_hook.append(angler(dict(crouch=4, lean=1, bob=bob, foot_b=(CX + 5, FY - 1), foot_f=(CX + 7, FY - 1),
-                                hand_b=hb, hand_f=hf, tool=bent_rod(ang, bend, lift=lift, splash=spl))))
+for hb, hf, lean, bob, foot, rod in JH:
+    jig_hook.append(angler(dict(crouch=4, lean=lean, bob=bob, foot_b=(CX + 5, FY - 1), foot_f=(CX + foot, FY - 1),
+                                hand_b=hb, hand_f=hf, tool=rod and bent_rod(rod[0], rod[1], lift=rod[2], splash=rod[3]))))
 add('jig_hook', jig_hook, 173, loop=False, anchor=ANG['anchor'])
 
 

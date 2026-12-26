@@ -158,7 +158,7 @@ Ruff, bream and zander (Silver, Dec 18, save v25): kiisk, latikas and koha, draw
 pike and trout (swim, hooked, flop, a pile picture; items IT_U*/IT_E*/IT_Z* raw, cooked, smoked). The kirp (jig, DOWN)
 gives perch, roach, ruff and bream; the und (baited line) gives
 pike, burbot and zander; a raw ruff is bait too. What bites where changed on Dec 26, see "The kirp's depths, pulling, and the und's bait". Numbers mine, tune.h. Catching (Silver): the und lands hand over hand ('pull'), the kirp lands
-sitting on the sled ('jig_hook': strike, the rod bends, reel, lift; no tip-up), and every kind is then held up the same
+sitting on the sled ('jig_hook': the rod bends more and more, then the lift; no tip-up; since Dec 26 the rod is drawn by the game, see "The fight"), and every kind is then held up the same
 way: 'hold' is the angler with the raised hand and hang_<kind> only that fish, drawn over him (game.c HANG). Food by
 length (Silver): a fish's cm sets its food, the kind's food at the middle of its size range (tune food_by_cm).
 The pack shows this winter's catch as each kind's pile picture and count. art/export.py stores a frame that repeats an
@@ -783,6 +783,9 @@ Plan okayed by Silver, which fish and all numbers Claude's. No new save version.
   Holding fills R.pull by fight_pull + strength * fight_pull_str % a second, and strength * fight_run_str more in a run, when it also comes up at a quarter of the speed. At 100 % jig_take(hi, -1): it tears loose, a perch too,
   but a legendary fish stays (a bottle doesn't pull). The strengths are FIGHT[] for a middling fish, and the size makes it 60 to 140 % of that, more for a trophy, fight_max at most (Silver: heavier fish pull stronger). An oversized one needs fight_over_pct (20) % more reeling too (Silver: a bit longer; about a quarter longer in all, reel_all()). So roll_size() is called when
   the fish is hooked, and land() keeps that size: perch, roach and ruff come up by only holding, the salmon hardly ever does (0 % with the first rod, 3 % with the best). fight_room() keeps the fish's mouth in the water, and R.swim narrows to 0 at the ice.
+  The rod and the reel show the meter (Silver, Dec 26; the shapes and pitches Claude's). draw_rod() draws the rod by code, a curve from nearly straight at 0 % to bent double at 100, trembling from PULL_HIGH on; so the first four frames of
+  'jig_hook' (anim.py) have no rod, and they are how far he leans back (hook_pose()). HOOK_HAND in game.c is where the front hand is in them: change it with the picture. A fish that comes up by itself has no meter and goes through all four.
+  reel_click() clicks only while the line comes in: 500 Hz every 170 ms at 0 %, 1900 Hz every 70 ms at 100, and from PULL_HIGH on every other click is a low creak. Letting go is silent. It doesn't use sfx(), so it never cuts off another sound.
   No luck after the fight (Silver): the rivers' chance to get away (river_esc_pct, asp_esc_pct, wels_esc_pct) is only for the und.
   At the ice jig_take(hi, 1): a second try at the size as the altar's. When the time runs out only
   self_hook() fish land (perch, roach, ruff; the eel did for a few hours, Silver: not in the black river); others are missed (S.misses, the worm goes). A bottle (R.jig_bottle) comes up by itself too. A legendary fish stays, costs no worm and

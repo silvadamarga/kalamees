@@ -126,7 +126,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 - **Pull**: when a fish bites, "BITE!" flashes for 3 seconds. Press A or ↑ in that time and hold it: the fish comes up while you hold. A moment too soon is fine too, if you keep holding.
   If you were holding A to jig faster, let go and press it again.
   It swims about and pulls the line, and the **meter** over the hole shows how hard. When the fish runs, the meter fills fast: let go at "LET GO!", and hold again
-  when it has dropped. If it fills up, the fish tears loose. An oversized fish takes longer to bring up. While you don't hold, the fish takes back some line, and after 3 seconds of slack line it is off.
+  when it has dropped. If it fills up, the fish tears loose. You can see and hear it too: the rod bends deeper and the reel clicks faster and higher the harder it pulls, and the line creaks when it is time to let go. An oversized fish takes longer to bring up. While you don't hold, the fish takes back some line, and after 3 seconds of slack line it is off.
   ← and → do nothing while a fish is on; B lets it go. Perch, roach and ruff come up if you only hold A or ↑. Salmon, asp and eel fight the hardest, a heavy fish harder than a small one of its kind, and each rod tier makes the meter fill 10% slower. A fish pulled out gets a second try at a
   bigger size, also in the rivers: win the fight and it is yours. You see how big it is while you pull. **Perch, roach and ruff hook themselves** and come up also without a pull, so for them
   you can jig hands-free. **Any other fish is gone** if you don't pull, and the worm with it. So in the rivers you always have to pull.
