@@ -729,7 +729,7 @@ Plan okayed by Silver, which fish and all numbers Claude's. No new save version.
 - The fight (Silver: a meter, so you have to let go when the pull is too high, like actual fishing; the fish moves around and pulls the line; numbers Claude's): fight_step(). The fish rests and runs by turns.
   Holding fills R.pull by fight_pull + strength * fight_pull_str % a second, and strength * fight_run_str more in a run, when it also comes up at a quarter of the speed. At 100 % jig_take(hi, -1): it tears loose, a perch too,
   but a legendary fish stays (a bottle doesn't pull). The strengths are FIGHT[] for a middling fish, and the size makes it 60 to 140 % of that, more for a trophy, fight_max at most (Silver: heavier fish pull stronger). So roll_size() is called when
-  the fish is hooked, and land() keeps that size: perch, roach and ruff come up by only holding, the salmon seldom does (2 % with the first rod, 13 % with the best). fight_room() keeps the fish's mouth in the water, and R.swim narrows to 0 at the ice.
+  the fish is hooked, and land() keeps that size: perch, roach and ruff come up by only holding, the salmon hardly ever does (0 % with the first rod, 3 % with the best). fight_room() keeps the fish's mouth in the water, and R.swim narrows to 0 at the ice.
   No luck after the fight (Silver): the rivers' chance to get away (river_esc_pct, asp_esc_pct, wels_esc_pct) is only for the und.
   At the ice jig_take(hi, 1): a second try at the size as the altar's. When the time runs out only
   self_hook() fish land (perch, roach, ruff; the eel did for a few hours, Silver: not in the black river); others are missed (S.misses, the worm goes). A bottle (R.jig_bottle) comes up by itself too. A legendary fish stays, costs no worm and
@@ -746,8 +746,9 @@ Plan okayed by Silver, which fish and all numbers Claude's. No new save version.
   Tapping and pulling in the lake near the ice 1270 and 2200, half way down 1630 and 2770, at the bottom 1380 and 2320 (1520 and 2550 before). Under the far ice half way down 1750 and 2960, at the bottom 1580 and 2650.
   At levels 20 and 33 the first river's bottom 2310 and 4140 (1810 and 3700 before), the black one near its ice 2600 and 4780 (2150 and 4220 before; with 35 % asp it was 2870 and 5380). The rivers give nothing hands-free.
   Each river has one best depth: the bottom of the first from about level 20, near the ice in the black one, where the bottom has only eel (3430).
-  A player 0.35 s late lands everything also with the first rod. Half a second late the salmon comes up 32, 55, 79 and 100 % of the time with rod tiers 0 to 3.
-  Tapping UP evenly without looking at the meter (120 ms on, 120 off) also lands nearly all, the salmon 66 and 86 % with the first two rods, but takes some seconds longer. Left so until somebody has played it.
+  The pull was made a bit harder later that day (Silver; fight_pull_str 5 to 6, fight_run_str 4 to 5), the XP stayed the same. A player 0.35 s late lands everything but the salmon with the first rod (69 %).
+  Half a second late the salmon comes up 13, 22, 38 and 66 % of the time with rod tiers 0 to 3, the asp 27, 40, 63 and 99 %.
+  Tapping UP evenly without looking at the meter (120 ms on, 120 off) also lands nearly all but the salmon (35, 53, 75 and 97 %) and the asp with the first rod (72 %), but takes some seconds longer. Left so until somebody has played it.
 - Cost: about 4.3 KB more code (game.c for the Cortex-M7 with clang, before and after) and the fight 2.7 KB more. With the crystal headlamp of the same day counted, by estimate less than 1 KB of the Game & Watch's memory is left, so it may not fit. Not built for the device yet.
 - Zander on the kirp is 14 and 20 % of the tapped jigs at the bottom. It was 6 and 12 for a few hours, and then the bottom paid the least of all depths.
 

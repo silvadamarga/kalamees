@@ -62,8 +62,8 @@
     X(fight_max,          11, "Fishing", "Kirp fight: no fish is stronger than this") \
     X(fight_heavy_pct,    10, "Fishing", "Kirp fight: each point of a fish's strength (FIGHT in game.c, 0-10) makes it this % slower to bring up") \
     X(fight_pull,          5, "Fishing", "Kirp fight: holding UP fills the pull meter by this % a second (at 100 the fish tears loose; Silver, Dec 26: let go when the pull is too high)") \
-    X(fight_pull_str,      5, "Fishing", "...and this much more for each point of strength") \
-    X(fight_run_str,       4, "Fishing", "...and this much more again for each point while the fish runs") \
+    X(fight_pull_str,      6, "Fishing", "...and this much more for each point of strength") \
+    X(fight_run_str,       5, "Fishing", "...and this much more again for each point while the fish runs") \
     X(fight_ease,         90, "Fishing", "Kirp fight: letting go empties the meter by this % a second, half as fast while the fish runs") \
     X(fight_rod_pct,      10, "Fishing", "Kirp fight: each rod tier makes the meter fill this % slower") \
     X(asp_esc_pct,        45, "Fishing", "Black river lines: % of asp that get away while you pull them up (burbot: river_esc_pct)") \
