@@ -51,3 +51,5 @@ F(fat, 2) F(heap_fat, 3) F(bed_fat, 5)
 F(respect, 6) F(thanks, 3)
 /* the longline, in former pad bytes (Dec 27) */
 F(long_min, 0) F(hooks, 0)
+/* v53 */
+A(hook_cm, 10 + i) A(on_hook, 3)

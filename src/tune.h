@@ -332,8 +332,10 @@
     X(box_cap,            30, "Bunker", "Log box holds this many logs (without the woodshed; Silver, Dec 22: a bigger box, 30, was 20)") \
     X(shed_cap,           60, "Bunker", "Log box holds this many with the woodshed") \
     X(shed_step,          30, "Bunker", "Woodshed upgrade at the workbench: + logs per tier (3 tiers, the last for silver)") \
-    X(cellar_cap,         60, "Bunker", "Fish cellar holds this many fish (max 150 with upgrades)") \
+    X(cellar_cap,         60, "Bunker", "Fish cellar holds this many fish (max 250 with upgrades)") \
     X(cellar_step,        30, "Bunker", "Fish cellar upgrade at the workbench: + places per tier (3 tiers, the last for silver)") \
+    X(cellar_roe_step,    25, "Bunker", "...and + places for each of the 4 tiers after those, for salmon roe (Silver, Dec 27)") \
+    X(roe_per_cellar,      3, "Bunker", "Salmon roe each of those takes (Silver, Dec 27)") \
     X(pack_step,           3, "Bunker", "Pack upgrade at the workbench: + places per tier (5 tiers, max 27)") \
     X(smoke_food_pct,    125, "Bunker", "Smoked fish: food as % of cooked (never goes bad)") \
     X(smoke_per_log,       4, "Bunker", "Fish one log smokes (Silver, Dec 25: about 3 logs for the 12)") \
@@ -412,7 +414,7 @@
     X(net_span,           112, "Net", "The net's or the longline's two holes are at most this far apart (px; hole_gap at least; Silver, Dec 27: a bit further, was 80)") \
     X(long_lv,              8, "Longline", "Fishing level for the longline (Silver, Dec 27: between the und and the net; numbers Claude's)") \
     X(long_cord,            3, "Longline", "Cords in the longline") \
-    X(long_hooks,           6, "Longline", "Its hooks, a fish each (Silver, Dec 27: 6; 8 at most)") \
+    X(long_hooks,           6, "Longline", "Its hooks, a fish each (Silver, Dec 27: 6; 8 at most, Save.on_hook)") \
     X(long_every_min,      30, "Longline", "It catches one after (game min; Silver, Dec 27), also with the game closed, while a hook has bait") \
     X(net_white_pct,       30, "Net", "% of the net's fish that are whitefish") \
     X(net_big_pct,         30, "Net", "% of the net's fish that are pike, burbot or zander, the rest small lake fish") \
@@ -421,7 +423,7 @@
     X(net_ide_pct,          4, "Net", "...% ide") \
     X(net_bream_pct,        3, "Net", "...% bream") \
     X(net_bream_far_pct,   10, "Net", "...% bream on the far ice") \
-    X(net_xp_pct,          50, "Net", "Fishing XP for a fish from the net or the longline, % of one you caught yourself") \
+    X(net_xp_pct,          50, "Net", "Fishing XP for a fish from the net, % of one you caught yourself") \
     X(ore_pieces,          3, "Silver", "Pieces of ore in the silver veins in the bear's cave") \
     X(ore_regrow_min,    120, "Silver", "Mined out veins have silver again after (game min; Silver, Dec 23: 2 h, was a day)") \
     X(mine_ms,         10400, "Silver", "Breaking off one piece of ore takes (ms, before act_speed_pct) (Silver, Dec 23: longer, was 2400)") \

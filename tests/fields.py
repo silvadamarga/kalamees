@@ -21,7 +21,7 @@ def names(body):
     body = re.sub(r'\b(union|struct)\s*\{|\}', ';', body)
     out = []
     for decl in body.split(';'):
-        m = re.match(r'\s*(?:u?int\d+_t|char|int|Item|Tree|Hole|Plot|Bundle)\s+(.*)', decl, re.S)
+        m = re.match(r'\s*(?:u?int\d+_t|char|int|Item|Stored|Tree|Hole|Plot|Bundle)\s+(.*)', decl, re.S)
         if m:
             out += [re.match(r'\w+', d.strip()).group() for d in m[1].split(',')]
     return out

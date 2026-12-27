@@ -161,7 +161,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   jigging about 5 min at Fishing 1 pace. No bait needed, and they are worth more food and XP than the small lake fish.
 - **Salmon** (from Fishing 15): every 4 hours a salmon swims through the river, for an hour. You can see it under the ice, and the bar says so
   when you come to the river. While it is there, 45 in 100 jigs at the bottom are the salmon. It takes no line. There is only one
-  at a time. It is 65-110 cm, feeds twice as much as a pike and gives 1 roe, 2 from 80 cm, 3 from 100 cm.
+  at a time. It is 65-110 cm, feeds twice as much as a pike and gives 1 roe, 2 from 80 cm, 3 from 100 cm. Eat it raw or save it for the [fish cellar's](#the-bunker-room-by-room) last upgrades.
 - **A fish on a river line can get away** while you pull it up: 25%, and 5 points less for each rod tier. On the kirp only the fight decides.
   A salmon that got away stays in the river and can bite again.
 - **The black river** (deep in the darkest forest, from Fishing 20): eel, asp and wels catfish live only here. With the jig, eel keep to the bottom, 3 in 5, and the rest there are burbot. Near the ice there are more trout than eel. The asp hunts near the ice what runs, so
@@ -170,12 +170,12 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 - **Wels** take turns with the salmon: every 2 hours one of them comes for an hour, first a salmon to the first river, next time a wels to the black river. You can see it under the ice, the bar says so when you come to the river, and the radio
   says which of the two comes next. A baited line set while it is there gets it 2 times in 5, or 4 in 5 with a bait fish over 25 cm. There is only one at a time. If it still swims there after its hour, one of your lines has it soon.
   It is the biggest fish of all, 80-150 cm, and never takes the jig.
-  From a baited line, wels get away 50% of the time while you pull them up, asp 45%, burbot and zander 25%, 5 points less for each rod tier. On the kirp only the fight decides. The longline and the net don't go in here.
+  From a baited line, wels get away 50% of the time while you pull them up, asp 45%, burbot and zander 25%, 5 points less for each rod tier. On the kirp only the fight decides. The longline goes in here too, the net doesn't.
 - **Far ice** (east of the lake): the fish bite as well as by the shore, but the very biggest keep to the deep
   here, and there are more bream and zander.
-- **Longline** (from the workbench): a line with 6 hooks between two holes. Drill two on the lake close together (as near as the game lets you, or up to about twice as far) and press ↑ at each.
-  Every hook takes a small fish from your pack as bait. It catches a pike, burbot or zander every half an hour until the bait is gone, also with the game closed. A lifts the fish, A again baits the empty hooks,
-  and ↑ at one of its holes takes it out with the bait left on it. It takes one of your lines, its holes don't count towards how many you can have, and you can have it and the net out at once. Its fish give half the XP and set no records.
+- **Longline** (from the workbench): a line with 6 hooks between two holes. Drill two close together (as near as the game lets you, or up to about twice as far) and press ↑ at each. It goes wherever a baited line does: the lake, the far ice and both rivers.
+  Every hook takes a small fish from your pack as bait, the biggest ones first in the black river; in the first river it needs none. It catches a fish every half an hour until the bait is gone, also with the game closed: the same ones a baited line gets there, wels too. A lifts the fish, A again baits the empty hooks,
+  and ↑ at one of its holes takes it out with the bait left on it. It takes one of your lines, its holes don't count towards how many you can have, and you can have it and the net out at once. Its fish are like those from a baited line: all the XP, trophies and records, and in the rivers some get away as you lift it.
 - **Net** (from the workbench), better still: it catches fish by itself, also with the game closed. It hangs between two holes: drill two on the lake close together (as near as the game lets you,
   or up to about twice as far) and press ↑ at each. Each gets an und with an end of the net and no bait fish. The net takes one of your lines, and its holes don't count towards how many you can have. Then it catches a fish every half an hour,
   3 in 10 whitefish and 3 in 10 pike, burbot or zander. At 12 fish it is full and stops until you lift it: stand there and press A. Its fish give half the XP and set no records.
@@ -224,7 +224,7 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
 |---|---|---|
 | Workshop | 6 spruce | crafting |
 | Woodshed | 10 spruce | log box 30 → 60 (up to 150 with upgrades) |
-| Fish cellar | 8 spruce, 2 pine | 60 cooked or smoked fish that never go bad (up to 150 with upgrades); raw and burnt fish stay in the pack (old ones may still be in the cellar). A stores all it can, UP opens the cellar: pick a kind with the arrows, A takes one out |
+| Fish cellar | 8 spruce, 2 pine | 60 cooked or smoked fish that never go bad (up to 250 with upgrades); raw and burnt fish stay in the pack (old ones may still be in the cellar). A stores all it can, UP opens the cellar: pick a kind with the arrows, A takes one out |
 | Smokehouse | 4 pine, 6 birch | hang big raw fish (over 500 g) to smoke, 1 log for 4 fish, 1 h: +25% food, never goes bad |
 | Puskar room | 4 pine, 8 birch | 3 potatoes a bottle + 1 log a run → ready in 1 h; an upgraded still makes 2 or 3 at once |
 
@@ -261,7 +261,7 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
 
 The bench is one list: UP/DOWN scrolls it (hold to go faster). The gear above comes first (the bucket and the spoons on top), then the pack and the rooms:
 
-- **Fish cellar** (+30 places a tier, 3 tiers, 60 → 90 → 120 → 150): 6 pine + 10 bones (Crafting 3), then 6 birch + 20 bones (Crafting 6), last 8 birch + 3 smelted silver (Crafting 8). Dig the cellar first.
+- **Fish cellar** (+30 places a tier, 60 → 90 → 120 → 150, then +25 a tier, 175 → 200 → 225 → 250): 6 pine + 10 bones (Crafting 3), then 6 birch + 20 bones (Crafting 6), then 8 birch + 3 smelted silver (Crafting 8). The last four take 3 salmon roe each and nothing else (Crafting 8). Dig the cellar first.
 - **Pack** (+3 places a tier, 5 tiers, 12 → 15 → 18 → 21 → 24 → 27): 3 birch + 4 bones (Crafting 3), 6 birch + 8 bones (Crafting 6), 8 birch + 30 bones + 2 cord (Crafting 8), 4 maple + 60 bones + 2 cord (Crafting 10), last 6 maple + 90 bones + 4 smelted silver (Crafting 12).
   From 21 places on the pack's screen scrolls: arrows beside its name show that there is more.
 - **Woodshed** (+30 logs a tier, 3 tiers, 60 → 90 → 120 → 150): 8 spruce (Crafting 2), then 8 pine (Crafting 5), last 8 birch + 3 smelted silver (Crafting 8). Dig the woodshed first.
@@ -402,7 +402,7 @@ and fills your energy as usual. At the workshop bench the silver makes:
   so 3 fell it (the maple bow is still needed). The bow takes a silver arrow by itself when the wolf, the bear or the werewolf is in front of you, or when you have no others. The tip stays in the beast; an arrow that missed and didn't break can be picked up as it was.
 - **Silver kirp**: 3 silver a star, up to 3 stars (the 2nd needs Crafting 3, the 3rd Crafting 6). Kirp bites come 15%, 20%, then 25% sooner
   in the lake and the river, on top of the neighbour's lures. Each star looks different on the line, and it shows instead of the neighbour's lure. A worm on the hook hides it.
-- The **last upgrade of the fish cellar and of the woodshed**: 3 silver and 8 birch each (Crafting 8), 120 → 150.
+- The **third upgrade of the fish cellar and the last of the woodshed**: 3 silver and 8 birch each (Crafting 8), 120 → 150.
 - The **last upgrade of the sled**: 6 silver and 8 birch (Crafting 8), 25 → 30 logs.
 
 If the wolf, the bear or the werewolf gets you, you lose the ore and the silver arrows you carry. Smelted silver and the kirp stay.
@@ -415,8 +415,8 @@ need Fishing 15, and back off: 4 seconds later it comes, wherever you are in the
 A silver arrow stops it only for a moment, so you won't get all 13 into it in one go: shoot, run for the rope before it is on you, climb out, and come back for more.
 Plain arrows fall off it, and the silver ones are used up.
 
-Its wounds stay. If you climb out, it doesn't go back to sleep: it prowls near the den as the bear did and comes when you are within 120 px. Once a silver arrow has hit it, it roams the **whole cave**,
-from the den to past the rope, so look around as you climb down (on the rope it lets you be) and mine silver while it is far off. If it gets you, you lose what you carry, as with the bear.
+Its wounds stay. If you climb out, it doesn't go back to sleep: it roams the **whole cave**, from the den to past the rope, stopping to sniff the ground and the air. You can see it from the forest above, so walk along and
+climb down when it is far from the rope and from the silver. It comes when you are within 120 px, but on the rope it lets you be. Until the first silver arrow has hit it, it stays near the den while you are down there. If it gets you, you lose what you carry, as with the bear.
 
 It gives 20 bones. For the rest of the winter the wolf takes you for its own and doesn't attack, even when you shoot it.
 

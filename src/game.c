@@ -18,7 +18,7 @@
 #define SAVE_MAGIC 0x4B4C4D31u /* "KLM1" */
 /* Save format rule: never move or resize a field; add new ones at the END of Save and
  * bump SAVE_VERSION, then give them defaults in migrate(). Saves from SAVE_OLDEST on load. */
-#define SAVE_VERSION 52
+#define SAVE_VERSION 53
 #define SAVE_OLDEST 5
 #define SEC_PER_MIN 60
 #define DAY 1440
@@ -77,7 +77,8 @@ static const int16_t PLOT_X[NPLOTS] = {158, 174, 190, 206};
 #define CORE_X (OFS + 344)
 #define ROOM_W 72
 #define ROOM_Y 30                 /* picture row of the room pictures' top */
-#define MAX_CELLAR 150             /* v34: the fish cellar holds 60, upgraded at the workbench up to 150 (Silver, Dec 23: a last tier for silver; 120 until v42) */
+#define MAX_CELLAR 250             /* v34: the fish cellar holds 60, upgraded at the workbench up to 150 (Silver, Dec 23: a last tier for silver; 120 until v42), v53: on to 250 for roe (Silver, Dec 27) */
+#define V52_CELLAR 150             /* v43-v52: places in Save.cellar, 8 bytes each */
 #define V42_CELLAR 120             /* v34-v42: places in Save.cellar */
 #define OLD_CELLAR 60              /* v28-v33: Save.cellar60 */
 /* The radio room (Silver, Dec 18): dug from the core's right wall, right of the bed, 56 px
@@ -365,6 +366,10 @@ static const uint8_t WOOD_ORDER[NTR] = {TR_SPRUCE, TR_PINE, TR_BIRCH, TR_MAPLE};
 /* the sled's 4th and last tier (Silver, Dec 24), also takes silver_per_sled silver, silver_cost() */
 static TUNE_CONST Recipe SLED_LAST = {8, 0, 0, 8, 0, 180, 0};
 
+/* the fish cellar's 4th to 7th tier (Silver, Dec 27: 3 roe for 25 more fish, up to 250) take only roe_per_cellar salmon roe, roe_cost(). The level and the XP are Claude's */
+#define NCELLAR 7
+static TUNE_CONST Recipe CELLAR_ROE = {8, 0, 0, 0, 0, 100, 0};
+
 /* the pack's 3rd to 5th tier (Silver, Dec 26: more of them; what they take is Claude's): the 3rd and 4th also take pack_cord cords for the straps,
  * cord_cost(), the last silver_per_pack silver, silver_cost() */
 #define NPACK 5
@@ -411,6 +416,7 @@ static const Seg SEGS[] = {
 
 /* ------------------------------------------------------------------ saved state */
 typedef struct { uint8_t k, cm; uint8_t g[2]; int32_t made; } Item;   /* cm/g: size when caught, 0 = unknown */
+typedef struct { uint8_t k, cm; uint8_t g[2]; uint16_t made; } Stored;   /* an Item in the cellar, 6 bytes: made is its age in minutes when it was stored (v53) */
 typedef struct { int8_t left; uint8_t kind; uint8_t nest, nest_l; int32_t back; } Tree;   /* nest: a bird's nest lies by it, for this many more minutes (Silver, Dec 24); nest_l: on its left side (Dec 25). Both were pad bytes, zero in every older save */
 /* ready_s: device time (s) when the fish bites. Line waits are in real seconds. */
 typedef struct { int16_t x; uint8_t fish, flag; int32_t made, empty; uint8_t catches, bait, kfish, kleg; int64_t ready_s; } Hole;   /* bait: F_ kind on the und's hook, 0 = unknown (lines set before Dec 22);
@@ -538,8 +544,10 @@ typedef struct {
      * low 0 not dug, 2 digging, 1 the ladder room is there; wall_fish: was a record fish picture's kind, unused.
      * While you are down there S.under is 2. */
     uint8_t low, wall_fish;
-    Item cellar[MAX_CELLAR];                /* v43: 150 places, was 120; everything after it moved (load_save) */
-    Item pack18[V51_PACK];                  /* v34 to v51: the pack; since v52 only read to move it */
+    Stored cellar[MAX_CELLAR];              /* v53: 250 places of 6 bytes, before that 150 (v43) or 120 of 8, and pack18, the pack of v34 to v51, after them; everything after it moved (load_save) */
+    /* v53: the longline's hooks (Dec 27), the next to bite first as in hooks: how long the bait fish on each is (cm; 0: none needed, the first
+     * river), and the fish that took it (F_; 0: none yet) */
+    uint8_t hook_cm[8], on_hook[8];
     /* v37: the aquarium and the bone altar (Silver): each 0 not dug, 1 dug, 2 being dug; legendary fish
      * carried in jars and swimming in the tank; the game minute the altar's fish luck ends, 0 = none */
     uint8_t aqua, altar, jar[NLEG], tank[NLEG];
@@ -595,9 +603,9 @@ typedef struct {
     uint16_t caught_deep[2], best_deep_cm[2], ever_deep_cm[2], misses; uint8_t axe, heap_fat;   /* heap_fat (Dec 26; was a pad byte too): the fat ones in the compost pile; they are what says it had bone meal */ /* axe (Silver, Dec 26; was a pad byte, zero in every older save): the best one made this winter, 1..NAXE; misses (Dec 26; was a pad, zero in every older save): fish that got off the kirp, for kirp_key */
     uint32_t best_deep_g[2], ever_deep_g[2];
 } Save;
-/* gw/main_kalamees.c keeps the save in a buffer of SAVE_MAX (3584) bytes in a 4 KB flash slot */
+/* gw/main_kalamees.c keeps the save in a buffer of SAVE_MAX (4088) bytes: a 4 KB flash slot less its header of 8 */
 _Static_assert(MAX_PACK <= OLD_CELLAR, "the pack no longer fits the old cellar's place");
-_Static_assert(sizeof(Save) <= 3584, "the save no longer fits the Game & Watch save buffer");
+_Static_assert(sizeof(Save) <= 4088, "the save no longer fits the Game & Watch save buffer");
 
 static Save S;
 /* The headlamp (Silver, Dec 26): the winter's first werewolf leaves a glowing crystal, and that is its light. No field of its own: S.were tells. */
@@ -747,6 +755,7 @@ static struct {
     uint32_t were_wake, were_swipe, were_hit_at, were_howl;   /* as the bear's below */
     uint8_t crystal;                 /* the popup about the crystal comes after the fang's */
     uint32_t fang_at;                /* the popup about its fang opens then (0 = none to come) */
+    uint32_t were_turn, were_stop;   /* roaming, it turned back or stood still at, 0 = not yet */
     uint32_t were_hurt_at, were_die_at, were_look;   /* silver hit it; it fell; you look its way until (ms, 0 = no) */
     uint32_t bear_wake;              /* it has smelled the fish and comes out of its den then (ms), 0 = no */
     uint32_t bear_swipe, bear_hit_at, bear_roar;  /* when its next swipe lands; when the last one did; roaring until (ms) */
@@ -1210,7 +1219,8 @@ _Static_assert(V7_START == 616, "v6 fields must not move");
 _Static_assert(V8_START == 620, "v7 fields must not move");
 _Static_assert(NPARTS <= 3, "Save.look holds 3 parts and the body");
 
-static void migrate(int from)
+static Stored stored(const Item *it, int age) { return (Stored){it->k, it->cm, {it->g[0], it->g[1]}, (uint16_t)iclamp(age, 0, 65535)}; }
+static void migrate(int from, const Item *old_pack)      /* old_pack: where v34 to v51 had the pack */
 {
     if (from < 6) S.tips = 0xffff;          /* players from before the hints know the game */
     if (from < 8) S.rooms = 1;              /* they had a workbench: keep it as the workshop */
@@ -1237,12 +1247,10 @@ static void migrate(int from)
         for (int i = NTREES_ALL - NTREES_M; i < NTREES_ALL; i++) { tree(i)->kind = TREE_POS[i].kind; tree(i)->left = (int8_t)tree_logs(tree(i)->kind); }
     if (from < 26) S.wx_seed = S.rng | 1;
     if (from < 28) mcpy(S.cellar60, S.cellar12, sizeof S.cellar12);   /* the fish moved to the 60-place cellar */
-    if (from < 34) mcpy(S.cellar, S.cellar60, sizeof S.cellar60);     /* and on to the upgradable one */
-    if (from < 34) mcpy(S.pack18, S.pack12, sizeof S.pack12);         /* the pack too */
+    if (from < 34) for (int i = 0; i < OLD_CELLAR; i++) S.cellar[i] = stored(&S.cellar60[i], S.cellar60[i].made);     /* and on to the upgradable one */
     if (from < 52) {                        /* the pack grew: into the place of the old cellar, which is empty now */
         mset(S.cellar60, 0, sizeof S.cellar60);
-        mcpy(S.pack, S.pack18, sizeof S.pack18);
-        mset(S.pack18, 0, sizeof S.pack18);
+        if (from < 34) mcpy(S.pack, S.pack12, sizeof S.pack12); else mcpy(S.pack, old_pack, V51_PACK * sizeof(Item));
     }
     if (from < 34 && S.bucket) S.bucket = 1;
     if (from < 29) S.water = WATER_FULL;   /* the bucket at home, full */
@@ -1284,6 +1292,10 @@ static void migrate(int from)
 static void tent_ice(void);
 static int net_every(void);
 static int net_cap(void);
+static int hooks_baited(void);
+static void long_bites(void);
+static void fish_cm_range(int f, int *lo, int *hi);
+static const uint8_t BAITS[3] = {F_ROACH, F_RUFF, F_PERCH};      /* the small fish an und takes */
 static int load_save(void)
 {
     static Save tmp;
@@ -1295,10 +1307,12 @@ static int load_save(void)
     if (tmp.version == 5 && n != V5_SIZE) return 0;
     int from = tmp.version;
     mcpy(&S, &tmp, sizeof S);
-    if (from < 43) {                        /* v43: the cellar got longer, what comes after it moved on */
-        const uint32_t end = __builtin_offsetof(Save, pack18), more = (MAX_CELLAR - V42_CELLAR) * sizeof(Item);
-        mset((uint8_t *)&S + end - more, 0, more);
-        mcpy((uint8_t *)&S + end, (const uint8_t *)&tmp + end - more, sizeof S - end);
+    const uint32_t cel = __builtin_offsetof(Save, cellar), aq = __builtin_offsetof(Save, aqua), had = from < 43 ? V42_CELLAR : V52_CELLAR;
+    const Item *old = (const Item *)(const void *)((const uint8_t *)&tmp + cel);
+    if (from < 53) {                        /* the cellar got longer (v43, v53) and its fish smaller, what comes after it moved */
+        mset((uint8_t *)&S + cel, 0, sizeof S - cel);
+        for (uint32_t i = 0; i < had; i++) S.cellar[i] = stored(&old[i], old[i].made);
+        mcpy(&S.aqua, &old[had + V51_PACK], sizeof S - aq);
     }
     if (from < 6) mset((uint8_t *)&S + V6_START, 0, sizeof S - V6_START);
     if (from < 7) mset((uint8_t *)&S + V7_START, 0, sizeof S - V7_START);
@@ -1322,9 +1336,11 @@ static int load_save(void)
     if (from < 26) mset((uint8_t *)&S + V26_START, 0, sizeof S - V26_START);
     if (from < 28) mset((uint8_t *)&S + V28_START, 0, sizeof S - V28_START);
     if (from < 29) mset((uint8_t *)&S + V29_START, 0, sizeof S - V29_START);
-    migrate(from);
+    migrate(from, old + had);
     S.pad_trap = 0;
     S.net_min = (uint16_t)imin(S.net_min, 1 + net_every() * net_cap());   /* a full net from when it took longer has no more than it holds */
+    if (from < 53) for (int k = 0, lo, hi; k < hooks_baited(); k++) { fish_cm_range(BAITS[(S.hooks >> 2 * k & 3) - 1], &lo, &hi); S.hook_cm[k] = (uint8_t)lo; }   /* how long the bait was is not known */
+    long_bites();
     S.fat = (uint16_t)imin(S.fat, S.worms); S.heap_fat = (uint8_t)imin(S.heap_fat, S.heap); S.bed_fat = (uint8_t)imin(S.bed_fat, S.wbed + S.wgrow);
     tent_ice();
     if (!S.under && S.px > walk_end()) S.px = (int16_t)walk_end();   /* left in the darkest forest when everybody still had a lamp */
@@ -1443,6 +1459,11 @@ static void got_bones(int k, int bn);
  * potatoes, raw ones last (cooked on the spot, worth the same). A fish eaten so fills only home_eat_pct (home_food). Also while the game is off. The fish
  * on the lines over the stove and in the smokehouse count too, after the cellar's of the same sort. */
 static int eat_class(int k) { return is_cooked(k) || k == IT_B ? 0 : is_smoked(k) || is_dried(k) ? 1 : is_raw(k) ? 3 : 9; }
+/* The cellar's fish as Items, for what looks through them beside the pack's; made is still the age. */
+static Item cellar_item(int i) { const Stored *c = &S.cellar[i]; return (Item){c->k, c->cm, {c->g[0], c->g[1]}, c->made}; }
+static const Item *cellar_items(void) { static Item c[MAX_CELLAR]; for (int i = 0; i < S.ncellar; i++) c[i] = cellar_item(i); return c; }
+static void cellar_remove(int i) { for (int j = i; j < S.ncellar - 1; j++) S.cellar[j] = S.cellar[j + 1]; S.ncellar--; }
+static void cellar_add(const Item *it, int age) { S.cellar[S.ncellar++] = stored(it, age); }
 static int home_eat_pick(const Item *arr, int n)
 {
     int best = -1, bc = 9;
@@ -1475,13 +1496,13 @@ static void home_upkeep(SimOut *o)
         o->logs++;
     }
     if (S.food > 0) return;
-    int at = 0, e = eat_choose(S.pack, S.npack, S.cellar, S.ncellar, S.dry, S.ndry, S.smoke, S.nsmoke, S.baked, &at), k = 0, cm = 0;
+    int at = 0, e = eat_choose(S.pack, S.npack, cellar_items(), S.ncellar, S.dry, S.ndry, S.smoke, S.nsmoke, S.baked, &at), k = 0, cm = 0;
     if (e == 1) {
         S.baked--; S.food = imin(FOOD_MAX, S.food + FOOD_POTATO); o->ate++;
         return;
     }
     if (e == 2) { k = S.pack[at].k; cm = S.pack[at].cm; remove_item(at); }
-    else if (e == 3) { k = S.cellar[at].k; cm = S.cellar[at].cm; for (int j = at; j < S.ncellar - 1; j++) S.cellar[j] = S.cellar[j + 1]; S.ncellar--; }
+    else if (e == 3) { k = S.cellar[at].k; cm = S.cellar[at].cm; cellar_remove(at); }
     else if (e == 4) { k = S.dry[at].k; cm = S.dry[at].cm; hung_remove(S.dry, &S.ndry, at); }
     else if (e == 5) { k = S.smoke[at].k; cm = S.smoke[at].cm; hung_remove(S.smoke, &S.nsmoke, at); }
     if (!k) return;
@@ -1527,12 +1548,13 @@ static int hung_minute(Item *a, int n, int smoke)   /* a minute over the fire; 1
 static int net_every(void) { return iclamp(TUN.net_every_min, 1, 1440); }
 static int net_cap(void) { return iclamp(TUN.net_hold, 1, 40); }
 /* The longline (Silver, Dec 27: a line with more hooks than an und between two holes, better than an und, the net better still) fishes the
- * same way, one fish every long_every() minutes, but each takes the bait off its hook: it stops when all baited hooks have one. */
+ * same way, one fish every long_every() minutes, but each takes the bait off its hook: it stops when all baited hooks have one. In all else it is
+ * an und (Silver, the same day): it goes wherever one does, and the fish is drawn as it bites (long_bite), S.on_hook. */
 static int long_every(void) { return iclamp(TUN.long_every_min, 1, 1440); }
 static int long_hooks(void) { return iclamp(TUN.long_hooks, 1, 8); }
 __attribute__((noinline)) static int hooks_baited(void) { int n = 0; while (n < 8 && S.hooks >> 2 * n & 3) n++; return n; }   /* those with a fish on count too */
 static int long_fish(void) { return S.long_min ? imin(hooks_baited(), (S.long_min - 1) / long_every()) : 0; }
-/* The net or the longline (g: F_NET, F_LONG) hangs between two lake holes at most net_span apart, an und in each (Dec 25). The holes
+/* The net or the longline (g: F_NET, F_LONG) hangs between two holes at most net_span apart, an und in each (Dec 25). The holes
  * with an end in them: how many, the west one in a, the east one in b. */
 __attribute__((noinline)) static int gear_ends(int g, int *a, int *b)
 {
@@ -1546,8 +1568,12 @@ __attribute__((noinline)) static void gear_free(int g)                    /* bot
 {
     for (int i = 0; i < S.nholes; i++) if (S.holes[i].fish == g) S.holes[i].fish = F_NONE;
     if (g == F_NET) S.net_min = S.net_min > 0;
-    else { S.long_min = S.long_min > 0; S.hooks = 0; }
+    else { S.long_min = S.long_min > 0; S.hooks = 0; mset(S.hook_cm, 0, sizeof S.hook_cm); mset(S.on_hook, 0, sizeof S.on_hook); }
 }
+static int long_x(void) { int a, b; return gear_ends(F_LONG, &a, &b) ? S.holes[a].x : 0; }   /* where it is, by its first end */
+static int long_bite(int k);
+/* Every hook that should have a fish has one: also those from before v53, and when tune.h's times change. */
+static void long_bites(void) { for (int k = 0; k < long_fish(); k++) if (!S.on_hook[k]) S.on_hook[k] = (uint8_t)long_bite(k); }
 static int net_fish(void) { return S.net_min ? imin(net_cap(), (S.net_min - 1) / net_every()) : 0; }
 __attribute__((noinline)) static int gear_fish(int g) { return g == F_NET ? net_fish() : long_fish(); }
 #define WORMS_MAX 999                       /* carried, as potatoes (Silver, Dec 26); the pile and the bed hold any number */
@@ -1597,13 +1623,17 @@ static void sim_minute(SimOut *o)
         if (!S.tent_heat && in_tent(S.px)) { say("THE TENT STOVE WENT OUT"); SFX(SFX_BAD); }
     }
     if (S.net_min && S.net_min <= net_every() * net_cap() && gear_out(F_NET)) S.net_min++;
-    if (S.long_min && S.long_min <= long_every() * hooks_baited() && gear_out(F_LONG)) S.long_min++;
+    if (S.long_min && S.long_min <= long_every() * hooks_baited() && gear_out(F_LONG)) {
+        int n = long_fish();
+        S.long_min++; long_bites();
+        if (!n && long_fish()) o->flags++;       /* its flag goes up with the first one, as an und's */
+    }
     if (S.willow_wait) S.willow_wait--;
     if (S.thermos > 1 && --S.thermos == 1) say("THE THERMOS IS FULL AGAIN");
     if (S.cat_home && S.t - S.cat_ate >= TUN.cat_meal_min) {   /* the cat eats a fish a day: cellar first */
         S.cat_ate = S.t;
-        int i = cat_pick(S.cellar, S.ncellar), k = 0;
-        if (i >= 0) { k = S.cellar[i].k; for (int j = i; j < S.ncellar - 1; j++) S.cellar[j] = S.cellar[j + 1]; S.ncellar--; }
+        int i = cat_pick(cellar_items(), S.ncellar), k = 0;
+        if (i >= 0) { k = S.cellar[i].k; cellar_remove(i); }
         else if ((i = cat_pick(S.pack, S.npack)) >= 0) { k = S.pack[i].k; remove_item(i); }
         if (k) { S.cat_missed = 0; SB b = sb(R.msg, sizeof R.msg); ss(&b, "THE CAT ATE A "); ss(&b, FISH_NAME[item_fish(k)]); }
         else if (++S.cat_missed >= TUN.cat_leave_days) { S.cat_home = 0; S.cat_fed = 0; S.cat_missed = 0; say("NO FISH: THE CAT WENT BACK TO THE WOODS"); }
@@ -1613,11 +1643,10 @@ static void sim_minute(SimOut *o)
     /* Silver (Dec 20): no cat at home, the cellar has mice: a fish goes every couple of hours
      * (the small ones first, like the cat). Counted on the clock, so the save needs nothing new. */
     if (!S.cat_home && TUN.mice_min > 0 && S.rooms > RM_CELLAR && S.ncellar && S.t % TUN.mice_min == 0) {
-        int i = cat_pick(S.cellar, S.ncellar);
+        int i = cat_pick(cellar_items(), S.ncellar);
         if (i < 0) i = S.ncellar - 1;
         int k = S.cellar[i].k;
-        for (int j = i; j < S.ncellar - 1; j++) S.cellar[j] = S.cellar[j + 1];
-        S.ncellar--;
+        cellar_remove(i);
         SB b = sb(R.msg, sizeof R.msg); ss(&b, "CELLAR MICE ATE A "); ss(&b, FISH_NAME[item_fish(k)]);
         o->mice++;
     }
@@ -1890,7 +1919,8 @@ static int cat_pick(const Item *arr, int n)
 }
 static int box_cap(void) { return imax(1, S.rooms > RM_SHED ? TUN.shed_cap + TUN.shed_step * S.shed_tier : TUN.box_cap); }
 static int water_cap(void) { return imax(1, S.bucket) * WATER_FULL; }   /* the big bucket (Silver) holds two, the maple one three */
-static int cellar_cap(void) { return iclamp(TUN.cellar_cap + TUN.cellar_step * S.cellar_tier, 1, MAX_CELLAR); }
+#define CELLAR_LOGS 3                     /* the cellar's tiers that take logs; NCELLAR has the ones after them for roe */
+static int cellar_cap(void) { return iclamp(TUN.cellar_cap + TUN.cellar_step * imin(S.cellar_tier, CELLAR_LOGS) + TUN.cellar_roe_step * imax(0, S.cellar_tier - CELLAR_LOGS), 1, MAX_CELLAR); }
 /* Sled logs go into the log box when you climb down the hatch (Silver, Dec 23: only then, not on walking past it),
  * as many as fit; the rest stay on the sled. */
 /* The sled bucket's water is poured into the bucket at home (Silver), as much as fits. */
@@ -2574,8 +2604,7 @@ static void cellar_store(void)
     for (int i = S.npack - 1; i >= 0 && S.ncellar < cellar_cap(); i--) {
         Item it = S.pack[i];
         if (is_raw(it.k) || it.k == IT_B) continue;
-        it.made = S.t - it.made;
-        S.cellar[S.ncellar++] = it;
+        cellar_add(&it, S.t - it.made);
         remove_item(i); n++;
     }
     SB b = sb(R.msg, sizeof R.msg);
@@ -2616,9 +2645,8 @@ static void cellar_take(int k)
     int i = cellar_at(k);
     if (i < 0) return;
     if (S.npack >= pack_cap()) { say("PACK FULL"); sfx(SFX_BAD, 2); return; }
-    Item it = S.cellar[i];
-    for (int j = i; j < S.ncellar - 1; j++) S.cellar[j] = S.cellar[j + 1];
-    S.ncellar--;
+    Item it = cellar_item(i);
+    cellar_remove(i);
     it.made = S.t - it.made;
     S.pack[S.npack++] = it;
     cellar_pick(R.pack_sel);           /* the last of its kind: the next one moves into its place */
@@ -2861,33 +2889,10 @@ static int wx_now(void);
 static int task_fits(const Item *it);
 static void task_say(SB *b);
 static int roe_in(int cm) { return 1 + (cm >= 80) + (cm >= 100); }   /* Silver: a salmon has roe to eat, more in a bigger one */
-static void land_finish(void)
+/* A fish landed by hand or off a line, R.fish_cm and R.fish_g: the counts, the records (R.catch_rec) and the online lists. */
+static void count_catch(int f)
 {
-    int f = R.flop_kind & 0x7f, pike = f == F_PIKE, trout = f == F_TROUT;
-    int l0 = lv(S.fish_xp);
-    if (R.leg) {                         /* a legendary one: into a jar, not the pack; no records, it is tiny */
-        int k = R.leg - 1;
-        S.jar[k] = 1;
-        S.fish_xp += TUN.leg_xp;
-        say(S.aqua == 1 ? "TAKE IT TO THE AQUARIUM!" : "IN A JAR. IT NEEDS AN AQUARIUM");
-        pop_xp(TUN.leg_xp);
-        R.catch_leg = R.leg; R.catch_f = (uint8_t)f; R.catch_rec = 0; R.catch_size = 0; R.catch_until = R.now + 5000;
-        { SB c = sb(R.catch_sub, sizeof R.catch_sub); si(&c, R.fish_cm); ss(&c, "CM "); weight(&c, R.fish_g); }
-        SFX(SFX_LEVEL);
-        if (lv(S.fish_xp) > l0) banner("FISHING", lv(S.fish_xp));
-        return;
-    }
-    R.catch_leg = 0; S.thanks -= S.thanks > 0;
-    int n0 = S.npack;
-    add_item(RAW_OF[f]);
-    if (S.npack > n0) {
-        Item *it = &S.pack[S.npack - 1];
-        int g = imin(65535, R.fish_g);
-        it->cm = (uint8_t)imin(255, R.fish_cm); it->g[0] = (uint8_t)g; it->g[1] = (uint8_t)(g >> 8);
-    }
-    int xp = fish_xp_of(f);
-    if (R.land_jig) xp = R.strike ? imax(xp, TUN.afk_xp) : TUN.afk_xp;   /* hands-free: the same for every fish (Silver, Dec 26); a pull never gives less */
-    S.fish_xp += xp;
+    int pike = f == F_PIKE, trout = f == F_TROUT;
     if (f == F_PIKE) S.caught_pike++; else if (trout) S.caught_trout++; else if (f == F_ROACH) S.caught_roach++;
     else if (f == F_BURBOT) S.caught_burbot++; else if (f == F_PERCH) S.caught_perch++;
     else if (f == F_RUFF) S.caught_ruff++; else if (f == F_BREAM) S.caught_bream++; else if (f == F_ZANDER) S.caught_zander++; else if (f == F_GRAYLING) S.caught_grayling++;
@@ -2912,6 +2917,35 @@ static void land_finish(void)
     }
     if (pike == 1 && R.fish_g > (int)S.best_pike_g) { S.best_pike_g = (uint32_t)R.fish_g; S.best_pike_cm = (uint16_t)R.fish_cm; }
     if (pike == 0 && R.fish_g > (int)S.best_perch_g) { S.best_perch_g = (uint32_t)R.fish_g; S.best_perch_cm = (uint16_t)R.fish_cm; }
+}
+static void land_finish(void)
+{
+    int f = R.flop_kind & 0x7f;
+    int l0 = lv(S.fish_xp);
+    if (R.leg) {                         /* a legendary one: into a jar, not the pack; no records, it is tiny */
+        int k = R.leg - 1;
+        S.jar[k] = 1;
+        S.fish_xp += TUN.leg_xp;
+        say(S.aqua == 1 ? "TAKE IT TO THE AQUARIUM!" : "IN A JAR. IT NEEDS AN AQUARIUM");
+        pop_xp(TUN.leg_xp);
+        R.catch_leg = R.leg; R.catch_f = (uint8_t)f; R.catch_rec = 0; R.catch_size = 0; R.catch_until = R.now + 5000;
+        { SB c = sb(R.catch_sub, sizeof R.catch_sub); si(&c, R.fish_cm); ss(&c, "CM "); weight(&c, R.fish_g); }
+        SFX(SFX_LEVEL);
+        if (lv(S.fish_xp) > l0) banner("FISHING", lv(S.fish_xp));
+        return;
+    }
+    R.catch_leg = 0; S.thanks -= S.thanks > 0;
+    int n0 = S.npack;
+    add_item(RAW_OF[f]);
+    if (S.npack > n0) {
+        Item *it = &S.pack[S.npack - 1];
+        int g = imin(65535, R.fish_g);
+        it->cm = (uint8_t)imin(255, R.fish_cm); it->g[0] = (uint8_t)g; it->g[1] = (uint8_t)(g >> 8);
+    }
+    int xp = fish_xp_of(f);
+    if (R.land_jig) xp = R.strike ? imax(xp, TUN.afk_xp) : TUN.afk_xp;   /* hands-free: the same for every fish (Silver, Dec 26); a pull never gives less */
+    S.fish_xp += xp;
+    count_catch(f);
     SB b = sb(R.msg, sizeof R.msg);
     ss(&b, FISH_NAME[f]); ss(&b, " "); si(&b, R.fish_cm); ss(&b, "CM ");
     weight(&b, R.fish_g);
@@ -3379,7 +3413,7 @@ static const char *const TIPS[] = {
     "FEED THE COMPOST PILE 5 BONES OR SOME FISH. DIG OUT 5 WORMS FOR EACH FISH, AND THE POTATOES GIVE 5 EACH, NOT 2.",
     "A BOW NEEDS A CORD. FIBRES FOR IT: BARK OF THE WILLOW IN THE BOG, OR LUCK WITH A BIRD'S NEST.",
     "A LONGLINE, AND BETTER STILL A NET, CATCHES FISH WHILE YOU ARE AWAY. MAKE THEM OF CORD AT THE WORKBENCH.",
-    "A LONGLINE OR A NET HANGS BETWEEN TWO LAKE HOLES CLOSE TOGETHER. PRESS UP AT EACH. ONLY THE LONGLINE NEEDS BAIT.",
+    "A LONGLINE OR A NET HANGS BETWEEN TWO HOLES CLOSE TOGETHER. PRESS UP AT EACH. THE NET ONLY GOES IN THE LAKE.",
     "DIG WORMS FROM THE COMPOST PILE IN THE BOG. THE KIRP CATCHES TWICE AS FAST WITH ONE.",
     "WORMS EAT BONES. DIG A WORM ROOM BESIDE THE SAUNA AND GROW YOUR OWN.",
     "MAKE BONE MEAL AT THE WORKBENCH. IN THE COMPOST PILE IT GIVES 8 POTATOES A PLANT AND RIPENS THEM SOONER.",
@@ -3568,15 +3602,23 @@ static int black_big(int bait_cm)        /* the wels before the forecast's burbo
     int r = rndn(100);
     return r < wels ? F_WELS : h ? h : r < wels + TUN.asp_line_pct ? F_ASP : r < wels + TUN.asp_line_pct + TUN.zander_line_pct ? F_ZANDER : F_BURBOT;
 }
-/* The small fish in the pack an und can take: a roach, a ruff, else a perch (F_ kinds; the raw ones), and which one of a kind goes on: the biggest in
+/* The small fish in the pack an und can take (BAITS): a roach, a ruff, else a perch (F_ kinds; the raw ones), and which one of a kind goes on: the biggest in
  * the black river, for the wels, the smallest in the lake. -1 = none. */
-static const uint8_t BAITS[3] = {F_ROACH, F_RUFF, F_PERCH};
 static int bait_item(int kind, int big)
 {
     int best = -1;
     for (int i = 0; i < S.npack; i++)
         if (S.pack[i].k == RAW_OF[kind] && (best < 0 || (big ? S.pack[i].cm > S.pack[best].cm : S.pack[i].cm < S.pack[best].cm))) best = i;
     return best;
+}
+static int long_bite(int k)              /* what takes hook k of the longline, now: the same as an und set there */
+{
+    int x = long_x(), f;
+    if (on_river(x)) return rndn(100) < TUN.grayling_line_pct ? F_GRAYLING : F_TROUT;
+    if (!on_black(x)) return lake_big(BAITS[imax(1, S.hooks >> 2 * k & 3) - 1], on_far(x), und_night());
+    f = black_big(S.hook_cm[k]);
+    if (f == F_WELS) S.salmon_p = wx_now() + 1;   /* as in set_line */
+    return f;
 }
 static int bait_kinds(void) { int n = 0; for (int i = 0; i < 3; i++) n += bait_item(BAITS[i], 0) >= 0; return n; }
 static int bait_auto(int black)          /* the kind you chose last, if you have it; in the black river first of all the biggest */
@@ -3989,10 +4031,12 @@ static int in_cave(void) { return S.under && S.px >= DARK_X; }
  * and the den empty, a salmon laid there brings it out. Only silver hurts it, were_arrows of them, and the tips stay
  * in it. Once out it prowls by the den as the bear did (prowl) until it is dead, wounds and all, and
  * were_respawn_min later it is back and prowls again, with no salmon. Once silver has hit it, or it has been killed,
- * it roams the whole cave (were_roams; Silver, Dec 26). Its pelt keeps the wolf off you. */
+ * it roams the whole cave (were_roams; Silver, Dec 26), and always while you are not down there: from the forest above you see it go
+ * (Silver, Dec 27). Its pelt keeps the wolf off you. */
 #define WERE_REACH 34                /* its claws reach you from here */
 #define WERE_EDGE 40                 /* roaming, it turns this far from the cave's ends */
 #define WERE_HOWL_MS 1600            /* it comes out howling: time to back off */
+#define WERE_TURN_MS 280             /* roaming, turning back takes this long */
 static int burrow_open(void) { return S.were == 0 && S.bear_suit && !bear_alive(); }
 static int were_up(void) { return S.were == 1 || S.were == 3; }
 static int were_out(void) { return were_up() && !R.were_wake; }
@@ -4049,8 +4093,10 @@ static void were_update(uint32_t dt, int x)
         R.were_mad = 0; R.were_body = 0; R.were_hurt_at = 0; R.were.xf = LAIR_CX << 8; R.were.dir = 1; R.were.moving = 0; R.were.until = R.now + 3000;
     }
     if (!were_up()) return;
-    if (!in_cave() && (R.were_mad || R.were_wake)) {       /* you got away: back to its den, and from there it prowls */
-        R.were_mad = 0; R.were_wake = 0; R.were.xf = LAIR_CX << 8; R.were.dir = 1; R.were.moving = 0; R.were.until = R.now + 3000;
+    if (!in_cave() && (R.were_mad || R.were_wake)) {       /* you got away: it sniffs about under the rope for a bit, then goes off towards its den. You see it from above, so it can't just be back there */
+        if (R.were_wake) R.were.xf = LAIR_CX << 8;
+        R.were.dir = R.were_wake || (R.were.xf >> 8) < LAIR_CX ? 1 : -1;
+        R.were_mad = 0; R.were_wake = 0; R.were_howl = R.now; R.were.moving = 0; R.were_turn = 0; R.were_stop = R.now | 1; R.were.until = R.now + 3000;
     }
     if (R.were_wake) {
         if ((int32_t)(R.now - R.were_wake) < 0) return;
@@ -4059,8 +4105,11 @@ static void were_update(uint32_t dt, int x)
     int d = x - (R.were.xf >> 8);
     if (!R.were_mad) {
         if (!in_cave() || iabs(d) >= near || S.dead || R.act == ACT_CLIMB_DOWN) {       /* on the rope it lets you be: it may stand right under it */
-            int all = were_roams();
+            int all = were_roams() || !in_cave(), dir = R.were.dir, went = R.were.moving;
+            if (R.were_turn && R.now - R.were_turn < WERE_TURN_MS) return;
             prowl(&R.were, dt, TUN.were_speed, all ? CAVE_L + WERE_EDGE : BEAR_HOME - BEAR_RANGE, all ? CAVE_R - WERE_EDGE : BEAR_HOME + BEAR_RANGE, all ? TUN.were_turn_pct : 50);
+            if (R.were.dir != dir) R.were_turn = R.now | 1;
+            if (went && !R.were.moving) R.were_stop = R.now | 1;
             return;
         }
         R.were.moving = 0;
@@ -4744,8 +4793,10 @@ __attribute__((noinline)) static int gear_at(int x)                       /* sta
     for (int g = F_NET; g <= F_LONG && !S.under; g++) if (gear_ends(g, &a, &b) == 2 && x >= S.holes[a].x - 12 && x <= S.holes[b].x + 12) return g;
     return 0;
 }
-/* A hole they can hang from: on the lake, not the tent's, not fished out. */
-static int net_hole(const Hole *h) { return on_lake(h->x) && !(S.tent && h->x == TENT_X) && !hole_resting(h); }
+/* A hole they can hang from: not the tent's, not fished out. */
+static int net_hole(const Hole *h) { return !(S.tent && h->x == TENT_X) && !hole_resting(h); }
+/* The net only goes in the lake, the longline wherever an und does: the rivers too, once your level is enough for them (Silver, Dec 27). */
+static int gear_water(int g, int x) { return on_lake(x) || (g == F_LONG && lv(S.fish_xp) >= (on_black(x) ? TUN.black_lv : TUN.trout_lv)); }
 /* The free hole, or the one with g's first end in it, close enough to x; -1: none, or g is out or not made. hi: the hole at x itself, -1 none yet */
 static int gear_pair(int g, int x, int hi)
 {
@@ -4754,7 +4805,7 @@ static int gear_pair(int g, int x, int hi)
     for (int i = 0; i < S.nholes; i++) {
         const Hole *h = &S.holes[i];
         int d = iabs(h->x - x);
-        if (i == hi || !net_hole(h) || d > TUN.net_span || (n ? i != a : h->fish)) continue;
+        if (i == hi || !net_hole(h) || d > TUN.net_span || (n ? i != a : h->fish) || on_river(h->x) != on_river(x) || on_black(h->x) != on_black(x)) continue;
         if (best < 0 || d < iabs(S.holes[best].x - x)) best = i;
     }
     return best;
@@ -4765,22 +4816,28 @@ __attribute__((noinline)) static int gear_for(int x, int hi, int gap)
     int a, b;
     for (int ends = 1; ends >= (lines_out() >= max_lines()); ends--)
         for (int g = F_NET; g <= F_LONG; g++) {
-            int i = gear_ends(g, &a, &b) == ends ? gear_pair(g, x, hi) : -1;
+            int i = gear_water(g, x) && gear_ends(g, &a, &b) == ends ? gear_pair(g, x, hi) : -1;
             if (i >= 0 && iabs(S.holes[i].x - x) >= gap) return g;
         }
     return 0;
 }
-static int net_drill(int x) { return on_lake(x) ? gear_for(x, -1, TUN.hole_gap) : 0; }   /* a hole drilled here would do for it */
+static int net_drill(int x) { return gear_for(x, -1, TUN.hole_gap); }   /* a hole drilled here would do for it */
 static int net_fits(int hi) { return !S.holes[hi].fish && net_hole(&S.holes[hi]) ? gear_for(S.holes[hi].x, hi, 0) : 0; }
-/* A small fish from the pack on every empty hook of the longline, the kind you chose last for an und first. How many hooks have one then */
+/* A small fish from the pack on every empty hook of the longline, the kind you chose last for an und first, in the black river the biggest. The first
+ * river needs none, as with an und. How many hooks are ready then */
 __attribute__((noinline)) static int hooks_bait(void)
 {
-    int n = hooks_baited(), k;
-    for (; n < long_hooks() && (k = bait_auto(0)) != 0; n++) {
+    int n = hooks_baited(), k, x = long_x(), black = on_black(x);
+    for (; n < long_hooks() && (on_river(x) || (k = bait_auto(black)) != 0); n++) {
         int b = 0;
-        while (BAITS[b] != k) b++;
+        S.hook_cm[n] = 0; S.on_hook[n] = 0;
+        if (!on_river(x)) {
+            int i = bait_item(k, black);
+            while (BAITS[b] != k) b++;
+            S.hook_cm[n] = (uint8_t)imax(1, S.pack[i].cm);
+            remove_item(i);
+        }
         S.hooks = (uint16_t)(S.hooks | (b + 1) << 2 * n);
-        remove_item(bait_item(k, 0));
     }
     R.dirty = 1;
     return n;
@@ -4792,7 +4849,8 @@ static void net_set(int hi)                     /* UP at such a hole: an und wit
     Hole *h = &S.holes[hi];
     h->fish = (uint8_t)g; h->flag = 0; h->ready_s = 0x7fffffffffffffffLL;   /* it never bites like a line */
     if (g == F_NET) S.net_min = 1; else { S.long_min = 1; S.hooks = 0; }
-    if (!n) say("ONE END IS IN. NOW THE OTHER HOLE");
+    if (n && g == F_LONG && on_river(h->x)) { hooks_bait(); say("THE LONGLINE IS SET"); }
+    else if (!n) say("ONE END IS IN. NOW THE OTHER HOLE");
     else if (g == F_NET) say("THE NET IS SET");
     else say_hooks("LONGLINE SET. HOOKS BAITED: ", hooks_bait());
     S.tips |= TIP_LINE;
@@ -4816,12 +4874,9 @@ static void gear_lift(int g)
 static void gear_take(int g)                    /* UP at an end of it: the fish first, then all of it, to set it elsewhere */
 {
     if (gear_out(g) && gear_fish(g)) { gear_lift(g); return; }
-    int n = g == F_LONG ? hooks_baited() : 0, lo, hi;
+    int n = g == F_LONG && !on_river(long_x()) ? hooks_baited() : 0;
     if (S.npack + n > pack_cap()) { say("PACK FULL"); sfx(SFX_BAD, 2); return; }
-    for (int k = 0; k < n; k++) {               /* the bait comes along, as small as they are: its size was not kept */
-        int f = BAITS[(S.hooks >> 2 * k & 3) - 1];
-        fish_cm_range(f, &lo, &hi); put_fish(f, lo * 10);
-    }
+    for (int k = 0; k < n; k++) put_fish(BAITS[(S.hooks >> 2 * k & 3) - 1], S.hook_cm[k] * 10);   /* the bait comes along */
     gear_free(g);
     say(g == F_NET ? "YOU TOOK THE NET OUT" : "YOU TOOK THE LONGLINE OUT");
     start_act(ACT_SETLINE, &SPR_a_pull, 1040);
@@ -4837,28 +4892,28 @@ static void gear_a(int g)                       /* A: lifts the fish, or baits t
     int e = g == F_NET ? net_every() : long_every();
     SB b = sb(R.msg, sizeof R.msg); ss(&b, "NOTHING IN IT YET. A FISH IN "); dur(&b, e - ((g == F_NET ? S.net_min : S.long_min) - 1) % e);
 }
-/* Everything that fits goes into the pack. An ordinary size for its kind: no trophies and no records, those take a hand on the line. */
+static void long_lift_finish(void);
+/* Everything that fits goes into the pack. From the net an ordinary size for its kind: no trophies and no records, those take a line. */
 static void gear_lift_finish(void)
 {
-    int n = 0, xp = 0, l0 = lv(S.fish_xp), far = px() >= FAR_X, g = gear_at(px()) == F_LONG ? F_LONG : F_NET;
-    while (gear_fish(g) && S.npack < pack_cap()) {
+    if (gear_at(px()) == F_LONG) { long_lift_finish(); return; }
+    int n = 0, xp = 0, l0 = lv(S.fish_xp), far = px() >= FAR_X;
+    while (net_fish() && S.npack < pack_cap()) {
         int r = rndn(100), f, lo, hi;
-        if (g == F_LONG) f = lake_big(BAITS[(S.hooks & 3) - 1], far, 0);
-        else f = r < TUN.net_white_pct ? F_WHITEFISH : r < TUN.net_white_pct + TUN.net_big_pct ? lake_big(F_PERCH, far, 0) : net_small(far);
+        f = r < TUN.net_white_pct ? F_WHITEFISH : r < TUN.net_white_pct + TUN.net_big_pct ? lake_big(F_PERCH, far, 0) : net_small(far);
         fish_cm_range(f, &lo, &hi);
         r = rndn(1000);
         put_fish(f, lo * 10 + r * r / 1000 * (hi - lo) / 100);
         ++*(f == F_PIKE ? &S.caught_pike : f == F_ROACH ? &S.caught_roach : f == F_BURBOT ? &S.caught_burbot : f == F_RUFF ? &S.caught_ruff : f == F_BREAM ? &S.caught_bream :
             f == F_ZANDER ? &S.caught_zander : f == F_WHITEFISH ? &S.caught_whitefish : f == F_IDE ? &S.caught_black[0] : &S.caught_perch);
         xp += fish_xp_of(f) * TUN.net_xp_pct / 100;
-        if (g == F_NET) S.net_min = (uint16_t)(S.net_min - net_every());
-        else { S.long_min = (uint16_t)(S.long_min - long_every()); S.hooks >>= 2; }
+        S.net_min = (uint16_t)(S.net_min - net_every());
         n++;
     }
     if (!n) return;
     S.fish_xp += xp; pop_xp(xp);
-    SB b = sb(R.msg, sizeof R.msg); ss(&b, g == F_NET ? "FROM THE NET: " : "FROM THE LONGLINE: "); si(&b, n); ss(&b, " FISH");
-    if (gear_fish(g)) ss(&b, ". PACK FULL");
+    SB b = sb(R.msg, sizeof R.msg); ss(&b, "FROM THE NET: "); si(&b, n); ss(&b, " FISH");
+    if (net_fish()) ss(&b, ". PACK FULL");
     if (task_have()) task_say(&b);
     sfx(SFX_CATCH, 4);
     if (lv(S.fish_xp) > l0) banner("FISHING", lv(S.fish_xp));
@@ -4947,6 +5002,43 @@ static void land_pose(void)               /* landing: up the line, tired, straig
     fish_pose(dt, hx, y, len, R.esc ? 65 : 90, R.esc ? (R.f_turn < 0 ? -1 : 1) : S.face < 0 ? -1 : 1, 40);
     if (!R.splash_t && !R.esc && y <= vy(52)) R.splash_t = R.now;
 }
+static int line_esc(int f, int x)        /* how often (%) a fish gets off an und as it is pulled up: only in the rivers, less with a better rod and the strong line */
+{
+    return on_lake(x) ? 0 : imax(0, (f == F_ASP ? TUN.asp_esc_pct : f == F_WELS ? TUN.wels_esc_pct : TUN.river_esc_pct) - TUN.rod_hold_pct * S.tier[UP_ROD] - TUN.line_hold_pct * S.line);
+}
+/* The longline's fish are an und's (Silver, Dec 27): their size, trophies, records and XP, and in the rivers some get away. The card shows a record, else the heaviest. */
+static void long_lift_finish(void)
+{
+    int n = 0, off = 0, xp = 0, l0 = lv(S.fish_xp), x = long_x(), bf = 0, bcm = 0, bg = 0, rec = 0;
+    SB b = sb(R.msg, sizeof R.msg);
+    R.land_jig = 0; R.jig_x = 0; R.leg = 0;       /* roll_size: no worm, no depth */
+    long_bites();
+    while (long_fish() && S.npack < pack_cap()) {
+        int f = fish_ok(S.on_hook[0]);
+        S.long_min = (uint16_t)(S.long_min - long_every()); S.hooks >>= 2;
+        for (int k = 0; k < 7; k++) { S.hook_cm[k] = S.hook_cm[k + 1]; S.on_hook[k] = S.on_hook[k + 1]; }
+        S.hook_cm[7] = S.on_hook[7] = 0;
+        if (rndn(100) < line_esc(f, x)) { off++; continue; }
+        roll_size(f, x, 0); S.thanks -= S.thanks > 0;
+        put_fish(f, R.fish_cm * 10);
+        S.pack[S.npack - 1].g[0] = (uint8_t)imin(65535, R.fish_g); S.pack[S.npack - 1].g[1] = (uint8_t)(imin(65535, R.fish_g) >> 8);
+        count_catch(f); xp += fish_xp_of(f); n++;
+        if (!bf || R.catch_rec > rec || (R.catch_rec == rec && R.fish_g > bg)) { bf = f; bcm = R.fish_cm; bg = R.fish_g; rec = R.catch_rec; }
+    }
+    if (on_river(x)) hooks_bait();                /* no bait to put on: it goes straight back in */
+    R.dirty = 1;
+    ss(&b, "FROM THE LONGLINE: "); si(&b, n); ss(&b, " FISH");
+    if (off) { ss(&b, ", "); si(&b, off); ss(&b, " GOT AWAY"); }
+    if (rec) ss(&b, rec == 2 ? " TOP OF THE HISCORES!" : " NEW RECORD!");
+    if (long_fish()) ss(&b, ". PACK FULL");
+    if (!n) { sfx(SFX_BAD, 2); return; }
+    S.fish_xp += xp; pop_xp(xp);
+    if (task_have()) task_say(&b);
+    R.catch_leg = 0; R.catch_f = (uint8_t)bf; R.catch_rec = (uint8_t)rec; R.catch_size = (int8_t)size_class(bf, bcm); R.catch_until = R.now + (rec == 2 ? 6000 : 3000);
+    { SB c = sb(R.catch_sub, sizeof R.catch_sub); si(&c, bcm); ss(&c, "CM "); weight(&c, bg); }
+    if (rec == 2) SFX(SFX_LEVEL); else sfx(SFX_CATCH, 4);
+    if (lv(S.fish_xp) > l0) banner("FISHING", lv(S.fish_xp));
+}
 static void land(int hi)
 {
     Hole *h = &S.holes[hi];
@@ -4960,7 +5052,7 @@ static void land(int hi)
         /* Silver, Dec 22: river fish fight in the current and can get away; a better rod holds them. Dec 26: only on the und; on the kirp the fight decides, no luck after it (Silver). */
         R.bottle = R.land_jig && !R.leg && R.jig_bottle;   /* settled when it bit */
         if (R.bottle) R.jig_bottle = 0;
-        int esc = on_lake(h->x) || R.land_jig ? 0 : imax(0, (f == F_ASP ? TUN.asp_esc_pct : f == F_WELS ? TUN.wels_esc_pct : TUN.river_esc_pct) - TUN.rod_hold_pct * S.tier[UP_ROD] - TUN.line_hold_pct * S.line);
+        int esc = R.land_jig ? 0 : line_esc(f, h->x);
         R.esc = (uint8_t)(rndn(100) < esc ? f : 0);
         R.flop_kind = R.esc || R.bottle ? 0 : (uint8_t)h->fish;
         R.flop_x = h->x + (S.face > 0 ? 14 : -14);
@@ -5292,6 +5384,7 @@ static void stove_log(void)               /* DOWN at the stove at home (Silver, 
     stove_next();
 }
 
+static int long_wants(int hi) { int a, b; return net_fits(hi) == F_LONG && gear_ends(F_LONG, &a, &b) == 1 && !on_river(S.holes[hi].x); }   /* its second end goes in here, and then its hooks are baited */
 static void press_up(void)
 {
     if (busy()) return;
@@ -5332,10 +5425,10 @@ static void press_up(void)
     if (h->flag) { R.land_jig = 0; land(hi); return; }
     if (h->fish >= F_NET) { gear_take(h->fish); return; }
     if (h->fish) { say("WAITING..."); return; }
-    if (net_fits(hi)) { net_set(hi); return; }
+    if (net_fits(hi) && !(long_wants(hi) && bait_kinds() > 1)) { net_set(hi); return; }
     int fish = on_river(h->x) ? F_TROUT : F_PIKE;
     if (fish == F_PIKE && bait_kinds() > 1) {         /* which small fish goes on (Dec 26) */
-        if (!line_ok(hi, fish)) return;
+        if (!long_wants(hi) && !line_ok(hi, fish)) return;
         R.bait_k = (uint8_t)bait_auto(on_black(h->x)); R.bait_open = 1; R.walking = 0; R.auto_dir = 0;
         R.msg[0] = 0;
         return;
@@ -5352,7 +5445,7 @@ static void bait_input(uint32_t pr)
         while (i < 2 && BAITS[i] != R.bait_k) i++;
         do i = (i + ((pr & BTN_LEFT) ? 2 : 1)) % 3; while (bait_item(BAITS[i], 0) < 0);
         R.bait_k = BAITS[i]; sfx(SFX_LOG, 1);
-    } else if (pr & (BTN_UP | BTN_A)) { set_line(hi, F_PIKE); R.bait_open = 0; }
+    } else if (pr & (BTN_UP | BTN_A)) { if (long_wants(hi)) net_set(hi); else set_line(hi, F_PIKE); R.bait_open = 0; }
     else if (pr) R.bait_open = 0;
 }
 
@@ -5447,7 +5540,7 @@ static int food_idle_min(void)
      * the stores are eaten in home_upkeep's order and the cat/mice take theirs on time. */
     static Item p[MAX_PACK], c[MAX_CELLAR], d[MAX_DRY], m[MAX_SMOKE];
     int np = S.npack, nc = S.ncellar, nd = S.ndry, nm = S.nsmoke, baked = S.baked;
-    mcpy(p, S.pack, sizeof p); mcpy(c, S.cellar, sizeof c); mcpy(d, S.dry, sizeof d); mcpy(m, S.smoke, sizeof m);
+    mcpy(p, S.pack, sizeof p); mcpy(c, cellar_items(), sizeof c); mcpy(d, S.dry, sizeof d); mcpy(m, S.smoke, sizeof m);
     int f = imax(0, S.food), w1 = DRAIN_WARM * mode_pct() / 100 * TUN.hunger_pct / 100, cr1 = DRAIN_COLD * mode_pct() / 100 * TUN.hunger_pct / 100;
     int day = day_now(), night = DAY - gt() % DAY;            /* each day at its own cold */
     int w = imax(1, w1 * day_pct(day) / 100), cr = imax(1, cr1 * day_pct(day) / 100);
@@ -5558,19 +5651,20 @@ static void eat_item(int i)
     start_act(ACT_EAT, &SPR_a_eat, 960);
 }
 
-/* The pack has 5 tiers, the sled 4, rod, silver kirp, fish cellar and woodshed 3, the bow 2 (the second of maple), arrows are made again and again,
+/* The fish cellar has 7 tiers, the pack 5, the sled 4, rod, silver kirp and woodshed 3, the bow 2 (the second of maple), arrows are made again and again,
  * skis once. */
-static int tier_max(int u) { return u == UP_AXE ? NAXE : u == UP_PACK ? NPACK : u == UP_MEAL || u == UP_TIPS || u == UP_SPOON || u == UP_CORD ? 99 : u == UP_TENT || u == UP_NET || u == UP_LONG ? 1 : u == UP_SLED ? 4 : u == UP_KIRP || u == UP_BUCKET || u == UP_CELLAR || u == UP_SHED || u < UP_BOW ? 3 : u == UP_BOW || u >= UP_BUCKET ? 2 : u == UP_SKIS ? 1 : 99; }
+static int tier_max(int u) { return u == UP_AXE ? NAXE : u == UP_PACK ? NPACK : u == UP_MEAL || u == UP_TIPS || u == UP_SPOON || u == UP_CORD ? 99 : u == UP_TENT || u == UP_NET || u == UP_LONG ? 1 : u == UP_SLED ? 4 : u == UP_CELLAR ? NCELLAR : u == UP_KIRP || u == UP_BUCKET || u == UP_SHED || u < UP_BOW ? 3 : u == UP_BOW || u >= UP_BUCKET ? 2 : u == UP_SKIS ? 1 : 99; }
 static int tier_of(int u) { return u == UP_AXE ? S.axe : u == UP_NET ? S.net_min > 0 : u == UP_LONG ? S.long_min > 0 : u == UP_SKIS ? S.skis : u == UP_TENT ? S.tent : u == UP_BUCKET ? S.bucket : u == UP_CELLAR ? S.cellar_tier : u == UP_SHED ? S.shed_tier : u == UP_PACK ? S.pack_tier : u == UP_STILL ? S.still_tier : u == UP_KIRP ? S.sil_kirp : u == UP_ARROWS || u == UP_TIPS || u == UP_SPOON || u == UP_CORD || u == UP_MEAL ? 0 : S.tier[u]; }
 static int cord_cost(int u) { return u == UP_BOW ? TUN.bow_cord : u == UP_NET ? TUN.net_cord : u == UP_LONG ? TUN.long_cord : u == UP_PACK && (S.pack_tier == 2 || S.pack_tier == 3) ? TUN.pack_cord : 0; }   /* the bowstring and the net (Dec 25), the bigger packs' straps */
 static int fish_need(int u) { return u == UP_NET ? TUN.net_lv : u == UP_LONG ? TUN.long_lv : 0; }
 static int axe_lv(int t) { return t <= 1 ? TUN.axe1_lv : t == 2 ? TUN.axe2_lv : t == 3 ? TUN.axe3_lv : t == 4 ? TUN.axe4_lv : TUN.axe5_lv; }
 static int wood_need(int u) { return u == UP_AXE ? axe_lv(S.axe + 1) : 0; }
 static int silver_cost(int u) { return u == UP_TIPS ? TUN.silver_per_tips : u == UP_KIRP ? TUN.silver_per_kirp : (u == UP_CELLAR || u == UP_SHED) && tier_of(u) == 2 ? TUN.silver_per_store : u == UP_SLED && tier_of(u) == 3 ? TUN.silver_per_sled : u == UP_AXE && S.axe == NAXE - 1 ? TUN.silver_per_axe : u == UP_PACK && S.pack_tier == NPACK - 1 ? TUN.silver_per_pack : 0; }
+static int roe_cost(int u) { return u == UP_CELLAR && S.cellar_tier >= CELLAR_LOGS ? TUN.roe_per_cellar : 0; }
 /* the stores grow only once their room is dug */
 static int store_dug(int u) { return u == UP_CELLAR ? S.rooms > RM_CELLAR : u == UP_SHED ? S.rooms > RM_SHED : u == UP_STILL ? S.rooms > RM_STILL : 1; }
 static const char *dig_first(int u) { return u == UP_CELLAR ? "DIG THE FISH CELLAR FIRST" : u == UP_SHED ? "DIG THE WOODSHED FIRST" : "DIG THE PUSKAR ROOM FIRST"; }
-static const Recipe *recipe(int u) { return u == UP_AXE ? &AXE[imin(S.axe, NAXE - 1)] : u == UP_PACK && S.pack_tier >= 2 ? &PACK_MORE[imin(S.pack_tier, NPACK - 1) - 2] : u == UP_SLED && tier_of(u) == 3 ? &SLED_LAST : &RECIPE[u][imin(tier_of(u), 2)]; }
+static const Recipe *recipe(int u) { return u == UP_AXE ? &AXE[imin(S.axe, NAXE - 1)] : u == UP_PACK && S.pack_tier >= 2 ? &PACK_MORE[imin(S.pack_tier, NPACK - 1) - 2] : u == UP_SLED && tier_of(u) == 3 ? &SLED_LAST : roe_cost(u) ? &CELLAR_ROE : &RECIPE[u][imin(tier_of(u), 2)]; }
 static int can_craft(int u, int report)
 {
     if (u == UP_ARROWS && S.arrows > 99 - TUN.arrows_made) { if (report) say("THE QUIVER IS FULL"); return 0; }
@@ -5589,6 +5683,7 @@ static int can_craft(int u, int report)
     if (S.box_maple < r->maple) { if (report) say("NOT ENOUGH MAPLE"); return 0; }
     if (S.bones < r->bones) { if (report) say("NOT ENOUGH BONES"); return 0; }
     if (S.silver < silver_cost(u)) { if (report) say(S.ore ? "SMELT THE ORE IN THE SAUNA" : !S.bed_fur && TUN.wolf_silver ? "YOUR FIRST WOLF GIVES SILVER" : "SILVER IS IN THE BEAR'S CAVE"); return 0; }
+    if (S.roe < roe_cost(u)) { if (report) say("IT TAKES ROE: CATCH SALMON"); return 0; }
     if (u == UP_TIPS && !plain_arrows()) { if (report) say("MAKE PLAIN ARROWS FIRST"); return 0; }
     return 1;
 }
@@ -5617,6 +5712,7 @@ static void craft_finish(int u)
     S.box[TR_SPRUCE] -= r->spruce; S.box[TR_PINE] -= r->pine; S.box[TR_BIRCH] -= r->birch; S.box_maple -= r->maple; S.bones -= r->bones;
     S.silver = (uint8_t)(S.silver - silver_cost(u));
     S.cord = (uint8_t)(S.cord - cord_cost(u));
+    S.roe = (uint16_t)(S.roe - roe_cost(u));
     int l0 = lv(S.craft_xp);
     S.craft_xp += r->xp;
     SB b = sb(R.msg, sizeof R.msg);
@@ -7302,6 +7398,8 @@ static void draw_bear_eyes(void)
 /* The werewolf (art/scripts/libahunt.py). Always in front. Until it is lured out, there are only
  * its eyes in the den (draw_cave). It prowls on its hind legs, howls, charges on all fours, gets up on its hind legs when it is near, draws its arm
  * back before each blow, flinches from silver, and falls down dead. */
+#define WERE_STEP 2                       /* a frame of the prowl for every so many px, the ground its feet cover in it (libahunt.py PROWL), so they don't slide */
+static int were_steps(void) { return (R.were.dir < 0 ? WORLD_W - (R.were.xf >> 8) : R.were.xf >> 8) / WERE_STEP; }
 static const Sprite *were_sprite(int *f)
 {
     uint32_t t;
@@ -7318,10 +7416,17 @@ static const Sprite *were_sprite(int *f)
         *f = t < 560 ? (int)(t / 112) : 5 + (int)(R.now / 80 & 1);
         return &SPR_a_were_howl;
     }
-    if (!R.were_mad) {                                   /* prowling: a step for every 9 px, so its feet don't slide */
-        const Sprite *s = R.were.moving ? &SPR_a_were_walk : &SPR_a_were_idle;
-        *f = R.were.moving ? (R.were.dir < 0 ? WORLD_W - (R.were.xf >> 8) : R.were.xf >> 8) / 9 % s->frames : anim_frame(s, 0);
-        return s;
+    if (!R.were_mad) {                                   /* roaming (Silver, Dec 27: better): it stalks, sniffs the ground and the air where it stops, and turns round */
+        if (R.were_turn && R.now - R.were_turn < WERE_TURN_MS) return &SPR_a_were_turn;
+        if (R.were.moving) { *f = were_steps() % SPR_a_were_prowl.frames; return &SPR_a_were_prowl; }
+        t = R.now - R.were_stop;
+        if (R.were_stop >> 4 & 1) t += 1500;             /* every other time only the air */
+        if (R.were_stop && t < 2850) {
+            *f = t < 180 ? 0 : t < 1500 ? 1 + (int)(t / 170 & 1) : t < 1700 || t >= 2700 ? 3 : 4 + (int)(t / 260 & 1);
+            return &SPR_a_were_sniff;
+        }
+        *f = anim_frame(&SPR_a_were_idle, 0);
+        return &SPR_a_were_idle;
     }
     if (R.were.moving) {
         const Sprite *s = iabs(px() - (R.were.xf >> 8)) > WERE_REACH + 34 ? &SPR_a_were_run : &SPR_a_were_walk;
@@ -7335,12 +7440,23 @@ static const Sprite *were_sprite(int *f)
     return &SPR_a_were_idle;
 }
 static int were_down(void) { return S.were == 2 && R.now - R.were_die_at > 1000; }   /* it lies there: behind you */
-static void draw_were(void)
+/* its eyes (column, row) in the 128x98 frames, anchor (60, 97), as libahunt.py prints them: idle 4, prowl 20, sniff 6, turn 1 */
+static const uint8_t WERE_EYE[31][2] = {{87, 45}, {87, 44}, {88, 43}, {87, 44},
+    {90, 55}, {90, 56}, {91, 57}, {91, 58}, {91, 57}, {91, 56}, {91, 55}, {91, 54}, {91, 54}, {90, 54}, {90, 55}, {90, 56}, {90, 56}, {89, 55}, {89, 54}, {89, 53}, {89, 52}, {89, 51}, {90, 52}, {90, 53},
+    {88, 64}, {89, 79}, {92, 79}, {85, 54}, {81, 33}, {81, 31}, {74, 56}};
+static void draw_were(void)                 /* from the forest above too */
 {
-    if (!in_cave() || !(were_out() || (S.were == 2 && R.were_body))) return;
-    int x = R.were.xf >> 8, f;
+    if (!R.beasts_ok || !(were_out() || (S.were == 2 && R.were_body))) return;
+    int x = R.were.xf >> 8, f, flip = R.were.dir < 0;
+    if (x < cam - 80 || x > cam + SCREEN_W + 80) return;
     const Sprite *s = were_sprite(&f);
-    spr_anchor(s, f, x, CAVE_FLOOR, R.were.dir < 0);
+    if (s == &SPR_a_were_prowl) x = flip ? WORLD_W - were_steps() * WERE_STEP : were_steps() * WERE_STEP;
+    if (s == &SPR_a_were_turn && R.now - R.were_turn < WERE_TURN_MS / 2) flip = !flip;      /* still the old way */
+    spr_anchor(s, f, x, CAVE_FLOOR, flip);
+    if (!R.were_mad && S.were != 2) {        /* they burn in the dark as the bear's do */
+        const uint8_t *e = WERE_EYE[f + (s == &SPR_a_were_prowl ? 4 : s == &SPR_a_were_sniff ? 24 : s == &SPR_a_were_turn ? 30 : 0)];
+        if (s != &SPR_a_were_hurt && s != &SPR_a_were_howl) gfx_light((flip ? x + 60 - e[0] : x - 60 + e[0]) - cam, vy(CAVE_FLOOR - 97 + e[1]), 9, 46 + sway(700, 26, 0), 0, 0, SCREEN_W, SCREEN_H);
+    }
     /* silver smokes in the wound, and longer when it is dead */
     uint32_t t = R.now - R.were_hurt_at, len = S.were == 2 ? 3200 : 900;
     if (!R.were_hurt_at || t >= len) return;
@@ -8703,7 +8819,6 @@ static void draw_net(void)
 /* The longline between its two holes (Silver, Dec 27): a cord with a hook every so often, the bait on it or the fish that took it. */
 static void draw_long(void)
 {
-    static const uint8_t KIND[8] = {F_PIKE, F_BURBOT, F_PIKE, F_ZANDER, F_PIKE, F_BURBOT, F_PIKE, F_ZANDER};   /* what they are is drawn when you lift it, as in the net */
     int a, b, n = long_hooks(), fish = long_fish();
     if (gear_ends(F_LONG, &a, &b) < 2) return;
     int x0 = S.holes[a].x, x1 = S.holes[b].x, w = imax(1, x1 - x0), deep = 0;
@@ -8713,16 +8828,17 @@ static void draw_long(void)
         int x = (2 * k + 1) * w / (2 * n), top = 61 + 12 * x * (w - x) / (w * w), end = top + 6 + (n > 1 ? (2 * k < n ? 2 * k : 2 * k - ((n - 1) | 1)) * imax(12, line_end(x0 + x) - top - 4) / (n - 1) : 0), bait = S.hooks >> 2 * k & 3;
         x += x0; deep = imax(deep, end);
         if (k < fish || !bait) gfx_rect(x - cam, vy(top), 1, vy(end) - vy(top), C_I);
-        if (k < fish) fish_at(hooked_spr(KIND[k]), KIND[k], 0, x, end, 2 * k >= n || x0 < OFS + 700, 0);   /* tails outwards, by the shore away from it */
+        if (k < fish) fish_at(hooked_spr(S.on_hook[k]), fish_ok(S.on_hook[k]), 0, x, end, 2 * k >= n || (on_lake(x0) && x0 < OFS + 700), 0);   /* tails outwards, by the shore away from it */
+        else if (bait && on_river(x)) { gfx_rect(x - cam, vy(top), 1, vy(end) - vy(top), C_I); spr_world(&SPR_a_bait, anim_frame(&SPR_a_bait, 0), x - 2, end, 0); }   /* as on an und there */
         else if (bait) draw_bait_fish(BAITS[bait - 1], x, end, (uint32_t)k + 40u, 0);
         else { gfx_rect(x - 2 - cam, vy(end) - 1, 1, 2, C_S); gfx_rect(x - 1 - cam, vy(end) + 1, 1, 1, C_S); gfx_rect(x - cam, vy(end), 1, 1, C_S); }   /* a bare hook */
     }
     draw_gear_box(F_LONG, (x0 + x1) / 2, deep + 9);
 }
-/* The und over a hole with an end of the net or the longline: its flag is up when that is full. One end alone hangs down in a bundle. */
+/* The und over a hole with an end of the net or the longline: its flag is up when the net is full or the longline has a fish. One end alone hangs down in a bundle. */
 static void draw_gear_end(int g, int hx)
 {
-    int out = gear_out(g), full = out && gear_cap(g) && gear_fish(g) >= gear_cap(g);
+    int out = gear_out(g), full = out && gear_cap(g) && gear_fish(g) >= (g == F_LONG ? 1 : gear_cap(g));
     spr_world(full ? &SPR_tipup_up : &SPR_tipup_down, 0, hx - 11, 22 + (full && ((R.now / 250) & 1) ? -1 : 0), 0);
     gfx_rect(hx - cam, vy(52), 1, vy(60) - vy(52), C_O);
     if (out) return;
@@ -9985,7 +10101,7 @@ static void draw_cellar(void)                          /* R.show_pack 2, cellar_
     }
     if (top > 0) gfx_text_center(72, 30, "↑", C_Y);                          /* more above, more below */
     if (top + CELLAR_ROWS < rows) gfx_text_center(76, 209, "↓", C_Y);
-    if (m) draw_item_card(&S.cellar[cellar_at(k[sel])], 152, 306);
+    if (m) { Item it = cellar_item(cellar_at(k[sel])); draw_item_card(&it, 152, 306); }
 }
 #define PACK_ROWS 6                    /* rows of places on the pack's screen */
 static void draw_pack(void)
@@ -10161,19 +10277,20 @@ static void draw_craft(void)
         gfx_text(20, y + 4, buf, C_W);
         if (tier_of(u) >= tier_max(u)) {
             gfx_text_right(300, y + 4, u == UP_SKIS || u == UP_TENT || u == UP_CORD || u == UP_NET || u == UP_LONG ? "MADE" : "MAX", C_Y);
-            gfx_text(20, y + 15, u == UP_BOW ? "MAPLE BOW: HOLD B, LET GO" : u == UP_SKIS ? "WORN ON SNOW AND ICE" : u == UP_BUCKET ? "MAPLE BUCKET: 12 SOUPS" : u == UP_KIRP ? "LAKE AND RIVER, ALL WINTER" : u == UP_TENT ? "FAR ICE. BRING LOGS FOR ITS STOVE" : u == UP_NET || u == UP_LONG ? "↑ AT TWO LAKE HOLES CLOSE TOGETHER" : "FULLY UPGRADED", C_L);
+            gfx_text(20, y + 15, u == UP_BOW ? "MAPLE BOW: HOLD B, LET GO" : u == UP_SKIS ? "WORN ON SNOW AND ICE" : u == UP_BUCKET ? "MAPLE BUCKET: 12 SOUPS" : u == UP_KIRP ? "LAKE AND RIVER, ALL WINTER" : u == UP_TENT ? "FAR ICE. BRING LOGS FOR ITS STOVE" : u == UP_NET ? "↑ AT TWO LAKE HOLES CLOSE TOGETHER" : u == UP_LONG ? "↑ AT TWO HOLES CLOSE TOGETHER" : "FULLY UPGRADED", C_L);
             continue;
         }
         if (u == UP_ROD) { char eb[32]; SB e = sb(eb, sizeof eb); ss(&e, "JIG -"); si(&e, rod_und_pct(S.tier[u] + 1)); ss(&e, "% LINE -"); si(&e, rod_und_pct(S.tier[u] + 1)); ss(&e, "%"); gfx_text_right(300, y + 4, eb, C_Y); }
         else if (u == UP_KIRP) { char eb[24]; SB e = sb(eb, sizeof eb); ss(&e, "KIRP -"); si(&e, kirp_pct(S.sil_kirp + 1)); ss(&e, "% WAIT"); gfx_text_right(300, y + 4, eb, C_Y); }
         else if (u == UP_AXE) { char eb[32]; SB e = sb(eb, sizeof eb); ss(&e, "SPEED +"); si(&e, TUN.axe_fast_pct); ss(&e, "% LOGS +"); si(&e, TUN.axe_log_pct); ss(&e, "%"); gfx_text_right(300, y + 4, eb, C_Y); }
         else if (u == UP_CORD) { char eb[24]; SB e = sb(eb, sizeof eb); ss(&e, "FIBRES "); si(&e, S.fibres); gfx_text_right(300, y + 4, eb, C_Y); }
-        else gfx_text_right(300, y + 4, u == UP_BOW && S.tier[u] ? "FAR, TAKES BEAR" : u == UP_BUCKET && S.bucket ? (S.bucket > 1 ? "3X WATER" : "2X WATER") : EFFECT[u], C_Y);
+        else gfx_text_right(300, y + 4, u == UP_BOW && S.tier[u] ? "FAR, TAKES BEAR" : u == UP_BUCKET && S.bucket ? (S.bucket > 1 ? "3X WATER" : "2X WATER") : roe_cost(u) ? "+25 FISH" : EFFECT[u], C_Y);
         if (!store_dug(u)) { gfx_text(20, y + 15, dig_first(u), C_R); continue; }
         const Recipe *r = recipe(u);
         b = sb(buf, sizeof buf); if (fish_need(u)) { ss(&b, "FISHING "); si(&b, fish_need(u)); ss(&b, ":"); } else if (wood_need(u)) { ss(&b, "WOODCUT "); si(&b, wood_need(u)); ss(&b, ":"); } else { ss(&b, "LV"); si(&b, r->lv); } ss(&b, " "); cost_text(&b, r);
         if (silver_cost(u)) { if (r->spruce + r->pine + r->birch + r->maple + r->bones) ss(&b, " "); si(&b, silver_cost(u)); ss(&b, " SILVER"); }
         if (cord_cost(u)) { ss(&b, " "); si(&b, cord_cost(u)); ss(&b, " CORD"); }
+        if (roe_cost(u)) { si(&b, roe_cost(u)); ss(&b, " ROE (YOU HAVE "); si(&b, S.roe); ss(&b, ")"); }
         if (u == UP_CORD) { si(&b, TUN.cord_fibres); ss(&b, " FIBRES"); }
         if (u == UP_SPOON) { int w = WOOD_ORDER[R.spoon_wood]; ss(&b, sel ? "< 1 " : "1 "); ss(&b, TREE[w].name); if (sel) ss(&b, " >"); ss(&b, " +"); si(&b, spoon_xp(w)); ss(&b, " XP"); }
         if (u == UP_TIPS) { ss(&b, " "); si(&b, TUN.silver_tips); ss(&b, " ARROWS"); }
@@ -11051,7 +11168,7 @@ static void draw_bite_flags(void)
     int west = 0, east = 0;
     for (int i = 0; i < S.nholes; i++) {
         const Hole *h = &S.holes[i];
-        if (!h->fish || !h->flag) continue;
+        if (h->fish == F_LONG ? !long_fish() || long_fish() < hooks_baited() : !h->fish || !h->flag) continue;   /* the longline when it can't catch more */
         int seen = !S.under && h->x - cam >= -12 && h->x - cam < SCREEN_W + 12;   /* its own BITE! box shows */
         if (seen) continue;
         if (h->x < cam + SCREEN_W / 2) west = 1; else east = 1;
