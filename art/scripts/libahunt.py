@@ -10,6 +10,9 @@ Frames (cell 128 x 98, anchor (60, 97) = bottom middle, faces right):
   were_howl.png  7  sinks down, rises, throws its head back and howls (the last two repeat)
   were_run.png   8  the charge, on all fours
   were_walk.png  6  close to you: up on its hind legs, claws out
+  were_prowl.png 20 roaming: a low stalk, 2 px of ground a frame, so its feet stay where they are put
+  were_sniff.png 6  a stop: down to the ground, two of sniffing it, up, and two of sniffing the air
+  were_turn.png  1  half way round when it turns back
   were_claw.png  6  arm back, higher, the slash, its end, and up again
   were_hurt.png  2  silver burns it
   were_die.png   7  staggers, falls on its knees and then its face; the last one stays
@@ -274,6 +277,31 @@ def walk(k):
                 hn=(92 + 3 * s, 50 + 5 * s, 5 + 10 * s), hf=(89 - 3 * s, 42 - 5 * s, -5 - 10 * s), hack=1.2, ear=22, tail=196 + 10 * s)
 
 
+PROWL = 20                              # frames, 2 px of ground each: game.c's WERE_STEP
+
+
+def prowl(k):
+    """The stalk: head low and swinging a little, the weight sinking onto each foot, hands hanging and going against the legs."""
+    t = k / PROWL; c = 2 * math.pi * t; s, dip = math.sin(c), math.cos(2 * c - 0.7)      # dip: down just after a foot lands, twice a round
+
+    def toe(u):
+        u %= 1.0
+        if u < 0.6: return (65 - 40 * u, 84, 26 * max(0, u - 0.38) / 0.22)               # on the ground: back as fast as it goes forward
+        v = (u - 0.6) / 0.4; e = v * v * (3 - 2 * v)
+        return (41 + 24 * e, 84 - 9 * math.sin(math.pi * v ** 0.8), 50 * (1 - v) ** 1.3 - 8 * math.sin(math.pi * v) * v)
+    tn, tf = toe(t), toe(t + 0.5)
+    return pose(hip=(50, 55.5 + 1.3 * dip), sho=(65.5 + 0.8 * s, 41.5 + 1.8 * dip), head=(84 + 0.8 * s, 43 + 2.0 * math.cos(2 * c - 1.5) + 1.2 * s),
+                ha=15 + 4 * math.sin(c - 0.6), jaw=9 + 3 * math.sin(c + 1), tn=tn, tf=tf,
+                hn=(76 - 8.5 * s, 68 + 1.2 * dip - 2.5 * abs(s), 78 - 16 * s), hf=(75 + 8.5 * s, 66 + 1.2 * dip - 2.5 * abs(s), 78 + 16 * s),
+                hack=1.0 + 0.08 * dip, ear=12 + 6 * math.sin(c + 0.8), tail=192 + 9 * math.sin(c - 1))
+
+
+STAND = dict(tn=(60, 84, 0), tf=(44, 84, 0))
+LOW = pose(hip=(50, 57), sho=(66, 51), head=(83, 65), ha=34, jaw=5, hn=(74, 80, 60), hf=(68, 79, 70), hack=0.85, ear=4, tail=186, **STAND)
+LOW2 = pose(hip=(50, 57), sho=(66.5, 51.5), head=(86, 66.5), ha=27, jaw=9, hn=(74, 80, 60), hf=(68, 79, 70), hack=0.9, ear=-4, tail=180, **STAND)
+AIR = pose(hip=(51, 52), sho=(60, 33), head=(76, 25), ha=-20, jaw=5, hn=(74, 62, 82), hf=(68, 60, 88), hack=1.1, ear=-6, tail=206, **STAND)
+AIR2 = pose(hip=(51, 52), sho=(60, 32.4), head=(77, 23), ha=-28, jaw=9, hn=(74, 61, 80), hf=(68, 59, 86), hack=1.2, ear=8, tail=211, **STAND)
+TURN = pose(hip=(56, 55), sho=(60, 38), head=(68, 42), ha=38, jaw=6, hn=(66, 68, 88), hf=(62, 67, 95), hack=1.05, ear=20, tail=222, tn=(62, 84, 0), tf=(54, 84, 6))
 FEET = dict(tn=(64, 84, 0), tf=(42, 84, 10))
 WIND1 = pose(hip=(51, 54), sho=(60, 35), head=(76, 32), ha=6, jaw=16, hn=(54, 18, -115), hf=(84, 50, 10), hack=1.3, ear=30, tn=(62, 84, 0), tf=(42, 84, 8))
 WIND2 = pose(hip=(50, 54), sho=(57, 33), head=(72, 29), ha=0, jaw=28, hn=(43, 8, -130), hf=(82, 44, 0), hack=1.45, ear=36, tn=(62, 84, 0), tf=(42, 84, 10))
@@ -293,13 +321,17 @@ SETS = {
              pose(sho=(64, 34), head=(81.5, 32), ha=9, jaw=12, hn=(78, 61, 72), hf=(72.5, 58, 80), hack=1.18, tail=204),
              pose(sho=(64, 35), head=(81, 33), ha=11, jaw=10, hn=(77.5, 62.5, 78), hf=(72, 59.5, 84), hack=1.08, tail=202)],
     'howl': [mix(IDLE, SINK, 0.5), SINK, mix(SINK, RISE, 0.6), RISE, mix(RISE, HOWL, 0.65), HOWL, HOWL2],
-    'run': [run(k) for k in range(8)], 'walk': [walk(k) for k in range(6)],
+    'run': [run(k) for k in range(8)], 'walk': [walk(k) for k in range(6)], 'prowl': [prowl(k) for k in range(PROWL)],
+    'sniff': [mix(pose(**STAND), LOW, 0.55), LOW, LOW2, mix(LOW, AIR, 0.55), AIR, AIR2], 'turn': [TURN],
     'claw': [WIND1, WIND2, SLASH, FOLLOW, mix(FOLLOW, IDLE, 0.45), mix(FOLLOW, IDLE, 0.8)],
     'hurt': [HURT, HURT2], 'die': [HURT, D1, D2, D3, D4, D5, D6],
 }
 
 if __name__ == '__main__':
     rows = []
+    for name in ('idle', 'prowl', 'sniff', 'turn'):          # game.c's WERE_EYE
+        eyes = [rot((p['head'][0] + 5.8, p['head'][1] - 1.9), p['ha'], p['head']) for p in SETS[name]]
+        print(name, ', '.join('{%d, %d}' % (round(x), round(y + YO)) for x, y in eyes))
     with ProcessPoolExecutor(min(8, os.cpu_count() or 1)) as ex: done = iter(list(ex.map(draw, [p for ps in SETS.values() for p in ps])))
     for name, ps in SETS.items():
         f = [next(done) for _ in ps]
@@ -307,6 +339,6 @@ if __name__ == '__main__':
         a = np.concatenate(f, 1); rows.append(a)
         Image.fromarray(a).save(os.path.join(PNG, 'were_%s.png' % name)); print('were_%s.png' % name, len(f), W, H)
     if len(sys.argv) > 1:
-        pv = Image.new('RGBA', (W * 8, H * len(rows)), (31, 32, 48, 255))
+        pv = Image.new('RGBA', (W * PROWL, H * len(rows)), (31, 32, 48, 255))
         for i, a in enumerate(rows): im = Image.fromarray(a); pv.paste(im, (0, i * H), im)
         pv.resize((pv.width * 2, pv.height * 2), Image.NEAREST).save(sys.argv[1])

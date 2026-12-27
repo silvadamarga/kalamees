@@ -117,6 +117,7 @@ EXTRA_ANIMS = [('river_npc', 'river_npc.png', 4, 700, 1, 12, 27),   # art/script
                # art/scripts/libahunt.py: the werewolf; draw_were() picks the frames itself, except idle, run and walk
                ('were_idle', 'were_idle.png', 4, 210, 1, 60, 97), ('were_howl', 'were_howl.png', 7, 1000, 0, 60, 97),
                ('were_run', 'were_run.png', 8, 75, 1, 60, 97), ('were_walk', 'were_walk.png', 6, 95, 1, 60, 97),
+               ('were_prowl', 'were_prowl.png', 20, 1000, 0, 60, 97), ('were_sniff', 'were_sniff.png', 6, 1000, 0, 60, 97), ('were_turn', 'were_turn.png', 1, 1000, 0, 60, 97),
                ('were_claw', 'were_claw.png', 6, 1000, 0, 60, 97), ('were_hurt', 'were_hurt.png', 2, 1000, 0, 60, 97),
                ('were_die', 'were_die.png', 7, 1000, 0, 60, 97),
                ('fall_maple', 'fall_maple.png', 8, 206, 0, 24, 66),   # art/scripts/maple.py

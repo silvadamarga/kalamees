@@ -196,7 +196,7 @@ GEAR = {  # RECIPE's order (the UP_ enum in game.c): what each step gives, in Es
     'SKIS': [('lumel ja jääl {skis_pct}% kõndimise kiirusest', '{skis_pct}% of walking speed on snow and ice')],
     'BUCKET': [('vesi jääaugust', 'water from an ice hole'), ('suur pang: kaks korda rohkem vett', 'big bucket: twice as much water'),
                ('vahtrapang: kolm korda rohkem vett kui esimeses', 'maple bucket: three times the water of the first')],
-    'FISH CELLAR': [('+{cellar_step} kohta', '+{cellar_step} places')] * 3, 'WOODSHED': [('+{shed_step} palki', '+{shed_step} logs')] * 3,
+    'FISH CELLAR': [('+{cellar_step} kohta', '+{cellar_step} places')] * 3 + [('+{cellar_roe_step} kohta', '+{cellar_roe_step} places')] * 4, 'WOODSHED': [('+{shed_step} palki', '+{shed_step} logs')] * 3,
     'PACK': [('+{pack_step} kohta', '+{pack_step} places')] * 5,
     'PUSKAR STILL': [('+1 pudel korraga ({still_spuds} kartulit pudel)', '+1 bottle at a time ({still_spuds} potatoes each)')] * 2,
     'SILVER TIPS': [('üks tabamus tapab hundi', 'one hit fells a wolf')],
@@ -240,6 +240,7 @@ def tech_tree():
 def gear_table():
     steps = recipe_steps()
     sled4 = tuple(map(int, re.search(r'Recipe SLED_LAST = \{([\d, ]+)\};', GAME)[1].split(',')))   # the sled's 4th step
+    roe_lv = int(re.search(r'Recipe CELLAR_ROE = \{(\d+)', GAME)[1])      # the cellar's 4th to 7th step
     packs = [tuple(map(int, p.split(','))) for p in re.findall(r'\{([\d, ]+)\}', re.search(r'Recipe PACK_MORE\[NPACK - 2\] = \{(.*?)\};', GAME)[1])]   # its 3rd to 5th step
     axes = [tuple(map(int, a.split(','))) for a in re.findall(r'\{([\d, ]+)\}', re.search(r'Recipe AXE\[NAXE\] = \{(.*?)\};', GAME)[1])]
     axe_names = re.findall(r'"([^"]+)"', re.search(r'AXE_NAME\[NAXE\] = \{(.*?)\}', GAME)[1])
@@ -263,6 +264,9 @@ def gear_table():
                 lv, spruce, pine, birch, bones, _, maple = packs[t - 2]
                 more = tx(', {pack_cord} nööri', ', {pack_cord} cords') if t < 4 else tx(', hõbe {silver_per_pack}', ', silver {silver_per_pack}')
                 out.append((f'<b>{word(name)}</b> {t + 1}', lv, cost(spruce, pine, birch, maple, bones) + more.format(**TUNE), tx(*g).format(**TUNE)))
+                continue
+            if name == 'FISH CELLAR' and t > 2:   # only salmon roe
+                out.append((f'<b>{word(name)}</b> {t + 1}', roe_lv, tx('kalamari {roe_per_cellar}', 'salmon roe {roe_per_cellar}').format(**TUNE), tx(*g).format(**TUNE)))
                 continue
             lv, spruce, pine, birch, bones, _, maple = steps[3 * i + t] if t < 3 else sled4
             out.append((f'<b>{word(name)}</b>' + (f' {t + 1}' if len(gives) > 1 else ''), lv,

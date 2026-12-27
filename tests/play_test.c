@@ -30,6 +30,7 @@ static void sane(void)
     MUST(S.rooms <= NROOMS && S.mode <= 2);
     for (int i = 0; i < S.npack; i++) MUST(S.pack[i].k != IT_NONE);
     for (int i = 0; i < S.ncellar; i++) MUST(S.cellar[i].k != IT_NONE);
+    for (int k = 0; k < long_fish(); k++) MUST(S.on_hook[k] && S.on_hook[k] < NFISH);
     for (int i = 0; i < S.nsled; i++) MUST(S.sled[i] < NTR);
     for (int i = 0; i < S.nholes; i++) MUST(S.holes[i].fish < NFISH || S.holes[i].fish == F_NET || S.holes[i].fish == F_LONG);
     for (int i = 0; i < NTREES_ALL; i++) MUST(tree(i)->left <= tree_logs(tree(i)->kind));
@@ -67,7 +68,7 @@ static void gifts(void)
     for (int i = 0; i < 4; i++) tree(r(NTREES_ALL))->nest = 200;
     /* pack, sled and cellar often full or nearly: that is where one too many would go wrong */
     static const uint8_t K[] = {IT_PR, IT_PC, IT_KR, IT_KC, IT_RR, IT_TR};
-    if (r(2)) S.pack_tier = (uint8_t)(r(2) ? 2 : tier_max(UP_PACK)), S.tier[UP_SLED] = 4, S.cellar_tier = 3;
+    if (r(2)) S.pack_tier = (uint8_t)(r(2) ? 2 : tier_max(UP_PACK)), S.tier[UP_SLED] = 4, S.cellar_tier = (uint8_t)tier_max(UP_CELLAR);
     for (S.npack = 0; S.npack < pack_cap() - r(3); S.npack++) S.pack[S.npack] = (Item){.k = K[r(6)], .cm = 30, .g = {100, 1}, .made = S.t};
     for (S.nsled = 0; S.nsled < sled_cap() - r(3); S.nsled++) S.sled[S.nsled] = (uint8_t)r(NTR);
     for (int left = r(3), x = OFS + 640; x < FAR_X + 400 && S.nholes < MAX_HOLES - left; x += 60) {
@@ -75,7 +76,7 @@ static void gifts(void)
         for (int i = 0; i < S.nholes; i++) near |= iabs(S.holes[i].x - x) < TUN.hole_gap;
         if (!near && iabs(x - NEIGH_HOLE) >= TUN.hole_gap) S.holes[S.nholes++] = (Hole){.x = (int16_t)x, .made = S.t, .empty = r(2) ? S.t + 600 : 0};
     }
-    for (S.ncellar = 0; S.ncellar < cellar_cap() - r(6); S.ncellar++) S.cellar[S.ncellar] = (Item){.k = K[r(6)], .cm = 30, .g = {100, 1}};
+    for (S.ncellar = 0; S.ncellar < cellar_cap() - r(6); S.ncellar++) S.cellar[S.ncellar] = (Stored){.k = K[r(6)], .cm = 30, .g = {100, 1}};
     tent_ice();
 }
 

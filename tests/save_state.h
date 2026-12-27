@@ -4,13 +4,13 @@
 #define LEN(a) ((int)(sizeof(a) / sizeof *(a)))
 #define BIG_FISH(i) ((i) % 5 == 0 ? IT_KR : (i) % 5 == 1 ? IT_KC : (i) % 5 == 2 ? IT_PR : IT_PC)
 
-static void put_item(const char *name, int n, Item *it, int32_t made)
-{
-    PUT(name, n, it->k, BIG_FISH(n)); PUT(name, n, it->made, made + n);
 #ifdef WITH_cm
-    if (HAS("+cm")) { PUT(name, n, it->cm, 20 + n % 60); PUT(name, n, it->g[0], n); PUT(name, n, it->g[1], 2); }
+#define PUT_SIZE(name, n, it) if (HAS("+cm")) { PUT(name, n, (it)->cm, 20 + (n) % 60); PUT(name, n, (it)->g[0], n); PUT(name, n, (it)->g[1], 2); }
+#else
+#define PUT_SIZE(name, n, it)
 #endif
-}
+/* a macro: it is an Item, or since v53 a Stored in the cellar */
+#define put_item(name, n, it, age) do { PUT(name, n, (it)->k, BIG_FISH(n)); PUT(name, n, (it)->made, (age) + (n)); PUT_SIZE(name, n, it) } while (0)
 /* A tree every third of which is chopped down. Its kind comes from new_winter(). */
 static void put_tree(const char *name, int n, Tree *t)
 {

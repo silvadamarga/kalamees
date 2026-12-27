@@ -165,6 +165,48 @@ static void longline(void)
     for (int i = 0; i < max_lines() - 1; i++) { CHECK(drill_room(x + 150 + 50 * i) == -2); S.holes[S.nholes++] = (Hole){.x = x + 150 + 50 * i, .made = S.t, .fish = i < max_lines() - 2 ? F_PIKE : F_NONE, .ready_s = m_clock + 90000}; }
 }
 
+/* The longline is an und wherever one goes: the rivers from their levels on, the first with no bait, the bait's size for the wels, the fish's real
+ * size with its records and all its XP; and it says when the first one bites. */
+static void longline_as_und(void)
+{
+    int at[3] = {FAR_X + 200, (RIVER_ICE0 + RIVER_ICE1) / 2 - 25, (BLACK_ICE0 + BLACK_ICE1) / 2 - 25}, seen[NFISH] = {0}, off = 0;
+    for (int w = 0; w < 3; w++) for (int go = 0; go < 25; go++) {
+        winter(); S.fish_xp = 1000000; S.under = 0; S.food = FOOD_MAX; S.pack_tier = 5; S.npack = 0; S.long_min = 1; S.wx_seed = (uint32_t)go * 77u + 1u;
+        S.nholes = 2; S.holes[0] = (Hole){.x = (int16_t)at[w], .made = S.t}; S.holes[1] = (Hole){.x = (int16_t)(at[w] + 50), .made = S.t};
+        S.were = 2; set_px(at[w] + 25);
+        for (int i = 0; w != 1 && i < 8; i++) { add_item(IT_RR); S.pack[i].cm = (uint8_t)(20 + i); }
+        CHECK(net_fits(0) == F_LONG); net_set(0); CHECK(long_wants(1) == (w != 1)); net_set(1);
+        CHECK(hooks_baited() == TUN.long_hooks && S.npack == (w == 1 ? 0 : 8 - TUN.long_hooks) && S.hook_cm[0] == (w == 0 ? 20 : w == 1 ? 0 : 27));
+        SimOut o = {0};
+        for (int i = 0; i < TUN.long_hooks * long_every(); i++) { S.food = FOOD_MAX; sim_minute(&o); }
+        CHECK(o.flags == 1 && long_fish() == TUN.long_hooks);
+        int xp = 0, n = 0, xp0 = S.fish_xp;
+        S.npack = 0; gear_lift_finish(); n = S.npack; off += TUN.long_hooks - n;
+        if (w == 0) CHECK(n == TUN.long_hooks);
+        for (int i = 0; i < n; i++) { int f = item_fish(S.pack[i].k); seen[f] |= 1 << w; xp += fish_xp_of(f); CHECK(S.pack[i].cm && (S.pack[i].g[0] | S.pack[i].g[1]) && *ever_g(f)); }
+        CHECK(S.fish_xp == xp0 + xp && !S.on_hook[0] && hooks_baited() == (w == 1 ? TUN.long_hooks : 0));
+        if (w == 1) { gear_take(F_LONG); CHECK(S.npack == n && !gear_out(F_LONG)); }      /* no bait to give back */
+    }
+    CHECK(seen[F_TROUT] == 2 && seen[F_GRAYLING] == 2 && seen[F_PIKE] == 1 && seen[F_WELS] == 4 && seen[F_ASP] == 4 && (seen[F_BURBOT] & 5) == 5 && off > 0);
+    /* too low a level for the river, and not from one water to another or with the net */
+    winter(); S.long_min = 1; S.nholes = 2; S.holes[0] = (Hole){.x = (int16_t)at[1], .made = S.t}; S.holes[1] = (Hole){.x = (int16_t)(at[1] + 50), .made = S.t};
+    S.fish_xp = 0; CHECK(!net_fits(0)); S.fish_xp = 1000000; CHECK(net_fits(0) == F_LONG); S.long_min = 0; S.net_min = 1; CHECK(!net_fits(0));
+}
+/* The cellar: logs, bones and silver up to 150, then 3 roe for 25 more, four times, and all of it holds and comes out again. */
+static void cellar_to_250(void)
+{
+    winter(); S.craft_xp = 1000000; S.rooms = NROOMS; S.cellar_tier = 3; S.roe = 2; S.ncellar = 0;
+    CHECK(cellar_cap() == 150 && !can_craft(UP_CELLAR, 0)); S.roe = 13;
+    for (int cap = 175; cap <= 250; cap += 25) { craft_finish(UP_CELLAR); CHECK(cellar_cap() == cap); }
+    CHECK(S.roe == 1 && S.cellar_tier == tier_max(UP_CELLAR) && !can_craft(UP_CELLAR, 0));
+    for (int i = 0; i < 260; i++) { S.npack = 1; S.pack[0] = (Item){.k = IT_KC, .cm = (uint8_t)(i % 90 + 1), .g = {(uint8_t)i, 3}, .made = S.t - i}; cellar_store(); }
+    CHECK(S.ncellar == 250 && S.npack == 1);
+    save_now(); memset(&S, 0, sizeof S); CHECK(load_save() && S.ncellar == 250);
+    S.npack = 0; cellar_take(IT_KC); cellar_remove(100); cellar_take(IT_KC);
+    CHECK(S.ncellar == 247 && S.pack[0].made == S.t && S.pack[1].made == S.t - 1 && S.pack[1].cm == 2 && S.pack[1].g[0] == 1 && S.pack[1].g[1] == 3);
+    CHECK(food_idle_min() > 0);
+}
+
 /* The darkest forest: its headlamp (the first werewolf's crystal) lights by itself and is out again elsewhere.
  * You see a little without it and a little more in its beam ahead of you: the snow is darker behind you, but not black. */
 static int bright_of(uint32_t q) { return (int)((q >> 16 & 255) + (q >> 8 & 255) + (q & 255)); }
@@ -216,13 +258,14 @@ static void wolf_gives_fur_and_head(void)
     S.were = 1; S.were_hits = (uint8_t)(TUN.were_arrows - 1); S.under = 1; set_px(LAIR_CX + 60); R.were.xf = LAIR_CX << 8; R.arr_ug = 1; R.arr_sil = 1;
     CHECK(arrow_hits(LAIR_CX) == AH_GONE && S.were == 2 && !S.wolf_head);
 }
-/* The werewolf keeps to the den's end until silver has hit it or it has been killed; then it walks the whole cave.
- * It lets you be while you are on the rope. */
+/* With you in the cave the werewolf keeps to the den's end until silver has hit it or it has been killed; then it walks the whole cave, and so it does
+ * whenever you are not down there. It lets you be while you are on the rope, and stays where it is when you climb out: you see it from above. */
 static void werewolf_roams(void)
 {
-    for (int k = 0; k < 3; k++) {                 /* only lured out, hit once, back from the dead */
+    for (int k = 0; k < 4; k++) {                 /* only lured out, hit once, back from the dead, only lured out and you are in the forest above */
         winter();
         S.bear_suit = 1; S.bear_dead = S.t | 1; S.were = k == 2 ? 3 : 1; S.were_hits = k == 1; frames(2);
+        S.under = k < 3; S.px = CAVE_X;
         int lo = 1 << 30, hi = 0;
         for (int i = 0; i < 20 * 60 * 50; i++) { were_update(20, 0); R.now += 20; lo = imin(lo, R.were.xf >> 8); hi = imax(hi, R.were.xf >> 8); }
         CHECK(lo >= CAVE_L + 36 && lo < CAVE_L + 60);
@@ -231,6 +274,10 @@ static void werewolf_roams(void)
     S.under = 1; set_px(CAVE_X); R.were.xf = CAVE_X << 8; R.were_mad = 0;
     R.act = ACT_CLIMB_DOWN; were_update(20, CAVE_X); CHECK(!R.were_mad);
     R.act = ACT_NONE; were_update(20, CAVE_X); CHECK(R.were_mad);
+    S.under = 0; S.were = 1; S.were_hits = 0; were_update(20, CAVE_X); CHECK(!R.were_mad && R.were.xf >> 8 == CAVE_X && R.were.dir < 0);
+    int f; CHECK(were_sprite(&f) == &SPR_a_were_sniff);
+    for (int i = 0; i < 50 * 60 && !R.were.moving; i++) { R.now += 20; were_update(20, CAVE_X); }
+    CHECK(were_sprite(&f) == &SPR_a_were_prowl || were_sprite(&f) == &SPR_a_were_turn);
 }
 static void headlamp_lights_itself(void)
 {
@@ -358,7 +405,7 @@ static void black_river_fish(void)
     S.pack[0].k = IT_RR; S.pack[0].cm = 15; S.npack = 1;
     set_line(0, F_PIKE); CHECK(!S.holes[0].fish && S.npack == 1);
     S.fish_xp = 1000000;
-    CHECK(!net_hole(&S.holes[0]) && leg_out(x) < 0);
+    CHECK(!gear_water(F_NET, x) && leg_out(x) < 0);
     set_line(0, F_PIKE); CHECK(S.holes[0].fish == F_ASP || S.holes[0].fish == F_BURBOT || S.holes[0].fish == F_ZANDER || S.holes[0].fish == F_WELS); CHECK(S.npack == 0);
     int32_t t = 0, tw = 0;                    /* an hour of the pike's weather without a wels, and one with it (in any weather: it goes before the forecast's fish) */
     for (int32_t h = S.born; h < S.born + 60 * DAY && (!t || !tw); h += 60) { S.t = h; if (wels_hour(wx_now())) tw = h; else if (hot_fish() == F_PIKE) t = h; }
@@ -804,7 +851,8 @@ static void ide_lives_in_the_lake(void)
     black_hole();
     S.nholes = 2; S.holes[1] = S.holes[0]; S.holes[1].x = OFS + 700;
     S.holes[0].kfish = S.holes[1].kfish = F_IDE;
-    migrate(50);
+    static const Item none[V51_PACK];
+    migrate(50, none);
     CHECK(S.holes[0].kfish == F_EEL && S.holes[1].kfish == F_IDE);
 }
 
@@ -1266,7 +1314,7 @@ static void home_meals_fill_less(void)
     for (int k = 0; k < 3; k++) {
         winter(); S.under = 1; set_px(OFS + 440); S.stove = 600; S.food = 0; S.npack = S.ncellar = 0;
         Item it = {.k = IT_KC, .cm = 60};
-        if (k == 2) S.cellar[S.ncellar++] = it; else S.pack[S.npack++] = it;
+        if (k == 2) cellar_add(&it, 0); else S.pack[S.npack++] = it;
         if (!k) { eat_item(0); by_hand = S.food; CHECK(by_hand > 0); continue; }
         SimOut o = {0}; int stock = food_idle_min(); home_upkeep(&o);
         CHECK(o.ate == 1 && !S.npack && !S.ncellar && iabs(S.food - by_hand / 100 * TUN.home_eat_pct) <= 100 && S.food < by_hand);
@@ -1335,6 +1383,8 @@ int main(void)
     lines_and_net_wait();
     net_takes_one_line();
     longline();
+    longline_as_und();
+    cellar_to_250();
     too_dark_without_lamp();
     wolf_gives_fur_and_head();
     werewolf_roams();
