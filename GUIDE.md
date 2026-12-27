@@ -173,11 +173,11 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   From a baited line, wels get away 50% of the time while you pull them up, asp 45%, burbot and zander 25%, 5 points less for each rod tier. On the kirp only the fight decides. The longline and the net don't go in here.
 - **Far ice** (east of the lake): the fish bite as well as by the shore, but the very biggest keep to the deep
   here, and there are more bream and zander.
-- **Longline** (from the workbench): a line with 5 hooks between two holes, 5 unds' worth. Drill two on the lake close together (as near as the game lets you, or a little further) and press ↑ at each.
-  Every hook takes a small fish from your pack as bait. It catches a pike, burbot or zander every hour and a half until the bait is gone, also with the game closed. A lifts the fish, A again baits the empty hooks,
-  and ↑ at one of its holes takes it out with the bait left on it. It takes none of your lines, its holes don't count towards how many you can have, and you can have it and the net out at once. Its fish give half the XP and set no records.
+- **Longline** (from the workbench): a line with 6 hooks between two holes. Drill two on the lake close together (as near as the game lets you, or up to about twice as far) and press ↑ at each.
+  Every hook takes a small fish from your pack as bait. It catches a pike, burbot or zander every half an hour until the bait is gone, also with the game closed. A lifts the fish, A again baits the empty hooks,
+  and ↑ at one of its holes takes it out with the bait left on it. It takes one of your lines, its holes don't count towards how many you can have, and you can have it and the net out at once. Its fish give half the XP and set no records.
 - **Net** (from the workbench), better still: it catches fish by itself, also with the game closed. It hangs between two holes: drill two on the lake close together (as near as the game lets you,
-  or a little further) and press ↑ at each. Each gets an und with an end of the net and no bait fish. The net takes none of your lines, and its holes don't count towards how many you can have. Then it catches a fish every hour,
+  or up to about twice as far) and press ↑ at each. Each gets an und with an end of the net and no bait fish. The net takes one of your lines, and its holes don't count towards how many you can have. Then it catches a fish every half an hour,
   3 in 10 whitefish and 3 in 10 pike, burbot or zander. At 12 fish it is full and stops until you lift it: stand there and press A. Its fish give half the XP and set no records.
   ↑ at an empty net takes it out, so you can set it elsewhere. Its holes don't freeze over while it is in.
 - Each hole gives 10 fish, then it is fished out for an hour: ice fills it and melts from below, and the tag under it shows the time left. Holes freeze over for good after a day, but one with a line or a hooked fish in it
@@ -246,7 +246,7 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
 - **Bone meal**: 20 bones a bag, as many as you like. It feeds the compost pile (more potatoes, sooner, and fat worms) or the worm bed (fat worms). You carry the bags, so the wolf and the bear take them.
 - **Cord**: 3 fibres, as many as you like. Each bow needs one for its string. The fibres come from the bark of the old
   **willow** at the bog's west end (A, 6 fibres, enough for both bows, again after 8 hours), and 3 bird's nests in 20 have 3. The wolf and the bear take the fibres you carry; the cord stays at home.
-- **Longline** (Fishing 8): 10 bones + 3 cord. Made once, a line with 5 hooks between two holes, see [Fishing](#fishing).
+- **Longline** (Fishing 8): 10 bones + 3 cord. Made once, a line with 6 hooks between two holes, see [Fishing](#fishing).
 - **Net** (Fishing 12): 4 pine + 6 cord. Made once, it fishes by itself, see [Fishing](#fishing).
 - **Bow**: 4 spruce + 1 cord. Then the **maple bow** (level 2): 3 maple + 6 bones + 1 cord. A full draw takes 0.6 s
   instead of 1 s and the arrow flies about 185 px instead of 134.

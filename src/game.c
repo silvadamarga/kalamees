@@ -1282,6 +1282,8 @@ static void migrate(int from)
 }
 
 static void tent_ice(void);
+static int net_every(void);
+static int net_cap(void);
 static int load_save(void)
 {
     static Save tmp;
@@ -1322,6 +1324,7 @@ static int load_save(void)
     if (from < 29) mset((uint8_t *)&S + V29_START, 0, sizeof S - V29_START);
     migrate(from);
     S.pad_trap = 0;
+    S.net_min = (uint16_t)imin(S.net_min, 1 + net_every() * net_cap());   /* a full net from when it took longer has no more than it holds */
     S.fat = (uint16_t)imin(S.fat, S.worms); S.heap_fat = (uint8_t)imin(S.heap_fat, S.heap); S.bed_fat = (uint8_t)imin(S.bed_fat, S.wbed + S.wgrow);
     tent_ice();
     if (!S.under && S.px > walk_end()) S.px = (int16_t)walk_end();   /* left in the darkest forest when everybody still had a lamp */
@@ -1523,7 +1526,7 @@ static int hung_minute(Item *a, int n, int smoke)   /* a minute over the fire; 1
  * holds net_cap(). What kind it was is drawn when you lift it. */
 static int net_every(void) { return iclamp(TUN.net_every_min, 1, 1440); }
 static int net_cap(void) { return iclamp(TUN.net_hold, 1, 40); }
-/* The longline (Silver, Dec 27: a line with five unds' hooks between two holes, better than an und, the net better still) fishes the
+/* The longline (Silver, Dec 27: a line with more hooks than an und between two holes, better than an und, the net better still) fishes the
  * same way, one fish every long_every() minutes, but each takes the bait off its hook: it stops when all baited hooks have one. */
 static int long_every(void) { return iclamp(TUN.long_every_min, 1, 1440); }
 static int long_hooks(void) { return iclamp(TUN.long_hooks, 1, 8); }
@@ -1860,7 +1863,7 @@ static int plot_stage(int i)
     int grow = plot_grow(p), el = S.t - p->planted;
     return el >= grow ? 4 : 1 + imax(0, el) * 3 / grow;
 }
-static int lines_out(void) { int n = 0; for (int i = 0; i < S.nholes; i++) if (S.holes[i].fish && S.holes[i].fish < F_NET) n++; return n; }   /* the net and the longline take none of them (Silver, Dec 26; it took 2) */
+static int lines_out(void) { int n = 0; for (int i = 0; i < S.nholes; i++) if (S.holes[i].fish && S.holes[i].fish < F_NET) n++; int a, b; return n + !!gear_ends(F_NET, &a, &b) + !!gear_ends(F_LONG, &a, &b); }   /* the net and the longline take one each, from their first end on (Silver, Dec 27; the net took none for a day, 2 before) */
 static int find_item(uint8_t k) { for (int i = 0; i < S.npack; i++) if (S.pack[i].k == k) return i; return -1; }
 /* A cooked fish to eat (they go bad): big ones first. */
 static int first_cooked(void)
@@ -4736,7 +4739,8 @@ static void press_a(void)
 
 __attribute__((noinline)) static int gear_at(int x)                       /* standing at the net or the longline, at either of its holes or between them: which one, 0 = neither */
 {
-    int a, b;
+    int a, b, hi = S.under ? -1 : hole_at(x);
+    if (hi >= 0) return S.holes[hi].fish >= F_NET && gear_out(S.holes[hi].fish) ? S.holes[hi].fish : 0;   /* another hole between its two (net_span) is its own */
     for (int g = F_NET; g <= F_LONG && !S.under; g++) if (gear_ends(g, &a, &b) == 2 && x >= S.holes[a].x - 12 && x <= S.holes[b].x + 12) return g;
     return 0;
 }
@@ -4755,11 +4759,11 @@ static int gear_pair(int g, int x, int hi)
     }
     return best;
 }
-/* Which of them can hang from a hole at x, no nearer than gap to the other one: the one with an end in already, else the net first. 0 = neither */
+/* Which of them can hang from a hole at x, no nearer than gap to the other one: the one with an end in already, else, with a line to spare, the net first. 0 = neither */
 __attribute__((noinline)) static int gear_for(int x, int hi, int gap)
 {
     int a, b;
-    for (int ends = 1; ends >= 0; ends--)
+    for (int ends = 1; ends >= (lines_out() >= max_lines()); ends--)
         for (int g = F_NET; g <= F_LONG; g++) {
             int i = gear_ends(g, &a, &b) == ends ? gear_pair(g, x, hi) : -1;
             if (i >= 0 && iabs(S.holes[i].x - x) >= gap) return g;
@@ -4782,7 +4786,7 @@ __attribute__((noinline)) static int hooks_bait(void)
     return n;
 }
 static void say_hooks(const char *t, int n) { SB b = sb(R.msg, sizeof R.msg); ss(&b, t); si(&b, n); ss(&b, "/"); si(&b, long_hooks()); }
-static void net_set(int hi)                     /* UP at such a hole: an und with an end of it. It takes none of your lines */
+static void net_set(int hi)                     /* UP at such a hole: an und with an end of it. Both ends together take one of your lines */
 {
     int a, b, g = net_fits(hi), n = gear_ends(g, &a, &b);
     Hole *h = &S.holes[hi];
@@ -8706,7 +8710,7 @@ static void draw_long(void)
     if (x1 + 50 < cam || x0 - 50 > cam + SCREEN_W) return;
     for (int x = 0; x <= w; x++) gfx_rect(x0 + x - cam, vy(61 + 12 * x * (w - x) / (w * w)), 1, 1, C_O);
     for (int k = 0; k < n; k++) {
-        int x = (2 * k + 1) * w / (2 * n), top = 61 + 12 * x * (w - x) / (w * w), end = top + 6 + (n > 1 ? 2 * k % (n | 1) * imax(12, line_end(x0 + x) - top - 4) / (n - 1) : 0), bait = S.hooks >> 2 * k & 3;
+        int x = (2 * k + 1) * w / (2 * n), top = 61 + 12 * x * (w - x) / (w * w), end = top + 6 + (n > 1 ? (2 * k < n ? 2 * k : 2 * k - ((n - 1) | 1)) * imax(12, line_end(x0 + x) - top - 4) / (n - 1) : 0), bait = S.hooks >> 2 * k & 3;
         x += x0; deep = imax(deep, end);
         if (k < fish || !bait) gfx_rect(x - cam, vy(top), 1, vy(end) - vy(top), C_I);
         if (k < fish) fish_at(hooked_spr(KIND[k]), KIND[k], 0, x, end, 2 * k >= n || x0 < OFS + 700, 0);   /* tails outwards, by the shore away from it */
