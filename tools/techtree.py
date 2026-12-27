@@ -58,9 +58,12 @@ def draw(w):
              tx('või linnupesast', "or a bird's nest"))
         node('cord', 1, word('CORD'), tx(f"{T['cord_fibres']} kiudu", f"{T['cord_fibres']} fibres"))
         right('willow', 'cord')
+        if has('long_lv'):
+            node('longline', 2, word('LONGLINE'), lv(fish, T['long_lv']), more=f"{cost(*steps['LONGLINE'][0][1:])}, {cords(T['long_cord'])}")
+            right('cord', 'longline')
         if has('net_lv'):
-            node('net', 2, word('FISH NET'), lv(fish, T['net_lv']), more=f"{cost(*steps['FISH NET'][0][1:])}, {cords(T['net_cord'])}")
-            right('cord', 'net')
+            node('net', 4, word('FISH NET'), lv(fish, T['net_lv']), more=f"{cost(*steps['FISH NET'][0][1:])}, {cords(T['net_cord'])}")
+            right('longline', 'net')          # over column 3: the maple's line to its bow goes down there
 
     lane(tx('Jaht ja hõbe', 'Hunting, silver'))
     bow, maple = steps['BOW'][0], steps['BOW'][1]

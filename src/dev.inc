@@ -78,7 +78,7 @@ static void dev_build(void)
         DEV_FIELD(0, dev_str2(tn[i], ".hi_ms"), "Trees", "Whole-tree chop time, slowest (ms at the required level)", t->hi_ms, 0, 0, 65535);
     }
     /* tuning: recipes, item.tier.field */
-    static const char *const un[NUP] = {"rod", "sled", "bow", "arrows", "skis", "bucket", [UP_TENT] = "tent", [UP_CORD] = "cord", [UP_NET] = "net"};
+    static const char *const un[NUP] = {"rod", "sled", "bow", "arrows", "skis", "bucket", [UP_TENT] = "tent", [UP_CORD] = "cord", [UP_LONG] = "longline", [UP_NET] = "net"};
     static const char *const tiers[3] = {".1.", ".2.", ".3."};
     for (int u = 0; u < NUP; u++)
         for (int t = 0; t < 3; t++) {
@@ -132,6 +132,7 @@ static void dev_build(void)
     DEV_FIELD(1, "wolf_head", "Stuff", "The werewolf's head: 0 none, 1 got it, 2 wearing it", S.wolf_head, 0, 0, 2);
     DEV_FIELD(1, "were_hits", "Stuff", "Silver arrows in the werewolf", S.were_hits, 0, 0, 99);
     DEV_FIELD(1, "net_min", "Stuff", "Net: 0 not made, else 1 + minutes it has fished between its two holes", S.net_min, 0, 0, 65535);
+    DEV_FIELD(1, "long_min", "Stuff", "Longline: 0 not made, else 1 + minutes it has fished between its two holes", S.long_min, 0, 0, 65535);
     DEV_FIELD(1, "fibres", "Stuff", "Fibres for cord", S.fibres, 0, 0, 99);
     DEV_FIELD(1, "cord", "Stuff", "Cord at home", S.cord, 0, 0, 99);
     DEV_FIELD(1, "worms", "Stuff", "Worms for the kirp", S.worms, 0, 0, 99);
@@ -293,7 +294,7 @@ DEV_EXPORT(dev_action) int dev_action(int a, int arg, int arg2)
         add_item((uint8_t)arg);
         return 1;
     case DA_BITE_NOW:
-        for (int i = 0; i < S.nholes; i++) if (S.holes[i].fish && S.holes[i].fish != F_NET && !S.holes[i].flag) S.holes[i].ready_s = R.now_s;   /* the net never bites */
+        for (int i = 0; i < S.nholes; i++) if (S.holes[i].fish && S.holes[i].fish < F_NET && !S.holes[i].flag) S.holes[i].ready_s = R.now_s;   /* the net never bites */
         return 1;
     case DA_TREES_BACK:
         for (int i = 0; i < NTREES_ALL; i++) tree(i)->left = (int8_t)tree_logs(tree(i)->kind);
@@ -412,7 +413,7 @@ DEV_EXPORT(dev_restore) int dev_restore(void)
     if (!load_save()) return 0;
     int64_t d = plat_unix_time() - S.clock;
     S.clock += d;
-    for (int i = 0; i < S.nholes; i++) if (S.holes[i].fish != F_NET) S.holes[i].ready_s += d;
+    for (int i = 0; i < S.nholes; i++) if (S.holes[i].fish < F_NET) S.holes[i].ready_s += d;
     R.pxf = S.px << 8;                  /* save_now() writes the position from R */
     save_now();
     game_init();

@@ -295,13 +295,17 @@ NTREES_W is 14, Save.trees_w keeps 15 slots and tree() skips slot 0. at_willow g
 ACT_FIBRE strips it: three pulls of anim.py's 'bark' (row appended to the committed atlas), bark_step says where he is and draw_willow bares the trunk along with his hands, a third a pull, from the stripped picture (gfx_clip_y1). The willow is not in TREE_POS: it can't be chopped, and birds and nests leave it alone. willow.png has it whole and stripped (art/scripts/willow.py). Keep WILLOW_X off the X of a
 treasure map (TMAP): A strips bark there and would never dig. UP_CORD at the bench turns cord_fibres 3 into S.cord, each bow, the maple one too (Silver, Dec 25), takes bow_cord (cord_cost); a bow you have stays.
 No save bump, all in old pad bytes: S.fibres (carried, beasts take them), S.cord (at home), S.willow_wait (minutes left, counted down in sim_minute).
+Longline (Silver, Dec 27: "between the ordinary und and the net", a line with five unds' hooks between two holes, and the net better still; the numbers are Claude's, tune section Longline): UP_LONG at the bench, Fishing long_lv 8, long_cord 3 and 10 bones.
+It hangs and is set like the net below and shares its code: the gear_ functions take g, F_NET or F_LONG (201); which one goes into a hole is gear_for (the one with an end in, else the net first). Each of the long_hooks 5 takes a small fish out of the pack (hooks_bait, the kind chosen last first).
+S.hooks has them, 2 bits a hook, the next to bite in the lowest: place in BAITS + 1. S.long_min counts as S.net_min, up to long_every_min 90 a baited hook. The fish are lake_big() with that hook's bait, drawn when lifted, and get net_xp_pct. gear_take gives the bait back, at the kind's smallest size, as the real one is not kept.
+Both are old pad bytes (no save bump). With both out and 5 lines and a jig hole that is all MAX_HOLES 10. To stay ahead the net went from 8 fish, one in 90 min, to 12, one in 60: still full after 12 h. longline.png is only for the wiki.
 Fish net (Dec 25, an idea from the players: fishing should count for more; all numbers are Claude's, tune section Net): UP_NET at the bench, made once a winter for cord
 (cord_cost) and a Fishing level (fish_need). S.net_min (old pad bytes, no save bump) is 0 = not made, else 1 + the minutes fished: sim_minute counts it up to net_every * net_cap,
-so it works with the game closed. net_lift_finish draws the fish when you lift them, takes what fits in the pack and leaves the rest. Ordinary sizes, no trophies, no records sent,
+so it works with the game closed. gear_lift_finish draws the fish when you lift them, takes what fits in the pack and leaves the rest. Ordinary sizes, no trophies, no records sent,
 net_xp_pct 50 % of the XP. A fish trap by the shore was made with it and taken out before it went live (Silver, Dec 25); its save bytes, pad_trap, are zeroed on load.
 It hangs (Silver, Dec 25: two holes close together, an und in each, no bait fish) between two lake holes hole_gap to net_span (80 px) apart, not the tent's and none that rests. Its ends are holes with
 fish = F_NET (200, no fish kind) and a ready_s that never comes, so they stay open and never bite. They count neither as lines (lines_out) nor as holes (drill_room; Silver, Dec 26; the net took 2 lines before), and the hole that makes the pair may be one over the limit, so it goes in with every line out. No save bump: the holes were saved already. net_set (UP, before the
-baited line when net_fits) puts an end in, net_take (UP again) lifts the fish first and then takes both ends out. S.net_min counts only while both are in (net_out) and starts again at 1 when they come out.
+baited line when net_fits) puts an end in, gear_take (UP again) lifts the fish first and then takes both ends out. S.net_min counts only while both are in (gear_out) and starts again at 1 when they come out.
 draw_net draws it as wide as the holes are apart; net.png is only for the wiki. Far ice or not is asked where you lift it: more bream and zander there.
 Spoons (Silver, Dec 24: a wood sink that levels Crafting, any wood, 1 log 1 spoon, to collect, and soup needs one; few designs to keep
 the size down; the numbers are Claude's): UP_SPOON, spoon_finish, can_soup. Save v45: S.spoon[wood][design], this winter only like the rest. What is on the
@@ -450,7 +454,7 @@ the dev dashboard (build_dev.sh) is the place for fast time and skips. An old st
 - rules_test.c: single rules that broke once, played with buttons and a clock. A bug fixed in game.c gets a function here.
 - page_test.mjs: the page's own js_load on missing and damaged saves.
 - play_test.c: random buttons, gifts and places, from every test save and 12 new winters, built with the address and undefined
-  behaviour sanitizers; sane() checks the state after every frame. It reaches about 87% of game.c's lines, but not lifting the net, mining or the shops. A failure
+  behaviour sanitizers; sane() checks the state after every frame. It reaches about 87% of game.c's lines, but not lifting the net or the longline, mining or the shops. A failure
   names the game and the frame; the same run fails at the same place. gifts() must keep to what the game itself could give, or it finds faults of its own.
 - wasm_test.mjs: the same saves and a new winter through build/kalamees.wasm in tools/sim.mjs.
 A new Save field: a line in fields.h. A new SAVE_VERSION: tests/make_save.sh once, and commit the save.

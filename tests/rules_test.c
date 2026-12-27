@@ -100,13 +100,13 @@ static void lines_and_net_wait(void)
     S.net_min = 1;
     m_clock += TUN.escape_s - 300; frames(2);
     CHECK(S.nholes == 3 && S.holes[0].fish == F_PIKE && S.holes[0].flag);
-    CHECK(net_out() && net_fish() == imin(net_cap(), (TUN.escape_s - 300) / 60 / net_every()));
+    CHECK(gear_out(F_NET) && net_fish() == imin(net_cap(), (TUN.escape_s - 300) / 60 / net_every()));
     m_clock += 600; frames(2);
     int pike = 0;                         /* its hole may have frozen over by now */
     for (int i = 0; i < S.nholes; i++) pike += S.holes[i].fish == F_PIKE;
     CHECK(!pike);
     m_clock += 26 * 3600; frames(2);
-    CHECK(net_out() && net_fish() == net_cap());
+    CHECK(gear_out(F_NET) && net_fish() == net_cap());
 }
 
 /* The net takes no line: with all of them out there is still room for its two holes, and with it in for all the lines. */
@@ -121,8 +121,41 @@ static void net_takes_no_line(void)
     CHECK(drill_room(x + TUN.hole_gap) == -2 && drill_room(x + 200) == n);           /* next to it for the net, elsewhere that one freezes over */
     S.holes[S.nholes++] = (Hole){.x = x + TUN.hole_gap, .made = S.t};
     CHECK(net_fits(n)); net_set(n); CHECK(net_fits(n + 1)); net_set(n + 1);
-    CHECK(net_ends(&a, &b) == 2 && lines_out() == n && drill_room(x + 200) == -2);   /* and one to jig in */
+    CHECK(gear_ends(F_NET, &a, &b) == 2 && lines_out() == n && drill_room(x + 200) == -2);   /* and one to jig in */
     S.holes[0].fish = F_NONE; CHECK(lines_out() == n - 1);
+}
+
+/* The longline: five hooks, a small fish from the pack on each, a fish every long_every() until those are gone; A lifts them and
+ * baits again, UP takes it out with the bait left on it. It takes no line, and goes in beside the net. */
+static void longline(void)
+{
+    winter(); S.fish_xp = 1000000; S.under = 0; S.food = FOOD_MAX; S.pack_tier = 3; S.npack = S.nholes = 0; S.long_min = 1;
+    int x = OFS + 700, a, b;
+    for (int i = 0; i < 2; i++) S.holes[S.nholes++] = (Hole){.x = x + 50 * i, .made = S.t};
+    for (int i = 0; i < 4; i++) { add_item(i ? IT_PR : IT_RR); S.pack[i].cm = 15; }
+    CHECK(net_fits(0) == F_LONG); net_set(0); CHECK(S.npack == 4 && !gear_out(F_LONG));
+    CHECK(net_fits(1) == F_LONG); net_set(1); CHECK(gear_out(F_LONG) && hooks_baited() == 4 && !S.npack && !lines_out());
+    set_px(x + 25); CHECK(gear_at(px()) == F_LONG && !gear_fish(F_LONG));
+    m_clock += 60 * (2 * long_every() + 5); frames(2);
+    CHECK(long_fish() == 2);
+    m_clock += 60 * 3 * long_every(); frames(2);
+    CHECK(long_fish() == 4 && S.long_min == 1 + 4 * long_every());                    /* no more bait, no more fish */
+    int big = S.caught_pike + S.caught_burbot + S.caught_zander;
+    S.npack = 0; gear_lift_finish();
+    CHECK(S.npack == 4 && S.caught_pike + S.caught_burbot + S.caught_zander == big + 4 && !S.hooks && S.long_min == 1);
+    S.npack = 0; for (int i = 0; i < 7; i++) { add_item(IT_UR); S.pack[i].cm = 10; }
+    S.food = FOOD_MAX; R.act = ACT_NONE; gear_a(F_LONG); CHECK(hooks_baited() == TUN.long_hooks && S.npack == 7 - TUN.long_hooks);
+    m_clock += 60 * (long_every() + 5); frames(2);
+    S.npack = 0; gear_lift_finish(); CHECK(S.npack == 1 && hooks_baited() == TUN.long_hooks - 1);
+    S.npack = pack_cap(); gear_take(F_LONG); CHECK(gear_out(F_LONG));                 /* no room for the bait */
+    S.npack = 0; gear_take(F_LONG); CHECK(!gear_out(F_LONG) && S.npack == TUN.long_hooks - 1 && S.pack[0].k == IT_UR && S.long_min == 1 && !S.hooks);
+    /* both of them, and every line */
+    S.net_min = 1; CHECK(net_fits(0) == F_NET); net_set(0); CHECK(net_fits(1) == F_NET); net_set(1);
+    x += 100;
+    for (int i = 0; i < 2; i++) { CHECK(drill_room(x + 50 * i) == -2); S.holes[S.nholes++] = (Hole){.x = x + 50 * i, .made = S.t}; }
+    CHECK(net_fits(2) == F_LONG); net_set(2); net_set(3);
+    CHECK(gear_ends(F_NET, &a, &b) == 2 && gear_ends(F_LONG, &a, &b) == 2 && !lines_out());
+    for (int i = 0; i < max_lines() + 1; i++) { CHECK(drill_room(x + 150 + 50 * i) == -2); S.holes[S.nholes++] = (Hole){.x = x + 150 + 50 * i, .made = S.t, .fish = i < max_lines() ? F_PIKE : F_NONE, .ready_s = m_clock + 90000}; }
 }
 
 /* The darkest forest: its headlamp (the first werewolf's crystal) lights by itself and is out again elsewhere.
@@ -756,7 +789,7 @@ static void ide_lives_in_the_lake(void)
     for (int i = 0; i < 300 && !S.caught_black[0]; i++) {
         S.npack = 0; S.net_min = (uint16_t)(1 + TUN.net_hold * net_every());
         int perch = S.caught_perch, ide = 0, p = 0;
-        net_lift_finish();
+        gear_lift_finish();
         for (int k = 0; k < S.npack; k++) { ide += S.pack[k].k == IT_IR; p += S.pack[k].k == IT_PR; }
         CHECK(S.caught_black[0] == ide && S.caught_perch == perch + p);
     }
@@ -1294,6 +1327,7 @@ int main(void)
     clock_set_back();
     lines_and_net_wait();
     net_takes_no_line();
+    longline();
     too_dark_without_lamp();
     wolf_gives_fur_and_head();
     werewolf_roams();
