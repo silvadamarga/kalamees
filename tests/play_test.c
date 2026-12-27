@@ -31,7 +31,7 @@ static void sane(void)
     for (int i = 0; i < S.npack; i++) MUST(S.pack[i].k != IT_NONE);
     for (int i = 0; i < S.ncellar; i++) MUST(S.cellar[i].k != IT_NONE);
     for (int i = 0; i < S.nsled; i++) MUST(S.sled[i] < NTR);
-    for (int i = 0; i < S.nholes; i++) MUST(S.holes[i].fish < NFISH || S.holes[i].fish == F_NET);
+    for (int i = 0; i < S.nholes; i++) MUST(S.holes[i].fish < NFISH || S.holes[i].fish == F_NET || S.holes[i].fish == F_LONG);
     for (int i = 0; i < NTREES_ALL; i++) MUST(tree(i)->left <= tree_logs(tree(i)->kind));
 }
 
@@ -60,6 +60,7 @@ static void gifts(void)
     S.arrows = 8; S.sil_arrows = 4; S.puskar = 1;
     S.roe = 2; S.thermos = 1; S.tent = 1; S.tier[UP_BOW] = 2;
     if (!S.net_min) S.net_min = 1;
+    if (!S.long_min) S.long_min = 1;
     if (!S.dig_until && !r(3)) S.rooms = NROOMS;
     if (!r(3)) S.radio = S.low = S.aqua = S.altar = S.sauna = S.wroom = 1;
     if (!r(3)) S.jar[r(NLEG)] = 1;

@@ -172,7 +172,7 @@
     X(escape_s,        93600, "Fishing", "Hooked fish gets away after (real s; Silver, Dec 26: 26 h, so once a day is often enough; was 36000, and 10800 before)") \
     X(hole_catches,       10, "Fishing", "Fish per hole before it is fished out (Silver, Dec 23; was 8)") \
     X(hole_rest_min,      60, "Fishing", "Fished-out hole recovers after (game min)") \
-    X(holes_extra,         1, "Fishing", "Open holes allowed = lines you can set + this; resting holes and the net's two do not count (Silver: holes need a limit)") \
+    X(holes_extra,         1, "Fishing", "Open holes allowed = lines you can set + this; resting holes and the net's and the longline's two do not count (Silver: holes need a limit)") \
     X(water_light,        50, "Fishing", "Light shafts in the water: brightness (64 = one shade step, 0 = off); holes get 1.5x") \
     X(water_life,          1, "View: world", "Drifting specks and rising bubbles in the water (0 = off)") \
     X(fish_tint,          24, "View: world", "Fish in the water pulled toward the lake's teal by this % (blends them in)") \
@@ -407,9 +407,13 @@
     X(net_lv,              12, "Net", "Fishing level for the net (all of this section: Dec 25, numbers Claude's)") \
     X(net_cord,             6, "Net", "Cords in the net") \
     X(pack_cord,            2, "Cord", "Cords in the straps of the 3rd and the 4th pack upgrade, each (Dec 26; number Claude's)") \
-    X(net_every_min,       90, "Net", "The net catches one after (game min), also with the game closed") \
-    X(net_hold,             8, "Net", "Fish the net holds until you lift it") \
-    X(net_span,            80, "Net", "The net's two holes are at most this far apart (px; hole_gap at least)") \
+    X(net_every_min,       30, "Net", "The net catches one after (game min), also with the game closed (Silver, Dec 27: 30, like the longline; was 90)") \
+    X(net_hold,            12, "Net", "Fish the net holds until you lift it (was 8)") \
+    X(net_span,           112, "Net", "The net's or the longline's two holes are at most this far apart (px; hole_gap at least; Silver, Dec 27: a bit further, was 80)") \
+    X(long_lv,              8, "Longline", "Fishing level for the longline (Silver, Dec 27: between the und and the net; numbers Claude's)") \
+    X(long_cord,            3, "Longline", "Cords in the longline") \
+    X(long_hooks,           6, "Longline", "Its hooks, a fish each (Silver, Dec 27: 6; 8 at most)") \
+    X(long_every_min,      30, "Longline", "It catches one after (game min; Silver, Dec 27), also with the game closed, while a hook has bait") \
     X(net_white_pct,       30, "Net", "% of the net's fish that are whitefish") \
     X(net_big_pct,         30, "Net", "% of the net's fish that are pike, burbot or zander, the rest small lake fish") \
     X(net_roach_pct,       40, "Net", "The net's small lake fish: % roach of what the three below leave, the rest perch (the odds the kirp had before its depths)") \
@@ -417,7 +421,7 @@
     X(net_ide_pct,          4, "Net", "...% ide") \
     X(net_bream_pct,        3, "Net", "...% bream") \
     X(net_bream_far_pct,   10, "Net", "...% bream on the far ice") \
-    X(net_xp_pct,          50, "Net", "Fishing XP for a fish from the net, % of one you caught yourself") \
+    X(net_xp_pct,          50, "Net", "Fishing XP for a fish from the net or the longline, % of one you caught yourself") \
     X(ore_pieces,          3, "Silver", "Pieces of ore in the silver veins in the bear's cave") \
     X(ore_regrow_min,    120, "Silver", "Mined out veins have silver again after (game min; Silver, Dec 23: 2 h, was a day)") \
     X(mine_ms,         10400, "Silver", "Breaking off one piece of ore takes (ms, before act_speed_pct) (Silver, Dec 23: longer, was 2400)") \

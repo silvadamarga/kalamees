@@ -49,3 +49,5 @@ F(task, 6) F(task_left, 2) F(task_cm, 0) F(task_n, 4) F(task_run, 3) F(line, 1) 
 F(fat, 2) F(heap_fat, 3) F(bed_fat, 5)
 /* respect for the undersized fish let go, in former pad bytes (Dec 26) */
 F(respect, 6) F(thanks, 3)
+/* the longline, in former pad bytes (Dec 27) */
+F(long_min, 0) F(hooks, 0)
