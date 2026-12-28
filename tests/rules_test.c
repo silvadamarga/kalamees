@@ -836,7 +836,7 @@ static void bait_matters(void)
 static void new_fish_are_fish(void)
 {
     winter();
-    for (int f = 1; f < NFISH; f++) CHECK(swim_spr(f)->fw <= 64 && swim_spr(f)->h <= 32);   /* a bigger picture comes in one size only (draw_sized_fish), and is too wide for the cards */
+    for (int f = 1; f < NFISH; f++) CHECK(fish_little(f)->fw <= 40 && fish_little(f)->h <= 15 && FISH_BIG[f - 1]->fw <= 116 && FISH_BIG[f - 1]->h <= 48);   /* the pack's places, and its large picture */
     for (int f = F_IDE; f < NFISH; f++) {
         CHECK(item_fish(RAW_OF[f]) == f && item_fish(COOKED_OF[f]) == f && item_fish(SMOKED_OF[f]) == f && item_fish(dried_of(f)) == f);
         CHECK(is_raw(RAW_OF[f]) && !is_raw(COOKED_OF[f]) && !is_raw(dried_of(f)));

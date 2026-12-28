@@ -14,6 +14,7 @@ sprites/icons, starved.png, and ps2p.ttf (Press Start 2P, OFL) for the font.
 
 Run: python3 art/export.py   (from the kalamees-src folder)
 """
+import functools
 import json
 import os
 import sys
@@ -30,15 +31,39 @@ PAL_NAMES = ['K', 'B2', 'B1', 'L', 'I', 'S', 'W', 'O', 'Q3', 'Q2', 'Q1', 'G2', '
 PAL_HEX = ['#0b1020', '#1d2a4f', '#3b4f80', '#8a88b4', '#7d9ac4', '#c3d4ea', '#f4f8fd', '#eba06a',
            '#0a232e', '#174554', '#2b6e7e', '#2f421c', '#6f8a3a', '#4a2f22', '#d9573a', '#f2c46a']
 PAL = [tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) for h in PAL_HEX]
+# The interface: oiled wood, iron, bone-white letters and amber (src/ui.inc), U_<name> in the game.
+UI = {'INK': 0x080606, 'BG': 0x1b1613, 'SLOT': 0x2c231c, 'SEL': 0x44301f, 'WOOD': 0x543c29, 'LIT': 0x856240, 'LOW': 0x322319, 'IRON': 0x767c86,
+      'BONE': 0xece0c8, 'AMB': 0xf0b248, 'MUT': 0xa38c70, 'RED': 0xe2654a, 'GRN': 0x9eb45c, 'COLD': 0x96b2d6, 'PLATE': 0x464b54, 'CAP': 0x966224}
+PAL += [(c >> 16, c >> 8 & 255, c & 255) for c in UI.values()]
 LUT = {c: i for i, c in enumerate(PAL)}
+# A colour nobody could tell from one the palette has becomes that one: CIE Lab, this far apart. Not the ones the game asks for (pal_find).
+SAME = 1.5
+ROUGH = {'i_%s.png' % n: 9 for n in ('meal', 'ore', 'bar', 'cord', 'fibre', 'arrow', 'tip', 'fat')}      # small ones make do with what is near
 KEY = 255          # transparent sprite pixel (GFX_KEY); never a colour
 SHADE_LEVELS = 3   # gfx_light() steps each way
 MAX_COLOURS = 255
 
 
+@functools.lru_cache(None)
+def lab(c):
+    v = [x / 255 for x in c]
+    v = [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in v]
+    x, y, z = (sum(m * n for m, n in zip(row, v)) for row in ((0.4124 / 0.95047, 0.3576 / 0.95047, 0.1805 / 0.95047), (0.2126, 0.7152, 0.0722), (0.0193 / 1.08883, 0.1192 / 1.08883, 0.9505 / 1.08883)))
+    x, y, z = (t ** (1 / 3) if t > 0.008856 else 7.787 * t + 16 / 116 for t in (x, y, z))
+    return 116 * y - 16, 500 * (x - y), 200 * (y - z)
+
+
+def lab_far(a, b):
+    return sum((p - q) ** 2 for p, q in zip(lab(a), lab(b))) ** 0.5
+
+
 def cidx(c, where=''):
     """Palette index of RGB colour c; a new colour is added to the palette."""
     i = LUT.get(c)
+    if i is None and c not in ASKED:
+        near = min(range(len(PAL)), key=lambda k: lab_far(c, PAL[k]))
+        if lab_far(c, PAL[near]) <= ROUGH.get(os.path.basename(where), SAME):
+            return near
     if i is None:
         if len(PAL) >= MAX_COLOURS:
             sys.exit('%s: colour %s does not fit, the palette is full (%d colours)' % (where, c, MAX_COLOURS))
@@ -82,12 +107,14 @@ SPRITES = [
     ('u_bear', 'u_bear.png'), ('u_fox', 'u_fox.png'), ('u_roots', 'u_roots.png'), ('u_antler', 'u_antler.png'),
     ('u_hoard', 'u_hoard.png'), ('u_sword', 'u_sword.png'), ('u_frog', 'u_frog.png'),
     ('u_lava', 'u_lava.png'), ('i_worm', 'i_worm.png'),   # art/scripts/lava.py (Silver: lava under the bog, worms)
+    ('i_meal', 'i_meal.png'), ('i_ore', 'i_ore.png'), ('i_bar', 'i_bar.png'), ('i_cord', 'i_cord.png'),
+    ('i_fibre', 'i_fibre.png'), ('i_arrow', 'i_arrow.png'), ('i_tip', 'i_tip.png'), ('i_fat', 'i_fat.png'),   # art/scripts/pack_icons.py
     ('tent', 'tent.png'),   # art/scripts/tent.py (Silver: the ice fishing tent)
     ('bucket', 'bucket.png'), ('bucket_e', 'bucket_e.png'), ('bucket_s', 'bucket_s.png'), ('bucket_se', 'bucket_se.png'),   # art/scripts/bucket.py (Silver: a tin bucket)
 ]
 # Extras the game draws only when a graphics idea for them is picked (art/ideas.py). Each is always
 # emitted; without an idea it is an empty sprite (frames 0) and costs no flash.
-OPTIONAL_ANIMS = ['neighbour_jig', 'fox_trot', 'raven_hop', 'burbot_swim', 'roach_swim']
+OPTIONAL_ANIMS = ['neighbour_jig', 'fox_trot', 'raven_hop']
 EXTRA_ANIMS = [('river_npc', 'people/river_npc.png', 4, 700, 1, 12, 27),   # (Silver)
                ('sleep', 'sleep.png', 4, 700, 1, 0, 19),   # art/sleep.py
                ('potato', 'potato.png', 6, 1000, 0, 8, 15),
@@ -135,6 +162,8 @@ SKY_MIX = [('B2', (0x4f, 0xd6, 0xa4), i * 11 - 3) for i in range(1, 7)] \
 
 # The darkest forest's own colours, near black to pale mist, and two of a glow: game.c (NIGHT_RGB) draws with them.
 NIGHT = (0x05080e, 0x0a111a, 0x0e1a25, 0x13242f, 0x19313d, 0x21414d, 0x2b5460, 0x3d8a8c, 0x86e0d2)
+
+ASKED = {(c >> 16, c >> 8 & 255, c & 255) for c in NIGHT + (0x1a0f11, 0x382e3a, 0x545460, 0x786254, 0x836b60, 0xa19f9c, 0x67666a, 0x7a4a2a, 0xa8683a)}      # the darkest forest, the bed's fur, the bear
 
 SKY_ART = ('world_v8.png', 'band_old.png', 'band_mix.png', 'band_bog.png', 'band_river.png')
 
@@ -351,6 +380,7 @@ def main():
     h.append('/* Palette as 0xRRGGBB: PAL_COLOURS colours, the rest 0. The first 16 have names. */')
     h.append('extern const uint32_t PALETTE_RGB[256];')
     h.append('enum { %s };' % ', '.join('C_%s' % n for n in PAL_NAMES))
+    h.append('enum { %s };      /* the interface */' % ', '.join('U_%s = %d' % (n, len(PAL_NAMES) + i) for i, n in enumerate(UI)))
     pal_at = len(h)
     h.append('')
     total = 0
@@ -396,7 +426,7 @@ def main():
             c.append('const Sprite SPR_a_%s = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0};  /* off */' % name)
             h.append('extern const Sprite SPR_a_%s;' % name)
     for name, (m, ai, am) in src.items():
-        if name.endswith(('_hooked', '_flop')) or name.startswith(('wels_big_', 'hang_')):      # the fish in the water and in his hand are fish_* now
+        if name.endswith(('_swim', '_hooked', '_flop', '_pack')) or name.startswith(('wels_big_', 'hang_')):      # live fish are fish_* now
             continue
         y, w, hh, n = m['y'], m['w'], m['h'], m['n']
         new = person(name, n, m['ms'])
@@ -417,6 +447,15 @@ def main():
         for z, s in enumerate(k['sizes']):
             idx, mask, used = to_idx(os.path.join(PNG, 'fish', s['file']))
             emit('fish_%s_%d' % (kind, z), idx, mask, used, idx.shape[1] // s['w'], s['w'], 0, 0, s['ax'], s['ay'])
+    for kind in fish:                                            # one large still for the pack and the cellar
+        idx, mask, used = to_idx(os.path.join(PNG, 'fish', 'big_%s.png' % kind))
+        emit('big_' + kind, idx, mask, used, 1, idx.shape[1], 0, 0, 0, 0)
+        still = os.path.join(PNG, 'fish', 'small_%s.png' % kind)      # all its strips are too big for a place in the pack
+        if os.path.exists(still):
+            idx, mask, used = to_idx(still)
+            emit('small_' + kind, idx, mask, used, 1, idx.shape[1], 0, 0, idx.shape[1] // 2, idx.shape[0] // 2)
+    h.append('extern const Sprite *const FISH_BIG[%d];' % len(fish))
+    c.append('const Sprite *const FISH_BIG[%d] = {%s};' % (len(fish), ', '.join('&SPR_big_' + kind for kind in fish)))
     h.append('enum { FISH_SIZES = %d, FLOP_FRAMES = 36, FLOP_NUMS = 13 };' % n)
     h.append('extern const Sprite *const FISH_SPR[%d][FISH_SIZES];   /* F_ - 1; 0 after the last */' % len(fish))
     h.append('extern const uint8_t FISH_LEN[%d][FISH_SIZES], FISH_HALF[%d];   /* px from tail to snout; half its height to its length * 256 */' % (len(fish), len(fish)))

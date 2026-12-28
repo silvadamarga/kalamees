@@ -37,6 +37,16 @@ static const Sprite *fish_spr(int kind, int len)           /* the picture neares
     return s[z];
 }
 static int fish_half(int kind, int len) { return imax(1, len * FISH_HALF[kind - 1] / 256); }      /* half its height */
+/* In a place of the pack, on a card, on the radio: the longest strip that fits, or a still (little_frame) */
+static const Sprite *fish_little(int kind)
+{
+    static const uint8_t LONGEST[15] = {17, 34, 28, 17, 33, 15, 0, 27, 26, 0, 27, 21, 34, 34, 0};
+    int k = fish_ok(kind) - 1, z = 0;
+    if (!LONGEST[k]) return k == F_BREAM - 1 ? &SPR_small_bream : k == F_SALMON - 1 ? &SPR_small_salmon : &SPR_small_wels;
+    while (z < FISH_SIZES - 1 && FISH_SPR[k][z + 1] && FISH_LEN[k][z + 1] <= LONGEST[k]) z++;
+    return FISH_SPR[k][z];
+}
+static int little_frame(const Sprite *s) { return s->frames > 1 ? FR_BEAT + (int)(R.now / 110 & 7) : 0; }
 static void fish_dot(int x, int y, uint8_t c, const FishLook *k)
 {
     if (x < 0 || x >= SCREEN_W || y < k->top || y < 0 || y >= SCREEN_H || (k->thin && ((x ^ y) & 1)) || (y >= k->ice0 && y < k->ice1 && (x < k->hole0 || x >= k->hole1))) return;

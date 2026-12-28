@@ -1,7 +1,5 @@
 {
- "burbot": "fish_burbot",
  "fox": "npc_fox",
  "neighbour": "npc_neighbour",
- "raven": "npc_raven",
- "roach": "fish_roach_small"
+ "raven": "npc_raven"
 }

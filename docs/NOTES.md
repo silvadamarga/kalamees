@@ -13,6 +13,8 @@ One game core in portable C, two thin platform layers.
 ```
 src/platform.h     the platform API (buttons, ms clock, unix clock, present, save/load, tone)
 src/game.c         the whole game: rules, timers, skills, UI, drawing
+src/ui.inc         the wooden interface: bars, frames, key caps and the pack (included in game.c)
+src/fish.inc       live fish; src/catch.inc the rod, the bite and the landing (both included in game.c)
 src/tune.h         tuning numbers (const on the device, live-editable in the dev build)
 src/dev.inc        dev build hooks for the dashboard (-DKALAMEES_DEV only)
 src/gfx.c/.h       320x240 frame of palette indices, sprite/text drawing
@@ -135,7 +137,7 @@ Dark forest, cave and the cave bear (Silver, Dec 18, save v23): past the far ice
 
 The darkest forest (Silver, Dec 26: the darkness is the point, a lamp ready made (a lantern at first, then "like a head lamp"; since the same day you have to win it, see below), a canopy that explains the dark, few eyes, scary, "pleasing to watch but dark"; the rest and the numbers are Claude's):
 1600 px more east of the dark forest (DARKER_X, WORLD_W), no save change, no pictures. draw_darker_trees draws all of it in code, from GATE_X on: a giant wide enough to hide where the old picture ends. It draws straight in the night's
-own colours, NIGHT (nine that art/export.py adds to the palette, near black to pale teal mist and two of a glow; 249 of 255 are used now, and no picture may use these nine). Back to front: mist, palest near the ground, with a rare thread
+own colours, NIGHT (nine that art/export.py adds to the palette, near black to pale teal mist and two of a glow; no picture may use these nine). Back to front: mist, palest near the ground, with a rare thread
 of moonlight; far and middle trunks in it at 30 and 60 % of the walking speed; soil with stones; every giant's roots; the giants; the canopy (clumps); ferns, and at one giant in five glowing mushrooms with their spores. A faint pulse runs down the main roots,
 which show brighter near your feet. The first version drew bright and darkened it afterwards: muddy, as the palette had no dark teal.
 Two hints of what is to come (Silver: "a little more interesting", then "dial it down, it is just a teaser"; what they are is Claude's), faint and only to look at: a stag in the mist ahead, gone when you get near (STAG_X, it moves with the
@@ -373,7 +375,7 @@ lang_hash went to 2048 slots, up to 1800 texts.
 Kalev's things (Silver, Dec 24): the chests give the hatchet, the mittens, the thermos, in this order, then something by luck (chest_*, odds and amounts Claude's; a golden lure
 is what is left of 100). S.thermos and S.mittens are in v44's pad bytes, no save version bump; for one winter, and no animal takes them, like the hatchet. Mittens: mittens_pct 15 off
 the energy drain outside, times the wool socks; part 4 of the angler's part maps, always marked by art/export.py, turns red (look_map[NPARTS]). Thermos: 1 full, else 1 + the
-minutes left of thermos_min 60 (Silver: every hour), counted down in sim_minute; PK_THERMOS, the last in the pack's pocket row, which gets narrower for it. Art: art/scripts/kalev.py.
+minutes left of thermos_min 60 (Silver: every hour), counted down in sim_minute; PK_THERMOS. Art: art/scripts/kalev.py.
 More clues come later (Silver).
 Bottles (Silver, Dec 24: from fishing, a clue scroll or just a short message; odds, texts and the rest are Claude's): one kirp bite in bottle_one_in (30) is
 a bottle, R.bottle, decided when it bites, never in place of a legendary fish. The fish stays at the hole (kfish), the worm on the hook, the hole's count as it was. bottle_finish
@@ -458,6 +460,25 @@ Death screen: days survived, best winter, catches, this winter's biggest perch, 
 and the all-time biggest. The public web page has no testing tools and no save export/import (removed Dec 21, Silver);
 the dev dashboard (build_dev.sh) is the place for fast time and skips. An old stored offset (kalamees.debug.v1 off) is still applied so those winters don't run backwards.
 
+### The interface
+
+Dec 28 (Silver, from a mock: "yes build the play view and the pack", "make the top and bottom bars not split just connected"). Wood, iron corners, bone-white letters and amber instead of
+the navy boxes: src/ui.inc.
+
+- WOODEN(...) sets gfx_inks, which turns the 16 named colours of texts and gfx_rect into the new ones; UNWOOD(...) inside it is for pictures that keep their own (the intro's scenes, the legends' jars,
+  the colour samples). draw_box, draw_bar and hole_tag are always of wood: a yellow, red or white edge is a signal and stays, any other is a plank.
+- A box inside a big frame (ui_out) gets a thin edge, only the outer one has planks and iron. Frames up to 40 px high are thin, or the catch card's last line would touch the edge. C_B2 behind something is the picked row.
+- The workbench shows its stores as pictures with numbers (ui_stores). In the lure rack a white edge is the picked lure, amber the one in use.
+- ui_hint draws a hint's keys, what stands before a colon, as caps (ui_cap; the intro's {A} too). They take the room of the letters and the colon, so the message beside them has as much as before.
+- The colours are U_ (UI in art/export.py). To make room for them export.py gives a new colour the place of one that nobody could tell from it (SAME, a distance in CIE Lab); the ones the game
+  asks for by their RGB (ASKED) stay as they are. 247 of 255 places are used.
+- The pack has three tabs. PACK: the fish on the left, on the right every other thing in a place of its own with its picture and number, only what you have (stuff_n, stuff_list; the pictures that were
+  missing: art/scripts/pack_icons.py). SKILLS, and WINTER with the days, the record and the luck. The catches by kind are gone from it (Silver: the fish counts are not needed).
+- It opens on the tabs: left and right turn them, down or A goes into the places, up from the top row or B comes back. What A eats or drinks keeps its card number (R.pack_sel), so pack_input does the
+  rest; anything else has R.pack_sel 255 and R.stuff_k. What is picked on the left lies big over the stuff: the fish with its ruler, a legend's jar or the treasure map.
+- The pack's fish: fish_little() is a strip that fits a place, or a still where all are too big (small_KIND.png); draw_fish_big() has one large picture of each kind (FISH_BIG, big_KIND.png), the cellar too.
+- The tags in the bunker's rooms show no counts (Silver): only when the fish are dry or smoked, NO FIRE, and the mice. The worm bed and the tank keep theirs.
+
 ## Tests
 
 `tests/run.sh` runs these side by side, all offline (Dec 25; about half a minute, PLAY=20000 plays longer). CI runs them on every pull request (tests.yml) and before every deploy (pages.yml).
@@ -519,7 +540,7 @@ The dashboard lists it by itself. Device builds keep `TUN` const, so the values 
 
 Five tiers since save v52 (Silver, Dec 26: more bag upgrades; costs and levels Claude's): 15, 18, 21, 24, 27. The last three are PACK_MORE in src/game.c, with pack_cord and silver_per_pack.
 Save.pack had no room to grow, and the save only 40 bytes left on the Game & Watch, so the pack moved into the place of the old 60-place cellar (cellar60, empty since v34; room for 60). pack18 is where it was, free since then and gone in v53.
-The pack screen shows PACK_ROWS (6) rows and scrolls with the picked card.
+The pack screen shows up to 7 rows, flatter ones the more there are, and scrolls with the picked place (ui_tab_pack).
 
 ### The axes
 
@@ -611,7 +632,7 @@ On the device:
   | Free | about 250 KB | 21 KB |
 
   So it is code that fills it, not pictures: a new picture goes to external flash (about 696 KB free there), a new system
-  costs RAM. The palette is the second limit: 249 of 255 colours are used. Drawing time is the third, see Pace above.
+  costs RAM. The palette is the second limit: 247 of 255 colours are used (see The interface). Drawing time is the third, see Pace above.
 
   Where the 724 KB comes from: the STM32H7B0 has 1 MB of AXI SRAM (0x24000000-0x24100000), plus
   DTCM 128 KB, AHB SRAM 128 KB and ITCM 64 KB; none of it can be added to. retro-go gives the first
@@ -636,9 +657,8 @@ On the device:
   - One LCD framebuffer instead of two would give RAM_EMU 150 KB more, but means patching retro-go's
     linker script and LCD code for every app, and the screen would tear. Not recommended.
 
-Pack card: the fish from the water (swim_spr, 3x, still swimming when raw; cooked, smoked, burnt recoloured by fish_lut built in RAM) with a cm ruler under it when it has a size (Silver). art/scripts/fish_hd.py
+Pack card: the large picture (draw_fish_big; cooked, smoked, burnt recoloured by fish_lut built in RAM) with a cm ruler under it when it has a size (Silver). art/scripts/fish_hd.py
 (detailed fish, Dec 17) is not used: Silver preferred the old pictures in the water and in the pack.
-The woodshed shows a LOG BOX panel with spruce, pine and birch counts while you stand in it.
 
 Lake catch (Silver, Dec 17, save v16): jigging (DOWN, "kirp") gives perch or roach (tune.h roach_pct); UP sets
 the line (Dec 20, Silver: UP und, DOWN kirp, A water; was A) ("und") baited with a raw roach (else perch) from the pack, pike or burbot. The kind is
@@ -912,7 +932,7 @@ whitefish_pct 40 % of the calm jigs there (30 for some hours; it was 15 % of all
 whitefish_tap_pct (6) of the tapped jigs get one. If it was already in sight (the last JIG_SEEN_S seconds) the game says
 so. A jig that begins while the last tap still counts is a tapped one. (First it was never when tapping; Silver changed
 that the same day.) Worms and lures don't matter to it. No weather forecast names it, and it has no legendary one. Its record is at the save's end, like the salmon's: use ever_cm(f) / ever_g(f).
-The pack page and the death screen show it once one is caught.
+The death screen shows it once one is caught.
 Claude's numbers: 15% and 3%, 26 XP, 25-52 cm (GK 90), 110 food minutes, 1 bone, 16 cooking XP.
 Art: anim.py 'whitefish'. Its rows were appended to the committed atlas; a full rerun of anim.py redraws the older
 hang_ rows differently, so copy only new rows over.
@@ -954,7 +974,7 @@ one grayling. The salmon and the wels take turns (Silver, Dec 26; before that th
 where you see it only then (wels_seen(): or while a line there has it and hasn't bitten yet). The salmon bait lets one salmon in 3 stay a second hour. The radio's first page tells which is there or comes next, and which after it (Silver; visitor() looks ahead). salmon_here(): its hour; gone once caught
 (S.salmon_p) or while on a line. It swims visibly in the river then, and kirp_fish() gives it salmon_pct (45) of the
 time at the bottom (no und since Dec 26; it was 30 % of both). S.ever_cm / ever_g hold 10 kinds and cannot grow, so the salmon's record is at the save's end: always go through
-ever_cm(f) / ever_g(f). Roe (S.roe) is a counter, for eating and for the fish cellar's last four tiers (roe_cost); potatoes, puskar and roe show in a pocket row under the pack grid and take no places (Silver, Dec 22; PK_, pocket_at).
+ever_cm(f) / ever_g(f). Roe (S.roe) is a counter, for eating and for the fish cellar's last four tiers (roe_cost); potatoes, puskar and roe show among the pack's stuff and take no places (Silver, Dec 22; PK_, pocket_at).
 His boat (Silver, Dec 25): art/scripts/boat.py, a haabjas (an aspen dugout) full of snow at BOAT_X, its bow and an oar sticking out, only scenery so far. Coming within 12 px of it says a line (R.at_boat, once each time), and the radio has a story and a fact about it.
 The river neighbour is just an NPC (Silver: no house): art/png/people/river_npc.png (art/scripts/river_npc.py made i_roe.png), RNPC_X; shop_open 2,
 RSHOP table priced in puskar (Silver: puskar only), bought goods are S.lures bits 4-7 (all 8 bits are used now); salmon bait makes it one hour in 3 (Silver). Puskar takes no pack place any more

@@ -58,6 +58,7 @@ extern const char *(*gfx_tr)(const char *s);   /* set by the game: translates a 
 void gfx_text_right(int xr, int y, const char *s, uint8_t c);
 void gfx_text_center(int cx, int y, const char *s, uint8_t c);
 /* 3x5 small text, 4 px a letter; _c: centred on cx with a dark outline */
+extern const uint8_t *gfx_inks;      /* what the 16 named colours of letters and gfx_rect are in the wooden interface (ui.inc), 0: themselves */
 int gfx_text_small(int x, int y, const char *s, uint8_t c);
 int gfx_text_small_w(const char *s);
 void gfx_text_small_c(int cx, int y, const char *s, uint8_t c, uint8_t sh);

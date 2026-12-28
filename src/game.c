@@ -772,6 +772,7 @@ static struct {
     uint16_t spoon_n, spoon_new;          /* carved in this go, and how many of them were a new kind */
     uint8_t spoon_card, spoon_first; uint32_t spoon_until;   /* the card with the last one: its step on the ladder (LT_), a new kind, shown until */
     uint8_t show_pack, craft_open /* 1 the bench, 2 the lure rack */, craft_sel, pack_sel, pad_r0, pack_card, shop_open, shop_sel;
+    uint8_t pack_tab, stuff_k;    /* the pack's tab (0 pack, 1 skills, 2 winter), and what is picked among the stuff (ST_) */
     /* the arrow in the air (not saved): arr_state 1 = flying from arr_x0 since arr_t0; arr_px: where you were last frame, to pick up what you pass */
     uint8_t arr_state; int8_t arr_dir; int16_t arr_x0, arr_px; uint32_t arr_t0; uint16_t arr_fly;   /* arr_fly: ms in the air */
     /* game in the woods: x in 1/256 px, facing, 1 = hopping/trotting, until = next change (ms) */
@@ -1029,6 +1030,7 @@ static void sfx_watch(void)
 {
     uint8_t open = (uint8_t)(!!R.intro << 6 | !!R.menu_open | !!R.char_open << 1 | !!R.craft_open << 2 | !!R.shop_open << 3 | !!R.show_pack << 4 | !!R.radio_open << 5);
     uint32_t sel = R.intro << 28 | R.menu_sel | (uint32_t)R.craft_sel << 4 | (uint32_t)R.shop_sel << 8 | (uint32_t)R.char_sel << 12 | (uint32_t)R.pack_sel << 16 | (uint32_t)R.pack_card << 24;
+    sel += (R.stuff_k + 32u * R.pack_tab) * 0x9e3779b1u;
     int fresh = R.sfx_n && !R.sfx_i;                       /* sfx() was called this frame */
     if (R.w_init) {
         if (S.dead && !R.w_dead) SFX(SFX_DEATH);
@@ -2790,10 +2792,7 @@ static int fish_food_min(int f)
     case F_ZANDER: return TUN.zander_food_min; case F_GRAYLING: return TUN.grayling_food_min; case F_SALMON: return TUN.salmon_food_min; case F_WHITEFISH: return TUN.whitefish_food_min; case F_IDE: return TUN.ide_food_min; case F_ASP: return TUN.asp_food_min; case F_EEL: return TUN.eel_food_min; case F_WELS: return TUN.wels_food_min; default: return TUN.perch_food_min;
     }
 }
-/* Every kind is held up the same way (SPR_a_hold, Silver): ct_hold() hangs it from the angler's raised hand. Roach and burbot swim as the picked graphics ideas
- * (perch / pike when none is picked) and pile like perch and pike in the cellar. */
-static const Sprite *const SWIM_SPR[NFISH] = {&SPR_a_perch_swim, &SPR_a_perch_swim, &SPR_a_pike_swim, &SPR_a_trout_swim,
-    &SPR_a_perch_swim, &SPR_a_pike_swim, &SPR_a_ruff_swim, &SPR_a_bream_swim, &SPR_a_zander_swim, &SPR_a_grayling_swim, &SPR_a_salmon_swim, &SPR_a_whitefish_swim, &SPR_a_ide_swim, &SPR_a_asp_swim, &SPR_a_eel_swim, &SPR_a_wels_swim};
+/* Every kind is held up the same way (SPR_a_hold, Silver): ct_hold() hangs it from the angler's raised hand. Roach and burbot pile like perch and pike in the cellar. */
 static int fish_ok(int f) { return f > 0 && f < NFISH ? f : F_PERCH; }
 /* Online records (Silver): the name as a C string without the trailing spaces. */
 /* Nobody is asked for a name (Silver, Dec 22): a new player gets a random one, like KALEV or SUVEL.
@@ -2900,12 +2899,6 @@ static void winter_online(void)
     if (S.dead) { if (!R.winter_dead_sent) { send_winter(); R.winter_dead_sent = 1; } }
     else if (S.t - R.winter_sent >= 15) send_winter();
 }   /* records from before the name, and a new name */
-static const Sprite *swim_spr(int f)
-{
-    if (f == F_ROACH && SPR_a_roach_swim.frames) return &SPR_a_roach_swim;
-    if (f == F_BURBOT && SPR_a_burbot_swim.frames) return &SPR_a_burbot_swim;
-    return SWIM_SPR[fish_ok(f)];
-}
 
 static int wx_now(void);
 static int task_fits(const Item *it);
@@ -3956,7 +3949,6 @@ static int near_cat(int x) { return !S.cat_home && !S.under && iabs(x - CAT_X) <
  * bigger fish is the secret, no text in the game or the guides tells of it (Silver). */
 #define KEEP_MIN_MS 400                   /* so long he has it in his hand, however fast you tap */
 static int keep_ask(void) { return R.act == ACT_LAND && R.phase == 2 && R.keep_min && !R.show_pack; }
-static void draw_fish_item(int k, int cx, int cy, int sc);
 static void send_respect(void);
 static void let_go(void)
 {
@@ -6118,21 +6110,16 @@ static void act_stop(void)
     R.sfx_n = R.sfx_i = 0;                               /* the drill falls silent */
     say("STOPPED");
 }
-static void pack_input(uint32_t pr)
+static uint32_t ui_pack_input(uint32_t pr);
+static void pack_input(uint32_t pr)      /* the tabs, and what A does with the picked one; the places are ui_pack_input's */
 {
+    if (!(pr = ui_pack_input(pr))) return;
     if (pr & BTN_B) {                               /* B: leave the item card first, then the pack */
         if (R.pack_card) { R.pack_card = 0; R.msg[0] = 0; return; }
         R.show_pack = 0; R.msg[0] = 0; return;
     }
-    if (!R.pack_card) {                             /* first press only opens the card */
-        if (pr & (BTN_LEFT | BTN_RIGHT | BTN_UP | BTN_DOWN | BTN_A)) pack_pick(R.pack_sel);
-        return;
-    }
+    if (!R.pack_card) return;
     int i = R.pack_sel, n = pack_grid();
-    if (pr & BTN_LEFT) pack_pick(i - 1);
-    if (pr & BTN_RIGHT) pack_pick(i + 1);
-    if (pr & BTN_UP) pack_pick(i >= n ? imax(0, n - 1) : i - PACK_COLS >= 0 ? i - PACK_COLS : pack_cards() > n ? n : i);
-    if (pr & BTN_DOWN) pack_pick(i >= n ? 0 : i + PACK_COLS < n ? i + PACK_COLS : pack_cards() > n ? n : i);
     if ((pr & BTN_A) && map_at(R.pack_sel)) { say("STAND ON THE X, A: DIG"); return; }
     if ((pr & BTN_A) && jar_at(R.pack_sel) >= 0) {
         int k = jar_at(R.pack_sel);
@@ -6426,7 +6413,7 @@ static void input(uint32_t dt)
     }
     if (R.jig_x && (pr & (BTN_B | BTN_LEFT | BTN_RIGHT))) { jig_stop("STOPPED JIGGING"); return; }
     if (R.jig_x) b &= ~(BTN_LEFT | BTN_RIGHT);   /* still held from the fight: not a step either */
-    if (pr & BTN_TIME) { R.show_pack = !R.show_pack; R.pack_card = 0; R.msg[0] = 0; R.walking = 0; R.auto_dir = 0; R.run = 0; return; }
+    if (pr & BTN_TIME) { R.show_pack = !R.show_pack; R.pack_card = 0; R.pack_tab = 0; R.msg[0] = 0; R.walking = 0; R.auto_dir = 0; R.run = 0; return; }
     if (R.show_pack) { if (R.show_pack == 2) cellar_input(pr); else pack_input(pr); return; }
 
     /* B only stops the walk, it doesn't open the room's info or draw the bow too, unless there is something to shoot */
@@ -7255,15 +7242,21 @@ static void draw_bands(void)
     }
 }
 
-static void draw_box(int x, int y, int w, int h, uint8_t bg, uint8_t border)
-{
-    gfx_rect(x, y, w, h, bg); gfx_frame_rect(x, y, w, h, 2, border);
-}
-static void draw_bar(int x, int y, int w, int h, int pct, uint8_t fill)
-{
-    int full = (w - 2) * iclamp(pct, 0, 100) / 100;
-    gfx_rect(x, y, w, h, C_B2); gfx_frame_rect(x, y, w, h, 1, C_B1); gfx_rect(x + 1, y + 1, full, h - 2, fill);
-}
+/* The interface is of wood (ui.inc). WOODEN: letters and gfx_rect in its colours; UNWOOD: a picture inside it, in the colours it has */
+#define WOODEN(...) do { const uint8_t *was_ = ui_look(1); __VA_ARGS__; gfx_inks = was_; } while (0)
+#define UNWOOD(...) do { const uint8_t *was_ = gfx_inks; gfx_inks = 0; __VA_ARGS__; gfx_inks = was_; } while (0)
+static const uint8_t *ui_look(int on);
+static void ui_rect(int x, int y, int w, int h, uint8_t c);
+static void ui_box(int x, int y, int w, int h, uint8_t bg, uint8_t border);
+static void ui_gauge(int x, int y, int w, int h, int fill, uint8_t c);
+static void ui_tag(int x, int y, int w, int h, int on, int hot, int pct, uint8_t c);
+static void ui_top(void);
+static void ui_slot(int x, int y, int w, int h, int sel);
+static int ui_cap(int x, int y, const char *t);
+static void ui_hint(int xr, int y, const char *h);
+static void ui_stores(int x, int y);
+static void draw_box(int x, int y, int w, int h, uint8_t bg, uint8_t border) { ui_box(x, y, w, h, bg, border); }
+static void draw_bar(int x, int y, int w, int h, int pct, uint8_t fill) { ui_gauge(x, y, w, h, (w - 2) * iclamp(pct, 0, 100) / 100, fill); }
 
 /* One potato: an oval w x h (outline included) with a light top-left, a shaded underside and
  * an eye or two, at screen x, y (top-left). v varies the eyes and the lean. */
@@ -7617,11 +7610,11 @@ static void draw_cave(void)
             int ex = LAIR_CX + 2 + look + k * 8 - cam;
             gfx_rect(ex, vy(y), 4, 1, C_R); gfx_rect(ex + 1, vy(y) + 1, 2, 1, C_R); gfx_rect(ex + 1 + (look > 0), vy(y), 1, 1, C_Y);
         }
-        if (S.were == 1 && R.were_wake) { const Sprite *s = swim_spr(F_SALMON); spr_world(s, 0, BAIT_X - s->fw, CAVE_FLOOR - s->h + 2, 0); }
+        if (S.were == 1 && R.were_wake) { const Sprite *s = fish_little(F_SALMON); spr_world(s, 0, BAIT_X - s->fw, CAVE_FLOOR - s->h + 2, 0); }
         return;
     }
     if (!bear_asleep()) return;
-    for (int i = 0; i < S.bear_bait; i++) spr_world(swim_spr(F_ROACH), 0, BAIT_X - i * 13 - 8, CAVE_FLOOR - 6 + (i & 1), i & 1);
+    for (int i = 0; i < S.bear_bait; i++) spr_world(fish_little(F_ROACH), 0, BAIT_X - i * 13 - 8, CAVE_FLOOR - 6 + (i & 1), i & 1);
     if (R.bear_wake) {                        /* two eyes open in the dark */
         if ((R.now / 90) % 14) for (int k = 0; k < 2; k++) gfx_rect(LAIR_CX + 2 + k * 9 - cam, vy(CAVE_FLOOR - 21), 2, 2, C_Y);
         return;
@@ -8952,9 +8945,11 @@ static void draw_tent_time(void)
     if (S.tent_heat) { int m = burn_time(S.tent_heat); si(&b, m / 60); ss(&b, ":"); si2(&b, m % 60); } else ss(&b, "COLD");
     int w = gfx_text_w(buf) + 17, x = TENT_X - 37 - w - cam, y = imax(wx_top() + 1, vy(GROUND_Y) - 51);
     if (x >= SCREEN_W || x + w <= 0) return;
+    const uint8_t *was = ui_look(1);
     draw_box(x, y, w, 14, C_K, S.tent_heat ? C_O : C_B2);
     gfx_sprite(S.tent_heat ? &SPR_flame : &SPR_flame_out, 0, x + 4, y + 3, 0);
     gfx_text(x + 13, y + 3, buf, C_W);
+    gfx_inks = was;
 }
 /* Firelight on the tent's canvas and on you in it. */
 static void tent_light(void)
@@ -9081,15 +9076,11 @@ static HoleBox box_late[MAX_HOLES];
 static int nbox_late;
 static void hole_tag(int cx, int y, int hot, const char *text, uint8_t c, int pct)
 {
-    int w = imax(26, gfx_text_w(text) + 9), x = cx - w / 2, on = hot && (R.now / 250 & 1), h = 13;
-    uint8_t edge = hot ? C_Y : C_B1;
-    gfx_rect(x + 1, y + 1, w - 2, h - 2, on ? C_R : C_K);
-    gfx_rect(x + 2, y, w - 4, 1, edge);                      /* the corners are left out: round */
-    gfx_rect(x + 2, y + h - 1, w - 4, 1, edge);
-    gfx_rect(x, y + 2, 1, h - 4, edge); gfx_rect(x + w - 1, y + 2, 1, h - 4, edge);
-    for (int k = 0; k < 4; k++) gfx_rect(k & 1 ? x + w - 2 : x + 1, k & 2 ? y + h - 2 : y + 1, 1, 1, edge);
-    if (pct >= 0) gfx_rect(x + 2, y + h - 2, (w - 4) * imin(pct, 100) / 100, 2, c);
+    int w = imax(26, gfx_text_w(text) + 9), x = cx - w / 2;
+    const uint8_t *was = ui_look(1);
+    ui_tag(x, y, w, 13, hot && (R.now / 250 & 1), hot, pct, c);
     gfx_text_center(cx + 1, y + 3, text, hot ? C_Y : C_W);
+    gfx_inks = was;
 }
 static void put_box(const HoleBox *b) { hole_tag(b->x, b->y, b->hot, b->text, b->c, b->pct); }
 static void hole_box(int hx, int y, int hot, const char *text, uint8_t c, int pct)
@@ -9174,7 +9165,7 @@ static void draw_pull(void)                /* over everything, the dark woods to
     if (!R.jig_x || R.jig_bite != 2 || S.dead) return;
     int w = 50, x = iclamp(R.jig_x - cam - w / 2, 2, SCREEN_W - w - 2), y = vy(jig_row(R.jig_x, R.jig_dep)) + TUN.hole_box_dy + 14, hot = pull_high(), blink = hot && (R.now / 120 & 1);
     gfx_text_small_c(x + w / 2, y + 11, hot ? "LET GO!" : R.reel_on ? "PULL" : "HOLD", hot ? C_Y : C_W, C_K);
-    draw_box(x, y, w, 9, C_K, blink ? C_R : C_W);
+    WOODEN(draw_box(x, y, w, 9, C_K, blink ? C_R : C_W));
     gfx_rect(x + 2, y + 2, (w - 4) * (R.pull / 100) / (FULL_PULL / 100), 5, hot ? C_R : R.pull > FULL_PULL * 4 / 10 ? C_Y : C_G1);
     gfx_rect(x + 2 + (w - 4) * PULL_HIGH / 100, y + 2, 1, 5, C_W);   /* from here on: let go */
 }
@@ -9664,13 +9655,12 @@ static void draw_hud(void)
 {
     char buf[32];
     const int y = TUN.hud_y, bh = imax(3, TUN.hud_bar_h);
-    gfx_rect(0, 0, SCREEN_W, TUN.hud_h, C_K);
-    gfx_rect(0, TUN.hud_h, SCREEN_W, TUN.hud_line, C_B2);
+    ui_top();
     for (int i = 0; i < hp_max(); i++) gfx_sprite(i < S.hp ? &SPR_heart : &SPR_heart_empty, 0, TUN.hud_hearts_x + i * 9, y, 0);
     if (S.hp > 0 && S.starve_acc > 0) {      /* hunger empties the last heart from the top, food fills it again (Dec 25) */
         int all = imax(1, TUN.starve_heart_min), x = TUN.hud_hearts_x + (S.hp - 1) * 9;
         int gone = 1 + iclamp((S.starve_acc * 5 + all - 1) / all, 1, 4);   /* the heart is rows 1..5 of its picture; its tip stays red until it is lost */
-        gfx_rect(x, y, SPR_heart_empty.w, gone, C_K);
+        ui_rect(x, y, SPR_heart_empty.w, gone, U_BG);
         gfx_sprite_into(g_fb, SCREEN_W, y + gone, &SPR_heart_empty, 0, x, y, 0);   /* the picture ends at row y + gone: only the top of the empty heart */
     }
     gfx_sprite(&SPR_food, 0, TUN.hud_food_x, y, 0);
@@ -9685,8 +9675,7 @@ static void draw_hud(void)
     gfx_text_right(314, y, buf, C_W);
     int dw = gfx_text_w(buf);
     b = sb(buf, sizeof buf); si(&b, wx_temp(wx_now())); ss(&b, "C");   /* Silver: the temperature, just the number */
-    uint8_t cold = C_I;
-    gfx_text_right(314 - dw - 3, y, buf, cold);   /* -50C and a two-digit day just fit */
+    gfx_text_right(314 - dw - 3, y, buf, C_S);   /* -50C and a two-digit day just fit */
 }
 
 /* "SPRUCE 12  PINE 4  BIRCH 0": the woodshed's logs by kind (Silver, Dec 17) */
@@ -9698,25 +9687,15 @@ static void log_counts(SB *b)
         ss(b, TREE[ORDER[i]].name); ss(b, " "); si(b, *box_of(ORDER[i]));
     }
 }
-/* Silver: no panels along the bottom in the bunker (room for a floor further down later):
- * the woodshed and the fish cellar write what is in them, in small letters, at the top of
- * the room while you stand in it. */
+/* Silver: no panels along the bottom in the bunker (room for a floor further down later): what a room has to say
+ * stands in small letters at its top while you are in it, and only what you wait for, no counts. */
 #define TAG_Y 70                                    /* picture row of the first line, under the ceiling beam */
-static int tag_counts(void) { return 1; }
-static void room_tag_title(int cx, const char *t, int n, int cap, uint8_t cn)
-{
-    if (!tag_counts()) return;
-    char a[32];
-    SB b = sb(a, sizeof a); ss(&b, t); ss(&b, " "); si(&b, n); ss(&b, "/"); si(&b, cap);
-    gfx_text_small_c(cx, vy(TAG_Y), a, n >= cap ? C_R : cn, C_K);
-}
 /* At the stove with fish on the lines: how many, and when they are dry (one line: the fish hang right under it) */
 static void draw_dry_panel(void)
 {
     char a[40];
     int left = hung_wait(S.dry, S.ndry);
     SB b = sb(a, sizeof a);
-    if (tag_counts()) { ss(&b, "FISH"); ss(&b, " "); si(&b, S.ndry); ss(&b, "/"); si(&b, MAX_DRY); ss(&b, " "); }
     if (!left) ss(&b, "DRY"); else if (S.stove <= 0) ss(&b, "NO FIRE"); else { ss(&b, "DRY IN "); dur(&b, left); }
     gfx_text_small_c(OFS + 397 - cam, vy(TAG_Y), a, !left ? C_G1 : S.stove <= 0 ? C_R : C_Y, C_K);
 }
@@ -9726,19 +9705,12 @@ static void draw_smoke_panel(void)
     char a[32];
     int left = hung_wait(S.smoke, S.nsmoke);
     SB b = sb(a, sizeof a);
-    if (tag_counts()) { si(&b, S.nsmoke); ss(&b, "/"); si(&b, MAX_SMOKE); ss(&b, " "); }
     if (left) dur(&b, left); else ss(&b, "READY");
     gfx_text_small_c(SAUNA_X + SAUNA_W / 2 - cam, vy(LOW_CEIL + 1), a, left ? C_Y : C_G1, C_K);
-}
-/* Standing in the woodshed or the fish cellar (Silver: just how full it is, not what is in it) */
-static void draw_shed_panel(void)
-{
-    room_tag_title(room_x(RM_SHED) + ROOM_WS[RM_SHED] / 2 - cam, "LOG BOX", box_total(), box_cap(), C_Y);
 }
 static void draw_cellar_panel(void)
 {
     int cx = room_x(RM_CELLAR) + ROOM_WS[RM_CELLAR] / 2 - cam;
-    room_tag_title(cx, "FISH CELLAR", S.ncellar, cellar_cap(), C_Y);
     if (!S.cat_home && TUN.mice_min > 0 && S.ncellar)   /* no cat: the mice get a fish every few hours */
         gfx_text_small_c(cx, vy(TAG_Y) + 8, "MICE!", C_R, C_K);
 }
@@ -9774,7 +9746,6 @@ static void draw_land_panel(void)
 {
     if (zone() == Z_LOW && at_tank(px()) && !busy()) { draw_tank_panel(); return; }
     if (zone() == Z_LOW && at_wbed(px()) && !busy()) { draw_wbed_panel(); return; }
-    if (zone() == Z_BUNKER && spot(px()) == SP_SHED && !busy()) { draw_shed_panel(); return; }
     if (zone() == Z_BUNKER && spot(px()) == SP_STOVE && S.ndry && (!busy() || R.act == ACT_HANG)) { draw_dry_panel(); return; }
     if (zone() == Z_LOW && at_sauna(px()) && S.nsmoke && (!busy() || R.act == ACT_SMOKE)) { draw_smoke_panel(); return; }
     if (zone() == Z_BUNKER && spot(px()) == SP_CELLAR && !busy()) { draw_cellar_panel(); return; }
@@ -9890,12 +9861,11 @@ static const uint8_t (*fish_colours(int k))[256]   /* the item's colours, 0 = as
     if (!lut_ready) { fish_lut_init(); lut_ready = 1; }
     return (const uint8_t (*)[256])fish_lut[m];
 }
-static void draw_fish_item(int k, int cx, int cy, int sc)
+static void draw_fish_item(int k, int cx, int cy)
 {
     const uint8_t (*col)[256] = fish_colours(k);
-    const Sprite *s = sc == 1 && item_fish(k) == F_SALMON ? &SPR_a_salmon_pack : sc == 1 && item_fish(k) == F_WELS ? &SPR_a_wels_pack : sc == 1 && item_fish(k) == F_EEL ? &SPR_a_eel_pack : swim_spr(item_fish(k));   /* these are longer than a place in the pack */
-    gfx_sprite_parts(s, 0, col, col ? 0 : anim_frame(s, 0),
-                     cx - s->fw * sc / 2, cy - s->h * sc / 2, 0, sc);
+    const Sprite *s = fish_little(item_fish(k));
+    gfx_sprite_parts(s, 0, col, col ? 0 : little_frame(s), cx - s->fw / 2, cy - s->h / 2, 0, 1);
 }
 static void fish_lut_init(void)
 {
@@ -9924,11 +9894,11 @@ static void fish_lut_init(void)
  * recoloured. In a box from row y, a ruler under it; returns the row under the box. */
 static int draw_fish_big(const Item *it, int cx, int y)
 {
-    const Sprite *s = swim_spr(item_fish(it->k));
-    int sc = imax(1, imin(4, imin(140 / s->fw, 60 / s->h))), w = s->fw * sc, h = s->h * sc, bot = y + h + 10;
-    draw_box(cx - w / 2 - 6, y, w + 12, h + 10, C_B2, C_B1);
-    draw_fish_item(it->k, cx, y + 5 + h / 2, sc);
-    if (it->cm) draw_ruler(cx - w / 2 + sc, w - 2 * sc, it->cm, bot + 3);
+    const Sprite *s = FISH_BIG[item_fish(it->k) - 1];
+    int w = s->fw, bot = y + s->h + 10;
+    draw_box(cx - w / 2 - 6, y, w + 12, s->h + 10, C_B2, C_B1);
+    gfx_sprite_parts(s, 0, fish_colours(it->k), 0, cx - w / 2, y + 5, 0, 1);
+    if (it->cm) draw_ruler(cx - w / 2 + 1, w - 2, it->cm, bot + 3);
     return bot;
 }
 static void draw_item_card(const Item *it, int x, int xr)   /* in the pack, or in the cellar (R.show_pack 2) */
@@ -9964,39 +9934,6 @@ static void draw_item_card(const Item *it, int x, int xr)   /* in the pack, or i
 }
 
 /* The puskar card: the bottle big, how many, and what one does (A drinks it) */
-/* The puskar's card, the roe's, the potatoes' or the thermos's. */
-static void draw_bottle_card(int x, int xr)
-{
-    char buf[32];
-    SB b;
-    int roe = sel_roe(), tea = sel_tea(), spud = pocket_at(R.pack_sel) == PK_SPUD;
-    const Sprite *s = spud ? &SPR_i_potato : roe ? &SPR_i_roe : tea ? &SPR_i_thermos : &SPR_i_puskar;
-    const int sc = 3, w = s->fw * sc, h = s->h * sc, cx = (x + xr) / 2;
-    gfx_text(x, 30, POCKET_NAME[spud ? PK_SPUD : roe ? PK_ROE : tea ? PK_THERMOS : PK_BOTTLE], C_Y);
-    draw_box(cx - w / 2 - 10, 42, w + 20, h + 10, C_B2, C_B1);
-    gfx_sprite_parts(s, 0, 0, 0, cx - w / 2, 47, 0, sc);
-    int y = 42 + h + 18;
-    if (spud) {
-        b = sb(buf, sizeof buf); si(&b, S.potatoes); row(x, xr, y, "SPUDS", buf, C_W);
-        b = sb(buf, sizeof buf); si(&b, TUN.still_spuds); row(x, xr, y + 14, "PUSKAR TAKES", buf, C_W);
-    } else if (roe) {
-        b = sb(buf, sizeof buf); si(&b, S.roe); row(x, xr, y, "ROE", buf, C_W);
-        b = sb(buf, sizeof buf); dur(&b, TUN.roe_food_min); row(x, xr, y + 14, "FOOD", buf, C_W);
-        b = sb(buf, sizeof buf); ss(&b, "+"); si(&b, TUN.energy_eat); row(x, xr, y + 28, "ENERGY", buf, C_W);
-    } else if (tea) {
-        b = sb(buf, sizeof buf); if (S.thermos > 1) dur(&b, S.thermos - 1); else ss(&b, "READY");
-        row(x, xr, y, S.thermos > 1 ? "FULL IN" : "HOT TEA", buf, S.thermos > 1 ? C_I : C_Y);
-        row(x, xr, y + 14, "ENERGY", "FULL", C_W);
-        b = sb(buf, sizeof buf); dur(&b, TUN.thermos_min); row(x, xr, y + 28, "REFILLS IN", buf, C_W);
-    } else {
-        b = sb(buf, sizeof buf); si(&b, S.puskar); row(x, xr, y, "BOTTLES", buf, C_W);
-        b = sb(buf, sizeof buf); ss(&b, "+"); si(&b, TUN.puskar_hearts); row(x, xr, y + 14, "HEARTS", buf, S.hp < hp_max() ? C_W : C_I);
-        b = sb(buf, sizeof buf); ss(&b, "+"); si(&b, TUN.puskar_energy); row(x, xr, y + 28, "ENERGY", buf, C_W);
-    }
-    if (!tea) row(x, xr, y + 42, "GOES BAD IN", "NEVER", C_W);
-    b = sb(buf, sizeof buf); si(&b, R.pack_sel + 1); ss(&b, " OF "); si(&b, pack_cards());
-    gfx_text_right(xr, 196, buf, C_I);
-}
 /* A legend's jar round the point cx, cy: glass, a lid, the water, and the fish swimming in it. */
 __attribute__((noinline)) static void draw_jar(int k, int size, int cx, int cy, int sc)
 {
@@ -10009,22 +9946,6 @@ __attribute__((noinline)) static void draw_jar(int k, int size, int cx, int cy, 
     gfx_rect(x + sc, y, w - 2 * sc, sc, C_S);                        /* the water's top */
     gfx_sprite_parts(s, 0, 0, k * 2 + (int)(R.now / 180u & 1), cx - s->fw * sc / 2, y + sc / 2, 0, sc);
     gfx_rect(x + 2 * sc, y + 2 * sc, sc, 3 * sc, C_W);               /* a shine on the glass */
-}
-__attribute__((noinline)) static void draw_jar_card(int x, int xr)
-{
-    char buf[32];
-    SB b;
-    int k = jar_at(R.pack_sel), cx = (x + xr) / 2;
-    gfx_text(x, 30, LEG_NAME[k], C_Y);
-    int big = S.jar[k] == 2;
-    draw_jar(k, big ? 2 : 0, cx, 76, big ? 3 : 4);
-    row(x, xr, 124, "LEGENDARY FISH", "", C_Y);
-    row(x, xr, 138, "FROM", k < NLEG_LAKE ? "THE LAKE" : "THE RIVER", C_W);
-    if (big) row(x, xr, 152, "SIZE", "FULL-GROWN", C_G1);
-    else row(x, xr, 152, "AQUARIUM", S.aqua == 1 ? "READY" : "NOT DUG", S.aqua == 1 ? C_G1 : C_I);
-    row(x, xr, 166, "GOES BAD IN", "NEVER", C_W);
-    b = sb(buf, sizeof buf); si(&b, R.pack_sel + 1); ss(&b, " OF "); si(&b, pack_cards());
-    gfx_text_right(xr, 196, buf, C_I);
 }
 /* A log in its tree's bark colour (spruce as drawn, pine red, birch white with black marks,
  * maple grey): SPR_log with its bark and marks recoloured, so no new art. */
@@ -10111,17 +10032,6 @@ static void draw_map_icon(int cx, int cy)              /* in its place in the pa
     gfx_rect(cx - 8, cy - 2, 2, 1, ink_dark); gfx_rect(cx - 5, cy - 1, 2, 1, ink_dark); gfx_rect(cx - 2, cy + 1, 2, 1, ink_dark); gfx_rect(cx + 1, cy + 1, 1, 1, ink_dark);
     for (int k = 0; k < 5; k++) { gfx_rect(cx + 3 + k, cy - 2 + k, 1, 1, C_R); gfx_rect(cx + 7 - k, cy - 2 + k, 1, 1, C_R); }
 }
-static void draw_map_card(int x, int xr)
-{
-    char buf[16];
-    gfx_text(x, 30, "TREASURE MAP", C_Y);
-    draw_tmap(x, 44);
-    gfx_text(x, 122, "FIND THIS PLACE,", C_W);
-    gfx_text(x, 136, "STAND ON THE X", C_W);
-    gfx_text(x, 150, "AND DIG WITH A.", C_W);
-    SB b = sb(buf, sizeof buf); si(&b, R.pack_sel + 1); ss(&b, " OF "); si(&b, pack_cards());
-    gfx_text_right(xr, 196, buf, C_I);
-}
 static void draw_cellar(void)                          /* R.show_pack 2, cellar_open() */
 {
     char buf[32];
@@ -10135,8 +10045,8 @@ static void draw_cellar(void)                          /* R.show_pack 2, cellar_
     gfx_rect(144, 30, 1, 180, C_B1);
     for (int i = top * PACK_COLS; i < imin(m, (top + CELLAR_ROWS) * PACK_COLS); i++) {
         int cx = 14 + (i % PACK_COLS) * 42, cy = 42 + (i / PACK_COLS - top) * 21;
-        draw_box(cx, cy, 40, 20, i == sel ? C_B1 : C_B2, i == sel ? C_Y : C_B1);
-        draw_fish_item(k[i], cx + 20, cy + 9, 1);
+        ui_slot(cx, cy, 40, 20, i == sel);
+        draw_fish_item(k[i], cx + 20, cy + 9);
         b = sb(buf, sizeof buf); si(&b, n[i]);
         gfx_text_small_c(cx + 38 - gfx_text_small_w(buf) / 2, cy + 13, buf, C_W, C_K);
     }
@@ -10144,137 +10054,7 @@ static void draw_cellar(void)                          /* R.show_pack 2, cellar_
     if (top + CELLAR_ROWS < rows) gfx_text_center(76, 209, "↓", C_Y);
     if (m) { Item it = cellar_item(cellar_at(k[sel])); draw_item_card(&it, 152, 306); }
 }
-#define PACK_ROWS 6                    /* rows of places on the pack's screen */
-static void draw_pack(void)
-{
-    char buf[32];
-    SB b;
-    draw_box(6, 22, 308, 198, C_K, C_B1);
-    gfx_text(14, 30, "PACK", C_Y);
-    b = sb(buf, sizeof buf); si(&b, pack_grid()); ss(&b, "/"); si(&b, pack_size());
-    gfx_text_right(134, 30, buf, C_I);
-    /* Silver: the same fish as in the water (raw ones swim, the rest recoloured), so the
-     * grid is 3 wide: the pike is 38 px */
-    int cells = imax(pack_size(), pack_grid());      /* a save from before jars took a place can be over */
-    int rows = (cells + PACK_COLS - 1) / PACK_COLS, pitch = imin(20, 81 / imin(rows, PACK_ROWS));   /* upgraded packs: flatter rows */
-    int top = R.pack_card ? imax(0, imin(R.pack_sel, pack_grid() - 1) / PACK_COLS - PACK_ROWS + 1) : 0;   /* more than PACK_ROWS: it scrolls, as the cellar */
-    if (top > 0) gfx_text_center(68, 30, "↑", C_Y);
-    if ((pack_grid() + PACK_COLS - 1) / PACK_COLS > top + PACK_ROWS) gfx_text_center(80, 30, "↓", C_Y);
-    for (int i = top * PACK_COLS; i < imin(cells, (top + PACK_ROWS) * PACK_COLS); i++) {
-        int cx = 14 + (i % PACK_COLS) * 42, cy = 42 + (i / PACK_COLS - top) * pitch;
-        int sel = R.pack_card && i == R.pack_sel && i < pack_grid(), j = jar_at(i);
-        draw_box(cx, cy, 40, pitch - 1, sel ? (C_B1) : C_B2, sel ? C_Y : C_B1);
-        if (i < S.npack) draw_fish_item(S.pack[i].k, cx + 20, cy + (pitch - 1) / 2, 1);
-        else if (j >= 0) draw_jar(j, S.jar[j] == 2 ? 1 + (pitch >= 19) : 0, cx + 20, cy + (pitch - 1) / 2, 1);
-        else if (map_at(i)) draw_map_icon(cx + 20, cy + (pitch - 1) / 2);
-    }
-    for (int p = 0; p < NPOCKET; p++) {              /* the pocket row: no places, just how many (Silver) */
-        static const Sprite *const ICON[NPOCKET] = {&SPR_i_potato, &SPR_i_puskar, &SPR_i_roe, &SPR_i_thermos};
-        const int step = S.thermos ? 35 : 42;        /* the thermos squeezes in at the end */
-        int cx = 14 + p * step, n = pocket_n(p), sel = R.pack_card && n && pocket_at(R.pack_sel) == p;
-        if (p == PK_THERMOS) {                       /* there is only one: how full it is instead of a number */
-            if (!n) continue;
-            if (sel) draw_box(cx, 124, 20, 20, C_B1, C_Y);
-            gfx_sprite(ICON[p], 0, cx + 3, 126, 0);
-            int left = S.thermos - 1, of = imax(1, TUN.thermos_min), k = 14 * imax(0, of - left) / of;
-            gfx_rect(cx + 14, 127, 3, 14, C_K); gfx_rect(cx + 14, 141 - k, 3, k, left ? C_O : C_G1);
-            continue;
-        }
-        if (sel) draw_box(cx, 124, step - 2, 20, C_B1, C_Y);
-        gfx_sprite(ICON[p], 0, cx + 3, 134 - ICON[p]->h / 2, 0);
-        b = sb(buf, sizeof buf); si(&b, n); gfx_text_right(cx + step - 4, 131, buf, n ? C_W : C_B1);
-    }
-    /* Silver (Dec 20): skills under the pack, the stuff list on the right where there is more room */
-    {
-        const char *names[4] = {"FISHING", "COOKING", "WOODCUT", "CRAFTING"};
-        int xps[4] = {S.fish_xp, S.cook_xp, S.wc_xp, S.craft_xp};
-        for (int k = 0; k < 4; k++) {
-            int y = 148 + k * 17;
-            b = sb(buf, sizeof buf); si(&b, lv(xps[k]));       /* just the level: MEISTERDAMINE is 104 px */
-            row(14, 138, y, names[k], buf, C_Y);
-            draw_bar(14, y + 10, 124, 4, lv_pct(xps[k]), C_G1);
-        }
-    }
-    gfx_rect(144, 30, 1, 180, C_B1);
-
-    int x = 152, xr = 306;
-    if (R.pack_card && jar_at(R.pack_sel) >= 0) { draw_jar_card(x, xr); return; }
-    if (R.pack_card && map_at(R.pack_sel)) { draw_map_card(x, xr); return; }
-    if (R.pack_card && pocket_at(R.pack_sel) >= 0) { draw_bottle_card(x, xr); return; }
-    if (R.pack_card && R.pack_sel < S.npack) { draw_item_card(&S.pack[R.pack_sel], x, xr); return; }
-    /* One row under another, as far apart as this many rows allow (9..11 px); the log box is shown in the
-     * woodshed. FOOD STOCK / WOOD STOCK = idle time the stores give (Silver). */
-    uint8_t KIND[15] = {F_PERCH, F_ROACH, F_RUFF, F_BREAM, F_PIKE, F_ZANDER, F_BURBOT, F_TROUT, F_GRAYLING};
-    uint16_t caught[15] = {S.caught_perch, S.caught_roach, S.caught_ruff, S.caught_bream,
-                                 S.caught_pike, S.caught_zander, S.caught_burbot, S.caught_trout, S.caught_grayling};
-    int kinds = 9, water = S.water || S.sled_water, bow = S.tier[UP_BOW] || S.arrows;
-    if (S.caught_salmon) { KIND[kinds] = F_SALMON; caught[kinds++] = S.caught_salmon; }
-    if (S.caught_whitefish) { KIND[kinds] = F_WHITEFISH; caught[kinds++] = S.caught_whitefish; }
-    for (int k = 0; k < 2; k++) if (S.caught_black[k]) { KIND[kinds] = (uint8_t)(F_IDE + k); caught[kinds++] = S.caught_black[k]; }
-    for (int k = 0; k < 2; k++) if (S.caught_deep[k]) { KIND[kinds] = (uint8_t)(F_EEL + k); caught[kinds++] = S.caught_deep[k]; }
-    int nrows = 13 + (kinds > 9) + (kinds > 12) + (S.baked > 0) + (S.worms > 0) + bow + water + luck_on() + (S.silver || S.ore) + (S.fibres || S.cord) + (S.fangs > 0), step = iclamp(188 / nrows, 9, 11), y = 30;
-    b = sb(buf, sizeof buf); si(&b, S.nsled); ss(&b, "/"); si(&b, sled_cap()); row(x, xr, y, "SLED", buf, C_W); y += step;
-    {   /* the logs on the sled by kind (Silver): a log each in its bark colour and how many */
-        static const uint8_t ORDER[NTR] = {TR_SPRUCE, TR_PINE, TR_BIRCH, TR_MAPLE};
-        int n[NTR] = {0};
-        for (int i = 0; i < S.nsled; i++) n[S.sled[i]]++;
-        for (int i = 0; i < NTR; i++) {
-            int cx = x + i * 39;
-            draw_log_icon(ORDER[i], cx, y + 1);
-            b = sb(buf, sizeof buf); si(&b, n[ORDER[i]]); gfx_text(cx + 17, y, buf, n[ORDER[i]] ? C_W : C_B1);
-        }
-        y += step;
-    }
-    for (int i = 0; i < kinds; i++) {   /* catches this winter: each kind's little pile and its count, 3 to a row; the last six once you got one */
-        const Sprite *p = pile_spr(RAW_OF[KIND[i]]);
-        int cx = x + (i % 3) * 52;
-        gfx_sprite(p, 0, cx, y + 3 - p->h / 2, 0);
-        b = sb(buf, sizeof buf); si(&b, caught[i]); gfx_text(cx + 18, y, buf, caught[i] ? C_W : C_B1);
-        if (i % 3 == 2 || i == kinds - 1) y += step;
-    }
-    b = sb(buf, sizeof buf); si(&b, S.bones); if (S.bonemeal) { ss(&b, " +"); si(&b, S.bonemeal); ss(&b, " MEAL"); } row(x, xr, y, "BONES", buf, C_W); y += step;
-    if (S.worms) {
-        b = sb(buf, sizeof buf); if (S.worms > S.fat) si(&b, S.worms - S.fat); if (S.fat) { if (S.worms > S.fat) ss(&b, " +"); si(&b, S.fat); ss(&b, " FAT"); } row(x, xr, y, "WORMS", buf, C_W);
-        if (!S.fat) gfx_sprite(&SPR_i_worm, 0, xr - gfx_text_w(buf) - 14, y, 0);
-        y += step;
-    }
-    if (bow) {                                       /* arrows carried, and how many of them have silver tips (Silver, Dec 23) */
-        b = sb(buf, sizeof buf); if (plain_arrows() || !S.sil_arrows) si(&b, plain_arrows());
-        if (S.sil_arrows) { if (plain_arrows()) ss_raw(&b, "+"); si(&b, S.sil_arrows); ss(&b, " SILVER"); }
-        row(x, xr, y, "ARROWS", buf, C_W); y += step;
-    }
-    if (S.silver || S.ore) {                         /* smelted at home, ore on you */
-        b = sb(buf, sizeof buf); si(&b, S.silver); if (S.ore) { ss(&b, " +"); si(&b, S.ore); ss(&b, " ORE"); }
-        row(x, xr, y, "SILVER", buf, C_W); y += step;
-    }
-    if (S.fibres || S.cord) {                        /* cord at home, fibres on you */
-        b = sb(buf, sizeof buf); si(&b, S.cord); if (S.fibres) { ss(&b, " +"); si(&b, S.fibres); ss(&b, " FIBRES"); }
-        row(x, xr, y, "CORD", buf, C_W); y += step;
-    }
-    if (S.fangs) {
-        b = sb(buf, sizeof buf); si(&b, S.fangs); row(x, xr, y, "WEREWOLF FANGS", buf, C_W); y += step;
-    }
-    if (S.baked) {                                   /* baked ones from before potatoes became money */
-        b = sb(buf, sizeof buf); si(&b, S.baked); row(x, xr, y, "SPUDS", buf, C_W);
-        gfx_sprite(&SPR_i_baked, 0, xr - gfx_text_w(buf) - 12, y, 0); y += step;
-    }
-    if (water) {                                 /* Silver: no water at all, no WATER row */
-        b = sb(buf, sizeof buf); si(&b, S.water * 100 / WATER_FULL); ss(&b, "%"); if (S.sled_water) ss(&b, "+SLED");   /* the bucket at home, and the sled's */
-        row(x, xr, y, "WATER", buf, C_W); y += step;
-    }
-    if (luck_on()) { b = sb(buf, sizeof buf); si(&b, S.luck_until - S.t); ss(&b, " MIN"); row(x, xr, y, "FISH LUCK", buf, C_G1); y += step; }
-    gfx_rect(x, y - 1, xr - x, 1, C_B1);
-    y += 2;
-    b = sb(buf, sizeof buf);                     /* how full, and how long it lasts */
-    if (S.food <= 0) ss(&b, "STARVING"); else { si(&b, S.food / FOOD_ONE); ss(&b, "% "); dur(&b, S.food / food_rate()); }
-    row(x, xr, y, "FOOD", buf, S.food <= 0 ? C_R : C_W); y += step;
-    b = sb(buf, sizeof buf); dur(&b, food_idle_min()); row(x, xr, y, "FOOD STOCK", buf, C_I); y += step;
-    b = sb(buf, sizeof buf); dur(&b, wood_idle_min()); row(x, xr, y, "WOOD STOCK", buf, C_I); y += step;
-    b = sb(buf, sizeof buf); si(&b, S.energy / ENERGY_ONE); ss(&b, "%");
-    row(x, xr, y, "ENERGY", buf, S.energy / ENERGY_ONE < TUN.energy_tired ? C_R : C_W); y += step;
-    b = sb(buf, sizeof buf); dur(&b, S.t - S.born); row(x, xr, y, "ALIVE", buf, C_W); y += step;
-    b = sb(buf, sizeof buf); if (S.record) dur(&b, S.record); else ss(&b, "-"); row(x, xr, y, "RECORD", buf, C_Y);
-}
+#include "ui.inc"         /* the wooden interface, and the pack */
 
 static void cost_text(SB *b, const Recipe *r)
 {
@@ -10295,9 +10075,7 @@ static void draw_craft(void)
     draw_box(6, 22, 308, 198, C_K, C_B1);
     b = sb(buf, sizeof buf); ss(&b, "WORKBENCH  CRAFT LV "); si(&b, lv(S.craft_xp));
     gfx_text(14, 30, buf, C_Y);
-    b = sb(buf, sizeof buf); ss(&b, "BOX "); si(&b, S.box[TR_SPRUCE]); ss(&b, "S "); si(&b, S.box[TR_PINE]); ss(&b, "P ");
-    si(&b, S.box[TR_BIRCH]); ss(&b, "B "); si(&b, S.box_maple); ss(&b, "M  BONES "); si(&b, S.bones);
-    gfx_text(14, 42, buf, C_L);
+    ui_stores(14, 42);
     if (S.silver) { b = sb(buf, sizeof buf); ss(&b, "SILVER "); si(&b, S.silver); gfx_text_right(306, 30, buf, C_W); }
     int h = CRAFT_ROWS * 27 - 1, hh = h * CRAFT_ROWS / NUP;   /* scroll bar: how far down the list you are */
     gfx_rect(310, 54, 2, h, C_B1);
@@ -10344,7 +10122,7 @@ __attribute__((noinline)) static void draw_spoon(int t, int x, int y, int have, 
     const Sprite *s = &SPR_a_lure;
     if (have) { gfx_sprite(s, t, x, y, 0); return; }
     uint8_t map[1][256];
-    for (int c = 0; c < 256; c++) map[0][c] = dark;
+    for (int c = 0; c < 256; c++) map[0][c] = ui_ink(dark);
     gfx_sprite_parts(s, 0, (const uint8_t (*)[256])map, t, x, y, 0, 1);
 }
 /* The lure rack, UP at the workbench: the bare ones on the upper board, the fancy ones on the lower, how many of each and what it gives. A yellow frame round the one in use;
@@ -10353,7 +10131,6 @@ __attribute__((noinline)) static void draw_rack(void)
 {
     char buf[64];
     int best = lure_best(), sel = imin(R.rack_sel, NLT - 1), have = lure_have(sel);
-    uint8_t picked = C_B1;
     draw_box(6, 22, 308, 198, C_K, C_B1);
     SB b = sb(buf, sizeof buf); ss(&b, "LURES "); si(&b, spoon_kinds()); ss(&b, "/"); si(&b, NLT);
     gfx_text(14, 29, buf, C_Y);
@@ -10362,7 +10139,7 @@ __attribute__((noinline)) static void draw_rack(void)
     for (int t = 0; t < NLT; t++) {
         int n = lure_have(t), cx = 50 + t % 4 * 73, y = 41 + t / 4 * 79;
         if (t % 4 == 0) gfx_rect(14, y, 292, 2, C_M);              /* the board they hang on */
-        if (t == sel || t == best) draw_box(cx - 35, y + 3, 71, 74, t == sel ? C_B2 : C_K, t == best ? C_Y : picked);
+        if (t == sel || t == best) draw_box(cx - 35, y + 3, 71, 74, t == sel ? C_B2 : C_K, t == best ? C_Y : C_W);      /* amber: in use */
         draw_spoon(t, cx - 12 - (n ? 9 : 0), y + 5, n, t == sel ? C_B1 : C_B2);
         b = sb(buf, sizeof buf); si(&b, n);
         if (n > 999) gfx_text_small(cx + 9, y + 26, buf, C_W); else if (n) gfx_text_right(cx + 33, y + 24, buf, C_W);
@@ -10391,9 +10168,9 @@ __attribute__((noinline)) static void draw_spoon_card(void)
 }
 
 /* The buttons written inside a panel, in its middle */
-static void panel_keys(int y, const char *t, uint8_t c)
+static void panel_keys(int y, const char *t)
 {
-    gfx_text_center(SCREEN_W / 2, y, t, c);
+    ui_hint(SCREEN_W / 2 + gfx_text_w(t) / 2, y, t);
 }
 static void draw_shop(void)
 {
@@ -10653,8 +10430,8 @@ static void draw_radio(void)
     gfx_text(110, 47, buf, HARSH_C[h]);
     gfx_text(14, 61, "BITES WELL", C_L);
     gfx_text(110, 61, FISH_NAME[w->fish], C_G1);
-    const Sprite *f = swim_spr(w->fish);
-    gfx_sprite(f, anim_frame(f, 0), 300 - f->fw, 58 - f->h / 2 + 4, 0);
+    const Sprite *f = fish_little(w->fish);
+    gfx_sprite(f, little_frame(f), 300 - f->fw, 58 - f->h / 2 + 4, 0);
     int next = (p + 1) * per;                 /* the forecast, in every winter (Silver, Dec 21: the harsh one too) */
     b = sb(buf, sizeof buf); ss(&b, "FROM "); si2(&b, (next % DAY) / 60); ss(&b, ":"); si2(&b, next % 60);
     gfx_text(14, 75, buf, C_L);
@@ -10721,7 +10498,7 @@ static void draw_away(void)
     if (R.a_mice) { ss(&b, "  MICE ATE "); si(&b, R.a_mice); }       /* Silver: mice in the cellar while there's no cat */
     row(40, 280, 140, "WENT BAD", buf, C_W);
     b = sb(buf, sizeof buf); si(&b, R.a_ate); ss(&b, " MEALS "); si(&b, R.a_logs); ss(&b, " LOGS"); row(40, 280, 154, "USED", buf, C_W);
-    panel_keys(170, "A:OK", C_Y);
+    panel_keys(170, "A:OK");
 }
 
 static void text2x(int cx, int y, const char *s, uint8_t c)
@@ -10810,7 +10587,7 @@ static void draw_dead(void)
         row(44, 276, 166, "PLACE, HARSH WINTERS", buf, C_I);
     }
     if (S.hard_record) { b = sb(buf, sizeof buf); dur(&b, S.hard_record); row(44, 276, 177, "HARSH WINTER BEST", buf, C_R); }
-    panel_keys(192, second_ok() ? "A:SECOND CHANCE B:NEW WINTER" : "A:NEW WINTER", C_Y);
+    panel_keys(192, second_ok() ? "A:SECOND CHANCE B:NEW WINTER" : "A:NEW WINTER");
 }
 
 /* The GAME button menu. Time keeps running behind it: the clock is the device's. */
@@ -10844,7 +10621,7 @@ static void draw_menu(void)
     int y = top + 30 + n * st;
     gfx_text_center(160, y, R.menu_sure ? "THIS WINTER ENDS" : it[R.menu_sel] == MI_MODE ? MODE_SAY[S.mode % 3] : "TIME KEEPS RUNNING",
                     it[R.menu_sel] == MI_MODE && !R.menu_sure ? C_Y : C_L);
-    panel_keys(y + 12, "B:BACK", C_L);
+    panel_keys(y + 12, "B:BACK");
 }
 
 /* Character menu: a big angler on the left, a row per choice on the right. */
@@ -10906,7 +10683,7 @@ static void draw_char(void)
         const Colour *col = i >= 0 ? &PART_COL[p][i] : 0;
         if (col) {
             gfx_rect(206, y + 6, 9, 9, C_K);
-            gfx_rect(207, y + 7, 7, 7, col->c[0]);
+            UNWOOD(gfx_rect(207, y + 7, 7, 7, col->c[0]));
         }
         gfx_text_right(sel ? 272 : 280, y + 7, col ? col->name : "OWN", C_W);
     }
@@ -10927,7 +10704,8 @@ static void intro_scene(int p)
 {
     const int x0 = 20, x1 = 300, top = 126, bot = 204, g = 194;
     const int inside = p == 3 || p == 6, run = p == 4 || p == 5;
-    draw_box(x0, top, x1 - x0, bot - top, inside ? C_M : C_B2, C_B1);
+    draw_box(x0, top, x1 - x0, bot - top, C_K, C_B1);
+    gfx_rect(x0 + 2, top + 2, x1 - x0 - 4, bot - top - 4, inside ? C_M : C_B2);
     gfx_rect(x0 + 2, g + 1, x1 - x0 - 4, bot - g - 3, inside ? pal_find(0x7a4a2a) : C_W);
     if (inside) {   /* at home: a log wall and the fire in its stone hearth */
         for (int y = top + 14; y < g; y += 14) gfx_rect(x0 + 2, y, x1 - x0 - 4, 1, C_K);
@@ -10985,7 +10763,7 @@ static void draw_intro(void)
             if (*c == '{' || *c == '}' || !*c || n >= 46) {
                 if (*c == '}') seg[n++] = ']';
                 seg[n] = 0;
-                if (btn) { gfx_text(x, 34 + i * 14, seg, C_Y); }
+                if (btn) { seg[n - 1] = 0; ui_cap(x + 6, 34 + i * 14, seg + 1); seg[n - 1] = ']'; }
                 else gfx_text(x, 34 + i * 14, seg, C_W);
                 x += gfx_text_w(seg);
                 if (!*c) break;
@@ -10999,8 +10777,8 @@ static void draw_intro(void)
     }
     char buf[8]; SB b = sb(buf, sizeof buf); si(&b, p + 1); ss(&b, "/"); si(&b, NINTRO);
     gfx_text_right(298, 30, buf, C_L);
-    intro_scene(p);
-    panel_keys(210, p + 1 < NINTRO ? "A:NEXT B:SKIP" : "A:PLAY", C_L);
+    UNWOOD(intro_scene(p));
+    panel_keys(210, p + 1 < NINTRO ? "A:NEXT B:SKIP" : "A:PLAY");
 }
 
 /* The room info: a box over the snow, so the room itself stays in sight. */
@@ -11104,7 +10882,7 @@ static void draw_name(void)
     gfx_tr = keep;
     if (st == 1) gfx_text_center(160, 152, "LOOKING...", C_Y);
     else if (st == 2) gfx_text_center(160, 152, "NO WINTER WITH THAT CODE", C_R);
-    else panel_keys(152, R.name_pos < len - 1 ? "A:NEXT B:BACK" : "A:DONE B:BACK", C_L);
+    else panel_keys(152, R.name_pos < len - 1 ? "A:NEXT B:BACK" : "A:DONE B:BACK");
     if (R.code_mode) gfx_text_center(160, 168, "IT REPLACES THIS WINTER", C_R);
 }
 
@@ -11135,7 +10913,8 @@ static const char *hint(void)
     if (R.shop_open) return R.shop_open == 1 && !R.shop_sel ? "A:GIVE FISH B:BACK" : R.shop_open == 1 && R.shop_sel == SR_SWAP + 1 ? "A:SWAP B:BACK" : "A:BUY B:BACK";
     if (R.radio_open) return R.radio_rec ? "↑↓:PICK <>:PAGE B:CLOSE" : "<>:PAGE A:NEXT B:CLOSE";
     if (R.show_pack == 2) return "A:TAKE B:BACK";
-    if (R.show_pack) return !R.pack_card ? (pack_cards() ? "D-PAD:PICK B:BACK" : "B:BACK") : sel_bottle() || (sel_tea() && S.thermos == 1) ? "A:DRINK B:BACK" : R.pack_sel < S.npack && (wbed_fish() || heap_fish()) ? "A:TO WORMS B:BACK" : sel_roe() || (R.pack_sel < S.npack && food_value(S.pack[R.pack_sel].k, 0)) ? "A:EAT B:BACK" : "B:BACK";
+    if (R.show_pack && !R.pack_card) return R.pack_tab ? "<>:PAGE B:BACK" : "<>:PAGE ↓:PICK B:BACK";
+    if (R.show_pack) return sel_bottle() || (sel_tea() && S.thermos == 1) ? "A:DRINK B:BACK" : R.pack_sel < S.npack && (wbed_fish() || heap_fish()) ? "A:TO WORMS B:BACK" : sel_roe() || (R.pack_sel < S.npack && food_value(S.pack[R.pack_sel].k, 0)) ? "A:EAT B:BACK" : "B:BACK";
     if (R.away) return "A:OK";
     if (R.info) return "B:CLOSE";
     if (R.nest_pop == NP_NOTE) return "B:CLOSE";   /* A too, once you had time to read: you may be tapping it to jig */
@@ -11241,9 +11020,9 @@ static void draw_catch_card(void)
     const int w = R.catch_rec == 2 ? 176 : 150, h = R.catch_rec || R.catch_leg || R.catch_size ? 38 : 28, x = (SCREEN_W - w) / 2;
     const int y = TUN.hud_h + TUN.hud_line + 4;   /* at the top (Silver, Dec 24); a level-up banner goes down into the water meanwhile */
     draw_box(x, y, w, h, C_K, C_Y);
-    const Sprite *sp = R.catch_f == F_SALMON ? &SPR_a_salmon_pack : R.catch_f == F_WELS ? &SPR_a_wels_pack : R.catch_f == F_EEL ? &SPR_a_eel_pack : swim_spr(R.catch_f);
+    const Sprite *sp = fish_little(R.catch_f);
     if (R.catch_leg) gfx_sprite_parts(&SPR_a_legend_s, 0, 0, (R.catch_leg - 1) * 2 + (int)(R.now / 180 & 1), x + 12, y + 12, 0, 2);   /* twice its size */
-    else gfx_sprite(sp, anim_frame(sp, 0), x + 6 + (36 - sp->fw) / 2, y + (h - sp->h) / 2, 0);
+    else gfx_sprite(sp, little_frame(sp), x + 6 + (36 - sp->fw) / 2, y + (h - sp->h) / 2, 0);
     int cx = x + 44 + (w - 44 - 6) / 2;
     gfx_text_center(cx, y + 6, R.catch_leg ? LEG_NAME[R.catch_leg - 1] : FISH_NAME[fish_ok(R.catch_f)], C_Y);
     gfx_text_center(cx, y + 16, R.catch_sub, C_W);
@@ -11255,33 +11034,26 @@ static void draw_catch_card(void)
 static void draw(void)
 {
     if (S.dead) {
-        draw_dead();
+        WOODEN(draw_dead());
     } else {
         draw_world();
         if (R.act == ACT_LAND && R.phase == 3 && R.now - R.phase_start < 90) gfx_rect(0, 0, SCREEN_W, SCREEN_H, C_W);   /* the camera's flash (let_go) */
-        if (!R.show_pack && !R.away && !R.craft_open && !R.shop_open && !R.radio_open) draw_land_panel();
+        if (!R.show_pack && !R.away && !R.craft_open && !R.shop_open && !R.radio_open) WOODEN(draw_land_panel());
         if ((int32_t)(R.banner_until - R.now) > 0) {
             const int y = (int32_t)(R.catch_until - R.now) > 0 ? 104 : TUN.banner_y;   /* the catch card has the top */
             const int w = imax(220, gfx_text_w(R.banner) + 16);
-            draw_box(160 - w / 2, y, w, 20, C_Y, C_K); gfx_text_center(160, y + 6, R.banner, C_K);
+            WOODEN(draw_box(160 - w / 2, y, w, 20, C_Y, C_K); gfx_text_center(160, y + 6, R.banner, C_K));
         }
-        if (R.show_pack == 2) draw_cellar(); else if (R.show_pack) draw_pack();
-        if (R.craft_open == 2) draw_rack(); else if (R.craft_open) draw_craft();
-        if (R.shop_open == 2) draw_rshop(); else if (R.shop_open) draw_shop();
-        if (R.radio_open) draw_radio();
-        if (R.info) draw_info();
-        if (R.nest_pop) draw_nest_pop();
-        if (R.away) draw_away();
-        draw_hud(); draw_bite_flags(); draw_catch_card(); draw_spoon_card(); if (were_out()) draw_were_bar(); else draw_boss_bar();
-        if (R.menu_open) draw_menu();
-        if (R.char_open) draw_char();
-        if (R.name_open) draw_name();
-        if (R.intro) draw_intro();
-        if (R.code_pop) draw_code_pop();
+        WOODEN(if (R.show_pack == 2) draw_cellar(); else if (R.show_pack) ui_pack());
+        WOODEN(if (R.craft_open == 2) draw_rack(); else if (R.craft_open) draw_craft());
+        WOODEN(if (R.shop_open == 2) draw_rshop(); else if (R.shop_open) draw_shop());
+        WOODEN(if (R.radio_open) draw_radio(); if (R.info) draw_info(); if (R.nest_pop) draw_nest_pop(); if (R.away) draw_away());
+        WOODEN(draw_hud(); draw_bite_flags(); draw_catch_card(); draw_spoon_card(); if (were_out()) draw_were_bar(); else draw_boss_bar());
+        WOODEN(if (R.menu_open) draw_menu(); if (R.char_open) draw_char(); if (R.name_open) draw_name(); if (R.intro) draw_intro(); if (R.code_pop) draw_code_pop());
     }
     const int foot = SCREEN_H - TUN.foot_h;
-    int ty = foot + 4;
-    gfx_rect(0, foot, SCREEN_W, TUN.foot_h, C_K);
+    const int ty = foot + 5;      /* room for the keys' caps */
+    ui_foot(0, SCREEN_W);
     const char *h = hint();
     const char *m = R.msg;
     char hb[48];
@@ -11307,10 +11079,10 @@ static void draw(void)
         uint32_t t = (R.now - R.foot_t0) % (2 * hold + run + 1);
         off = t < hold ? 0 : imin(over, (int)((t - hold) * (uint32_t)imax(1, TUN.foot_scroll) / 1000));
     } else R.foot_seen = 0;
-    gfx_text(6 - off, ty, m, C_W);
-    if (off) { gfx_rect(0, foot, 6, TUN.foot_h, C_K); }
-    if (over > 0) { gfx_rect(6 + room, foot, SCREEN_W - 6 - room, TUN.foot_h, C_K); }
-    gfx_text_right(314, ty, h, C_Y);
+    WOODEN(gfx_text(6 - off, ty, m, C_W));
+    if (off) ui_foot(0, 6);
+    if (over > 0) ui_foot(6 + room, SCREEN_W - 6 - room);
+    ui_hint(314, ty, h);
 }
 
 /* ------------------------------------------------------------------ entry points */

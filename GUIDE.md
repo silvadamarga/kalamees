@@ -105,7 +105,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   woods, one of six, with an X between the trees. Stand right on the X (5 px either way) and press A to dig; anywhere else you find nothing, but
   the bar says when you are close. The first chest of a winter has **Kalev's hatchet**: a golden blade that chops 10% faster, yours until the winter ends.
   AXE at the clothes in the changing room changes only its look. The second has **Kalev's mittens** (red ones: outside you tire 15% slower, on top of the wool socks),
-  the third his **thermos**: hot tea that fills your energy, then it is full again an hour later, also while the game is off. Pick it in the pocket row of the pack and press A;
+  the third his **thermos**: hot tea that fills your energy, then it is full again an hour later, also while the game is off. Pick it in the pack and press A;
   with energy at 90 or more you keep the tea. They too are yours until the winter ends, and no animal takes them. Every chest after that has something by luck: 2 silver (30%), 15 bones (25%), 10 worms (20%),
   2 bottles of puskar (20%) or a golden lure (5%). The wolf and the bear take the map with the rest of the pack.
 - **Hold A or keep tapping it** while chopping: you chop about twice as fast. B or walking stops chopping.
@@ -200,8 +200,8 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
 - **Fish soup**: with water at home A at the stove makes soup instead of frying. Each fish takes a quarter of
   the bucket (4 soups per bucket) and never burns. The biggest fish go first, so they get the water; when it runs out the rest are fried.
 - **Puskar** needs a full bucket of water and a log a run, as well as 3 potatoes for each bottle.
-- The bucket at home starts every winter full. The pack screen shows WATER: the home bucket in %, and
-  +SLED when the sled bucket has water.
+- The bucket at home starts every winter full. The pack shows how full the home bucket is, and
+  when there is water on the sled too.
 
 ## Skills
 
@@ -265,7 +265,7 @@ The bench is one list: UP/DOWN scrolls it (hold to go faster). The gear above co
 
 - **Fish cellar** (+30 places a tier, 60 → 90 → 120 → 150, then +25 a tier, 175 → 200 → 225 → 250): 6 pine + 10 bones (Crafting 3), then 6 birch + 20 bones (Crafting 6), then 8 birch + 3 smelted silver (Crafting 8). The last four take 3 salmon roe each and nothing else (Crafting 8). Dig the cellar first.
 - **Pack** (+3 places a tier, 5 tiers, 12 → 15 → 18 → 21 → 24 → 27): 3 birch + 4 bones (Crafting 3), 6 birch + 8 bones (Crafting 6), 8 birch + 30 bones + 2 cord (Crafting 8), 4 maple + 60 bones + 2 cord (Crafting 10), last 6 maple + 90 bones + 4 smelted silver (Crafting 12).
-  From 21 places on the pack's screen scrolls: arrows beside its name show that there is more.
+  A big pack's screen scrolls (from 24 places): arrows show that there is more.
 - **Woodshed** (+30 logs a tier, 3 tiers, 60 → 90 → 120 → 150): 8 spruce (Crafting 2), then 8 pine (Crafting 5), last 8 birch + 3 smelted silver (Crafting 8). Dig the woodshed first.
 - **Puskar still** (1 more bottle a run a tier, up to 3): 6 birch (Crafting 5), then 4 birch + 2 maple (Crafting 8). Dig the puskar room first.
 
@@ -346,7 +346,7 @@ happening, and the welcome-back screen counts what they ate.
 
 Hunting turns arrows into bones. B shoots: hold B to draw and let go to loose. A full draw (hold for 1 s) flies furthest, and a short draw under 60%
 doesn't shoot. About 1 arrow in 4 breaks. Every other one stays where it landed, also while the game is closed: walk over it to
-pick it up. One that hits the fox, the wolf or the bear sticks in it, and you get them all back where it falls. The pack page shows how many arrows you have.
+pick it up. One that hits the fox, the wolf or the bear sticks in it, and you get them all back where it falls. The pack shows how many arrows you have.
 
 Each big animal gives you what the next one takes. The winter's first **wolf** gives silver for 10 arrows. The **bear** sleeps until you lay out 3 fish,
 and 3 silver arrows bring it down. Behind its den lives the **werewolf**, which takes 13 more and a salmon.
