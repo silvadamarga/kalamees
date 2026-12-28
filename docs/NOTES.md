@@ -588,12 +588,18 @@ On the device:
   it never did, so the screen froze while the game went on, and came back on the way out. As a rule of thumb the device takes
   about 30 times what a frame takes on Silver's PC (from one set of CPU samples), so keep a frame under about 400 us there.
 - Memory: the overlay area (RAM_EMU) is 724 KB, and the link fails with `KALAMEES BSS overflow`
-  when the game outgrows it. Since Dec 18 (build of 6f80749 was 8 KB over) two things live outside it:
+  when the game outgrows it. Since Dec 18 (build of 6f80749 was 8 KB over) three things live outside it:
   - The packed art and the font (`ART_DATA` arrays in assets.c, about 222 KB) stay in memory-mapped
     external flash, in retro-go's `.extflash_emu_data` section, and are read from there while drawing.
     SHADE, the palette and the frame offsets stay in RAM.
   - woods_keep (about 41 KB) is allocated in ITCM (64 KB, otherwise unused) when the bunker is built.
     gw/kalamees_core.c sets both up; the web build keeps them as plain arrays.
+  - Since Dec 29 the texts on screen and the Estonian table (about 65 KB) are in external flash too: a line that
+    gw/patch_retro_go.py adds to retro-go's linker script puts them beside the art.
+
+  The rules, input and panels are compiled small (-Os), what draws the world each frame fast (-O2): `SMALL_CODE` and
+  `FAST_CODE` in game.c mark where each part begins. All of it at -O2 is about 40 KB more code. New code that runs for every
+  frame of the world belongs after a `FAST_CODE`.
 
   Nearly full: 21 KB of the 724 is free (Dec 26, build of db6f485 with the darkest forest, which takes about 21 KB itself;
   Dec 18 had about 250 KB free). The web build has no such limit, so check the device build before merging anything big:

@@ -89,6 +89,10 @@ EDITS = [
     ("Makefile.common", "roms/amstrad roms/tama\n", "roms/amstrad roms/tama roms/kalamees\n",
      "replace", "roms/tama roms/kalamees"),
 
+    # ---- linker script: the game's texts stay in external flash, beside its art ----
+    ("STM32H7B0VBTx_FLASH.ld", "    *(.extflash_emu_data)\n",
+     "    build/kalamees/kalamees_core.o (.rodata*.str1.* .rodata.LANG_ET)\n", "after", "kalamees_core.o (.rodata*.str1.*"),
+
     # ---- linker script: the overlay ----
     ("STM32H7B0VBTx_FLASH.ld", "  _OVERLAY_TAMA_BSS_SIZE = SIZEOF(.overlay_tama_bss);\n",
      "\n"

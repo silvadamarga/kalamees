@@ -13,6 +13,12 @@
 #include "gfx.h"
 #include "assets.h"
 #include "tune.h"
+/* The Game & Watch has little RAM for code: from SMALL_CODE on it is compiled to be small, from FAST_CODE on to be fast
+ * (gw/kalamees_core.c). Elsewhere they are empty. */
+#ifndef SMALL_CODE
+#define SMALL_CODE
+#define FAST_CODE
+#endif
 
 /* ------------------------------------------------------------------ tuning */
 #define SAVE_MAGIC 0x4B4C4D31u /* "KLM1" */
@@ -1403,6 +1409,7 @@ static void arrow_drop(void);
 void game_suspend(void) { arrow_drop(); save_now(); winter_away(); }
 int game_lang(void) { return S.lang; }
 
+SMALL_CODE
 /* ------------------------------------------------------------------ simulation */
 typedef struct { int flags, lost, spoiled, went_out, cat, ate, logs, mice; } SimOut;
 
@@ -4848,7 +4855,7 @@ static int net_fits(int hi) { return !S.holes[hi].fish && net_hole(&S.holes[hi])
  * river needs none, as with an und. How many hooks are ready then */
 __attribute__((noinline)) static int hooks_bait(void)
 {
-    int n = hooks_baited(), k, x = long_x(), black = on_black(x);
+    int n = hooks_baited(), k = 0, x = long_x(), black = on_black(x);
     for (; n < long_hooks() && (on_river(x) || (k = bait_auto(black)) != 0); n++) {
         int b = 0;
         S.hook_cm[n] = 0; S.on_hook[n] = 0;
@@ -5855,6 +5862,7 @@ static void swing_update(void)
     R.dirty = 1;
 }
 
+FAST_CODE
 /* ------------------------------------------------------------------ character look
  * The player recolours the angler's parts (art/export.py player_parts). Each colour is a
  * pair: main and second (shade, highlight or scarf end), swapped for the part's PART_BASE. */
@@ -6017,6 +6025,7 @@ static int menu_items(uint8_t *it)
     return n;
 }
 
+SMALL_CODE
 /* ------------------------------------------------------------------ pack: item cards */
 /* In the pack (TIME) the D-pad picks an item and shows its card. B or TIME closes the pack.
  * (Grinding fish into bone meal is gone since v19: eating a fish gives its bones.) */
@@ -6475,6 +6484,7 @@ static void input(uint32_t dt)
     if (pr & BTN_B) press_b();
 }
 
+FAST_CODE
 /* ------------------------------------------------------------------ drawing */
 static int cam;
 
@@ -6889,7 +6899,6 @@ static void draw_sauna_fire(void)
         }
     if (S.sauna) for (int i = -7; i <= 7; i += 7) gfx_rect(mx + i - 1, vy(193), 2, 1, C_R);
 }
-static const Sprite *swim_spr(int f);
 /* A little four-point glint that comes and goes: legendary fish and fish luck. */
 __attribute__((noinline)) static void glint(int x, int y, uint32_t seed, uint8_t c)
 {
@@ -9730,6 +9739,7 @@ static void draw_world(void)
     }
 }
 
+SMALL_CODE
 static void draw_hud(void)
 {
     char buf[32];
