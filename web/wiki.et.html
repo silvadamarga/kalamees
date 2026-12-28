@@ -62,12 +62,12 @@
 <li>Küps kala rikneb {{spoil_min // 1440}} päevaga. Toores, suitsutatud ja kuiv kala ning keldrisse pandud küps kala ei rikne. ↑ avab keldri: vali kala, A võtab selle välja.</li>
 <li>Jõekala (forell, harjus, lõhe) ja kalamarja võib süüa toorelt. Toores jõekala annab {{raw_river_pct}}% küpse toidust.</li>
 <li>Järvekala tuleb enne küpsetada. Algaja kõrvetab umbes iga kolmanda, sest Kokkamine 1 tähendab {{burn_start_pct10 // 10}}% riski.</li>
-<li><b>Kuivata kala ahju kohal.</b> Iga ▲ ahju juures riputab nöörile ühe väikese toore kala (kuni {{dry_max_g}} g), suurema enne, kuni 12 tükki. Raskemad kalad käivad suitsuahju. Sooja ahju kohal on kala {{dur(dry_min)}} pärast kuiv, ka siis, kui mäng on kinni. ▲ võtab kuivad alla. Kuiv kala ei rikne ja täidab kõhtu {{dry_food_pct - 100}}% rohkem kui küps.</li>
-<li><b>Kalasupp ei kõrbe kunagi.</b> Kui kodus on vett ja puulusikas, keedab A ahju juures suppi. Lusikas ei kulu ära. Pangetäiest saab 4 suppi.</li>
+<li><b>Kuivata kala ahju kohal.</b> Iga ▲ ahju juures riputab nöörile ühe väikese toore kala (kuni {{dry_max_g}} g), suurema enne, kuni 12 tükki. Raskemad kalad käivad suitsusauna. Sooja ahju kohal on kala {{dur(dry_min)}} pärast kuiv, ka siis, kui mäng on kinni. ▲ võtab kuivad alla. Kuiv kala ei rikne ja täidab kõhtu {{dry_food_pct - 100}}% rohkem kui küps.</li>
+<li><b>Kalasupp ei kõrbe kunagi.</b> Kui kodus on vett, keedab A ahju juures suppi. Pangetäiest saab 4 suppi.</li>
 <li>Iga söödud kala annab luid. Kodus iseenesest söödud kala annab ainult 1. Luudega maksad varustuse, noolte ja kondijahu eest.</li>
 </ul>
 <h3>Energia</h3>
-<p>Täis energia kestab õues {{dur(energy_out_min)}} ja punkris {{dur(energy_in_min)}}. Kui seda on alla {{energy_tired}}, kõnnid aeglasemalt. Tagasi tuleb see sooja ahju ees pingil ja voodis, mõlemas nullist {{rest_fast_to}}-ni {{rest_fast_min}} minutiga. Ülejäänu võtab pingil {{dur(energy_rest_min * (100 - rest_fast_to) / 100)}} ja voodis {{dur(energy_sleep_min * (100 - rest_fast_to) / 100)}}. Energiat saad ka söögist (+{{energy_eat}}) ja puskarist (kohe täis).</p>
+<p>Täis energia kestab õues {{dur(energy_out_min)}} ja punkris {{dur(energy_in_min)}}. Kui seda on alla {{energy_tired}}, kõnnid aeglasemalt. Tagasi tuleb see sooja ahju ees pingil ({{rest_x_stove}}x), voodis ({{rest_x_bed}}x, hundinaha all {{rest_x_fur}}x) ja kuumas suitsusaunas ({{rest_x_sauna}}x). Pingil võtab nullist {{rest_fast_to}}-ni {{dur(rest_fast_min // rest_x_stove)}} ja ülejäänu {{dur(rest_slow_min * (100 - rest_fast_to) // 100 // rest_x_stove)}}, saunas viis korda vähem. Energiat saad ka söögist (+{{energy_eat}}) ja puskarist (kohe täis).</p>
 <p><b>Telgi</b> teed töölaual kasepuust ja see seisab siis kaugel jääl, järve sügavas otsas. Telgis on väike ahi. Kuni see põleb, sul seal energiat ei kulu, ka siis, kui mäng on kinni. Too palgid kelguga otse metsast, sest luugist alla ronides lähevad need puukasti. Telgis paneb ▼ puid ahju, parema puu enne ja järjest nagu kodus (augu juures hakkad sellega kirptima, nii et astu vasakule ahju juurde). A puurib augu. Auk on alati telgi keskel. Põleva ahju juures praeb A kõik toored kalad. Need võivad kõrbeda nagu kodus ja suppi saab keeta ainult kodus. Kast telgist vasakul näitab, kui kaua tuli veel põleb. Seisa paigal ja istud selle kõrvale pingile, kus saad ka kirptida. Palk kestab seal {{tent_log_pct}}% sellest, mis kodus. Ahju mahub {{tent_heat_max // 15}} kuusepalki. Kõht läheb tühjaks sama kiiresti kui mujal õues.</p>
 <h3>Südamed</h3>
 <p>Südameid on 5, karmil talvel {{hard_hearts}}. Neid võtavad nälg, hunt ja karu. Kui puhkad voodis või sooja ahju ees, tuleb iga {{dur(heart_regen_min)}} järel üks kaotatud süda tagasi, aga alles siis, kui näljast tühjenenud süda on jälle täis. Pudel puskarit annab kohe {{puskar_hearts}}. Nälga surres saad igal talvel ühe teise võimaluse: ärkad voodis 1 südamega ja ilma kaasas olnud asjadeta, kõht endiselt tühi. Talv läheb edasi, aga edetabelis ei loeta seda enam karmiks. Kui sured uuesti nälga, on talv läbi.</p>
@@ -97,7 +97,7 @@
 <li>Võrk püüab ka siis, kui mäng on kinni. Tõsta see välja nupuga A. Tühja võrgu juures võtab ▲ selle välja ja saad ta mujale panna. Võrgukala annab {{net_xp_pct}}% XP-d ja rekordeid ei tee. Võrgu teed töölaual nöörist.</li>
 <li><b>Sügavus:</b> kirp alustab jää alt. Kirbutades liigutavad ▲ ja ▼ seda. Järves on kolm sügavust, madalates aukudes kalda ääres ja mõlemas jões kaks. Igal sügavusel on oma kala, sama terve tunni või kuni järgmise saagi või möödalaskmiseni. Kui liigutad kirpu siis, kui kala on juba näha, ehmub ta ära ja ootamine algab otsast. Ainult A või ▲ viimase {{dec(strike_early_ms)}} s jooksul enne näkki ei liiguta midagi: hoia nuppu edasi ja kala jääb konksu otsa.</li>
 <li><b>Tõmba:</b> kui kala näkkab, on sul {{dec(strike_ms)}} s aega vajutada A või ▲. Hoia nuppu all ja kala tuleb üles. Kui hoidsid A-d juba kiiremaks kirbutamiseks, lase lahti ja vajuta uuesti. Ta ujub ringi ja tõmbab liini: lase lahti, kui mõõdik seal, kus enne näkkamist oli aeg, seda ütleb, ja hoia uuesti, kui see on langenud. Sama ütlevad ritv ja rull: mida kõvemini kala tõmbab, seda rohkem ritv paindub ja seda kiiremini ja kõrgemalt rull klõpsub (otse jää all alati kõige kiiremini), ja kui tõmme on liiga tugev, hakkab liin kriiksuma. Ülemõõdulise kala väljatõmbamine võtab kauem aega. Kui mõõdik saab täis, rebib kala end lahti, ja kui liin on {{dec(strike_ms)}} s lõdvalt, pääseb ta samuti. Väike kala tuleb üles ka lihtsalt nuppu hoides; lõhe, tõugjas ja angerjas võitlevad kõige kõvemini, ja mida raskem kala, seda kõvemini ta tõmbab. Iga unna parandus teeb mõõdiku täitumise {{fight_rod_pct}}% aeglasemaks. Väljatõmmatud kala saab teise võimaluse olla suurem ja tõmmates näed, kui suur ta on. <b>Ahven, särg ja kiisk jäävad ise konksu otsa</b>, nii et neid saab kirbutada käed vabad. Iga muu kala läheb ilma tõmbamata minema, nii et jõgedes tuleb alati tõmmata. Kala, kes tuleb välja ise, annab alati {{afk_xp}} XP-d. Ka pudel tuleb ise välja. Legendaarne kala jääb augu juurde ja näkkab pärast järgmist kala uuesti.</li>
-<li><b>Saak:</b> kalamees hoiab kala {{dec(keep_mid_ms)}} s üleval, enne kui jätkab, ala- või ülemõõdulist ja rekordkala {{dec(keep_ms)}} s. A jätab kala alles, ootamine ka. B teeb pildi ja laseb kala lahti: saak, selle XP ja rekord jäävad kirja. Kaardil on kirjas, kui kala on alamõõduline (oma liigi tavaliste mõõtude alumises {{under_pct}}% või neist väiksem) või ülemõõduline (pikem, kui ta liik tavaliselt kasvab).</li>
+<li><b>Saak:</b> kalamees hoiab kala {{dec(keep_mid_ms)}} s üleval, enne kui jätkab, ala- või ülemõõdulist ja rekordkala {{dec(keep_ms)}} s. A jätab kala alles ja püük läheb kohe edasi, ootamine jätab ka alles. B teeb pildi ja laseb kala lahti: saak, selle XP ja rekord jäävad kirja. Kaardil on kirjas, kui kala on alamõõduline (oma liigi tavaliste mõõtude alumises {{under_pct}}% või neist väiksem) või ülemõõduline (pikem, kui ta liik tavaliselt kasvab).</li>
 <li><b>Jää all:</b> särg, ahven ja {{ide_pct}}% <b>säinas</b>. <b>Poolel sügavusel:</b> ahven, särg ja siig. <b>Põhjas:</b> ahven, kiisk ja latikas, kauge jää all latikaid rohkem, ning A-d klõpsides ka <b>koha</b>: {{zander_tap_pct}}%, kauge jää all {{zander_tap_far_pct}}%.</li>
 <li><b>Suuremad kalad hoiavad põhja</b>, nii järves kui ka mõlemas jões: põhjast kirbuga saadud kala saab veel ühe võimaluse suurem olla. Ainult lõhe mitte.</li>
 <li><b>Pudelid:</b> umbes iga {{bottle_one_in}}. kala asemel tuleb kirbuga välja pudel. {{bottle_map_pct}}% pudelitest on aardekaart, kui sul seda veel pole, ülejäänutes lühike kiri või nõuanne, samad mis raadios. Kala jääb augu juurde alles.</li>
@@ -144,7 +144,7 @@
 <li>Kui puu kukub, lähed ise järgmise sama liiki puu juurde, kuni kelk on täis. B lõpetab.</li>
 <li><b>Linnupesad:</b> umbes iga {{nest_one_in}}. palgiga kukub alla linnupesa. Vajuta selle juures {{nest_min}} minuti jooksul A: {{nest_silver_pct}}% pesadest on 1 hõbe, {{nest_bones_pct}}% {{nest_bones}} konti, {{nest_worms_pct}}% {{nest_worms}} ussi, {{nest_fibre_pct}}% {{nest_fibres}} kiudu nööri jaoks, {{nest_map_pct}}% aardekaart või mitte midagi, kui sul kaart juba on. Täis kotiga pesa võtta ei saa.</li>
 <li><b>Jõulud:</b> 1. detsembrist 6. jaanuarini on kuuskedel täht, kuulid ja tuled. Raiuda saab neid nagu ikka.</li>
-<li><b>Aardekaart</b> {{pic('hatchet')}} näitab üht kohta metsas. Kaart võtab kotis ühe koha. Vaata seda sealt, seisa risti kohal ja kaeva nupuga A. Talve esimeses kirstus on Kalevi kirves, mis raiub {{hatchet_pct}}% kiiremini ja jääb sulle talve lõpuni. Teises on tema kindad (õues väsid {{mittens_pct}}% aeglasemalt), kolmandas termos {{pic('i_thermos')}}: kuum tee annab energia täis ja {{dur(thermos_min)}} pärast on termos jälle täis. Vali see kotis ja vajuta A. Järgmistes on üks neist: {{map_silver}} hõbedat, {{chest_bones}} konti, {{chest_worms}} ussi, {{chest_puskar}} puskarit või harva tähega lusikas.</li>
+<li><b>Aardekaart</b> {{pic('hatchet')}} näitab üht kohta metsas. Kaart võtab kotis ühe koha. Vaata seda sealt, seisa risti kohal ja kaeva nupuga A. Talve esimeses kirstus on Kalevi kirves, mis raiub {{hatchet_pct}}% kiiremini ja jääb sulle talve lõpuni. Teises on tema kindad (õues väsid {{mittens_pct}}% aeglasemalt), kolmandas termos {{pic('i_thermos')}}: kuum tee annab energia täis ja {{dur(thermos_min)}} pärast on termos jälle täis. Vali see kotis ja vajuta A. Järgmistes on üks neist: {{map_silver}} hõbedat, {{chest_bones}} konti, {{chest_worms}} ussi, {{chest_puskar}} puskarit või harva kuldne lant.</li>
 <li>Iga tase üle nõutava teeb raiumise {{chop_lvl_pct}}% kiiremaks.</li>
 <li><b>Paremad kirved</b> teed tööpingil, üksteise järel, alates Puuraie tasemest {{axe1_lv}}, {{axe2_lv}}, {{axe3_lv}}, {{axe4_lv}} ja {{axe5_lv}}. Iga kirves raiub {{axe_fast_pct}}% kiiremini ja lisab {{axe_log_pct}}% võimalust, et palgiga tuleb kohe teine kaasa, koos XP-ga. Neile kulub palju luid. Kirve tunned ära tera värvist.</li>
 <li>Ahju mahub {{dur(stove_max_min)}} jagu sooja. Ise võtab ahi kastist enne parema puu, vahtra enne kuuske, nii et tee vahtrast varustus õigel ajal valmis. Kui paned puu ise (▼), läheb ahju enne kuusk ja see annab {{hand_log_pct - 100}}% rohkem sooja. Ühest vajutusest paned sama puud järjest, kuni ahi on {{hand_fill_pct}}% täis või see puu otsas. Järgmise puu jaoks vajuta uuesti. B lõpetab.</li>
@@ -160,16 +160,16 @@
 {{room_table()}}
 </tbody></table></div>
 <h3>Mujal punkris</h3>
+<p>Kaks tuba on kohe alguses olemas. Ahjutoa parem ots, redelist paremal, on <b>riietusruum</b>: seal vahetad riideid ja nime (nime ka GAME-menüüs). <b>Magamistuba</b> voodiga on alumisel korrusel: redeli juures ▼. Ülejäänud kaevad ise:</p>
 <div class="scroll"><table class="stack">
 <thead><tr><th>Tuba</th><th>Hind</th><th>Milleks</th></tr></thead>
 <tbody>
 {{rows([
-('<b>Raadiotuba</b><br>voodist paremal', cost(radio_spruce, radio_pine), 'Ilm, uudised, rekordid ning lõhe ja säga kellaajad.'),
-('<b>Redelituba</b><br>redeli all, ▼', cost(low_spruce, low_pine, low_birch), 'Alumine korrus. Siin vahetad riideid ja nime (nime ka GAME-menüüs).'),
+('<b>Raadiotuba</b><br>riietusruumist paremal', cost(radio_spruce, radio_pine), 'Ilm, uudised, rekordid ning lõhe ja säga kellaajad.'),
 ('<b>Akvaarium</b><br>alumisel korrusel paremal', cost(aqua_spruce, aqua_pine), 'Kodu legendaarsetele kaladele. Usse süües nad kasvavad.'),
 ('<b>Luualtar</b><br>alumisel korrusel vasakul', cost(altar_spruce, altar_pine), f'{altar_bones} luud annavad {dur(luck_min)} kalaõnne, kokku kuni {dur(luck_max_min)}. Suured ja legendaarsed kalad tulevad sagedamini.'),
-('<b>Suitsusaun</b><br>alumisel korrusel altarist vasakul', cost(0, sauna_pine, sauna_birch), f'Täidab energia kohe. Üks kütmine võtab {sauna_logs} kasepalki ja {sauna_water * 25}% pangetäiest vett. Sulatab ka hõbemaagi. Enne kaeva altar.'),
-('<b>Ussituba</b><br>alumisel korrusel saunast vasakul', cost(wroom_spruce, 0, wroom_birch), f'{wroom_bones} konti annab {wroom_worms} ussi. Ussid kasvavad ükshaaval, igaüks {dur(wroom_min)}. Ükskõik mis kala kotist (▲) annab {wroom_fish} ussi ja iga oma luu kohta ühe juurde. Kasti mahub usse piiramatult ja lisasöötmine ei alusta kasvava ussi aega otsast. Kotitäis kondijahu annab {meal_worms} paksu ussi. Enne kaeva saun.'),
+('<b>Suitsusaun</b><br>alumisel korrusel altarist vasakul', cost(0, sauna_pine, sauna_birch), sauna_use()),
+('<b>Ussituba</b><br>alumisel korrusel saunast vasakul', cost(wroom_spruce, 0, wroom_birch), f'{wroom_bones} konti annab {wroom_worms} ussi. Ussid kasvavad ükshaaval, igaüks {dur(wroom_min)}. Ükskõik mis kala kotist (▲) annab {wroom_fish} ussi ja iga oma luu kohta ühe juurde. Kasti mahub usse piiramatult ja lisasöötmine ei alusta kasvava ussi aega otsast. Kotitäis kondijahu annab {meal_worms} paksu ussi. Enne kaeva altar.'),
 ])}}
 </tbody></table></div>
 <h3>Kass ja hiired</h3>
@@ -191,12 +191,13 @@
 <li>{{pic('willow', 60, 2)}} <b>Vana paju</b> raba läänepoolses otsas: koorest {{fibre_willow}} kiudu, uuesti {{dur(willow_back_min)}} pärast.</li>
 <li>{{pic('nest')}} <b>Linnupesad:</b> {{nest_fibre_pct}}% pesadest on {{nest_fibres}} kiudu.</li>
 </ul>
-<h3>Lusikad</h3>
-<p>Lusikaid voolid igast puidust, üks palk lusika kohta. Puidu valid nuppudega ◀ ja ▶. Üht lusikat on vaja kalasupi keetmiseks, ülejäänud on kogumiseks. Kokku on 16 eri lusikat: igast neljast puidust tavaline, südamega ({{spoon_heart_pct}}%), kalaga ({{spoon_fish_pct}}%) ja tähega ({{spoon_star_pct}}%). ▲ tööpingi juures näitab su lusikaid.</p>
+<h3>Puulandid</h3>
+<p>Lante voolid igast puidust, üks palk landi kohta. Puidu valid nuppudega ◀ ja ▶. Koguda on 8 eri lanti. Tavalised on värvimata puidust: kuusk, mänd, kask ja vaher. Uhkemad tulevad õnne korral, paremast puidust sagedamini. Vahtrast: punavalge ({{spoon_red_pct}}%), ahvenakirja ({{spoon_perch_pct}}%), kuldne ({{spoon_gold_pct}}%) ja hõbedane, kõige parem. Hõbedane tuleb ainult siis, kui sul on sulatatud hõbedat ({{spoon_silver_pct}}%), ja võtab seda valmides {{silver_per_lure}}. Kasega on õnne sellest kolmveerand, männiga pool ja kuusega veerand. Need ripuvad tööpingi kohal ja ▲ näitab seal, mitu sul igaüht on ja kollases raamis seda, mis on kasutusel.</p>
 <ul>
-<li>Meisterdamise XP lusika kohta: kuusk {{spoon_xp_spruce}}, mänd {{spoon_xp_pine}}, kask {{spoon_xp_birch}}, vaher {{spoon_xp_maple}}.</li>
+<li>Su parim lant toob undadele ja kirbule võtu veidi varem: kuusk {{lure_wood_pct}}%, mänd {{lure_wood_pct * 2}}%, kask {{lure_wood_pct * 3}}%, vaher {{lure_wood_pct * 4}}%, punavalge {{lure_red_pct}}%, ahvenakirja {{lure_perch_pct}}%, kuldne {{lure_gold_pct}}%, hõbedane {{lure_silver_pct}}%. See läheb kirbu õngenöörile iseenesest.</li>
+<li>Meisterdamise XP landi kohta: kuusk {{spoon_xp_spruce}}, mänd {{spoon_xp_pine}}, kask {{spoon_xp_birch}}, vaher {{spoon_xp_maple}}.</li>
 <li>Voolimine jätkub iseenesest, kuni puit saab otsa või puukasti jääb {{spoon_keep}} palki. B lõpetab.</li>
-<li>Uus talv algab ilma lusikateta.</li>
+<li>Uus talv algab ilma lantideta.</li>
 </ul>
 <h3>Oskused</h3>
 <p>Kalapüük, Kokkamine, Puuraie ja Meisterdamine tõusevad tasemeni {{max_lvl}}. Tase 10 vajab {{lvl_xp * 81}} XP, tase 20 {{lvl_xp * 361}} ja tase {{max_lvl}} {{lvl_xp * (max_lvl - 1) ** 2}}.</p>
@@ -313,7 +314,7 @@
 <li>austus: need, keda emake loodus kõige rohkem austab</li>
 </ul>
 <p>Rekordite lehtedel valid nuppudega ▲ ja ▼ rea ja selle info on nimekirja all. Roheline talv alles kestab, kollane oled sina.</p>
-<p><b>Varukood.</b> Mäng annab sulle kuuetähelise koodi. Leiad selle GAME-menüüst VARUKOODI alt või redelitoa riidenurgast. Kui telefon mängu kaotab, ava menüüst VARUKOOD, vajuta GAME, sisesta vana kood ja talv tuleb tagasi.</p>
+<p><b>Varukood.</b> Mäng annab sulle kuuetähelise koodi. Leiad selle GAME-menüüst VARUKOODI alt või riietusruumist. Kui telefon mängu kaotab, ava menüüst VARUKOOD, vajuta GAME, sisesta vana kood ja talv tuleb tagasi.</p>
 </section>
 
 </main>

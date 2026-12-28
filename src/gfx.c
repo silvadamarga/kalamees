@@ -8,8 +8,12 @@ void gfx_clear(uint8_t c)
     for (int i = 0; i < SCREEN_W * SCREEN_H; i++) g_fb[i] = c;
 }
 
+const uint8_t *gfx_inks;
+static uint8_t ink(uint8_t c) { return gfx_inks && c < 16 ? gfx_inks[c] : c; }
+
 void gfx_rect(int x, int y, int w, int h, uint8_t c)
 {
+    c = ink(c);
     int x0 = x < 0 ? 0 : x, y0 = y < 0 ? 0 : y;
     int x1 = x + w > SCREEN_W ? SCREEN_W : x + w, y1 = y + h > SCREEN_H ? SCREEN_H : y + h;
     for (int j = y0; j < y1; j++) {
@@ -108,7 +112,6 @@ void gfx_sprite_into(uint8_t *dst, int dw, int dh, const Sprite *s, int f, int x
 
 void gfx_sprite(const Sprite *s, int f, int x, int y, int flip) { gfx_sprite_into(g_fb, SCREEN_W, SCREEN_H, s, f, x, y, flip); }
 
-const uint8_t *gfx_part0_map;
 void gfx_sprite_parts(const Sprite *s, const Sprite *parts, const uint8_t (*map)[256], int f, int x, int y, int flip, int scale)
 {
     Rle r = {frame_data(s, f), 0, 0, 0};
@@ -119,7 +122,7 @@ void gfx_sprite_parts(const Sprite *s, const Sprite *parts, const uint8_t (*map)
             uint8_t c = rle_px(&r);
             uint8_t part = parts ? rle_px(&q) : GFX_KEY;
             if (c == GFX_KEY) continue;
-            int pc = part != GFX_KEY && part ? map[part - 1][c] : !parts && map ? map[0][c] : parts && gfx_part0_map ? gfx_part0_map[c] : c;   /* no parts: map[0] recolours all */
+            int pc = part != GFX_KEY && part ? map[part - 1][c] : !parts && map ? map[0][c] : c;   /* no parts: map[0] recolours all */
             int sx = x + (flip ? w - 1 - i : i) * scale;
             for (int dy = 0; dy < scale; dy++) {
                 int sy = y + j * scale + dy;
@@ -293,6 +296,7 @@ static int next_glyph(const char **ps)
 int gfx_text(int x, int y, const char *s, uint8_t c)
 {
     int x0 = x;
+    c = ink(c);
     if (gfx_tr) s = gfx_tr(s);
     while (*s) {
         int ch = next_glyph(&s);
@@ -337,6 +341,7 @@ static void px3(int x, int y, uint8_t c) { if (x >= 0 && x < SCREEN_W && y >= 0 
 int gfx_text_small(int x, int y, const char *s, uint8_t c)
 {
     int x0 = x;
+    c = ink(c);
     if (gfx_tr) s = gfx_tr(s);
     while (*s) {
         int ch = next_glyph(&s), mark = 0;

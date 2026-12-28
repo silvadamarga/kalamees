@@ -37,7 +37,6 @@ extern int gfx_clip_y1;   /* ...and only into rows above this one (0x7fff after)
 /* Same, with recoloured parts: `parts` is a sprite of the same size whose pixels name a part
  * (0 = none, 1..; NULL = no parts); a pixel of part p and colour c is drawn as map[p - 1][c]. scale 1 or more. */
 /* parts 0 and map given: every colour c drawn as map[0][c] */
-extern const uint8_t *gfx_part0_map;   /* when set, gfx_sprite_parts recolours pixels of no part through it */
 void gfx_sprite_parts(const Sprite *s, const Sprite *parts, const uint8_t (*map)[256], int f, int x, int y, int flip, int scale);
 /* Light on the screen: inside radius r around cx, cy, pixels get `lvl` steps brighter
  * (lvl > 0) or darker (< 0) at the centre, fading to none at r; lvl is in 1/64 steps and
@@ -59,6 +58,7 @@ extern const char *(*gfx_tr)(const char *s);   /* set by the game: translates a 
 void gfx_text_right(int xr, int y, const char *s, uint8_t c);
 void gfx_text_center(int cx, int y, const char *s, uint8_t c);
 /* 3x5 small text, 4 px a letter; _c: centred on cx with a dark outline */
+extern const uint8_t *gfx_inks;      /* what the 16 named colours of letters and gfx_rect are in the wooden interface (ui.inc), 0: themselves */
 int gfx_text_small(int x, int y, const char *s, uint8_t c);
 int gfx_text_small_w(const char *s);
 void gfx_text_small_c(int cx, int y, const char *s, uint8_t c, uint8_t sh);

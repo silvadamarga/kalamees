@@ -1,0 +1,565 @@
+{
+ "perch": {
+  "half": 42,
+  "sizes": [
+   {
+    "file": "fish_perch_0.png",
+    "len": 11,
+    "w": 14,
+    "h": 8,
+    "ax": 7,
+    "ay": 3
+   },
+   {
+    "file": "fish_perch_1.png",
+    "len": 14,
+    "w": 16,
+    "h": 10,
+    "ax": 8,
+    "ay": 4
+   },
+   {
+    "file": "fish_perch_2.png",
+    "len": 17,
+    "w": 20,
+    "h": 11,
+    "ax": 10,
+    "ay": 5
+   },
+   {
+    "file": "fish_perch_3.png",
+    "len": 22,
+    "w": 26,
+    "h": 14,
+    "ax": 13,
+    "ay": 8
+   },
+   {
+    "file": "fish_perch_4.png",
+    "len": 28,
+    "w": 30,
+    "h": 16,
+    "ax": 15,
+    "ay": 9
+   }
+  ]
+ },
+ "pike": {
+  "half": 20,
+  "sizes": [
+   {
+    "file": "fish_pike_0.png",
+    "len": 34,
+    "w": 38,
+    "h": 13,
+    "ax": 19,
+    "ay": 7
+   },
+   {
+    "file": "fish_pike_1.png",
+    "len": 45,
+    "w": 50,
+    "h": 16,
+    "ax": 25,
+    "ay": 8
+   },
+   {
+    "file": "fish_pike_2.png",
+    "len": 60,
+    "w": 66,
+    "h": 21,
+    "ax": 33,
+    "ay": 11
+   }
+  ]
+ },
+ "trout": {
+  "half": 27,
+  "sizes": [
+   {
+    "file": "fish_trout_0.png",
+    "len": 19,
+    "w": 22,
+    "h": 8,
+    "ax": 11,
+    "ay": 4
+   },
+   {
+    "file": "fish_trout_1.png",
+    "len": 23,
+    "w": 26,
+    "h": 10,
+    "ax": 13,
+    "ay": 5
+   },
+   {
+    "file": "fish_trout_2.png",
+    "len": 28,
+    "w": 32,
+    "h": 11,
+    "ax": 16,
+    "ay": 6
+   },
+   {
+    "file": "fish_trout_3.png",
+    "len": 34,
+    "w": 38,
+    "h": 13,
+    "ax": 19,
+    "ay": 7
+   },
+   {
+    "file": "fish_trout_4.png",
+    "len": 41,
+    "w": 46,
+    "h": 16,
+    "ax": 23,
+    "ay": 9
+   }
+  ]
+ },
+ "roach": {
+  "half": 40,
+  "sizes": [
+   {
+    "file": "fish_roach_0.png",
+    "len": 11,
+    "w": 14,
+    "h": 8,
+    "ax": 7,
+    "ay": 3
+   },
+   {
+    "file": "fish_roach_1.png",
+    "len": 13,
+    "w": 16,
+    "h": 8,
+    "ax": 8,
+    "ay": 4
+   },
+   {
+    "file": "fish_roach_2.png",
+    "len": 17,
+    "w": 20,
+    "h": 11,
+    "ax": 10,
+    "ay": 5
+   },
+   {
+    "file": "fish_roach_3.png",
+    "len": 22,
+    "w": 26,
+    "h": 13,
+    "ax": 13,
+    "ay": 7
+   },
+   {
+    "file": "fish_roach_4.png",
+    "len": 27,
+    "w": 30,
+    "h": 15,
+    "ax": 15,
+    "ay": 8
+   }
+  ]
+ },
+ "burbot": {
+  "half": 23,
+  "sizes": [
+   {
+    "file": "fish_burbot_0.png",
+    "len": 27,
+    "w": 30,
+    "h": 11,
+    "ax": 15,
+    "ay": 6
+   },
+   {
+    "file": "fish_burbot_1.png",
+    "len": 33,
+    "w": 38,
+    "h": 11,
+    "ax": 19,
+    "ay": 6
+   },
+   {
+    "file": "fish_burbot_2.png",
+    "len": 41,
+    "w": 46,
+    "h": 13,
+    "ax": 23,
+    "ay": 7
+   },
+   {
+    "file": "fish_burbot_3.png",
+    "len": 50,
+    "w": 56,
+    "h": 16,
+    "ax": 28,
+    "ay": 8
+   }
+  ]
+ },
+ "ruff": {
+  "half": 30,
+  "sizes": [
+   {
+    "file": "fish_ruff_0.png",
+    "len": 9,
+    "w": 12,
+    "h": 7,
+    "ax": 6,
+    "ay": 3
+   },
+   {
+    "file": "fish_ruff_1.png",
+    "len": 11,
+    "w": 14,
+    "h": 8,
+    "ax": 7,
+    "ay": 3
+   },
+   {
+    "file": "fish_ruff_2.png",
+    "len": 13,
+    "w": 16,
+    "h": 9,
+    "ax": 8,
+    "ay": 4
+   },
+   {
+    "file": "fish_ruff_3.png",
+    "len": 15,
+    "w": 18,
+    "h": 10,
+    "ax": 9,
+    "ay": 5
+   }
+  ]
+ },
+ "bream": {
+  "half": 47,
+  "sizes": [
+   {
+    "file": "fish_bream_0.png",
+    "len": 23,
+    "w": 26,
+    "h": 14,
+    "ax": 13,
+    "ay": 8
+   },
+   {
+    "file": "fish_bream_1.png",
+    "len": 28,
+    "w": 30,
+    "h": 16,
+    "ax": 15,
+    "ay": 9
+   },
+   {
+    "file": "fish_bream_2.png",
+    "len": 34,
+    "w": 36,
+    "h": 20,
+    "ax": 18,
+    "ay": 11
+   },
+   {
+    "file": "fish_bream_3.png",
+    "len": 41,
+    "w": 44,
+    "h": 23,
+    "ax": 22,
+    "ay": 13
+   }
+  ]
+ },
+ "zander": {
+  "half": 23,
+  "sizes": [
+   {
+    "file": "fish_zander_0.png",
+    "len": 27,
+    "w": 30,
+    "h": 11,
+    "ax": 15,
+    "ay": 6
+   },
+   {
+    "file": "fish_zander_1.png",
+    "len": 33,
+    "w": 38,
+    "h": 14,
+    "ax": 19,
+    "ay": 8
+   },
+   {
+    "file": "fish_zander_2.png",
+    "len": 42,
+    "w": 48,
+    "h": 16,
+    "ax": 24,
+    "ay": 9
+   },
+   {
+    "file": "fish_zander_3.png",
+    "len": 53,
+    "w": 60,
+    "h": 21,
+    "ax": 30,
+    "ay": 12
+   }
+  ]
+ },
+ "grayling": {
+  "half": 25,
+  "sizes": [
+   {
+    "file": "fish_grayling_0.png",
+    "len": 19,
+    "w": 20,
+    "h": 10,
+    "ax": 10,
+    "ay": 6
+   },
+   {
+    "file": "fish_grayling_1.png",
+    "len": 22,
+    "w": 24,
+    "h": 10,
+    "ax": 12,
+    "ay": 6
+   },
+   {
+    "file": "fish_grayling_2.png",
+    "len": 26,
+    "w": 30,
+    "h": 12,
+    "ax": 15,
+    "ay": 7
+   },
+   {
+    "file": "fish_grayling_3.png",
+    "len": 31,
+    "w": 34,
+    "h": 15,
+    "ax": 17,
+    "ay": 9
+   },
+   {
+    "file": "fish_grayling_4.png",
+    "len": 36,
+    "w": 38,
+    "h": 16,
+    "ax": 19,
+    "ay": 10
+   }
+  ]
+ },
+ "salmon": {
+  "half": 28,
+  "sizes": [
+   {
+    "file": "fish_salmon_0.png",
+    "len": 42,
+    "w": 48,
+    "h": 15,
+    "ax": 24,
+    "ay": 8
+   },
+   {
+    "file": "fish_salmon_1.png",
+    "len": 53,
+    "w": 60,
+    "h": 19,
+    "ax": 30,
+    "ay": 10
+   },
+   {
+    "file": "fish_salmon_2.png",
+    "len": 67,
+    "w": 74,
+    "h": 24,
+    "ax": 37,
+    "ay": 13
+   }
+  ]
+ },
+ "whitefish": {
+  "half": 26,
+  "sizes": [
+   {
+    "file": "fish_whitefish_0.png",
+    "len": 19,
+    "w": 20,
+    "h": 8,
+    "ax": 10,
+    "ay": 4
+   },
+   {
+    "file": "fish_whitefish_1.png",
+    "len": 23,
+    "w": 24,
+    "h": 9,
+    "ax": 12,
+    "ay": 5
+   },
+   {
+    "file": "fish_whitefish_2.png",
+    "len": 27,
+    "w": 28,
+    "h": 11,
+    "ax": 14,
+    "ay": 6
+   },
+   {
+    "file": "fish_whitefish_3.png",
+    "len": 33,
+    "w": 36,
+    "h": 13,
+    "ax": 18,
+    "ay": 7
+   },
+   {
+    "file": "fish_whitefish_4.png",
+    "len": 40,
+    "w": 44,
+    "h": 15,
+    "ax": 22,
+    "ay": 8
+   }
+  ]
+ },
+ "ide": {
+  "half": 36,
+  "sizes": [
+   {
+    "file": "fish_ide_0.png",
+    "len": 21,
+    "w": 24,
+    "h": 11,
+    "ax": 12,
+    "ay": 6
+   },
+   {
+    "file": "fish_ide_1.png",
+    "len": 25,
+    "w": 26,
+    "h": 13,
+    "ax": 13,
+    "ay": 7
+   },
+   {
+    "file": "fish_ide_2.png",
+    "len": 30,
+    "w": 34,
+    "h": 15,
+    "ax": 17,
+    "ay": 8
+   },
+   {
+    "file": "fish_ide_3.png",
+    "len": 35,
+    "w": 40,
+    "h": 17,
+    "ax": 20,
+    "ay": 9
+   },
+   {
+    "file": "fish_ide_4.png",
+    "len": 41,
+    "w": 44,
+    "h": 20,
+    "ax": 22,
+    "ay": 11
+   }
+  ]
+ },
+ "asp": {
+  "half": 26,
+  "sizes": [
+   {
+    "file": "fish_asp_0.png",
+    "len": 34,
+    "w": 36,
+    "h": 15,
+    "ax": 18,
+    "ay": 8
+   },
+   {
+    "file": "fish_asp_1.png",
+    "len": 43,
+    "w": 46,
+    "h": 18,
+    "ax": 23,
+    "ay": 10
+   },
+   {
+    "file": "fish_asp_2.png",
+    "len": 55,
+    "w": 60,
+    "h": 24,
+    "ax": 30,
+    "ay": 13
+   }
+  ]
+ },
+ "eel": {
+  "half": 9,
+  "sizes": [
+   {
+    "file": "fish_eel_0.png",
+    "len": 34,
+    "w": 38,
+    "h": 10,
+    "ax": 19,
+    "ay": 5
+   },
+   {
+    "file": "fish_eel_1.png",
+    "len": 45,
+    "w": 50,
+    "h": 10,
+    "ax": 25,
+    "ay": 5
+   },
+   {
+    "file": "fish_eel_2.png",
+    "len": 60,
+    "w": 68,
+    "h": 14,
+    "ax": 34,
+    "ay": 7
+   }
+  ]
+ },
+ "wels": {
+  "half": 27,
+  "sizes": [
+   {
+    "file": "fish_wels_0.png",
+    "len": 49,
+    "w": 64,
+    "h": 18,
+    "ax": 32,
+    "ay": 9
+   },
+   {
+    "file": "fish_wels_1.png",
+    "len": 65,
+    "w": 82,
+    "h": 23,
+    "ax": 41,
+    "ay": 11
+   },
+   {
+    "file": "fish_wels_2.png",
+    "len": 86,
+    "w": 108,
+    "h": 32,
+    "ax": 54,
+    "ay": 15
+   }
+  ]
+ }
+}

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """lang/et.py -> src/lang_et.inc: the Estonian table for game.c's tr() (English key, Estonian text).
-Also checks that every key is a string game.c really writes, and lists texts with no translation.
+Also checks that every key is a string game.c or ui.inc really writes, and lists texts with no translation.
 Run: python3 tools/lang.py"""
 import os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -25,7 +25,7 @@ def c_str(s):
     return '"' + out + '"'
 
 
-src = open(os.path.join(ROOT, 'src', 'game.c')).read()
+src = ''.join(open(os.path.join(ROOT, 'src', f)).read() for f in ('game.c', 'ui.inc'))
 code = re.sub(r'/\*.*?\*/', '', src, flags=re.S)
 lits = set(re.findall(r'"((?:[^"\\]|\\.)*)"', code))
 missing = sorted(l for l in lits if re.search('[A-Z]', l) and not re.search('[a-z]', l) and l not in ET)

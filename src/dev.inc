@@ -140,11 +140,11 @@ static void dev_build(void)
     DEV_FIELD(1, "bonemeal", "Stuff", "Bags of bone meal carried", S.bonemeal, 0, 0, 99);
     DEV_FIELD(1, "cat_fed", "Stuff", "Fish given to the wild cat", S.cat_fed, 0, 0, 9);
     DEV_FIELD(1, "cat_home", "Stuff", "Cat lives in the bunker (0/1)", S.cat_home, 0, 0, 1);
-    DEV_FIELD(1, "rooms", "Stuff", "Bunker rooms dug: 0 none, 1 workshop, 2 +fish cellar, 3 +woodshed, 4 +smokehouse, 5 +puskar room", S.rooms, 0, 0, NROOMS);
+    DEV_FIELD(1, "rooms", "Stuff", "Bunker rooms dug: 0 none, 1 workshop, 2 +woodshed, 3 +fish cellar, 4 +puskar room", S.rooms, 0, 0, NROOMS);
     DEV_FIELD(1, "dig_until", "Stuff", "Game minute the room being dug is ready (0 = not digging)", S.dig_until, 1, 0, 1000000000);
     DEV_FIELD(1, "cellar", "Stuff", "Items in the fish cellar", S.ncellar, 0, 0, MAX_CELLAR)->ro = 1;
     DEV_FIELD(1, "drying", "Stuff", "Fish on the lines over the stove", S.ndry, 0, 0, MAX_DRY)->ro = 1;
-    DEV_FIELD(1, "smoking", "Stuff", "Fish on the smokehouse's lines", S.nsmoke, 0, 0, MAX_SMOKE)->ro = 1;
+    DEV_FIELD(1, "smoking", "Stuff", "Fish on the smoke sauna's lines", S.nsmoke, 0, 0, MAX_SMOKE)->ro = 1;
     DEV_FIELD(1, "sled", "Stuff", "Logs on the sled (use the sled action to fill)", S.nsled, 0, 0, MAX_SLED)->ro = 1;
     DEV_FIELD(1, "pack", "Stuff", "Items in the pack", S.npack, 0, 0, MAX_PACK)->ro = 1;
     DEV_FIELD(1, "tier_rod", "Gear", "Rod tier 0..3", S.tier[UP_ROD], 0, 0, 3);
@@ -157,7 +157,6 @@ static void dev_build(void)
     DEV_FIELD(1, "stuck_bear", "Gear", "Arrows stuck in the bear", S.stuck[0], 0, 0, 99);
     DEV_FIELD(1, "stuck_wolf", "Gear", "Arrows stuck in the wolf", S.stuck[1], 0, 0, 99);
     DEV_FIELD(1, "stuck_fox", "Gear", "Arrows stuck in the fox", S.stuck[2], 0, 0, 99);
-    DEV_FIELD(1, "silver_kirp", "Gear", "Silver kirp tier 0..3", S.sil_kirp, 0, 0, 3);
     DEV_FIELD(1, "lures", "Gear", "Neighbours' goods, add up: 1 red spoon, 2 bloodworm jig, 4 silver minnow, 8 gold spinner, 16 salmon fly, 32 salmon bait, 64 ski wax, 128 wool socks", S.lures, 0, 0, 255);
     DEV_FIELD(1, "points", "Gear", "The neighbour's points", S.points, 0, 0, 9999);
     DEV_FIELD(1, "line", "Gear", "Strong line tier 0..3", S.line, 0, 0, 3);
@@ -190,10 +189,10 @@ static void dev_build(void)
     DEV_FIELD(1, "baked", "Winter", "Baked potatoes", S.baked, 0, 0, 999);
     DEV_FIELD(1, "puskar", "Winter", "Bottles of puskar carried (A on its card in the pack drinks one)", S.puskar, 0, 0, 99);
     DEV_FIELD(1, "fangs", "Winter", "Werewolf's fangs", S.fangs, 0, 0, 99);
-    DEV_FIELD(1, "bunker.low", "Winter", "Lower floor's ladder room (1 = dug)", S.low, 0, 0, 1);
     DEV_FIELD(1, "bunker.aquarium", "Winter", "Aquarium room (1 = dug)", S.aqua, 0, 0, 1);
     DEV_FIELD(1, "bunker.altar", "Winter", "Bone altar (1 = dug)", S.altar, 0, 0, 1);
-    DEV_FIELD(1, "bunker.sauna", "Winter", "Smoke sauna (1 = dug, needs the altar)", S.sauna, 0, 0, 1);
+    DEV_FIELD(1, "bunker.sauna_room", "Winter", "Smoke sauna (1 = dug, needs the altar)", S.sroom, 0, 0, 1);
+    DEV_FIELD(1, "bunker.sauna", "Winter", "Smoke sauna hot (min left)", S.sauna, 0, 0, 255);
     DEV_FIELD(1, "bunker.worms", "Winter", "Worm room (1 = dug, needs the sauna)", S.wroom, 0, 0, 1);
     DEV_FIELD(1, "worm_bed", "Winter", "Worms grown in the worm bed", S.wbed, 0, 0, 99);
     DEV_FIELD(1, "worm_feed", "Winter", "Worms still to grow from the bones in the bed", S.wgrow, 0, 0, 99);
@@ -329,8 +328,8 @@ DEV_EXPORT(dev_action) int dev_action(int a, int arg, int arg2)
     case DA_UNFISH_HOLES: for (int i = 0; i < S.nholes; i++) { S.holes[i].empty = 0; S.holes[i].catches = 0; } return 1;
     case DA_PLACE: {                   /* the staging page's teleports, in the order of its PLACES list */
         static const struct { int16_t x; uint8_t under; } P[] = {
-            {HATCH_X, 1}, {OFS + 700, 0}, {FAR_X + 120, 0}, {RIVER_X + 160, 0}, {WOLF_HOME - 170, 0}, {CAVE_X, 1}, {SAUNA_CX + 25, 2}, {PLOT_X[0] - 20, 0}, {WBED_X + 59, 2}, {TANK_X0 - 6, 2}, {BLACK_ICE0 + 100, 0}};
-        if (arg < 0 || arg >= (int)(sizeof P / sizeof P[0]) || (P[arg].under == 2 && (P[arg].x > LOW_X ? S.aqua != 1 : S.sauna != 1 || (P[arg].x < SAUNA_X && S.wroom != 1)))) return 0;
+            {HATCH_X, 1}, {OFS + 700, 0}, {FAR_X + 120, 0}, {RIVER_X + 160, 0}, {WOLF_HOME - 170, 0}, {CAVE_X, 1}, {SAUNA_SEAT - 16, 2}, {PLOT_X[0] - 20, 0}, {WBED_X + 59, 2}, {TANK_X0 - 6, 2}, {BLACK_ICE0 + 100, 0}};
+        if (arg < 0 || arg >= (int)(sizeof P / sizeof P[0]) || (P[arg].under == 2 && (P[arg].x > LOW_X ? S.aqua != 1 : P[arg].x < SAUNA_X ? !at_worms() : S.altar != 1 || S.sroom != 1))) return 0;
         dev_teleport(P[arg].x, 0);
         S.under = P[arg].under; set_px(P[arg].x);
         return 1;
@@ -360,12 +359,12 @@ DEV_EXPORT(dev_action) int dev_action(int a, int arg, int arg2)
         return 1;
     case DA_MAX_ROOMS:                 /* both floors all dug */
         S.rooms = NROOMS; S.dig_until = 0;
-        S.radio = S.low = S.aqua = S.altar = S.sauna = S.wroom = 1;
+        S.radio = S.aqua = S.altar = S.sroom = S.wroom = 1;
         return 1;
     case DA_MAX_GEAR:                  /* everything the workbench and the two neighbours have, at its last tier */
         S.tier[UP_ROD] = (uint8_t)tier_max(UP_ROD); S.tier[UP_SLED] = (uint8_t)tier_max(UP_SLED); S.tier[UP_BOW] = (uint8_t)tier_max(UP_BOW);
         S.bucket = (uint8_t)tier_max(UP_BUCKET); S.pack_tier = (uint8_t)tier_max(UP_PACK); S.still_tier = (uint8_t)tier_max(UP_STILL);
-        S.cellar_tier = (uint8_t)tier_max(UP_CELLAR); S.shed_tier = (uint8_t)tier_max(UP_SHED); S.sil_kirp = (uint8_t)tier_max(UP_KIRP);
+        S.cellar_tier = (uint8_t)tier_max(UP_CELLAR); S.shed_tier = (uint8_t)tier_max(UP_SHED);
         S.skis = S.tent = 1; tent_ice(); S.axe = NAXE;
         S.arrows = (uint8_t)imax(S.arrows, 40); S.sil_arrows = (uint8_t)imax(S.sil_arrows, 20);
         S.lures = 255;
@@ -376,7 +375,6 @@ DEV_EXPORT(dev_action) int dev_action(int a, int arg, int arg2)
         S.bones = (uint16_t)imax(S.bones, 200); S.potatoes = (uint16_t)imax(S.potatoes, 30); S.baked = (uint16_t)imax(S.baked, 10);
         S.silver = (uint8_t)imax(S.silver, 30); S.worms = (uint8_t)imax(S.worms, 20); S.puskar = (uint8_t)imax(S.puskar, 5);
         S.water = (uint8_t)water_cap();
-        if (!spoon_total()) S.spoon[TR_SPRUCE][SPN_PLAIN] = 1;   /* soup needs one */
         return 1;
     }
     case DA_FULL:                      /* fed, rested, whole and warm */

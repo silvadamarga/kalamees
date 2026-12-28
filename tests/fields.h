@@ -53,3 +53,7 @@ F(respect, 6) F(thanks, 3)
 F(long_min, 0) F(hooks, 0)
 /* v53 */
 A(hook_cm, 10 + i) A(on_hook, 3)
+/* v54 */
+A(spoon_sil, 2 + i)
+/* v55 */
+F(sroom, 1)

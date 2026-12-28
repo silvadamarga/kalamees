@@ -3,11 +3,11 @@
 
 Writes into art/png/:
   world_v7.png      world_v6.png with the old bunker replaced by soil, and the core
-                    (stove, ladder, bed) painted in: the bunker you start with
+                    (stove, ladder, clothes) painted in: the bunker you start with
   room_*.png        the rooms the player digs, in order (workshop, woodshed, fish cellar,
-                    smokehouse); game.c stamps each into the unpacked world picture
-  room_ladder.png   the lower floor's ladder room (python3 art/bunker.py ladder)
-  room_aqua.png, room_altar.png, room_sauna.png, room_worms.png   its aquarium, bone altar, smoke sauna and worm room,
+                    smoke sauna); game.c stamps each into the unpacked world picture
+  room_bed.png      the lower floor's sleeping room (python3 art/bunker.py bed)
+  room_aqua.png, room_altar.png, room_worms.png   its aquarium, bone altar and worm room,
                     legend.png the fish (python3 art/bunker.py aqua)
   (python3 art/bunker.py woodbox: only the log rack, jar shelf and calendar, into world_v7 and v8)
   room_face.png     the dig face: bare earth at the bunker's left end
@@ -37,8 +37,8 @@ PNG = os.path.join(HERE, 'png')
 
 CORE_X0, CORE_X1 = 344, 512
 ROOM_W = 72
-ROOMS = ['workshop', 'shed', 'cellar', 'smoke', 'still']   # dig order (Silver, Dec 21: the woodshed before the fish cellar)
-SEED = dict(workshop=11, shed=12, cellar=13, smoke=14)       # kept from the first order so redraws match
+ROOMS = ['workshop', 'shed', 'cellar', 'still']   # dig order (Silver, Dec 21: the woodshed before the fish cellar)
+SEED = dict(workshop=11, shed=12, cellar=13)       # kept from the first order so redraws match
 ROOM_Y0, ROOM_Y1 = 30, 160
 CEIL, FLOOR = 66, 152           # ceiling beam top row, floor row (feet)
 HATCH = 456
@@ -300,7 +300,7 @@ def plank_wall(a, x0, x1, mat='plank', base=0.55):
 
 def log_wall(a, x0, x1, seed=5):
     """A wall of round logs, 7 rows each with moss in the seams (Silver, Dec 24: "make some of the walls log wall"): the
-    woodshed, the bedroom and the ladder room; the sauna has its own sooty ones. Its own random numbers, so whatever is
+    woodshed and the sleeping room; the smoke sauna has its own sooty ones. Its own random numbers, so whatever is
     drawn after it stays as it was."""
     a.layer = WALL
     rng = random.Random(seed)
@@ -458,15 +458,71 @@ def herbs(a, x, y, mat='green', n=7):
 
 
 # ------------------------------------------------------------------ the core
+def draw_clothes(a):
+    """The changing room's things, at the stove room's right end (Silver, Dec 27: they changed places with the bed, then "one single room")."""
+    # coat pegs: a fur hat, a scarf and a coat; felt boots under them
+    a.rect(470, 83, 508, 85, 'beam', 0.55)
+    a.rect(470, 85, 508, 86, 'beam', 0.25)
+    for px_ in (474, 486, 500):
+        a.put(px_, 86, 'beam', 0.6)
+        a.put(px_, 87, 'beam', 0.4)
+    a.rows(470, 87, ['.FFFFFFF.', 'FfFfFfFfF', 'FFfFfFfFF', '.RRRRRRR.'],
+           {'F': ('smoked', 0.3), 'f': ('smoked', 0.55), 'R': ('red', 0.5)})          # fur hat
+    a.rows(483, 87, ['.rr.', 'rRrR', 'RrRr', 'rRrR', 'RrRr', 'rRrR', 'RrRr', 'rR..', 'Rr..', 'w.w.'],
+           {'r': ('red', 0.45), 'R': ('red', 0.72), 'w': ('wool', 0.8)})              # scarf
+    a.rows(494, 87, ['..BBBB..', '.BbbbbB.', 'BBbbbbBB', 'BbbbbbbB', 'BbbIbbbB', 'BbbbbbbB',
+                      'BbbIbbbB', 'BbbbbbbB', 'BbbbbbbB', 'BbbbbbbB', 'BbbbbbbB', '.BBBBBB.'],
+           {'B': ('blue', 0.3), 'b': ('blue', 0.52), 'I': ('iron', 0.7)})               # coat
+    for bx in (474, 482):                                                              # felt boots
+        a.rows(bx, FLOOR - 9, ['WWWW.', 'WwwW.', 'WwwW.', 'WwwW.', 'WwwW.', 'WwwWW', 'WwwwW', 'WWWWW'],
+               {'W': ('wool', 0.42), 'w': ('wool', 0.62)})
+    rag_rug(a, 470, 504, ('red', 'wool', 'green', 'wool'))
+    lantern(a, 491, 0, chain=1)
+
+
+def draw_bed(a):
+    """The sleeping room's things, on the lower floor left of the ladder."""
+    # bed: SPR_a_sleep (40x20) lies at 401..440, rows 180..199, on the mattress top (row 200)
+    a.rect(439, 196, 443, FLOOR, 'beam', 0.5)              # footboard
+    a.rect(439, 196, 443, 197, 'beam', 0.75)
+    a.rect(405, 200, 439, 204, 'wool', 0.6)                # mattress
+    a.rect(405, 200, 439, 201, 'wool', 0.8)
+    a.rect(405, 204, 439, 207, 'beam', 0.45)               # frame
+    a.rect(405, 204, 439, 205, 'beam', 0.65)
+    a.rect(406, 207, 408, FLOOR, 'beam', 0.3)
+    a.rect(436, 207, 438, FLOOR, 'beam', 0.3)
+    a.rows(406, 195, ['.WWWWWWWW.', 'WWwwwwwwWW', 'WwwwwwwwwW', 'WWWWWWWWWW', '.wwwwwwww.'],
+           {'W': ('wool', 0.62), 'w': ('wool', 0.85)})     # pillow
+    for y in range(197, 204):                              # folded check quilt
+        for x in range(417, 439):
+            chk = ((x // 3) + (y // 3)) % 2
+            a.put(x, y, 'red', 0.62 if chk else 0.35)
+    for x in range(417, 439):
+        a.put(x, 197, 'red', 0.8)
+    a.rect(406, FLOOR - 1, 436, FLOOR, 'blue', 0.45)       # rag rug
+    for x in range(406, 436, 3):
+        a.put(x, FLOOR - 1, 'red', 0.5)
+
+    # over the bed: a framed picture of a big pike, and a candle on a shelf
+    a.rect(408, 170, 436, 190, 'beam', 0.6)
+    a.rect(410, 172, 434, 188, 'wool', 0.7)
+    a.rows(413, 177, ['..GGGGGGGGGGGG..', 'GGgGgGgGgGgGgGGG.', '.GGGGGGGGGGGGGGgG', '...G.....G.......'],
+           {'G': ('green', 0.4), 'g': ('green', 0.7)})
+    a.rect(422, 184, 426, 186, 'red', 0.5)                   # little title tag
+    candle_x = 438
+    a.rect(candle_x - 4, 189, candle_x + 3, 191, 'beam', 0.5)
+    a.rows(candle_x - 1, 183, ['.f.', '.F.', 'WWW', 'Www', 'Www', 'WWW'],
+           {'f': ('flame', 1.0, 1), 'F': ('flame', 0.7, 1), 'W': ('wool', 0.65), 'w': ('wool', 0.85)})
+    a.light(candle_x, 184, 46, 0.6, 'candle')
+
+
 def draw_core(a):
     x0, x1 = CORE_X0, CORE_X1
     plank_wall(a, x0 + 4, x1 - 4)
-    log_wall(a, 469, x1 - 4)                              # the bedroom
     ceiling(a, x0, x1)
     floor(a, x0, x1)
     post(a, x0)
     post(a, x1 - 4)
-    post(a, 465, lift=0.35)                                          # the bedroom's wall: the ladder is in the stove room (Silver, Dec 24); the bed's head is against it
 
     # stovepipe: from the stove top up through the beam and the soil to the surface pipe
     for y in range(56, 127):
@@ -538,38 +594,7 @@ def draw_core(a):
                 a.put(x, y, 'beam', 0.6)
                 a.put(x, y + 1, 'beam', 0.3)
 
-    # bed: SPR_a_sleep (40x20) lies at 465..504, rows 122..141, on the mattress top (row 142)
-    a.rect(503, 138, 507, FLOOR, 'beam', 0.5)              # footboard
-    a.rect(503, 138, 507, 139, 'beam', 0.75)
-    a.rect(469, 142, 503, 146, 'wool', 0.6)                # mattress
-    a.rect(469, 142, 503, 143, 'wool', 0.8)
-    a.rect(469, 146, 503, 149, 'beam', 0.45)               # frame
-    a.rect(469, 146, 503, 147, 'beam', 0.65)
-    a.rect(470, 149, 472, FLOOR, 'beam', 0.3)
-    a.rect(500, 149, 502, FLOOR, 'beam', 0.3)
-    a.rows(470, 137, ['.WWWWWWWW.', 'WWwwwwwwWW', 'WwwwwwwwwW', 'WWWWWWWWWW', '.wwwwwwww.'],
-           {'W': ('wool', 0.62), 'w': ('wool', 0.85)})     # pillow
-    for y in range(139, 146):                              # folded check quilt
-        for x in range(481, 503):
-            chk = ((x // 3) + (y // 3)) % 2
-            a.put(x, y, 'red', 0.62 if chk else 0.35)
-    for x in range(481, 503):
-        a.put(x, 139, 'red', 0.8)
-    a.rect(470, FLOOR - 1, 500, FLOOR, 'blue', 0.45)       # rag rug
-    for x in range(470, 500, 3):
-        a.put(x, FLOOR - 1, 'red', 0.5)
-
-    # over the bed: a framed picture of a big pike, and a candle on a shelf
-    a.rect(472, 78, 500, 98, 'beam', 0.6)
-    a.rect(474, 80, 498, 96, 'wool', 0.7)
-    a.rows(477, 85, ['..GGGGGGGGGGGG..', 'GGgGgGgGgGgGgGGG.', '.GGGGGGGGGGGGGGgG', '...G.....G.......'],
-           {'G': ('green', 0.4), 'g': ('green', 0.7)})
-    a.rect(486, 92, 490, 94, 'red', 0.5)                   # little title tag
-    candle_x = 502
-    a.rect(candle_x - 4, 99, candle_x + 3, 101, 'beam', 0.5)
-    a.rows(candle_x - 1, 93, ['.f.', '.F.', 'WWW', 'Www', 'Www', 'WWW'],
-           {'f': ('flame', 1.0, 1), 'F': ('flame', 0.7, 1), 'W': ('wool', 0.65), 'w': ('wool', 0.85)})
-    a.light(candle_x, 94, 46, 0.6, 'candle')
+    draw_clothes(a)
 
 
 # ------------------------------------------------------------------ rooms
@@ -612,18 +637,18 @@ def draw_workshop(a, x0):
     a.rows(x0 + 12, 132, ['.KKKK.', 'KiSSiK', 'KiiiiK', 'KKKKKK'], I)   # vise jaws on the bench
     a.rows(x0 + 20, 134, ['YYYYYYYYYYYYYY', 'WwWwWwWwWwWwWw'], I)          # plank in work
     a.rows(x0 + 40, 134, ['.Y.Y..Y', 'Y..Y.Y.'], I)                       # shavings
-    a.rows(x0 + 52, 133, ['.RRR.', 'RYRYR', '.RRR.'], I)                  # half-painted lure
+    a.rows(x0 + 48, 133, ['.RRR.', 'RYRYR', '.RRR.'], I)                  # half-painted lure
     for i, lx in enumerate((x0 + 18, x0 + 26, x0 + 34, x0 + 42)):
         round_log(a, lx, 141)
     rag_rug(a, x0 + 16, x0 + 60, ('blue', 'wool', 'red', 'wool'))
-    # a string of finished lures across the pegboard, a mug of tea with steam on the bench
-    for x in range(x0 + 9, x0 + 67):
-        a.put(x, 92 + ((x - x0) % 12 == 6), 'straw', 0.45)
-    for k, lx in enumerate(range(x0 + 12, x0 + 66, 7)):
-        c = ('red', 'amber', 'iron', 'green', 'red', 'blue', 'amber', 'iron')[k % 8]
-        a.rows(lx, 93, ['.i.', 'CcC', 'CcC', '.C.', '.i.'], {'i': ('iron', 0.6), 'c': (c, 0.88), 'C': (c, 0.5)})
-    a.rows(x0 + 49, 127, ['.w..', '..w.', '.w..'], {'w': ('wool', 0.75)})
-    a.rows(x0 + 48, 132, ['RRRR.', 'RrrRR', 'RrrR.', '.RR..'], {'R': ('red', 0.45), 'r': ('red', 0.72)})
+    # a string for the lures you carve (game.c draw_lures hangs them), a mug of tea with steam on the bench
+    for l, y, n in ((11, 92, 41),):
+        for x in range(x0 + l, x0 + l + n):
+            a.put(x, y + ((x - x0 - l) % 10 not in (0, 1, 9)), 'straw', 0.45)
+        for x in range(x0 + l, x0 + l + n, 10):
+            a.put(x, y, 'iron', 0.7)
+    a.rows(x0 + 56, 127, ['.w..', '..w.', '.w..'], {'w': ('wool', 0.75)})
+    a.rows(x0 + 55, 132, ['RRRR.', 'RrrRR', 'RrrR.', '.RR..'], {'R': ('red', 0.45), 'r': ('red', 0.72)})
     lantern(a, x0 + 38, 74, chain=3)
     # a desk lamp on the bench's right end (Silver, Dec 21): weighted base, a jointed arm, a green
     # shade bent over the work. The game leaves rows 102..125 out, so the arm's upper half and
@@ -724,53 +749,83 @@ def draw_cellar(a, x0):
 
 
 def draw_smoke(a, x0):
-    """A chimneyless smoke room (Silver, Dec 21: like an old suitsusaun, the smoke fills the room
-    and finds its own way out): sooty walls, a low stone hearth, three empty
-    fish lines. The game hangs the fish (draw_smoke_lines) and draws the moving smoke over it (smoke_room in game.c);
-    the picture only bakes in a soft haze under the ceiling (Art.haze)."""
-    room_frame(a, x0)
-    a.layer = WALL                                          # soot: the boards go black towards the ceiling
-    for y in range(CEIL + 8, FLOOR - 8):
-        k = 1 - (y - CEIL - 8) / (FLOOR - CEIL - 16)
-        for x in range(x0 + 4, x0 + ROOM_W):
-            if a.m[y - a.y0, x - a.x0] == MATS.index('plank'):
-                a.v[y - a.y0, x - a.x0] *= 1 - 0.55 * k ** 1.4 * (0.85 + 0.3 * a.rng.random())
+    """The smoke sauna (suitsusaun), the smokehouse and the sauna in one room (Silver, Dec 27), on the lower floor since Dec 28: sooty round logs, two lines
+    for the fish, a stone stove with no chimney, a pail, birch whisks and two benches. The game
+    hangs the fish (draw_smoke_lines), lights the stove (draw_sauna_fire) and draws the moving smoke over it all
+    (smoke_room); the picture only bakes in a soft haze under the ceiling (Art.haze). He sits at x0 + 62, seat row 198."""
+    x1 = x0 + SAUNA_W
+    rng = a.rng
+    a.layer = WALL
+    y = CEIL + 8
+    while y < FLOOR:                                                     # round logs with moss between, black with soot at the top
+        soot = 0.24 * (1 - (y - CEIL - 8) / (FLOOR - CEIL - 8))
+        for k, v in enumerate((0.44, 0.62, 0.56, 0.48, 0.36, 0.22)):
+            for x in range(x0 + 4, x1):
+                if y + k < FLOOR:
+                    a.put(x, y + k, 'plank', v - soot + (rng.random() - 0.5) * 0.06)
+        for x in range(x0 + 4, x1):
+            if y + 6 < FLOOR:
+                a.put(x, y + 6, 'green' if rng.random() < 0.3 else 'dirt', 0.2)
+        for _ in range(5):
+            gx, gl = rng.randrange(x0 + 4, x1 - 8), rng.randint(3, 8)
+            for x in range(gx, gx + gl):
+                a.shade(x, y + rng.randint(2, 4), -0.09)
+        y += 7
     a.layer = PROP
-    # the hearth: a low ring of field stones, glowing alder chips, nothing over it
-    a.rect(x0 + 8, 141, x0 + 34, FLOOR, 'stone', 0.45)
-    for y in range(141, FLOOR):
-        for x in range(x0 + 8, x0 + 34):
-            if (y - 141) % 4 == 3 or (x + ((y - 141) // 4) * 3) % 7 == 0:
-                a.put(x, y, 'stone', 0.2)
-    a.rows(x0 + 7, 139, ['.SSs.SSSs.sSSS.SSs.SSSs.sS.', 'SSSSSSSSSSSSSSSSSSSSSSSSSSS'],
-           {'S': ('stone', 0.6), 's': ('stone', 0.4)})
-    for x in range(x0 + 11, x0 + 31):                     # a heap of smouldering chips, hottest in its heart
-        hgt = 5 - abs(x - x0 - 21) // 2 + a.rng.randint(0, 1)
-        for y in range(146 - max(1, hgt), 146):
-            hot = a.rng.random() < 0.22 + 0.06 * (y - 140)
-            a.put(x, y, 'flame' if hot else 'beam', (0.45 + 0.4 * a.rng.random()) if hot else 0.12 + 0.1 * a.rng.random(), hot)
-    a.light(x0 + 21, 148, 50, 0.8, 'ember')
-    # clothes lines across the room, the low one over the hearth; the game hangs the fish (draw_smoke_lines in game.c)
-    clothes_line(a, x0 + 6, x0 + 69, 77, 3)
-    clothes_line(a, x0 + 6, x0 + 69, 89, 2)
-    clothes_line(a, x0 + 6, x0 + 37, 127, 1)
-    # cleaning table with a board, a knife and a fish
-    a.rect(x0 + 40, 136, x0 + 68, 139, 'beam', 0.55)
-    a.rect(x0 + 40, 136, x0 + 68, 137, 'beam', 0.72)
-    for lx in (x0 + 42, x0 + 64):
-        a.rect(lx, 139, lx + 2, FLOOR, 'beam', 0.4)
-    a.rows(x0 + 44, 131, ['......FFFFFFF..', '.F.FFffffffffF.', 'FFFFfffffffFFF.', '.F..FFFFFFFF...', 'WWWWWWWWWWWWWWW'],
-           {'F': ('fish', 0.45), 'f': ('fish', 0.75), 'W': ('straw', 0.6)})
-    a.rows(x0 + 60, 133, ['iSSSSww'], {'i': ('iron', 0.4), 'S': ('iron', 0.85), 'w': ('beam', 0.4)})
-    a.rows(x0 + 50, 145, ['.s...', 'RRR..', 'WWW..', 'RRRRR', 'WWWWW'],          # someone's sock, drying under the table
-           {'s': ('straw', 0.55), 'R': ('red', 0.6), 'W': ('wool', 0.8)})
-    rag_rug(a, x0 + 45, x0 + 63, ('red', 'straw', 'red', 'blue'))
-    a.rows(x0 + 35, 143, ['.....', 'IyYyI', 'IYyYI', 'IyyyI', 'IyYyI', 'IyyyI', 'IIIII', '.III.', '.....'],
-           {'I': ('iron', 0.45), 'y': ('straw', 0.55), 'Y': ('straw', 0.8)})        # alder chips
-    lantern(a, x0 + 54, 74, chain=2)
-    a.haze = 0.42                                           # baked haze under the ceiling (Art.render)
+    ceiling(a, x0, x1)
+    floor(a, x0, x1)
+    post(a, x0, CEIL, FLOOR + 6)
+    a.layer = PROP
+    clothes_line(a, x0 + 6, x0 + 64, 167, 3)
+    clothes_line(a, x0 + 6, x0 + 47, 176, 2)
+    # the stove: fieldstones round a fire mouth, loose stones heaped on top
+    sx0, sx1 = x0 + 6, x0 + 29
+    a.rect(sx0, 193, sx1, FLOOR - 1, 'stone', 0.14)
+    yy, row = 193, 0
+    while yy < FLOOR - 1:
+        x = sx0 - (row % 2) * 3
+        while x < sx1:
+            w = rng.randint(5, 7)
+            tone = 0.5 + rng.uniform(-0.08, 0.1)
+            for j in range(yy, min(yy + 3, FLOOR - 1)):
+                for i in range(max(x, sx0), min(x + w - 1, sx1)):
+                    a.put(i, j, 'stone', tone + (0.16 if j == yy else 0))
+            x += w
+        yy += 4
+        row += 1
+    mx = x0 + 17
+    for j, hw in ((199, 3), (200, 5), (201, 6), (202, 6), (203, 6), (204, 6), (205, 6), (206, 6), (207, 6)):
+        a.rect(mx - hw - 1, j, mx + hw + 1, j + 1, 'stone', 0.1)
+        for i in range(mx - hw, mx + hw):
+            a.put(i, j, 'flame', 0.05 + 0.03 * (j > 203), True)
+    a.rows(mx - 5, 206, ['KbbKbbbKbK', '.KbbKbbK..'], {'K': ('beam', 0.1), 'b': ('beam', 0.3)})        # logs; the game draws the fire on them
+    for cx_, cy_, rw in ((x0 + 10, 191, 4), (x0 + 17, 191, 4), (x0 + 24, 191, 4), (x0 + 13, 189, 4), (x0 + 21, 189, 4)):
+        for j in range(-2, 3):
+            hw = rw - (2 if abs(j) == 2 else 0)
+            for i in range(-hw, hw):
+                a.put(cx_ + i, cy_ + j, 'stone', 0.46 - j * 0.1 - (0.28 if i in (-hw, hw - 1) else 0))
+    # two benches, the angler sits on the upper with his feet on the lower
+    bx0, bx1 = x0 + 45, x1 - 2
+    a.rect(bx0 + 2, 200, bx1, FLOOR - 1, 'beam', 0.14)
+    for lx in (bx0 + 2, bx1 - 4):
+        a.rect(lx, 200, lx + 3, FLOOR - 1, 'beam', 0.5)
+    for bx, by in ((bx0, 198), (bx0 - 4, 205)):
+        a.rect(bx, by, bx1, by + 1, 'straw', 0.72)
+        a.rect(bx, by + 1, bx1, by + 3, 'straw', 0.42)
+    a.rect(bx0 - 3, 208, bx0 - 1, FLOOR - 1, 'beam', 0.55)
+    a.rows(bx1 - 10, 195, ['.wwwwwwww.', 'wvvwvvwvvw', 'rrrrrrrrrr'], {'w': ('wool', 0.9), 'v': ('wool', 0.7), 'r': ('red', 0.6)})   # a folded towel
+    # pail and ladle between stove and bench
+    a.rows(x0 + 31, 200, ['.......l', '......l.', '.c...cl.', 'cPPPPPPc', 'PpPpPpPp', 'IIIIIIII', 'PpPpPpPp', 'PpPpPpPp', '.PpPpPp.'],
+           {'l': ('straw', 0.85), 'c': ('iron', 0.7), 'P': ('straw', 0.55), 'p': ('straw', 0.38), 'I': ('iron', 0.55)})
+    for hx_ in (x0 + 52, x0 + 62):                                       # birch whisks (viht) on pegs
+        a.rows(hx_ - 4, 180, ['....s....', '...sss...', '...rrr...', '..gGgGg..', '.gGgggGg.', 'gGgGgGgGg', 'GgGgggGgG', 'gGgGgGgGg', '.gGg.gGg.', '..g...g..'],
+               {'s': ('straw', 0.6), 'r': ('red', 0.6), 'g': ('green', 0.45), 'G': ('green', 0.75)})
+    lantern(a, x1 - 12, 0, chain=1)
+    a.light(mx, 203, 58, 0.75, 'ember')
+    a.haze = 0.3                                            # baked haze under the ceiling (Art.render)
 
-STILL_W = 56                        # the last room: only picture x 0..55 is left west of the smokehouse
+
+STILL_W = 56                        # the last room: only picture x 0..55 is left west of the smoke sauna
 
 
 def draw_still(a, x0):
@@ -964,14 +1019,14 @@ def radio_only():
 
 
 # ------------------------------------------------------------------ the lower floor
-LOW_X0, LOW_W = 400, 72              # the ladder room (Silver, Dec 20): under the core, round the ladder; its right post is just right of the ladder
-LOW_Y0, LOW_Y1 = 140, 218            # picture rows of room_ladder.png: from the hatch in the core floor down
+LOW_X0, LOW_W = 400, 72              # the sleeping room (Silver, Dec 20; until Dec 27 the ladder room): under the core, round the ladder; its right post is just right of the ladder
+LOW_Y0, LOW_Y1 = 140, 218            # picture rows of room_bed.png: from the hatch in the core floor down
 LOW_CEIL, LOW_FLOOR = 158, 210       # its ceiling beam top row and floor row (feet)
 
 
-def draw_ladder_room(a, x0):
+def draw_bed_room(a, x0):
     """The first room of the lower floor (Silver): the ladder comes down through a hatch in the
-    core's floor; coats and boots by the ladder. The aquarium opens right beside it."""
+    core's floor, the bed left of it. The aquarium opens right beside it."""
     global CEIL, FLOOR
     keep = CEIL, FLOOR
     CEIL, FLOOR = LOW_CEIL, LOW_FLOOR
@@ -999,52 +1054,28 @@ def draw_ladder_room(a, x0):
                     a.put(x, y, 'beam', 0.6)
                     a.put(x, y + 1, 'beam', 0.3)
         a.layer = PROP
-        # coat pegs: a fur hat, a scarf and a coat; felt boots under them
-        a.rect(406, 175, 444, 177, 'beam', 0.55)
-        a.rect(406, 177, 444, 178, 'beam', 0.25)
-        for px_ in (410, 422, 436):
-            a.put(px_, 178, 'beam', 0.6)
-            a.put(px_, 179, 'beam', 0.4)
-        a.rows(406, 179, ['.FFFFFFF.', 'FfFfFfFfF', 'FFfFfFfFF', '.RRRRRRR.'],
-               {'F': ('smoked', 0.3), 'f': ('smoked', 0.55), 'R': ('red', 0.5)})          # fur hat
-        a.rows(419, 179, ['.rr.', 'rRrR', 'RrRr', 'rRrR', 'RrRr', 'rRrR', 'RrRr', 'rR..', 'Rr..', 'w.w.'],
-               {'r': ('red', 0.45), 'R': ('red', 0.72), 'w': ('wool', 0.8)})              # scarf
-        a.rows(430, 179, ['..BBBB..', '.BbbbbB.', 'BBbbbbBB', 'BbbbbbbB', 'BbbIbbbB', 'BbbbbbbB',
-                          'BbbIbbbB', 'BbbbbbbB', 'BbbbbbbB', 'BbbbbbbB', 'BbbbbbbB', '.BBBBBB.'],
-               {'B': ('blue', 0.3), 'b': ('blue', 0.52), 'I': ('iron', 0.7)})               # coat
-        for bx in (410, 418):                                                              # felt boots
-            a.rows(bx, FLOOR - 9, ['WWWW.', 'WwwW.', 'WwwW.', 'WwwW.', 'WwwW.', 'WwwWW', 'WwwwW', 'WWWWW'],
-                   {'W': ('wool', 0.42), 'w': ('wool', 0.62)})
-        rag_rug(a, x0 + 22, x0 + 66, ('red', 'wool', 'green', 'wool'))
-        lantern(a, 427, 0, chain=1)
+        draw_bed(a)
     finally:
         CEIL, FLOOR = keep
 
 
-def ladder_only():
-    """Draw room_ladder.png alone, its colours snapped to the bunker's (see radio_only)."""
-    keep_src = [np.array(Image.open(os.path.join(PNG, 'world_v7.png')).convert('RGBA'))[46:ROOM_Y1, CORE_X0 - 2:CORE_X1 + 2]]
-    for name in ROOMS + ['radio']:
-        keep_src.append(np.array(Image.open(os.path.join(PNG, 'room_%s.png' % name)).convert('RGBA')))
-    old = np.unique(np.concatenate([k[k[..., 3] > 0][:, :3] for k in keep_src]), axis=0).astype(float) / 255
+def room_colours():
+    """The colours of the core and the sleeping room as they are: what is drawn over them uses no others, so the palette doesn't grow."""
+    core = np.array(Image.open(os.path.join(PNG, 'world_v7.png')).convert('RGBA'))[46:ROOM_Y1, CORE_X0 - 2:CORE_X1 + 2]
+    low = np.array(Image.open(os.path.join(PNG, 'room_bed.png')).convert('RGBA'))
+    return np.unique(np.concatenate([k[k[..., 3] > 0][:, :3] for k in (core, low)]), axis=0).astype(float) / 255
+
+
+def bed_only():
+    """Draw room_bed.png alone. Before wall_only, whose old picture has the bed's colours."""
     a = Art(LOW_X0, LOW_Y0, LOW_W, LOW_Y1 - LOW_Y0, seed=41)
-    draw_ladder_room(a, LOW_X0)
-    im = a.render()
-    q = quantize([im], 48)[0]
-    cols = np.unique(q[q[..., 3] > 0][:, :3], axis=0).astype(float) / 255
-    keep = []
-    for c in cols:
-        d = ((old - c) ** 2).sum(1)
-        keep.append(old[d.argmin()] if d.min() < 0.004 else c)
-    keep = np.unique(np.array(keep), axis=0)
-    out = snap_map(im, keep)
-    # the bunker floor's front edge goes on over the hole, the lit floor just left of it carried on (Silver, Dec 25);
+    draw_bed_room(a, LOW_X0)
+    out = snap_map(a.render(), room_colours())
+    # the bunker floor's front edge goes on over the hole, (Silver, Dec 25);
     # floor_put in game.c lays it over the climber
     core = np.array(Image.open(os.path.join(PNG, 'world_v7.png')).convert('RGBA'))
-    out[152 - LOW_Y0:158 - LOW_Y0, 445 - LOW_X0:465 - LOW_X0] = core[152:158, 425:445]
-    Image.fromarray(out).save(os.path.join(PNG, 'room_ladder.png'))
-    nnew = len({tuple(k) for k in (keep * 255).round().astype(int)} - {tuple(k) for k in (old * 255).round().astype(int)})
-    print('room_ladder.png: %d colours, %d new' % (len(keep), nnew))
+    out[152 - LOW_Y0:158 - LOW_Y0, 445 - LOW_X0:466 - LOW_X0] = core[152:158, 445:466]
+    Image.fromarray(out).save(os.path.join(PNG, 'room_bed.png'))
 
 
 # ------------------------------------------------------------------ the aquarium and the bone altar (Silver, Dec 21)
@@ -1052,8 +1083,8 @@ AQUA_X0, AQUA_W = 472, 96            # right of the ladder room, sharing its rig
 ALTAR_X0, ALTAR_W = 320, 80          # left of it, sharing its left post
 TANK = (486, 169, 554, 199)          # the water: x0, y0, x1, y1 (game.c TANK_*: the fish swim in it)
 ALTAR_CX, SLAB_Y = 352, 190          # the altar's middle, its slab's top row (game.c draws the fire in the bowl on it)
-SAUNA_X0, SAUNA_W = 240, 80          # left of the altar, sharing its left post (Silver, Dec 23)
-WORMS_X0, WORMS_W = 160, 80          # left of the sauna, sharing its left post (Silver, Dec 23)
+SAUNA_X0, SAUNA_W = 240, 80          # left of the altar, sharing its left post (Silver, Dec 28)
+WORMS_X0, WORMS_W = 160, 80          # left of the sauna
 BED = (168, 191, 218, 207)           # the soil behind the worm bed's glass: x0, y0, x1, y1 (game.c WBED_*: the worms lie in it)
 PAL16 = dict(K='#0b1020', B2='#1d2a4f', B1='#3b4f80', L='#8a88b4', I='#7d9ac4', S='#c3d4ea', W='#f4f8fd', O='#eba06a',
              Q3='#0a232e', Q2='#174554', Q1='#2b6e7e', G2='#2f421c', G1='#6f8a3a', M='#4a2f22', R='#d9573a', Y='#f2c46a')
@@ -1168,88 +1199,6 @@ def draw_altar(a, x0):
     herbs(a, x1 - 24, CEIL + 9)
 
 
-def draw_sauna(a, x0):
-    """A smoke sauna (suitsusaun): sooty round logs, a stone stove with no chimney, a pail, birch whisks
-    and two benches. game.c: the stones glow round picture x 257, row 189; he sits at x 298, seat row 198."""
-    x1 = x0 + SAUNA_W
-    rng = a.rng
-    a.layer = WALL
-    y = CEIL + 8
-    while y < FLOOR:                                                     # round logs with moss between, black with soot at the top
-        soot = 0.24 * (1 - (y - CEIL - 8) / (FLOOR - CEIL - 8))
-        for k, v in enumerate((0.44, 0.62, 0.56, 0.48, 0.36, 0.22)):
-            for x in range(x0 + 4, x1):
-                if y + k < FLOOR:
-                    a.put(x, y + k, 'plank', v - soot + (rng.random() - 0.5) * 0.06)
-        for x in range(x0 + 4, x1):
-            if y + 6 < FLOOR:
-                a.put(x, y + 6, 'green' if rng.random() < 0.3 else 'dirt', 0.2)
-        for _ in range(5):
-            gx, gl = rng.randrange(x0 + 4, x1 - 8), rng.randint(3, 8)
-            for x in range(gx, gx + gl):
-                a.shade(x, y + rng.randint(2, 4), -0.09)
-        y += 7
-    a.layer = PROP
-    ceiling(a, x0, x1)
-    floor(a, x0, x1)
-    post(a, x0, CEIL, FLOOR + 6)
-    a.layer = PROP
-    # the stove: fieldstones round a fire mouth, loose stones heaped on top
-    sx0, sx1 = x0 + 6, x0 + 29
-    a.rect(sx0, 193, sx1, FLOOR - 1, 'stone', 0.14)
-    yy, row = 193, 0
-    while yy < FLOOR - 1:
-        x = sx0 - (row % 2) * 3
-        while x < sx1:
-            w = rng.randint(5, 7)
-            tone = 0.5 + rng.uniform(-0.08, 0.1)
-            for j in range(yy, min(yy + 3, FLOOR - 1)):
-                for i in range(max(x, sx0), min(x + w - 1, sx1)):
-                    a.put(i, j, 'stone', tone + (0.16 if j == yy else 0))
-            x += w
-        yy += 4
-        row += 1
-    mx = x0 + 17
-    for j, hw in ((199, 3), (200, 5), (201, 6), (202, 6), (203, 6), (204, 6), (205, 6), (206, 6), (207, 6)):
-        a.rect(mx - hw - 1, j, mx + hw + 1, j + 1, 'stone', 0.1)
-        for i in range(mx - hw, mx + hw):
-            a.put(i, j, 'flame', max(0.08, 0.1 + (j - 199) * 0.055 - abs(i - mx) * 0.02), True)
-    a.rows(mx - 5, 202, ['....f.....', '..f.FF.f..', '.fFfWFfFf.', '.FFWWWFFF.', 'KbbKbbbKbK', '.KbbKbbK..'],
-           {'f': ('flame', 0.45, 1), 'F': ('flame', 0.65, 1), 'W': ('flame', 0.95, 1), 'K': ('beam', 0.1), 'b': ('beam', 0.35)})
-    for cx_, cy_, rw in ((250, 191, 4), (257, 191, 4), (264, 191, 4), (253, 188, 4), (261, 188, 4), (257, 185, 3)):
-        for j in range(-2, 3):
-            hw = rw - (2 if abs(j) == 2 else 0)
-            for i in range(-hw, hw):
-                a.put(cx_ + i, cy_ + j, 'stone', 0.46 - j * 0.1 - (0.28 if i in (-hw, hw - 1) else 0))
-        for i in range(-2, 2):                                           # red hot underneath
-            a.put(cx_ + i, cy_ + 2, 'flame', 0.36, True)
-    # two benches, the angler sits on the upper with his feet on the lower
-    bx0, bx1 = x0 + 44, x1 - 3
-    a.rect(bx0 + 2, 200, bx1, FLOOR - 1, 'beam', 0.14)
-    for lx in (bx0 + 2, bx1 - 4):
-        a.rect(lx, 200, lx + 3, FLOOR - 1, 'beam', 0.5)
-    for bx, by in ((bx0, 198), (bx0 - 5, 205)):
-        a.rect(bx, by, bx1, by + 1, 'straw', 0.72)
-        a.rect(bx, by + 1, bx1, by + 3, 'straw', 0.42)
-    a.rect(bx0 - 3, 208, bx0 - 1, FLOOR - 1, 'beam', 0.55)
-    a.rows(bx1 - 11, 195, ['.wwwwwwww.', 'wvvwvvwvvw', 'rrrrrrrrrr'], {'w': ('wool', 0.9), 'v': ('wool', 0.7), 'r': ('red', 0.6)})   # a folded towel
-    # pail and ladle between stove and bench
-    a.rows(x0 + 31, 200, ['.......l', '......l.', '.c...cl.', 'cPPPPPPc', 'PpPpPpPp', 'IIIIIIII', 'PpPpPpPp', 'PpPpPpPp', '.PpPpPp.'],
-           {'l': ('straw', 0.85), 'c': ('iron', 0.7), 'P': ('straw', 0.55), 'p': ('straw', 0.38), 'I': ('iron', 0.55)})
-    # birch whisks (viht) on pegs, a lantern, the smoke hole with its wooden hatch
-    for hx_ in (x0 + 38, x0 + 49):
-        a.rect(hx_ - 1, 170, hx_ + 2, 171, 'beam', 0.6)
-        a.rows(hx_ - 4, 171, ['....s....', '....s....', '...sss...', '...rrr...', '..gGgGg..', '.gGgggGg.', 'gGgGgGgGg', 'GgGgggGgG', 'gGgGgGgGg', '.gGg.gGg.', '..g...g..'],
-               {'s': ('straw', 0.6), 'r': ('red', 0.6), 'g': ('green', 0.45), 'G': ('green', 0.75)})
-    a.rect(x0 + 11, 169, x0 + 23, 176, 'beam', 0.55)
-    a.rect(x0 + 12, 170, x0 + 22, 175, 'beam', 0.02)
-    a.rect(x0 + 12, 170, x0 + 17, 175, 'plank', 0.4)
-    a.put(x0 + 16, 172, 'iron', 0.7)
-    lantern(a, x1 - 12, 0, chain=1)
-    a.light(mx, 203, 62, 1.0, 'ember')
-    a.light(mx, 189, 46, 0.4, 'ember')
-
-
 def draw_worms(a, x0):
     """The worm room: a long timber bed of black earth with a glass front, a sack of bones to feed it, a shelf
     over it. game.c draws the worms and the bones in the earth."""
@@ -1300,7 +1249,6 @@ def draw_worms(a, x0):
     a.rows(bx0 + 8, sy - 9, ['.ccccc.', 'gG...gg', 'gGpp..g', 'gddppdg', 'gdpdddg', 'gddpppg', 'gdddddg', 'ggggggg', '.ggggg.'], jar)
     a.rows(bx0 + 18, sy - 7, ['.cccc.', 'gG..gg', 'gwwvwg', 'gvwwwg', 'gwwvwg', 'gwvwwg', 'gggggg'], jar)
     a.rows(bx0 + 27, sy - 4, ['....iii', 'ss.iIIi', 'sssiIIi', '....iii'], {'i': ('iron', 0.7), 'I': ('iron', 0.4), 's': ('straw', 0.6)})
-    herbs(a, bx0 + 1, CEIL + 9)
     lantern(a, x1 - 13, 0, chain=1)
     a.light((bx0 + bx1) // 2 - 4, by0 - 6, 50, 0.7, 'lamp')
 
@@ -1408,19 +1356,20 @@ def legend_strip():
         Image.fromarray(out).save(os.path.join(PNG, name + '.png'))
 
 
-def lower_rooms_only():
-    """Draw room_aqua.png, room_altar.png, room_sauna.png, room_worms.png (rows LOW_CEIL..LOW_FLOOR+5) and legend.png alone, the rooms'
+def lower_rooms_only(*only):
+    """Draw room_aqua.png, room_altar.png, room_worms.png (rows LOW_CEIL..LOW_FLOOR+5) and legend.png alone, the rooms'
     colours all snapped to ones the bunker already uses: the palette is nearly full."""
     global CEIL, FLOOR
     src = [np.array(Image.open(os.path.join(PNG, 'world_v7.png')).convert('RGBA'))[46:ROOM_Y1, CORE_X0 - 2:CORE_X1 + 2]]
-    for name in ROOMS + ['radio', 'ladder']:
+    for name in ROOMS + ['radio']:
         src.append(np.array(Image.open(os.path.join(PNG, 'room_%s.png' % name)).convert('RGBA')))
     old = np.unique(np.concatenate([k[k[..., 3] > 0][:, :3] for k in src]), axis=0).astype(float) / 255
     keep = CEIL, FLOOR
     CEIL, FLOOR = LOW_CEIL, LOW_FLOOR
     try:
         for name, x0, w, seed, fn in (('aqua', AQUA_X0, AQUA_W, 52, draw_aquarium), ('altar', ALTAR_X0, ALTAR_W, 53, draw_altar),
-                                     ('sauna', SAUNA_X0, SAUNA_W, 54, draw_sauna), ('worms', WORMS_X0, WORMS_W, 55, draw_worms)):
+                                     ('smoke', SAUNA_X0, SAUNA_W, 54, draw_smoke), ('worms', WORMS_X0, WORMS_W, 55, draw_worms)):
+            if only and name not in only: continue
             a = Art(x0, LOW_CEIL, w, LOW_FLOOR + 6 - LOW_CEIL, seed=seed)
             fn(a, x0)
             im = snap_map(a.render(), old)
@@ -1429,7 +1378,7 @@ def lower_rooms_only():
             Image.fromarray(im).save(os.path.join(PNG, 'room_%s.png' % name))
     finally:
         CEIL, FLOOR = keep
-    legend_strip()
+    if not only: legend_strip()
 
 
 def snap_map(im, keep):
@@ -1446,16 +1395,15 @@ def snap_map(im, keep):
 
 
 def wall_only():
-    """The ladder's side of the core in world_v7/v8 and nothing else: the bedroom's wall right of the ladder, not left of it
-    (Silver, Dec 24). Colours the core already uses."""
+    """The ladder's side of the core in world_v7/v8 and nothing else: the changing room, with no wall
+    between it and the ladder since Dec 27 (Silver)."""
     c = Art(CORE_X0 - 2, 46, CORE_X1 - CORE_X0 + 4, ROOM_Y1 - 46, seed=7)
     draw_core(c)
-    im = c.render()
+    im, old = c.render(), room_colours()
     for wname in ('world_v7.png', 'world_v8.png'):
         wp = os.path.join(PNG, wname)
         pic = Image.open(wp)
         wi = np.array(pic.convert('RGBA'))
-        old = np.unique(wi[46:ROOM_Y1, CORE_X0 - 2:CORE_X1 + 2, :3].reshape(-1, 3), axis=0).astype(float) / 255
         new = snap_map(im, old)
         wi[CEIL:FLOOR + 6, 444:508] = new[CEIL - 46:FLOOR + 6 - 46, 444 - (CORE_X0 - 2):508 - (CORE_X0 - 2)]
         Image.fromarray(wi).convert(pic.mode).save(wp)
@@ -1500,7 +1448,7 @@ def rooms_only():
     world = np.array(Image.open(os.path.join(PNG, 'world_v7.png')).convert('RGBA'))
     corepx = world[46:ROOM_Y1, CORE_X0 - 2:CORE_X1 + 2]
     old = np.array(sorted(set(map(tuple, corepx[..., :3].reshape(-1, 3)))), float) / 255
-    draw = dict(workshop=draw_workshop, shed=draw_shed, cellar=draw_cellar, smoke=draw_smoke, still=draw_still)
+    draw = dict(workshop=draw_workshop, shed=draw_shed, cellar=draw_cellar, still=draw_still)
     arts, ims, x0 = [], [], CORE_X0
     for name in ROOMS:
         w = STILL_W if name == 'still' else ROOM_W
@@ -1547,7 +1495,7 @@ def room_only(name):
     n = int(re.search(r'#define PAL_COLOURS (\d+)', open(os.path.join(HERE, '..', 'src', 'assets.h')).read()).group(1))
     keep = np.array([((v >> 16) & 255, (v >> 8) & 255, v & 255) for v in pal[:n]], float) / 255
     x0 = CORE_X0 - ROOM_W * (ROOMS.index(name) + 1)
-    draw = dict(workshop=draw_workshop, shed=draw_shed, cellar=draw_cellar, smoke=draw_smoke)
+    draw = dict(workshop=draw_workshop, shed=draw_shed, cellar=draw_cellar)
     a = Art(x0, ROOM_Y0, ROOM_W, ROOM_Y1 - ROOM_Y0, seed=SEED[name])
     draw[name](a, x0)
     Image.fromarray(snap_map(a.render(1.2 if name == 'cellar' else 1.0), keep)).save(os.path.join(PNG, 'room_%s.png' % name))
@@ -1613,7 +1561,7 @@ def smoked_icon(src, dst):
 
 # Lights, as game.c's LIGHTS table needs them for the flicker (picture x, row, radius):
 # core stove 377,140 r84 / lantern 424,82 r60 / candle 502,94 r36; workshop lantern 310,81;
-# woodshed lantern 236,80; cellar lamp 166,83 (order since Dec 21) (cold, steady); smokehouse lantern 110,80, fire 77,148 r50.
+# woodshed lantern 236,80; cellar lamp 166,83 (order since Dec 21) (cold, steady); smoke sauna lantern 109,82, fire 73,145 r56.
 N_COLOURS = 140                     # the bunker's share of the 255-colour palette
 
 
@@ -1622,7 +1570,7 @@ def main():
     core = Art(CORE_X0 - 2, 46, CORE_X1 - CORE_X0 + 4, ROOM_Y1 - 46, seed=7)
     draw_core(core)
     arts, pics = [core], [core.render()]
-    draw = dict(workshop=draw_workshop, shed=draw_shed, cellar=draw_cellar, smoke=draw_smoke, still=draw_still)
+    draw = dict(workshop=draw_workshop, shed=draw_shed, cellar=draw_cellar, still=draw_still)
     x0 = CORE_X0
     for k, name in enumerate(ROOMS):
         w = STILL_W if name == 'still' else ROOM_W
@@ -1652,7 +1600,7 @@ if __name__ == '__main__':
     if sys.argv[1:] == ['rooms']:
         rooms_only()
     elif sys.argv[1:2] == ['room']:
-        room_only(sys.argv[2])          # python3 art/bunker.py room smoke
+        room_only(sys.argv[2])          # python3 art/bunker.py room shed
     elif sys.argv[1:] == ['woodbox']:
         woodbox_only()
     elif sys.argv[1:] == ['lines']:
@@ -1661,9 +1609,9 @@ if __name__ == '__main__':
         wall_only()
     elif sys.argv[1:] == ['radio']:
         radio_only()
-    elif sys.argv[1:] == ['ladder']:
-        ladder_only()
-    elif sys.argv[1:] == ['aqua']:
-        lower_rooms_only()
+    elif sys.argv[1:] == ['bed']:
+        bed_only()
+    elif sys.argv[1:2] == ['aqua']:
+        lower_rooms_only(*sys.argv[2:])      # python3 art/bunker.py aqua smoke: only that one
     else:
         main()

@@ -51,7 +51,7 @@ What a cooked, middle-sized fish is worth, in time with the stove lit (normal wi
 the stove lit, also with the game off; with a cold stove they wait. UP again takes the dry ones into the pack. Dried fish never goes bad, gives 10% more
 food than cooked and half its Cooking XP, and never burns.
 
-**The smokehouse works the same way:** A (or UP) hangs one big raw fish (over 500 g) on its lines, the heaviest first, 12 at most. A log from the box pays for 4 fish, so 3 logs
+**The smoke sauna smokes fish the same way:** A (or UP) hangs one big raw fish (over 500 g) on its lines, the heaviest first, 12 at most. A log from the box pays for 4 fish, so 3 logs
 fill the lines. After an hour they are smoked, also with the game off, and there is no fire to keep. A again takes the smoked ones into the pack, for full Cooking XP.
 
 To eat, open the pack (TIME), select the fish and press A. B is the bow. So small fish are mostly bait and bones. Pike and burbot are what feed you. Smoked fish gives 25% more
@@ -59,9 +59,9 @@ food and never goes bad. Cooked fish goes bad after 2 days. Raw fish keeps. **Ri
 be eaten raw**, right on the ice, for 80% of the cooked food. So can salmon roe: 1 roe is about 45 min of food (TIME, pick the roe, A). Raw lake fish you can't eat yourself: only the stay-at-home upkeep (below) eats it, as a last resort.
 
 **Energy.** A full bar lasts 1 h outside and 6 h in the bunker. Below 20 you walk slower. It only comes
-back sitting on the bench by a lit stove or sleeping, from food (+15 a meal), in the smoke sauna (full at once)
-and from puskar or Kalev's thermos (full at once). Resting is quick at first: empty to 80 in 2 min, on the bench and in bed alike. The last 20 take 12 min on the bench,
-6 min in bed and 4 min under the wolf fur. While the game is off at home you count as sitting by the fire.
+back sitting on the bench by a lit stove, sleeping, in the hot smoke sauna, from food (+15 a meal)
+and from puskar or Kalev's thermos (full at once). The bench gives it back at 2x, the bed at 5x (7x under the wolf fur) and the sauna at 10x:
+empty to 80 takes 2 min, 48 s (34 s) and 24 s. The last 20 are slow: 12 min on the bench, 5 min in bed, 3 and a half under the wolf fur and 2 and a half in the sauna. While the game is off at home you count as sitting by the fire.
 
 **The ice fishing tent** is made once at the workbench from 4 birch logs. It then stands on the far ice, at the deep end of the lake, past the neighbour. While its small stove burns you use no energy
 in the tent, also with the game off. It gives none back, and food goes as fast as anywhere outside. The stove burns logs from your sled:
@@ -104,10 +104,10 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   Pick it in the pack (TIME) to look at it: a picture of a place in the
   woods, one of six, with an X between the trees. Stand right on the X (5 px either way) and press A to dig; anywhere else you find nothing, but
   the bar says when you are close. The first chest of a winter has **Kalev's hatchet**: a golden blade that chops 10% faster, yours until the winter ends.
-  AXE at the clothes in the ladder room changes only its look. The second has **Kalev's mittens** (red ones: outside you tire 15% slower, on top of the wool socks),
-  the third his **thermos**: hot tea that fills your energy, then it is full again an hour later, also while the game is off. Pick it in the pocket row of the pack and press A;
+  AXE at the clothes in the changing room changes only its look. The second has **Kalev's mittens** (red ones: outside you tire 15% slower, on top of the wool socks),
+  the third his **thermos**: hot tea that fills your energy, then it is full again an hour later, also while the game is off. Pick it in the pack and press A;
   with energy at 90 or more you keep the tea. They too are yours until the winter ends, and no animal takes them. Every chest after that has something by luck: 2 silver (30%), 15 bones (25%), 10 worms (20%),
-  2 bottles of puskar (20%) or a spoon with a star (5%). The wolf and the bear take the map with the rest of the pack.
+  2 bottles of puskar (20%) or a golden lure (5%). The wolf and the bear take the map with the rest of the pack.
 - **Hold A or keep tapping it** while chopping: you chop about twice as fast. B or walking stops chopping.
 - When the fire is about to go out, the stove takes the best wood from the box by itself: maple, birch, pine, then spruce, also with the game off. So make your
   maple gear in time, or add logs yourself: DOWN at the stove puts in the plainest wood first, spruce. The smoker and still burn spruce first too.
@@ -135,7 +135,7 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   bigger size, also in the rivers: win the fight and it is yours. You see how big it is while you pull. **Perch, roach and ruff hook themselves** and come up also without a pull, so for them
   you can jig hands-free. **Any other fish is gone** if you don't pull, and the worm with it. So in the rivers you always have to pull.
   A fish that comes up by itself gives 9 Fishing XP, whatever kind it is. A pulled one gives its own XP, and never less than 9. A bottle comes up by itself too. A legendary fish is never lost: it stays at the hole and bites again after the next fish.
-- **The catch**: he holds the fish up for 5 seconds before he goes on, a usual one (not undersized, oversized or a record) for 2.5. A keeps it, and so does waiting. B takes a picture and lets the fish go: the catch, its XP and the record still count. Press B once more to stop jigging too.
+- **The catch**: the fish flops on the ice, then he holds it up for 3.5 seconds before he goes on, a usual one (not undersized, oversized or a record) for 1.8. A keeps it and goes straight on fishing; waiting keeps it too. B takes a picture and lets the fish go: the catch, its XP and the record still count. Press B once more to stop jigging too.
   The card says when it is **undersized** (in the smallest third of its kind's usual sizes, or under them) or **oversized** (longer than its kind usually gets).
 - **Near the ice**: mostly roach and perch, and 1 jig in 10 is an **ide**.
 - **Half way down**: perch, roach and the shy **whitefish**: 4 jigs in 10 if you leave A alone, but only 6 in 100
@@ -197,11 +197,11 @@ in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
   The bottom bar says so at every hole (A:WATER). Without a bucket A just says to make one.
 - Climbing down the hatch takes the bucket off the sled and pours it into the one at home (what
   doesn't fit is spilt).
-- **Fish soup**: with water at home and a wooden spoon (1 log at the workbench, never used up), A at the stove makes soup instead of frying. Each fish takes a quarter of
+- **Fish soup**: with water at home A at the stove makes soup instead of frying. Each fish takes a quarter of
   the bucket (4 soups per bucket) and never burns. The biggest fish go first, so they get the water; when it runs out the rest are fried.
 - **Puskar** needs a full bucket of water and a log a run, as well as 3 potatoes for each bottle.
-- The bucket at home starts every winter full. The pack screen shows WATER: the home bucket in %, and
-  +SLED when the sled bucket has water.
+- The bucket at home starts every winter full. The pack shows how full the home bucket is, and
+  when there is water on the sled too.
 
 ## Skills
 
@@ -225,15 +225,17 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
 | Workshop | 6 spruce | crafting |
 | Woodshed | 10 spruce | log box 30 → 60 (up to 150 with upgrades) |
 | Fish cellar | 8 spruce, 2 pine | 60 cooked or smoked fish that never go bad (up to 250 with upgrades); raw and burnt fish stay in the pack (old ones may still be in the cellar). A stores all it can, UP opens the cellar: pick a kind with the arrows, A takes one out |
-| Smokehouse | 4 pine, 6 birch | hang big raw fish (over 500 g) to smoke, 1 log for 4 fish, 1 h: +25% food, never goes bad |
 | Puskar room | 4 pine, 8 birch | 3 potatoes a bottle + 1 log a run → ready in 1 h; an upgraded still makes 2 or 3 at once |
 
 **Gear** at the workshop bench:
 
-- **Spoons**: 1 log of any wood each, LEFT/RIGHT picks the wood. You need one to cook fish soup; the rest are to collect. The handle
-  is luck: 70% plain, 20% a heart, 8% a fish, 2% a star, so there are 16 kinds in the 4 woods. UP at the bench shows your rack. Crafting
+- **Spoon lures**: 1 log of any wood each, LEFT/RIGHT picks the wood. There are 8 to collect, each better than the one before. The normal ones are bare wood: spruce, pine, birch, maple. The fancy ones come by luck,
+  more often from a better wood. From maple: 4% red and white, 2% perch, 1% gold, and while you carry smelted silver 1% **silver**, the best there is; it takes 1 silver, and only when it comes out. Birch has three quarters of
+  that luck, pine half, spruce a quarter (1%, 0.5%, 0.25% and 0.25%). They hang on a string over the bench, with an
+  empty loop for each one you don't have yet; UP at the bench shows how many of each, with a yellow frame round the one in use; the arrows pick one to read about. Your best one makes the lines and the jig bite a little sooner: spruce 1%, pine 2%, birch 3%, maple 4%, red 5%, perch 6%, gold 8%,
+  silver 20%. It goes on the jig's line by itself, together with a worm or the neighbour's lure, and works on top of them. Crafting
   XP: spruce 3, pine 6, birch 9, maple 14. He carves on by himself until that wood runs out or 10 logs are left in the box; B stops at once, an arrow after the one in his hands.
-  The spoons stay at home, so no animal takes them, and a new winter starts without any.
+  The lures stay at home, so no animal takes them, and a new winter starts without any.
 - **Rod** (the jig and lines bite 10% faster, then another 6%, then 3%): 4 spruce + 2 bones, then 4 pine + 6 bones, then 4 birch + 12 bones.
 - **Sled** (+5 logs a tier, 4 tiers, 10 → 15 → 20 → 25 → 30): 6 spruce, then 6 pine (Crafting 3), then 6 birch (Crafting 6), last 8 birch + 6 smelted silver (Crafting 8).
 - **Axes**, one after the other. Each chops 8% faster than the one before and adds 8% to the chance that a second log comes with the first
@@ -251,7 +253,7 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
 - **Bow**: 4 spruce + 1 cord. Then the **maple bow** (level 2): 3 maple + 6 bones + 1 cord. A full draw takes 0.6 s
   instead of 1 s and the arrow flies about 185 px instead of 134.
 - **Arrows**: 5 for 1 spruce + 2 bones, up to 99.
-- **Silver tips** (1 silver for 10 plain arrows) and the **silver kirp** (3 stars, 3 silver each): see [Silver](#silver).
+- **Silver tips** (1 silver for 10 plain arrows): see [Silver](#silver).
 - **Skis**: 4 maple + 4 bones, made once. Outside on snow and ice you go 1.5 times as fast (not in the bog,
   it has no snow, and not underground).
 - **Tent**: 4 birch, made once. It stands on the far ice; with its stove lit you use no energy in it (see Energy).
@@ -259,11 +261,11 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
   (Crafting 3), both buckets hold twice as much (8 soups; a puskar still takes one old bucketful). Last the **maple bucket**: 4 maple + 30 bones
   (Crafting 8), both hold three times as much as the first (12 soups, or 3 puskar runs).
 
-The bench is one list: UP/DOWN scrolls it (hold to go faster). The gear above comes first (the bucket and the spoons on top), then the pack and the rooms:
+The bench is one list: UP/DOWN scrolls it (hold to go faster). The gear above comes first (the bucket and the spoon lures on top), then the pack and the rooms:
 
 - **Fish cellar** (+30 places a tier, 60 → 90 → 120 → 150, then +25 a tier, 175 → 200 → 225 → 250): 6 pine + 10 bones (Crafting 3), then 6 birch + 20 bones (Crafting 6), then 8 birch + 3 smelted silver (Crafting 8). The last four take 3 salmon roe each and nothing else (Crafting 8). Dig the cellar first.
 - **Pack** (+3 places a tier, 5 tiers, 12 → 15 → 18 → 21 → 24 → 27): 3 birch + 4 bones (Crafting 3), 6 birch + 8 bones (Crafting 6), 8 birch + 30 bones + 2 cord (Crafting 8), 4 maple + 60 bones + 2 cord (Crafting 10), last 6 maple + 90 bones + 4 smelted silver (Crafting 12).
-  From 21 places on the pack's screen scrolls: arrows beside its name show that there is more.
+  A big pack's screen scrolls (from 24 places): arrows show that there is more.
 - **Woodshed** (+30 logs a tier, 3 tiers, 60 → 90 → 120 → 150): 8 spruce (Crafting 2), then 8 pine (Crafting 5), last 8 birch + 3 smelted silver (Crafting 8). Dig the woodshed first.
 - **Puskar still** (1 more bottle a run a tier, up to 3): 6 birch (Crafting 5), then 4 birch + 2 maple (Crafting 8). Dig the puskar room first.
 
@@ -344,7 +346,7 @@ happening, and the welcome-back screen counts what they ate.
 
 Hunting turns arrows into bones. B shoots: hold B to draw and let go to loose. A full draw (hold for 1 s) flies furthest, and a short draw under 60%
 doesn't shoot. About 1 arrow in 4 breaks. Every other one stays where it landed, also while the game is closed: walk over it to
-pick it up. One that hits the fox, the wolf or the bear sticks in it, and you get them all back where it falls. The pack page shows how many arrows you have.
+pick it up. One that hits the fox, the wolf or the bear sticks in it, and you get them all back where it falls. The pack shows how many arrows you have.
 
 Each big animal gives you what the next one takes. The winter's first **wolf** gives silver for 10 arrows. The **bear** sleeps until you lay out 3 fish,
 and 3 silver arrows bring it down. Behind its den lives the **werewolf**, which takes 13 more and a salmon.
@@ -361,8 +363,8 @@ The **wolf** stares at you until you shoot it. Then it charges (faster than you 
 every 1 s, so have 3 arrows ready and don't stop. Going underground or getting 250 px away makes it give
 up.
 
-The first wolf you kill gives **1 silver** (already smelted, enough to tip 10 arrows), its **fur** and its **head**, a headdress you can wear (character menu, at the clothes in the ladder room: WOLF ON/OFF). Later wolves of the same winter give only bones. The fur goes on your bed: asleep under it, food
-lasts longer (drains at 50% instead of 75%) and the last 20 of your energy fill in 4 min instead of 6.
+The first wolf you kill gives **1 silver** (already smelted, enough to tip 10 arrows), its **fur** and its **head**, a headdress you can wear (character menu, at the clothes in the changing room: WOLF ON/OFF). Later wolves of the same winter give only bones. The fur goes on your bed: asleep under it, food
+lasts longer (drains at 50% instead of 75%) and energy comes back faster, at 7x instead of 5x.
 
 If the wolf, the bear or the werewolf takes your last heart, the winter doesn't end. You wake in bed with 1 heart and
 **lose everything you carry**: pack, sled logs, arrows, potatoes, bones, bottles, roe and your skis (make them
@@ -396,16 +398,15 @@ While it sleeps in its den you can't mine: lure it out and kill it first.
 A breaks off a piece of ore, which takes about 8 seconds, or half that if you hold A or keep tapping it; B or walking stops it. The veins give 3 pieces, then have silver again after 2 hours.
 
 Your first piece of silver comes from the first wolf (see Hunting). Take the ore to the **smoke sauna**: one heating (3 birch logs, a quarter of the home bucket) smelts all the ore you carry
-and fills your energy as usual. At the workshop bench the silver makes:
+and gives you energy as usual, and with the sauna hot it costs nothing more. At the workshop bench the silver makes:
 
 - **Silver tips**: 1 silver tips 10 of your plain arrows, or all of them if you have fewer. One hit fells the wolf, and on the cave bear one counts as 3,
   so 3 fell it (the maple bow is still needed). The bow takes a silver arrow by itself when the wolf, the bear or the werewolf is in front of you, or when you have no others. The tip stays in the beast; an arrow that missed and didn't break can be picked up as it was.
-- **Silver kirp**: 3 silver a star, up to 3 stars (the 2nd needs Crafting 3, the 3rd Crafting 6). Kirp bites come 15%, 20%, then 25% sooner
-  in the lake and the river, on top of the neighbour's lures. Each star looks different on the line, and it shows instead of the neighbour's lure. A worm on the hook hides it.
+- **Silver lure**: comes by luck while you carve spoon lures and have smelted silver, 1% from maple, less from the other woods. It takes 1 silver, only when it comes out. All bites come 20% sooner with it, on the lines and the jig.
 - The **third upgrade of the fish cellar and the last of the woodshed**: 3 silver and 8 birch each (Crafting 8), 120 → 150.
 - The **last upgrade of the sled**: 6 silver and 8 birch (Crafting 8), 25 → 30 logs.
 
-If the wolf, the bear or the werewolf gets you, you lose the ore and the silver arrows you carry. Smelted silver and the kirp stay.
+If the wolf, the bear or the werewolf gets you, you lose the ore and the silver arrows you carry. Smelted silver and the lures stay.
 
 ## The werewolf
 
@@ -435,11 +436,11 @@ ladder shows the day number.
 
 ## The lower floor
 
-The bunker can go one floor deeper. Stand at the ladder in the bunker: a dashed outline under the floor
-shows the **ladder room** and what it costs (6 spruce, 6 pine). DOWN shows the cost, DOWN again digs it.
-After that DOWN at the ladder climbs down to it and UP climbs back.
+The bunker has a second floor below the first, from the start. DOWN at the ladder climbs down to it and UP climbs back.
+You come down in the **sleeping room**: A at the bed is sleep. Upstairs, the right end of the stove room, past the ladder, is the **changing room**:
+A at the coat and boots changes your clothes and your name.
 
-The lower floor has four side rooms. Walk to the wall and press A: it shows the cost, A again digs.
+The lower floor has four side rooms you can dig. Walk to the wall and press A: it shows the cost, A again digs.
 
 - **Aquarium** (right wall, 8 spruce, 8 pine). While jigging with the kirp, about one catch in 70 is a small
   **legendary fish** in a colour of its own; in harsh weather (clear frost, blizzard) one in 40. There are six:
@@ -459,8 +460,8 @@ The lower floor has four side rooms. Walk to the wall and press A: it shows the 
   to 2 h. With luck on, half of your catches, by kirp or und, get a second try at their size and keep the
   bigger one. The biggest fish can be caught without it too, they just come about half again as often.
   Fish luck also makes a legendary fish likelier: one in 40, the same as harsh weather, or one in 30 with both.
-- **Smoke sauna** (left of the altar once that is dug, 8 pine, 8 birch). A heats it with 3 birch logs and a quarter of
-  the home bucket, and your energy is full at once. It also smelts the silver ore you carry. With full energy and no ore it takes nothing.
+- **Smoke sauna** (left of the altar once that is dug, 4 pine, 6 birch). Hang big raw fish (over 500 g) to smoke: A, 1 log for 4 fish, 1 h, +25% food, never goes bad.
+  DOWN heats it with 3 birch logs and a quarter of the home bucket, and on its bench energy comes back 5 times as fast as by the stove. It stays hot for 10 min, so you can get up and sit down again.
 - **Worm room** (left of the sauna once that is dug, 8 spruce, 8 birch). Grow your own worms for the jig: A feeds the bed
   5 bones, and 5 worms grow from them, also while the game is off. The bed holds any number, so tap A as often
   as you have bones for. The worms grow one after another, 1 hour each: 5 take 5 hours, 10 take 10. Feeding more makes the row longer and never starts it over. A takes the grown ones. A fish does a little better than 5 bones: UP opens the pack
@@ -479,7 +480,7 @@ Like the other rooms, the lower floor starts over with a new winter.
 
 ## The radio room
 
-Right of the bed is a second dig face. Digging it (6 spruce, 4 pine) opens the **radio room**: an old valve
+Right of the changing room is a second dig face. Digging it (6 spruce, 4 pine) opens the **radio room**: an old valve
 radio on a table, a barometer, a lake map, and an aerial mast up on the snow. A at the radio turns it on.
 
 The weather changes every hour, and each kind of weather has a fish that bites well in it. That fish
@@ -491,7 +492,7 @@ The radio says whether a salmon or a wels comes next and when, or how long this 
 The radio also reminds you of the neighbour's fishing task and how many fish he still waits for.
 B shows the record fish: every kind's biggest this winter, and in the EVER column the biggest anyone
 has caught online and the angler's name (yellow when it is yours; offline, your own biggest).
-You start with a random 5-letter name; change it under NAME in the GAME menu or in the clothes corner of the ladder room.
+You start with a random 5-letter name; change it under NAME in the GAME menu or in the changing room.
 The radio has six pages, < and > turn them: the news (A: next), the record fish, BIGGEST THIS WEEK (the 50 players
 with the heaviest fish of the week, whatever kind it is; a new list starts every Monday), LONGEST HARSH (the 50 longest winters
 played harsh all the way) a speedrun and RESPECT. Each player is once in each, with their best there. After a second

@@ -85,20 +85,22 @@ def sprite(im, box, scale=3):
     return f'<img src="{png(im)}" width="{im.width * scale}" height="{im.height * scale}" alt="">'
 
 
+def art(name):
+    """art/png/name.png; the people's and animals' new ones lie in art/png/people."""
+    p = f'{PNG}people/{name}.png'
+    return Image.open(p if os.path.exists(p) else f'{PNG}{name}.png')
+
+
 def pic(name, w=0, scale=3, x=0):
     """First frame (w px wide, from x) of art/png/name.png."""
-    im = Image.open(f'{PNG}{name}.png')
+    im = art(name)
     return sprite(im, (x, 0, x + (w or im.width), im.height), scale)
 
 
 def fish_pic(name):
-    if name in ('roach', 'burbot'):          # these two were picked from the graphics ideas
-        f = json.load(open('art/ideas/chosen.json'))[name]
-        a, im = json.load(open(f'art/ideas/{f}.json')), Image.open(f'art/ideas/{f}.png')
-    else:
-        a, im = json.load(open(PNG + 'anim_atlas.json')), Image.open(PNG + 'anim_atlas.png')
-    a = a['anims'][name + '_swim']
-    return sprite(im, (0, a['y'], a['w'], a['y'] + a['h']))
+    """The fish as it lies in the water, gliding, at about the length most kinds have a picture for."""
+    k = min(json.load(open(PNG + 'fish/fish.json'))[name]['sizes'], key=lambda z: abs(z['len'] - 33))
+    return sprite(Image.open(f"{PNG}fish/{k['file']}"), (8 * k['w'], 0, 9 * k['w'], k['h']))
 
 
 def rows(items):
@@ -171,16 +173,23 @@ def tree_table():
                 for req, xp, heat, lo, hi, n in sorted(TREE))
 
 
+def sauna_use():
+    more, smoke = TUNE['smoke_food_pct'] - 100, dur(TUNE['smoke_min'])
+    per = TUNE['smoke_per_log']
+    logs, water, fast, hot = TUNE['sauna_logs'], TUNE['sauna_water'] * 25, TUNE['rest_x_sauna'] // TUNE['rest_x_stove'], dur(TUNE['sauna_min'])
+    heat = (f'▼ kütab sauna: {logs} kasepalki ja {water}% pangetäiest vett. Laval taastub energia {fast} korda kiiremini kui ahju ees. Saun püsib kuum {hot} ja sulatab ka hõbemaagi.',
+            f'▼ heats the sauna: {logs} birch logs and {water}% of a bucket of water. On its bench energy comes back {fast} times as fast as by the stove. It stays hot for {hot} and also smelts silver ore.')
+    return tx(f'Riputa toored kalad nööridele, kuni 12. Üks palk suitsutab {per} kala, aega kulub {smoke}: {more}% rohkem toitu, ei rikne. {heat[0]}',
+              f'Hang raw fish on the lines, 12 at most. One log smokes {per} fish in {smoke}: {more}% more food, never goes bad. {heat[1]}')
+
+
 def room_table():
     box, shed, cellar = TUNE['box_cap'], TUNE['shed_cap'], TUNE['cellar_cap']
-    more, smoke, spuds, still = TUNE['smoke_food_pct'] - 100, dur(TUNE['smoke_min']), TUNE['still_spuds'], dur(TUNE['still_min'])
-    per = TUNE['smoke_per_log']
+    spuds, still = TUNE['still_spuds'], dur(TUNE['still_min'])
     use = {'WORKSHOP': tx('Varustuse meisterdamine ja parandamine.', 'Making and upgrading gear.'),
            'WOODSHED': tx(f'Puukasti mahub {box} asemel {shed} palki.', f'The log box holds {shed} logs instead of {box}.'),
            'FISH CELLAR': tx(f'{cellar} küpset või suitsutatud kala, mis ei rikne kunagi. Toores ja kõrbenud kala jääb kotti.',
                              f'{cellar} cooked or smoked fish that never go bad. Raw and burnt fish stay in the pack.'),
-           'SMOKEHOUSE': tx(f'Riputa toored kalad nööridele, kuni 12. Üks palk suitsutab {per} kala, aega kulub {smoke}: {more}% rohkem toitu, ei rikne.',
-                            f'Hang raw fish on the lines, 12 at most. One log smokes {per} fish in {smoke}: {more}% more food, never goes bad.'),
            'PUSKAR ROOM': tx(f'Iga pudel puskarit võtab {spuds} kartulit. Üks ajamine võtab 1 palgi, pangetäie vett ja {still}.',
                              f'Each bottle of puskar takes {spuds} potatoes. One run takes 1 log, a bucket of water and {still}.')}
     return rows((f'<b>{word(n)}</b>', cost(s, p, b), use[n]) for n, s, p, b, _ in ROOM)
@@ -200,10 +209,8 @@ GEAR = {  # RECIPE's order (the UP_ enum in game.c): what each step gives, in Es
     'PACK': [('+{pack_step} kohta', '+{pack_step} places')] * 5,
     'PUSKAR STILL': [('+1 pudel korraga ({still_spuds} kartulit pudel)', '+1 bottle at a time ({still_spuds} potatoes each)')] * 2,
     'SILVER TIPS': [('üks tabamus tapab hundi', 'one hit fells a wolf')],
-    'SILVER KIRP': [('kirp võtab {silver_kirp_pct}% varem, järvel ja jõel', 'the jig bites {silver_kirp_pct}% sooner, lake and river')]
-                   + [('kirp võtab veel {silver_kirp_step_pct}% varem', 'the jig bites another {silver_kirp_step_pct}% sooner')] * 2,
     'TENT': [('kaugel jääl: kuni selle ahi põleb, energiat ei kulu', 'on the far ice: no energy used while its stove burns')],
-    'SPOON': [('vaja kalasupi keetmiseks; kogumiseks', 'needed to cook fish soup; to collect')],
+    'SPOON LURE': [('parim lant toob võtu kuni {lure_silver_pct}% varem; kogumiseks', 'your best one makes bites come up to {lure_silver_pct}% sooner; to collect')],
     'CORD': [('mõlemale vibule, õngejadale ja võrgule', 'for both bows, the longline and the net')],
     'LONGLINE': [('{long_hooks} konksuga liin kahe lähestikku augu vahel, tahab sööta', 'a line of {long_hooks} hooks between two holes close together, needs bait')],
     'FISH NET': [('püüab ise kahe lähestikku augu vahel', 'fishes by itself between two holes close together')],
@@ -227,7 +234,7 @@ def recipes():
 
 def raw_pic(name, w=0):
     """First frame of art/png/name.png, trimmed: its data URL, width and height."""
-    im = Image.open(f'{PNG}{name}.png').convert('RGBA')
+    im = art(name).convert('RGBA')
     im = im.crop((0, 0, w or im.width, im.height))
     im = im.crop(im.getbbox())
     return png(im), im.width, im.height
@@ -245,12 +252,11 @@ def gear_table():
     axes = [tuple(map(int, a.split(','))) for a in re.findall(r'\{([\d, ]+)\}', re.search(r'Recipe AXE\[NAXE\] = \{(.*?)\};', GAME)[1])]
     axe_names = re.findall(r'"([^"]+)"', re.search(r'AXE_NAME\[NAXE\] = \{(.*?)\}', GAME)[1])
     out = []
-    silver = {'SILVER TIPS': tx('hõbe {silver_per_tips}, nooled {silver_tips}', 'silver {silver_per_tips}, arrows {silver_tips}').format(**TUNE),
-              'SILVER KIRP': tx('hõbe {silver_per_kirp}', 'silver {silver_per_kirp}').format(**TUNE)}
+    silver = {'SILVER TIPS': tx('hõbe {silver_per_tips}, nooled {silver_tips}', 'silver {silver_per_tips}, arrows {silver_tips}').format(**TUNE)}
     silver['CORD'] = tx('{cord_fibres} kiudu', '{cord_fibres} fibres').format(**TUNE)
     bow = tx(', {bow_cord} nöör', ', {bow_cord} cord').format(**TUNE) if TUNE['bow_cord'] else ''
     cords = {'LONGLINE': 'long', 'FISH NET': 'net'}
-    silver['SPOON'] = tx('1 palk, mis tahes puit', '1 log of any wood')
+    silver['SPOON LURE'] = tx('1 palk, mis tahes puit', '1 log of any wood')
     store = tx('hõbe {silver_per_store}', 'silver {silver_per_store}').format(**TUNE)   # the last cellar and woodshed step: logs and silver
     sled = tx('hõbe {silver_per_sled}', 'silver {silver_per_sled}').format(**TUNE)
     for i, (name, gives) in enumerate(GEAR.items()):

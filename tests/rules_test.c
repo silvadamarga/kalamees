@@ -346,7 +346,7 @@ static void worms_without_limit(void)
     for (int i = 0; i < NPLOTS; i++) CHECK(S.plots[i].fed);
 
     winter();
-    S.low = S.altar = S.sauna = S.wroom = 1; S.under = 2; set_px(WBED_X + 40); S.bones = 100;
+    S.altar = S.sroom = S.wroom = 1; S.under = 2; set_px(WBED_X + 40); S.bones = 100;
     CHECK(at_wbed(px()));
     for (int i = 0; i < 20; i++) { press(BTN_A); frames(60); }
     CHECK(S.bones == 0 && S.wgrow + S.wbed == 100);
@@ -354,7 +354,7 @@ static void worms_without_limit(void)
     S.wgrow_min = 0; minutes(TUN.wroom_min - 1); CHECK(S.wbed == grown);
     minutes(1); CHECK(S.wbed == grown + 1 && S.wgrow == 99 - grown);
     minutes(TUN.wroom_min / 2); S.bones = TUN.wroom_bones;          /* more food doesn't start the one that is growing over */
-    wbed_feed(TUN.wroom_worms, 0); frames(60); CHECK(S.wgrow_min >= TUN.wroom_min / 2);
+    wbed_feed(TUN.wroom_worms, 0, 0); frames(60); CHECK(S.wgrow_min >= TUN.wroom_min / 2);
     S.bones = 0; S.wbed = 97; S.wgrow = 3;                         /* the last three, to be quick */
     while (S.wgrow && S.hp > 0) { S.food = FOOD_MAX; minutes(1); }
     CHECK(S.wbed == 100 && !S.wgrow);
@@ -605,7 +605,7 @@ static void pull_or_lose(void)
         kirp_at(OFS + 950, DEP_BOT, 300);
         R.jig_leg = 0; R.jig_bottle = 0; R.jig_fish = SMALL[k / 2];
         jig_take(0, k & 1); CHECK(R.act == ACT_LAND);
-        ms_go(2500);
+        for (int i = 0; i < 1000 && R.phase < 2; i++) frames(1);
         CHECK(S.npack == 1 && S.fish_xp - 300 == (k & 1 ? imax(TUN.afk_xp, fish_xp_of(SMALL[k / 2])) : TUN.afk_xp));
     }
     static const int WATER[] = {OFS + 950, FAR_X + 200, RIVER_X + 130, BLACK_ICE0 + 150};   /* near the lake's ice nearly all come up hands-free, in the rivers none */
@@ -756,15 +756,35 @@ static void fight_the_fish(void)
     jig_take(0, -1); CHECK(R.jig_x && !R.jig_leg && S.misses == m && S.holes[0].kleg == 1);
     R.jig_fish = F_ROACH; jig_take(0, 0); CHECK(R.act == ACT_LAND && !R.leg); ms_go(LANDED); CHECK(R.jig_x && R.jig_leg == 1);
 }
+/* The size of a fish at the kirp or on an und is settled before it is landed, so it can be shown. Looking again is no new draw, and it takes nothing from the game's dice. */
+static void seen_size_is_the_size(void)
+{
+    int differ = 0, was = 0;
+    for (int i = 0; i < 40; i++) {
+        kirp_at(OFS + 950, DEP_BOT, 400 + 50 * i); R.jig_leg = 0; R.jig_bottle = 0;
+        uint32_t dice = S.rng;
+        catch_size(0, R.jig_fish, R.jig_x, 1); int cm = R.fish_cm, g = R.fish_g;
+        CHECK(S.rng == dice && R.jig_x == OFS + 950);
+        catch_size(0, R.jig_fish, R.jig_x, 0); CHECK(R.fish_cm <= cm);      /* hands-free: the same one, or smaller */
+        R.fish_cm = 0; fight_start(); CHECK(R.fish_cm == cm && R.fish_g == g);
+        differ += cm != was; was = cm;
+        winter(); S.nholes = 1; S.holes[0] = (Hole){.x = OFS + 950, .fish = F_PIKE, .flag = 1, .bait = F_ROACH, .made = S.t, .ready_s = R.now_s - i};
+        catch_size(&S.holes[0], F_PIKE, OFS + 950, 0); cm = R.fish_cm;
+        R.jig_x = OFS + 700; R.jig_worm = 2; catch_size(&S.holes[0], F_PIKE, OFS + 950, 0); CHECK(R.fish_cm == cm && R.jig_x == OFS + 700);      /* a fat worm elsewhere has no part in it */
+        R.jig_x = 0; R.land_jig = 0; land(0); CHECK(R.act == ACT_LAND && R.fish_cm == cm);
+    }
+    CHECK(differ > 20);
+}
 /* In the water a longer fish is never drawn smaller, small ones have their true size, and the big ones are held back. */
 static void big_fish_fit_the_picture(void)
 {
     for (int f = F_PERCH; f < NFISH; f++) {
         int lo, hi, was = 0; fish_cm_range(f, &lo, &hi);
-        for (int cm = lo; cm <= hi * 3 / 2; cm++) { int len = hook_len(f, cm); CHECK(len >= was && len <= 75); was = len; }
+        for (int cm = lo; cm <= hi * 3 / 2; cm++) { int len = hook_len(f, cm); CHECK(len >= was && len <= 110); was = len; }
+        for (int z = 0; z < FISH_SIZES; z++) { const Sprite *s = FISH_SPR[f - 1][z]; CHECK(!s || (s->fw <= PW && s->h <= PH && FISH_LEN[f - 1][z] < BW)); }      /* or fish_bend() draws nothing */
     }
     CHECK(iabs(hook_len(F_PERCH, 30) - 30 * TUN.fish_px_m / 100) <= 1);
-    CHECK(hook_len(F_PIKE, 70) < 70 * TUN.fish_px_m / 100 * 3 / 4 && hook_len(F_WELS, 150) > hook_len(F_PIKE, 95));
+    CHECK(hook_len(F_PIKE, 70) < 70 * TUN.fish_px_m / 100 * 9 / 10 && hook_len(F_WELS, 150) > hook_len(F_PIKE, 95));
 }
 /* All the kirp's upgrades together make bites come sooner, but not at once. */
 static int kirp_wait(int x) { kirp_at(x, DEP_TOP, S.fish_xp); return (int)(R.jig_end - R.jig_start); }
@@ -774,7 +794,7 @@ static void end_game_kirp_is_no_machine_gun(void)
     int first = kirp_wait(OFS + 950);
     CHECK(first >= TUN.jig_wait_s * 850 && first <= TUN.jig_wait_s * 1150);
     for (int t = 1, was = first; t <= 3; t++) { S.tier[UP_ROD] = (uint8_t)t; int w = kirp_wait(OFS + 950); CHECK(w < was); was = w; }
-    S.sil_kirp = 3; S.fish_xp = 1000000;
+    S.spoon_sil[TR_MAPLE] = 1; S.fish_xp = 1000000;
     for (int k = 0; k < 2; k++) {
         S.worms = 0; int bare = kirp_wait(k ? RIVER_X + 130 : OFS + 950);
         CHECK(bare * (100 - TUN.worm_pct) / 100 >= (k ? 25000 : 13000) && bare < 80000);
@@ -816,7 +836,7 @@ static void bait_matters(void)
 static void new_fish_are_fish(void)
 {
     winter();
-    for (int f = 1; f < NFISH; f++) CHECK(swim_spr(f)->fw <= 64 && swim_spr(f)->h <= 32);   /* a bigger picture comes in one size only (draw_sized_fish), and is too wide for the cards */
+    for (int f = 1; f < NFISH; f++) CHECK(fish_little(f)->fw <= 40 && fish_little(f)->h <= 15 && FISH_BIG[f - 1]->fw <= 116 && FISH_BIG[f - 1]->h <= 48);   /* the pack's places, and its large picture */
     for (int f = F_IDE; f < NFISH; f++) {
         CHECK(item_fish(RAW_OF[f]) == f && item_fish(COOKED_OF[f]) == f && item_fish(SMOKED_OF[f]) == f && item_fish(dried_of(f)) == f);
         CHECK(is_raw(RAW_OF[f]) && !is_raw(COOKED_OF[f]) && !is_raw(dried_of(f)));
@@ -856,11 +876,49 @@ static void ide_lives_in_the_lake(void)
     CHECK(S.holes[0].kfish == F_EEL && S.holes[1].kfish == F_IDE);
 }
 
+/* Carved spoon lures: one ladder, the bare ones by their wood and the fancy ones over them, of any wood; the best counts, and the waits get that much shorter; soup needs only water. */
+static void spoon_lures(void)
+{
+    winter();
+    memset(S.spoon, 0, sizeof S.spoon); memset(S.spoon_sil, 0, sizeof S.spoon_sil); S.water = 0;
+    CHECK(lure_bonus() == 0 && lure_best() == -1 && !can_soup()); S.water = 1; CHECK(can_soup());
+    for (int t = 1; t < NLT; t++) CHECK(lure_pct(t) > lure_pct(t - 1));
+    CHECK(lure_pct(0) == TUN.lure_wood_pct && lure_pct(LT_SILVER) == TUN.lure_silver_pct);
+    for (int t = 0; t < NTR; t++) { S.spoon[WOOD_ORDER[t]][SPN_PLAIN] = 50; CHECK(lure_best() == t && spoon_kinds() == t + 1); }
+    S.spoon[TR_SPRUCE][SPN_RED] = 1; CHECK(lure_best() == LT_RED && lure_bonus() == TUN.lure_red_pct);      /* over maple, whatever its wood */
+    S.spoon[TR_PINE][SPN_RED] = 2; CHECK(lure_have(LT_RED) == 3 && spoon_kinds() == NTR + 1);
+    S.spoon[TR_MAPLE][SPN_PERCH] = 1; CHECK(lure_best() == LT_PERCH);
+    S.spoon[TR_SPRUCE][SPN_GOLD] = 1; CHECK(lure_best() == LT_GOLD);
+    S.spoon_sil[TR_BIRCH] = 1; CHECK(lure_best() == LT_SILVER && lure_bonus() == TUN.lure_silver_pct && spoon_kinds() == NLT);
+    memset(S.spoon_sil, 0, sizeof S.spoon_sil);
+    S.nholes = 1; S.holes[0].x = OFS + 900; R.jig_dep = DEP_TOP; R.jig_worm = 0;
+    memset(S.spoon, 0, sizeof S.spoon); jig_draw(&S.holes[0], 1000); int bare = (int)(R.jig_end - R.jig_start);
+    S.spoon[TR_MAPLE][SPN_GOLD] = 1; jig_draw(&S.holes[0], 1000); int best = (int)(R.jig_end - R.jig_start), pct = lure_bonus();
+    CHECK(pct == TUN.lure_gold_pct && best < bare && best >= bare * (100 - pct) / 100 - 3000);
+    S.silver = 0; int n[NSPOON] = {0};
+    R.spoon_wood = NTR - 1;                   /* maple has all the luck, */
+    for (int i = 0; i < 4000; i++) { *box_of(TR_MAPLE) = 20; memset(S.spoon, 0, sizeof S.spoon); spoon_finish(); for (int d = 0; d < NSPOON; d++) n[d] += *lure_n(TR_MAPLE, d); }
+    CHECK(n[SPN_PLAIN] > n[SPN_RED] && n[SPN_RED] > n[SPN_PERCH] && n[SPN_PERCH] > n[SPN_GOLD] && n[SPN_GOLD] > 0 && n[0] + n[1] + n[2] + n[3] == 4000 && !n[SPN_SILVER]);
+    int poor = 0; R.spoon_wood = 0;           /* spruce a quarter of it */
+    for (int i = 0; i < 4000; i++) { S.box[TR_SPRUCE] = 20; memset(S.spoon, 0, sizeof S.spoon); spoon_finish(); poor += !*lure_n(TR_SPRUCE, SPN_PLAIN); }
+    CHECK(poor > 0 && poor * 2 < 4000 - n[SPN_PLAIN]);
+    int made = 0;                             /* with silver in hand the top one comes too, and takes some */
+    for (int i = 0; i < 4000; i++) { S.box[TR_SPRUCE] = 20; S.silver = 5; S.spoon_sil[TR_SPRUCE] = 0; spoon_finish(); made += S.spoon_sil[TR_SPRUCE]; CHECK(S.silver == 5 - S.spoon_sil[TR_SPRUCE] * TUN.silver_per_lure); }
+    CHECK(made > 0 && made < 4000 * TUN.spoon_silver_pct / 100 * 3);
+    memset(S.spoon, 0, sizeof S.spoon); S.spoon[TR_PINE][SPN_PLAIN] = 1; S.under = 1; R.craft_open = 2; R.rack_sel = 1;      /* the arrows walk round the rack, B closes it, the one in use stays */
+    static const uint32_t KEYS[] = {BTN_DOWN, BTN_RIGHT, BTN_RIGHT, BTN_RIGHT, BTN_LEFT, BTN_UP}; static const uint8_t AT[] = {5, 6, 7, 0, 7, 3};
+    for (int i = 0; i < 6; i++) { m_btn = KEYS[i]; frames(2); m_btn = 0; frames(2); CHECK(R.craft_open == 2 && R.rack_sel == AT[i] && lure_best() == 1); }
+    m_btn = BTN_B; frames(2); m_btn = 0; frames(2); CHECK(!R.craft_open);
+    memset(S.spoon, 0, sizeof S.spoon); memset(S.spoon_sil, 0, sizeof S.spoon_sil); S.silver = 0;      /* the card names what came out, and a painted one is new only once, whatever the wood */
+    S.spoon[TR_MAPLE][SPN_RED] = S.spoon[TR_MAPLE][SPN_PERCH] = S.spoon[TR_MAPLE][SPN_GOLD] = 1;
+    for (int i = 0; i < 400; i++) { S.box[TR_PINE] = 20; R.spoon_wood = 1; int had = lure_have(1); spoon_finish(); CHECK(R.spoon_card == 1 || R.spoon_card >= LT_RED); CHECK(R.spoon_first == (R.spoon_card == 1 && !had)); }
+}
+
 /* The tent's stove fries what is in the pack, never soup, and only while it burns; without a hole A still drills one. */
 static void tent_stove_fries(void)
 {
     winter();
-    S.under = 0; S.tent = 1; S.tent_heat = 60; S.stove = 0; S.water = WATER_FULL; S.spoon[0][0] = 1;
+    S.under = 0; S.tent = 1; S.tent_heat = 60; S.stove = 0; S.water = WATER_FULL;
     memset(S.holes, 0, sizeof S.holes); S.nholes = 1; S.holes[0].x = TENT_X;
     memset(S.pack, 0, sizeof S.pack); S.npack = 2; S.pack[0].k = S.pack[1].k = IT_PR;
     set_px(TENT_X - 20); frames(2);
@@ -1096,7 +1154,7 @@ static void bone_meal_feeds(void)
     S.plots[0].planted = S.t - TUN.potato_meal_min; CHECK(plot_stage(0) < 4);           /* a plain one takes its time */
 
     winter();
-    S.low = S.altar = S.sauna = S.wroom = 1; S.under = 2; set_px(WBED_X + 40); S.bones = 5; S.bonemeal = 1;
+    S.altar = S.sroom = S.wroom = 1; S.under = 2; set_px(WBED_X + 40); S.bones = 5; S.bonemeal = 1;
     press(BTN_A); frames(60); CHECK(!S.bonemeal && S.bones == 5 && S.wgrow == TUN.meal_worms && S.bed_fat == TUN.meal_worms);
     press(BTN_A); frames(60); CHECK(!S.bones && S.wgrow + S.wbed == TUN.meal_worms + TUN.wroom_worms && S.bed_fat == TUN.meal_worms);
     while (S.wgrow && S.hp > 0) { S.food = FOOD_MAX; minutes(1); }
@@ -1215,14 +1273,14 @@ static void keep_or_let_go(void)
         winter(); kirp_at(RIVER_X + 130, DEP_BOT, 1000000); R.jig_leg = R.jig_bottle = 0; R.jig_fish = F_SALMON; S.roe = 1;
         jig_take(0, 1); CHECK(R.act == ACT_LAND);
         for (int i = 0; i < 1000 && R.phase < 2; i++) frames(1);
-        CHECK(keep_ask() && !strcmp(hint(), "A:KEEP B:RELEASE") && S.npack == 1 && S.roe > 1 && S.caught_salmon == 1);
-        int xp = S.fish_xp, min = (int)R.keep_min; uint32_t t0 = R.phase_start;
+        CHECK(keep_ask() && !strcmp(hint(), "A:KEEP FISHING B:RELEASE") && S.npack == 1 && S.roe > 1 && S.caught_salmon == 1);
+        int xp = S.fish_xp; uint32_t t0 = R.phase_start;
         if (k) press(k == 1 ? BTN_A : BTN_B);
         CHECK(!k || !keep_ask());
         for (int i = 0; i < 1000 && R.act; i++) frames(1);
         int ms = (int)(R.now - t0);
         CHECK(R.jig_x && S.fish_xp == xp && S.caught_salmon == 1 && S.npack == (k < 2) && (S.roe > 1) == (k < 2));
-        if (k < 2) CHECK(iabs(ms - (k ? min : hold_ms())) < 40);
+        if (k < 2) CHECK(iabs(ms - (k ? KEEP_MIN_MS : hold_ms())) < 40);
     }
     for (int k = -1; k < 3; k++) { R.catch_size = (int8_t)(k < 2 ? k : 0); R.catch_rec = k == 2; CHECK(hold_ms() == (k ? TUN.keep_ms : TUN.keep_mid_ms)); }
     CHECK(TUN.keep_mid_ms < TUN.keep_ms);
@@ -1340,6 +1398,72 @@ static void small_dry_big_smoke(void)
     smoke_a(); CHECK(!R.act && S.nsmoke == 1);
     S.npack = 0; put_raw(F_PIKE, 0); CHECK(raw_for(RAW_DRY) < 0 && raw_for(RAW_SMOKE) == 0);
 }
+/* The sleeping room is there from the start, the changing room is upstairs (Silver, Dec 27). */
+static void bed_and_clothes(void)
+{
+    winter();
+    S.altar = S.aqua = 0; S.under = 1; set_px(HATCH_X); CHECK(S.low == 1);
+    int logs = box_total();
+    press(BTN_DOWN); ms_go(1500); CHECK(S.under == 2 && !R.act && box_total() == logs);
+    set_px(BED_SPOT); CHECK(at_bed(BED_SPOT) && lroom_dig_at(BED_SPOT) < 0);
+    press(BTN_A); CHECK(S.asleep && S.under == 2);
+    press(BTN_A); CHECK(!S.asleep); frames(2);
+    set_px(HATCH_X); press(BTN_UP); ms_go(1500); CHECK(S.under == 1 && !R.act);
+    /* out: the lid and its snow wait until your head is there (Silver, Dec 27) */
+    static const int LAYER[] = {0, 10, 30, 70, 150, 310};      /* game minutes to each layer of snow on the lid; between them it grows evenly */
+    for (int i = 0; i < 6; i++) { S.shut_at = S.t - LAYER[i]; CHECK(hatch_snow() == i && hatch_deep() == 16 * i); if (i) { S.shut_at++; CHECK(hatch_snow() == i - 1 && hatch_deep() < 16 * i); } }
+    S.shut_at = S.t - 400; int snow = hatch_snow(); CHECK(snow == 5);
+    set_px(HATCH_X); press(BTN_UP); CHECK(R.act == ACT_CLIMB_UP && !S.under && R.lid_snow == snow);
+    CHECK(R.lid_t - R.act_start > R.phase_ms / 2 && R.lid_t - R.act_start < R.phase_ms);
+    ms_go(1500); CHECK(!R.act && !S.under); S.under = 1;
+    set_px(CLOTHES_X + 20); press(BTN_A); CHECK(R.char_open && !S.asleep); R.char_open = 0;
+    S.low = 0; S.asleep = 1; S.px = OFS + 484; bed_below(); CHECK(S.low == 1 && S.under == 2 && S.px == BED_SPOT && S.asleep);   /* asleep in the old bed */
+    S.asleep = 0; S.under = 1; S.px = OFS + 484; bed_below(); CHECK(S.under == 1 && S.px == OFS + 484);
+    beast_got_you("X"); CHECK(S.asleep && S.under == 2 && S.px == BED_SPOT && at_bed(px()));
+}
+/* How much energy a minute of rest gives: the stove 2x, the bed 5x, the sauna 10x (Silver, Dec 27). */
+static int rested(int from)
+{
+    S.energy = from; R.rest_at = 0; frames(1);
+    m_clock += 6; frames(1);
+    return S.energy - from;
+}
+static void smoke_sauna(void)
+{
+    winter();
+    S.under = 1; S.altar = S.sroom = 1; S.stove = STOVE_MAX; S.box[TR_BIRCH] = 5; S.water = WATER_FULL; S.nsmoke = 0; S.npack = 0;
+    set_px(BENCH_X); R.sitting = 1; int stove = rested(0), slow = rested(85 * ENERGY_ONE);
+    R.sitting = 0; S.asleep = 1; int bed = rested(0), bed_slow = rested(85 * ENERGY_ONE);
+    S.bed_fur = 1; int fur = rested(0); CHECK(fur > bed); S.asleep = 0; S.bed_fur = 0;
+    S.under = 2; set_px(SAUNA_X + 40); S.energy = 0;
+    press(BTN_DOWN);
+    CHECK(R.act == ACT_SAUNA && S.box[TR_BIRCH] == 5 - TUN.sauna_logs && S.water == WATER_FULL - TUN.sauna_water && S.sauna == TUN.sauna_min && S.energy < ENERGY_ONE);
+    int hot = rested(0), hot_slow = rested(85 * ENERGY_ONE);
+    CHECK(stove > 0 && iabs(bed * 2 - stove * 5) <= 60 && iabs(hot - stove * 5) <= 60);
+    CHECK(slow > 0 && iabs(bed_slow * 2 - slow * 5) <= 60 && iabs(hot_slow - slow * 5) <= 60);
+    press(BTN_B); frames(2); CHECK(!R.act && S.sauna);                         /* up before he is rested: it stays hot, */
+    int logs = S.box[TR_BIRCH]; press(BTN_DOWN); CHECK(R.act == ACT_SAUNA && S.box[TR_BIRCH] == logs);   /* so back in costs nothing */
+    S.energy = ENERGY_MAX - 1; ms_go(SAUNA_MS); m_clock += 2; frames(3); CHECK(!R.act && S.energy == ENERGY_MAX);
+    press(BTN_DOWN); CHECK(!R.act);                                             /* not weary */
+    S.ore = 3; int had = S.silver; press(BTN_DOWN); CHECK(R.act == ACT_SAUNA && !S.ore && S.silver == had + 3);   /* until the smelting has its own room */
+    press(BTN_B); frames(2); minutes(TUN.sauna_min); CHECK(!S.sauna);
+    put_raw(F_PIKE, 3000); S.box[TR_BIRCH] = 0; S.box[TR_SPRUCE] = 2;            /* the same room smokes */
+    press(BTN_A); CHECK(R.act == ACT_SMOKE); ms_go(3000); CHECK(S.nsmoke == 1 && sauna_fire());
+    S.energy = 0; press(BTN_DOWN); CHECK(!R.act);                               /* no birch */
+    /* a save from before it was on the lower floor (sauna_below): rooms, the sauna, the altar and the worm room then, and what is there now */
+    static const uint8_t OLD[][4] = {{0, 0, 0, 0}, {3, 0, 0, 0}, {4, 0, 0, 0}, {5, 0, 1, 0}, {5, 7, 1, 1}, {3, 1, 1, 0}, {3, 0, 1, 1}, {2, 0, 1, 0}};
+    static const uint8_t NOW[][4] = {{0, 0, 0, 0}, {3, 0, 0, 0}, {3, 1, 1, 0}, {4, 1, 1, 0}, {4, 1, 1, 1}, {3, 1, 1, 0}, {3, 1, 1, 1}, {2, 0, 1, 0}};
+    for (int i = 0; i < (int)(sizeof OLD / sizeof *OLD); i++) {
+        S.rooms = OLD[i][0]; S.sauna = OLD[i][1]; S.altar = OLD[i][2]; S.wroom = OLD[i][3]; S.sroom = 0; S.dig_until = 0; sauna_below();
+        CHECK(S.rooms == NOW[i][0] && S.sroom == NOW[i][1] && S.altar == NOW[i][2] && S.wroom == NOW[i][3]);
+    }
+    S.rooms = 3; S.altar = S.sroom = S.wroom = 0; S.dig_until = S.t + 1; sauna_below(); CHECK(S.rooms == 3 && S.sroom == 1 && !S.dig_until);   /* it was being dug: not a puskar room now */
+    S.rooms = 4; S.altar = S.sroom = S.wroom = 0; S.dig_until = S.t + 1; sauna_below(); CHECK(S.rooms == 3 && S.sroom == 1 && S.dig_until);    /* and this one still is a puskar room */
+    /* dug on the lower floor: after the altar, before the worm room */
+    winter(); S.under = 2; S.altar = 1; S.box[TR_PINE] = 20; S.box[TR_BIRCH] = 20; set_px(ALTAR_X + 10); CHECK(lroom_dig_at(px()) == LR_SAUNA);
+    press(BTN_A); press(BTN_A); CHECK(R.act == ACT_DIG && S.sroom == 2); ms_go(4000); CHECK(S.sroom == 1 && S.box[TR_PINE] == 20 - TUN.sauna_pine && S.box[TR_BIRCH] == 20 - TUN.sauna_birch);
+    set_px(SAUNA_X + 40); CHECK(at_sauna(px()) && lroom_dig_at(px()) < 0); set_px(SAUNA_X + 10); CHECK(lroom_dig_at(px()) == LR_WORMS);
+}
 /* One press at the stove goes on till it is hand_fill_pct full, each log a bit warmer than one it takes by itself; B stops it. */
 static void stove_by_hand(void)
 {
@@ -1403,11 +1527,13 @@ int main(void)
     no_second_chance();
     fight_the_fish();
     big_fish_fit_the_picture();
+    seen_size_is_the_size();
     end_game_kirp_is_no_machine_gun();
     bait_matters();
     new_fish_are_fish();
     ide_lives_in_the_lake();
     tent_stove_fries();
+    spoon_lures();
     axes_one_by_one();
     axes_give_more_logs();
     good_cooks_burn_nothing();
@@ -1421,6 +1547,8 @@ int main(void)
     fat_worms_big_fish();
     a_pulls_too();
     small_dry_big_smoke();
+    smoke_sauna();
+    bed_and_clothes();
     stove_by_hand();
     tent_by_hand();
     one_set_of_tips();
