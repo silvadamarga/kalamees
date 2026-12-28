@@ -56,8 +56,8 @@ int main(int argc, char **argv)
     SAY("lying", S.nlying);
 #endif
 #ifdef WITH_spoon
-    for (int i = 0; i < NTR * NSPOON; i++) S.spoon[i / NSPOON][i % NSPOON] = (uint16_t)(i + 1);
-    SAY("spoon", NTR * NSPOON);
+    for (int i = 0; i < NTR * 4; i++) S.spoon[i / 4][i % 4] = (uint16_t)(i + 1);
+    SAY("spoon", NTR * 4);
 #endif
 #ifdef WITH_dry
     S.ndry = 3; for (int i = 0; i < S.ndry; i++) put_item("dry", i, &S.dry[i], 200);

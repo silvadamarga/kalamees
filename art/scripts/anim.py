@@ -1268,6 +1268,51 @@ for k in range(8):
     sit.append(angler(p))
 add('sit', sit, 260, anchor=ANG['anchor'])
 
+# sauna (Silver, Dec 27: "swap to sauna towel not in full clothes when sitting in sauna"): the same seat, bare but for a towel round
+# the hips and his hat, hands on his knees. He breathes, blinks, and wipes his brow.
+def bather(p):
+    c = Cell(CW, CH)
+    crouch, lean, bob = p['crouch'], p['lean'], p['bob']
+    hipy, top = FY - 8 + crouch, FY - 27 + bob + crouch
+    shy = top + 14
+    hip_b, hip_f, sh_b, sh_f = (CX - 2, hipy), (CX + 1, hipy), (CX - 2 + lean, shy), (CX + 1 + lean, shy)
+
+    def leg(hip, foot):
+        kn, ft = ik(hip, foot, 4.5, 4.5, -1)
+        c.limb([hip, kn, ft], 2, 'O')
+        fx, fy = round(ft[0]), round(ft[1])
+        c.rect(fx - 2, fy, fx + 4, fy + 1, 'K')
+        c.rect(fx - 1, fy, fx + 3, fy, 'O')
+        return kn
+
+    def arm(sh, hand):
+        el, hd = ik(sh, hand, p['arm'], p['arm'], 1)
+        c.limb([sh, el, hd], 1, 'O')
+
+    arm(sh_b, p['hand_b'])
+    leg(hip_b, p['foot_b'])
+    for y in range(shy - 2, hipy + 2):
+        off = round(lean * (hipy - y) / max(1, hipy - shy))
+        c.rect(CX - 5 + off, y, CX + 5 + off, y, 'K')
+        c.rect(CX - 4 + off, y, CX + 4 + off, y, 'O')
+    kn = leg(hip_f, p['foot_f'])
+    c.rect(CX - 6, hipy - 2, round(kn[0]) + 1, hipy + 2, 'K')           # the towel: round the hips and over the thighs
+    c.rect(CX - 5, hipy - 1, round(kn[0]), hipy + 1, 'W')
+    c.rect(CX - 5, hipy + 1, round(kn[0]), hipy + 1, 'S')
+    c.rect(round(kn[0]) - 1, hipy - 1, round(kn[0]) - 1, hipy + 1, 'R')
+    head = (HEAD_BLINK if p.get('blink') else HEAD_R)[:11] + ['....KoooK.......']
+    c.paste(rows_to_rgba(head, HL), CX - 8 + lean, top)
+    arm(sh_f, p['hand_f'])
+    return c
+
+
+sauna = []
+for k in range(8):
+    wipe = k in (5, 6)
+    sauna.append(bather(dict(crouch=3, lean=1, bob=1 if k in (2, 3, 4) else 0, blink=k in (1, 5, 6), foot_f=(CX + 6, FY - 1), foot_b=(CX + 4, FY - 1), arm=5.6 if wipe else 3.9,
+                             hand_f=(CX + 3 + k % 2, FY - 18) if wipe else (CX + 9, FY - 7), hand_b=(CX + 9, FY - 8))))
+add('sauna', sauna, 420, anchor=ANG['anchor'])
+
 # pet (Silver, Dec 23: "petting the cat when sitting", "cat on the lap"): the same seat, the cat curled up
 # on his knees, facing the fire. The front mitt goes from its head down its back, lifts and comes round again.
 RGB.update(cK=(0x1a, 0x1c, 0x2c), cD=(0x4a, 0x4e, 0x5e), cG=(0x7a, 0x80, 0x90), cL=(0xb4, 0xba, 0xc4), cP=(0xe8, 0x9a, 0xa0))   # cat.py's
@@ -1667,7 +1712,8 @@ ORDER = ['idle', 'walk', 'chop', 'climb', 'drill', 'setline', 'pull', 'jig', 'co
          'ide_swim', 'ide_hooked', 'ide_flop', 'pile_ide', 'hang_ide', 'asp_swim', 'asp_hooked', 'asp_flop', 'pile_asp', 'hang_asp',   # Dec 26: the black river
          'eel_swim', 'eel_hooked', 'eel_flop', 'pile_eel', 'hang_eel',   # Dec 26 (Silver): angerjas, säga
          'wels_swim', 'wels_hooked', 'wels_flop', 'pile_wels', 'hang_wels', 'wels_pack', 'eel_pack', 'wels_big_swim', 'wels_big_hooked',
-         'dip']   # Dec 26 (Silver): the bucket in the hole
+         'dip',   # Dec 26 (Silver): the bucket in the hole
+         'sauna']   # Dec 27 (Silver): in a towel on the sauna's bench
 y = 0
 W = 0
 meta = {}

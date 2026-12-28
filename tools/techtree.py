@@ -98,7 +98,7 @@ def draw(w):
     down('silver', 'tips')
     if 'were' in at:
         right('tips', 'were')
-    for i, (key, name, sub) in enumerate((('kirp', word('SILVER KIRP'), tx(f"{T['silver_per_kirp']} hõbedat", f"{T['silver_per_kirp']} silver")),
+    for i, (key, name, sub) in enumerate((('lure', word('SILVER LURE'), tx(f"{T['silver_per_lure']} hõbe, õnnega", f"{T['silver_per_lure']} silver, luck")),
                                           ('sled', tx('Suurim kelk', 'Biggest sled'), tx(f"{T['silver_per_sled']} hõbedat", f"{T['silver_per_sled']} silver")),
                                           ('store', tx('Suurimad laod', 'Biggest stores'), tx(f"{T['silver_per_store']} hõbedat", f"{T['silver_per_store']} silver")))):
         node(key, 2 - i if 'were' in at else 5 - i, name, sub)
@@ -112,15 +112,15 @@ def draw(w):
     right(*names)
     lane(tx('Alumine korrus ja raadio', 'Lower floor and radio'))
     dug = lambda k: cost(*(T.get(f'{k}_{t}', 0) for t in ('spruce', 'pine', 'birch')))
-    for col, key, name, k in ((0, 'radio', 'RADIO ROOM', 'radio'), (1, 'aqua', 'AQUARIUM', 'aqua'), (2, 'low', 'LADDER ROOM', 'low'),
-                              (3, 'altar', 'BONE ALTAR', 'altar'), (4, 'sauna', 'SMOKE SAUNA', 'sauna'), (5, 'worms', 'WORM ROOM', 'wroom')):
+    for col, key, name, k in ((0, 'radio', 'RADIO ROOM', 'radio'), (1, 'aqua', 'AQUARIUM', 'aqua'), (2, 'altar', 'BONE ALTAR', 'altar'),
+                              (3, 'sauna', 'SMOKE SAUNA', 'sauna'), (4, 'worms', 'WORM ROOM', 'wroom')):
         node(key, col, word(name), dug(k))
-    right('low', 'aqua')
-    right('low', 'altar', 'sauna', 'worms')
+    right('altar', 'sauna', 'worms')
     side = 7 * CW + 4                      # the ore is smelted in the sauna: up along the right edge
-    path((at['sauna'][0] + NW / 2, at['sauna'][1]), (at['sauna'][0] + NW / 2, at['sauna'][1] - 14), (side, at['sauna'][1] - 14),
+    sauna = at['sauna']
+    path((sauna[0] + NW / 2, sauna[1]), (sauna[0] + NW / 2, sauna[1] - 14), (side, sauna[1] - 14),
          (side, at['silver'][1] + NH / 2), (at['silver'][0] + NW + 2, at['silver'][1] + NH / 2))
-    out.append(f'<text class="l" x="{side - 6}" y="{at["sauna"][1] - 20}" text-anchor="end">{tx("maak sulab saunas", "the sauna smelts the ore")}</text>')
+    out.append(f'<text class="l" x="{side - 6}" y="{sauna[1] - 20}" text-anchor="end">{tx("maak sulab saunas", "the sauna smelts the ore")}</text>')
 
     lane(tx('Kala', 'Fish'))
     node('lake', 0, tx('Järvekala', 'Lake fish'), start)

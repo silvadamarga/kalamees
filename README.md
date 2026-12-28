@@ -16,7 +16,7 @@ as an app on Android).
 
 - Woodcutting, fishing and cooking skills up to level 33
 - Nine kinds of fish on the lake and the river, caught by jigging or with baited lines
-- A bunker that grows room by room: workshop, fish cellar, woodshed, smokehouse, still, radio room and a
+- A bunker that grows room by room: workshop, fish cellar, woodshed, smoke sauna, still, radio room and a
   lower floor
 - Crafting at the workbench: rod, sled, bow and arrows, skis
 - Hunting in the woods, and a cave bear boss in the dark forest

@@ -64,8 +64,8 @@ SPRITES = [
     ('flame', 'flame.png'), ('flame_out', 'flame_out.png'), ('energy', 'energy.png'),
     # bunker rooms (art/bunker.py), stamped into the world picture in dig order, and the dig face
     ('room_workshop', 'room_workshop.png'), ('room_shed', 'room_shed.png'), ('room_cellar', 'room_cellar.png'),
-    ('room_smoke', 'room_smoke.png'), ('room_still', 'room_still.png'), ('room_face', 'room_face.png'), ('room_radio', 'room_radio.png'), ('room_ladder', 'room_ladder.png'),
-    ('room_aqua', 'room_aqua.png'), ('room_altar', 'room_altar.png'), ('room_sauna', 'room_sauna.png'), ('room_worms', 'room_worms.png'),   # the lower floor's side rooms (art/bunker.py aqua)
+    ('room_smoke', 'room_smoke.png'), ('room_still', 'room_still.png'), ('room_face', 'room_face.png'), ('room_radio', 'room_radio.png'), ('room_bed', 'room_bed.png'),
+    ('room_aqua', 'room_aqua.png'), ('room_altar', 'room_altar.png'), ('room_worms', 'room_worms.png'),   # the lower floor's side rooms (art/bunker.py aqua)
     # western woods backdrops (art/scripts/west.py), drawn over the deep-woods strip's top rows
     # art/scripts/cave.py: the cavern in pieces, its shaft and mouth, things placed in it
     ('cave_end_top', 'cave_end_top.png'), ('cave_end_bot', 'cave_end_bot.png'), ('cave_mid_top', 'cave_mid_top.png'),
@@ -97,7 +97,7 @@ EXTRA_ANIMS = [('river_npc', 'river_npc.png', 4, 700, 1, 12, 27),   # art/script
                ('boat', 'boat.png', 1, 1000, 0, 24, 18),   # art/scripts/boat.py
                ('nest', 'nest.png', 1, 1000, 0, 7, 6),   # art/scripts/nest.py
                ('bottle', 'bottle.png', 1, 1000, 0, 3, 0),   # art/scripts/bottle.py
-               ('spoon', 'spoon.png', 4, 1000, 0, 5, 23),   # art/scripts/spoon.py
+               ('lure', 'lure.png', 8, 1000, 0, 0, 0), ('lure_line', 'lure_line.png', 24, 1000, 0, 4, 15), ('lures', 'lures.png', 9, 1000, 0, 0, 0),   # art/scripts/lure.py
                ('birds', 'birds.png', 8, 1000, 0, 4, 5),   # art/scripts/birds.py
                ('chest', 'chest.png', 1, 1000, 0, 9, 12), ('hatchet', 'hatchet.png', 1, 1000, 0, 6, 12),   # art/scripts/treasure.py
                ('hatch', 'hatch.png', 6, 1000, 0, 12, 27),   # art/scripts/hatch.py: the bunker's hatch, outside, open .. shut

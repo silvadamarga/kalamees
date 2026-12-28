@@ -18,7 +18,7 @@
 #define SAVE_MAGIC 0x4B4C4D31u /* "KLM1" */
 /* Save format rule: never move or resize a field; add new ones at the END of Save and
  * bump SAVE_VERSION, then give them defaults in migrate(). Saves from SAVE_OLDEST on load. */
-#define SAVE_VERSION 53
+#define SAVE_VERSION 55
 #define SAVE_OLDEST 5
 #define SEC_PER_MIN 60
 #define DAY 1440
@@ -68,20 +68,22 @@ static const int16_t PLOT_X[NPLOTS] = {158, 174, 190, 206};
 #define STOVE_X (OFS + 410)
 #define DRY_CX (OFS + 376)         /* the middle of the two fish lines over the stove */
 #define MAX_DRY 12                 /* fish on them, 6 each (Silver, Dec 24) */
-#define MAX_SMOKE 12               /* fish on the smokehouse's three lines (Silver, Dec 25: like the drying) */
+#define MAX_SMOKE 12               /* fish on the smoke sauna's lines (Silver, Dec 25: like the drying) */
 #define BENCH_X (OFS + 386)       /* the little bench in front of the fireplace (Silver) */
-#define BED_X (OFS + 462)         /* bed: OFS+462..505 */
-/* The bunker (art/bunker.py): the core you start with is OFS+344..511 (stove, ladder, bed).
+#define CLOTHES_X (OFS + 462)     /* the changing room, the stove room's right end: OFS+462..505 (Silver, Dec 27; the bed was here until then) */
+#define BED_SPOT (OFS + 420)      /* you, asleep in the sleeping room on the lower floor; the bed is OFS+405..443 */
+/* The bunker (art/bunker.py): the core you start with is OFS+344..511 (stove, ladder, clothes).
  * Rooms are dug to the left, ROOM_W each, in ROOM order; game.c stamps their pictures into
  * the unpacked world (bunker_build) and the dig face left of the last one. */
 #define CORE_X (OFS + 344)
 #define ROOM_W 72
+#define WOODS_X (OFS + 72)          /* the woods end and home begins here: the puskar room's left wall when all rooms are dug (Silver, Dec 28) */
 #define ROOM_Y 30                 /* picture row of the room pictures' top */
 #define MAX_CELLAR 250             /* v34: the fish cellar holds 60, upgraded at the workbench up to 150 (Silver, Dec 23: a last tier for silver; 120 until v42), v53: on to 250 for roe (Silver, Dec 27) */
 #define V52_CELLAR 150             /* v43-v52: places in Save.cellar, 8 bytes each */
 #define V42_CELLAR 120             /* v34-v42: places in Save.cellar */
 #define OLD_CELLAR 60              /* v28-v33: Save.cellar60 */
-/* The radio room (Silver, Dec 18): dug from the core's right wall, right of the bed, 56 px
+/* The radio room (Silver, Dec 18): dug from the core's right wall, right of the changing room, 56 px
  * (art/bunker.py radio). Its aerial mast stands on the surface above it. */
 #define RADIO_X (OFS + 512)
 #define RADIO_W 56
@@ -89,11 +91,11 @@ static const int16_t PLOT_X[NPLOTS] = {158, 174, 190, 206};
 #define STOOL_X (RADIO_X + 44)
 #define STOOL_UP 7                /* its seat is this many rows above the bench's */    /* the radio room's stool (art/scripts/bunker.py draw_radio) */
 /* The lower floor (Silver, Dec 20): DOWN at the core's ladder goes on down to a second floor.
- * Its first room is the ladder room (art/bunker.py ladder -> room_ladder.png,
- * rows 140..217, x 400..471), dug once like the radio room. */
+ * Its first room is the sleeping room (art/bunker.py bed -> room_bed.png,
+ * rows 140..217, x 400..471), there from the start (Silver, Dec 27; until then it was the ladder room, dug for logs, with the clothes in it). */
 #define LOW_X (OFS + 400)
 #define LOW_W 72                  /* its right wall just past the ladder (Silver: no record fish picture there any more) */
-#define LOW_Y 140                 /* picture row of room_ladder.png's top (the hatch in the core floor) */
+#define LOW_Y 140                 /* picture row of room_bed.png's top (the hatch in the core floor) */
 #define LOW_CEIL 158              /* its ceiling beam's top row */
 #define LOW_FLOOR 210             /* picture row you stand on down there; the bunker's is 152 */
 #define LOW_TOP (LOW_FLOOR - 40)  /* the angler's top row there */
@@ -108,11 +110,9 @@ static const int16_t PLOT_X[NPLOTS] = {158, 174, 190, 206};
 #define ALTAR_X (OFS + 320)
 #define ALTAR_W 80
 #define ALTAR_CX (OFS + 352)
-#define SAUNA_X (OFS + 240)       /* the smoke sauna (Silver, Dec 23), left of the altar once that is dug */
+#define SAUNA_X (OFS + 240)       /* the smoke sauna (Silver, Dec 28: "next to bone altar"; on Dec 27 it was on the first floor), left of the altar once that is dug */
 #define SAUNA_W 80
-#define SAUNA_SEAT (OFS + 298)    /* the upper bench; its seat is as high as the radio stool's */
-#define SAUNA_CX (OFS + 257)      /* the hot stones */
-#define SAUNA_STONES_Y 187
+#define SAUNA_SEAT (SAUNA_X + 62) /* its upper bench; the seat is as high as the radio stool's */
 #define WORMS_X (OFS + 160)       /* the worm room (Silver, Dec 23), left of the sauna once that is dug */
 #define WORMS_W 80
 #define WBED_X (OFS + 168)        /* the earth behind the worm bed's glass: 50 x 16, art/bunker.py BED */
@@ -235,12 +235,13 @@ static int regrow_min(int kind) {
     }
 }
 static const struct { int16_t x; uint8_t kind; } TREE_POS[NTREES_ALL] = {
-    /* deep woods: pines and birches */
-    {WEST + 60, TR_BIRCH}, {WEST + 112, TR_PINE}, {WEST + 164, TR_BIRCH}, {WEST + 222, TR_SPRUCE}, {WEST + 280, TR_PINE},
-    {WEST + 344, TR_BIRCH}, {WEST + 404, TR_PINE}, {WEST + 466, TR_SPRUCE}, {WEST + 528, TR_BIRCH}, {WEST + 590, TR_PINE},
-    /* home woods */
-    {OFS + 40, TR_PINE}, {OFS + 82, TR_SPRUCE}, {OFS + 122, TR_SPRUCE}, {OFS + 166, TR_SPRUCE}, {OFS + 206, TR_PINE},
-    {OFS + 250, TR_SPRUCE}, {OFS + 290, TR_SPRUCE},
+    /* deep woods: pines and birches. WEST + 251 stays open, a treasure lies there */
+    {WEST + 17, TR_BIRCH}, {WEST + 59, TR_PINE}, {WEST + 101, TR_BIRCH}, {WEST + 143, TR_SPRUCE}, {WEST + 185, TR_PINE},
+    {WEST + 225, TR_BIRCH}, {WEST + 277, TR_PINE}, {WEST + 319, TR_SPRUCE}, {WEST + 361, TR_BIRCH}, {WEST + 403, TR_PINE},
+    /* home woods: left of the bunker (Silver, Dec 28: "the trees shouldnt grow straigth on the bunker"), the first spruce right
+     * after the puskar room, the last room dug (Silver, the same day) */
+    {WOODS_X - 251, TR_PINE}, {WOODS_X - 210, TR_SPRUCE}, {WOODS_X - 169, TR_SPRUCE}, {WOODS_X - 128, TR_SPRUCE}, {WOODS_X - 88, TR_PINE},
+    {WOODS_X - 53, TR_SPRUCE}, {WOODS_X - 18, TR_SPRUCE},
     /* v9: the bog, only birch (Silver; the watchtower is at 172). v27: the two birches by the potato
      * patch (140, 224) are gone; their two slots hold pines in the mixed woods, between the spruces. */
     {96, TR_BIRCH}, {MIX_X + 108, TR_PINE}, {MIX_X + 266, TR_PINE}, {BOG_CUT + BOG_NEW + 66, TR_BIRCH},
@@ -273,7 +274,7 @@ static const struct { int16_t x, y, d; uint8_t pike; uint8_t dur; } SWIM[] = {  
 enum { LU_SPOON, LU_JIG, LU_MINNOW, LU_SPINNER, NLURES };
 typedef struct { const char *name, *effect; uint8_t points, pct; } ShopLure;
 static TUNE_CONST ShopLure SHOP[NLURES] = {
-    {"RED SPOON", "UND: BURBOT, ZANDER BITE 20% SOONER", 10, 20}, {"BLOODWORM JIG", "LAKE JIG: BITES COME 25% SOONER", 15, 25},
+    {"RED SPOON", "BURBOT, ZANDER, ASP, WELS 20% SOONER", 10, 20}, {"BLOODWORM JIG", "LAKE JIG: BITES COME 25% SOONER", 15, 25},
     {"SILVER MINNOW", "RIVER: TROUT, GRAYLING 20% SOONER", 25, 20}, {"GOLD SPINNER", "UND: PIKE BITES 20% SOONER", 35, 20},
 };
 /* The river neighbour (Silver, Dec 22: no house, just an NPC): stands on the river's east bank and
@@ -310,13 +311,13 @@ static const struct { int16_t x, y, d; uint8_t fish, dur, school; } NEW_SWIM[] =
 /* Crafting (Silver, Dec 17) at the bunker workbench: rod and sled in 3 tiers (tier 2 needs pine,
  * tier 3 birch), paid in logs from the log box and bones. Dec 18 (Silver): the stove and lure
  * upgrades are gone; a bow (wood, made once) and arrows (wood + bones, 5 a time) instead. */
-enum { UP_ROD, UP_SLED, UP_BOW, UP_ARROWS, UP_SKIS, UP_BUCKET, UP_CELLAR, UP_SHED, UP_PACK, UP_STILL, UP_TIPS, UP_KIRP, UP_TENT, UP_SPOON, UP_CORD, UP_LONG, UP_NET, UP_AXE, UP_MEAL, NUP };
+enum { UP_ROD, UP_SLED, UP_BOW, UP_ARROWS, UP_SKIS, UP_BUCKET, UP_CELLAR, UP_SHED, UP_PACK, UP_STILL, UP_TIPS, UP_TENT, UP_SPOON, UP_CORD, UP_LONG, UP_NET, UP_AXE, UP_MEAL, NUP };
 #define NUP_SAVED 4                       /* Save.tier holds the first four; skis are Save.skis (v24) */
 typedef struct { uint8_t lv, spruce, pine, birch, bones, xp, maple; } Recipe;
-static const char *const UP_NAME[NUP] = {"ROD", "SLED", "BOW", "ARROWS", "SKIS", "BUCKET", "FISH CELLAR", "WOODSHED", "PACK", "PUSKAR STILL", "SILVER TIPS", "SILVER KIRP", "TENT", "SPOON", "CORD", "LONGLINE", "FISH NET", "AXE", "BONE MEAL"};
+static const char *const UP_NAME[NUP] = {"ROD", "SLED", "BOW", "ARROWS", "SKIS", "BUCKET", "FISH CELLAR", "WOODSHED", "PACK", "PUSKAR STILL", "SILVER TIPS", "TENT", "SPOON LURE", "CORD", "LONGLINE", "FISH NET", "AXE", "BONE MEAL"};
 /* The workbench menu (Silver, Dec 20): the gear, the bucket first, then the stores. One scrolling list (Dec 22). */
 #define CRAFT_ROWS 6                      /* rows that fit the box */
-static const uint8_t CRAFT_ORDER[NUP] = {UP_BUCKET, UP_SPOON, UP_ROD, UP_SLED, UP_AXE, UP_MEAL, UP_CORD, UP_LONG, UP_NET, UP_BOW, UP_ARROWS, UP_TIPS, UP_KIRP, UP_SKIS, UP_TENT, UP_PACK, UP_CELLAR, UP_SHED, UP_STILL};
+static const uint8_t CRAFT_ORDER[NUP] = {UP_BUCKET, UP_SPOON, UP_ROD, UP_SLED, UP_AXE, UP_MEAL, UP_CORD, UP_LONG, UP_NET, UP_BOW, UP_ARROWS, UP_TIPS, UP_SKIS, UP_TENT, UP_PACK, UP_CELLAR, UP_SHED, UP_STILL};
 static TUNE_CONST Recipe RECIPE[NUP][3] = {
     /* rod: bites 10, then 6, then 3% sooner, kirp and und (rod_und_pct) */
     {{1, 4, 0, 0, 2, 25, 0}, {3, 0, 4, 0, 6, 60, 0}, {6, 0, 0, 4, 12, 120, 0}},
@@ -339,13 +340,11 @@ static TUNE_CONST Recipe RECIPE[NUP][3] = {
     {{3, 0, 0, 3, 4, 50, 0}, {6, 0, 0, 6, 8, 100, 0}, {0}},
     /* puskar still (Silver, Dec 20): one more bottle a run per tier, 2 tiers */
     {{5, 0, 0, 6, 0, 80, 0}, {8, 0, 0, 4, 0, 150, 2}, {0}},
-    /* silver tips (Silver, Dec 23) for plain arrows, as often as you like, and a silver kirp
-     * in 3 tiers; the silver they take is silver_cost() */
+    /* silver tips (Silver, Dec 23) for plain arrows, as often as you like; the silver they take is silver_cost() */
     {{1, 0, 0, 0, 0, 20, 0}, {0}, {0}},
-    {{1, 0, 0, 0, 0, 60, 0}, {3, 0, 0, 0, 0, 90, 0}, {6, 0, 0, 0, 0, 120, 0}},
     /* the ice fishing tent (Silver, Dec 23): birch, made once; it then stands on the far ice (only [0] is used) */
     {{1, 0, 0, 4, 0, 60, 0}, {0}, {0}},
-    /* spoons (Silver, Dec 24): one log of any wood each, as many as you like; the log and the XP are spoon_craft()'s */
+    /* spoon lures (Silver, Dec 27; spoons since Dec 24): one log of any wood each, as many as you like; the log and the XP are spoon_finish()'s */
     {{1, 0, 0, 0, 0, 0, 0}, {0}, {0}},
     /* cord (Dec 25): cord_fibres fibres, as often as you like; each bow takes bow_cord of them, cord_cost() */
     {{1, 0, 0, 0, 0, 8, 0}, {0}, {0}},
@@ -358,9 +357,13 @@ static TUNE_CONST Recipe RECIPE[NUP][3] = {
     /* bone meal (Silver, Dec 26: a stronger fertilizer for the spuds and the worms), a bag at a time, as often as you like */
     {{1, 0, 0, 0, 20, 10, 0}, {0}, {0}},
 };
-/* Spoons to collect (Silver, Dec 24): what is carved on the handle is luck, spoon_*_pct. Soup needs one, any of them. */
-enum { SPN_PLAIN, SPN_HEART, SPN_FISH, SPN_STAR, NSPOON };
-static const char *const SPOON_NAME[NSPOON] = {"PLAIN", "HEART", "FISH", "STAR"};
+/* Spoon lures to collect (Silver, Dec 27: "instead of actual spoons make it wooden lures"; Dec 24 they were spoons for soup, with a heart, a fish, a star). The paint is luck, spoon_*_pct, better with a better wood.
+ * One ladder of 8 (Silver, Dec 27: "the fancy lures should be top tier with silver and normal tiers should be according to wood tiers"; 20 kinds until then): the bare ones by their wood,
+ * over them the fancy ones, whose wood doesn't matter. They hang in the workshop, and the best one makes the bites come a little sooner, lure_bonus. */
+enum { SPN_PLAIN, SPN_RED, SPN_PERCH, SPN_GOLD, SPN_SILVER, NSPOON };      /* the paints as they are saved; silver: only while you carry some (Silver, Dec 27) */
+enum { LT_RED = NTR, LT_PERCH, LT_GOLD, LT_SILVER, NLT };                  /* the ladder: 0-3 bare, as WOOD_ORDER */
+static const char *const LURE_NAME[NLT] = {"SPRUCE LURE", "PINE LURE", "BIRCH LURE", "MAPLE LURE", "RED LURE", "PERCH LURE", "GOLD LURE", "SILVER LURE"};
+static const char *const PAINT_NAME[NLT - NTR] = {"RED", "PERCH", "GOLD", "SILVER"};
 static const uint8_t WOOD_ORDER[NTR] = {TR_SPRUCE, TR_PINE, TR_BIRCH, TR_MAPLE};   /* plainest first, as the lists show them */
 
 /* the sled's 4th and last tier (Silver, Dec 24), also takes silver_per_sled silver, silver_cost() */
@@ -385,18 +388,18 @@ static const uint8_t AXE_COL[NAXE][3] = {{C_W, C_G1, C_G2}, {C_Y, C_O, C_M}, {C_
 /* Bunker rooms, dug in this order at the bunker's left end: logs for the beams, then
  * dig_min game minutes until the room is ready (the game can be off meanwhile). Silver (Dec 17):
  * rooms are ready at once, so dig_min 0 = ready when the dig animation ends. */
-enum { RM_SHOP, RM_SHED, RM_CELLAR, RM_SMOKE, RM_STILL, NROOMS };   /* Silver (Dec 21): the woodshed before the fish cellar again */
+enum { RM_SHOP, RM_SHED, RM_CELLAR, RM_STILL, NROOMS };   /* Silver (Dec 21): the woodshed before the fish cellar again */
 typedef struct { const char *name; uint8_t spruce, pine, birch; uint16_t dig_min; } RoomInfo;
 /* The woodshed takes spruce only (Silver, Dec 24; was 4 + 6 pine), so there is a room to dig before Woodcutting 10. */
 static TUNE_CONST RoomInfo ROOM[NROOMS] = {
-    {"WORKSHOP", 6, 0, 0, 0}, {"WOODSHED", 10, 0, 0, 0}, {"FISH CELLAR", 8, 2, 0, 0}, {"SMOKEHOUSE", 0, 4, 6, 0},
-    {"PUSKAR ROOM", 0, 4, 8, 0},
+    {"WORKSHOP", 6, 0, 0, 0}, {"WOODSHED", 10, 0, 0, 0}, {"FISH CELLAR", 8, 2, 0, 0}, {"PUSKAR ROOM", 0, 4, 8, 0},
 };
-static const Sprite *const ROOM_SPR[NROOMS] = {&SPR_room_workshop, &SPR_room_shed, &SPR_room_cellar, &SPR_room_smoke, &SPR_room_still};
-/* Room widths: the puskar room is narrower, it is all the picture has left (x 0..55). */
-static const uint8_t ROOM_WS[NROOMS] = {ROOM_W, ROOM_W, ROOM_W, ROOM_W, 56};
-#define ROOMS_TOTAL (ROOM_W * 4 + 56)
+static const Sprite *const ROOM_SPR[NROOMS] = {&SPR_room_workshop, &SPR_room_shed, &SPR_room_cellar, &SPR_room_still};
+/* Room widths: the puskar room is narrower (until Dec 28 the smoke sauna was right of it, and there was no more picture left). */
+static const uint8_t ROOM_WS[NROOMS] = {ROOM_W, ROOM_W, ROOM_W, 56};
+#define ROOMS_TOTAL (ROOM_W * 3 + 56)
 _Static_assert(ROOMS_TOTAL <= CORE_X - OFS, "the rooms must fit in the picture west of the core");
+_Static_assert(CORE_X - ROOMS_TOTAL == WOODS_X, "the woods end at the last room's wall");
 
 /* How the world picture is laid out: strips of the 1356-wide source, some mirrored so
  * every seam matches. */
@@ -538,10 +541,10 @@ typedef struct {
     int32_t bear_min;                       /* v33: minutes from the winter's start to its first bear (Silver: bear speedrun), 0 = not yet */
     /* v34: store upgrades at the workbench (Silver): fish cellar and woodshed tiers, and the
      * cellar moved to a bigger array (cellar60 is only read to move it) */
-    uint8_t cellar_tier, shed_tier, pack_tier, smoke_tier, still_tier;   /* smoke_tier: unused since v47, the smokehouse has no upgrades (Silver, Dec 25) */
+    uint8_t cellar_tier, shed_tier, pack_tier, smoke_tier, still_tier;   /* smoke_tier: unused since v47, the smoking has no upgrades (Silver, Dec 25) */
     uint8_t tampered;                       /* tampered: the save was edited outside the game: off the online tables until a new winter */
     /* the lower floor (Silver, Dec 20), in what were v34's two pad bytes (zero in every older save):
-     * low 0 not dug, 2 digging, 1 the ladder room is there; wall_fish: was a record fish picture's kind, unused.
+     * low is always 1 (until Dec 27: 0 not dug, 2 digging, 1 the lower floor's first room is there); wall_fish: was a record fish picture's kind, unused.
      * While you are down there S.under is 2. */
     uint8_t low, wall_fish;
     Stored cellar[MAX_CELLAR];              /* v53: 250 places of 6 bytes, before that 150 (v43) or 120 of 8, and pack18, the pack of v34 to v51, after them; everything after it moved (load_save) */
@@ -551,7 +554,7 @@ typedef struct {
     /* v37: the aquarium and the bone altar (Silver): each 0 not dug, 1 dug, 2 being dug; legendary fish
      * carried in jars and swimming in the tank; the game minute the altar's fish luck ends, 0 = none */
     uint8_t aqua, altar, jar[NLEG], tank[NLEG];
-    uint8_t sauna, bed_fat;/* bed_fat (Dec 26): how many of the worm bed's worms, grown or not, are fat ones */                 /* the smoke sauna (Silver, Dec 23), 0/1/2 like aqua, in v37's two pad bytes (zero in every older save) */
+    uint8_t sauna, bed_fat;/* bed_fat (Dec 26): how many of the worm bed's worms, grown or not, are fat ones */                 /* sauna: minutes the smoke sauna stays hot (Dec 27). Until then it was the room itself, 0/1/2 like aqua (sauna_below), in v37's two pad bytes (zero in every older save) */
     int32_t luck_until;
     /* v38: the river's salmon (Silver): caught this winter, the biggest this winter and ever, the roe
      * carried, and the weather period + 1 the last one was caught in (it was the only one there) */
@@ -559,7 +562,7 @@ typedef struct {
     uint32_t best_salmon_g, ever_salmon_g;
     int32_t salmon_p;
     /* v39: silver (Silver, Dec 23): game minute the veins in the cave were mined out (0 = they were not) and the
-     * pieces taken from them; ore carried, smelted silver at home, how many of S.arrows have silver tips, the silver kirp's tier (0 = none) */
+     * pieces taken from them; ore carried, smelted silver at home, how many of S.arrows have silver tips, sil_kirp: the silver kirp's tier until Dec 27, always 0 now, kirp_back() */
     int32_t ore_out;
     uint8_t ore_used, ore, silver, sil_arrows, sil_kirp;
     uint8_t wbed8, wgrow8, wgrow_min;       /* the worm room's bed (Silver, Dec 23): wgrow_min: minutes the next worm has grown (until Dec 26 minutes since the last feeding); in v39's pad bytes (zero in every older save). wbed8, wgrow8: only read to move them (v49) */
@@ -582,13 +585,13 @@ typedef struct {
      * on its way out; the game minute each last ate (0 = never), and the kinds let go this winter (bit k) */
     int32_t fed_at[NLEG];
     uint8_t freed, thermos, mittens, fangs; /* fangs (Silver, Dec 25; was a pad byte, zero in every older save): one from each werewolf, no use for them yet; mittens: Kalev's, 1 = found, the same way; thermos (Silver, Dec 24; was a pad byte, zero in every older save): Kalev's, for this winter: 0 none, 1 full, else 1 + the minutes till it is full again */
-    /* v45: the spoons carved this winter (Silver, Dec 24), by wood (TR_) and design (SPN_) */
-    uint16_t spoon[NTR][NSPOON];
+    /* v45: the spoon lures carved this winter (spoons until Dec 27, which became lures of the same wood and rarity), by wood (TR_) and paint (SPN_) */
+    uint16_t spoon[NTR][SPN_SILVER];        /* the silver ones are in spoon_sil: lure_n() */
     /* v46: the fish on the lines over the stove (Silver, Dec 24). made: a raw one's minutes left till it is dry */
     Item dry[MAX_DRY];
     uint8_t ndry, were, were_hits, were_rest;   /* were (Dec 25; these were pad bytes, zero in every older save): the werewolf behind the bear's den: 0 in its burrow, 1 lured out, 2 dead (you have its pelt), 3 back again; were_rest: time since it died, in WERE_REST_MIN steps */
     #define WERE_REST_MIN 4                 /* a byte of these is 17 hours */
-    /* v47: the fish on the smokehouse's lines (Silver, Dec 25), made as in dry; how many more the last log pays for */
+    /* v47: the fish on the smoke sauna's lines (Silver, Dec 25), made as in dry; how many more the last log pays for */
     Item smoke[MAX_SMOKE];
     uint8_t nsmoke, smoke_paid; uint16_t net_min;   /* net_min (Dec 25; was pad bytes, zero in every older save): 0 = not made, else 1 + the minutes the net has fished since it was last empty */
     int32_t shut_at;                        /* the last game minute you were out: how long the hatch has been shut, for the snow on it (Silver, Dec 25) */
@@ -602,6 +605,10 @@ typedef struct {
     /* v51: eel (angerjas), in the black river instead of the ide, and wels (säga) there (Silver, Dec 26; f - F_EEL): the same */
     uint16_t caught_deep[2], best_deep_cm[2], ever_deep_cm[2], misses; uint8_t axe, heap_fat;   /* heap_fat (Dec 26; was a pad byte too): the fat ones in the compost pile; they are what says it had bone meal */ /* axe (Silver, Dec 26; was a pad byte, zero in every older save): the best one made this winter, 1..NAXE; misses (Dec 26; was a pad, zero in every older save): fish that got off the kirp, for kirp_key */
     uint32_t best_deep_g[2], ever_deep_g[2];
+    /* v54: the silver spoon lures carved this winter, by wood (Silver, Dec 27) */
+    uint16_t spoon_sil[NTR];
+    /* v55: the smoke sauna on the lower floor (Silver, Dec 28), 0/1/2 like aqua. Before, it was the fourth of rooms */
+    uint8_t sroom, pad55[3];
 } Save;
 /* gw/main_kalamees.c keeps the save in a buffer of SAVE_MAX (4088) bytes: a 4 KB flash slot less its header of 8 */
 _Static_assert(MAX_PACK <= OLD_CELLAR, "the pack no longer fits the old cellar's place");
@@ -627,9 +634,27 @@ static Tree *tree(int i)
  * smoker and still burn next, and the one you put in the stove yourself: the plain woods first, maple last. */
 static uint16_t *box_of(int k) { return k == TR_MAPLE ? &S.box_maple : &S.box[k]; }
 static int box_total(void) { return S.box[0] + S.box[1] + S.box[2] + S.box_maple; }
-__attribute__((noinline)) static int spoon_total(void) { int n = 0; for (int i = 0; i < NTR * NSPOON; i++) n += S.spoon[i / NSPOON][i % NSPOON]; return n; }
-__attribute__((noinline)) static int spoon_kinds(void) { int n = 0; for (int i = 0; i < NTR * NSPOON; i++) n += S.spoon[i / NSPOON][i % NSPOON] > 0; return n; }
-static int can_soup(void) { return S.water > 0 && spoon_total() > 0; }   /* water at home and a spoon (Silver, Dec 24) */
+static uint16_t *lure_n(int wood, int d) { return d == SPN_SILVER ? &S.spoon_sil[wood] : &S.spoon[wood][d]; }      /* how many of a wood (TR_) and paint (SPN_) */
+__attribute__((noinline)) static int spoon_total(void) { int n = 0; for (int i = 0; i < NTR * NSPOON; i++) n += *lure_n(i / NSPOON, i % NSPOON); return n; }
+/* How many you have of a step of the ladder (LT_); a fancy one counts from any wood, as they are in older saves */
+__attribute__((noinline)) static int lure_have(int t)
+{
+    if (t < NTR) return S.spoon[WOOD_ORDER[t]][SPN_PLAIN];
+    int n = 0;
+    for (int w = 0; w < NTR; w++) n += *lure_n(w, t - NTR + 1);
+    return n;
+}
+__attribute__((noinline)) static int spoon_kinds(void) { int n = 0; for (int t = 0; t < NLT; t++) n += lure_have(t) > 0; return n; }
+static int can_soup(void) { return S.water > 0; }   /* water at home (Silver; from Dec 24 to 27 a spoon too) */
+/* How many % sooner the bites come with a spoon lure (Silver, Dec 27: "small bonus"). The best one you have works on the und's lines and the jig, on top of all else. */
+static int lure_pct(int t) { return t < NTR ? (t + 1) * TUN.lure_wood_pct : t == LT_RED ? TUN.lure_red_pct : t == LT_PERCH ? TUN.lure_perch_pct : t == LT_GOLD ? TUN.lure_gold_pct : TUN.lure_silver_pct; }
+__attribute__((noinline)) static int lure_best(void)      /* its step on the ladder, of two as good the higher; -1: none carved */
+{
+    int best = -1;
+    for (int t = 0; t < NLT; t++) if (lure_have(t) && (best < 0 || lure_pct(t) >= lure_pct(best))) best = t;
+    return best;
+}
+static int lure_bonus(void) { int i = lure_best(), p = i < 0 ? 0 : lure_pct(i); return p < 90 ? p : 90; }
 static int burn_kind(void)
 {
     static const uint8_t ORDER[NTR] = {TR_SPRUCE, TR_PINE, TR_BIRCH, TR_MAPLE};
@@ -673,7 +698,8 @@ static struct {
     /* action */
     uint8_t act, phase, act_flag;
     uint32_t act_start, phase_start;
-    uint32_t smoke_puff;          /* when a fish was last hung in the smokehouse: a fresh billow of smoke */
+    uint32_t lid_t; int lid_snow, lid_deep; /* climbing out: when your head gets to the hatch's lid, the layers of snow on it then, and hatch_deep() */
+    uint32_t smoke_puff;          /* when a fish was last hung in the smoke sauna: a fresh billow of smoke */
     const Sprite *act_anim;
     uint32_t phase_ms;
     int act_hole;
@@ -716,7 +742,7 @@ static struct {
     uint8_t nest_pop; uint32_t nest_pop_t;   /* the popup with what the nest had, NP_*, and R.now when it opened */
     uint8_t chest_has; int16_t chest_x; uint32_t chest_t;   /* the chest just dug up: what was in it (CH_), world x, R.now when (0 = none) */
     uint8_t frog; uint32_t frog_t;        /* the bog's frog: FROG_*, R.now when that began */
-    uint32_t steam_at;                    /* R.now of the last water on the sauna's stones */
+    uint32_t steam_at;                    /* R.now of the last water on the smoke sauna's stones */
     uint32_t offer_at, splash_at;         /* R.now of the last offering (the fire leaps) and of the last fish let into the tank */
     uint8_t bottle, bottle_next, note;    /* a bottle on the kirp, not the fish; the staging cheat: the next bite is one, 1 with a message, 2 with a map; the post() on the popup */
     int flop_x;
@@ -735,10 +761,11 @@ static struct {
     uint32_t catch_until;
     uint8_t catch_f, catch_rec;   /* the card's fish, and 1 a new record of yours, 2 the biggest anyone has caught */
     uint32_t craft_rep;           /* when a held UP/DOWN next moves the workbench list */
+    uint8_t rack_sel;                     /* the lure picked on the rack (LT_) */
     uint8_t spoon_wood, spoon_stop;       /* WOOD_ORDER index picked at the bench; no more after this one */
     uint16_t spoon_n, spoon_new;          /* carved in this go, and how many of them were a new kind */
-    uint8_t spoon_card, spoon_first; uint32_t spoon_until;   /* the card with the last one: wood * NSPOON + design, a new kind, shown until */
-    uint8_t show_pack, craft_open /* 1 the bench, 2 the spoon rack */, craft_sel, pack_sel, pad_r0, pack_card, shop_open, shop_sel;
+    uint8_t spoon_card, spoon_first; uint32_t spoon_until;   /* the card with the last one: its step on the ladder (LT_), a new kind, shown until */
+    uint8_t show_pack, craft_open /* 1 the bench, 2 the lure rack */, craft_sel, pack_sel, pad_r0, pack_card, shop_open, shop_sel;
     /* the arrow in the air (not saved): arr_state 1 = flying from arr_x0 since arr_t0; arr_px: where you were last frame, to pick up what you pass */
     uint8_t arr_state; int8_t arr_dir; int16_t arr_x0, arr_px; uint32_t arr_t0; uint16_t arr_fly;   /* arr_fly: ms in the air */
     /* game in the woods: x in 1/256 px, facing, 1 = hopping/trotting, until = next change (ms) */
@@ -774,8 +801,8 @@ static struct {
     uint8_t dig_face;             /* which one asked (dig_sure) */
     uint8_t save_newer;           /* the save is from a newer build: this one starts a new winter and the platform keeps the old save */
     int built_rooms;              /* rooms stamped into world_pix, -1 = none yet */
-    int built_radio, built_low;
-    uint8_t climb_low;            /* this climb is between the bunker and the lower floor */   /* S.radio, S.low when world_pix was built */
+    int built_radio;              /* S.radio when world_pix was built */
+    uint8_t climb_low;            /* this climb is between the bunker and the lower floor */
     uint8_t radio_open; uint16_t news_k; uint32_t news_seed;   /* the radio's panel; news_k: how many times A turned to the next news; news_seed: their order, new each time you sit down */
     uint8_t radio_sel;            /* the picked row on the radio's record pages (Silver); UP/DOWN */
     uint32_t radio_rep;           /* when a held UP/DOWN next moves it */
@@ -812,6 +839,7 @@ static uint32_t rnd(void)
     S.rng = x;
     return x;
 }
+static uint32_t hash32(uint32_t h) { h ^= h >> 16; h *= 0x7feb352du; h ^= h >> 15; h *= 0x846ca68bu; h ^= h >> 16; return h; }
 static int rndn(int n) { return (int)(rnd() % (uint32_t)n); }
 static int iabs(int v) { return v < 0 ? -v : v; }
 static int imin(int a, int b) { return a < b ? a : b; }
@@ -1163,7 +1191,7 @@ static void new_winter(int64_t clock)
     S.t_ofs = 0; clock_sync(clock);       /* the clock on screen shows the real time (Silver) */
     R.winter_dead_sent = 0; R.winter_sent = -100000;   /* the new winter goes online at once */
     S.food = iclamp(TUN.start_food, 1, 100) * FOOD_ONE; S.energy = ENERGY_MAX; S.hp = (int8_t)hp_max(); S.stove = iclamp(TUN.start_stove_min, 0, STOVE_MAX);
-    S.px = OFS + 430; S.face = -1;
+    S.px = OFS + 430; S.face = -1; S.low = 1;
     S.npack = 2;
     S.pack[0].k = IT_PC; S.pack[0].made = 480;
     S.pack[1].k = IT_PC; S.pack[1].made = 480;
@@ -1220,6 +1248,17 @@ _Static_assert(V8_START == 620, "v7 fields must not move");
 _Static_assert(NPARTS <= 3, "Save.look holds 3 parts and the body");
 
 static Stored stored(const Item *it, int age) { return (Stored){it->k, it->cm, {it->g[0], it->g[1]}, (uint16_t)iclamp(age, 0, 65535)}; }
+/* The smoke sauna moved to the lower floor, between the altar and the worm room (Silver, Dec 28). Nobody loses a room: who had the smokehouse or a
+ * sauna has it there, and the altar on the way to it; who had the worm room past it has the sauna too. S.sauna was the room itself until Dec 27: now it is a minute of heat. */
+static void sauna_below(void)
+{
+    enum { OLD_SMOKE = 3 };                 /* its place in rooms */
+    int had = S.rooms > OLD_SMOKE || S.sauna;
+    if (S.rooms > OLD_SMOKE) S.rooms--;
+    else if (S.rooms == OLD_SMOKE && S.dig_until) { S.dig_until = 0; had = 1; }   /* it was being dug, and is paid for */
+    S.sroom = had || S.wroom == 1;
+    if (S.sroom) S.altar = 1;
+}
 static void migrate(int from, const Item *old_pack)      /* old_pack: where v34 to v51 had the pack */
 {
     if (from < 6) S.tips = 0xffff;          /* players from before the hints know the game */
@@ -1286,6 +1325,7 @@ static void migrate(int from, const Item *old_pack)      /* old_pack: where v34 
             if (S.holes[i].kfish == F_IDE) S.holes[i].kfish = F_EEL;
             if (S.holes[i].fish == F_IDE) S.holes[i].fish = F_EEL;
         }
+    if (from < 55) sauna_below();
     S.version = SAVE_VERSION; S.size = sizeof S;
 }
 
@@ -1296,6 +1336,8 @@ static int hooks_baited(void);
 static void long_bites(void);
 static void fish_cm_range(int f, int *lo, int *hi);
 static const uint8_t BAITS[3] = {F_ROACH, F_RUFF, F_PERCH};      /* the small fish an und takes */
+/* The silver kirp is gone (Silver, Dec 27: the silver lure is there instead): each star gives back the 3 silver it took. */
+static void kirp_back(void) { S.silver = (uint8_t)imin(255, S.silver + 3 * imin(S.sil_kirp, 3)); S.sil_kirp = 0; }
 static int load_save(void)
 {
     static Save tmp;
@@ -1338,6 +1380,7 @@ static int load_save(void)
     if (from < 29) mset((uint8_t *)&S + V29_START, 0, sizeof S - V29_START);
     migrate(from, old + had);
     S.pad_trap = 0;
+    kirp_back();
     S.net_min = (uint16_t)imin(S.net_min, 1 + net_every() * net_cap());   /* a full net from when it took longer has no more than it holds */
     if (from < 53) for (int k = 0, lo, hi; k < hooks_baited(); k++) { fish_cm_range(BAITS[(S.hooks >> 2 * k & 3) - 1], &lo, &hi); S.hook_cm[k] = (uint8_t)lo; }   /* how long the bait was is not known */
     long_bites();
@@ -1404,7 +1447,7 @@ static int food_rate(void)
  * sitting there). Energy and hearts come back only then. */
 static int resting(void)
 {
-    return S.asleep || (S.under && (R.sitting || (R.catching && S.px < DARK_X)) && S.stove > 0);
+    return S.asleep || (R.act == ACT_SAUNA && S.sauna) || (S.under && (R.sitting || (R.catching && S.px < DARK_X)) && S.stove > 0);
 }
 /* In the ice fishing tent (Silver, Dec 23), and with its stove lit. */
 static int in_tent(int x) { return S.tent && !S.under && iabs(x - TENT_X) <= TENT_HALF; }
@@ -1416,27 +1459,30 @@ static int energy_rate(void)
     if (!S.under) return -(ENERGY_MAX / imax(1, TUN.energy_out_min) * mode_pct() / 100 * out_pct() / 100 * (river_good(RG_SOCKS) ? RSHOP[RG_SOCKS].pct : 100) / 100 * (S.mittens ? 100 - TUN.mittens_pct : 100) / 100);
     return -(ENERGY_MAX / imax(1, TUN.energy_in_min) * mode_pct() / 100);
 }
-/* Silver: energy only comes back in bed or sitting on the bench by the lit stove (while the game is
- * off at home you count as sitting there). Quickly up to rest_fast_to, the same in both (Silver, Dec 24:
- * 2 minutes to 80%), then at the pace of the bench, the bed or the wolf fur. */
+/* Silver: energy only comes back sitting on the bench by the lit stove (while the game is off at home you count
+ * as sitting there), in bed or in the smoke sauna. How fast is a multiple of one plain pace (Silver, Dec 27: the
+ * stove 2x, the bed 5x, the sauna 10x), which is quick up to rest_fast_to and slow above it (Silver, Dec 24). */
 static void rest_energy(int secs)
 {
     int cut = iclamp(TUN.rest_fast_to, 0, 100) * ENERGY_ONE;
+    int x = imax(1, R.act == ACT_SAUNA ? TUN.rest_x_sauna : !S.asleep ? TUN.rest_x_stove : S.bed_fur ? TUN.rest_x_fur : TUN.rest_x_bed);
     if (S.energy < cut) {
-        int a = imax(1, cut / (imax(1, TUN.rest_fast_min) * 60)), n = imin(secs, (cut - S.energy + a - 1) / a);
+        int a = imax(1, cut * x / (imax(1, TUN.rest_fast_min) * 60)), n = imin(secs, (cut - S.energy + a - 1) / a);
         S.energy = imin(cut, S.energy + n * a);
         secs -= n;
     }
-    int full = !S.asleep ? TUN.energy_rest_min : S.bed_fur ? TUN.fur_energy_min : TUN.energy_sleep_min;
-    S.energy = imin(ENERGY_MAX, S.energy + secs * (ENERGY_MAX / (imax(1, full) * 60)));
+    S.energy = imin(ENERGY_MAX, S.energy + secs * (ENERGY_MAX * x / (imax(1, TUN.rest_slow_min) * 60)));
 }
 /* While you play, rest counts by the second, so the bar climbs smoothly and sitting down just before
  * the minute turns gives nothing extra. sim_minute() does it for the time away. */
+#define SAUNA_MS 4800                 /* he sits there at least this long */
 static void rest_update(void)
 {
+    if (R.act == ACT_SAUNA && !S.sauna) R.phase_ms = 0;      /* it has cooled */
     if (S.dead || !resting()) { R.rest_at = 0; return; }
     if (R.rest_at && R.now_s > R.rest_at) rest_energy((int)imin(2 * SEC_PER_MIN, (int32_t)(R.now_s - R.rest_at)));
     R.rest_at = R.now_s;
+    if (R.act == ACT_SAUNA && S.energy >= ENERGY_MAX && R.now - R.act_start >= SAUNA_MS) R.phase_ms = 0;   /* rested: he gets up */
 }
 /* Tired: below energy_tired points you walk slower, down to half speed at 0. */
 static int tired_pct(void)
@@ -1457,7 +1503,7 @@ static void got_bones(int k, int bn);
  * stove is about to go out a log from the box goes in, and when the food bar is empty you eat the
  * next fish from the pack, then the cellar: cooked first (it goes bad), then smoked, baked
  * potatoes, raw ones last (cooked on the spot, worth the same). A fish eaten so fills only home_eat_pct (home_food). Also while the game is off. The fish
- * on the lines over the stove and in the smokehouse count too, after the cellar's of the same sort. */
+ * on the lines over the stove and in the smoke sauna count too, after the cellar's of the same sort. */
 static int eat_class(int k) { return is_cooked(k) || k == IT_B ? 0 : is_smoked(k) || is_dried(k) ? 1 : is_raw(k) ? 3 : 9; }
 /* The cellar's fish as Items, for what looks through them beside the pack's; made is still the age. */
 static Item cellar_item(int i) { const Stored *c = &S.cellar[i]; return (Item){c->k, c->cm, {c->g[0], c->g[1]}, c->made}; }
@@ -1618,6 +1664,7 @@ static void sim_minute(SimOut *o)
     if (!resting()) S.energy = iclamp(S.energy + energy_rate(), 0, ENERGY_MAX);
     else if (R.catching || !R.rest_at) rest_energy(SEC_PER_MIN);   /* else rest_update() counts it */
     if (e0 >= TUN.energy_tired * ENERGY_ONE && S.energy < TUN.energy_tired * ENERGY_ONE) say("TIRED: SIT BY THE STOVE OR SLEEP");
+    if (S.sauna) S.sauna--;          /* it cools whether you are in it or not */
     if (S.tent_heat) {               /* burns on whether you are in the tent or not */
         S.tent_heat = (uint8_t)imax(0, S.tent_heat - burn_min());
         if (!S.tent_heat && in_tent(S.px)) { say("THE TENT STOVE WENT OUT"); SFX(SFX_BAD); }
@@ -1760,21 +1807,20 @@ static const char *const INTRO[][6] = {
 #define NINTRO ((int)(sizeof INTRO / sizeof INTRO[0]))
 /* Room info (Silver, Dec 22): B in the bunker says in a few words what the room you stand in is for;
  * at a dig face, the room to come. The first rows are in ROOM order. */
-enum { RT_RADIO = NROOMS, RT_LADDER, RT_AQUA, RT_ALTAR, RT_SAUNA, RT_WORMS, RT_STOVE, RT_BED, RT_HOME, NRT };
+enum { RT_RADIO = NROOMS, RT_CLOTHES, RT_AQUA, RT_ALTAR, RT_SAUNA, RT_WORMS, RT_STOVE, RT_BED, RT_HOME, NRT };
 static const char *const ROOM_TEXT[NRT][4] = {
     {"WORKSHOP", "MAKE AND UPGRADE YOUR GEAR:", "ROD, SLED, BOW, BUCKET, SKIS.", "IT TAKES LOGS AND BONES."},
     {"WOODSHED", "HOLDS 60 LOGS INSTEAD OF 30.", "THE STOVE'S LOGS COME FROM HERE.", "THE WORKSHOP CAN MAKE IT BIGGER."},
     {"FISH CELLAR", "60 COOKED FISH FIT, NONE SPOIL.", "WITH NO CAT AT HOME, MICE EAT", "A FISH EVERY 8 HOURS."},
-    {"SMOKEHOUSE", "A LOG SMOKES THE BIG FISH.", "SMOKED FISH NEVER GOES BAD", "AND GIVES 25% MORE FOOD."},
     {"PUSKAR ROOM", "3 POTATOES A BOTTLE. ONE RUN:", "LOG, BUCKET OF WATER, AN HOUR.", "HEALS 2 HEARTS, FILLS ENERGY."},
     {"RADIO ROOM", "WEATHER, NEWS AND RECORDS.", "HEAR WHICH FISH BITES WELL", "AND WHEN SALMON AND WELS COME."},
-    {"LADDER ROOM", "THE LOWER FLOOR STARTS HERE.", "CHANGE CLOTHES BY THE LADDER.", "DIG AN AQUARIUM AND AN ALTAR."},
+    {"CHANGING ROOM", "CHANGE YOUR CLOTHES AND NAME.", "WHAT HUNTING GIVES YOU TO WEAR", "GOES ON AND OFF HERE."},
     {"AQUARIUM", "JIG FOR SIX LEGENDARY FISH.", "FEED THEM WORMS. LET THEM GO", "WHEN THEY OUTGROW THE TANK."},
     {"BONE ALTAR", "5 BONES: 30 MIN OF FISH LUCK.", "BIG AND LEGENDARY FISH", "COME MORE OFTEN."},
-    {"SMOKE SAUNA", "FULL ENERGY, AND SMELTS SILVER.", "HEATING IT TAKES 3 BIRCH LOGS", "AND SOME WATER FROM THE BUCKET."},
+    {"SMOKE SAUNA", "SMOKED FISH NEVER GOES BAD.", "3 BIRCH LOGS AND WATER HEAT IT:", "ENERGY 5X AS FAST AS THE STOVE."},
     {"WORM ROOM", "5 BONES GROW 5 WORMS, 1 AN HOUR.", "A FISH GROWS A FEW MORE.", "BONE MEAL GROWS 10 FAT ONES."},
     {"STOVE", "COOK FISH, OR DRY SMALL ONES.", "WITH NO FIRE YOU GET HUNGRY", "FASTER. THE BENCH GIVES ENERGY."},
-    {"BED", "SLEEP GIVES ENERGY, SAVES FOOD.", "WHEN FED, RESTING HEALS", "A HEART EVERY 2 HOURS."},
+    {"SLEEPING ROOM", "SLEEP GIVES ENERGY, SAVES FOOD.", "WHEN FED, RESTING HEALS", "A HEART EVERY 2 HOURS."},
     {"BUNKER", "YOUR HOME: A STOVE AND A BED.", "DIG MORE ROOMS WITH LOGS.", "B TELLS WHAT A ROOM IS FOR."},
 };
 /* First-run hints: each one is shown once, at most one every 6 s, when the player
@@ -1782,12 +1828,13 @@ static const char *const ROOM_TEXT[NRT][4] = {
 enum { TIP_HATCH = 1, TIP_BUNKER = 2, TIP_STOVE = 4, TIP_BED = 8, TIP_BENCH = 16, TIP_TREE = 32, TIP_ICE = 64,
        TIP_LINE = 128, TIP_FLAG = 256, TIP_TIME = 512, TIP_EAT = 1024, TIP_JIG = 2048, TIP_DIG = 4096,
        TIP_CHOP2 = 8192, TIP_JIG2 = 16384, TIP_INTRO = 32768 };   /* TIP_INTRO: the first start's menu (once the intro) has been shut */
-enum { SP_NONE, SP_DIG, SP_STOVE, SP_LADDER, SP_BED, SP_SHOP, SP_SHED, SP_CELLAR, SP_SMOKE, SP_STILL,   /* ROOM order */
+enum { SP_NONE, SP_DIG, SP_STOVE, SP_LADDER, SP_CLOTHES, SP_SHOP, SP_SHED, SP_CELLAR, SP_STILL,   /* ROOM order */
        SP_RDIG, SP_RADIO };                                     /* the radio room's dig face, the radio */
 static int spot(int x);
 static void log_counts(SB *b);
 static int zone(void);
 static int px(void);
+static int at_bed(int x);
 static int hole_at(int x);
 static int busy(void);
 static int find_item(uint8_t k);
@@ -1810,12 +1857,12 @@ static void tips_update(void)
     if (z == Z_HOME && tip(TIP_HATCH, "HATCH: PRESS DOWN")) return;
     if (z == Z_BUNKER) {
         int sp = spot(x);
-        if (tip(TIP_BUNKER, "STOVE < LADDER > BED")) return;
+        if (tip(TIP_BUNKER, "STOVE < LADDER. BED BELOW")) return;
         if (sp == SP_STOVE && tip(TIP_STOVE, "KEEP THE STOVE BURNING")) return;
-        if (sp == SP_BED && tip(TIP_BED, "SLEEP: FOOD LASTS LONGER")) return;
         if (sp == SP_SHOP && tip(TIP_BENCH, "UPGRADE YOUR GEAR HERE")) return;
         if (sp == SP_DIG && tip(TIP_DIG, "DIG MORE ROOMS WITH LOGS")) return;
     }
+    if (z == Z_LOW && at_bed(x) && tip(TIP_BED, "SLEEP: FOOD LASTS LONGER")) return;
     if (R.chop >= 0 && tip(TIP_CHOP2, "HOLD OR TAP A: CHOP FASTER")) return;
     if (R.jig_x) { tip(TIP_JIG2, "HOLD OR TAP A: JIG FASTER"); return; }   /* the rest wait till you stop */
     if (z == Z_WOODS && tip(TIP_TREE, "A AT A TREE: CHOP LOGS")) return;
@@ -1852,7 +1899,7 @@ static int zone(void)
     if (S.under) return x >= DARK_X ? Z_CAVE : S.under == 2 ? Z_LOW : Z_BUNKER;
     if (x >= DARK_X + 70) return on_black(x) ? Z_ICE : Z_WOODS;
     if (x >= RIVER_ICE0 && x <= RIVER_ICE1) return Z_ICE;
-    if (x < OFS + 318) return Z_WOODS;
+    if (x < WOODS_X) return Z_WOODS;
     if (x >= OFS + 616) return Z_ICE;
     return Z_HOME;
 }
@@ -2017,7 +2064,7 @@ static int spot(int x)
 {
     if (iabs(x - HATCH_X) <= 8) return SP_LADDER;
     if (x >= RADIO_X - 5) return S.radio == 1 ? (x >= RADIO_X + 8 ? SP_RADIO : SP_NONE) : SP_RDIG;
-    if (x >= BED_X) return SP_BED;
+    if (x >= CLOTHES_X) return SP_CLOTHES;
     if (S.rooms < NROOMS && x < bunker_left() + 14) return SP_DIG;
     if (x >= CORE_X) return x <= STOVE_X ? SP_STOVE : SP_NONE;
     for (int k = 0; k < S.rooms && k < NROOMS; k++) if (x >= room_x(k)) return SP_SHOP + k;
@@ -2027,35 +2074,36 @@ static int spot(int x)
  * sauna (left of the altar), 3 the worm room (left of the sauna). */
 enum { LR_AQUA, LR_ALTAR, LR_SAUNA, LR_WORMS, NLR };
 static const struct { int16_t x, w; const Sprite *spr; } LROOM[NLR] = {
-    {AQUA_X, AQUA_W, &SPR_room_aqua}, {ALTAR_X, ALTAR_W, &SPR_room_altar}, {SAUNA_X, SAUNA_W, &SPR_room_sauna},
+    {AQUA_X, AQUA_W, &SPR_room_aqua}, {ALTAR_X, ALTAR_W, &SPR_room_altar}, {SAUNA_X, SAUNA_W, &SPR_room_smoke},
     {WORMS_X, WORMS_W, &SPR_room_worms},
 };
-static uint8_t *lroom(int k) { return k == LR_AQUA ? &S.aqua : k == LR_ALTAR ? &S.altar : k == LR_SAUNA ? &S.sauna : &S.wroom; }
+static uint8_t *lroom(int k) { return k == LR_AQUA ? &S.aqua : k == LR_ALTAR ? &S.altar : k == LR_SAUNA ? &S.sroom : &S.wroom; }
 __attribute__((noinline)) static RoomInfo lroom_info(int k)
 {
     RoomInfo a = {"AQUARIUM", (uint8_t)TUN.aqua_spruce, (uint8_t)TUN.aqua_pine, 0, 0};
     RoomInfo b = {"BONE ALTAR", (uint8_t)TUN.altar_spruce, (uint8_t)TUN.altar_pine, 0, 0};
-    RoomInfo c = {"SMOKE SAUNA", 0, (uint8_t)TUN.sauna_pine, (uint8_t)TUN.sauna_birch, 0};
-    RoomInfo d = {"WORM ROOM", (uint8_t)TUN.wroom_spruce, 0, (uint8_t)TUN.wroom_birch, 0};
-    return k == LR_AQUA ? a : k == LR_ALTAR ? b : k == LR_SAUNA ? c : d;
+    RoomInfo c = {"WORM ROOM", (uint8_t)TUN.wroom_spruce, 0, (uint8_t)TUN.wroom_birch, 0};
+    RoomInfo d = {"SMOKE SAUNA", 0, (uint8_t)TUN.sauna_pine, (uint8_t)TUN.sauna_birch, 0};
+    return k == LR_AQUA ? a : k == LR_ALTAR ? b : k == LR_SAUNA ? d : c;
 }
-static int lroom_digging(void) { return R.act != ACT_DIG ? -1 : S.aqua == 2 ? LR_AQUA : S.altar == 2 ? LR_ALTAR : S.sauna == 2 ? LR_SAUNA : S.wroom == 2 ? LR_WORMS : -1; }
+static int lroom_digging(void) { return R.act != ACT_DIG ? -1 : S.aqua == 2 ? LR_AQUA : S.altar == 2 ? LR_ALTAR : S.sroom == 2 ? LR_SAUNA : S.wroom == 2 ? LR_WORMS : -1; }
 static int lroom_face(int k)                    /* world x of the moving dig face */
 {
     int T = imax(1, (int)R.phase_ms), t = imin((int)(R.now - R.act_start), T);
     return k == LR_AQUA ? AQUA_X + AQUA_W * t / T : LROOM[k].x + LROOM[k].w - LROOM[k].w * t / T;
 }
-static int low_left(void) { return (S.sauna == 1 && S.wroom == 1 ? WORMS_X : S.sauna == 1 ? SAUNA_X : S.altar == 1 ? ALTAR_X : LOW_X) + 8; }          /* how far you can walk down there */
+static int at_worms(void) { return S.altar == 1 && S.sroom == 1 && S.wroom == 1; }   /* can you get to the worm room? */
+static int low_left(void) { return (at_worms() ? WORMS_X : S.altar == 1 && S.sroom == 1 ? SAUNA_X : S.altar == 1 ? ALTAR_X : LOW_X) + 8; }          /* how far you can walk down there */
 static int low_right(void) { return S.aqua == 1 ? AQUA_X + AQUA_W - 8 : LOW_X + LOW_W - 6; }
 static int lroom_dig_at(int x)                  /* the side room whose dig face you stand at, -1 none */
 {
-    return S.aqua != 1 && x >= HATCH_X + 5 ? LR_AQUA : S.altar != 1 && x <= LOW_X + 14 ? LR_ALTAR : S.altar == 1 && S.sauna != 1 && x <= ALTAR_X + 14 ? LR_SAUNA :
-           S.sauna == 1 && S.wroom != 1 && x <= SAUNA_X + 14 ? LR_WORMS : -1;
+    return S.aqua != 1 && x >= HATCH_X + 5 ? LR_AQUA : S.altar != 1 ? (x <= LOW_X + 14 ? LR_ALTAR : -1) :
+           S.sroom != 1 ? (x <= ALTAR_X + 14 ? LR_SAUNA : -1) : S.wroom != 1 && x <= SAUNA_X + 14 ? LR_WORMS : -1;
 }
 static int at_tank(int x) { return S.aqua == 1 && x >= AQUA_X + 2; }
 static int at_altar(int x) { return S.altar == 1 && x <= ALTAR_CX + 36 && x > ALTAR_X; }
-static int at_sauna(int x) { return S.sauna == 1 && x <= ALTAR_X && x > SAUNA_X; }
-static int at_wbed(int x) { return S.sauna == 1 && S.wroom == 1 && x <= SAUNA_X; }
+static int at_sauna(int x) { return S.altar == 1 && S.sroom == 1 && x <= ALTAR_X && x > SAUNA_X; }
+static int at_wbed(int x) { return at_worms() && x <= SAUNA_X; }
 __attribute__((noinline)) static int jars(void) { int n = 0; for (int i = 0; i < NLEG; i++) n += S.jar[i] > 0; return n; }   /* legendary fish carried */
 static int leg_have(int k) { return S.tank[k] || S.jar[k] || S.freed >> k & 1; }   /* one of each kind at most (Silver), also once it is let go */
 /* Worms make them grow (Silver, Dec 24): one worm each every leg_feed_min, full-grown after leg_worms. Then the tank is too
@@ -2115,8 +2163,8 @@ static void bunker_build(void)
         gfx_sprite_into(world_pix, PIC_WORLD_W, PIC_WORLD_H, &SPR_room_face, 0, bunker_left() - OFS - 12, ROOM_Y, 0);
     if (S.radio == 1) gfx_sprite_into(world_pix, PIC_WORLD_W, PIC_WORLD_H, &SPR_room_radio, 0, RADIO_X - OFS, ROOM_Y, 0);
     else gfx_sprite_into(world_pix, PIC_WORLD_W, PIC_WORLD_H, &SPR_room_face, 0, RADIO_X - OFS - 4, ROOM_Y, 1);   /* its own dig face */
-    if (S.low == 1) gfx_sprite_into(world_pix, PIC_WORLD_W, PIC_WORLD_H, &SPR_room_ladder, 0, LOW_X - OFS, LOW_Y, 0);
-    R.built_rooms = S.rooms; R.built_radio = S.radio; R.built_low = S.low;
+    gfx_sprite_into(world_pix, PIC_WORLD_W, PIC_WORLD_H, &SPR_room_bed, 0, LOW_X - OFS, LOW_Y, 0);
+    R.built_rooms = S.rooms; R.built_radio = S.radio;
 }
 /* Silver: "make an animation for building the room". While ACT_DIG runs, the dig face
  * moves through the soil (left for the rooms, right for the radio room) and the room is
@@ -2125,7 +2173,6 @@ static void bunker_build(void)
 static int dig_face_x(void)                     /* world x of the moving face's left column */
 {
     int T = imax(1, (int)R.phase_ms), t = imin((int)(R.now - R.act_start), T);
-    if (S.low == 2) return HATCH_X - 8 - (HATCH_X - 8 - LOW_X) * t / T;   /* the lower floor: the left edge of what is dug */
     if (S.radio == 2) return RADIO_X - 4 + (RADIO_W - 12) * t / T;
     return bunker_left() - 12 - ROOM_WS[S.rooms] * t / T;
 }
@@ -2135,14 +2182,6 @@ static void dig_anim(void)
     if (lk >= 0) {                             /* a side room: draw_lower_rooms shows it opening */
         int d = lk == LR_AQUA ? 1 : -1;
         set_px(lroom_face(lk) - 10 * d); S.face = (int8_t)d;
-        return;
-    }
-    if (R.act == ACT_DIG && S.low == 2) {      /* the ladder room opens out from the ladder both ways */
-        int T = imax(1, (int)R.phase_ms), t = imin((int)(R.now - R.act_start), T);
-        gfx_clip_x0 = dig_face_x() - OFS; gfx_clip_x1 = HATCH_X + 8 + (LOW_X + LOW_W - HATCH_X - 8) * t / T - OFS;
-        gfx_sprite_into(world_pix, PIC_WORLD_W, PIC_WORLD_H, &SPR_room_ladder, 0, LOW_X - OFS, LOW_Y, 0);
-        gfx_clip_x0 = 0; gfx_clip_x1 = 0x7fff;
-        set_px(iclamp(dig_face_x() + 10, LOW_X + 8, HATCH_X)); S.face = -1;
         return;
     }
     if (R.act != ACT_DIG || (S.radio != 2 && (!S.dig_until || S.rooms >= NROOMS))) return;
@@ -2171,11 +2210,6 @@ static void rooms_update(void)
         sfx(SFX_CATCH, 4);
         R.dirty = 1;
     }
-    if (S.low == 2 && R.act != ACT_DIG) {
-        S.low = 1; say("THE LADDER ROOM IS READY");
-        sfx(SFX_CATCH, 4);
-        R.dirty = 1;
-    }
     for (int k = 0; k < NLR; k++)
         if (*lroom(k) == 2 && R.act != ACT_DIG) {
             *lroom(k) = 1; say(k == LR_AQUA ? "THE AQUARIUM IS READY" : k == LR_ALTAR ? "THE BONE ALTAR IS READY" : k == LR_SAUNA ? "THE SMOKE SAUNA IS READY" : "THE WORM ROOM IS READY");
@@ -2187,7 +2221,7 @@ static void rooms_update(void)
         if (!busy()) say("THE FISH LUCK FADES");
         R.dirty = 1;
     }
-    if (R.built_rooms != S.rooms || R.built_radio != S.radio || R.built_low != S.low) bunker_build();
+    if (R.built_rooms != S.rooms || R.built_radio != S.radio) bunker_build();
     dig_anim();
 }
 /* A room takes the logs left on the sled first (they stay there when the box is full), then the box's (Silver, Dec 24). */
@@ -2219,7 +2253,7 @@ static void room_cost(SB *b, const RoomInfo *r)
 }
 /* Asked twice at the same dig face within dig_confirm_ms: dig. The first time (or at another face:
  * each shows its own cost first) it only notes which one asked. */
-enum { DF_ROOM, DF_LOW = 10, DF_RADIO, DF_LROOM };   /* + the room's number for DF_ROOM and DF_LROOM */
+enum { DF_ROOM, DF_RADIO = 11, DF_LROOM };   /* + the room's number for DF_ROOM and DF_LROOM */
 static int dig_sure(int face)
 {
     int sure = R.dig_ask && R.dig_face == face && R.now - R.dig_ask <= (uint32_t)TUN.dig_confirm_ms;
@@ -2240,25 +2274,6 @@ static void dig(void)
     S.dig_until = S.t + imax(1, r->dig_min);   /* dig_min 0: rooms_update finishes it after the animation */
     set_px(bunker_left() + 10); S.face = -1;
     ss(&b, "DIGGING THE "); ss(&b, r->name); ss(&b, "...");
-    sfx(SFX_CHOP, 1);
-    start_act(ACT_DIG, &SPR_a_chop, (uint32_t)imax(600, TUN.dig_anim_ms));
-}
-/* The lower floor's ladder room (Silver): dug like the radio room (A or DOWN at the ladder shows
- * the cost, again digs); the angler climbs down and digs it out round the foot of the ladder. */
-static void low_dig(void)
-{
-    SB b = sb(R.msg, sizeof R.msg);
-    if (S.low == 2) { ss(&b, "DIGGING"); return; }
-    RoomInfo r = {"LADDER ROOM", (uint8_t)TUN.low_spruce, (uint8_t)TUN.low_pine, (uint8_t)TUN.low_birch, 0};
-    if (!room_logs_ok(&r)) { ss(&b, r.name); ss(&b, ": NEED "); room_cost(&b, &r); sfx(SFX_BAD, 2); R.dig_ask = 0; return; }
-    if (!dig_sure(DF_LOW)) {
-        ss(&b, r.name); ss(&b, " "); room_cost(&b, &r);   /* the button hint says ↓:DIG */
-        return;
-    }
-    room_pay(&r);
-    S.low = 2; S.under = 2;
-    set_px(HATCH_X - 6); S.face = -1;
-    ss(&b, "DIGGING THE "); ss(&b, r.name); ss(&b, "...");
     sfx(SFX_CHOP, 1);
     start_act(ACT_DIG, &SPR_a_chop, (uint32_t)imax(600, TUN.dig_anim_ms));
 }
@@ -2322,31 +2337,35 @@ static void mine_finish(void)
     if (S.ore == 1) ss(&b, ". SMELT IT IN THE SAUNA");
     sfx(SFX_CATCH, 3);
 }
-/* The smoke sauna (Silver, Dec 23): birch logs and a ladle of water, and your energy is full at once.
- * It counts from the moment you sit down; the smoke is for show. The same heat smelts all the silver
- * ore you carry (Silver), so with ore you can heat it rested too. */
+/* The smoke sauna's heat (Silver, Dec 27: one room with the smokehouse, where logs smoke the fish and bring energy
+ * back faster than the stove or the bed): birch logs and a ladle of water keep it hot for sauna_min. He sits on the
+ * upper bench till he is rested or a button gets him up, and may sit down again while it is hot. Until the smelting
+ * has a room of its own (Silver: later) the same heat smelts all the silver ore you carry, so with ore you can sit
+ * there rested too. */
 __attribute__((noinline)) static void sauna_a(void)
 {
     SB b = sb(R.msg, sizeof R.msg);
     if (S.energy >= ENERGY_MAX && !S.ore) { ss(&b, "YOU ARE NOT WEARY"); return; }
-    if (S.box[TR_BIRCH] < TUN.sauna_logs) { ss(&b, "THE SAUNA NEEDS "); si(&b, TUN.sauna_logs); ss(&b, " "); ss(&b, TREE[TR_BIRCH].name); sfx(SFX_BAD, 2); return; }
-    if (S.water < TUN.sauna_water) { ss(&b, "NO WATER FOR THE STONES"); sfx(SFX_BAD, 2); return; }
-    S.box[TR_BIRCH] = (uint16_t)(S.box[TR_BIRCH] - TUN.sauna_logs);
-    S.water = (uint8_t)(S.water - TUN.sauna_water);
-    S.energy = ENERGY_MAX;
+    if (!S.sauna) {
+        if (S.box[TR_BIRCH] < TUN.sauna_logs) { ss(&b, "THE SAUNA NEEDS "); si(&b, TUN.sauna_logs); ss(&b, " "); ss(&b, TREE[TR_BIRCH].name); sfx(SFX_BAD, 2); return; }
+        if (S.water < TUN.sauna_water) { ss(&b, "NO WATER FOR THE STONES"); sfx(SFX_BAD, 2); return; }
+        S.box[TR_BIRCH] = (uint16_t)(S.box[TR_BIRCH] - TUN.sauna_logs);
+        S.water = (uint8_t)(S.water - TUN.sauna_water);
+        S.sauna = (uint8_t)iclamp(TUN.sauna_min, 1, 255);
+    }
     R.act_flag = S.ore;
     S.silver = (uint8_t)imin(99, S.silver + S.ore); S.ore = 0;
     set_px(SAUNA_SEAT); S.face = -1;
     R.steam_at = R.now | 1;
     ss(&b, "WATER ON THE STONES...");
-    start_act(ACT_SAUNA, &SPR_a_sit, 4800);
+    start_act(ACT_SAUNA, &SPR_a_sauna, 3600000);     /* in a towel (Silver, Dec 27); rest_update() ends it */
 }
 /* The worm room (Silver, Dec 23: "a worm growing room that needs bones to feed the worms"): a feeding of
  * wroom_bones bones grows wroom_worms worms, one after another, wroom_min minutes each (Silver, Dec 26; until then all
  * within an hour of the last feeding), also while the game is off (sim_minute). A takes the grown ones, and with none to take it feeds the bed, tap after tap: it holds any number
  * (Silver, Dec 26; it was 25). Without bones nothing grows, but nothing dies either. */
 static int wbed_wait(void) { return S.wgrow ? imax(0, S.wgrow * TUN.wroom_min - S.wgrow_min) : 0; }   /* minutes till all the fed ones have grown */
-static void wbed_feed(int n, int fat)      /* n more worms to grow, fat ones or not, after those already growing */
+static void wbed_feed(int n, int fat, int what)      /* n more worms to grow, fat ones or not, after those already growing; what he throws in: 0 bones, 1 bone meal, else the fish */
 {
     if (fat) S.bed_fat = (uint8_t)imin(255, S.bed_fat + n);
     if (!S.wgrow) S.wgrow_min = 0;
@@ -2356,7 +2375,7 @@ static void wbed_feed(int n, int fat)      /* n more worms to grow, fat ones or 
     si(&b, S.wgrow); ss(&b, fat && S.bed_fat >= S.wbed + S.wgrow ? " FAT WORMS IN " : " WORMS IN "); dur(&b, wbed_wait());
     sfx(SFX_LOG, 2);
     R.dirty = 1;
-    start_act(ACT_FARM, &SPR_a_addlog, 660);
+    start_act(ACT_FARM, &SPR_a_addlog, (uint32_t)imax(200, TUN.wfeed_ms));
 }
 /* A fish feeds the bed too (Silver, Dec 24), a little better than bones: raw, cooked or burnt, picked in the pack.
  * wbed_fish: at the bed, so A in the pack gives the fish to the worms and eats nothing. */
@@ -2400,7 +2419,7 @@ static void wbed_give(int i)
 {
     int k = S.pack[i].k;
     remove_item(i);
-    if (heap_fish()) compost_feed(TUN.worm_dig, 0); else wbed_feed(fish_worms(k), 0);
+    if (heap_fish()) compost_feed(TUN.worm_dig, 0); else wbed_feed(fish_worms(k), 0, k);
     if (spare_fish() < 0) { R.show_pack = 0; R.pack_card = 0; }   /* no more fish: back to the bed */
     else R.pack_sel = (uint8_t)(i < S.npack ? i : spare_fish());
 }
@@ -2422,9 +2441,9 @@ __attribute__((noinline)) static void wbed_a(void)
         start_act(ACT_FARM, &SPR_a_dig, (uint32_t)imax(200, TUN.worm_ms));
         return;
     }
-    if (meal) { S.bonemeal--; wbed_feed(TUN.meal_worms, 1); return; }
+    if (meal) { S.bonemeal--; wbed_feed(TUN.meal_worms, 1, 1); return; }
     S.bones = (uint16_t)(S.bones - TUN.wroom_bones);
-    wbed_feed(TUN.wroom_worms, 0);
+    wbed_feed(TUN.wroom_worms, 0, 0);
 }
 /* The aquarium (Silver): A lets the jars' fish into the tank, else feeds the hungry ones a worm each, else its sign
  * goes through the six. A full-grown fish carried goes back in only when there is nothing else to do. */
@@ -2505,7 +2524,7 @@ static void leg_free(int k, int hx)
     say("OFF YOU GO...");
     start_act(ACT_RELEASE, &SPR_a_addlog, 1500);
 }
-static int at_clothes(int x) { return PART_N && x < HATCH_X - 8 && x >= LOW_X && lroom_dig_at(x) < 0; }   /* the coat peg and boots, left of the ladder */
+static int at_bed(int x) { return x < HATCH_X - 8 && x >= LOW_X && lroom_dig_at(x) < 0; }   /* on the lower floor, left of the ladder */
 /* The radio room: dug like the others (A shows the cost, A again digs), but at the core's right wall. */
 static void radio_dig(void)
 {
@@ -3004,13 +3023,13 @@ static void cook_next(int burnt_last)
     R.act_flag = (uint8_t)burnt;
     SB b = sb(R.msg, sizeof R.msg);
     if (burnt_last) { ss(&b, "BURNT IT!"); ss(&b, " "); }
-    ss(&b, soup ? "FISH SOUP: " : S.under && S.water ? "NO SPOON FOR SOUP. FRYING " : "FRYING "); ss(&b, FISH_NAME[f]);
+    ss(&b, soup ? "FISH SOUP: " : "FRYING "); ss(&b, FISH_NAME[f]);
     if (left) { ss(&b, ", "); si(&b, left); ss(&b, " LEFT"); } else ss(&b, "...");
     start_act(ACT_COOK, soup ? &SPR_a_soup : burnt ? &SPR_a_cook_burn : &SPR_a_cook, (uint32_t)imax(200, TUN.cook_ms));
     if (burnt_last) sfx(SFX_BAD, 2);
 }
 
-/* The lines over the stove and in the smokehouse: each press hangs one fish (Silver), the heaviest raw one, so the small ones for bait stay to the last. */
+/* The lines over the stove and in the smoke sauna: each press hangs one fish (Silver), the heaviest raw one, so the small ones for bait stay to the last. */
 static int hung_done(const Item *a, int n) { int c = 0; for (int i = 0; i < n; i++) c += !is_raw(a[i].k); return c; }
 static int hung_wait(const Item *a, int n) { int m = 0; for (int i = 0; i < n; i++) if (is_raw(a[i].k)) m = imax(m, a[i].made); return m; }   /* minutes till all are done */
 static int dry_can_take(void) { return hung_done(S.dry, S.ndry) && S.npack < pack_cap(); }
@@ -3074,14 +3093,14 @@ static void dry_up(void)
     if (S.stove <= 0) { say("COLD STOVE: THE FISH WON'T DRY"); return; }
     SB b = sb(R.msg, sizeof R.msg); ss(&b, S.ndry >= MAX_DRY ? "THE LINES ARE FULL. DRY IN " : "DRY IN "); dur(&b, hung_wait(S.dry, S.ndry));
 }
-/* The smokehouse (Silver, Dec 25: "should function similar to fish drying"): the same, but a log from the box pays for
+/* Smoking, in the smoke sauna (Silver, Dec 25: "should function similar to fish drying"): the same, but a log from the box pays for
  * the next smoke_per_log fish hung, and then they smoke by themselves. */
 static void smoke_a(void)
 {
     if (smoke_can_take()) { take_down(S.smoke, &S.nsmoke, 100, " SMOKED FISH"); return; }
     if (smoke_can_hang()) {
         if (!S.smoke_paid && box_total() <= 0) { say("SMOKING NEEDS A LOG"); return; }
-        hang_start(ACT_SMOKE, room_x(RM_SMOKE) + 46);
+        hang_start(ACT_SMOKE, SAUNA_X + 46);
         return;
     }
     if (hung_done(S.smoke, S.nsmoke)) { say("PACK FULL"); return; }
@@ -3091,6 +3110,9 @@ static void smoke_a(void)
 }
 
 static void jig_start(int hi);
+#define EARTH_H 0
+#define EARTH_Y 60
+#define LIFT (TUN.view_lift + EARTH_H)
 static int view_cut_h(void);
 static int vy(int y);
 __attribute__((noinline)) static int vy_row(int y);
@@ -3136,7 +3158,7 @@ static void act_update(void)
                 h->fish = F_NONE; h->flag = 0;
                 if (!R.bottle && ++h->catches >= TUN.hole_catches) { h->empty = S.t + TUN.hole_rest_min; h->catches = 0; }
             }
-            start_phase(0, 880);
+            start_phase(0, (uint32_t)imax(400, R.bottle ? 880 : TUN.flop_ms));
             return;
         }
         if (R.phase == 1 && !R.esc) {
@@ -3180,7 +3202,7 @@ static void act_update(void)
         break;
     }
     case ACT_ADDLOG: if (stove_more()) { if (S.under) stove_next(); else tent_next(); return; } log_end(); break;
-    case ACT_CLIMB_DOWN: if (R.climb_low) say("THE LADDER ROOM"); else if (S.px >= DARK_X) say(bear_asleep() ? "THE CAVE. SOMETHING SNORES" : "THE CAVE. SOMETHING DRIPS"); else if (!unload_sled()) { say("HOME"); SFX(SFX_HATCH); } break;
+    case ACT_CLIMB_DOWN: if (R.climb_low) say("THE SLEEPING ROOM"); else if (S.px >= DARK_X) say(bear_asleep() ? "THE CAVE. SOMETHING SNORES" : "THE CAVE. SOMETHING DRIPS"); else if (!unload_sled()) { say("HOME"); SFX(SFX_HATCH); } break;
     case ACT_CLIMB_UP: say(R.climb_low ? "BUNKER" : "OUT IN THE COLD"); break;
     case ACT_CRAFT:
         if (R.act_flag != UP_SPOON) { craft_finish(R.act_flag); break; }
@@ -3196,8 +3218,9 @@ static void act_update(void)
         break;
     }
     case ACT_SAUNA:
+        R.rest_at = 0;
         if (R.act_flag) { SB b = sb(R.msg, sizeof R.msg); ss(&b, "SMELTED SILVER: +"); si(&b, R.act_flag); }
-        else say("YOU FEEL FULL OF VIGOUR");
+        else say(S.energy >= ENERGY_MAX ? "YOU FEEL FULL OF VIGOUR" : S.sauna ? "THE SAUNA IS STILL HOT" : "THE SAUNA HAS COOLED");
         SFX(SFX_DONE);
         break;
     case ACT_MINE: mine_finish(); break;
@@ -3393,7 +3416,7 @@ static const char *const NEWS[] = {
     "ZANDER TEETH: DENTISTS WORRIED.",
     "FROG IN THE BOG SLEEPS THROUGH THE WHOLE WINTER. AGAIN.",
     "TROUT REFUSES TO SWIM IN THE LAKE. 'TOO MUDDY.'",
-    "OLD SOCK FOUND IN A SMOKEHOUSE. SMELLS OF SMOKED PERCH.",
+    "OLD SOCK FOUND IN A SMOKE SAUNA. SMELLS OF SMOKED PERCH.",
     "RIVER NEIGHBOUR TAKES NO COIN, ONLY PUSKAR. HIS BOOKS ARE IN FINE ORDER, HE SAYS.",
     "ANGLER SWEARS THE SALMON THAT GOT AWAY WAS THIS LONG. LISTENERS CANNOT SEE HIS HANDS.",
     "OLDEST ANGLER BY THE LAKE SHARES HIS SECRET: 'SIT. WAIT. THEN SIT SOME MORE.'",
@@ -3436,7 +3459,7 @@ static const char *const TIPS[] = {
     "NOW AND THEN A SMALL FISH OF A STRANGE COLOUR TAKES THE KIRP. AN AQUARIUM KEEPS IT ALIVE.",
     "WORMS MAKE A LEGENDARY FISH GROW. LET A FULL-GROWN ONE GO AND ITS KIND RUNS BIGGER ALL WINTER.",
     "IN HARD FROST AND BLIZZARDS THE LEGENDARY FISH TAKE THE KIRP TWICE AS OFTEN.",
-    "WEARY? A SMOKE SAUNA BRINGS ALL YOUR STRENGTH BACK AT ONCE.",
+    "WEARY? NOTHING BRINGS YOUR STRENGTH BACK AS FAST AS A SMOKE SAUNA.",
     "MAKE A BIRCH TENT FOR THE FAR ICE. WHILE ITS STOVE BURNS, FISHING THERE TAKES NO ENERGY.",
     "A BETTER AXE IS FASTER AND SOMETIMES GIVES TWO LOGS AT ONCE. IT TAKES BONES, SO GO FISHING.",
     "A HOOKED FISH WAITS 26 HOURS FOR YOU, THEN IT IS GONE. MIND YOUR FLAGS.",
@@ -3665,7 +3688,7 @@ static void set_line(int hi, int fish)
     if (bait && fish != F_PIKE) lu = LU_SPOON;      /* the und's other fish */
     wait = hot_wait(fish, wait);                    /* the radio's fish bites sooner */
     if (S.lures & (1 << lu)) wait = wait * (100 - SHOP[lu].pct) / 100;
-    wait = imax(5, wait);
+    wait = imax(5, wait * (100 - lure_bonus()) / 100);
     h->fish = (uint8_t)fish; h->flag = 0;
     h->ready_s = R.now_s + wait;
     say(bait ? "BAITED LINE SET" : "LINE SET");
@@ -3925,9 +3948,10 @@ static void cat_offer(void)
 static int near_cat(int x) { return !S.cat_home && !S.under && iabs(x - CAT_X) <= 10; }
 
 /* Keep it or let it go (Silver, Dec 26): he holds the catch up for hold_ms() and you choose. It is in the pack already, so no answer keeps it, and so
- * does A; the pose then lasts as long as it always did (R.keep_min), so tapping A is no faster. B: a picture is taken
+ * does A, which goes straight on (Silver, Dec 27: "a: continue fishing"); the longer flop before it takes the time that saves. B: a picture is taken
  * and the fish goes back. The catch, its XP and the record stay. An undersized one let go earns respect (a list on the radio); that nature then sends
  * bigger fish is the secret, no text in the game or the guides tells of it (Silver). */
+#define KEEP_MIN_MS 400                   /* so long he has it in his hand, however fast you tap */
 static int keep_ask(void) { return R.act == ACT_LAND && R.phase == 2 && R.keep_min && !R.show_pack; }
 static void draw_fish_item(int k, int cx, int cy, int sc);
 static void send_respect(void);
@@ -4181,7 +4205,7 @@ static void beast_got_you(const char *msg)
     S.tmap = 0;
     mset(S.jar, 0, sizeof S.jar); R.leg = 0;             /* and the jars; the aquarium's fish are safe at home */
     S.hp = 1; S.starve_acc = 0; S.regen_acc = 0; S.wolf_hits = 0;   /* one whole heart */
-    S.under = 1; S.asleep = 1; set_px(OFS + 484); S.face = -1;
+    S.under = 2; S.asleep = 1; set_px(BED_SPOT); S.face = -1;
     R.wolf_mad = 0; R.wolf.xf = WOLF_HOME << 8; R.wolf.moving = 1; R.wolf.seen = 0;
     R.bear_mad = 0; R.bear.xf = BEAR_HOME << 8; R.bear.moving = 1; R.were_mad = 0; R.were.xf = LAIR_CX << 8;
     R.arr_state = 0; R.chop = -1; R.chop_to = 0; R.act = ACT_NONE; R.jig_x = 0; R.land_jig = 0; R.esc = 0; R.bottle = 0; R.flop_kind = 0; R.walking = 0; R.auto_dir = 0; R.sitting = 0;
@@ -4598,7 +4622,7 @@ static void treasure_finish(void)
         R.chest_has = CH_AXE;
         S.hatchet = 2;
         SB b = sb(R.banner, sizeof R.banner); ss(&b, "KALEV'S HATCHET!"); R.banner_until = R.now + 5000;
-        say("ON AND OFF: THE CLOTHES CORNER");
+        say("ON AND OFF: THE CHANGING ROOM");
     } else if (!S.mittens) {
         R.chest_has = CH_MITTENS;
         S.mittens = 1;
@@ -4616,10 +4640,10 @@ static void treasure_finish(void)
         else if ((r -= TUN.chest_bones_pct) < 0) { R.chest_has = CH_BONES; S.bones = (uint16_t)imin(9999, S.bones + TUN.chest_bones); ss(&b, "+"); si(&b, TUN.chest_bones); ss(&b, " BONES"); }
         else if ((r -= TUN.chest_worms_pct) < 0) { R.chest_has = CH_WORMS; worms_add(TUN.chest_worms, 0); ss(&b, "+"); si(&b, TUN.chest_worms); ss(&b, " WORMS"); }
         else if ((r -= TUN.chest_puskar_pct) < 0) { R.chest_has = CH_PUSKAR; S.puskar = (uint8_t)imin(99, S.puskar + TUN.chest_puskar); ss(&b, "+"); si(&b, TUN.chest_puskar); ss(&b, " PUSKAR"); }
-        else {                                       /* the rarest spoon, of any wood; it goes to the rack */
-            uint16_t *n = &S.spoon[rndn(NTR)][SPN_STAR];
+        else {                                       /* a fancy lure; it goes on its string */
+            uint16_t *n = &S.spoon[TR_MAPLE][SPN_GOLD];
             R.chest_has = CH_SPOON; *n = (uint16_t)imin(9999, *n + 1);
-            ss(&b, "A SPOON WITH A STAR");
+            ss(&b, "A GOLDEN LURE");
         }
     }
     SFX(SFX_LEVEL);
@@ -4701,11 +4725,11 @@ static void press_a(void)
         if (lk >= 0) lroom_dig(lk);
         else if (at_tank(x)) tank_a();
         else if (at_altar(x)) altar_a();
-        else if (at_sauna(x)) sauna_a();
+        else if (at_sauna(x)) smoke_a();
         else if (at_wbed(x)) wbed_a();
         else if (iabs(x - HATCH_X) <= 8) say("↑:CLIMB UP");
-        else if (at_clothes(x)) { R.char_open = 1; R.char_sel = 0; R.walking = 0; R.auto_dir = 0; }   /* Silver: the coat and boots left of the ladder */
-        else say("THE LADDER ROOM");
+        else if (at_bed(x)) { S.asleep = 1; R.walking = 0; set_px(BED_SPOT); S.face = -1; say("SLEEPING... ZZZ"); R.dirty = 1; }
+        else say("THE SLEEPING ROOM");
         return;
     }
     if (z == Z_BUNKER) {
@@ -4716,7 +4740,6 @@ static void press_a(void)
         case SP_SHOP: R.craft_open = 1; return;
         case SP_SHED: { SB b = sb(R.msg, sizeof R.msg); log_counts(&b); return; }
         case SP_CELLAR: cellar_store(); return;
-        case SP_SMOKE: smoke_a(); return;
         case SP_STILL: still_a(); return;
         case SP_RDIG: radio_dig(); return;
         case SP_RADIO:
@@ -4726,14 +4749,12 @@ static void press_a(void)
             say("RADIO ON");
             sfx(SFX_LOG, 1);
             return;
-        case SP_LADDER: if (S.low != 1) low_dig(); else say("↑:CLIMB OUT ↓:DOWN"); return;
-        case SP_BED:
-            S.asleep = 1; R.walking = 0; set_px(OFS + 484); S.face = -1;
-            say("SLEEPING... ZZZ");
-            R.dirty = 1;
+        case SP_LADDER: say("↑:CLIMB OUT ↓:DOWN"); return;
+        case SP_CLOTHES:                                    /* Silver: the coat and boots right of the ladder */
+            if (PART_N) { R.char_open = 1; R.char_sel = 0; R.walking = 0; R.auto_dir = 0; } else say("THE CHANGING ROOM");
             return;
         case SP_STOVE: break;
-        default: say("STOVE < LADDER > BED"); return;
+        default: say("STOVE < LADDER. BED BELOW"); return;
         }
         if (S.stove <= 0) { say("COLD STOVE. ↓:ADD LOG"); return; }
         /* Silver: potatoes are money (and later moonshine), not food: no baking */
@@ -4929,13 +4950,16 @@ static void roll_size(int f, int x, int pulled)
     hi2 += far * (hi2 - lo) / 10;               /* Silver, Dec 22: the fish like the shore too, only the biggest keep to the deep */
     int r = rndn(1000);
     if (luck_on() && rndn(100) < TUN.luck_pct) r = imax(r, rndn(1000));   /* the altar (Silver): big ones a bit likelier */
-    if (pulled) r = imax(r, rndn(1000));   /* pulled out in time (Dec 26): the same second try */
+    int r2 = rndn(1000);
+    if (pulled) r = imax(r, r2);           /* pulled out in time (Dec 26): the same second try */
+    uint32_t rest = hash32(rnd());         /* the dice after the tries, however many those are: what you see on the hook stays (catch_size) */
     int fat = (R.jig_x || R.land_jig) && R.jig_worm == 2;
     for (int i = 0; fat && i < TUN.fat_tries; i++) r = imax(r, rndn(1000));   /* a fat worm (Silver, Dec 26: bigger fish, not faster bites) */
     if ((R.jig_x || R.land_jig) && R.jig_dep == DEP_BOT && f != F_SALMON)   /* the bigger ones keep to the bottom (Dec 26); the salmon bites only there and is hard enough to land */
         for (int i = 0; i < TUN.deep_tries; i++) r = imax(r, rndn(1000));
     for (int i = 0; S.thanks && i < TUN.thanks_tries; i++) r = imax(r, rndn(1000));   /* nature's thanks: each fish landed takes one (land_finish) */
     if (leg_freed(f)) r = imax(r, rndn(1000));      /* its legend was let go (Silver, Dec 24): the same second try, every time */
+    S.rng = rest;
     int top = imax(1, TUN.max_lvl) * 100, miss = imax(0, TUN.max_lvl - l) * TUN.size_lvl_pct;   /* Silver, Dec 22: the level matters only a little */
     int skew = (r * r / 1000 * miss + r * (top - miss)) / top;
     int mm = lo * 10 + skew * (hi2 - lo) / 100;
@@ -4959,6 +4983,19 @@ static void roll_size(int f, int x, int pulled)
     R.fish_cm = mm / 10;
     R.fish_g = (int)((int64_t)mm * mm * mm * GK[fish_ok(f)] / 10000 * (950 + rndn(101)) / 1000000);
 }
+/* The size of the fish at the kirp (h 0) or on h's und is settled before you land it, so it can be seen (Silver, Dec 28: sizes as they really are): dice of its own, from the
+ * kirp's draw (kirp_key) or the second the und's fish bites. A small fish so doesn't get bigger by moving the kirp or loading again. */
+static void catch_size(const Hole *h, int f, int x, int pulled)
+{
+    uint32_t rng = S.rng;
+    int jx = R.jig_x;
+    uint8_t lj = R.land_jig;
+    if (h) { R.jig_x = 0; R.land_jig = 0; }                 /* no worm, no depth */
+    S.rng = hash32((h ? S.wx_seed ^ hash32((uint32_t)h->ready_s) ^ (uint32_t)h->x * 2654435761u : R.jig_key) + (uint32_t)f * 0x9E3779B1u);
+    roll_size(f, x, pulled);
+    S.rng = rng; R.jig_x = jx; R.land_jig = lj;
+}
+#define seen_cm(h, f, x) 0                                  /* the small picture: the middle of its kind */
 /* How a hooked fish lies in the water (Silver, Dec 26: pulling it in more realistic, then dialled down a bit; the angles and speeds are Claude's). The line holds it by the
  * mouth and the body follows: nose up when it is reeled in, hanging down from the line near the ice, nose down when it runs. It turns round
  * in a quarter of a second, and its tail beats as hard as it swims. Only looks: the meter and the reel know nothing of it. */
@@ -5045,7 +5082,7 @@ static void land(int hi)
     {
         if (S.npack >= pack_cap()) { say("PACK FULL"); return; }
         int f = h->fish;
-        if (!(R.land_jig && R.strike && R.sized)) roll_size(f, h->x, R.land_jig && R.strike);   /* one you fought has its size since it was hooked */
+        if (!(R.land_jig && R.strike && R.sized)) catch_size(R.land_jig ? 0 : h, f, h->x, R.land_jig && R.strike);   /* one you fought has its size since it was hooked */
         R.sized = 0;
         R.leg = R.land_jig ? R.jig_leg : 0;
         if (R.leg) { R.fish_cm = 5 + rndn(5); R.fish_g = imax(1, R.fish_cm * R.fish_cm * R.fish_cm * GK[fish_ok(f)] / 10000); }   /* small (Silver) */
@@ -5065,16 +5102,12 @@ static void land(int hi)
     }
 }
 
-/* Which kirp is on the line, the frame of kirp.png (Silver, Dec 23: each looks different): the silver
- * kirp, its own look for each star, else the neighbour's lure in its own water, else the one you start with. */
+/* Which kirp is on the line, the frame of kirp.png (Silver, Dec 23: each looks different): the neighbour's
+ * lure in its own water, else the one you start with. Frames 1, 4 and 5 were the silver kirp's. */
 static int kirp_look(int river)
 {
-    if (S.sil_kirp) return S.sil_kirp == 1 ? 1 : imin(S.sil_kirp, 3) + 2;
     return S.lures & (1 << (river ? LU_MINNOW : LU_JIG)) ? (river ? 3 : 2) : 0;
 }
-
-/* How much sooner (%) bites come with the silver kirp at tier t (Silver, Dec 23: 3 tiers) */
-static int kirp_pct(int t) { return t ? imin(100, TUN.silver_kirp_pct + TUN.silver_kirp_step_pct * (t - 1)) : 0; }
 
 /* Jigging: stay at an empty hole working the lure; a perch takes it in about
  * TUN.jig_wait_s (a little faster with Fishing level, and with the rod). Moving or any
@@ -5132,7 +5165,7 @@ __attribute__((noinline)) static int fight_room(int hx, int row, int dir)      /
 }
 static void fight_start(void)
 {
-    if (!R.jig_leg && !R.jig_bottle) { roll_size(R.jig_fish, R.jig_x, 1); R.sized = 1; }
+    if (!R.jig_leg && !R.jig_bottle) { catch_size(0, R.jig_fish, R.jig_x, 1); R.sized = 1; }
     R.fight = (uint8_t)fight_str();
     R.jig_bite = 2; R.reel = 0; R.reel_up = R.reel_on = 1; R.reel_last = R.reel_snd = R.now;
     R.pull = 0; R.swim = 0; R.run_dir = 0; R.look = 1; R.fight_ms = 500 + rndn(400);
@@ -5243,7 +5276,7 @@ static void jig_draw(Hole *h, int left_pm)
                      : (TUN.jig_wait_s * top - (TUN.jig_wait_s - TUN.jig_top_s) * l) * jit / (100 * top);
     if (R.jig_worm) wait = wait * imax(0, 100 - TUN.worm_pct) / 100;
     else if (S.lures & (1 << lu)) wait = wait * (100 - SHOP[lu].pct) / 100;
-    wait = wait * (100 - kirp_pct(S.sil_kirp)) / 100;   /* Silver, Dec 23: in the lake and the river */
+    wait = wait * (100 - lure_bonus()) / 100;
     if (on_far(h->x)) wait = wait * TUN.far_wait_pct / 100;
     wait = imax(5, wait * rod_wait_pct() / 100);
     if (working_fast()) R.tap_key[R.jig_dep] = key;   /* the last tap still counts */
@@ -5275,8 +5308,11 @@ static int jig_go(int hi)
 static void jig_start(int hi)
 {
     if (!jig_go(hi)) return;
-    if (R.jig_worm) { SB b = sb(R.msg, sizeof R.msg); int fat = R.jig_worm == 2; ss(&b, fat ? "FAT WORM ON THE HOOK, " : "WORM ON THE HOOK, "); si(&b, fat ? S.fat : S.worms); ss(&b, " LEFT"); }
-    else say("JIGGING WITH THE LURE");
+    int fat = R.jig_worm == 2, best = lure_best();
+    SB b = sb(R.msg, sizeof R.msg);
+    if (R.jig_worm) { ss(&b, fat ? "FAT WORM ON THE HOOK, " : "WORM ON THE HOOK, "); si(&b, fat ? S.fat : S.worms); ss(&b, " LEFT"); }
+    if (best >= 0) { if (R.jig_worm) ss(&b, ", "); ss(&b, LURE_NAME[best]); ss(&b, " -"); si(&b, lure_bonus()); ss(&b, "%"); }      /* the carved one works too */
+    else if (!R.jig_worm) ss(&b, "JIGGING WITH THE LURE");
 }
 static int jig_left_ms(void) { return (int32_t)(R.jig_end - R.now); }
 static int jig_seen(void) { return jig_left_ms() / 1000 <= JIG_SEEN_S; }
@@ -5385,6 +5421,16 @@ static void stove_log(void)               /* DOWN at the stove at home (Silver, 
 }
 
 static int long_wants(int hi) { int a, b; return net_fits(hi) == F_LONG && gear_ends(F_LONG, &a, &b) == 1 && !on_river(S.holes[hi].x); }   /* its second end goes in here, and then its hooks are baited */
+/* How many rows lower than its picture the hatch lies */
+#define HATCH_LOW 0
+#define LID_STEP (HATCH_LOW ? 8 : 9)    /* of the climb's 12 steps up: your head is at the hatch's lid */
+static int hatch_deep(void)             /* the snow on the shut lid, 0-80, 16 a layer */
+{
+    int snow = 0, in = imax(0, (int)(S.t - S.shut_at)), from = 0, need = imax(1, TUN.hatch_snow_min);
+    for (int step = need; snow < 5 && in >= need; snow++) { from = need; need += step *= 2; }
+    return snow * 16 + (snow < 5 ? (in - from) * 16 / (need - from) : 0);
+}
+static int hatch_snow(void) { return hatch_deep() / 16; }   /* its layers, 0-5 */
 static void press_up(void)
 {
     if (busy()) return;
@@ -5396,6 +5442,7 @@ static void press_up(void)
     }
     if (z == Z_LOW) {
         if (at_wbed(x)) { wbed_up(); return; }
+        if (at_sauna(x)) { smoke_a(); return; }           /* UP as at the stove, or A */
         if (iabs(x - HATCH_X) <= 8) {
             S.under = 1; set_px(HATCH_X);
             say("CLIMBING...");
@@ -5405,15 +5452,16 @@ static void press_up(void)
     }
     if (z == Z_BUNKER) {
         if (iabs(x - HATCH_X) <= 8) {
+            R.lid_snow = hatch_snow(); R.lid_deep = hatch_deep();
             S.under = 0; set_px(HATCH_X);
             say("CLIMBING...");
             start_act(ACT_CLIMB_UP, &SPR_a_climb, 900);
+            R.lid_t = R.now + R.phase_ms * LID_STEP / 12;
             return;
         }
         if (spot(x) == SP_CELLAR) { cellar_open(); return; }
-        if (spot(x) == SP_SHOP) { R.craft_open = 2; R.msg[0] = 0; return; }
+        if (spot(x) == SP_SHOP) { R.craft_open = 2; R.rack_sel = (uint8_t)imax(0, lure_best()); R.msg[0] = 0; return; }
         if (spot(x) == SP_STOVE) { dry_up(); return; }
-        if (spot(x) == SP_SMOKE) { smoke_a(); return; }   /* UP as at the stove, or A */
         return;
     }
     if (heap_fish()) { wbed_up(); return; }
@@ -5477,8 +5525,7 @@ static void press_down(void)
         start_act(ACT_CLIMB_DOWN, &SPR_a_climb, 900);
         return;
     }
-    if (z == Z_BUNKER && iabs(x - HATCH_X) <= 8) {   /* on down to the lower floor, or dig it first */
-        if (S.low != 1) { low_dig(); return; }
+    if (z == Z_BUNKER && iabs(x - HATCH_X) <= 8) {   /* on down to the lower floor */
         S.under = 2; set_px(HATCH_X); S.face = -1;
         say("CLIMBING DOWN...");
         start_act(ACT_CLIMB_DOWN, &SPR_a_climb, 900); R.climb_low = 1;
@@ -5486,6 +5533,7 @@ static void press_down(void)
     }
     if (z == Z_LOW && at_tank(x)) { tank_take(); return; }
     if (z == Z_BUNKER && spot(x) == SP_STOVE) { stove_log(); return; }
+    if (z == Z_LOW && at_sauna(x)) { sauna_a(); return; }   /* logs go in with DOWN here too */
     if (z != Z_ICE) return;
     int hi = hole_at(x);
     if (hi < 0 && in_tent(x)) { tent_log(); return; }   /* as at home: anywhere in the tent but at its hole (Silver, Dec 23: A is for drilling) */
@@ -5609,14 +5657,13 @@ static int info_at(int x, int *undug)
         int k = lroom_dig_at(x);
         *undug = k >= 0;
         if (k >= 0) return k == LR_AQUA ? RT_AQUA : k == LR_ALTAR ? RT_ALTAR : k == LR_SAUNA ? RT_SAUNA : RT_WORMS;   /* the room to come, not the one you stand in */
-        return at_tank(x) ? RT_AQUA : at_altar(x) ? RT_ALTAR : at_sauna(x) ? RT_SAUNA : at_wbed(x) ? RT_WORMS : RT_LADDER;
+        return at_tank(x) ? RT_AQUA : at_altar(x) ? RT_ALTAR : at_sauna(x) ? RT_SAUNA : at_wbed(x) ? RT_WORMS : RT_BED;
     }
     if (z != Z_BUNKER) return -1;
     int sp = spot(x);
     if (sp == SP_DIG) { *undug = 1; return S.rooms; }
     if (x >= RADIO_X - 5) { *undug = S.radio != 1; return RT_RADIO; }
-    if (sp == SP_LADDER && S.low != 1) { *undug = 1; return RT_LADDER; }
-    return sp >= SP_SHOP && sp < SP_SHOP + NROOMS ? sp - SP_SHOP : sp == SP_STOVE ? RT_STOVE : sp == SP_BED ? RT_BED : RT_HOME;
+    return sp >= SP_SHOP && sp < SP_SHOP + NROOMS ? sp - SP_SHOP : sp == SP_STOVE ? RT_STOVE : sp == SP_CLOTHES ? RT_CLOTHES : RT_HOME;
 }
 /* B (Silver, Dec 20): the bow, anywhere outside and in the cave; at home the room's info (Silver,
  * Dec 22). Eating is in the pack only (TIME, pick a fish, A); staying home still eats by itself. */
@@ -5651,15 +5698,15 @@ static void eat_item(int i)
     start_act(ACT_EAT, &SPR_a_eat, 960);
 }
 
-/* The fish cellar has 7 tiers, the pack 5, the sled 4, rod, silver kirp and woodshed 3, the bow 2 (the second of maple), arrows are made again and again,
+/* The fish cellar has 7 tiers, the pack 5, the sled 4, rod and woodshed 3, the bow 2 (the second of maple), arrows are made again and again,
  * skis once. */
-static int tier_max(int u) { return u == UP_AXE ? NAXE : u == UP_PACK ? NPACK : u == UP_MEAL || u == UP_TIPS || u == UP_SPOON || u == UP_CORD ? 99 : u == UP_TENT || u == UP_NET || u == UP_LONG ? 1 : u == UP_SLED ? 4 : u == UP_CELLAR ? NCELLAR : u == UP_KIRP || u == UP_BUCKET || u == UP_SHED || u < UP_BOW ? 3 : u == UP_BOW || u >= UP_BUCKET ? 2 : u == UP_SKIS ? 1 : 99; }
-static int tier_of(int u) { return u == UP_AXE ? S.axe : u == UP_NET ? S.net_min > 0 : u == UP_LONG ? S.long_min > 0 : u == UP_SKIS ? S.skis : u == UP_TENT ? S.tent : u == UP_BUCKET ? S.bucket : u == UP_CELLAR ? S.cellar_tier : u == UP_SHED ? S.shed_tier : u == UP_PACK ? S.pack_tier : u == UP_STILL ? S.still_tier : u == UP_KIRP ? S.sil_kirp : u == UP_ARROWS || u == UP_TIPS || u == UP_SPOON || u == UP_CORD || u == UP_MEAL ? 0 : S.tier[u]; }
+static int tier_max(int u) { return u == UP_AXE ? NAXE : u == UP_PACK ? NPACK : u == UP_MEAL || u == UP_TIPS || u == UP_SPOON || u == UP_CORD ? 99 : u == UP_TENT || u == UP_NET || u == UP_LONG ? 1 : u == UP_SLED ? 4 : u == UP_CELLAR ? NCELLAR : u == UP_BUCKET || u == UP_SHED || u < UP_BOW ? 3 : u == UP_BOW || u >= UP_BUCKET ? 2 : u == UP_SKIS ? 1 : 99; }
+static int tier_of(int u) { return u == UP_AXE ? S.axe : u == UP_NET ? S.net_min > 0 : u == UP_LONG ? S.long_min > 0 : u == UP_SKIS ? S.skis : u == UP_TENT ? S.tent : u == UP_BUCKET ? S.bucket : u == UP_CELLAR ? S.cellar_tier : u == UP_SHED ? S.shed_tier : u == UP_PACK ? S.pack_tier : u == UP_STILL ? S.still_tier : u == UP_ARROWS || u == UP_TIPS || u == UP_SPOON || u == UP_CORD || u == UP_MEAL ? 0 : S.tier[u]; }
 static int cord_cost(int u) { return u == UP_BOW ? TUN.bow_cord : u == UP_NET ? TUN.net_cord : u == UP_LONG ? TUN.long_cord : u == UP_PACK && (S.pack_tier == 2 || S.pack_tier == 3) ? TUN.pack_cord : 0; }   /* the bowstring and the net (Dec 25), the bigger packs' straps */
 static int fish_need(int u) { return u == UP_NET ? TUN.net_lv : u == UP_LONG ? TUN.long_lv : 0; }
 static int axe_lv(int t) { return t <= 1 ? TUN.axe1_lv : t == 2 ? TUN.axe2_lv : t == 3 ? TUN.axe3_lv : t == 4 ? TUN.axe4_lv : TUN.axe5_lv; }
 static int wood_need(int u) { return u == UP_AXE ? axe_lv(S.axe + 1) : 0; }
-static int silver_cost(int u) { return u == UP_TIPS ? TUN.silver_per_tips : u == UP_KIRP ? TUN.silver_per_kirp : (u == UP_CELLAR || u == UP_SHED) && tier_of(u) == 2 ? TUN.silver_per_store : u == UP_SLED && tier_of(u) == 3 ? TUN.silver_per_sled : u == UP_AXE && S.axe == NAXE - 1 ? TUN.silver_per_axe : u == UP_PACK && S.pack_tier == NPACK - 1 ? TUN.silver_per_pack : 0; }
+static int silver_cost(int u) { return u == UP_TIPS ? TUN.silver_per_tips : (u == UP_CELLAR || u == UP_SHED) && tier_of(u) == 2 ? TUN.silver_per_store : u == UP_SLED && tier_of(u) == 3 ? TUN.silver_per_sled : u == UP_AXE && S.axe == NAXE - 1 ? TUN.silver_per_axe : u == UP_PACK && S.pack_tier == NPACK - 1 ? TUN.silver_per_pack : 0; }
 static int roe_cost(int u) { return u == UP_CELLAR && S.cellar_tier >= CELLAR_LOGS ? TUN.roe_per_cellar : 0; }
 /* the stores grow only once their room is dug */
 static int store_dug(int u) { return u == UP_CELLAR ? S.rooms > RM_CELLAR : u == UP_SHED ? S.rooms > RM_SHED : u == UP_STILL ? S.rooms > RM_STILL : 1; }
@@ -5723,7 +5770,6 @@ static void craft_finish(int u)
     else if (u == UP_NET) { S.net_min = 1; ss(&b, "THE NET IS READY. DRILL TWO HOLES CLOSE TOGETHER"); }
     else if (u == UP_CORD) { S.fibres = (uint8_t)(S.fibres - TUN.cord_fibres); S.cord++; ss(&b, "CORD: "); si(&b, S.cord); }
     else if (u == UP_TIPS) { S.sil_arrows = (uint8_t)(S.sil_arrows + imin(plain_arrows(), TUN.silver_tips)); ss(&b, "SILVER ARROWS: "); si(&b, S.sil_arrows); }
-    else if (u == UP_KIRP) { if (++S.sil_kirp > 1) { ss(&b, UP_NAME[u]); ss(&b, " UPGRADED TO "); si(&b, S.sil_kirp); } else ss(&b, "A SILVER KIRP! IT GLITTERS"); }
     else if (u == UP_BOW) { if (++S.tier[u] > 1) ss(&b, "MAPLE BOW: FAST, FLIES FAR"); else ss(&b, "A BOW! OUTSIDE HOLD B, LET GO"); }
     else if (u == UP_SKIS) { S.skis = 1; ss(&b, "SKIS! FASTER ON SNOW AND ICE"); }
     else if (u == UP_TENT) { S.tent = 1; tent_ice(); ss(&b, "THE TENT STANDS ON THE FAR ICE"); }
@@ -5739,7 +5785,7 @@ static void craft_finish(int u)
     R.dirty = 1;
 }
 
-/* One spoon is done (Silver, Dec 24: one log, one spoon). Returns 1 to carve the next: it goes on by itself while there is
+/* One spoon lure is done (Silver, Dec 24: one log each). Returns 1 to carve the next: it goes on by itself while there is
  * that wood and more than spoon_keep logs in the box, so the stove keeps some. The first one never asks about those. */
 static int spoon_xp(int wood) { return wood == TR_SPRUCE ? TUN.spoon_xp_spruce : wood == TR_PINE ? TUN.spoon_xp_pine : wood == TR_BIRCH ? TUN.spoon_xp_birch : TUN.spoon_xp_maple; }
 __attribute__((noinline)) static int spoon_finish(void)
@@ -5747,22 +5793,24 @@ __attribute__((noinline)) static int spoon_finish(void)
     int wood = WOOD_ORDER[R.spoon_wood], l0 = lv(S.craft_xp);
     if (!*box_of(wood)) return 0;             /* the stove took it meanwhile */
     (*box_of(wood))--;
-    int r = rndn(100), d = (r -= TUN.spoon_star_pct) < 0 ? SPN_STAR : (r -= TUN.spoon_fish_pct) < 0 ? SPN_FISH : r < TUN.spoon_heart_pct ? SPN_HEART : SPN_PLAIN;
-    uint16_t *n = &S.spoon[wood][d];
-    int first = !*n;
+    int q = R.spoon_wood + 1;                 /* the luck by wood: spruce a quarter of the spoon_*_pct .. maple all of it */
+    int r = rndn(100 * NTR), d = (r -= q * TUN.spoon_gold_pct) < 0 ? SPN_GOLD : (r -= q * TUN.spoon_perch_pct) < 0 ? SPN_PERCH : r < q * TUN.spoon_red_pct ? SPN_RED : SPN_PLAIN;
+    if (S.silver >= TUN.silver_per_lure && rndn(100 * NTR) < q * TUN.spoon_silver_pct) { d = SPN_SILVER; S.silver = (uint8_t)(S.silver - TUN.silver_per_lure); }      /* the top one takes some silver, but only when it comes out */
+    uint16_t *n = lure_n(wood, d);
+    int t = d == SPN_PLAIN ? R.spoon_wood : NTR + d - 1, first = !lure_have(t);
     *n = (uint16_t)imin(9999, *n + 1);
     R.spoon_n++; R.spoon_new = (uint16_t)(R.spoon_new + first);
-    R.spoon_card = (uint8_t)(wood * NSPOON + d); R.spoon_first = (uint8_t)first; R.spoon_until = R.now + 2500;
+    R.spoon_card = (uint8_t)t; R.spoon_first = (uint8_t)first; R.spoon_until = R.now + 2500;
     S.craft_xp += spoon_xp(wood);
     pop_xp(spoon_xp(wood));
     R.dirty = 1;
     int more = !R.spoon_stop && *box_of(wood) && box_total() > TUN.spoon_keep;
-    if (first && spoon_kinds() == NTR * NSPOON) SFX(SFX_LEVEL); else if (first) SFX(SFX_GIFT); else sfx(SFX_CHOP, 1);
+    if (first && spoon_kinds() == NLT) SFX(SFX_LEVEL); else if (first) SFX(SFX_GIFT); else sfx(SFX_CHOP, 1);
     if (lv(S.craft_xp) > l0) banner("CRAFTING", lv(S.craft_xp));
     if (more) return 1;
     SB b = sb(R.msg, sizeof R.msg);
-    if (first && spoon_kinds() == NTR * NSPOON) ss(&b, "YOU HAVE EVERY SPOON!");
-    else { ss(&b, "SPOONS CARVED: "); si(&b, R.spoon_n); if (R.spoon_new) { ss(&b, ", NEW: "); si(&b, R.spoon_new); } }
+    if (first && spoon_kinds() == NLT) ss(&b, "YOU HAVE EVERY LURE!");
+    else { ss(&b, "LURES CARVED: "); si(&b, R.spoon_n); if (R.spoon_new) { ss(&b, ", NEW: "); si(&b, R.spoon_new); } }
     return 0;
 }
 
@@ -5883,7 +5931,7 @@ static uint8_t pal_find(uint32_t rgb)
 static void draw_angler_body(const Sprite *a, int f, int x, int y, int flip, int scale)
 {
     const Sprite *p = parts_of(&a);
-    int suit = S.bear_suit == 2 && p, whead = S.wolf_head == 2 && p;
+    int bath = a == &SPR_a_sauna, suit = S.bear_suit == 2 && p && !bath, whead = S.wolf_head == 2 && p && !bath;      /* the suit and the wolf's head come off in the sauna */
     if (!p && scale == 1) { gfx_sprite(a, f, x, y, flip); return; }
     look_build();
     uint8_t fur = pal_find(0x7a4a2a), light = pal_find(0xa8683a);
@@ -5954,7 +6002,7 @@ static int char_rows(uint8_t *r)
     return n;
 }
 
-/* GAME menu items. CHARACTER moved to the clothes corner of the ladder room (Silver, Dec 21). */
+/* GAME menu items. CHARACTER moved to the clothes in the bunker (Silver, Dec 21), the changing room now. */
 enum { MI_CONTINUE, MI_CHARACTER, MI_NEW, MI_LANG, MI_MODE, MI_HELP, MI_CODE, MI_NAME, NMI };
 static int menu_items(uint8_t *it)
 {
@@ -6045,7 +6093,7 @@ static void act_stop(void)
 {
     R.dirty = 1;
     if (R.act == ACT_LAND) { R.jig_quit = 1; say("STOPPED JIGGING"); return; }
-    if (R.act == ACT_SAUNA) { R.phase_ms = 0; return; }  /* the heat has done its work: he only gets up sooner */
+    if (R.act == ACT_SAUNA) { R.phase_ms = 0; return; }  /* he gets up; the stones stay hot for sauna_min */
     if (R.act == ACT_DRILL && S.nholes) S.nholes--;      /* the hole begun is the last one */
     R.act = ACT_NONE; R.chop = -1;
     R.sfx_n = R.sfx_i = 0;                               /* the drill falls silent */
@@ -6249,8 +6297,11 @@ static void input(uint32_t dt)
         if (pr) { S.asleep = 0; say("YOU WAKE UP"); R.dirty = 1; }
         return;
     }
-    if (R.craft_open == 2) {                  /* the spoon rack */
-        if (pr & (BTN_A | BTN_B | BTN_TIME | BTN_UP | BTN_DOWN)) R.craft_open = 0;
+    if (R.craft_open == 2) {                  /* the lure rack */
+        if (pr & (BTN_LEFT | BTN_RIGHT)) R.rack_sel = (uint8_t)((R.rack_sel + ((pr & BTN_LEFT) ? NLT - 1 : 1)) % NLT);
+        if (pr & (BTN_UP | BTN_DOWN)) R.rack_sel = (uint8_t)((R.rack_sel + NLT / 2) % NLT);
+        if (pr & (BTN_LEFT | BTN_RIGHT | BTN_UP | BTN_DOWN)) sfx(SFX_LOG, 1);
+        if (pr & (BTN_A | BTN_B | BTN_TIME)) R.craft_open = 0;
         return;
     }
     if (R.craft_open) {
@@ -6308,7 +6359,7 @@ static void input(uint32_t dt)
         pr &= ~BTN_A;
     }
     if (keep_ask() && (pr & (BTN_A | BTN_B))) {
-        if (pr & BTN_B) let_go(); else { R.phase_ms = R.keep_min; R.keep_min = 0; }
+        if (pr & BTN_B) let_go(); else { R.phase_ms = (uint32_t)imax((int)(R.now - R.phase_start), KEEP_MIN_MS); R.keep_min = 0; }
         pr &= ~(BTN_A | BTN_B);
     }
     if ((pr & BTN_B) && !R.show_pack && act_stoppable()) { act_stop(); return; }
@@ -6443,18 +6494,22 @@ static int anim_frame(const Sprite *s, uint32_t start)
  * and picture rows view_cut_y .. view_cut_y + view_cut_h - 1 are left out (a lower bunker,
  * a shallower lake). Every world y in this file is a picture row; vy() turns it into a
  * screen row. Sprites keep their bottom edge on the mapped row, so things standing on a
- * floor stay on it whatever the cut. */
+ * floor stay on it whatever the cut. The snow lies EARTH_H rows lower still and as many rows of
+ * earth from EARTH_Y on are left out, so everything from there down is where it was. */
 static int view_cut_h(void) { return imax(0, TUN.view_cut_h); }
 static int vy(int y)
 {
     int c = iclamp(y - TUN.view_cut_y, 0, view_cut_h());
-    return y + TUN.view_lift - c;
+    return y + LIFT - c - iclamp(y - EARTH_Y, 0, EARTH_H);
 }
-__attribute__((noinline)) static int vy_row(int y) { y -= TUN.view_lift; return y < TUN.view_cut_y ? y : y + view_cut_h(); }   /* back: the picture row at a screen row */
-static uint32_t hash32(uint32_t h) { h ^= h >> 16; h *= 0x7feb352du; h ^= h >> 15; h *= 0x846ca68bu; h ^= h >> 16; return h; }
+__attribute__((noinline)) static int vy_row(int y) { y -= LIFT; if (y >= EARTH_Y) y += EARTH_H; return y < TUN.view_cut_y ? y : y + view_cut_h(); }   /* back: the picture row at a screen row */
+static int earth(int y) { return y < EARTH_Y ? y : y + EARTH_H; }   /* the row as deep under the snow as y would be with no earth left out */
 static void spr_world(const Sprite *s, int f, int wx, int wy, int flip)
 {
-    gfx_sprite(s, f, wx - cam, vy(wy + s->h) - s->h, flip);
+    int top = wy < EARTH_Y && wy + s->h > EARTH_Y;         /* from over the snow or the ice to under it, like a hole or the cave's roof: it keeps to the snow */
+    if (EARTH_H && top && wy + s->h < 66) gfx_clip_y1 = vy(62) + 3;   /* a hole in the ice, which lost 2 rows there: no deeper under it than before */
+    gfx_sprite(s, f, wx - cam, top ? vy(wy) : vy(wy + s->h) - s->h, flip);
+    gfx_clip_y1 = 0x7fff;
 }
 /* Fish in the water (Silver: "blend them in, not stickers"): every colour pulled toward the
  * lake's teal, more the deeper they swim (tune fish_tint / fish_tint_deep, % of the way). */
@@ -6574,9 +6629,10 @@ static int true_pct(int f, int cm)
 {
     int lo, hi;
     f = fish_ok(f); fish_cm_range(f, &lo, &hi);
-    int len = imax(FISH_MIN, ((cm > 0 ? cm : (lo + hi) / 2) * TUN.fish_px_m + 50) / 100);
-    if (len > TUN.fish_big_px) len = TUN.fish_big_px + (len - TUN.fish_big_px) * TUN.fish_big_pct / 100;
-    return imin(200, (len * 100 + BODY[f] / 2) / BODY[f]);
+    int m = TUN.fish_px_m, big = TUN.fish_big_px, pct = TUN.fish_big_pct, most = 200, least = FISH_MIN;
+    int len = imax(least, ((cm > 0 ? cm : (lo + hi) / 2) * m + 50) / 100);
+    if (len > big) len = big + (len - big) * pct / 100;
+    return imin(most, (len * 100 + BODY[f] / 2) / BODY[f]);
 }
 /* A fish in the water like spr_water, at pct % of its picture. While one is on the kirp, those near it are only half there, so you see
  * which is yours (mine: this one is) */
@@ -6599,10 +6655,11 @@ __attribute__((noinline)) static void draw_sized_fish(const Sprite *s, int f, in
             if (c != GFX_KEY && sx >= 0 && sx < SCREEN_W && sy >= 0 && sy < SCREEN_H && !(thin && ((sx ^ sy) & 1))) g_fb[sy * SCREEN_W + sx] = map ? map[c] : c;
         }
 }
+#define BLACK_D 134
 /* The live bait on an und (Silver: the actual small fish): hooked through the back, it swims to and
  * fro as far as the line lets it and tugs now and then. With a big fish near (scared) it pulls away
- * from it and trembles. Draws the line down from the tip-up too, its end leaning after the fish; returns its x. */
-__attribute__((noinline)) static int draw_bait_fish(int kind, int hx, int end, uint32_t seed, int scared)
+ * from it and trembles (2: that one comes from the right). cm: its length, 0 = not known. Draws the line down from the tip-up too, its end leaning after the fish; returns its x. */
+__attribute__((noinline)) static int draw_bait_fish(int kind, int cm, int hx, int end, uint32_t seed, int scared)
 {
     const Sprite *s = swim_spr(kind);
     int px_ = kind == F_PERCH ? 12 : kind == F_RUFF ? 10 : 8, py_ = kind == F_PERCH ? 5 : kind == F_RUFF ? 4 : 1;   /* where the hook sits in the picture */
@@ -6612,9 +6669,9 @@ __attribute__((noinline)) static int draw_bait_fish(int kind, int hx, int end, u
     if (tug) dx += (in / 100) & 1 ? 2 : 1;
     if (back) dx = -dx;
     int dy = (int)(t / 650u & 1);
-    if (scared) { back = 0; dx = 4 + (int)(R.now / 90 & 1); dy = (int)(R.now / 130 & 1); }
+    if (scared) { back = scared == 2; dx = 4 + (int)(R.now / 90 & 1); if (back) dx = -dx; dy = (int)(R.now / 130 & 1); }
     for (int y = 65; y < end; y++) gfx_rect(hx + dx * imax(0, y - (end - 14)) / 14 - cam, vy(y), 1, 1, C_I);
-    int pct = imax(true_pct(kind, 0) * iclamp(TUN.bait_fish_pct, 20, 100) / 100, FISH_MIN * 100 / BODY[fish_ok(kind)]);   /* Silver (Dec 23): a bit smaller than its own kind swimming free */
+    int pct = imax(true_pct(kind, cm) * iclamp(TUN.bait_fish_pct, 20, 100) / 100, FISH_MIN * 100 / BODY[fish_ok(kind)]);   /* Silver (Dec 23): a bit smaller than its own kind swimming free */
     draw_sized_fish(s, anim_frame(s, scared || tug ? 0u - R.now : seed * 137u), hx + dx - (back ? s->fw - 1 - px_ : px_) * pct / 100, end + dy - py_ * pct / 100, back, pct, 0);
     return hx + dx;
 }
@@ -6642,8 +6699,8 @@ static void swim(int kind, int x, int y, int d, int dur_s, uint32_t seed)
     int var = iclamp(TUN.fish_size_var, 0, 50), pct = true_pct(kind, 0) * (100 - var + (int)(hash32(seed + (uint32_t)x * 2654435761u) % (uint32_t)(2 * var + 1))) / 100;
     draw_sized_fish(s, anim_frame(s, 0), x - s->fw * pct / 200 + off, y - s->h * pct / 200 + dy, back, pct, 0);
 }
-/* A fish at the hook: its mouth at mx, looking right (flip: left), its middle at row y. cm: its length, 0 = not known yet */
-static void fish_at(const Sprite *s, int kind, int cm, int mx, int y, int flip, int mine)
+/* A fish at the hook: its mouth at mx, looking right (flip: left), its middle at row y. cm: its length, 0 = not known yet; on: it has the hook in it */
+static void fish_at(const Sprite *s, int kind, int cm, int mx, int y, int flip, int mine, int on)
 {
     int pct = true_pct(kind, cm), gap = (s->fw - BODY[fish_ok(kind)]) / 2 * pct / 100, w = s->fw * pct / 100;
     draw_sized_fish(s, anim_frame(s, 0), flip ? mx - gap : mx - w + gap + 1, y - s->h * pct / 200, flip, pct, mine);
@@ -6708,6 +6765,7 @@ static uint8_t sky_px(int wx, int d)
     return BAYER[d & 3][wx & 3] < lvl ? C_B2 : C_K;
 }
 
+
 static const Sprite *pile_spr(int k)
 {
     int f = item_fish(k);
@@ -6718,13 +6776,18 @@ static const Sprite *pile_spr(int k)
 
 /* A fish hung by the head from a line, x its middle, y the screen row under the line: in the kind's colours,
  * golden once dry, brown once smoked. */
-static void draw_hung(int k, int x, int y)
+/* Its back and belly */
+static const uint8_t *hung_col(int k)
 {
-    static const char FISH[9][6] = {".KBK.", "KeBBK", "KaBBK", "KaaBK", "KaaBK", ".KaB.", "..K..", ".BKB.", "B...B"};   /* back, belly, eye */
     static const uint8_t COL[NFISH][2] = {{C_G1, C_Y}, {C_G1, C_Y}, {C_G2, C_G1}, {C_M, C_O}, {C_I, C_S}, {C_M, C_Y}, {C_M, C_G1},
                                           {C_B1, C_I}, {C_B1, C_S}, {C_B1, C_L}, {C_I, C_O}, {C_L, C_W}, {C_L, C_S}, {C_B1, C_S}, {C_G2, C_Y}, {C_B2, C_L}};
     static const uint8_t DONE[2][2] = {{C_O, C_Y}, {C_O, C_M}};
-    const uint8_t *c = is_raw(k) ? COL[fish_ok(item_fish(k))] : DONE[is_smoked(k)];
+    return is_raw(k) ? COL[fish_ok(item_fish(k))] : DONE[is_smoked(k)];
+}
+static void draw_hung(int k, int x, int y)
+{
+    static const char FISH[9][6] = {".KBK.", "KeBBK", "KaBBK", "KaaBK", "KaaBK", ".KaB.", "..K..", ".BKB.", "B...B"};   /* back, belly, eye */
+    const uint8_t *c = hung_col(k);
     for (int v = 0; v < 9; v++)
         for (int u = 0; u < 5; u++) {
             char q = FISH[v][u];
@@ -6746,14 +6809,25 @@ static void draw_dry_lines(void)
         }
     }
 }
-/* The fish on the smokehouse's lines, the low one over the hearth first. The lines are in the picture
+static int smoking(void) { return hung_wait(S.smoke, S.nsmoke) > 0; }
+/* The fire in the smoke sauna's stove, while there is raw fish on the lines or the stones are hot; those glow then. */
+static int sauna_fire(void) { return S.sroom == 1 && (S.sauna || smoking()); }
+/* The fish on the smoke sauna's lines, those by the stove first. The lines are in the picture
  * (draw_smoke in art/bunker.py): x in the room and the row under the line there. */
 static void draw_smoke_lines(void)
 {
-    static const uint8_t AT[MAX_SMOKE][2] = {{10, 128}, {17, 129}, {24, 129}, {31, 129}, {14, 91}, {30, 92}, {46, 92}, {62, 91},
-                                             {10, 79}, {22, 80}, {38, 81}, {66, 79}};   /* the lantern hangs at 54 */
-    if (S.rooms <= RM_SMOKE) return;
-    for (int i = 0; i < S.nsmoke && i < MAX_SMOKE; i++) draw_hung(S.smoke[i].k, room_x(RM_SMOKE) + AT[i][0], vy(AT[i][1]));
+    static const uint8_t AT[MAX_SMOKE][2] = {{10, 178}, {18, 179}, {26, 179}, {34, 179}, {42, 178}, {9, 169}, {17, 170}, {25, 171}, {33, 171},
+                                             {41, 171}, {50, 170}, {58, 169}};   /* the lantern hangs at 68 */
+    for (int i = 0; i < S.nsmoke && i < MAX_SMOKE; i++) draw_hung(S.smoke[i].k, SAUNA_X + AT[i][0], vy(AT[i][1]));
+}
+
+/* The spoon lures you have (Silver, Dec 27), on the string in the workshop's picture (draw_workshop in art/bunker.py), the plainest
+ * first; a loop waits for each one you don't have. */
+static void draw_lures(void)
+{
+    if (S.rooms <= RM_SHOP) return;
+    int x = room_x(RM_SHOP) + 11;
+    for (int t = 0; t < NLT; t++) spr_world(&SPR_a_lures, lure_have(t) ? t : NLT, x + t * 5, 93, 0);
 }
 
 /* The catch on the sled: up to 3 raw fish piled like the logs, on top of them. x: left of the pile,
@@ -6779,16 +6853,14 @@ enum { L_LAMP, L_CANDLE, L_STOVE, L_EMBER };
 #define RM_RADIO_L 99                 /* a light of the radio room (S.radio, not S.rooms) */
 #define RM_AQUA_L 97
 #define RM_ALTAR_L 96
-#define RM_SAUNA_L 95
-#define RM_WORMS_L 94
-#define RM_LOW_L 98                   /* a light of the lower floor's ladder room (S.low) */
+#define RM_WORMS_L 95
+#define RM_SAUNA_L 94
 static const struct { int16_t x, y; uint8_t r, kind; int8_t room; } LIGHTS[] = {
-    {377, 140, 84, L_STOVE, -1}, {424, 82, 60, L_LAMP, -1}, {502, 94, 46, L_CANDLE, -1},
+    {377, 140, 84, L_STOVE, -1}, {424, 82, 60, L_LAMP, -1}, {491, 80, 60, L_LAMP, -1},
     {310, 81, 60, L_LAMP, RM_SHOP}, {236, 80, 60, L_LAMP, RM_SHED},
-    {110, 80, 60, L_LAMP, RM_SMOKE}, {77, 148, 50, L_EMBER, RM_SMOKE},
-    {40, 81, 56, L_LAMP, RM_STILL}, {15, 146, 46, L_EMBER, RM_STILL},
+    {112, 81, 56, L_LAMP, RM_STILL}, {87, 146, 46, L_EMBER, RM_STILL},
     {522, 79, 56, L_LAMP, RM_RADIO_L},
-    {427, 171, 56, L_LAMP, RM_LOW_L},
+    {438, 184, 46, L_CANDLE, -1},
     {479, 171, 50, L_LAMP, RM_AQUA_L}, {338, 183, 46, L_CANDLE, RM_ALTAR_L}, {366, 182, 46, L_CANDLE, RM_ALTAR_L},
     {307, 171, 46, L_LAMP, RM_SAUNA_L}, {257, 203, 56, L_EMBER, RM_SAUNA_L},
     {227, 171, 50, L_LAMP, RM_WORMS_L},
@@ -6804,6 +6876,18 @@ static int vnoise(uint32_t t, uint32_t period, uint32_t seed)
     uint32_t k = t / period;
     int f = (int)(t % period), a = nhash(k * 31u + seed), b = nhash((k + 1) * 31u + seed);
     return a + (b - a) * f / (int)period;
+}
+static void draw_sauna_fire(void)
+{
+    int mx = SAUNA_X + 17 - cam;
+    if (!sauna_fire() || mx < -60 || mx > SCREEN_W + 60) return;
+    static const uint8_t FIRE[4] = {C_R, C_O, C_Y, C_O};
+    for (int x = -5; x < 5; x++)
+        for (int y = 201; y < 207; y++) {
+            int h = nhash(R.now / 110 * 131u + (uint32_t)(x * 17 + y * 7)) + 64;   /* 0..127 */
+            if (h < 20 + (y - 201) * 22 - iabs(x) * 6) gfx_rect(mx + x, vy(y), 1, 1, FIRE[(h + y) & 3]);
+        }
+    if (S.sauna) for (int i = -7; i <= 7; i += 7) gfx_rect(mx + i - 1, vy(193), 2, 1, C_R);
 }
 static const Sprite *swim_spr(int f);
 /* A little four-point glint that comes and goes: legendary fish and fish luck. */
@@ -6907,27 +6991,23 @@ __attribute__((noinline)) static void draw_lower_rooms(void)
         gfx_sprite(LROOM[k].spr, 0, x, vy(LOW_CEIL), 0);
         gfx_clip_x0 = 0; gfx_clip_x1 = 0x7fff;
         if (digging) continue;
-        if (k == LR_AQUA) draw_tank(); else if (k == LR_ALTAR) draw_altar_fire(); else if (k == LR_WORMS) draw_wbed();
+        if (k == LR_AQUA) draw_tank(); else if (k == LR_ALTAR) draw_altar_fire(); else if (k == LR_SAUNA) { draw_smoke_lines(); draw_sauna_fire(); } else if (k == LR_WORMS) draw_wbed();
     }
 }
-/* Clods fly from both sides while the ladder room is dug out. */
+/* Clods fly while a side room of the lower floor is dug out. */
 static void low_clods(void)
 {
     uint32_t el = R.now - R.act_start;
-    int T = imax(1, (int)R.phase_ms), t0 = imin((int)el, T);
-    int k = lroom_digging();
-    int e[2] = {k >= 0 ? 0 : dig_face_x(), HATCH_X + 8 + (LOW_X + LOW_W - HATCH_X - 8) * t0 / T};
-    if (k >= 0) e[0] = e[1] = lroom_face(k);
+    int k = lroom_digging(), fx = lroom_face(k), dir = k == LR_AQUA ? -1 : 1;
     for (int i = 0; i < 8; i++) {
         uint32_t u = el + (uint32_t)i * 173u, t = u % 640u, h = hash32(u / 640u * 7u + (uint32_t)i);
-        int side = k >= 0 ? k == LR_AQUA : i & 1, dir = side ? -1 : 1, fx = e[side];
         int x = fx + dir * (int)((10 + h % 30) * t / 1000), y = LOW_FLOOR - 30 + (int)(h >> 8 & 15) - (int)((40 + (h >> 16 & 31)) * t / 1000) + (int)(t * t / 6000);
         if (y > LOW_FLOOR - 1) y = LOW_FLOOR - 1;
         int sz = 1 + (int)(h >> 28 & 1);
         gfx_rect(x - cam, vy(y), sz, sz, (h >> 24 & 1) ? C_O : C_M);
     }
 }
-/* Smoke filling the smokehouse (Silver, Dec 21: no chimney, the room full of smoke). Every
+/* Smoke filling the smoke sauna (Silver, Dec 21: no chimney, the room full of smoke). Every
  * pixel of the room is pulled toward a warm smoke grey by a density that moves: it pools
  * under the ceiling and rolls along it, a plume rises from the hearth and spreads out, and
  * two layers of drifting noise (the slow one bending the fast one) make it curl. A fresh
@@ -6979,13 +7059,11 @@ __attribute__((noinline)) static void smoke_room(int rx, int w_, int spill, int 
     static int ready;
     if (!ready) { smoke_lut_init(); ready = 1; }
     const int hx = rx + hearth;
-    const int lift = TUN.view_lift, cut_y = TUN.view_cut_y, cut_h = view_cut_h();
     uint32_t t = R.now;
     int amt = TUN.smoke_room_pct * (256 + thick) / 256, puff = imin(256, thick * 4);
     int ty1 = (int)(t / 9u), ty2 = (int)(t / 4u), tx1 = (int)(t / 14u), tx2 = (int)(t / 6u);
     for (int sy = imax(0, vy(top)); sy < imin(SCREEN_H, vy(bottom)); sy++) {
-        int y = sy - lift;
-        if (y >= cut_y) y += cut_h;                          /* back to the picture row */
+        int y = vy_row(sy);
         /* thick under the ceiling, thinning toward the floor: 0..256 */
         int up = iclamp((bottom - y) * 256 / (bottom - top), 0, 256);
         int base = 24 + up * up / 256 * 150 / 256;
@@ -7022,22 +7100,20 @@ __attribute__((noinline)) static void smoke_room(int rx, int w_, int spill, int 
         }
     }
 }
-static int smoking(void) { return hung_wait(S.smoke, S.nsmoke) > 0; }   /* the hearth glows while there is raw fish on the lines */
-/* The smokehouse, and the smoke sauna (Silver, Dec 23: the same smoke), where water on the stones sends up a big billow. */
+/* The smoke sauna's smoke: a billow for each fish hung, a big one for the water on the stones. */
 static void smoke_rooms(void)
 {
-    if (S.rooms > RM_SMOKE) smoke_room(room_x(RM_SMOKE), ROOM_W, 14, 74, 152, 21, smoke_puff_at(R.smoke_puff, 6000) / 4);
-    if (S.sauna == 1) smoke_room(SAUNA_X, SAUNA_W, 0, LOW_CEIL + 8, LOW_FLOOR, SAUNA_CX - SAUNA_X, smoke_puff_at(R.steam_at, 9000) * 5 / 2);
+    int hearth = 17;
+    if (S.sroom == 1) smoke_room(SAUNA_X, SAUNA_W, 0, LOW_CEIL + 8, LOW_FLOOR, hearth, imax(smoke_puff_at(R.smoke_puff, 6000) / 4, smoke_puff_at(R.steam_at, 9000) * 5 / 2));
 }
 /* Is the room dug? A room number, -1 = the core, or RM_*_L: the radio room and the lower floor */
 static int room_there(int rm)
 {
     switch (rm) {
-    case RM_LOW_L: return S.low == 1;
     case RM_AQUA_L: return S.aqua == 1;
     case RM_ALTAR_L: return S.altar == 1;
-    case RM_SAUNA_L: return S.sauna == 1;
     case RM_WORMS_L: return S.wroom == 1;
+    case RM_SAUNA_L: return S.sroom == 1;
     case RM_RADIO_L: return S.radio == 1;
     default: return rm < S.rooms;
     }
@@ -7053,7 +7129,7 @@ static void draw_shadow(const Sprite *a, int f, int sx, int sy, int flip, int x,
     for (int i = 0; i < (int)(sizeof LIGHTS / sizeof LIGHTS[0]); i++) {
         int d = x - OFS - LIGHTS[i].x, k = LIGHTS[i].kind;
         if ((LIGHTS[i].y > 158) != low || !room_there(LIGHTS[i].room) || iabs(d) > 120) continue;
-        if ((k == L_STOVE && S.stove <= 0) || (k == L_EMBER && LIGHTS[i].room == RM_SMOKE && !smoking()) || (k == L_EMBER && LIGHTS[i].room == RM_STILL && !still_on())) continue;
+        if ((k == L_STOVE && S.stove <= 0) || (k == L_EMBER && LIGHTS[i].room == RM_SAUNA_L && !sauna_fire()) || (k == L_EMBER && LIGHTS[i].room == RM_STILL && !still_on())) continue;
         int g = LIGHTS[i].r * (k == L_LAMP ? 300 : 1000) / (d * d + 300);   /* a lamp overhead throws less of it on the wall than a fire */
         sum += g * iclamp(d, -40, 40); w += g;
     }
@@ -7090,7 +7166,7 @@ static void bunker_lights(void)
     int x0 = bunker_left() - 12 - cam, x1 = (S.radio == 1 ? RADIO_X + RADIO_W : CORE_X + 168) - cam, y0 = vy(66), y1 = vy(158);
     for (int i = 0; i < (int)(sizeof LIGHTS / sizeof LIGHTS[0]); i++) {
         int k = LIGHTS[i].kind, r = LIGHTS[i].r, cx = OFS + LIGHTS[i].x - cam;
-        int rm = LIGHTS[i].room, lw = rm >= RM_WORMS_L && rm <= RM_LOW_L;
+        int rm = LIGHTS[i].room, lw = LIGHTS[i].y > 158;              /* on the lower floor */
         int lk = rm == RM_AQUA_L ? LR_AQUA : rm == RM_ALTAR_L ? LR_ALTAR : rm == RM_SAUNA_L ? LR_SAUNA : rm == RM_WORMS_L ? LR_WORMS : -1;
         int lx0 = lk >= 0 ? LROOM[lk].x : LOW_X, lx1 = lx0 + (lk >= 0 ? LROOM[lk].w : LOW_W);
         if (!room_there(rm)) continue;
@@ -7100,10 +7176,12 @@ static void bunker_lights(void)
         n = n * TUN.flicker_pct / 100;
         int lvl;
         if (k == L_STOVE) lvl = S.stove > 0 ? 12 + n * 28 / 64 : -110;
-        else if (k == L_EMBER) lvl = (rm == RM_SAUNA_L ? 1 : LIGHTS[i].room == RM_STILL ? still_on() : smoking()) ? 40 + n * 26 / 64 : n * 10 / 64;
+        else if (k == L_EMBER) lvl = (LIGHTS[i].room == RM_STILL ? still_on() : sauna_fire()) ? 40 + n * 26 / 64 : n * 10 / 64;
         else lvl = n * (k == L_CANDLE ? 22 : 16) / 64;
         if (lw) gfx_light(cx, vy(LIGHTS[i].y), r, lvl, lx0 - cam, vy(LOW_CEIL), lx1 - cam, vy(LOW_FLOOR + 6));
-        else gfx_light(cx, vy(LIGHTS[i].y), r, lvl, x0, y0, x1, y1);
+        else {
+            gfx_light(cx, vy(LIGHTS[i].y), r, lvl, x0, y0, x1, y1);
+        }
     }
 }
 
@@ -7115,7 +7193,7 @@ static void bunker_lights(void)
 static void draw_ground(void)
 {
     const int stride = SPR_world.w, ph = SPR_world.h;
-    const int lift = TUN.view_lift, cut_y = TUN.view_cut_y, cut_h = view_cut_h();
+    const int lift = LIFT, cut_y = TUN.view_cut_y, cut_h = view_cut_h();
     /* Per column: its picture column and, inside the bunker's kept strip, its woods_keep column
      * (-1 outside). Then row by row in memory order: most rows are a plain gather. */
     static int16_t cols[SCREEN_W], kcols[SCREEN_W], acols[SCREEN_W];
@@ -7147,6 +7225,7 @@ static void draw_ground(void)
         int r = y - lift, sw = y > TUN.hud_h ? seen : SCREEN_W;
         if (!sw) continue;
         if (r < 0) { for (int i = 0; i < sw; i++) dst[i] = sky_px(cam + i, -r); continue; }
+        if (r >= EARTH_Y) r += EARTH_H;
         if (r >= cut_y) r += cut_h;
         if (r >= ph) { mset(dst, C_K, SCREEN_W); continue; }
         const uint8_t *src = world_pix + r * stride;
@@ -7183,7 +7262,7 @@ static void draw_under(void)
         const Sprite *s = UNDER[i].s;
         int x = UNDER[i].x;
         if (x >= cam + SCREEN_W || x + s->w <= cam) continue;
-        spr_world(s, 0, x, UNDER[i].y, 0);
+        spr_world(s, 0, x, UNDER[i].y + (UNDER[i].y < 66 ? EARTH_H : 0), 0);   /* what lies just under the snow keeps its depth */
         if (i == BEAR_I) {                 /* the bear snores: z's drift up out of the den */
             int t = (int)(R.now / 12 % 300);
             gfx_text_shadow(x + 50 + t / 30 - cam, vy(UNDER[i].y + 6) - t / 15, t < 150 ? "z" : "Z", C_S, C_K);
@@ -7220,14 +7299,12 @@ static void draw_bands(void)
 
 static void draw_box(int x, int y, int w, int h, uint8_t bg, uint8_t border)
 {
-    gfx_rect(x, y, w, h, bg);
-    gfx_frame_rect(x, y, w, h, 2, border);
+    gfx_rect(x, y, w, h, bg); gfx_frame_rect(x, y, w, h, 2, border);
 }
 static void draw_bar(int x, int y, int w, int h, int pct, uint8_t fill)
 {
-    gfx_rect(x, y, w, h, C_B2);
-    gfx_frame_rect(x, y, w, h, 1, C_B1);
-    gfx_rect(x + 1, y + 1, (w - 2) * iclamp(pct, 0, 100) / 100, h - 2, fill);
+    int full = (w - 2) * iclamp(pct, 0, 100) / 100;
+    gfx_rect(x, y, w, h, C_B2); gfx_frame_rect(x, y, w, h, 1, C_B1); gfx_rect(x + 1, y + 1, full, h - 2, fill);
 }
 
 /* One potato: an oval w x h (outline included) with a light top-left, a shaded underside and
@@ -7256,9 +7333,9 @@ static void draw_tubers(int i, int st)
     int n = imin(8, st >= 4 ? full : (full * st + 3) / 4 - (st == 1));
     int big = st >= 3, x0 = PLOT_X[i] - cam;
     if (x0 < -12 || x0 > SCREEN_W + 12) return;
-    for (int y = 56; y < 60 + 2 * st; y++) gfx_rect(x0 + ((y / 3) & 1) - 1, vy(y), 1, 1, C_M);   /* roots */
+    for (int y = 56; y < 60 + 2 * st; y++) gfx_rect(x0 + ((y / 3) & 1) - 1, vy(earth(y)), 1, 1, C_M);   /* roots */
     for (int k = 0; k < n; k++)                    /* Silver: round potatoes, not squares */
-        draw_potato(x0 + OX[k] - 1, vy(OY[k]) - 1, big ? 7 + (k & 1) : 5 + (k & 1), big ? 5 + (k == 2) : 4, k);
+        draw_potato(x0 + OX[k] - 1, vy(earth(OY[k])) - 1, big ? 7 + (k & 1) : 5 + (k & 1), big ? 5 + (k == 2) : 4, k);
 }
 
 static void draw_arrow(void)
@@ -7314,18 +7391,18 @@ static void draw_bed_fur(void)
     static const uint32_t RGB[6] = {0x1a0f11, 0x382e3a, 0x545460, 0x786254, 0x836b60, 0xa19f9c};
     uint8_t c[6];
     for (int i = 0; i < 6; i++) c[i] = pal_find(RGB[i]);
-    int x0 = OFS + (S.asleep ? 492 : 480), x1 = OFS + 502;
+    int x0 = OFS + (S.asleep ? 428 : 416), x1 = OFS + 438;
     for (int x = x0; x <= x1 + 2; x++) {
         uint32_t h = hash32((uint32_t)x * 7919u);
         int tail = x > x1, top;
-        if (S.asleep) {                                   /* on the quilt: 141 - (8 - 3t), 2 lower at the feet */
-            int q = x - (OFS + 479), n = 28;
-            top = 141 - (8 * n - 3 * q + n / 2) / n + (q * 10 > n * 9 ? 2 : 0);
-        } else top = 138;
-        if (tail) top = 141 + (x - x1) * 2;               /* the tail hangs down the bunk's end */
+        if (S.asleep) {                                   /* on the quilt: 199 - (8 - 3t), 2 lower at the feet */
+            int q = x - (OFS + 415), n = 28;
+            top = 199 - (8 * n - 3 * q + n / 2) / n + (q * 10 > n * 9 ? 2 : 0);
+        } else top = 196;
+        if (tail) top = 199 + (x - x1) * 2;               /* the tail hangs down the bunk's end */
         else if ((x & 1) && (h & 1)) top--;               /* tufts along the back */
         if (x == x0) top++;
-        int hem = tail ? 152 + (x - x1) : 145 + (int)(h % 3) + ((x & 1) ? 0 : 1);   /* ragged, in spikes */
+        int hem = tail ? 210 + (x - x1) : 203 + (int)(h % 3) + ((x & 1) ? 0 : 1);   /* ragged, in spikes */
         if (x == x0) hem -= 3;
         for (int y = top; y <= hem; y++) {
             uint32_t r = hash32((uint32_t)(x * 131 + y * 17));
@@ -7501,14 +7578,14 @@ static void draw_wolf_eyes(void)
     /* eye pixels (column, row) in the 44x26 frames of art/scripts/hunt.py, anchor (22, 25) */
     const Sprite *s = wolf_sprite();
     int c = 35, row = 12;                                            /* standing, head low */
+    int glow = 40;
     if (s == &SPR_a_wolf_trot) row = 10;
     else if (s == &SPR_a_wolf_bite && anim_frame(s, 0) == 0) c = 36, row = 10;
     int y = GROUND_Y - 25 + row;
     #define WOLF_EX(col) (flip ? wx + 22 - (col) : wx - 22 + (col))
-    gfx_light(WOLF_EX(c) - cam, vy(y), 7, 40 + sway(600, 30, 0), 0, 0, SCREEN_W, SCREEN_H);
-    for (int k = 0; k < 2; k++)
-        gfx_rect(WOLF_EX(c + k) - cam, vy(y), 1, 1, sway(450, 1, (uint32_t)k * 90u) >= 0 ? C_Y : C_O);
-    gfx_rect(WOLF_EX(c) - cam, vy(y + 1), 1, 1, C_R);
+    gfx_light(WOLF_EX(c) - cam, vy(y), 7, glow + sway(600, 30, 0), 0, 0, SCREEN_W, SCREEN_H);
+    for (int k = 0; k < 2; k++) gfx_rect(WOLF_EX(c + k) - cam, vy(y), 1, 1, sway(450, 1, (uint32_t)k * 90u) >= 0 ? C_Y : C_O);
+        gfx_rect(WOLF_EX(c) - cam, vy(y + 1), 1, 1, C_R);
     #undef WOLF_EX
 }
 /* More eyes in the woods (Silver): pairs that glow between the trees, blink, come and go, and
@@ -7567,7 +7644,7 @@ static void draw_cave(void)
     }
     spr_world(&SPR_cave_shaft, 0, CAVE_X - 10, 50, 0);
     for (int y = 51; y < CAVE_FLOOR - 2; y++)                       /* the rope, knotted, coiled on the floor */
-        if (y < TUN.view_cut_y || y >= TUN.view_cut_y + view_cut_h())
+        if ((y < TUN.view_cut_y || y >= TUN.view_cut_y + view_cut_h()) && (y < EARTH_Y || y >= EARTH_Y + EARTH_H))
             gfx_rect(CAVE_X + 3 + ((y >> 3) % 3 == 1) - cam, vy(y), 1, 1, y % 4 ? C_O : C_M);
     for (int k = 0; k < 9; k++) { gfx_rect(CAVE_X + 1 + k - cam, vy(CAVE_FLOOR - 1), 1, 1, k & 1 ? C_O : C_M); gfx_rect(CAVE_X + 2 + k - cam, vy(CAVE_FLOOR - 2), 1, 1, C_M); }
     for (int i = 0; i < (int)(sizeof CAVE_DECO / sizeof CAVE_DECO[0]); i++) {
@@ -7900,7 +7977,6 @@ static void draw_soil(int i0, int g)
 }
 /* The black river (Dec 26): bare ice, under it water that is black but for the current's streaks, a few glowing specks it carries and
  * the banks. black_in: how far from the ice's ends its bed is, d rows under the ice. */
-#define BLACK_D 134
 #define BLACK_ICE 11                    /* rows of ice, as thick as the hole's picture has it */
 static int black_in(int d) { return d < 6 ? 0 : (d - 6) * (d - 6) * 110 / (BLACK_D * BLACK_D) + wave(d * 7) / 24 + 2; }
 static void swim(int kind, int x, int y, int d, int dur_s, uint32_t seed);
@@ -7943,7 +8019,9 @@ static void draw_black_river(int g)
     for (int k = 0; k < 16; k++) {                          /* the current: streaks gliding east */
         uint32_t h = hash32((uint32_t)k * 389u + 23u);
         int d = 9 + (int)(h >> 5) % (BLACK_D - 16), len = 7 + (int)(h >> 14 & 15), x = x0 + (int)((h & 1023) + R.now / (38 + (h >> 20 & 31))) % W, in = black_in(d);
-        for (int i = 0; i < len; i++) if (x + i > x0 + in && x + i < x0 + W - in) npx(x + i, g + d, 30 - iabs(2 * i - len) - d / 12);
+        for (int i = 0; i < len; i++) if (x + i > x0 + in && x + i < x0 + W - in) {
+            npx(x + i, g + d, 30 - iabs(2 * i - len) - d / 12);
+        }
     }
     swim(F_BURBOT, BLACK_ICE0 + 150, 181, 60, 44, 8017u);
     if (wels_seen()) swim(F_WELS, BLACK_ICE0 + 134, 155, 102, 71, 7001u);
@@ -8020,8 +8098,9 @@ static void draw_stag(int g)                                /* it goes with the 
     for (int j = 0; j < 29; j++) for (int i = 0; i < 30; i++) {
         char c = STAG[j][i];
         int x = sx + i, y = g - 32 + j + (nod && j < 13 ? -1 : 0);
-        if (c == '.' || x < 0 || x >= SCREEN_W || BAY[j & 3][i & 3] >= seen) continue;
+        if (c == '.' || x < 0 || x >= SCREEN_W) continue;
         int fog = imax(0, j - 18) * 2;
+        if (BAY[j & 3][i & 3] >= seen) continue;
         g_fb[y * SCREEN_W + x] = c == 'o' || c == 'g' ? night[N_GLOW_DIM] : shade_at(x, y, (j > 14 && (!j || STAG[j - 1][i] == '.') ? 58 : 3) + fog);
     }
 }
@@ -8205,7 +8284,7 @@ static void draw_darkest(void)
             if (i >= w0 && i < w1) { i = w1 - 1; continue; }
             int dx = (i - lx) * dir, n = night_no[row[i]];
             int lit = on && under < 12 && dx > -LAMP_GLOW && dx < imax(rad, LAMP_GLOW);
-            if (!lit && n != 255) continue;
+            if (!lit && n != 255) { continue; }
             int b = BAY[y & 3][(cam + i) & 3], l = 0;
             if (lit) {
                 int q = lamp_q(dx, dy, rad) + under * 24;    /* it hardly gets into the ground */
@@ -8356,7 +8435,7 @@ static void draw_mast(void)
  * the snow in frost and sun, and your breath in the cold. All from R.now: nothing saved. */
 static int wx_top(void) { return TUN.hud_h + TUN.hud_line; }
 /* No weather in the hatch's shaft while the picture shows it cut open. */
-static int shaft_px(int x, int y) { return iabs(x + cam - HATCH_X) <= 7 && y >= vy(43) && (S.under || R.act == ACT_CLIMB_UP); }
+static int shaft_px(int x, int y) { return !HATCH_LOW && iabs(x + cam - HATCH_X) <= 7 && y >= vy(43 + HATCH_LOW) && (S.under || R.act == ACT_CLIMB_UP); }
 /* Screen point x, y is inside the tent or on its walls, down to the lowest row of drifting snow: the walls lean, art/scripts/tent.py half(). */
 static int tent_px(int x, int y)
 {
@@ -8486,13 +8565,14 @@ static void weather_fx(void)
     wx_breathing = 0;
 }
 
+
 /* Stars and the full moon (Silver, Dec 21: "stay in place"): fixed on the screen, so the woods and
  * the lake pass in front of them as you walk. Drawn right after the picture and the bands, before
  * trees, mast and everything else. The art's own stars are taken out by art/export.py (unstar). */
 static int sky_c(uint8_t c) { return c == C_B2; }
 static int open_sky(int x, int y)
 {
-    int r = y - TUN.view_lift;
+    int r = y - LIFT;
     if (x < 0 || x >= SCREEN_W || y < TUN.hud_h + TUN.hud_line) return 0;
     if (r < 0) return 1;
     if (r >= TUN.star_rows) return 0;
@@ -8517,7 +8597,7 @@ __attribute__((noinline)) static void draw_sky_light(int moon)
         for (int i = 0; i < 6; i++) glow[i / 2][i & 1] = pal_mix(i & 1 ? C_B2 : C_K, 0xc3d4ea, 7 + i / 2 * 7);
         ready = 1;
     }
-    const int top = TUN.hud_h + TUN.hud_line, bot = imin(SCREEN_H, TUN.view_lift + TUN.star_rows), my = top + 6;
+    const int top = TUN.hud_h + TUN.hud_line, bot = imin(SCREEN_H, LIFT + TUN.star_rows), my = top + 6;
     int t = (int)(R.now / 40u % 4000000u);                       /* 25 steps a second */
     for (int x = 0; x < SCREEN_W; x++) {
         int band = wx_noise(x - t / 5, 90, 13u), fold = wx_noise(x + t / 9, 26, 5u), fine = wx_noise(x * 4 + t / 3, 13, 7u);
@@ -8534,7 +8614,7 @@ __attribute__((noinline)) static void draw_sky_light(int moon)
             else if (k == -1) lv = ray[x] / 110;                 /* the hem's soft edge */
             int dx = x - MOON_X, dy = y - my, d = moon ? dx * dx + dy * dy : 999;
             if (!lv && d > 169) continue;
-            if (y >= TUN.view_lift && !(c == C_B2 || (sky_c(left) && (x == SCREEN_W - 1 || sky_c(p[x + 1])) && (c == C_K || c == C_B1)))) continue;
+            if (y >= LIFT && !(c == C_B2 || (sky_c(left) && (x == SCREEN_W - 1 || sky_c(p[x + 1])) && (c == C_K || c == C_B1)))) continue;
             if (c != C_K && c != C_B2 && c != C_B1) continue;    /* the stars shine through */
             if (d <= 169) p[x] = glow[d > 121 ? 0 : d > 72 ? 1 : 2][c != C_K];
             if (lv > (d <= 169)) p[x] = aur[imin(lv, AUR_N)];
@@ -8571,7 +8651,7 @@ static void draw_stars(void)
 {
     if (R.cloudy) return;                                     /* no stars under cloud or fog */
     int wx = TUN.wx_fx ? wx_kind(wx_now()) : -1;
-    const int top = TUN.hud_h + TUN.hud_line, rows = imax(1, TUN.view_lift + TUN.star_rows - top);
+    const int top = TUN.hud_h + TUN.hud_line, rows = imax(1, LIFT + TUN.star_rows - top);
     for (int i = 0; i < NSTARS; i++) {
         uint32_t h = hash32((uint32_t)i * 2654435761u + 5u);
         int x = (i * SCREEN_W + (int)(h % SCREEN_W)) / NSTARS, y = top + (int)((h >> 10) % (uint32_t)rows);
@@ -8609,10 +8689,11 @@ static void draw_haze(void)
     if (!pct) return;
     if (had != k) for (int c = 0; c < PAL_COLOURS; c++) lut[c] = pal_mix(c, HAZE_RGB, pct);
     had = k;
-    uint8_t *p = g_fb + wx_top() * SCREEN_W, *low = g_fb + (TUN.view_lift + 33) * SCREEN_W, *end = g_fb + vy(GROUND_Y - 2) * SCREEN_W;
+    uint8_t *p = g_fb + wx_top() * SCREEN_W, *low = g_fb + (LIFT + 33) * SCREEN_W, *end = g_fb + vy(GROUND_Y - 2) * SCREEN_W;
     for (int left = 0; p < end; p++) {                       /* the snow on the ground stays white, not the flecks on the trees */
         int c = *p, white = c == C_S || c == C_W || c == C_I;
-        if (p < low || !white || !left || (p[1] != C_S && p[1] != C_W && p[1] != C_I)) *p = lut[c];
+        if (p < low || !white || !left || (p[1] != C_S && p[1] != C_W && p[1] != C_I)) { *p = lut[c]; }
+        else { }      /* snow in the small picture, but a bough in this one */
         left = white;
     }
 }
@@ -8812,10 +8893,14 @@ static void draw_net(void)
         if (x % 9 >= 3 && x % 9 <= 5) gfx_rect(sx, vy(y + sag - 1), 1, 1, C_Y);                              /* floats */
         if (x % 9 == 4) { gfx_rect(sx, vy(y + h - 2), 1, 1, C_S); gfx_rect(sx, vy(y + h - 1), 1, 1, C_L); }   /* stones hold it down */
     }
-    for (int k = 0; k < net_fish(); k++)
-        spr_world(swim_spr(k & 1 ? F_WHITEFISH : F_ROACH), 0, x0 + 1 + k * imax(0, w - 26) / imax(1, net_cap() - 1), y + 3 + k * 3 % 4 * imax(0, h - 13) / 3, k & 1);   /* spread out, up and down */
+    for (int k = 0; k < net_fish(); k++) {                   /* spread out, up and down */
+        int f = k & 1 ? F_WHITEFISH : F_ROACH, fx = x0 + 1 + k * imax(0, w - 26) / imax(1, net_cap() - 1), fy = y + 3 + k * 3 % 4 * imax(0, h - 13) / 3;
+        const Sprite *s = swim_spr(f);
+        spr_world(s, 0, fx, fy, k & 1);
+    }
     draw_gear_box(F_NET, (x0 + x1) / 2, y + h + 4);
 }
+#define long_cm(k) 0
 /* The longline between its two holes (Silver, Dec 27): a cord with a hook every so often, the bait on it or the fish that took it. */
 static void draw_long(void)
 {
@@ -8828,9 +8913,9 @@ static void draw_long(void)
         int x = (2 * k + 1) * w / (2 * n), top = 61 + 12 * x * (w - x) / (w * w), end = top + 6 + (n > 1 ? (2 * k < n ? 2 * k : 2 * k - ((n - 1) | 1)) * imax(12, line_end(x0 + x) - top - 4) / (n - 1) : 0), bait = S.hooks >> 2 * k & 3;
         x += x0; deep = imax(deep, end);
         if (k < fish || !bait) gfx_rect(x - cam, vy(top), 1, vy(end) - vy(top), C_I);
-        if (k < fish) fish_at(hooked_spr(S.on_hook[k]), fish_ok(S.on_hook[k]), 0, x, end, 2 * k >= n || (on_lake(x0) && x0 < OFS + 700), 0);   /* tails outwards, by the shore away from it */
+        if (k < fish) fish_at(hooked_spr(S.on_hook[k]), fish_ok(S.on_hook[k]), long_cm(k), x, end, 2 * k >= n || (on_lake(x0) && x0 < OFS + 700), 0, 1);   /* tails outwards, by the shore away from it */
         else if (bait && on_river(x)) { gfx_rect(x - cam, vy(top), 1, vy(end) - vy(top), C_I); spr_world(&SPR_a_bait, anim_frame(&SPR_a_bait, 0), x - 2, end, 0); }   /* as on an und there */
-        else if (bait) draw_bait_fish(BAITS[bait - 1], x, end, (uint32_t)k + 40u, 0);
+        else if (bait) draw_bait_fish(BAITS[bait - 1], S.hook_cm[k], x, end, (uint32_t)k + 40u, 0);
         else { gfx_rect(x - 2 - cam, vy(end) - 1, 1, 2, C_S); gfx_rect(x - 1 - cam, vy(end) + 1, 1, 1, C_S); gfx_rect(x - cam, vy(end), 1, 1, C_S); }   /* a bare hook */
     }
     draw_gear_box(F_LONG, (x0 + x1) / 2, deep + 9);
@@ -8947,15 +9032,13 @@ static void walls_keep(int x, int top)
     if (!S.under && R.act != ACT_CLIMB_UP) return;
     for (int k = 0; k < S.rooms && k < NROOMS; k++) wall_keep(room_x(k), 66, 152, x, top);
     wall_keep(CORE_X, 66, 152, x, top);
-    wall_keep(OFS + 465, 66, 152, x, top);                           /* the bedroom's */
     wall_keep(RADIO_X - 4, 66, 152, x, top);
     if (S.radio == 1) wall_keep(RADIO_X + RADIO_W - 4, 66, 152, x, top);
-    if (S.low != 1) return;
     wall_keep(LOW_X, LOW_CEIL, LOW_FLOOR, x, top);
     wall_keep(LOW_X + LOW_W - 4, LOW_CEIL, LOW_FLOOR, x, top);
     if (S.aqua == 1) wall_keep(AQUA_X + AQUA_W - 4, LOW_CEIL, LOW_FLOOR, x, top);
     if (S.altar == 1) wall_keep(ALTAR_X, LOW_CEIL, LOW_FLOOR, x, top);
-    if (S.sauna == 1) wall_keep(SAUNA_X, LOW_CEIL, LOW_FLOOR, x, top);
+    if (S.sroom == 1) wall_keep(SAUNA_X, LOW_CEIL, LOW_FLOOR, x, top);
     if (S.wroom == 1) wall_keep(WORMS_X, LOW_CEIL, LOW_FLOOR, x, top);
 }
 static void walls_put(void)
@@ -8965,38 +9048,43 @@ static void walls_put(void)
     walls = 0;
 }
 /* The floor between the bunker and the lower floor (Silver, Dec 25: visible, and you climb through it): its front edge over
- * the hole, laid over the angler on the ladder. x and rows as in ladder_only, art/bunker.py. */
+ * the hole, laid over the angler on the ladder. x and rows as in bed_only, art/bunker.py. */
 static void floor_put(void)
 {
     if (!R.climb_low || (R.act != ACT_CLIMB_DOWN && R.act != ACT_CLIMB_UP)) return;
     for (int y = 152; y < 158; y++)
-        for (int x = HATCH_X - 11; x < HATCH_X + 9; x++) gfx_rect(x - cam, vy(y), 1, 1, world_pix[y * PIC_WORLD_W + x - OFS]);
+        for (int x = HATCH_X - 11; x < HATCH_X + 9; x++) {
+            gfx_rect(x - cam, vy(y), 1, 1, world_pix[y * PIC_WORLD_W + x - OFS]);
+        }
 }
 /* The bunker's hatch (Silver, Dec 25: "make it close when u go inside"): the lid stands open while you are out. Climbing
- * down it shuts over you once your head is below it, climbing up it opens first. The curb is in the sprite too.
+ * down it shuts over you once your head is below it, climbing up it opens when your head gets to it (Silver, Dec 27: not
+ * when the climb starts). The curb is in the sprite too.
  * Snow gathers on it the longer you stay in (Silver), in 5 layers, also with the game off. */
 static void draw_hatch(void)
 {
     int last = SPR_a_hatch.frames - 1, f = S.under ? last : 0;   /* 0: from outside, with the curb's front; 1 open .. last shut: cut open */
     if ((R.act == ACT_CLIMB_DOWN || R.act == ACT_CLIMB_UP) && !R.climb_low && S.px < DARK_X) {
         int k = (int)((R.now - R.act_start) * 100 / (uint32_t)imax(1, (int)R.phase_ms));
-        f = R.act == ACT_CLIMB_DOWN ? iclamp((k - 34) / 12, 1, last) : iclamp(last - k / 8, 1, last);
+        f = R.act == ACT_CLIMB_DOWN ? iclamp((k - 34) / 12, 1, last) : iclamp(last + LID_STEP - 1 - k * 12 / 100, 1, last);   /* a frame a step */
     }
-    spr_anchor(&SPR_a_hatch, f, HATCH_X, 55, 0);
-    int snow = 0, in = (int)(S.t - S.shut_at);
-    for (int need = imax(1, TUN.hatch_snow_min), step = need; snow < 5 && in >= need; snow++) need += step *= 2;
+    if (HATCH_LOW) gfx_clip_y1 = vy(60);
+    gfx_sprite(&SPR_a_hatch, f, HATCH_X - SPR_a_hatch.ax - cam, vy(55 - SPR_a_hatch.ay) + HATCH_LOW, 0);
+    gfx_clip_y1 = 0x7fff;
+    int snow = S.under ? hatch_snow() : R.lid_snow;
     if (!snow) return;
-    if (f == last && S.under) {                   /* a rounded heap on the shut lid, whose top row is 43 */
+    if (f == last) {                              /* a rounded heap on the shut lid, whose top row is 43 */
         for (int d = -12; d <= 12; d++) {
             uint32_t h = hash32((uint32_t)(d / 3 + 40));
             int top = snow == 1 ? hash32((uint32_t)d + 90u) % 3 > 0 : imin(snow + (int)(h & 1), (12 - iabs(d)) * 3 / 2 + 1);
             for (int i = 0; i < top; i++) gfx_rect(HATCH_X + d - cam, vy(42 - i), 1, 1, i < top - 2 && ((d + i) & 1) ? C_S : i == 0 && top > 1 ? C_S : C_W);
         }
-    } else if (R.act == ACT_CLIMB_UP && !R.climb_low && S.px < DARK_X) {   /* it slides off as the lid goes up */
-        int t = (int)(R.now - R.act_start);
-        for (int i = 0; i < snow * 6; i++) {
+    } else if (!S.under && R.now - R.lid_t < 1000u) {   /* it slides off as the lid goes up, the last of it when you are out */
+        int t = (int)(R.now - R.lid_t);
+        int n = snow * 6;
+        for (int i = 0; i < n; i++) {
             uint32_t h = hash32((uint32_t)i + 7u);
-            int dir = i & 1 ? 1 : -1, y = 40 - (int)(h >> 8 & 3) - (20 + (int)(h >> 12 & 31)) * t / 1000 + t * t / 9000;
+            int dir = i & 1 ? 1 : -1, y = 40 + HATCH_LOW - (int)(h >> 8 & 3) - (20 + (int)(h >> 12 & 31)) * t / 1000 + t * t / 9000;
             if (y < 51) gfx_rect(HATCH_X + dir * (int)((h & 7) + 5 + (20 + (h >> 4 & 15)) * (uint32_t)t / 1000) - cam, vy(y), 1 + (int)(h >> 20 & 1), 1 + (int)(h >> 21 & 1), h >> 22 & 1 ? C_W : C_S);
         }
     }
@@ -9074,7 +9162,17 @@ static void draw_frozen(int hx, int left)
     }
 }
 static void hole_boxes(void) { for (int i = 0; i < nbox_late; i++) put_box(&box_late[i]); nbox_late = 0; }
+/* Where the hand that holds the rod is in 'jig_hook''s first four frames, which have no rod: px ahead of him, px over his boots */
+static const int8_t HOOK_HAND[4][2] = {{9, 15}, {8, 14}, {7, 13}, {5, 13}};
+#define LURE_H 18                          /* px of line it takes over a worm or a kirp, with a gap */
 /* The fish on the kirp, fighting: the line slants to where it has swum. The meter is draw_pull(). */
+/* The best spoon lure you have carved, on the jig's line (Silver, Dec 27: "make the lures actually be in use when jigging"): world x, its ring at screen row y. turn: quarters it has
+ * turned, front, side, back, side. */
+static void draw_line_lure(int x, int y, int turn)
+{
+    int i = lure_best();
+    if (i >= 0) gfx_sprite(&SPR_a_lure_line, 3 * i + (turn & 1 ? 1 : (turn & 3) / 2), x - 4 - cam, imax(vy(52), y), (turn & 3) == 3);
+}
 static void draw_fight(int hx, int end)
 {
     int dx = R.swim / 1000, mx = hx + dx, y0 = vy(62), y1 = vy(end) + R.f_bob / 64, n = imax(1, y1 - y0), sag = R.f_sag * imin(8, n / 6) / 256 * (dx > 0 ? -1 : 1), was = 0;
@@ -9084,11 +9182,14 @@ static void draw_fight(int hx, int end)
         gfx_rect(hx + imin(was, b) - cam, y0 + y, imax(1, iabs(b - was)), 1, pull_high() ? C_Y : C_I);
         was = b;
     }
+    int angry = R.run_dir ? R.reel_on : R.fight > 30 && R.now / 640 % 5 == 0;   /* held in a run, or now and then: it shakes its head */
     if (R.jig_leg) draw_legend(R.jig_leg - 1, 0, mx - 4 * R.look - cam, y1 - 1, R.look < 0, 3);
     else if (R.jig_bottle) spr_world(&SPR_a_bottle, 0, mx - 3, end - 1, 0);
-    else {
-        int angry = R.run_dir ? R.reel_on : R.fight > 30 && R.now / 640 % 5 == 0;   /* held in a run, or now and then: it shakes its head */
-        draw_hooked(R.jig_fish, R.sized ? R.fish_cm : 0, mx, y1, angry, 0);
+    else draw_hooked(R.jig_fish, R.sized ? R.fish_cm : 0, mx, y1, angry, 0);
+    if (!R.jig_bottle) {                         /* it hangs before its lip on a short end of line, and spins when the fish runs */
+        int d = R.f_turn * 3 / 256;
+        if (lure_best() >= 0) gfx_rect(mx + imin(0, d) - cam, y1 - 1, iabs(d) + 1, 1, C_S);
+        draw_line_lure(mx + d, y1 - 1, R.run_dir ? (int)(R.now / 90) : 0);
     }
     for (int i = 0; R.run_dir && i < 3; i++) {   /* it runs: bubbles trail behind */
         int t = (int)((R.now + (uint32_t)i * 170) % 500);
@@ -9105,9 +9206,7 @@ static void draw_splash(int hx)
         if (y >= 0) gfx_rect(hx + (i & 1 ? v : -v) * u / 1000 - cam, vy(50) - y, 1 + (i & 1), 1 + (i % 3 == 0), i & 2 ? C_Q1 : C_B1);   /* dark enough to show on the snow */
     }
 }
-/* The kirp's rod with a fish on (Silver, Dec 26: the rod shows the pull): 'jig_hook' has none in its first four frames, HOOK_HAND is where
- * his front hand is there (px ahead of him, px over his boots). bend 0-100: from nearly straight to bent double. The line goes from its tip to lx, ly. */
-static const int8_t HOOK_HAND[4][2] = {{9, 15}, {8, 14}, {7, 13}, {5, 13}};
+/* The kirp's rod with a fish on (Silver, Dec 26: the rod shows the pull): from HOOK_HAND. bend 0-100: from nearly straight to bent double. The line goes from its tip to lx, ly. */
 static int hook_pose(void)                 /* how far he leans back against it; reeling, he pumps */
 {
     int p = R.pull / (FULL_PULL / 100), k = p < 25 ? 1 : p <= PULL_HIGH ? 2 : 3;
@@ -9182,7 +9281,8 @@ static void draw_world(void)
         for (int i = 0; i < show; i++) {
             int src = n <= 12 ? i : i * (n - 1) / imax(1, show - 1);   /* spread over the items */
             const Sprite *f = pile_spr(S.cellar[src].k);
-            spr_world(f, 0, room_x(RM_CELLAR) + 9 + (i % 6) * 10, 142 - (i / 6) * 11 - f->h, i & 1);
+            int x = 9 + (i % 6) * 10, y = 142 - (i / 6) * 11;
+            spr_world(f, 0, room_x(RM_CELLAR) + x, y - f->h, i & 1);
         }
     }
 
@@ -9201,7 +9301,7 @@ static void draw_world(void)
                     for (int r = 0; r < sc; r++) gfx_rect(dx + (b % 3) * sc, vy(y0 + (b / 3) * sc + r), sc, 1, S.mode == 2 ? C_R : C_K);   /* red in a harsh winter (Silver) */
     }
     draw_dry_lines();
-    draw_smoke_lines();
+    draw_lures();
     /* the puskar still while it runs: fire in its stove door, a drip at the spout, smoke from
      * its own chimney (Silver: "wood stove with another chimney") */
     if (S.rooms > RM_STILL && still_on()) {
@@ -9213,7 +9313,8 @@ static void draw_world(void)
                 if (h < 30 + (y - 144) * 18) gfx_rect(sx + x - cam, vy(y), 1, 1, FIRE[(h + y) & 3]);
             }
         if ((R.now / 160) % 5 < 2) gfx_rect(sx + 45 - cam, vy(146 + (int)((R.now / 160) % 5)), 1, 1, C_S);
-        spr_world(&SPR_a_smoke, anim_frame(&SPR_a_smoke, 0), sx + 7, -1, 0);
+        int top = -1;
+        spr_world(&SPR_a_smoke, anim_frame(&SPR_a_smoke, 0), sx + 7, top, 0);
     }
     /* stove fire and chimney smoke */
     spr_world(S.stove > 0 ? &SPR_a_fire : &SPR_a_fire_cold, anim_frame(S.stove > 0 ? &SPR_a_fire : &SPR_a_fire_cold, 0), OFS + 367, 134, 0);
@@ -9291,7 +9392,7 @@ static void draw_world(void)
         int up = GROUND_Y - 9 - imin(14, t / 60);         /* it rises out of the chest; bones and silver only glitter */
         const Sprite *in = R.chest_has == CH_MITTENS ? &SPR_i_mittens : R.chest_has == CH_THERMOS ? &SPR_i_thermos : R.chest_has == CH_WORMS ? &SPR_i_worm : R.chest_has == CH_PUSKAR ? &SPR_i_puskar : 0;
         if (R.chest_has == CH_AXE) spr_anchor(&SPR_a_hatchet, 0, R.chest_x, up, 0);
-        else if (R.chest_has == CH_SPOON) spr_anchor(&SPR_a_spoon, SPN_STAR, R.chest_x, up, 0);
+        else if (R.chest_has == CH_SPOON) spr_anchor(&SPR_a_lure_line, 3 * LT_GOLD, R.chest_x, up, 0);
         else if (in) spr_world(in, 0, R.chest_x - in->fw / 2, up - in->h + 1, 0);
         for (uint32_t i = 0; i < 4; i++) glint(R.chest_x - 9 + (int)i * 6 - cam, vy(GROUND_Y - 12 - (int)(i * 7 % 13)), i + 40u, C_Y);
     }
@@ -9340,22 +9441,23 @@ static void draw_world(void)
             int left = (int)(h->ready_s - R.now_s);    /* seconds */
             int up = R.act == ACT_LAND && R.phase == 0 && R.act_hole == i && !R.bottle && !R.leg;   /* on its way up and out */
             int yu = up ? land_y(hx, hook_len(f, R.fish_cm)) : vy(end);
-            int live = bait && !h->flag, mouth = hx - 2;    /* the small fish is still on the hook; where the big one's mouth comes */
+            int cm = up || (!h->flag && left > 30) ? 0 : seen_cm(h, f, hx), right = 0;      /* right: it comes from there, by the shore a big one has no room on the other side */
+            int live = bait && !h->flag, mouth = right ? hx + 2 : hx - 2;    /* the small fish is still on the hook; where the big one's mouth comes */
             if (!live) gfx_rect(hx - cam, vy(65), 1, imax(0, yu - vy(65)), C_I);
             if (!h->flag) {
-                if (live) mouth = draw_bait_fish(h->bait == F_PERCH || h->bait == F_RUFF ? h->bait : F_ROACH, hx, end - 10, (uint32_t)i, left <= 30) - 10;   /* above its box */
+                if (live) mouth = draw_bait_fish(h->bait == F_PERCH || h->bait == F_RUFF ? h->bait : F_ROACH, 0, hx, end - 10, (uint32_t)i, left <= 30 ? 1 + right : 0) - (right ? -10 : 10);   /* above its box */
                 else spr_world(&SPR_a_bait, anim_frame(&SPR_a_bait, 0), hx - 2, end, 0);
                 if (left <= 30) {
                     const Sprite *s = water_spr(f);
                     int nib = (R.now % 1400) * 3 / 700; nib = nib > 3 ? 6 - nib : nib;
-                    fish_at(s, f, 0, mouth - 4 + nib, end - (live ? 4 : 0), 0, 0);
+                    fish_at(s, f, cm, right ? mouth + 4 - nib : mouth - 4 + nib, end - (live ? 4 : 0), right, 0, 0);
                 }
             } else {
                 const Sprite *s = hooked_spr(f);
                 if (jl && R.bottle) spr_world(&SPR_a_bottle, 0, hx - 3, end - 1, 0);
                 else if (jl && R.leg) draw_legend(R.leg - 1, 0, hx - 4 - cam, vy(end) - 1, 0, 3);
                 else if (up) { draw_hooked(f, R.fish_cm, hx, yu, 0, R.esc ? 0 : hx); draw_splash(hx); }
-                else fish_at(s, f, 0, hx + 1, end, 0, 0);
+                else fish_at(s, f, cm, right ? hx - 1 : hx + 1, end, right, 0, 1);
             }
             if (jl || up) continue;
             SB b = sb(buf, sizeof buf);
@@ -9373,8 +9475,12 @@ static void draw_world(void)
             int jend = imax(66, vy_row(vy(end) - 6 * bob));
             gfx_rect(hx - cam, vy(52), 1, vy(jend) - vy(52), C_I);
             if (R.jig_bite && R.jig_bottle && !R.jig_leg) spr_world(&SPR_a_bottle, 0, hx - 3, jend - 1, 0);
-            else if (R.jig_worm) for (int k = R.jig_worm == 2; k >= 0; k--) spr_world(&SPR_a_bait, anim_frame(&SPR_a_bait, 0), hx - 2 + k, jend + k, 0);   /* a fat one: twice as thick */
-            else spr_world(&SPR_a_kirp, kirp_look(!on_lake(hx)), hx - SPR_a_kirp.ax, jend, 0);
+            else {
+                int look = kirp_look(!on_lake(hx)), alone = lure_best() >= 0 && !look && !R.jig_worm;      /* the carved lure is there instead of the willow leaf */
+                if (R.jig_worm) for (int k = R.jig_worm == 2; k >= 0; k--) spr_world(&SPR_a_bait, anim_frame(&SPR_a_bait, 0), hx - 2 + k, jend + k, 0);   /* a fat one: twice as thick */
+                else if (!alone) spr_world(&SPR_a_kirp, look, hx - SPR_a_kirp.ax, jend, 0);
+                draw_line_lure(hx, vy(jend) - (alone ? 0 : LURE_H), bob ? (int)(R.now / 175) : 0);      /* else it hangs on the line over the worm or the neighbour's lure */
+            }
             if (working_fast())                            /* tapping A: bubbles stream off the lure */
                 for (int i = 0; i < 3; i++) {
                     int t = (int)((R.now + i * 170) % 500);
@@ -9385,15 +9491,15 @@ static void draw_world(void)
                 int nib = (R.now % 1400) * 3 / 700; nib = nib > 3 ? 6 - nib : nib;
                 const Sprite *s = R.jig_bite ? hooked_spr(R.jig_fish) : water_spr(R.jig_fish);
                 if (R.jig_leg) draw_legend(R.jig_leg - 1, 0, hx - 8 + nib - cam, vy(end) - 1, 0, 3);
-                else if (R.jig_bite) fish_at(s, R.jig_fish, 0, hx + 1, jend, 0, 1);
-                else fish_at(s, R.jig_fish, 0, hx - 5 + nib, end + 1, 0, 1);
+                else if (R.jig_bite) fish_at(s, R.jig_fish, 0, hx + 1, jend, 0, 1, 1);
+                else fish_at(s, R.jig_fish, 0, hx - 5 + nib, end + 1, 0, 1, 0);
             }
             SB b = sb(buf, sizeof buf); left = imax(0, left); si(&b, left / 60); ss(&b, ":"); si2(&b, left % 60);
             if (R.jig_bite) hole_box(hx, vy(end) + TUN.hole_box_dy + 12, 1, "BITE!", C_Y, -1);   /* lower, or it hides the fish */
             else hole_box(hx, vy(end) + TUN.hole_box_dy + 3, 0, buf, R.jig_worm == 2 ? C_O : C_Y,
                           100 - imax(0, jig_left_ms()) / imax(1, (int)(R.jig_end - R.jig_start) / 100));
         } else if (R.bait_open && hole_at(px()) == i && bait_item(R.bait_k, 0) >= 0) {   /* choosing the bait: the fish itself and its name (Silver, Dec 26; it was how many you have) */
-            draw_bait_fish(R.bait_k, hx, end - 10, (uint32_t)i, 0);
+            draw_bait_fish(R.bait_k, 0, hx, end - 10, (uint32_t)i, 0);
             SB b = sb(buf, sizeof buf); ss(&b, "< "); ss(&b, FISH_NAME[fish_ok(R.bait_k)]); ss(&b, " >");
             hole_box(hx, vy(end) + TUN.hole_box_dy, 0, buf, C_Y, -1);
         } else if (hole_resting(h)) {
@@ -9441,7 +9547,7 @@ static void draw_world(void)
     int low = S.px >= DARK_X ? CAVE_FLOOR - 40 : S.under == 2 ? LOW_TOP : 112;   /* top row when down: the cave is deeper than the bunker */
     int top = S.under ? low : 11;
     if (R.sitting && S.under && S.px == STOOL_X) top -= STOOL_UP;   /* the stool is taller than the bench */
-    if (R.act == ACT_SAUNA) top -= STOOL_UP;                        /* the sauna's upper bench too */
+    if (R.act == ACT_SAUNA) top -= STOOL_UP;                        /* the smoke sauna's upper bench too */
     if (R.act == ACT_CLIMB_DOWN || R.act == ACT_CLIMB_UP) {
         int n = !R.climb_low && low > 112 ? 24 : 12;
         int k = imin(n, (int)((R.now - R.act_start) * n / imax(1, (int)R.phase_ms)));
@@ -9450,11 +9556,11 @@ static void draw_world(void)
     }
     walls_keep(x, top);
     if (S.asleep) {
-        spr_world(&SPR_a_sleep, anim_frame(&SPR_a_sleep, 0), OFS + 468, 122, 0);
+        spr_world(&SPR_a_sleep, anim_frame(&SPR_a_sleep, 0), OFS + 404, 180, 0);
         draw_bed_fur();
         for (int i = 0; i < 3; i++) {             /* Zs drift up and to the right */
             int t = (int)((R.now / 10 + i * 100) % 300);
-            gfx_text_shadow(OFS + 481 + t / 20 - cam, vy(118 - t / 12), t < 150 ? "z" : "Z", C_W, C_K);
+            gfx_text_shadow(OFS + 417 + t / 20 - cam, vy(176 - t / 12), t < 150 ? "z" : "Z", C_W, C_K);
         }
     } else {
         int pct = R.act && a == R.act_anim ? (a->loop ? act_pct()   /* a one-shot strip plays whole in its phase */
@@ -9554,7 +9660,7 @@ static void draw_world(void)
     if (R.act == ACT_LAND && R.phase == 1 && !R.esc) {
         int f = R.flop_kind & 0x7f;
         const Sprite *s = flop_spr(f);
-        int hop = (int)((R.now - R.phase_start) % 300u);
+        int hop = (int)((R.now - R.phase_start) * (uint32_t)(R.bottle ? 100 : TUN.flop_speed_pct) / 100 % 300u);
         if (R.bottle) spr_world(&SPR_a_bottle, 0, R.flop_x - 3, 52 - SPR_a_bottle.h + 1 - 3 * hop * (300 - hop) / 22500, S.face < 0);
         else if (R.leg) draw_legend(R.leg - 1, 0, R.flop_x - cam, vy(52) - 3 - 6 * hop * (300 - hop) / 22500, S.face < 0, 3);
         else {
@@ -9562,7 +9668,7 @@ static void draw_world(void)
             if (t < SWING_IN_MS && R.act_hole >= 0 && R.act_hole < S.nholes) {   /* it swings over from the hole, still on the line */
                 int hx = S.holes[R.act_hole].x, x1 = R.flop_x + d * len / 2, y0 = vy(52) - imin(len, LAND_UP), y1 = vy(52) - 5;
                 draw_hooked(f, R.fish_cm, hx + (x1 - hx) * t / SWING_IN_MS, y0 + (y1 - y0) * t / SWING_IN_MS - 32 * t / SWING_IN_MS * (SWING_IN_MS - t) / SWING_IN_MS, 0, hx);
-            } else draw_flop(s, anim_at(s, R.phase_start + SWING_IN_MS, act_pct()), len, R.flop_x, vy(53), S.face < 0);
+            } else draw_flop(s, anim_at(s, R.phase_start + SWING_IN_MS, act_pct() * TUN.flop_speed_pct / 100), len, R.flop_x, vy(53), S.face < 0);
             if (R.act_hole >= 0 && R.act_hole < S.nholes) draw_splash(S.holes[R.act_hole].x);
         }
     }
@@ -9570,7 +9676,7 @@ static void draw_world(void)
     bunker_lights();
     tent_light();
     if (S.under && S.px < DARK_X) radio_fx();
-    if (R.act == ACT_DIG && (S.low == 2 || lroom_digging() >= 0)) low_clods();
+    if (R.act == ACT_DIG && lroom_digging() >= 0) low_clods();
     else if (R.act == ACT_DIG && (S.radio == 2 || (S.dig_until && S.rooms < NROOMS))) {   /* clods of soil fly off the face */
         int e = dig_face_x(), rad = S.radio == 2, fx = rad ? e + 5 : e + 10, dir = rad ? -1 : 1;
         uint32_t el = R.now - R.act_start;
@@ -9586,15 +9692,13 @@ static void draw_world(void)
     }
     if (S.under && S.px < DARK_X && !busy()) {            /* Silver: show where to dig from anywhere in the bunker */
         RoomInfo rr = {"RADIO ROOM", (uint8_t)TUN.radio_spruce, (uint8_t)TUN.radio_pine, 0, 0};
-        RoomInfo lr = {"LADDER ROOM", (uint8_t)TUN.low_spruce, (uint8_t)TUN.low_pine, (uint8_t)TUN.low_birch, 0};
         if (S.rooms < NROOMS && !S.dig_until) dig_hint(room_x(S.rooms), bunker_left() - 6, TUN.dig_box_top, TUN.dig_box_bot, 96, &ROOM[S.rooms]);
         if (!S.radio) dig_hint(RADIO_X + 6, RADIO_X + RADIO_W, TUN.dig_box_top, TUN.dig_box_bot, 96, &rr);
-        if (!S.low) dig_hint(LOW_X + 4, LOW_X + LOW_W - 4, LOW_CEIL + 2, LOW_FLOOR + 5, 174, &lr);   /* the lower floor, under the core */
         if (S.under == 2) {                               /* its side rooms, once you are down there */
             RoomInfo qa = lroom_info(LR_AQUA), qb = lroom_info(LR_ALTAR);
             if (!S.aqua) dig_hint(AQUA_X + 2, AQUA_X + AQUA_W, LOW_CEIL + 2, LOW_FLOOR + 5, 174, &qa);
-            if (S.altar == 1 && !S.sauna) { RoomInfo qs = lroom_info(LR_SAUNA); dig_hint(SAUNA_X, ALTAR_X - 2, LOW_CEIL + 2, LOW_FLOOR + 5, 174, &qs); }
-            if (S.sauna == 1 && !S.wroom) { RoomInfo qw = lroom_info(LR_WORMS); dig_hint(WORMS_X, SAUNA_X - 2, LOW_CEIL + 2, LOW_FLOOR + 5, 174, &qw); }
+            if (S.altar == 1 && !S.sroom) { RoomInfo qs = lroom_info(LR_SAUNA); dig_hint(SAUNA_X, ALTAR_X - 2, LOW_CEIL + 2, LOW_FLOOR + 5, 174, &qs); }
+            if (S.altar == 1 && S.sroom == 1 && !S.wroom) { RoomInfo qw = lroom_info(LR_WORMS); dig_hint(WORMS_X, SAUNA_X - 2, LOW_CEIL + 2, LOW_FLOOR + 5, 174, &qw); }
             if (!S.altar) dig_hint(ALTAR_X, LOW_X - 2, LOW_CEIL + 2, LOW_FLOOR + 5, 174, &qb);
         }
     }
@@ -9651,7 +9755,8 @@ static void draw_hud(void)
     gfx_text_right(314, y, buf, C_W);
     int dw = gfx_text_w(buf);
     b = sb(buf, sizeof buf); si(&b, wx_temp(wx_now())); ss(&b, "C");   /* Silver: the temperature, just the number */
-    gfx_text_right(314 - dw - 3, y, buf, C_I);   /* -50C and a two-digit day just fit */
+    uint8_t cold = C_I;
+    gfx_text_right(314 - dw - 3, y, buf, cold);   /* -50C and a two-digit day just fit */
 }
 
 /* "SPRUCE 12  PINE 4  BIRCH 0": the woodshed's logs by kind (Silver, Dec 17) */
@@ -9667,8 +9772,10 @@ static void log_counts(SB *b)
  * the woodshed and the fish cellar write what is in them, in small letters, at the top of
  * the room while you stand in it. */
 #define TAG_Y 70                                    /* picture row of the first line, under the ceiling beam */
+static int tag_counts(void) { return 1; }
 static void room_tag_title(int cx, const char *t, int n, int cap, uint8_t cn)
 {
+    if (!tag_counts()) return;
     char a[32];
     SB b = sb(a, sizeof a); ss(&b, t); ss(&b, " "); si(&b, n); ss(&b, "/"); si(&b, cap);
     gfx_text_small_c(cx, vy(TAG_Y), a, n >= cap ? C_R : cn, C_K);
@@ -9679,19 +9786,19 @@ static void draw_dry_panel(void)
     char a[40];
     int left = hung_wait(S.dry, S.ndry);
     SB b = sb(a, sizeof a);
-    ss(&b, "FISH"); ss(&b, " "); si(&b, S.ndry); ss(&b, "/"); si(&b, MAX_DRY); ss(&b, " ");
+    if (tag_counts()) { ss(&b, "FISH"); ss(&b, " "); si(&b, S.ndry); ss(&b, "/"); si(&b, MAX_DRY); ss(&b, " "); }
     if (!left) ss(&b, "DRY"); else if (S.stove <= 0) ss(&b, "NO FIRE"); else { ss(&b, "DRY IN "); dur(&b, left); }
     gfx_text_small_c(OFS + 397 - cam, vy(TAG_Y), a, !left ? C_G1 : S.stove <= 0 ? C_R : C_Y, C_K);
 }
-/* The same in the smokehouse: shorter, the room is narrow */
+/* The same in the smoke sauna: shorter, the room is narrow */
 static void draw_smoke_panel(void)
 {
     char a[32];
     int left = hung_wait(S.smoke, S.nsmoke);
     SB b = sb(a, sizeof a);
-    si(&b, S.nsmoke); ss(&b, "/"); si(&b, MAX_SMOKE); ss(&b, " ");
+    if (tag_counts()) { si(&b, S.nsmoke); ss(&b, "/"); si(&b, MAX_SMOKE); ss(&b, " "); }
     if (left) dur(&b, left); else ss(&b, "READY");
-    gfx_text_small_c(room_x(RM_SMOKE) + ROOM_W / 2 - cam, vy(TAG_Y), a, left ? C_Y : C_G1, C_K);
+    gfx_text_small_c(SAUNA_X + SAUNA_W / 2 - cam, vy(LOW_CEIL + 1), a, left ? C_Y : C_G1, C_K);
 }
 /* Standing in the woodshed or the fish cellar (Silver: just how full it is, not what is in it) */
 static void draw_shed_panel(void)
@@ -9739,7 +9846,7 @@ static void draw_land_panel(void)
     if (zone() == Z_LOW && at_wbed(px()) && !busy()) { draw_wbed_panel(); return; }
     if (zone() == Z_BUNKER && spot(px()) == SP_SHED && !busy()) { draw_shed_panel(); return; }
     if (zone() == Z_BUNKER && spot(px()) == SP_STOVE && S.ndry && (!busy() || R.act == ACT_HANG)) { draw_dry_panel(); return; }
-    if (zone() == Z_BUNKER && spot(px()) == SP_SMOKE && S.nsmoke && (!busy() || R.act == ACT_SMOKE)) { draw_smoke_panel(); return; }
+    if (zone() == Z_LOW && at_sauna(px()) && S.nsmoke && (!busy() || R.act == ACT_SMOKE)) { draw_smoke_panel(); return; }
     if (zone() == Z_BUNKER && spot(px()) == SP_CELLAR && !busy()) { draw_cellar_panel(); return; }
     if (zone() != Z_WOODS) return;     /* the progress panel: woodcutting, or a potato plot */
     if (px() >= DARK_X) return;        /* nothing to chop in the dark forest: keep the view clear */
@@ -9883,20 +9990,24 @@ static void fish_lut_init(void)
             }
         }
 }
+/* Silver: the same fish as in the water, big (raw ones keep swimming); cooked, smoked and burnt ones are that fish
+ * recoloured. In a box from row y, a ruler under it; returns the row under the box. */
+static int draw_fish_big(const Item *it, int cx, int y)
+{
+    const Sprite *s = swim_spr(item_fish(it->k));
+    int sc = imax(1, imin(4, imin(140 / s->fw, 60 / s->h))), w = s->fw * sc, h = s->h * sc, bot = y + h + 10;
+    draw_box(cx - w / 2 - 6, y, w + 12, h + 10, C_B2, C_B1);
+    draw_fish_item(it->k, cx, y + 5 + h / 2, sc);
+    if (it->cm) draw_ruler(cx - w / 2 + sc, w - 2 * sc, it->cm, bot + 3);
+    return bot;
+}
 static void draw_item_card(const Item *it, int x, int xr)   /* in the pack, or in the cellar (R.show_pack 2) */
 {
     char buf[32];
     SB b;
     int k = it->k, g = it->g[0] | it->g[1] << 8;
-    /* Silver: the same fish as in the water, big (raw ones keep swimming); cooked, smoked and
-     * burnt ones are that fish recoloured. */
-    const Sprite *s = swim_spr(item_fish(k));
     gfx_text(x, 30, item_name(k), C_Y);
-    int sc = imax(1, imin(4, imin(140 / s->fw, 60 / s->h))), w = s->fw * sc, h = s->h * sc, cx = (x + xr) / 2;
-    draw_box(cx - w / 2 - 6, 42, w + 12, h + 10, C_B2, C_B1);
-    draw_fish_item(k, cx, 47 + h / 2, sc);
-    int bot = 42 + h + 10;
-    if (it->cm) draw_ruler(cx - w / 2 + sc, w - 2 * sc, it->cm, bot + 3);
+    int bot = draw_fish_big(it, (x + xr) / 2, 42);
     int y = imin(136, it->cm ? bot + 24 : bot + 6);
     b = sb(buf, sizeof buf);
     if (it->cm) { si(&b, it->cm); ss(&b, "CM "); weight(&b, g); } else ss(&b, "-");
@@ -10249,7 +10360,7 @@ static void draw_craft(void)
 {
     char buf[40];
     SB b;
-    static const char *const EFFECT[NUP] = {"", "+5 LOGS", "HOLD B", "+5 ARROWS", "FASTER WALK", "WATER", "+30 FISH", "+30 LOGS", "+3 PLACES", "+1 BOTTLE", "1 HIT FELLS A WOLF", "", "SAVES ENERGY", "SOUP NEEDS ONE", "", "FISHES BY ITSELF", "FISHES BY ITSELF", "", "FEEDS SPUDS AND WORMS"};   /* the rod's and the silver kirp's come from tune.h */
+    static const char *const EFFECT[NUP] = {"", "+5 LOGS", "HOLD B", "+5 ARROWS", "FASTER WALK", "WATER", "+30 FISH", "+30 LOGS", "+3 PLACES", "+1 BOTTLE", "1 HIT FELLS A WOLF", "SAVES ENERGY", "BITES SOONER", "", "FISHES BY ITSELF", "FISHES BY ITSELF", "", "FEEDS SPUDS AND WORMS"};   /* the rod's comes from tune.h */
     int top = imax(0, imin(R.craft_sel - CRAFT_ROWS / 2, NUP - CRAFT_ROWS));
     draw_box(6, 22, 308, 198, C_K, C_B1);
     b = sb(buf, sizeof buf); ss(&b, "WORKBENCH  CRAFT LV "); si(&b, lv(S.craft_xp));
@@ -10277,11 +10388,10 @@ static void draw_craft(void)
         gfx_text(20, y + 4, buf, C_W);
         if (tier_of(u) >= tier_max(u)) {
             gfx_text_right(300, y + 4, u == UP_SKIS || u == UP_TENT || u == UP_CORD || u == UP_NET || u == UP_LONG ? "MADE" : "MAX", C_Y);
-            gfx_text(20, y + 15, u == UP_BOW ? "MAPLE BOW: HOLD B, LET GO" : u == UP_SKIS ? "WORN ON SNOW AND ICE" : u == UP_BUCKET ? "MAPLE BUCKET: 12 SOUPS" : u == UP_KIRP ? "LAKE AND RIVER, ALL WINTER" : u == UP_TENT ? "FAR ICE. BRING LOGS FOR ITS STOVE" : u == UP_NET ? "↑ AT TWO LAKE HOLES CLOSE TOGETHER" : u == UP_LONG ? "↑ AT TWO HOLES CLOSE TOGETHER" : "FULLY UPGRADED", C_L);
+            gfx_text(20, y + 15, u == UP_BOW ? "MAPLE BOW: HOLD B, LET GO" : u == UP_SKIS ? "WORN ON SNOW AND ICE" : u == UP_BUCKET ? "MAPLE BUCKET: 12 SOUPS" : u == UP_TENT ? "FAR ICE. BRING LOGS FOR ITS STOVE" : u == UP_NET ? "↑ AT TWO LAKE HOLES CLOSE TOGETHER" : u == UP_LONG ? "↑ AT TWO HOLES CLOSE TOGETHER" : "FULLY UPGRADED", C_L);
             continue;
         }
         if (u == UP_ROD) { char eb[32]; SB e = sb(eb, sizeof eb); ss(&e, "JIG -"); si(&e, rod_und_pct(S.tier[u] + 1)); ss(&e, "% LINE -"); si(&e, rod_und_pct(S.tier[u] + 1)); ss(&e, "%"); gfx_text_right(300, y + 4, eb, C_Y); }
-        else if (u == UP_KIRP) { char eb[24]; SB e = sb(eb, sizeof eb); ss(&e, "KIRP -"); si(&e, kirp_pct(S.sil_kirp + 1)); ss(&e, "% WAIT"); gfx_text_right(300, y + 4, eb, C_Y); }
         else if (u == UP_AXE) { char eb[32]; SB e = sb(eb, sizeof eb); ss(&e, "SPEED +"); si(&e, TUN.axe_fast_pct); ss(&e, "% LOGS +"); si(&e, TUN.axe_log_pct); ss(&e, "%"); gfx_text_right(300, y + 4, eb, C_Y); }
         else if (u == UP_CORD) { char eb[24]; SB e = sb(eb, sizeof eb); ss(&e, "FIBRES "); si(&e, S.fibres); gfx_text_right(300, y + 4, eb, C_Y); }
         else gfx_text_right(300, y + 4, u == UP_BOW && S.tier[u] ? "FAR, TAKES BEAR" : u == UP_BUCKET && S.bucket ? (S.bucket > 1 ? "3X WATER" : "2X WATER") : roe_cost(u) ? "+25 FISH" : EFFECT[u], C_Y);
@@ -10298,50 +10408,63 @@ static void draw_craft(void)
     }
 }
 
-/* A spoon: the art is birch, the other woods only change its three colours. have 0: a dark shape, not carved yet. */
-__attribute__((noinline)) static void draw_spoon(int wood, int d, int x, int y, int have, int scale)
+/* A spoon lure of a step of the ladder (LT_), big. have 0: a flat shape in dark, not carved yet. */
+__attribute__((noinline)) static void draw_spoon(int t, int x, int y, int have, uint8_t dark)
 {
-    static const uint8_t COL[NTR][3] = {{C_Y, C_O, C_M}, {C_W, C_S, C_L}, {C_O, C_R, C_M}, {C_O, C_M, C_K}};   /* light, wood, shade by TR_ */
+    const Sprite *s = &SPR_a_lure;
+    if (have) { gfx_sprite(s, t, x, y, 0); return; }
     uint8_t map[1][256];
-    for (int c = 0; c < 256; c++) map[0][c] = (uint8_t)(have ? c : C_B2);
-    if (have) { map[0][C_W] = COL[wood][0]; map[0][C_S] = COL[wood][1]; map[0][C_L] = COL[wood][2]; if (wood == TR_MAPLE) map[0][C_K] = C_B1; }
-    gfx_sprite_parts(&SPR_a_spoon, 0, (const uint8_t (*)[256])map, d, x, y, 0, scale);
+    for (int c = 0; c < 256; c++) map[0][c] = dark;
+    gfx_sprite_parts(s, 0, (const uint8_t (*)[256])map, t, x, y, 0, 1);
 }
-/* The spoon rack (Silver, Dec 24: spoons to collect), UP at the workbench: a row a wood, a column a design, how many of each. */
+/* The lure rack, UP at the workbench: the bare ones on the upper board, the fancy ones on the lower, how many of each and what it gives. A yellow frame round the one in use;
+ * the arrows pick one, and the line at the bottom is about it. */
 __attribute__((noinline)) static void draw_rack(void)
 {
-    char buf[24];
+    char buf[64];
+    int best = lure_best(), sel = imin(R.rack_sel, NLT - 1), have = lure_have(sel);
+    uint8_t picked = C_B1;
     draw_box(6, 22, 308, 198, C_K, C_B1);
-    SB b = sb(buf, sizeof buf); ss(&b, "SPOONS "); si(&b, spoon_kinds()); ss(&b, "/"); si(&b, NTR * NSPOON);
-    gfx_text(14, 30, buf, C_Y);
+    SB b = sb(buf, sizeof buf); ss(&b, "LURES "); si(&b, spoon_kinds()); ss(&b, "/"); si(&b, NLT);
+    gfx_text(14, 29, buf, C_Y);
     b = sb(buf, sizeof buf); ss(&b, "CARVED "); si(&b, spoon_total());
-    gfx_text_right(306, 30, buf, C_I);
-    for (int d = 0; d < NSPOON; d++) gfx_text_center(108 + d * 58, 43, SPOON_NAME[d], C_L);
-    for (int i = 0; i < NTR; i++) {
-        int w = WOOD_ORDER[i], y = 54 + i * 41;
-        gfx_rect(14, y, 292, 2, C_M);              /* the board they hang on */
-        gfx_text(14, y + 15, TREE[w].name, C_W);
-        for (int d = 0; d < NSPOON; d++) {
-            int n = S.spoon[w][d], x = 98 + d * 58;
-            draw_spoon(w, d, x, y + 4, n > 0, 1);
-            if (n) { b = sb(buf, sizeof buf); si(&b, n); gfx_text(x + 15, y + 15, buf, C_W); }
-        }
+    gfx_text_right(306, 29, buf, C_I);
+    for (int t = 0; t < NLT; t++) {
+        int n = lure_have(t), cx = 50 + t % 4 * 73, y = 41 + t / 4 * 79;
+        if (t % 4 == 0) gfx_rect(14, y, 292, 2, C_M);              /* the board they hang on */
+        if (t == sel || t == best) draw_box(cx - 35, y + 3, 71, 74, t == sel ? C_B2 : C_K, t == best ? C_Y : picked);
+        draw_spoon(t, cx - 12 - (n ? 9 : 0), y + 5, n, t == sel ? C_B1 : C_B2);
+        b = sb(buf, sizeof buf); si(&b, n);
+        if (n > 999) gfx_text_small(cx + 9, y + 26, buf, C_W); else if (n) gfx_text_right(cx + 33, y + 24, buf, C_W);
+        b = sb(buf, sizeof buf); ss(&b, "-"); si(&b, lure_pct(t)); ss(&b, "%");
+        gfx_text_center(cx, y + 54, t < NTR ? TREE[WOOD_ORDER[t]].name : PAINT_NAME[t - NTR], n ? C_W : t == sel ? C_L : C_B1);
+        gfx_text_center(cx, y + 65, buf, t == best ? C_Y : n ? C_G1 : t == sel ? C_L : C_B1);
     }
+    gfx_rect(14, 201, 292, 1, C_B1);
+    b = sb(buf, sizeof buf); ss(&b, LURE_NAME[sel]);
+    if (have) { if (sel == best) ss(&b, " IN USE"); else { ss(&b, ": "); si(&b, have); } ss(&b, ", "); si(&b, lure_pct(sel)); ss(&b, "% SOONER"); }
+    else ss(&b, sel < NTR ? ": CARVE ITS WOOD" : sel == LT_SILVER ? ": LUCK, CARRY SILVER" : ": LUCK, BETTER WOOD HELPS");
+    gfx_text(14, 206, buf, sel == best ? C_Y : have ? C_W : C_L);
 }
-/* The spoon just carved, in the ground under him while he goes on with the next. */
+/* The lure just carved, in the ground under him while he goes on with the next. */
 __attribute__((noinline)) static void draw_spoon_card(void)
 {
     if ((int32_t)(R.spoon_until - R.now) <= 0 || R.show_pack || R.craft_open || R.menu_open || !S.under) return;
-    int w = R.spoon_card / NSPOON, d = R.spoon_card % NSPOON, x = 85, y = 166;
+    int t = imin(R.spoon_card, NLT - 1), x = 80, y = 163;
     char buf[24];
-    draw_box(x, y, 150, 34, C_K, R.spoon_first ? C_Y : C_B1);
-    draw_spoon(w, d, x + 10, y + 5, 1, 1);
-    SB b = sb(buf, sizeof buf); ss(&b, TREE[w].name); ss(&b, ": "); ss(&b, SPOON_NAME[d]);
-    gfx_text(x + 30, y + 8, buf, C_W);
-    b = sb(buf, sizeof buf); if (R.spoon_first) ss(&b, "NEW SPOON!"); else { ss(&b, "YOU HAVE "); si(&b, S.spoon[w][d]); }
-    gfx_text(x + 30, y + 20, buf, R.spoon_first ? C_Y : C_L);
+    draw_box(x, y, 160, 52, C_K, R.spoon_first ? C_Y : C_B1);
+    draw_spoon(t, x + 6, y + 3, 1, 0);
+    SB b = sb(buf, sizeof buf); ss(&b, LURE_NAME[t]);
+    gfx_text(x + 36, y + 15, buf, C_W);
+    b = sb(buf, sizeof buf); if (R.spoon_first) ss(&b, "NEW LURE!"); else { ss(&b, "YOU HAVE "); si(&b, lure_have(t)); }
+    gfx_text(x + 36, y + 28, buf, R.spoon_first ? C_Y : C_L);
 }
 
+/* The buttons written inside a panel, in its middle */
+static void panel_keys(int y, const char *t, uint8_t c)
+{
+    gfx_text_center(SCREEN_W / 2, y, t, c);
+}
 static void draw_shop(void)
 {
     char buf[64];
@@ -10371,7 +10494,7 @@ static void draw_shop(void)
     int u = R.shop_sel - 1;
     b = sb(buf, sizeof buf);
     if (u < 0) { if (task_more()) ss(&b, "THIS TASK PAYS TRIPLE!"); else { ss(&b, "TASKS TILL ONE PAYS TRIPLE: "); si(&b, TUN.task_bonus_every - 1 - S.task_run); } }
-    else ss(&b, u < NLURES ? SHOP[u].effect : u == SR_LINE ? "FISH TEAR LOOSE AND GET AWAY LESS" : u == SR_SILVER ? (S.bed_fur ? "FOR ARROW TIPS, THE KIRP, UPGRADES" : "ONLY AFTER YOUR FIRST WOLF") : "ONE SWAP A DAY IS FREE");
+    else ss(&b, u < NLURES ? SHOP[u].effect : u == SR_LINE ? "FISH TEAR LOOSE AND GET AWAY LESS" : u == SR_SILVER ? (S.bed_fur ? "FOR ARROW TIPS, LURES, UPGRADES" : "ONLY AFTER YOUR FIRST WOLF") : "ONE SWAP A DAY IS FREE");
     gfx_text(20, 200, buf, u < 0 && task_more() ? C_O : C_Y);
 }
 
@@ -10668,7 +10791,7 @@ static void draw_away(void)
     if (R.a_mice) { ss(&b, "  MICE ATE "); si(&b, R.a_mice); }       /* Silver: mice in the cellar while there's no cat */
     row(40, 280, 140, "WENT BAD", buf, C_W);
     b = sb(buf, sizeof buf); si(&b, R.a_ate); ss(&b, " MEALS "); si(&b, R.a_logs); ss(&b, " LOGS"); row(40, 280, 154, "USED", buf, C_W);
-    gfx_text_center(160, 170, "A: OK", C_Y);
+    panel_keys(170, "A:OK", C_Y);
 }
 
 static void text2x(int cx, int y, const char *s, uint8_t c)
@@ -10757,7 +10880,7 @@ static void draw_dead(void)
         row(44, 276, 166, "PLACE, HARSH WINTERS", buf, C_I);
     }
     if (S.hard_record) { b = sb(buf, sizeof buf); dur(&b, S.hard_record); row(44, 276, 177, "HARSH WINTER BEST", buf, C_R); }
-    gfx_text_center(160, 192, second_ok() ? "A:SECOND CHANCE B:NEW WINTER" : "A: NEW WINTER", C_Y);
+    panel_keys(192, second_ok() ? "A:SECOND CHANCE B:NEW WINTER" : "A:NEW WINTER", C_Y);
 }
 
 /* The GAME button menu. Time keeps running behind it: the clock is the device's. */
@@ -10791,7 +10914,7 @@ static void draw_menu(void)
     int y = top + 30 + n * st;
     gfx_text_center(160, y, R.menu_sure ? "THIS WINTER ENDS" : it[R.menu_sel] == MI_MODE ? MODE_SAY[S.mode % 3] : "TIME KEEPS RUNNING",
                     it[R.menu_sel] == MI_MODE && !R.menu_sure ? C_Y : C_L);
-    gfx_text_center(160, y + 12, "B:BACK", C_L);
+    panel_keys(y + 12, "B:BACK", C_L);
 }
 
 /* Character menu: a big angler on the left, a row per choice on the right. */
@@ -10931,7 +11054,10 @@ static void draw_intro(void)
         for (const char *c = t;; c++) {
             if (*c == '{' || *c == '}' || !*c || n >= 46) {
                 if (*c == '}') seg[n++] = ']';
-                seg[n] = 0; gfx_text(x, 34 + i * 14, seg, btn ? C_Y : C_W); x += gfx_text_w(seg);
+                seg[n] = 0;
+                if (btn) { gfx_text(x, 34 + i * 14, seg, C_Y); }
+                else gfx_text(x, 34 + i * 14, seg, C_W);
+                x += gfx_text_w(seg);
                 if (!*c) break;
                 n = 0; btn = *c == '{';
                 if (btn) seg[n++] = '[';
@@ -10944,7 +11070,7 @@ static void draw_intro(void)
     char buf[8]; SB b = sb(buf, sizeof buf); si(&b, p + 1); ss(&b, "/"); si(&b, NINTRO);
     gfx_text_right(298, 30, buf, C_L);
     intro_scene(p);
-    gfx_text_center(160, 210, p + 1 < NINTRO ? "A:NEXT B:SKIP" : "A:PLAY", C_L);
+    panel_keys(210, p + 1 < NINTRO ? "A:NEXT B:SKIP" : "A:PLAY", C_L);
 }
 
 /* The room info: a box over the snow, so the room itself stays in sight. */
@@ -11026,7 +11152,7 @@ static void draw_code_pop(void)
     gfx_text_center(160, 116, "IF THE PHONE LOSES THE GAME,", C_L);
     gfx_text_center(160, 128, "OPEN THIS FROM THE GAME MENU,", C_L);
     gfx_text_center(160, 140, "PRESS GAME AND TYPE THE CODE.", C_L);
-    gfx_text_center(160, 156, "ALSO IN THE CLOTHES CORNER.", C_L);
+    gfx_text_center(160, 156, "ALSO IN THE CHANGING ROOM.", C_L);
     gfx_text_center(160, 174, "GAME: RESTORE A WINTER", C_Y);
 }
 
@@ -11048,7 +11174,7 @@ static void draw_name(void)
     gfx_tr = keep;
     if (st == 1) gfx_text_center(160, 152, "LOOKING...", C_Y);
     else if (st == 2) gfx_text_center(160, 152, "NO WINTER WITH THAT CODE", C_R);
-    else gfx_text_center(160, 152, R.name_pos < len - 1 ? "A:NEXT B:BACK" : "A:DONE B:BACK", C_L);
+    else panel_keys(152, R.name_pos < len - 1 ? "A:NEXT B:BACK" : "A:DONE B:BACK", C_L);
     if (R.code_mode) gfx_text_center(160, 168, "IT REPLACES THIS WINTER", C_R);
 }
 
@@ -11074,7 +11200,7 @@ static const char *hint(void)
     if (R.menu_open) return "A:PICK B:BACK";
     if (R.intro) return "<>:PAGE";
     if (R.char_open) return "<>:COLOUR B:BACK";
-    if (R.craft_open == 2) return "B:BACK";
+    if (R.craft_open == 2) return "↑↓<>:PICK B:BACK";
     if (R.craft_open) return CRAFT_ORDER[R.craft_sel] == UP_SPOON ? "<>:WOOD A:CARVE B:BACK" : "↑↓:PICK A:MAKE B:BACK";
     if (R.shop_open) return R.shop_open == 1 && !R.shop_sel ? "A:GIVE FISH B:BACK" : R.shop_open == 1 && R.shop_sel == SR_SWAP + 1 ? "A:SWAP B:BACK" : "A:BUY B:BACK";
     if (R.radio_open) return R.radio_rec ? "↑↓:PICK <>:PAGE B:CLOSE" : "<>:PAGE A:NEXT B:CLOSE";
@@ -11086,7 +11212,7 @@ static const char *hint(void)
     if (R.nest_pop) return R.nest_pop == NP_MAP || R.nest_pop == NP_BOTTLE_MAP ? "TIME:LOOK A:OK" : "A:OK";
     if (S.asleep) return "ANY KEY:WAKE";
     if (R.act == ACT_SHOOT && R.phase == 0) return "LET GO:SHOOT";
-    if (keep_ask()) return "A:KEEP B:RELEASE";
+    if (keep_ask()) return R.land_jig && !R.jig_quit ? "A:KEEP FISHING B:RELEASE" : "A:KEEP B:RELEASE";
     if (R.act == ACT_MINE) return "A:FASTER B:STOP";
     if (R.act == ACT_COOK && !R.cook_stop && raw_count() > 1) return "B:STOP";
     if (stove_more()) return "B:STOP";
@@ -11114,7 +11240,9 @@ static const char *hint(void)
         if (R.chop < 0 && game_ahead()) return tree_at(x) >= 0 ? "A:CHOP B:SHOOT" : "B:SHOOT";
         return tree_at(x) >= 0 ? "A:CHOP" : S.tmap ? "A:DIG" : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
     }
-    if (z == Z_LOW) return lroom_dig_at(x) >= 0 ? "A:DIG" : iabs(x - HATCH_X) <= 8 ? "↑:CLIMB" : at_tank(x) ? tank_hint() : at_altar(x) ? "A:OFFER BONES" : at_sauna(x) ? (S.ore ? "A:SMELT ORE" : "A:SAUNA") : at_wbed(x) ? (S.wbed ? "A:TAKE WORMS ↑:FISH" : S.bonemeal ? "A:FEED MEAL ↑:FISH" : "A:FEED BONES ↑:FISH") : at_clothes(x) ? "A:CLOTHES" : "";
+    if (z == Z_LOW) return lroom_dig_at(x) >= 0 ? "A:DIG" : iabs(x - HATCH_X) <= 8 ? "↑:CLIMB" : at_tank(x) ? tank_hint() : at_altar(x) ? "A:OFFER BONES" :
+                           at_sauna(x) ? (smoke_can_take() ? "A:TAKE ↓:SAUNA" : smoke_can_hang() ? "A:SMOKE ↓:SAUNA" : S.ore ? "↓:SMELT ORE" : "↓:SAUNA") :
+                           at_wbed(x) ? (S.wbed ? "A:TAKE WORMS ↑:FISH" : S.bonemeal ? "A:FEED MEAL ↑:FISH" : "A:FEED BONES ↑:FISH") : at_bed(x) ? "A:SLEEP" : "";
     if (gear_at(x)) {
         int g = gear_at(x), end = hole_at(x) >= 0;
         return gear_fish(g) ? "A:LIFT" : g == F_LONG && hooks_free() ? (end ? "A:BAIT ↑:TAKE OUT" : "A:BAIT") : end ? "NO FISH YET ↑:TAKE OUT" : "NO FISH YET";
@@ -11122,19 +11250,18 @@ static const char *hint(void)
     if (z == Z_HOME) return iabs(x - HATCH_X) <= 8 ? "↓:ENTER" : S.tier[UP_BOW] && S.arrows ? "B:SHOOT" : "";
     if (z == Z_BUNKER) {
         switch (spot(x)) {
-        case SP_LADDER: return S.low == 1 ? "↑↓:CLIMB" : S.low ? "DIGGING" : "↓:DIG";
+        case SP_LADDER: return "↑↓:CLIMB";
         case SP_STOVE:
             if (dry_can_take()) return can_soup() ? "A:SOUP ↑:TAKE ↓:LOG" : "A:COOK ↑:TAKE ↓:LOG";
             if (dry_can_hang()) return can_soup() ? "A:SOUP ↑:DRY ↓:LOG" : "A:COOK ↑:DRY ↓:LOG";
             return can_soup() ? "A:SOUP ↓:LOG" : "A:COOK ↓:LOG";
-        case SP_BED: return "A:SLEEP";
+        case SP_CLOTHES: return PART_N ? "A:CLOTHES" : "";
         case SP_DIG: return S.dig_until ? "DIGGING" : "A:DIG";
         case SP_RDIG: return S.radio == 2 ? "DIGGING" : "A:DIG";
         case SP_RADIO: return "A:RADIO";
-        case SP_SHOP: return "A:CRAFT ↑:SPOONS";
+        case SP_SHOP: return "A:CRAFT ↑:LURES";
         case SP_SHED: return "A:COUNT";
         case SP_CELLAR: return "A:STORE ↑:TAKE";
-        case SP_SMOKE: return smoke_can_take() ? "A:TAKE" : smoke_can_hang() || !S.nsmoke ? "A:SMOKE" : hung_done(S.smoke, S.nsmoke) ? "PACK FULL" : "SMOKING";
         case SP_STILL: return still_on() ? "DISTILLING" : S.still_until ? "A:TAKE BOTTLE" : "A:DISTILL";
         default: return "";
         }
@@ -11206,28 +11333,17 @@ static void draw(void)
         if ((int32_t)(R.banner_until - R.now) > 0) {
             const int y = (int32_t)(R.catch_until - R.now) > 0 ? 104 : TUN.banner_y;   /* the catch card has the top */
             const int w = imax(220, gfx_text_w(R.banner) + 16);
-            draw_box(160 - w / 2, y, w, 20, C_Y, C_K);
-            gfx_text_center(160, y + 6, R.banner, C_K);
+            draw_box(160 - w / 2, y, w, 20, C_Y, C_K); gfx_text_center(160, y + 6, R.banner, C_K);
         }
         if (R.show_pack == 2) draw_cellar(); else if (R.show_pack) draw_pack();
         if (R.craft_open == 2) draw_rack(); else if (R.craft_open) draw_craft();
         if (R.shop_open == 2) draw_rshop(); else if (R.shop_open) draw_shop();
-        if (R.radio_open) draw_radio();
-        if (R.info) draw_info();
-        if (R.nest_pop) draw_nest_pop();
-        if (R.away) draw_away();
-        draw_hud();
-        draw_bite_flags();
-        draw_catch_card();
-        draw_spoon_card();
-        if (were_out()) draw_were_bar(); else draw_boss_bar();
-        if (R.menu_open) draw_menu();
-        if (R.char_open) draw_char();
-        if (R.name_open) draw_name();
-        if (R.intro) draw_intro();
-        if (R.code_pop) draw_code_pop();
+        if (R.radio_open) draw_radio(); if (R.info) draw_info(); if (R.nest_pop) draw_nest_pop(); if (R.away) draw_away();
+        draw_hud(); draw_bite_flags(); draw_catch_card(); draw_spoon_card(); if (were_out()) draw_were_bar(); else draw_boss_bar();
+        if (R.menu_open) draw_menu(); if (R.char_open) draw_char(); if (R.name_open) draw_name(); if (R.intro) draw_intro(); if (R.code_pop) draw_code_pop();
     }
     const int foot = SCREEN_H - TUN.foot_h;
+    int ty = foot + 4;
     gfx_rect(0, foot, SCREEN_W, TUN.foot_h, C_K);
     const char *h = hint();
     const char *m = R.msg;
@@ -11241,7 +11357,7 @@ static void draw(void)
         int z = zone();
         int x = px();
         if (SPR_a_neighbour_jig.frames && !S.under && iabs(x - NEIGH_X) < 28) m = "NEIGHBOUR: SLOW DAY, EH?";
-        else m = z == Z_WOODS ? (x < BOG_W ? "THE BOG" : x < RIVER_X ? "MIXED WOODS" : near_rshop(x) ? "RIVER NEIGHBOUR" : x < OLD_X ? "THE RIVER" : x < WEST ? "OLD FOREST" : x < OFS ? "DEEP WOODS" : x >= DARKER_X ? "DARKEST FOREST" : x >= DARK_X ? "DARK FOREST" : "THE WOODS") : z == Z_ICE && on_black(x) ? "BLACK RIVER" : z == Z_ICE && x >= FAR_X ? "FAR ICE" : z == Z_ICE && on_river(x) ? "THE RIVER" : z == Z_HOME ? "HOME" : z == Z_BUNKER ? bunker_name(x) : z == Z_CAVE ? "THE CAVE" : z == Z_LOW ? (at_tank(x) ? "THE AQUARIUM" : at_altar(x) ? "THE BONE ALTAR" : at_sauna(x) ? "SMOKE SAUNA" : at_wbed(x) ? "WORM ROOM" : "LADDER ROOM") : in_tent(x) ? (S.tent_heat ? "WARM TENT" : "COLD TENT") : "THE LAKE";
+        else m = z == Z_WOODS ? (x < BOG_W ? "THE BOG" : x < RIVER_X ? "MIXED WOODS" : near_rshop(x) ? "RIVER NEIGHBOUR" : x < OLD_X ? "THE RIVER" : x < WEST ? "OLD FOREST" : x < WEST + 423 ? "DEEP WOODS" : x >= DARKER_X ? "DARKEST FOREST" : x >= DARK_X ? "DARK FOREST" : "THE WOODS") : z == Z_ICE && on_black(x) ? "BLACK RIVER" : z == Z_ICE && x >= FAR_X ? "FAR ICE" : z == Z_ICE && on_river(x) ? "THE RIVER" : z == Z_HOME ? "HOME" : z == Z_BUNKER ? bunker_name(x) : z == Z_CAVE ? "THE CAVE" : z == Z_LOW ? (at_tank(x) ? "THE AQUARIUM" : at_altar(x) ? "THE BONE ALTAR" : at_sauna(x) ? "SMOKE SAUNA" : at_wbed(x) ? "WORM ROOM" : "SLEEPING ROOM") : in_tent(x) ? (S.tent_heat ? "WARM TENT" : "COLD TENT") : "THE LAKE";
     }
     int hw = gfx_text_w(h);
     /* keep the message clear of the hint; one too long for its place scrolls slowly to its end and starts over (Silver, Dec 23) */
@@ -11254,21 +11370,28 @@ static void draw(void)
         uint32_t t = (R.now - R.foot_t0) % (2 * hold + run + 1);
         off = t < hold ? 0 : imin(over, (int)((t - hold) * (uint32_t)imax(1, TUN.foot_scroll) / 1000));
     } else R.foot_seen = 0;
-    gfx_text(6 - off, foot + 4, m, C_W);
-    if (off) gfx_rect(0, foot, 6, TUN.foot_h, C_K);
-    if (over > 0) gfx_rect(6 + room, foot, SCREEN_W - 6 - room, TUN.foot_h, C_K);
-    gfx_text_right(314, foot + 4, h, C_Y);
+    gfx_text(6 - off, ty, m, C_W);
+    if (off) { gfx_rect(0, foot, 6, TUN.foot_h, C_K); }
+    if (over > 0) { gfx_rect(6 + room, foot, SCREEN_W - 6 - room, TUN.foot_h, C_K); }
+    gfx_text_right(314, ty, h, C_Y);
 }
 
 /* ------------------------------------------------------------------ entry points */
+/* Until Dec 27 the bed was right of the ladder and the lower floor had to be dug: everyone has it now, and who sleeps goes on in the bed's new place. */
+static void bed_below(void)
+{
+    S.low = 1;
+    if (S.asleep && S.under == 1) { S.under = 2; S.px = BED_SPOT; }
+}
 void game_init(void)
 {
     if (!gfx_tr) { lang_init(); gfx_tr = tr; }
     mset(&R, 0, sizeof R);
     R.now = plat_millis();
     R.last_ms = R.now;
-    R.chop = -1; R.falling = -1; R.act_hole = -1; R.tip_at = R.now; R.built_rooms = -1; R.built_radio = -1; R.built_low = -1;
+    R.chop = -1; R.falling = -1; R.act_hole = -1; R.tip_at = R.now; R.built_rooms = -1; R.built_radio = -1;
     if (load_save()) {
+        bed_below();
         if (S.under == 2 && S.px < DARK_X) S.px = (int16_t)iclamp(S.px, low_left(), low_right());   /* the aquarium moved left (Silver) */
         R.pxf = S.px << 8;
         say(S.under ? "BUNKER" : "BACK ON THE ICE");

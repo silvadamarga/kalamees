@@ -32,6 +32,8 @@ static long long moved(const char *name, int i, long long v)
     if (!strcmp(name, "bonemeal") && from < 19) return 0;
     if (!strcmp(name, "tier") && from < 22 && (i == UP_BOW || i == UP_ARROWS)) return 0;   /* were other upgrades */
     if (!strcmp(name, "tampered") && from < 36) return 0;
+    if (!strcmp(name, "sil_kirp")) return 0;                  /* the silver kirp is gone, its silver came back */
+    if (!strcmp(name, "silver") && count("sil_kirp")) return v + 3;
     if (!strcmp(name, "worm_used") && from < 49) return 0;   /* became heap */
     return v;
 }
@@ -70,7 +72,7 @@ static void test_version(int v)
     for (int i = 1; i < count("trees_m"); i++) put_tree("trees_m", i, &S.trees_m[i]);
     check("nlying", 0, S.nlying, count("lying"));
     for (int i = 0; i < S.nlying; i++) { check("lying.at", i, S.lying[i].at, HATCH_X - 100 + i); check("lying.n", i, S.lying[i].n, 2); check("lying.sil", i, S.lying[i].sil, 1); }
-    for (int i = 0; i < count("spoon"); i++) check("spoon", i, S.spoon[i / NSPOON][i % NSPOON], i + 1);
+    for (int i = 0; i < count("spoon"); i++) check("spoon", i, S.spoon[i / 4][i % 4], i + 1);
     check("ndry", 0, S.ndry, count("dry"));
     for (int i = 0; i < S.ndry; i++) put_item("dry", i, &S.dry[i], 200);
     check("nsmoke", 0, S.nsmoke, count("smoke"));

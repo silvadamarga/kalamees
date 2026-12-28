@@ -101,21 +101,19 @@
     /* the radio room (Silver, Dec 18): its forecast names the fish that bites well now; numbers mine */ \
     X(radio_spruce,        6, "Radio", "Digging the radio room: spruce logs") \
     X(radio_pine,          4, "Radio", "Digging the radio room: pine logs") \
-    X(low_spruce,          6, "Bunker", "Digging the lower floor's ladder room: spruce logs") \
-    X(low_pine,            6, "Bunker", "Digging the lower floor's ladder room: pine logs") \
-    X(low_birch,           0, "Bunker", "Digging the lower floor's ladder room: birch logs") \
     /* the aquarium and the bone altar (Silver, Dec 21): the effect lasts 30 min (Silver); the other numbers mine */ \
-    X(aqua_spruce,         8, "Bunker", "Digging the aquarium (right of the ladder room): spruce logs") \
+    X(aqua_spruce,         8, "Bunker", "Digging the aquarium (right of the sleeping room): spruce logs") \
     X(aqua_pine,           8, "Bunker", "Digging the aquarium: pine logs") \
-    X(altar_spruce,        8, "Bunker", "Digging the bone altar (left of the ladder room): spruce logs") \
+    X(altar_spruce,        8, "Bunker", "Digging the bone altar (left of the sleeping room): spruce logs") \
     X(altar_pine,          4, "Bunker", "Digging the bone altar: pine logs (Silver, Dec 25; was maple)") \
-    /* the smoke sauna (Silver, Dec 23): energy full at once; the costs are mine */ \
-    X(sauna_pine,          8, "Bunker", "Digging the smoke sauna (left of the bone altar): pine logs") \
-    X(sauna_birch,         8, "Bunker", "Digging the smoke sauna: birch logs") \
-    X(sauna_logs,          3, "Bunker", "Birch logs for one heating of the sauna (energy full at once)") \
-    X(sauna_water,         1, "Bunker", "Water one sauna takes from the home bucket, in quarters") \
+    /* the smoke sauna, one room with the smokehouse (Silver, Dec 27), on the lower floor beside the altar (Silver, Dec 28); the costs and sauna_min are Claude's */ \
+    X(sauna_pine,          4, "Bunker", "Pine logs to dig the smoke sauna") \
+    X(sauna_birch,         6, "Bunker", "Birch logs to dig the smoke sauna") \
+    X(sauna_logs,          3, "Bunker", "Birch logs for one heating of the smoke sauna") \
+    X(sauna_water,         1, "Bunker", "Water one heating takes from the home bucket, in quarters") \
+    X(sauna_min,          10, "Bunker", "One heating keeps the smoke sauna hot this long (game min)") \
     /* the worm room (Silver, Dec 23: "needs bones to feed the worms"); the numbers are mine */ \
-    X(wroom_spruce,        8, "Bunker", "Digging the worm room (left of the smoke sauna): spruce logs") \
+    X(wroom_spruce,        8, "Bunker", "Digging the worm room (left of the bone altar): spruce logs") \
     X(wroom_birch,         8, "Bunker", "Digging the worm room: birch logs") \
     X(wroom_bones,         5, "Bunker", "Bones for one feeding of the worm bed, an A tap (Silver, Dec 23; was 3)") \
     X(wroom_worms,         5, "Bunker", "Worms that grow from one feeding") \
@@ -223,11 +221,13 @@
     X(tent_log_pct,      90, "Energy", "A log in the far ice tent's stove gives this % of its heat at home (Silver, Dec 23: just a little lower; number Claude's)") \
     X(tent_heat_max,     60, "Energy", "The far ice tent's stove holds at most (min of log heat, 255 at most: a spruce log is 15); lit, you use no energy in the tent (Silver, Dec 23; number Claude's)") \
     X(energy_in_min,    360, "Energy", "In the bunker, up and about: a full energy bar lasts (game min)") \
-    X(rest_fast_min,      2, "Energy", "Resting (bench by the lit stove, or bed): empty to rest_fast_to takes this long (game min); Silver, Dec 24") \
-    X(rest_fast_to,      80, "Energy", "Resting is quick up to this much energy, then at the pace of the three below (Silver, Dec 24)") \
-    X(energy_rest_min,   60, "Energy", "Sitting on the bench by the lit stove, above rest_fast_to: the pace, as empty to full (game min); also while the game is off at home") \
-    X(energy_sleep_min,  30, "Energy", "Asleep in bed, above rest_fast_to: the pace, as empty to full (game min)") \
-    X(fur_energy_min,    20, "Energy", "Asleep under the wolf fur, above rest_fast_to: the pace, as empty to full (game min)") \
+    X(rest_fast_min,      4, "Energy", "Resting at the plain pace (1x): empty to rest_fast_to takes this long (game min); Silver, Dec 24") \
+    X(rest_fast_to,      80, "Energy", "Resting is quick up to this much energy, then slow (Silver, Dec 24)") \
+    X(rest_slow_min,    120, "Energy", "Resting at the plain pace (1x) above rest_fast_to: the pace, as empty to full (game min)") \
+    X(rest_x_stove,       2, "Energy", "Sitting on the bench by the lit stove: this many times the plain pace (Silver, Dec 27); also while the game is off at home") \
+    X(rest_x_bed,         5, "Energy", "Asleep in bed: this many times the plain pace (Silver, Dec 27)") \
+    X(rest_x_fur,         7, "Energy", "Asleep under the wolf fur: this many times the plain pace (number Claude's)") \
+    X(rest_x_sauna,      10, "Energy", "In the hot smoke sauna: this many times the plain pace (Silver, Dec 27)") \
     X(energy_eat,        15, "Energy", "Energy points from eating anything") \
     X(cat_offers,         3, "Cat", "Fish to give the wild cat before it moves into the bunker") \
     X(cat_offer_gap_min, 60, "Cat", "The wild cat takes a fish at most this often (game min)") \
@@ -303,7 +303,7 @@
     X(chest_silver_pct,   30, "Stove & wood", "Treasure chest after the hatchet, the mittens and the thermos: % with silver (Silver, Dec 24: a random chest; the odds are Claude's)") \
     X(chest_bones_pct,    25, "Stove & wood", "Treasure chest: % with bones") \
     X(chest_worms_pct,    20, "Stove & wood", "Treasure chest: % with worms") \
-    X(chest_puskar_pct,   20, "Stove & wood", "Treasure chest: % with puskar, the rest have a spoon with a star") \
+    X(chest_puskar_pct,   20, "Stove & wood", "Treasure chest: % with puskar, the rest have a golden lure") \
     X(chest_bones,        15, "Stove & wood", "Bones in a treasure chest (Claude's)") \
     X(chest_worms,        10, "Stove & wood", "Worms in a treasure chest (Claude's)") \
     X(chest_puskar,        2, "Stove & wood", "Bottles of puskar in a treasure chest (Claude's)") \
@@ -313,15 +313,22 @@
     X(nest_bones,          3, "Stove & wood", "Bones in a bird's nest (Claude's)") \
     X(nest_worms,          3, "Stove & wood", "Worms in a bird's nest (Claude's)") \
     X(craft_ms,         4800, "Stove & wood", "Making a thing at the workbench takes (ms, before act_speed_pct; a swing is 1200) (Silver, Dec 24: slower, was 2400; number Claude's)") \
-    X(spoon_ms,         3600, "Stove & wood", "Carving a spoon takes (ms, before act_speed_pct; a swing is 1200) (Silver, Dec 24: slower, was 1200; number Claude's)") \
+    X(spoon_ms,         3600, "Stove & wood", "Carving a spoon lure takes (ms, before act_speed_pct; a swing is 1200) (Silver, Dec 24: slower, was 1200; number Claude's)") \
     X(spoon_keep,         10, "Stove & wood", "Carving goes on by itself till this many logs are left in the box (number Claude's)") \
-    X(spoon_heart_pct,    20, "Stove & wood", "Spoons: % with a heart, the rest are plain (Claude's)") \
-    X(spoon_fish_pct,      8, "Stove & wood", "Spoons: % with a fish (Claude's)") \
-    X(spoon_star_pct,      2, "Stove & wood", "Spoons: % with a star (Claude's)") \
-    X(spoon_xp_spruce,     3, "Stove & wood", "Crafting XP for a spruce spoon (Claude's)") \
-    X(spoon_xp_pine,       6, "Stove & wood", "Crafting XP for a pine spoon (Claude's)") \
-    X(spoon_xp_birch,      9, "Stove & wood", "Crafting XP for a birch spoon (Claude's)") \
-    X(spoon_xp_maple,     14, "Stove & wood", "Crafting XP for a maple spoon (Claude's)") \
+    X(spoon_red_pct,       4, "Stove & wood", "Spoon lures: % red and white from maple, birch 3/4 of it, pine 1/2, spruce 1/4, the rest are bare wood; the other paints too (Dec 27, Claude's; the same from any wood for some hours, so spruce skipped the better woods)") \
+    X(spoon_perch_pct,     2, "Stove & wood", "Spoon lures: % painted as a perch, from maple (Claude's; was 5)") \
+    X(spoon_gold_pct,      1, "Stove & wood", "Spoon lures: % golden, from maple (Claude's)") \
+    X(spoon_silver_pct,    1, "Stove & wood", "Spoon lures: % silver, from maple, only while you carry smelted silver (Silver, Dec 27; number Claude's)") \
+    X(silver_per_lure,     1, "Stove & wood", "...and so much silver goes into it when it comes out (Claude's)") \
+    X(lure_wood_pct,       1, "Stove & wood", "Your best spoon lure, a bare one: bites come so many % sooner for each step of its wood, spruce 1 .. maple 4 (Claude's)") \
+    X(lure_red_pct,        5, "Stove & wood", "...a red and white one, of any wood (Claude's)") \
+    X(lure_perch_pct,      6, "Stove & wood", "...one painted as a perch (Claude's)") \
+    X(lure_gold_pct,       8, "Stove & wood", "...a golden one (Claude's)") \
+    X(lure_silver_pct,    20, "Stove & wood", "...a silver one, the best (Silver, Dec 27: 20, was 10, as the silver kirp is gone)") \
+    X(spoon_xp_spruce,     3, "Stove & wood", "Crafting XP for a spruce spoon lure (Claude's)") \
+    X(spoon_xp_pine,       6, "Stove & wood", "Crafting XP for a pine spoon lure (Claude's)") \
+    X(spoon_xp_birch,      9, "Stove & wood", "Crafting XP for a birch spoon lure (Claude's)") \
+    X(spoon_xp_maple,     14, "Stove & wood", "Crafting XP for a maple spoon lure (Claude's)") \
     X(chop_lvl_pct,        4, "Stove & wood", "Chop time -% per woodcut level above the tree's") \
     X(chop_floor_pct,     40, "Stove & wood", "Chop time never below this % of base") \
     X(swing_ms,          800, "Stove & wood", "One axe swing (ms); chop times stay the same, it only swings faster") \
@@ -339,13 +346,13 @@
     X(pack_step,           3, "Bunker", "Pack upgrade at the workbench: + places per tier (5 tiers, max 27)") \
     X(smoke_food_pct,    125, "Bunker", "Smoked fish: food as % of cooked (never goes bad)") \
     X(smoke_per_log,       4, "Bunker", "Fish one log smokes (Silver, Dec 25: about 3 logs for the 12)") \
-    X(smoke_min,          60, "Bunker", "Fish on the smokehouse's lines is smoked after (game min; like dry_min; number Claude's)") \
+    X(smoke_min,          60, "Bunker", "Fish on the smoke sauna's lines is smoked after (game min; like dry_min; number Claude's)") \
     X(dry_min,            60, "Food", "Fish on the lines over the lit stove is dry after (game min; Silver, Dec 24)") \
     X(dry_max_g,         500, "Food", "Raw fish up to this many grams hang to dry, heavier ones are smoked (Silver, Dec 26: small ones dry, big ones smoke; number Claude's)") \
     X(dry_food_pct,      110, "Food", "Dried fish: food % of a cooked one (number Claude's)") \
     X(dry_xp_pct,         50, "Food", "Cooking XP for a dried fish, % of a cooked one's (number Claude's)") \
-    X(hang_ms,           500, "Food", "Hanging one fish on a line, over the stove or in the smokehouse, takes (ms, before act_speed_pct; number Claude's)") \
-    X(smoke_room_pct,    100, "Bunker", "Smoke drifting in the smokehouse: how thick (%, 0 = none)") \
+    X(hang_ms,           500, "Food", "Hanging one fish on a line, over the stove or in the smoke sauna, takes (ms, before act_speed_pct; number Claude's)") \
+    X(smoke_room_pct,    100, "Bunker", "Smoke drifting in the smoke sauna: how thick (%, 0 = none)") \
     X(hatch_snow_min,     10, "View: world", "Snow on the shut hatch: the first layer after this many game min inside, each of the next 4 takes twice as long (Silver, Dec 25; number Claude's)") \
     X(shadow_max,          9, "Bunker", "The angler's shadow on the back wall: how far it moves from the lamps (px, 0 = no shadows; number Claude's)") \
     X(bones_perch,         1, "Bunker", "Bones from eating a perch (any kind, also burnt)") \
@@ -429,7 +436,6 @@
     X(mine_ms,         10400, "Silver", "Breaking off one piece of ore takes (ms, before act_speed_pct) (Silver, Dec 23: longer, was 2400)") \
     X(silver_per_tips,     1, "Silver", "Silver one batch of arrow tips takes") \
     X(silver_tips,        10, "Silver", "Plain arrows one batch tips with silver, fewer if you have fewer (each fells a wolf; Silver, Dec 23: 10, was 3)") \
-    X(silver_per_kirp,     3, "Silver", "Silver each star of the silver kirp takes") \
     X(silver_per_store,    3, "Silver", "Silver the last fish cellar and woodshed upgrades take, each (Silver, Dec 23; number Claude's)") \
     X(axe1_lv,             8, "Axe", "Woodcutting level for the spruce axe (the axes: Silver, Dec 26, an idea from RuneScape; numbers Claude's)") \
     X(axe2_lv,            13, "Axe", "...the pine axe") \
@@ -441,8 +447,6 @@
     X(silver_per_axe,      4, "Silver", "Silver the silver axe takes") \
     X(silver_per_pack,     4, "Silver", "Silver the last pack upgrade takes (Dec 26; number Claude's)") \
     X(silver_per_sled,     6, "Silver", "Silver the last sled upgrade takes (Silver, Dec 24)") \
-    X(silver_kirp_pct,    15, "Silver", "Silver kirp: jigging bites come this % sooner with 1 star, lake and river (was 20 until Dec 26: Silver, too strong in the end game)") \
-    X(silver_kirp_step_pct,  5, "Silver", "Silver kirp: % sooner still for each star after the first (3 stars; was 10)") \
     X(wolf_arrows,         3, "Hunting", "Arrows it takes to bring the wolf down") \
     X(hare_flee_px,       56, "Hunting", "A hare bolts when you come this close (px)") \
     X(wolf_stare_px,     100, "Hunting", "The wolf stops and stares when you are this close (px)") \
@@ -506,6 +510,7 @@
     X(spread_ms,        5200, "Fishing", "Digging out the compost pile (ms): four spadefuls on the potatoes, the worms on the way") \
     X(worm_back_min,      60, "Fishing", "The compost pile's worms are there this long after it was last fed (game min)") \
     X(worm_ms,           630, "Fishing", "Taking the grown worms out of the worm bed (ms)") \
+    X(wfeed_ms,         1150, "Fishing", "Feeding the worm bed (ms; Silver, Dec 27; was 660)") \
     X(worm_pct,           50, "Fishing", "Kirp with a worm: bites come this % sooner, instead of the lure's bonus") \
     /* cooking */ \
     X(burn_start_pct10, 350, "Cooking", "Burn chance at cooking lv 1 (tenths of %)") \
@@ -546,8 +551,10 @@
     X(respect_every,       3, "Fishing", "This many undersized fish let go bring nature's thanks (a secret; Silver, Dec 26, number Claude's)") \
     X(thanks_tries,        2, "Fishing", "...the next thanks_fish fish landed roll their size this many times more and keep the biggest") \
     X(thanks_fish,         5, "Fishing", "...so many fish (Silver: 5 catches)") \
-    X(keep_ms,           5000, "Skills", "The catch is held up this long (ms) for you to keep it (A, or nothing) or let it go (B) (Silver, Dec 26: 5 seconds)") \
-    X(keep_mid_ms,       2500, "Skills", "The same for a usual catch: not undersized, oversized or a record (Silver, Dec 26: goes away faster; number Claude's)") \
+    X(flop_ms,           2400, "Skills", "A landed fish is heaved out and flops on the ice this long (ms, before act_speed_pct and land_time_pct) (Silver, Dec 27: longer; it was 880; number Claude's)") \
+    X(flop_speed_pct,     125, "Skills", "...and it flops at this % speed in that time: faster, not shorter (Silver, Dec 27; number Claude's)") \
+    X(keep_ms,           3500, "Skills", "The catch is held up this long (ms) for you to keep it (A, or nothing) or let it go (B) (Silver, Dec 26: 5 seconds, Dec 27: a bit shorter; number Claude's)") \
+    X(keep_mid_ms,       1800, "Skills", "The same for a usual catch: not undersized, oversized or a record (Silver, Dec 26: goes away faster, Dec 27: a bit shorter still, was 2500; number Claude's)") \
     X(land_time_pct,     115, "Skills", "Landing a fish (reeling in, the flop, holding it up) takes this % of the time it would at act_speed_pct (Silver, Dec 25: a tiny bit slower; number Claude's)") \
     /* view: how the 240-row world picture sits on the screen (no game rules) */ \
     X(view_lift,          30, "View: world", "World moved down by (px); the gap on top is new night sky") \

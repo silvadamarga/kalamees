@@ -63,7 +63,7 @@ static void gifts(void)
     if (!S.net_min) S.net_min = 1;
     if (!S.long_min) S.long_min = 1;
     if (!S.dig_until && !r(3)) S.rooms = NROOMS;
-    if (!r(3)) S.radio = S.low = S.aqua = S.altar = S.sauna = S.wroom = 1;
+    if (!r(3)) S.radio = S.aqua = S.altar = S.sroom = S.wroom = 1;
     if (!r(3)) S.jar[r(NLEG)] = 1;
     for (int i = 0; i < 4; i++) tree(r(NTREES_ALL))->nest = 200;
     /* pack, sled and cellar often full or nearly: that is where one too many would go wrong */
@@ -102,7 +102,7 @@ static void play(int frames, int gift)
         if (gift && !S.dead && !busy() && !R.jig_x && R.chop < 0 && !R.chop_to && !r(300)) gifts();
         if (gift && !S.dead && !busy() && !r(700)) {  /* somewhere else */
             int f = r(10);
-            S.under = f < 6 ? 0 : f < 8 ? 1 : S.low == 1 ? 2 : 1;
+            S.under = f < 6 ? 0 : f < 8 ? 1 : 2;
             set_px(f < 6 ? 12 + r(WORLD_W - 24) : f == 9 ? CAVE_L + 24 + r(700) : S.under == 2 ? low_left() + r(low_right() - low_left()) : bunker_left() + 8 + r(CORE_X + 160 - bunker_left()));
             if (f == 9) S.under = 1;
             if (!r(2)) {                              /* or right where something is */

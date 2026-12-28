@@ -70,9 +70,8 @@ They don't go bad (tried and dropped the same day, Silver). The kirp
 takes a worm by itself when you have one (R.jig_worm): bites come worm_pct (50) % sooner, instead of the lure's bonus, not on
 top of it; without worms it is the lure as before. The bite takes the worm, stopping early keeps it. The 50 % is Claude's.
 How the kirps look (Silver, Dec 23; the old spoon is gone): kirp.png, a frame each (art/scripts/kirps.py, kirp_look): willow
-leaf to start with, silver kirp a crescent moon (2 stars: a gold star in it, 3 stars: a full ring edged in gold), BLOODWORM JIG a gold bead with red tails, SILVER MINNOW a small fish. The
-silver kirp shows whenever you have one (Silver, Dec 23: the upgrade looked the same, as the neighbour's lure went first), else the
-neighbour's lure in its own water; the lure's bonus counts all the same. A worm on the hook hides them: anim 'bait', the compost worm wriggling.
+leaf to start with, BLOODWORM JIG a gold bead with red tails, SILVER MINNOW a small fish. The
+neighbour's lure shows in its own water (frames 1, 4 and 5 of kirp.png were the silver kirp's, not used since Dec 27); the lure's bonus counts all the same. A carved spoon lure goes in the willow leaf's place, or above the others (draw_line_lure). A worm on the hook hides them: anim 'bait', the compost worm wriggling.
 Potatoes (v13, Silver: they grow wild in the bog, no seeds; compost for more): 4 wild plants on the bog field at
 x 158/174/190/206 (art/scripts/potato.py: mound, sprout, leafy, flowering, ripe + a compost overlay). They grow by
 themselves to ripe in 6 h of game time (also while the game is off) and start again after you dig them up.
@@ -81,7 +80,7 @@ The potatoes show in the soil under each plant (draw_tubers): more and bigger as
 Potatoes are for puskar only since the neighbour takes points (Dec 26; they were money in his lure shop too), not food: the stove no longer bakes them.
 Baked potatoes from older saves can still be eaten with B; the pack shows them only while you have some.
 Lure shop (v14, Silver): A next to the neighbour on the far ice (NEIGH_X) opens his shop. Paid in the points of his fishing tasks
-(Silver, Dec 26, see "The neighbour's fishing tasks"; potatoes and bones before): RED SPOON burbot and zander lines -20%, BLOODWORM JIG lake jigging -25%,
+(Silver, Dec 26, see "The neighbour's fishing tasks"; potatoes and bones before): RED SPOON burbot, zander, asp and wels lines -20%, BLOODWORM JIG lake jigging -25%,
 SILVER MINNOW trout and grayling -20%, GOLD SPINNER pike -20%. Bought once, kept for the winter
 (S.lures bits); they stack with the rod and lure upgrades. Prices and effects: the SHOP table in game.c. All numbers
 are mine.
@@ -106,16 +105,16 @@ rows; vy() maps them to the screen, and sprites keep their bottom edge on the ma
 The other View groups place the screen furniture: top bar (height, icon row, bar x/width/height), land panel
 (position, size, margins, title row, progress bar, bottom row), hole timer boxes, +XP text, level-up banner, bottom bar.
 Bunker art (art/bunker.py): every pixel has a material, a brightness and a depth layer (back wall, things in
-the room, posts and beams). Coloured lights (lanterns, stove, candle, a cold cellar lamp, the smokehouse fire) light
+the room, posts and beams). Coloured lights (lanterns, stove, candle, a cold cellar lamp, the smoke sauna's fire) light
 it with soft shadows on what is behind, rim light on edges facing a light, ambient occlusion and a glow halo; floor
 and ceiling recede to the room's middle. Light falls off over the rows the game shows (the view cut). All bunker
 pictures share 140 colours (k-means, ordered dither). Animated light: game.c's LIGHTS table (same places as the
 art's lights) runs gfx_light() over the finished world each frame, so lamps and fire flicker on everything,
 the angler too; a cold stove darkens its corner. gfx_light() remaps colours through SHADE (export.py: each
 colour 1-3 steps darker or warmer-brighter) with ordered dither for the fractions.
-Bunker (warm lamp-lit 8-bit art): a winter starts with the core only, left to right stove, ladder, bed.
+Bunker (warm lamp-lit 8-bit art): a winter starts with the core only, left to right stove, ladder, clothes, and the sleeping room under it (the bed was where the clothes are until Dec 27).
 Outside the bunker food drains 2x as fast (tune.h outside_pct 200; also while the game is closed outside).
-Energy (Silver, Dec 18, save v17; faster Dec 18, twice as fast outside again Dec 23): outside a full bar lasts 1 h, inside the bunker 6 h; it only comes back sitting on the bench by the lit stove (while the game is off at home you count as sitting there) or sleeping: empty to rest_fast_to 80 in rest_fast_min 2 in both (Silver, Dec 24), the last 20 at the old pace (energy_rest_min 60, energy_sleep_min 30, fur_energy_min 20 as empty to full, so 12, 6 and 4 min; Claude's, so that bed, fur, sauna and puskar keep a point). rest_update() counts it by the second while you play, sim_minute() by the minute for the time away; each meal +15; puskar fills it (puskar_energy 100, was 40), also with full hearts below puskar_below 90 (drink); below 20 you walk slower. Food now lasts 12 h warm / 8 h cold (2x faster outside).
+Energy (Silver, Dec 18, save v17; faster Dec 18, twice as fast outside again Dec 23): outside a full bar lasts 1 h, inside the bunker 6 h; it only comes back sitting on the bench by the lit stove (while the game is off at home you count as sitting there), sleeping or in the hot smoke sauna. Since Dec 27 (Silver: "faster energy (10x) than sitting at the stove (2x) or sleeping in bed (5x)") each is a multiple of one plain pace: rest_x_stove 2, rest_x_bed 5, rest_x_sauna 10, and rest_x_fur 7 for the bed with the wolf fur (Claude's). The plain pace is empty to rest_fast_to 80 in rest_fast_min 4 and above that rest_slow_min 120 as empty to full, chosen (Claude) so that the bench stayed as it was: 2 min to 80 (Silver, Dec 24) and 12 min for the last 20. So 48 s and 5 min in bed, 34 s and 3.5 min under the fur, 24 s and 2.5 min in the sauna; until then bench and bed were alike to 80. rest_update() counts it by the second while you play, sim_minute() by the minute for the time away; each meal +15; puskar fills it (puskar_energy 100, was 40), also with full hearts below puskar_below 90 (drink); below 20 you walk slower. Food now lasts 12 h warm / 8 h cold (2x faster outside).
 Game modes (Silver, Dec 18, save v18): GAME menu MODE: MEDIUM / HARD / EASY, kept across winters. Easy drains food and energy at 60%, hard at 150% (tune easy_pct, hard_pct).
 The menu goes normal, harsh, easy. The hearts are cut to a harsh winter's 3 in input(), once the menu is shut (Dec 23), so passing harsh costs none.
 The same for a winter played harsh all the way (hard_all, Dec 25): stepping round to harsh again keeps it. It ends when the menu shuts on another winter, or after two minutes on one with the menu left open (sim_minute).
@@ -165,15 +164,16 @@ The pack shows this winter's catch as each kind's pile picture and count. art/ex
 earlier one only once (this saved ~14 KB). Grayling (harjus, Silver): the river now gives trout and grayling (the big
 violet sail fin), same Fishing 10 gate. Trout are a lot rarer on the kirp than grayling
 (Silver, Dec 23), and the forecast's fish didn't change that share; both ended on Dec 26, see "Each fish has its place". Size after: art 288 KB, wasm 437 KB.
-Lower floor (Silver, Dec 20, no save version bump: S.low and S.wall_fish took v34's two pad bytes): the ladder room
-(art/bunker.py ladder -> room_ladder.png, 72x78, picture x 400..471, rows 140..217, stamped by bunker_build) under the
+Lower floor (Silver, Dec 20, no save version bump: S.low and S.wall_fish took v34's two pad bytes): the sleeping room
+(art/bunker.py bed -> room_bed.png, 72x78, picture x 400..471, rows 140..217, stamped by bunker_build) under the
 core round the ladder, which goes on down through a hatch in the core floor. S.under is 2 down there (zone Z_LOW, floor
-row LOW_FLOOR 210, the view shows it above the bottom bar). DOWN (or A) at the ladder shows the cost, again digs
-(tune low_spruce/pine/birch, 6/6/0; dashed outline from dig_hint); the room opens out both ways from the ladder.
+row LOW_FLOOR 210, the view shows it above the bottom bar).
+Until Dec 27 it was the ladder room, dug for 6 spruce and 6 pine, with the coat peg in it, and the bed was upstairs right of the ladder. Silver: "switch places of the sleeping room and changing room (rename from ladder room)",
+and "the sleeping room dug from the start". So S.low is always 1 now (new_winter, bed_below on load) and nothing reads it. bed_below also moves whoever sleeps in the old bed's place down to BED_SPOT. Nobody gets the 12 logs back.
 A record fish picture used to hang right of the ladder; Silver (Dec 21) had it removed and the aquarium moved there, so its
-right wall (x 567) is under the radio room's. S.wall_fish is unused now. Lights: LIGHTS rows with RM_LOW_L.
-Aquarium and bone altar (Silver, Dec 21, save v37): side rooms of the lower floor, dug from the ladder room's walls
-(lroom_*, S.aqua / S.altar 0/1/2 like S.low; tune aqua_*, altar_*). `python3 art/bunker.py aqua` draws room_aqua.png,
+right wall (x 567) is under the radio room's. S.wall_fish is unused now. Lights: LIGHTS rows below row 158 are the lower floor's.
+Aquarium and bone altar (Silver, Dec 21, save v37): side rooms of the lower floor, dug from the sleeping room's walls
+(lroom_*, S.aqua / S.altar 0 not dug, 2 digging, 1 there; tune aqua_*, altar_*). `python3 art/bunker.py aqua` draws room_aqua.png,
 room_altar.png (rows 158..215, snapped to the bunker's colours; the palette is nearly full) and legend.png. Their picture
 columns also show under the river and the woods, so they are not stamped into world_pix: draw_lower_rooms draws them over
 the ground each frame. Legendary fish (LEG_FISH, LEG_NAME): jig_start rolls leg_one_in (70), leg_harsh_in (40) in harsh
@@ -189,10 +189,14 @@ Altar: dug with 8 spruce and 4 pine (Silver, Dec 25; was 4 maple, and RoomInfo.m
 (30, Silver) up to luck_max_min; luck_pct (50) of catches roll their size twice in land() and keep the bigger, and trophy fish
 (below) come 1.5x as often. Size: art +10 KB, wasm +22 KB.
 All bunker rooms have plank walls (Silver, Dec 23); the fish cellar and the altar used to be fieldstone.
-Smoke sauna (Silver, Dec 23: "replenishes your energy instantly"; costs mine): LR_SAUNA, left of the altar and dug after it, S.sauna in v37's
-pad bytes, so no save version bump. LROOM has each side room's place and picture. sauna_a fills the energy as he sits down; ACT_SAUNA
-plays SPR_a_sit on the upper bench and the smokehouse's smoke (Silver) fills the room: smoke_room takes the room now, and
-R.steam_at sends up a big billow.
+Smoke sauna (Silver, Dec 23; one room with the smokehouse since Dec 27, Silver: "make smoke sauna and fish smoking room into one", "somewhere u spend logs for smoking the fish and faster energy"). Since Dec 28 it is on the lower floor (Silver: "sauna goes to 2nd floor next to bone altar"): LR_SAUNA,
+dug after the altar and before the worm room, for what the smokehouse cost (sauna_pine 4, sauna_birch 6), so no pipe or tree stands over it any more. S.sroom (save v55) is 0/1/2 like aqua. Until then it was the fourth room upstairs, RM_SMOKE.
+sauna_below turns older saves over: who had the sauna or was digging it has it below, and the altar on the way to it; a worm room without a sauna gets the sauna too. The puskar room moved one room right.
+ A or UP is the smoking (see Smoking fish), DOWN the heat, as DOWN puts logs in at every other stove. sauna_a takes sauna_logs 3 birch and sauna_water a quarter of the bucket
+and keeps the stones hot for sauna_min 10 (Claude's), ACT_SAUNA sits him on the upper bench in a towel and his hat (Silver, Dec 27: "swap to sauna towel not in full clothes"; SPR_a_sauna, bather() in art/scripts/anim.py; the bear suit and the wolf's head come off), resting() counts it and rest_update() gets him up when he is rested or it has cooled. Any button gets him up sooner, and
+while it is hot he may sit down again for nothing. It no longer fills the energy at once. S.sauna is the minutes of heat left; until Dec 27 it was 0/1/2 for a room of its own left of the altar (8 pine, 8 birch), and
+an older winter's 1 is a minute of heat. The stove burns (draw_sauna_fire) while there is raw fish on the lines or it is hot,
+and the stones glow only when hot. Water on them sends up a big billow (R.steam_at). Smelting is to get a room of its own (Silver, later); until then the sauna smelts all the ore you carry, or the ore would be of no use.
 Ice fishing tent (Silver, Dec 23: "a small stove you need to heat up to not use energy while on the lake", at the deep end of the lake; the numbers
 are Claude's): TENT_X on the far ice, made once at the workbench for birch (Silver; UP_TENT, 4 birch, Crafting 1: the numbers are Claude's; S.tent is v41's pad byte), gone with a new winter, art/scripts/tent.py (tent.png, cut open; game.c's tent_px and TSTOVE_X follow it).
 energy_rate is 0 in it while S.tent_heat > 0, also in catch_up; food is as outside. S.tent_heat is v42's pad byte, so no save version bump; tent_heat_max 60 (4 spruce),
@@ -204,14 +208,14 @@ No snow is heaped round the holes any more (Silver, Dec 26: every hole like the 
 Dipping the bucket (Silver, Dec 26: no rope): anim.py's 'dip' (row appended to the committed atlas), he kneels and pushes it under by the handle. draw_dip hangs the bucket from his hand (DIP_HAND, the same places as DIP in anim.py) and tints what is under water. Out there and on the sled it is a smaller pail than at home (bucket_s, bucket_se; Silver: too big on the sled).
 The stove at home takes the best wood first when it feeds itself (Silver, Dec 23; auto_kind in home_upkeep): maple, birch, pine, spruce. A log you add by hand (DOWN; UP until Dec 24) is the lowest kind first (Silver; burn_kind), as in the smoker and still.
 Since Dec 26 (Silver) that log gives a bit more heat, hand_log_pct 120 % (hand_heat; the number is Claude's), and one DOWN goes on adding (stove_next, chained from ACT_ADDLOG as cooking is) till the stove is hand_fill_pct 80 % full or that wood runs out (Silver: one press never starts on another kind, so the better wood is safe for crafting; R.log_kind, log_end says so). B or an arrow but DOWN stops after the log in hand. Above 80 % a press adds one. The tent's stove is filled with DOWN too, not UP (Silver, Dec 26), by the same rule (stove_more, tent_next): the best wood that fits, off the sled, at tent_log_pct without the extra heat. WOOD STOCK counts the box at the plain heat, as the stove would take it.
-Worm room (Silver, Dec 23: "a worm growing room that needs bones to feed the worms"; left of the sauna: Silver; costs and numbers Claude's): LR_WORMS,
-left of the sauna and dug after it (for one commit, 8d40c80, it was right of the aquarium). wbed_a takes the grown worms, or with none feeds the bed
+Worm room (Silver, Dec 23: "a worm growing room that needs bones to feed the worms"; left of the sauna; costs and numbers Claude's): LR_WORMS,
+dug after the sauna (for one commit, 8d40c80, it was right of the aquarium). wbed_a takes the grown worms, or with none feeds the bed
 wroom_bones (5, was 3) for wroom_worms (5). They grow one after another, wroom_min (60) each, so 24 a day at most (Silver, Dec 26; until then all of them within an hour of the last feeding, and S.wfed had how many: not used now). S.wgrow_min is the
 age of the one growing, and feeding more doesn't start it over. The bed holds any number of them (Silver, Dec 26; the limit was 25, wroom_cap); sim_minute grows them, so also
 while away. A fish feeds it too (Silver, Dec 24: raw or cooked from the pack, a little better than bones): UP at the bed opens the pack, A gives the picked one (wbed_give; there A never eats);
 wroom_fish 5 worms + its fish_bones (Claude's). Any fish, however it was made (Dec 25, spare_fish picks the first one shown). Unfed worms don't die. S.wroom is in v40's pad bytes and S.wgrow_min in v39's; the counts moved to v49. Room art:
 bunker.py draw_worms (room_worms.png); draw_wbed puts the worms and the uneaten bones in the earth. `bunker.py aqua` redraws the other
-three rooms with a few pixels changed: git checkout those.
+rooms with a few pixels changed: git checkout those.
 Running (Silver, Dec 23), everywhere: double tap left or right walks on by itself, triple tap runs on by itself (R.run with auto_dir, taps
 within spam_ms), stopped the same way. run_energy 6 points a second (8 was a bit much, Silver), at run_stop 20 (Silver, Dec 23; was 0) back to a walk, which goes on. Art: anim.py 'run' (row appended to the committed atlas),
 run_pct 132 of the walk, on skis run_ski_pct 138 of skiing (Silver; 120 and 125 until Dec 26, when both got 10% faster). bear_charge went from 40 to 50, then 70 (faster still, now that you can run). Both numbers Claude's.
@@ -236,8 +240,8 @@ Bear bait (Dec 25; the numbers are Claude's): the bear sleeps in its den (LAIR_X
 Silver (Silver, Dec 23: "silver rock in the bear cave that you can mine and smelt at the smoke sauna to craft silver arrow tips that 1hit a
 wolf and can be smelted into kirp lures"; the numbers are Claude's). Save v39: ore, silver, sil_arrows, sil_kirp, ore_used, ore_out; all zero in
 older saves, which means full veins. They are in the cave's back wall (Silver: not a boulder). ORE_X, mine_a / mine_finish (ACT_MINE, mine_ms 10400 a piece; any button but A stops it, as the bear is near), art c_ore and c_ore_e in art/scripts/cave.py. sauna_a smelts
-all the ore in one heating. Workbench rows UP_TIPS and UP_KIRP; the silver they take is silver_cost(), not in RECIPE. The kirp has 3 tiers (Silver, Dec 23; S.sil_kirp is the tier,
-so older saves with one have tier 1): kirp_pct 15/20/25 % sooner (20/30/40 until Dec 26), 3 silver each, Crafting 1/3/6; these numbers are Claude's. S.sil_arrows counts
+all the ore in one heating, until the smelting has a room of its own. Workbench row UP_TIPS; the silver it takes is silver_cost(), not in RECIPE. The silver kirp (3 tiers, 15/20/25 % sooner, 3 silver each) is gone
+(Silver, Dec 27: "get rid of the silver kirp for our silver lures"): kirp_back() gives 3 silver a tier back when a save loads, S.sil_kirp stays in the save, always 0. S.sil_arrows counts
 how many of S.arrows have tips; bow_update nocks one only with the wolf ahead (wolf_ahead), the bear out of its den and ahead of the maple bow (bear_ahead), the werewolf ahead (were_ahead) or no plain ones left, so there is no
 button for it. A tip that hits the wolf or the bear is used up (R.arr_sil), the arrow lands as a plain one.
 On the bear a silver arrow counts as bear_silver_pts (3; Silver, Dec 23), so 3 fell it instead of 8. It still needs the maple bow.
@@ -273,13 +277,13 @@ A at the bed = sleep: food drains at 75% (also while the game is off), any butto
 art/sleep.py -> sleep.png. More rooms are dug to the left, one at a time, in a fixed order: stand at the dig face
 (the bare earth at the left end), A shows the cost, A again pays the logs and digs; the room is ready as soon as the
 2.4 s dig animation ends (Silver: no waiting; dig_min 0). ROOM table in game.c (Dec 18 order, Silver: cellar before
-woodshed): workshop 6 spruce, fish cellar 8 spruce 2 pine, woodshed 10 spruce (Silver, Dec 24: spruce only, was 4 spruce 6 pine), smokehouse 4 pine 6 birch, puskar room 4 pine 8 birch. A dig_min above 0 brings back a wait. Each room is a 72 px
+woodshed): workshop 6 spruce, fish cellar 8 spruce 2 pine, woodshed 10 spruce (Silver, Dec 24: spruce only, was 4 spruce 6 pine), puskar room 4 pine 8 birch. A dig_min above 0 brings back a wait. Each room is a 72 px
 picture (room_*.png) that bunker_build() stamps into the unpacked world, with the dig face left of the last one.
 - Workshop: the workbench (crafting needs it). Saves from before v8 get it, since they had the workbench.
 - Woodshed: the log box holds 60 logs instead of 30 (tune.h box_cap, shed_cap); logs fill its racks. Sled
   logs that do not fit stay on the sled. Digging a room (all of them, room_pay) takes logs from the sled first, then the box (Silver, Dec 24).
 - Fish cellar: A stores every fish in the pack but the raw ones (Silver, Dec 22: they stay for the stove) and the burnt ones, UP opens it (Dec 25: pick which fish; before, UP took the first one of PILE_ORDER at once): R.show_pack 2, a place for each kind with how many there are, cellar_piles / cellar_input / draw_cellar; A takes the one that has been there longest, and it stays open. UP, A is the old quick way. Up to 60 (150 with upgrades: the last tier of the cellar and the woodshed, Silver, Dec 23, takes silver_per_store 3 silver + 8 birch at Crafting 8, numbers Claude's. Save v43: S.cellar grew in place to 150). Four more tiers since save v53 (Silver, Dec 27: 3 roe for 25 more fish, up to 250; CELLAR_ROE, roe_cost, cellar_roe_step 25, roe_per_cellar 3; Crafting 8 and 100 XP are Claude's). For that the cellar's fish became a Stored of 6 bytes instead of an Item of 8 (the age when stored in 16 bits, 45 days at most), the old pack18 went, and SAVE_MAX is 4088, all a 4 KB flash slot holds; load_save moves what comes after the cellar. cellar_item and cellar_items give Items back; nothing goes bad there.
-- Smokehouse: A hangs a raw fish on the lines, a log pays for smoke_per_log 4, smoked after smoke_min (see Smoking fish). Smoked fish never goes bad and gives 25% more food (smoke_food_pct).
+- Smoke sauna: A hangs a raw fish on the lines, a log pays for smoke_per_log 4, smoked after smoke_min (see Smoking fish). Smoked fish never goes bad and gives 25% more food (smoke_food_pct).
 Item card: in the pack (TIME) the first D-pad or A press picks an item and shows it 4x big with its size
 (fish caught from now on remember cm and weight in the item's spare bytes, no save change), food, bone meal
 and time until it goes bad. B leaves the card, B again closes the pack.
@@ -308,11 +312,22 @@ It hangs (Silver, Dec 25: two holes close together, an und in each, no bait fish
 fish = F_NET (200, no fish kind) and a ready_s that never comes, so they stay open and never bite. Together they count as one line (lines_out; Silver, Dec 27; none for a day, 2 before) and not as holes (drill_room), and the hole that makes the pair may be one over the limit. No save bump: the holes were saved already. net_set (UP, before the
 baited line when net_fits) puts an end in, gear_take (UP again) lifts the fish first and then takes both ends out. S.net_min counts only while both are in (gear_out) and starts again at 1 when they come out.
 draw_net draws it as wide as the holes are apart; net.png is only for the wiki. Far ice or not is asked where you lift it: more bream and zander there.
-Spoons (Silver, Dec 24: a wood sink that levels Crafting, any wood, 1 log 1 spoon, to collect, and soup needs one; few designs to keep
-the size down; the numbers are Claude's): UP_SPOON, spoon_finish, can_soup. Save v45: S.spoon[wood][design], this winter only like the rest. What is on the
-handle is luck (spoon_heart_pct 20, spoon_fish_pct 8, spoon_star_pct 2). It goes on by itself (spoon_ms 3600 each) until the wood is
-out or spoon_keep 10 logs are left in the box; one press always carves at least one. R.craft_open 2 is the rack (draw_rack, UP at the
-bench). The spoon in the soup is not used up. Art: art/scripts/spoon.py, 4 frames in birch, draw_spoon recolours them for the other woods.
+Spoon lures (Silver, Dec 27: "instead of actual spoons make it wooden lures we can collect", "wood tiers, small bonus, soup need only water", "make a lot of the low tier ones before u make a higher tier rarely"; from
+Dec 24 they were wooden spoons, a wood sink that levels Crafting, and soup needed one). Any wood, 1 log 1 lure: UP_SPOON, spoon_finish; the code still says spoon. Save v45: S.spoon[wood][paint], this winter only like the
+rest; the spoons players had became lures of the same wood and rarity, no new save version. One ladder of 8 (Silver, Dec 27: "the fancy lures should be top tier with silver and normal tiers should be according to wood tiers";
+20 kinds and 1 to 10 % by wood and paint for some hours): LT_ 0-3 are the bare ones, spruce to maple, then red, perch, gold, silver. The save still has the wood of a painted one, lure_have() adds them up, so nothing is lost;
+lure_n() finds one count. The paint is luck, better with a better wood: spoon_red_pct 4, spoon_perch_pct 2, spoon_gold_pct 1 and spoon_silver_pct 1 are maple's, birch has 3/4 of them, pine 1/2, spruce 1/4, the rest bare wood (Silver, Dec 27, yes to the table; the numbers are
+Claude's). For some hours it was the same from any wood: 25 spruce logs gave a fancy one 84 % of the time, which beat pine, birch and maple before you could chop them. Now 36, 59, 74 and 84 % for the four woods, without silver.
+Balance (Dec 27, measured with jig_draw, all shop lures, rod 3, level 33, worm): a lake bite 17.0 s with the gold lure and 14.8 with the silver one (13.0 and 12.7 with the 3rd silver kirp before), at the river's bottom 34.9 and 30.3 (26.4 and 25.9), a lake und 10.8 and
+9.4 min (10.8 and 10.6). The silver lure takes 400 spruce, 200 pine, 133 birch or 100 maple logs on average; by regrowing stumps that is 2 to 3 h of cutting everything, but 17 h for maple, as there are only 2 of those trees.
+Silver: with silver_per_lure 1 smelted silver in hand each one has spoon_silver_pct 1 % (from maple) to be silver, and only then the silver is used (Claude's; the other fancy ones take none: Silver, "only top tier silver"). They are in S.spoon_sil
+(save v54). It goes on by itself (spoon_ms 3600 each) until the wood is out or spoon_keep 10 logs are left in the box; one press always carves at least one. R.craft_open 2 is the rack (draw_rack, UP at the bench). lure_bonus (numbers Claude's):
+the best one you have makes the und's lines and the jig bite sooner: lure_wood_pct 1 for each step of the wood (1 .. 4), lure_red_pct 5, lure_perch_pct 6, lure_gold_pct 8, lure_silver_pct 20 (Silver; 10 while there was a silver kirp), on top of the neighbour's lures, worms and the
+rod; not the longline and the net, which keep their 30 minutes. The best one is also on the jig's line (Silver, Dec 27: "make the lures
+actually be in use when jigging"; draw_line_lure): instead of the willow leaf, else above the worm or the neighbour's lure, which still show; and hanging from the fish's lip while you reel. draw_lures hangs all 8 on the string under the
+saw, with a loop for each one still missing (three strings for the 20 until the ladder). Drawn again from a mock Silver said yes to (Dec 27): lure.png the big ones for the
+rack and the card, lure_line.png front, side and back of each for the line and the chest, lures.png for the string; art/scripts/lure.py. On the line it spins as it sinks, LURE_H is the gap it keeps over a worm or a kirp,
+and in a fight it hangs before the lip, on the side the fish looks to. The rack: a yellow frame round the one in use, the arrows only pick one to read about (R.rack_sel). The jig's message names it and its %.
 Rod (bites -10%/tier), sled (+5 logs/tier; a 4th tier for silver_per_sled 6 silver, Silver, Dec 24, with 8 birch at Crafting 8, SLED_LAST, those two Claude's;
 its 5 new places lie over the old pack12 in the save, so no new save version), stove (logs +25% heat/tier), lures (bigger fish, pike -10%/tier).
 Tier 1 needs spruce, tier 2 pine, tier 3 birch; Crafting level 1/3/6.
@@ -334,7 +349,7 @@ are knobs too, left at the old pace (100%, 23) after Silver said only woodcuttin
 Dec 21 (Silver: "animations so slow it feels the game is lagging"): act_speed_pct 160, then ("a bit too fast")
 130 (landing a fish 3.2 s -> 2.5 s; Dec 24, Silver: cooking and crafting slower per item, cook_ms 5440, craft_ms 4800 and
 spoon_ms 3600, twice and for spoons three times what they were, Claude's numbers), +XP text pop_ms 2400 -> 1100 -> 1500, rising 12 px.
-Dec 25 (Silver: catching a tiny bit slower): land_time_pct 115 stretches ACT_LAND only, its times and its strips (act_pct), 2.5 s -> 2.8 s.
+Dec 25 (Silver: catching a tiny bit slower): land_time_pct 115 stretches ACT_LAND only, its times and its strips (act_pct), 2.5 s -> 2.8 s. Dec 27: a longer flop, a shorter hold (flop_ms, keep_ms).
 Chop till the sled is full (Silver, Dec 24): when a tree falls swing_update picks next_tree (nearest standing one of the kind
 within chop_walk_px 360, Claude's number) into R.chop_to; input() waits for the fall, walks there and calls chop_start. A is
 ignored on the way, opening the pack only pauses it, anything else stops it. Not saved.
@@ -355,7 +370,7 @@ R.nest_map: the nest the staging cheat put a map in. draw_tmap inks the map from
 the X is still on open ground (over 14 px from a tree). The dig is ACT_TREASURE. The golden blade is a_axe, a strip drawn over a_chop
 (art/scripts/treasure.py finds the blade by drawing anim.py's chop in another steel, LOOK 'axe': run it again if chop changes). hatchet_pct shortens SWING_MS, the swings a log takes stay.
 lang_hash went to 2048 slots, up to 1800 texts.
-Kalev's things (Silver, Dec 24): the chests give the hatchet, the mittens, the thermos, in this order, then something by luck (chest_*, odds and amounts Claude's; a star spoon
+Kalev's things (Silver, Dec 24): the chests give the hatchet, the mittens, the thermos, in this order, then something by luck (chest_*, odds and amounts Claude's; a golden lure
 is what is left of 100). S.thermos and S.mittens are in v44's pad bytes, no save version bump; for one winter, and no animal takes them, like the hatchet. Mittens: mittens_pct 15 off
 the energy drain outside, times the wool socks; part 4 of the angler's part maps, always marked by art/export.py, turns red (look_map[NPARTS]). Thermos: 1 full, else 1 + the
 minutes left of thermos_min 60 (Silver: every hour), counted down in sim_minute; PK_THERMOS, the last in the pack's pocket row, which gets narrower for it. Art: art/scripts/kalev.py.
@@ -368,7 +383,7 @@ Christmas spruces (Silver, Dec 24): from xmas_from to xmas_to (Dec 1 to Jan 6, C
 and blinking lights over every spruce in TREE_POS. All in code, no pictures. When one falls they drop off it. Bare: the dark forest's spruces and those on the treasure map.
 Tiny birds in the trees (Silver, Dec 24): draw_birds, NBIRDS 12 over all the woods, great tits and bullfinches (art/scripts/birds.py).
 They flit between trees within 260 px and leave a tree you chop. Scenery only: R.bird is not saved and hash32 moves them, not S.rng.
-Cook all (Silver, Dec 24: the bigger fish first): ACT_COOK chains through cook_next, raw_big picks by weight. The lines over the stove and in the smokehouse take them the same way.
+Cook all (Silver, Dec 24: the bigger fish first): ACT_COOK chains through cook_next, raw_big picks by weight. The lines over the stove and in the smoke sauna take them the same way.
 Drying fish (Silver, Dec 24: "lines that go over the stove that you can attach fish to, that dry for an hour, max 12"): UP at the stove (Silver; DOWN adds a log), dry_up: takes the dry ones down if there are any
 and room in the pack, else hangs the raw ones one a press (Silver: one by one; ACT_HANG, raw_big first). Save v46: S.dry[12] and S.ndry; a raw one's Item.made is its minutes left (dry_min 60), counted
 in hung_minute only while the stove burns (Claude's), also with the game off. Items IT_D1 + F_ kind - 1, ITEM_STATE 4. Claude's numbers: dry_food_pct 110 (smoked 125), dry_xp_pct 50, hang_ms 500. Staying
@@ -377,20 +392,20 @@ picture's rows over the stove are partly cut out (view_cut); the painted fish st
 Smoking fish (Silver, Dec 25: "smokeroom should function similar to fish drying"; it was instant): smoke_a, on A or UP, takes the smoked ones down, else hangs one raw fish (raw_big first, was small ones first).
 Save v47: S.smoke[12], S.nsmoke, and S.smoke_paid, how many more fish the last log pays for (a log is smoke_per_log 4 fish; Silver: "approx 3 logs per set"; taken when a fish is hung with nothing paid). hung_minute, take_down and draw_hung are shared
 with the drying. The smokehouse's two upgrades at the workbench are gone (Silver, Dec 25; UP_SMOKE, one more fish a log each), S.smoke_tier stays in the save unused. Claude's: smoke_min 60, 12 fish, and that they smoke without a fire to keep, as the log is paid. Cooking XP is full, given when taken down. smoke_ms is gone, hang_ms does both. The painted fish are gone from the
-room's lines (art/bunker.py room smoke); draw_smoke_lines hangs the real ones, and the hearth glows while there is raw fish on them (smoking()). Staying home eats from these lines last, FOOD STOCK counts them.
+room's lines (art/bunker.py room smoke); draw_smoke_lines hangs the real ones, and the fire burns while there is raw fish on them (smoking()). Since Dec 27 there are two lines, seven fish and five: the low one makes room for the hatch. Staying home eats from these lines last, FOOD STOCK counts them.
 Small fish dry, big ones are smoked (Silver, Dec 26): dries(), raw_for(). dry_max_g 500 is Claude's: perch, roach and ruff dry, most trout and grayling too by their weight; pike, burbot, bream, zander and salmon are smoked. A fish of unknown weight goes by the
-middle of its kind. The other place says so (TOO BIG TO DRY, TOO SMALL TO SMOKE). Until the smokehouse is dug a big fish is only cooked. What hung before the change stays.
-The bedroom's wall (Silver, Dec 24: "the ladder in the main stove room and a wall between the bedroom"): the post left of the ladder moved to its right (art/bunker.py wall); the ladder and the hatch
-did not move. The bed's head is against the wall, the sleeper 3 px further right.
+middle of its kind. The other place says so (TOO BIG TO DRY, TOO SMALL TO SMOKE). Until the smoke sauna is dug a big fish is only cooked. What hung before the change stays.
+The wall right of the ladder (Silver, Dec 24: "the ladder in the main stove room and a wall between the bedroom"): the post left of the ladder moved to its right (art/bunker.py wall); the ladder and the hatch
+did not move. Since Dec 27 there is no wall (Silver: "make the changing room one single room connected to the stove room"): the ladder stands free in one plank room, and its right end is still called the changing room.
 The hatch (Silver, Dec 25: "redesign the hatch and make it close when u go inside", "add snow on top", "depending how long the player has been inside"): art/scripts/hatch.py draws hatch.png, a curb of round logs
-and a plank lid hinged at the back, and takes the old pole and frame out of world_v7 and world_v8. draw_hatch works the frame out from S.under and the climb (it opens at the start of the way up,
+and a plank lid hinged at the back, and takes the old pole and frame out of world_v7 and world_v8. draw_hatch works the frame out from S.under and the climb (on the way up it opens when your head gets to it, LID_STEP; Silver, Dec 27: not when the climb starts;
 shuts over your head on the way down, SFX_HATCH). While you are out the curb has its log front, so you walk past it and not over a hole; climbing or inside it is cut open. No weather in the shaft (shaft_px). The snow is drawn in code: S.shut_at (v47) is the last game minute you were out; the first layer lies after hatch_snow_min (10, Claude's), each of the next 4 takes twice
-as long (30, 70, 150, 310 min), whatever the weather, also with the game off. It slides off as the lid goes up. Looks only, nothing depends on it.
-The floor by the ladder (Silver, Dec 25: "make the floor between second floor visible climb through"): ladder_only (art/bunker.py ladder) carries the bunker floor's front edge on over the hole, and floor_put lays it
+as long (30, 70, 150, 310 min), whatever the weather, also with the game off. It slides off as the lid goes up (R.lid_t, R.lid_snow). Looks only, nothing depends on it.
+The floor by the ladder (Silver, Dec 25: "make the floor between second floor visible climb through"): bed_only (art/bunker.py bed) carries the bunker floor's front edge on over the hole, and floor_put lays it
 back over the angler during the climb, so you pass behind it. A new look for the ladder itself was tried and dropped (Silver: keep the old style).
 Walls in front of the angler (Silver, Dec 24): the posts between the rooms, on both floors, are laid back over the angler (walls_keep, walls_put in draw_world), so you walk behind them.
 More depth (Silver, Dec 24; the walls stay thin): draw_shadow darkens the angler's shape on the back wall, pushed away from the lamps and the fire (shadow_max), and a patch under the feet. Things on the front edge
-of the floor were tried and dropped (Silver). Round log walls (log_wall in art/bunker.py) in the woodshed, the bedroom and the ladder room; the sauna had its own.
+of the floor were tried and dropped (Silver). Round log walls (log_wall in art/bunker.py) in the woodshed and the sleeping room; the smoke sauna has its own.
 Keep tapping A (Silver: "more like spam click", replaced the double tap): each tap keeps chopping at chop_spam_pct
 200, jigging at jig_spam_pct 200 (300 until Dec 22) and mining silver at mine_spam_pct 200 (Silver, Dec 25) for spam_ms 450. Held longer than hold_ms (250) A does the same as tapped (Silver, Dec 26), also to the fish: jig_scare. The press that starts a job is no tap, and a held A starts nothing new, as everything else goes by fresh presses. The axe really swings faster (chop_start runs ahead) with chips
 flying, the lure bobs faster with bubbles. CHOP_LEAD now puts the strip's impact frame on the counted hit. Walking, chopping pace and set-line/jig bite times are unchanged.
@@ -533,7 +548,7 @@ The bots are src/bot.inc (dev builds only, never on the live page or the device)
 a player couldn't. A style is one line of STYLE there: how fast it reacts, whether it taps along and pulls, what it goes out for first, when it eats, rests and feeds the stove, and the order it builds in
 (WANT_*); the page and the tool find a new one by themselves. A new first thing to time is one line in BOT_FIRSTS. dev/botrun.js runs one winter with its own clock, for the page, its workers and the tool.
 What they know: spruce, pine and birch up to the old forest, jigging at the depth the neighbour's task needs (else near the ice) and baited lines on the lake, his tasks and his shop (five of the eight styles do them; river tasks they swap), the stove, the bench by the fire, and the first floor's rooms with rod, sled, bucket,
-spoon, pack, woodshed and the first three axes (the last two take maple and silver), and only once the meals have given the bones: eating the winter store for bones killed the Line setter who plays an hour a day. Three styles (All-rounder, Angler, Digger) then dig the ladder room, altar, sauna and worm room and feed the bed up to 3 bags of bone meal at a time, keeping 60 bones. They do not hunt, trade with the river neighbour, grow potatoes, follow treasure maps, fish the rivers or the far ice, or dig the radio room and the aquarium, so "nothing to do" means nothing of those.
+spoon, pack, woodshed and the first three axes (the last two take maple and silver), and only once the meals have given the bones: eating the winter store for bones killed the Line setter who plays an hour a day. Three styles (All-rounder, Angler, Digger) then dig the ladder room (there from the start since Dec 27), altar, sauna and worm room and feed the bed up to 3 bags of bone meal at a time, keeping 60 bones. They do not hunt, trade with the river neighbour, grow potatoes, follow treasure maps, fish the rivers or the far ice, or dig the radio room and the aquarium, so "nothing to do" means nothing of those.
 "Stuck" = nothing moved for 5 minutes: a fault in the bot or in the game.
 Speed (Dec 26): each bot of the wall has its own thread (`wallworker` in dev/bot.html) and is told how far to play; at Max they stay within 10 game minutes of each other, and the wall waits while "Play many" runs.
 While a bot only sits or sleeps the winter goes in 100 ms frames instead of 20 (bot_idle; the idea is from Carl's werewolf_sim.mjs on the branch speedrun-bot). A 24 h winter takes about 1 s on a PC.
@@ -699,9 +714,9 @@ give all gear and upgrades, fill the stocks or do everything at once; "Go to" a 
 dev build's hooks (src/dev.inc), so only the staging build has them: build_web.sh with STAGING=1 adds
 -DKALAMEES_DEV; the live game is built without. Skipped time is kept (kalamees.skew.v1) so the clock never runs backwards.
 Try it locally: STAGING=1 ./build_web.sh, then open build/staging/index.html. All of staging, with the picker: tools/staging.sh DIR/staging, then serve DIR.
-Dec 21 (Silver): smoking a fish took smoke_ms 900 (was 2720) until Dec 25, when the smokehouse got lines like the stove's. One-shot action strips
-now always play whole within their phase. CHARACTER left the GAME menu: A at the coat peg and boots left of the
-ladder in the ladder room (at_clothes, hint A:CLOTHES / A:RIIDED) opens it, so it needs the ladder room dug.
+Dec 21 (Silver): smoking a fish took smoke_ms 900 (was 2720) until Dec 25, when the smokehouse (now the smoke sauna) got lines like the stove's. One-shot action strips
+now always play whole within their phase. CHARACTER left the GAME menu: A at the coat peg and boots in the
+changing room right of the ladder (SP_CLOTHES, hint A:CLOTHES / A:RIIDED) opens it.
 While the catch card is up (at the top since Dec 24, it hid the text until Dec 26) the +XP text is beside you, pop_card_dy px lower.
 +XP text (Silver "still too slow, add frames"): pop_ms 1200, rises pop_rise 18 px with ease-out from pop_y 12, so it
 moves almost every frame at first.
@@ -710,7 +725,7 @@ to S.silver, smelted, together with the fur: S.bed_fur marks it, so nothing new 
 Wolf fur bed and wolf headdress (Silver, Dec 21): the first wolf killed in a winter sets S.bed_fur and S.wolf_head = 2
 (on Dec 25 and 26 the head was the werewolf's; Silver, Dec 26: the wolf's again. Any wolf gives it while you have none, so a winter whose first wolf fell in between gets it from the next)
 (both in former pad bytes, zero in older saves, so no SAVE_VERSION bump). Fur bed: asleep, food drains fur_sleep_pct 50
-(was sleep_pct 75) and the last of the energy fills at fur_energy_min 20 (30 without); draw_bed_fur() draws the pelt pixel by pixel (no sprite),
+(was sleep_pct 75) and energy comes back at rest_x_fur 7 (5 without; until Dec 27 only the last of it was faster); draw_bed_fur() draws the pelt pixel by pixel (no sprite),
 before the angler when awake and over the sleeper's legs when asleep. Wolf head: art/scripts/wolf_head.py (19x12, same
 anchor as the bear's suit_head), worn over a grey hat; it replaces the bear's head if both are on. Character menu row WOLF
 ON/OFF (8 rows max now, step 18). Numbers mine.
@@ -783,8 +798,8 @@ Plan okayed by Silver, which fish and all numbers Claude's. No new save version.
   strike_early_ms (2000) before it doesn't move the kirp (it cost the whole wait, up to 3 minutes in a river), and still held at the bite it hooks the fish (R.up_early).
 - A pulls as UP does (Silver, Dec 26): the block above "keep tapping A" in input(). R.a_pull is an A pressed for a pull and still held: it hooks, reels (R.reel_up) and doesn't work the jig fast afterwards.
   An A held since before the bite, to jig fast, hooks nothing, as with UP; the bar then says PRESS A AGAIN. In the last strike_early_ms before the bite a first A is no tap, so it scares no whitefish; one within 0.9 s after a miss isn't either.
-- The catch and its card stay for keep_ms (5000), a usual one, with nothing on its card, for keep_mid_ms (2500; Silver: undersized and oversized as before, normal goes faster; number Claude's): hold_ms() (Silver: pause, 5 seconds, keep or release; "take the picture and release, hidden mechanic"): R.keep_min, keep_ask(), let_go(). The fish is in the pack before that, so closing the game keeps it. A or nothing keeps it,
-  and with A the pose is as long as before, so tapping is no faster. B (Silver; DOWN for the first hours) takes a picture (flash, click), the fish drops back into the hole and swims off under the ice (draw_set_free, while he jigs again): catch, XP and record stay, a salmon takes its roe along. The bar says A:KEEP B:RELEASE
+- A landed fish is on the ice for flop_ms (2400, about 2.1 s; 880 until Dec 27, Silver: longer), and flops at flop_speed_pct 125 % (Silver, Dec 27: "a bit faster but not shorter"; number Claude's): more flops in the same time, the heave out of the hole is as before. The catch and its card stay for keep_ms (3500), a usual one, with nothing on its card, for keep_mid_ms (1800; 5000 and 2500 until Dec 27, Silver: a bit shorter; numbers Claude's): hold_ms() (Silver: pause, 5 seconds, keep or release; "take the picture and release, hidden mechanic"): R.keep_min, keep_ask(), let_go(). The fish is in the pack before that, so closing the game keeps it. A or nothing keeps it,
+  and A goes straight on (Silver, Dec 27: "a: continue fishing"), but he has it in his hand for KEEP_MIN_MS (400) at least. With the longer flop a catch you tap away takes 2.5 s, before 1.9, so tapping is no faster than it was. B (Silver; DOWN for the first hours) takes a picture (flash, click), the fish drops back into the hole and swims off under the ice (draw_set_free, while he jigs again): catch, XP and record stay, a salmon takes its roe along. The bar says A:KEEP FISHING B:RELEASE, after an und A:KEEP B:RELEASE
   (the button was a secret for the first hours; Silver: the secret is the bigger fish, not the buttons). Legendary fish and bottles are held up as before.
   The card says UNDERSIZED or OVERSIZED (Silver; size_class(), under_pct 35: undersized are about 2 in 5 hands-free and 1 in 4 pulled, oversized 1 in 13 (Silver: more common; by the sizes, see small_pct); the rest have no text). It takes turns with NEW RECORD! and TOP OF THE HISCORES!. Letting an undersized one go adds 1 to S.respect (Silver: respect points, in the hiscores), kept across winters. Every respect_every (3) of them
   a banner says MOTHER NATURE REWARDS YOUR KINDNESS and the next thanks_fish (5) fish you land roll their size thanks_tries (2) times more (S.thanks; Silver: a bit bigger, the next 5 catches). That the fish get bigger is the secret:
@@ -823,7 +838,7 @@ Plan okayed by Silver, which fish and all numbers Claude's. No new save version.
   less, jig_spam_lake_pct 140 (200 in the rivers), so a tapped jig is as fast as before. Hands-free loses the least at the bottom, where all but the zander hook themselves; near the ice it loses the ide, half way down the whitefish, at the bottom the bream too since they moved there.
   Any fish landed without UP gives afk_xp 9 (Silver: always the same XP), and a pulled one its own XP but never less than that, or pulling a ruff would pay less than waiting.
 - The end game (Silver, later on Dec 26: jigging is too strong, mostly in the end game; numbers Claude's): level 1 is as before, but what multiplies there gives less. The rod's tiers take 10, 6 and 3 % off the kirp's wait, as off the und's (were 10 each; rod_wait_pct() is for both),
-  the silver kirp 15, 20 and 25 % (20, 30, 40) and the level in the lake down to jig_top_s 50 (42). With all of it, a worm on and no forecast, a lake bite takes about 15 s and 11 tapped (9 and 6 before), a river one 31 and 16 (22 and 11).
+  the silver kirp (gone since Dec 27) 15, 20 and 25 % (20, 30, 40) and the level in the lake down to jig_top_s 50 (42). With all of it, a worm on and no forecast, a lake bite takes about 15 s and 11 tapped (9 and 6 before), a river one 31 and 16 (22 and 11).
 - Balance (from before the weaker end game, so level 33 gets less now; simulated, 2500 bites each, with the fight, a player 0.35 s late, 1.5 s between jigs, no worms or lures, rod tier 0 at level 1 and 3 at level 33), Fishing XP an hour at levels 1 and 33:
   hands-free near the ice 640 and 1130, at the bottom 720 and 1240 (900 and 1550 before Dec 26, so about 72 % near the ice, and a bit over half of the weight).
   Tapping and pulling in the lake near the ice 1270 and 2200, half way down 1630 and 2770, at the bottom 1380 and 2320 (1520 and 2550 before). Under the far ice half way down 1750 and 2960, at the bottom 1580 and 2650.
@@ -891,7 +906,7 @@ the player does not tap A to work faster. F_WHITEFISH / IT_WR, IT_WC, IT_WS. Sin
 whitefish_pct 40 % of the calm jigs there (30 for some hours; it was 15 % of all). The first A tap of that jig calls jig_scare(), which mostly swaps it for another lake fish, so
 whitefish_tap_pct (6) of the tapped jigs get one. If it was already in sight (the last JIG_SEEN_S seconds) the game says
 so. A jig that begins while the last tap still counts is a tapped one. (First it was never when tapping; Silver changed
-that the same day.) Worms, lures and the silver kirp don't matter to it. No weather forecast names it, and it has no legendary one. Its record is at the save's end, like the salmon's: use ever_cm(f) / ever_g(f).
+that the same day.) Worms and lures don't matter to it. No weather forecast names it, and it has no legendary one. Its record is at the save's end, like the salmon's: use ever_cm(f) / ever_g(f).
 The pack page and the death screen show it once one is caught.
 Claude's numbers: 15% and 3%, 26 XP, 25-52 cm (GK 90), 110 food minutes, 1 bone, 16 cooking XP.
 Art: anim.py 'whitefish'. Its rows were appended to the committed atlas; a full rerun of anim.py redraws the older
@@ -949,7 +964,7 @@ The server's fish_ok must know fish 10 (docs/fish_ok.sql) before salmon records 
 ## Room info (Silver, Dec 22)
 
 B in the bunker and on the lower floor opens a small box over the snow (`draw_info`) with what the place is for:
-`ROOM_TEXT` in game.c, one row per room plus stove, bed and the ladder; `info_at` picks the row. At a dig face it is
+`ROOM_TEXT` in game.c, one row per room plus the stove and the bunker; `info_at` picks the row. At a dig face it is
 the room to come, marked NOT DUG YET. Any button closes it; A and B do nothing more, the others also do their own job.
 B no longer draws the bow on the lower floor. Lines are at most 32 letters in both languages. When a room's rule
 changes in tune.h, change its text too. +3.8 KB wasm.
