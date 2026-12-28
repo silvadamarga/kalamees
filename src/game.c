@@ -2151,6 +2151,13 @@ static uint8_t *woods_keep;
 #else
 static uint8_t woods_keep[KEEP_W * KEEP_H];
 #endif
+/* So are the two buffers of fish.inc: one fish's picture (the biggest wels is in it), and that fish bent */
+enum { PW = 128, PH = 40, BW = 112 };
+#ifdef KALAMEES_KEEP_ALLOC
+static uint8_t *px_, *bent_;
+#else
+static uint8_t px_[PW * PH], bent_[BW * BW];
+#endif
 /* The river and the dark forest's edge reuse the lake shore, columns 560 on, and the radio room's right end is
  * stamped over the first few of those: they are kept the same way (Silver: a dark strip under the river bank). */
 #define SHORE_X0 560
@@ -2159,7 +2166,7 @@ static uint8_t shore_keep[KEEP_H][SHORE_KW];
 static void bunker_build(void)
 {
 #ifdef KALAMEES_KEEP_ALLOC
-    if (!woods_keep) woods_keep = KALAMEES_KEEP_ALLOC(KEEP_W * KEEP_H);
+    if (!woods_keep) { woods_keep = KALAMEES_KEEP_ALLOC(KEEP_W * KEEP_H); px_ = KALAMEES_KEEP_ALLOC(PW * PH); bent_ = KALAMEES_KEEP_ALLOC(BW * BW); }
 #endif
     gfx_unpack(&SPR_world, world_pix);
     for (int y = 0; y < KEEP_H; y++) mcpy(woods_keep + y * KEEP_W, world_pix + (ROOM_Y + y) * PIC_WORLD_W + KEEP_X0, KEEP_W);
@@ -2783,11 +2790,8 @@ static int fish_food_min(int f)
     case F_ZANDER: return TUN.zander_food_min; case F_GRAYLING: return TUN.grayling_food_min; case F_SALMON: return TUN.salmon_food_min; case F_WHITEFISH: return TUN.whitefish_food_min; case F_IDE: return TUN.ide_food_min; case F_ASP: return TUN.asp_food_min; case F_EEL: return TUN.eel_food_min; case F_WELS: return TUN.wels_food_min; default: return TUN.perch_food_min;
     }
 }
-/* Animations of a kind. Every kind is held up the same way (SPR_a_hold, Silver): its own fish
- * (hang) is drawn over the angler's raised hand. Roach and burbot swim as the picked graphics ideas
+/* Every kind is held up the same way (SPR_a_hold, Silver): ct_hold() hangs it from the angler's raised hand. Roach and burbot swim as the picked graphics ideas
  * (perch / pike when none is picked) and pile like perch and pike in the cellar. */
-static const Sprite *const HANG[NFISH] = {&SPR_a_hang_perch, &SPR_a_hang_perch, &SPR_a_hang_pike, &SPR_a_hang_trout,
-    &SPR_a_hang_roach, &SPR_a_hang_burbot, &SPR_a_hang_ruff, &SPR_a_hang_bream, &SPR_a_hang_zander, &SPR_a_hang_grayling, &SPR_a_hang_salmon, &SPR_a_hang_whitefish, &SPR_a_hang_ide, &SPR_a_hang_asp, &SPR_a_hang_eel, &SPR_a_hang_wels};
 static const Sprite *const SWIM_SPR[NFISH] = {&SPR_a_perch_swim, &SPR_a_perch_swim, &SPR_a_pike_swim, &SPR_a_trout_swim,
     &SPR_a_perch_swim, &SPR_a_pike_swim, &SPR_a_ruff_swim, &SPR_a_bream_swim, &SPR_a_zander_swim, &SPR_a_grayling_swim, &SPR_a_salmon_swim, &SPR_a_whitefish_swim, &SPR_a_ide_swim, &SPR_a_asp_swim, &SPR_a_eel_swim, &SPR_a_wels_swim};
 static int fish_ok(int f) { return f > 0 && f < NFISH ? f : F_PERCH; }
@@ -9122,6 +9126,7 @@ static void draw_line_lure(int x, int y, int turn)
     int i = lure_best();
     if (i >= 0) gfx_sprite(&SPR_a_lure_line, 3 * i + (turn & 1 ? 1 : (turn & 3) / 2), x - 4 - cam, imax(vy(52), y), (turn & 3) == 3);
 }
+static void ct_seen(int wx, int y);
 static void draw_fight(int hx, int end)
 {
     int dx = R.swim / 1000, mx = hx + dx, y0 = vy(62), y1 = vy(end) + R.f_bob / 64, n = imax(1, y1 - y0), sag = R.f_sag * imin(8, n / 6) / 256 * (dx > 0 ? -1 : 1), was = 0;
@@ -9134,7 +9139,7 @@ static void draw_fight(int hx, int end)
     int angry = R.run_dir ? R.reel_on : R.fight > 30 && R.now / 640 % 5 == 0;   /* held in a run, or now and then: it shakes its head */
     if (R.jig_leg) draw_legend(R.jig_leg - 1, 0, mx - 4 * R.look - cam, y1 - 1, R.look < 0, 3);
     else if (R.jig_bottle) spr_world(&SPR_a_bottle, 0, mx - 3, end - 1, 0);
-    else draw_hooked(R.jig_fish, R.sized ? R.fish_cm : 0, mx, y1, angry, 0);
+    else { draw_hooked(R.jig_fish, R.sized ? R.fish_cm : 0, mx, y1, angry, 0); ct_seen(mx, y1); }
     if (!R.jig_bottle) {                         /* it hangs before its lip on a short end of line, and spins when the fish runs */
         int d = R.f_turn * 3 / 256;
         if (lure_best() >= 0) gfx_rect(mx + imin(0, d) - cam, y1 - 1, iabs(d) + 1, 1, C_S);
@@ -9155,23 +9160,14 @@ static void draw_splash(int hx)
         if (y >= 0) gfx_rect(hx + (i & 1 ? v : -v) * u / 1000 - cam, vy(50) - y, 1 + (i & 1), 1 + (i % 3 == 0), i & 2 ? C_Q1 : C_B1);   /* dark enough to show on the snow */
     }
 }
-/* The kirp's rod with a fish on (Silver, Dec 26: the rod shows the pull): from HOOK_HAND. bend 0-100: from nearly straight to bent double. The line goes from its tip to lx, ly. */
 static int hook_pose(void)                 /* how far he leans back against it; reeling, he pumps */
 {
     int p = R.pull / (FULL_PULL / 100), k = p < 25 ? 1 : p <= PULL_HIGH ? 2 : 3;
     return R.reel_on && R.now / (uint32_t)pump_ms() % 2 ? k - 1 : k;
 }
-static void draw_rod(int sx, int boots, int dir, int pose, int bend, int lx, int ly, uint8_t line)
-{
-    int x0 = HOOK_HAND[pose][0] + 1, y0 = -HOOK_HAND[pose][1], x = 0, y = 0;
-    int cx = 450 + bend, cy = -750 - 12 * bend, tx = 900 + 2 * bend, ty = -1500 + 18 * bend;   /* the bow's middle and its tip from the hand, px * 100 */
-    for (int i = 0; i <= 24; i++) {
-        x = x0 + (2 * i * (24 - i) * cx + i * i * tx) / 57600; y = y0 + (2 * i * (24 - i) * cy + i * i * ty) / 57600;
-        gfx_rect(dir > 0 ? sx + x : sx - 1 - x, boots + y, 1, 1, C_O);
-    }
-    x = dir > 0 ? sx + x : sx - 1 - x; y += boots + 1;
-    for (int j = y; j < ly; j++) gfx_rect(x + (lx - x) * (j - y) / imax(1, ly - y), j, 1, 1, line);
-}
+SMALL_CODE
+#include "catch.inc"
+FAST_CODE
 /* The pull meter, where the kirp's timer and then BITE! were (Silver, Dec 26; it was up over the hole): it stays there while the fish comes up. */
 static void draw_pull(void)                /* over everything, the dark woods too */
 {
@@ -9416,28 +9412,17 @@ static void draw_world(void)
             if (luck_on()) for (int i = 0; i < 3; i++) glint(hx - 9 + i * 9 - cam, vy(43) - 3 * (i & 1), (uint32_t)i + 11u, C_Y);   /* fish luck over the hole */
             for (int d = 0; d < NDEP; d++)     /* the depths there are: a tick each, bright where the kirp is */
                 if (d != DEP_MID || has_mid(hx)) gfx_rect(hx + 5 - cam, vy(jig_row(hx, d)) + 1, d == R.jig_dep ? 5 : 3, 1, d == R.jig_dep ? C_Y : C_I);
-            int bob = (int)((R.now - R.jig_start) / 350 % 4); bob = R.jig_bite ? (int)(R.now / 90 & 1) - 1 : bob == 3 ? 1 : bob;
-            int jend = imax(66, vy_row(vy(end) - 6 * bob));
-            gfx_rect(hx - cam, vy(52), 1, vy(jend) - vy(52), C_I);
+            int jend = vy_row(ct_jig(hx, vy(end), jig_left_ms(), jig_left_ms() / 1000 <= JIG_SEEN_S && !R.jig_leg && !(R.jig_bite && R.jig_bottle)));
             if (R.jig_bite && R.jig_bottle && !R.jig_leg) spr_world(&SPR_a_bottle, 0, hx - 3, jend - 1, 0);
-            else {
-                int look = kirp_look(!on_lake(hx)), alone = lure_best() >= 0 && !look && !R.jig_worm;      /* the carved lure is there instead of the willow leaf */
-                if (R.jig_worm) for (int k = R.jig_worm == 2; k >= 0; k--) spr_world(&SPR_a_bait, anim_frame(&SPR_a_bait, 0), hx - 2 + k, jend + k, 0);   /* a fat one: twice as thick */
-                else if (!alone) spr_world(&SPR_a_kirp, look, hx - SPR_a_kirp.ax, jend, 0);
-                draw_line_lure(hx, vy(jend) - (alone ? 0 : LURE_H), bob ? (int)(R.now / 175) : 0);      /* else it hangs on the line over the worm or the neighbour's lure */
-            }
             if (working_fast())                            /* tapping A: bubbles stream off the lure */
                 for (int i = 0; i < 3; i++) {
                     int t = (int)((R.now + i * 170) % 500);
                     gfx_rect(hx - 3 + i * 3 + (t / 120 & 1) - cam, vy(jend + 4 - t * (24 + i * 6) / 1000), 1, 1, C_W);
                 }
             int left = (int)((int32_t)(R.jig_end - R.now) / 1000);
-            if (left <= JIG_SEEN_S && !(R.jig_bite && R.jig_bottle && !R.jig_leg)) {
+            if (left <= JIG_SEEN_S && R.jig_leg) {
                 int nib = (R.now % 1400) * 3 / 700; nib = nib > 3 ? 6 - nib : nib;
-                int cm = seen_cm(0, R.jig_fish, hx);
-                if (R.jig_leg) draw_legend(R.jig_leg - 1, 0, hx - 8 + nib - cam, vy(end) - 1, 0, 3);
-                else if (R.jig_bite) fish_at(R.jig_fish, cm, hx + 1, jend, 0, 1, 1);
-                else fish_at(R.jig_fish, cm, hx - 5 + nib, end + 1, 0, 1, 0);
+                draw_legend(R.jig_leg - 1, 0, hx - 8 + nib - cam, vy(end) - 1, 0, 3);
             }
             SB b = sb(buf, sizeof buf); left = imax(0, left); si(&b, left / 60); ss(&b, ":"); si2(&b, left % 60);
             if (R.jig_bite) hole_box(hx, vy(end) + TUN.hole_box_dy + 12, 1, "BITE!", C_Y, -1);   /* lower, or it hides the fish */
@@ -9453,6 +9438,7 @@ static void draw_world(void)
             hole_box(hx, vy(TUN.hole_box_y), 0, buf, C_I, 100 - e * 100 / imax(1, TUN.hole_rest_min));
         }   /* Silver: no "fish left" box */
     }
+    ct_gone();
 
     if (S.tent) spr_anchor(&SPR_a_bench, 0, TBENCH_X, GROUND_Y, 0);   /* the tent's bench, in front of its hole's edge (Silver, Dec 26) */
 
@@ -9465,7 +9451,7 @@ static void draw_world(void)
     if (R.act == ACT_WATER && R.act_hole >= 0 && R.act_hole < S.nholes) draw_dip(S.holes[R.act_hole].x);
     draw_hatch();
     /* sled and logs */
-    int sit = ((R.jig_x && !R.act) || (R.act == ACT_LAND && R.land_jig && R.phase == 0)) && !(in_tent(x) && x == TSEAT_X);   /* jigging: he sits on the sled, in the tent on the bench */
+    int sit = ((R.jig_x && !R.act) || (R.act == ACT_LAND && R.land_jig && (R.phase == 0 || ct_heave()))) && !(in_tent(x) && x == TSEAT_X);   /* jigging: he sits on the sled, in the tent on the bench */
     int sx = S.under ? (S.px >= DARK_X ? CAVE_X - 34 : OFS + 425) : sit ? (S.face > 0 ? x - 13 : x - 4) : (S.face > 0 ? x - (R.chop >= 0 ? 30 : 28) : x + (R.chop >= 0 ? 12 : 10));
     spr_world(S.face > 0 || S.under ? &SPR_sled_r : &SPR_sled_l, 0, sx, 43, 0);
     for (int i = 0; i < imin(3, S.nsled); i++) spr_world(&SPR_log, 0, sx + 2, 40 - i * 5, 0);
@@ -9484,10 +9470,10 @@ static void draw_world(void)
     if (R.sitting && R.lap == LAP_ON) { a = &SPR_a_pet; st = R.lap_t; }
     else if (R.sitting) { a = &SPR_a_sit; st = R.sit_start; }
     else if (R.act && R.act_anim) { a = R.act_anim; st = R.phase_start; }
-    else if (R.act == ACT_LAND && R.phase == 1) { a = &SPR_a_idle; }
+    else if (R.act == ACT_LAND && R.phase == 1) { a = !ct_heave() ? &SPR_a_idle : R.land_jig ? &SPR_a_jig_hook : &SPR_a_pull; }
     else if (R.chop >= 0) { a = &SPR_a_chop; st = R.chop_start - CHOP_LEAD; }
     else if (R.walking) { a = on_skis() ? &SPR_a_ski : running() ? &SPR_a_run : &SPR_a_walk; st = R.walk_start; }   /* Silver: skiing has its own */
-    else if (R.jig_x) a = R.jig_bite == 2 ? &SPR_a_jig_hook : &SPR_a_jig;
+    else if (R.jig_x) a = &SPR_a_jig_hook;
     int flip = S.face < 0 && a != &SPR_a_climb;
     int low = S.px >= DARK_X ? CAVE_FLOOR - 40 : S.under == 2 ? LOW_TOP : 112;   /* top row when down: the cave is deeper than the bunker */
     int top = S.under ? low : 11;
@@ -9514,6 +9500,11 @@ static void draw_world(void)
         int fr = R.jig_x && !R.act ? (int)((R.now - R.jig_start) / 350 % 4) : anim_at(a, st, pct);
         if (R.jig_x && !R.act && R.jig_bite == 2) fr = hook_pose();
         if (R.act == ACT_LAND && R.land_jig && R.strike && R.phase == 0) fr = 4 + imin(1, (int)((R.now - R.phase_start) * 2 / (uint32_t)imax(1, (int)R.phase_ms)));   /* the lift out of the hole */
+        if (a == &SPR_a_jig_hook) {                          /* only its frames without a rod: ct_rod draws it */
+            if (R.jig_x && !R.act && R.jig_bite != 2) fr = ct_pose();
+            else if (ct_heave()) fr = 3;
+            else if (R.act == ACT_LAND) fr = !R.strike ? imin(fr, 3) : R.now - R.phase_start < 120 ? 2 : 3;
+        }
         if (R.act == ACT_SHOOT)            /* hold B: nock, half, full draw; let go: loose, follow through */
             fr = R.phase == 0 ? (int)imin(2, (int)(draw_held() * 3 / (uint32_t)draw_full_ms()))
                               : 3 + (int)imin(1, (int)((R.now - R.phase_start) * 2 / LOOSE_MS));
@@ -9533,12 +9524,12 @@ static void draw_world(void)
         int bend = !on ? SELF[fr] : iclamp(10 + p * 9 / 10 + (R.reel_on && pull_high() ? (int)(R.now / 45 % 2) * 8 - 4 : 0), 0, 100);   /* it trembles when it is too much */
         int ly = vy(on ? 52 : 58);
         if (!on && R.act == ACT_LAND && R.phase == 0 && R.act_hole >= 0 && R.act_hole < S.nholes && !R.bottle && !R.leg) ly = imin(ly, land_y(hx, hook_len(S.holes[R.act_hole].fish, R.fish_cm)));   /* to its mouth, over the ice too */
-        draw_rod(x - cam, vy(top + a->h) - a->h + a->ay, flip ? -1 : 1, fr, bend, hx - cam, ly, on && pull_high() ? C_Y : C_W);
+        ct_angler_rod(x - cam, vy(top + a->h) - a->h + a->ay, flip ? -1 : 1, fr, bend, hx, ly);
     }
     if (lamp_on()) lamp_find(a, fr);
     if (R.act == ACT_LAND && R.phase == 4 && R.act_hole >= 0 && R.act_hole < S.nholes) {   /* let go: it slips from his hand into the hole */
-        int t = (int)(R.now - R.phase_start), T = 300, hx = S.holes[R.act_hole].x - cam, hy = vy(top + 40), x0 = x + (flip ? -8 : 8) - cam;
-        if (t < T) draw_fish_item(RAW_OF[fish_ok(R.flop_kind & 0x7f)], x0 + (hx - x0) * t / T, hy - 20 + 18 * t / T * t / T, 1);
+        int t = (int)(R.now - R.phase_start), T = 300, hx = S.holes[R.act_hole].x - cam, hy = vy(top + 40);
+        if (t < T) ct_drop(S.holes[R.act_hole].x, t);
         else for (int i = 0; i < 6; i++) {
             int u = t - T, v = 26 + i * 7 % 20, y = (70 + i * 23 % 40) * u / 1000 - u * u / 5000;
             if (y >= 0) gfx_rect(hx + (i & 1 ? v : -v) * u / 1000, hy - 2 - y, 1 + (i & 1), 1, i & 2 ? C_I : C_Q1);
@@ -9574,11 +9565,10 @@ static void draw_world(void)
         }
     }
     if (a == &SPR_a_hold && R.act == ACT_LAND) {   /* the fish in his hand, its own kind (one pose for all) */
-        const Sprite *hg = HANG[fish_ok(R.flop_kind & 0x7f)];
-        int cl = x - (flip ? 28 : 20) - cam, ct = vy(top + a->h) - a->h;
-        if (R.bottle) gfx_sprite(&SPR_a_bottle, 0, cl + (flip ? a->fw - hg->ax - hg->fw : hg->ax) + hg->fw / 2 - 3, ct + hg->ay, flip);
-        else if (R.leg) draw_legend(R.leg - 1, 0, cl + (flip ? a->fw - hg->ax - hg->fw : hg->ax) + hg->fw / 2, ct + hg->ay + hg->h / 2 - 1, flip, 3);
-        else gfx_sprite(hg, fr % imax(1, hg->frames), cl + (flip ? a->fw - hg->ax - hg->fw : hg->ax), ct + hg->ay, flip);
+        int hx = x + (flip ? -8 : 7), hy = vy(top + 40) - 20 + (fr & 1);
+        if (R.bottle) gfx_sprite(&SPR_a_bottle, 0, hx - cam - 3, hy, flip);
+        else if (R.leg) draw_legend(R.leg - 1, 0, hx - cam, hy + 6, flip, 3);
+        else ct_hold(hx, hy, flip ? -1 : 1);
     }
     if (on_skis() && a != &SPR_a_ski && R.act != ACT_CLIMB_DOWN && R.act != ACT_CLIMB_UP) draw_skis(x - cam, flip ? -1 : 1);
     }
@@ -9603,16 +9593,11 @@ static void draw_world(void)
     else spr_anchor(&SPR_a_cat_sit, anim_frame(&SPR_a_cat_sit, 0), CAT_HOME_X, 152, 0);
 
     if (R.act == ACT_LAND && R.phase == 1 && !R.esc) {
-        int f = R.flop_kind & 0x7f;
         int hop = (int)((R.now - R.phase_start) * (uint32_t)(R.bottle ? 100 : TUN.flop_speed_pct) / 100 % 300u);
         if (R.bottle) spr_world(&SPR_a_bottle, 0, R.flop_x - 3, 52 - SPR_a_bottle.h + 1 - 3 * hop * (300 - hop) / 22500, S.face < 0);
         else if (R.leg) draw_legend(R.leg - 1, 0, R.flop_x - cam, vy(52) - 3 - 6 * hop * (300 - hop) / 22500, S.face < 0, 3);
         else {
-            int t = (int)(R.now - R.phase_start), len = hook_len(f, R.fish_cm), d = S.face < 0 ? -1 : 1;
-            if (t < SWING_IN_MS && R.act_hole >= 0 && R.act_hole < S.nholes) {   /* it swings over from the hole, still on the line */
-                int hx = S.holes[R.act_hole].x, x1 = R.flop_x + d * len / 2, y0 = vy(52) - imin(len, LAND_UP), y1 = vy(52) - 5;
-                draw_hooked(f, R.fish_cm, hx + (x1 - hx) * t / SWING_IN_MS, y0 + (y1 - y0) * t / SWING_IN_MS - 32 * t / SWING_IN_MS * (SWING_IN_MS - t) / SWING_IN_MS, 0, hx);
-            } else fish_flop(f, imax(len, FLOP_MIN), R.flop_x, vy(53), S.face < 0, (t - SWING_IN_MS) * TUN.flop_speed_pct / 100);
+            if (R.act_hole >= 0 && R.act_hole < S.nholes) ct_landed(S.holes[R.act_hole].x);
             if (R.act_hole >= 0 && R.act_hole < S.nholes) draw_splash(S.holes[R.act_hole].x);
         }
     }

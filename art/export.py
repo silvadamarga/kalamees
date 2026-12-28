@@ -396,7 +396,7 @@ def main():
             c.append('const Sprite SPR_a_%s = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0};  /* off */' % name)
             h.append('extern const Sprite SPR_a_%s;' % name)
     for name, (m, ai, am) in src.items():
-        if name.endswith(('_hooked', '_flop')) or name.startswith('wels_big_'):      # the fish in the water are fish_* now
+        if name.endswith(('_hooked', '_flop')) or name.startswith(('wels_big_', 'hang_')):      # the fish in the water and in his hand are fish_* now
             continue
         y, w, hh, n = m['y'], m['w'], m['h'], m['n']
         new = person(name, n, m['ms'])

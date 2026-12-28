@@ -11,7 +11,7 @@
  * - the packed art and font (ART_DATA in assets.c) stay in memory-mapped external flash,
  *   in the section retro-go keeps for emulator data, and are read from there;
  * - so do the texts and the Estonian table (string literals; the linker script line that patch_retro_go.py adds);
- * - woods_keep (game.c, about 41 KB) goes in ITCM, which nothing else uses.
+ * - woods_keep and the fish's buffers (game.c, about 41 and 18 KB) go in ITCM (64 KB), which nothing else uses.
  *   emulator_start() calls itc_init() before every launch. The first ITCM block is at
  *   address 0, which C treats as NULL, so a small block is taken first. */
 #define ART_DATA __attribute__((section(".extflash_emu_data")))

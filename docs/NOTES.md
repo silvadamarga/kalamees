@@ -158,7 +158,7 @@ pike and trout (swim, hooked, flop, a pile picture; items IT_U*/IT_E*/IT_Z* raw,
 gives perch, roach, ruff and bream; the und (baited line) gives
 pike, burbot and zander; a raw ruff is bait too. What bites where changed on Dec 26, see "The kirp's depths, pulling, and the und's bait". Numbers mine, tune.h. Catching (Silver): the und lands hand over hand ('pull'), the kirp lands
 sitting on the sled ('jig_hook': the rod bends more and more, then the lift; no tip-up; since Dec 26 the rod is drawn by the game, see "The fight"), and every kind is then held up the same
-way: 'hold' is the angler with the raised hand and hang_<kind> only that fish, drawn over him (game.c HANG). Food by
+way: 'hold' is the angler with the raised hand, and ct_hold() (catch.inc) hangs that very fish from it. Food by
 length (Silver): a fish's cm sets its food, the kind's food at the middle of its size range (tune food_by_cm).
 The pack shows this winter's catch as each kind's pile picture and count. art/export.py stores a frame that repeats an
 earlier one only once (this saved ~14 KB). Grayling (harjus, Silver): the river now gives trout and grayling (the big
@@ -590,7 +590,7 @@ On the device:
   - The packed art and the font (`ART_DATA` arrays in assets.c, about 222 KB) stay in memory-mapped
     external flash, in retro-go's `.extflash_emu_data` section, and are read from there while drawing.
     SHADE, the palette and the frame offsets stay in RAM.
-  - woods_keep (about 41 KB) is allocated in ITCM (64 KB, otherwise unused) when the bunker is built.
+  - woods_keep (about 41 KB) and the two buffers of fish.inc (18 KB) are allocated in ITCM (64 KB, otherwise unused) when the bunker is built.
     gw/kalamees_core.c sets both up; the web build keeps them as plain arrays.
   - Since Dec 29 the texts on screen and the Estonian table (about 65 KB) are in external flash too: a line that
     gw/patch_retro_go.py adds to retro-go's linker script puts them beside the art.
@@ -624,7 +624,7 @@ On the device:
     makes. Not tried. LANG_ET and the other big tables (about 10 KB) can go the same way with ART_DATA.
   - AHB SRAM: about 124 KB free (retro-go uses 0xF00 for audio). Uncached and slow, so only for data
     touched rarely; not g_fb. Use ahb_malloc() (gw_malloc.h; reset by emulator_start()).
-  - ITCM: about 23 KB left after woods_keep, through the same allocator as woods_keep.
+  - ITCM: about 5 KB left after woods_keep and the fish's buffers, through the same allocator.
   - DTCM: not spare. retro-go's own .data/.bss (60 KB) and the 20 KB stack live there, with about
     13 KB of heap headroom.
   - world_pix (325 KB) is the biggest item and ours to change: picture rows 102..125 and 234..239
@@ -821,15 +821,16 @@ Plan okayed by Silver, which fish and all numbers Claude's. No new save version.
   but a legendary fish stays (a bottle doesn't pull). The strengths are FIGHT[] for a middling fish, and the size makes it 60 to 140 % of that, more for a trophy, fight_max at most (Silver: heavier fish pull stronger). An oversized one needs fight_over_pct (20) % more reeling too (Silver: a bit longer; about a quarter longer in all, reel_all()). So roll_size() is called when
   the fish is hooked, and land() keeps that size: perch, roach and ruff come up by only holding, the salmon hardly ever does (0 % with the first rod, 3 % with the best). fight_room() keeps the fish's mouth in the water, and R.swim narrows to 0 at the ice.
   The meter hangs where the kirp's timer was before the bite (Silver, Dec 26; it was in the sky over the hole): draw_pull(), under jig_row(), at the height of the BITE! tag, its word below it. It stays there while the fish comes up.
-  The rod and the reel show the meter (Silver, Dec 26; the shapes and pitches Claude's). draw_rod() draws the rod by code, a curve from nearly straight at 0 % to bent double at 100, trembling from PULL_HIGH on; so the first four frames of
+  The rod and the reel show the meter (Silver, Dec 26; the shapes and pitches Claude's). ct_rod() (catch.inc) draws the rod by code, a spring from nearly straight at 0 % to bent double at 100, trembling from PULL_HIGH on; so the first four frames of
   'jig_hook' (anim.py) have no rod, and they are how far he leans back (hook_pose()). HOOK_HAND in game.c is where the front hand is in them: change it with the picture. A fish that comes up by itself has no meter and goes through all four.
   reel_click() clicks only while the line comes in: 500 Hz every 170 ms at 0 %, 1900 Hz every 70 ms at 100, and from PULL_HIGH on every other click is a low creak. In the last REEL_NEAR (20) % of the way up the clicks come every 70 ms whatever the meter says, the pitch stays the meter's (Silver, Dec 26: when really close, then fastest; the 20 is Claude's). Letting go is silent. It doesn't use sfx(), so it never cuts off another sound.
   The hooked fish (Silver, Dec 26: more realistic while pulling in, then dialled down a bit; the numbers are Claude's): fish_pose() keeps how it lies in R.f_* and draw_hooked() (fish_hooked() in fish.inc) lays it along a bent spine from the mouth, which stays on the line's end. Nose up while
   it is reeled in, steeper near the ice, nose down in a run, turning round in a quarter of a second, the tail beating as hard as it swims, a small shake of the head when it is held in a run. R.swim gathers speed and glides on (R.f_v). The meter and the reel are as before.
   Later that day (Silver: make it better; how is Claude's): the strike jerks the fish up, and it rises in tugs, in step with the rod's pumping (R.f_bob, pump_ms(); only the picture, R.reel is as before). The line goes straight down
   through the hole before it slants, and hangs in a bow when nobody pulls (R.f_sag). Near the ice the fish hangs nearly straight down.
-  Every landing, hands-free and the und's too, brings the fish up the line and straight up through the hole, seen in it and over the ice (draw_hooked()'s hole), as high as the rod's tip (LAND_UP), with a splash (draw_splash()). Then it swings
-  over onto the ice (SWING_IN_MS, the start of the flop's 880 ms) and flops there as big as it was in the water, but not under FLOP_MIN px (fish_flop()). The lift after a fight takes 480 ms (was 360) (land_y(), land_pose()).
+  Every landing, hands-free and the und's too, brings the fish up the line and straight up through the hole, seen in it and over the ice (draw_hooked()'s hole), as high as the rod's tip (LAND_UP), with a splash (draw_splash()). Then it is
+  heaved over the edge of the hole while he still sits with the bent rod (ct_landed() in catch.inc, 390 ms) and flops there as big as it was in the water, but not under FLOP_MIN px (flop_pose()).
+  While he jigs, the fish that will bite comes to look at the kirp, noses at it and goes round it (ct_visit()); one that is lost shoots off (ct_flee()). The lift after a fight takes 480 ms (was 360) (land_y(), land_pose()).
   No luck after the fight (Silver): the rivers' chance to get away (river_esc_pct, asp_esc_pct, wels_esc_pct) is only for the und.
   At the ice jig_take(hi, 1): a second try at the size as the altar's. When the time runs out only
   self_hook() fish land (perch, roach, ruff; the eel did for a few hours, Silver: not in the black river); others are missed (S.misses, the worm goes). A bottle (R.jig_bottle) comes up by itself too. A legendary fish stays, costs no worm and

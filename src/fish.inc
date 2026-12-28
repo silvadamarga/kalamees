@@ -42,13 +42,11 @@ static void fish_dot(int x, int y, uint8_t c, const FishLook *k)
     if (x < 0 || x >= SCREEN_W || y < k->top || y < 0 || y >= SCREEN_H || (k->thin && ((x ^ y) & 1)) || (y >= k->ice0 && y < k->ice1 && (x < k->hole0 || x >= k->hole1))) return;
     g_fb[y * SCREEN_W + x] = k->map ? k->map[c] : c;
 }
-enum { PW = 128, PH = 40, BW = 112 };                      /* one fish's picture, the biggest wels is in it; the bent one */
-static uint8_t px_[PW * PH], bent_[BW * BW];
 /* Frame f with its middle (the point it turns about) at screen x, y; tilt: nose down, by whole columns */
 static void fish_frame(const Sprite *s, int f, int x, int y, int flip, int tilt, const FishLook *k)
 {
     if (x + s->ax < 0 || x - s->ax > SCREEN_W || s->fw > PW || s->h > PH) return;
-    mset(px_, GFX_KEY, sizeof px_);
+    mset(px_, GFX_KEY, PW * PH);
     gfx_sprite_into(px_, PW, PH, s, f, 0, 0, 0);
     for (int i = 0; i < s->fw; i++) {
         int d = flip ? s->ax - i : i - s->ax, down = (d * tilt + (1 << 13)) >> 14;
@@ -78,7 +76,7 @@ static void fish_bend(int kind, int len, const FishPose *p, int hold, int x, int
     if (s->fw > PW || s->h > PH) return;
     len = 0;
     for (int z = 0; z < FISH_SIZES; z++) if (FISH_SPR[kind - 1][z] == s) { len = FISH_LEN[kind - 1][z]; break; }
-    mset(px_, GFX_KEY, sizeof px_);
+    mset(px_, GFX_KEY, PW * PH);
     gfx_sprite_into(px_, PW, PH, s, FR_LONG + (p->gasp != 0), 0, 0, 0);
     for (int i = 0; i < n; i++) {
         int q = ((i - 2 * s->ax) * 128 + 64) / imax(1, len) + 141, e = iclamp(q, 0, 255) * (FK - 1), w = e & 255;      /* 141: the point the pictures turn about */
@@ -96,7 +94,7 @@ static void fish_bend(int kind, int len, const FishPose *p, int hold, int x, int
         x0 = imin(x0, st[i].x); x1 = imax(x1, st[i].x); y0 = imin(y0, st[i].y); y1 = imax(y1, st[i].y);
     }
     int ox = BW / 2 - ((x0 + x1) >> 9), oy = BW / 2 - ((y0 + y1) >> 9);
-    mset(bent_, GFX_KEY, sizeof bent_);
+    mset(bent_, GFX_KEY, BW * BW);
 #define KEYED(i, j) ((i) < 0 || (j) < 0 || (i) >= s->fw || (j) >= s->h || px_[(j) * PW + (i)] == GFX_KEY)
     for (int pass = 0; pass < 2; pass++)                   /* what falls near a pixel's middle goes over the rest */
         for (int i = 0; i < n; i++) for (int j = 0; j < 2 * s->h; j++) {
@@ -374,10 +372,9 @@ static void fish_hooked(int kind, int len, int x, int y, int shake, int hole)
     fish_bend(kind, len, &p, 256, x, y, &k);
 }
 /* On the ice, ms after it came down: FISH_FLOP, 30 a second: where its middle is (1/256 of its length), how it is rolled, its mouth, then which way 9 points of its spine
- * look, tail to snout. base: the row under it */
-static void fish_flop(int kind, int len, int x, int base, int flip, int ms)
+ * look, tail to snout. dx, up: how far on its middle is and how far over the ice, px */
+static void flop_pose(int kind, int len, int flip, int ms, FishPose *p, int *dx, int *up)
 {
-    FishPose p; FishLook k = {0, 0, 17, 0, 0, 0, 0};
     enum { LAST = FLOP_FRAMES - 1, FALL = 5 };             /* after a take it falls down and starts on the other one */
     int at = imax(0, ms) * 30, lap = (LAST + FALL) * 1000, take = (int)(R.phase_start / 7 + (uint32_t)(at / lap)) & 1;
     at %= lap;
@@ -387,9 +384,16 @@ static void fish_flop(int kind, int len, int x, int base, int flip, int ms)
     for (int i = 0; i < FLOP_NUMS; i++) v[i] = a[i] + (b[i] - a[i]) * w / 256;
     for (int i = 0; i < FK; i++) {
         int q = i * (FLOP_NUMS - 5) * 256 / (FK - 1), j = imin(FLOP_NUMS - 6, q >> 8);
-        p.pit[i] = (int16_t)(v[4 + j] + (v[5 + j] - v[4 + j]) * (q - 256 * j) / 256);
-        p.yaw[i] = (int16_t)((flip ? 2048 : 0) + (fsin(ms * 5 - i * 120) * (FK - i) >> 14) * 4);
+        p->pit[i] = (int16_t)(v[4 + j] + (v[5 + j] - v[4 + j]) * (q - 256 * j) / 256);
+        p->yaw[i] = (int16_t)((flip ? 2048 : 0) + (fsin(ms * 5 - i * 120) * (FK - i) >> 14) * 4);
     }
-    p.roll = (int16_t)v[2]; p.gasp = a[3] != 0;
-    fish_bend(kind, len, &p, 141, x - cam + (flip ? -1 : 1) * v[0] * len / 256, base - (fish_half(kind, len) * (55 + 25 * iabs(fcos(v[2])) / 16384) + 50) / 100 - v[1] * len / 256, &k);
+    p->roll = (int16_t)v[2]; p->gasp = a[3] != 0;
+    *dx = v[0] * len / 256; *up = (fish_half(kind, len) * (55 + 25 * iabs(fcos(v[2])) / 16384) + 50) / 100 + v[1] * len / 256;
+}
+static void fish_flop(int kind, int len, int x, int base, int flip, int ms)      /* base: the row under it */
+{
+    FishPose p; FishLook k = {0, 0, 17, 0, 0, 0, 0};
+    int dx, up;
+    flop_pose(kind, len, flip, ms, &p, &dx, &up);
+    fish_bend(kind, len, &p, 141, x - cam + (flip ? -dx : dx), base - up, &k);
 }
