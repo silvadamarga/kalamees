@@ -5861,7 +5861,7 @@ static void swing_update(void)
 
 FAST_CODE
 /* ------------------------------------------------------------------ character look
- * The player recolours the angler's parts (art/export.py player_parts). Each colour is a
+ * The player recolours the angler's parts (art/png/people, art/export.py). Each colour is a
  * pair: main and second (shade, highlight or scarf end), swapped for the part's PART_BASE. */
 typedef struct { const char *name; uint8_t c[2]; } Colour;
 static const Colour HAT_COL[] = {
@@ -5897,17 +5897,48 @@ static void look_step(int p, int d)
     S.look[p] = (uint8_t)(i + 1);
     R.dirty = 1;
 }
-static uint8_t look_map[NPARTS + 1][256];   /* + the mittens */
-static void look_build(void)
+static uint8_t look_map[PART_MAPS][256];    /* + the mittens, the trousers with the boots */
+static uint8_t pal_near(int r, int g, int b);
+static uint8_t pal_find(uint32_t rgb)       /* a palette colour by its RGB (the bear's browns have no name) */
 {
-    for (int p = 0; p < NPARTS; p++) {
-        for (int c = 0; c < 256; c++) look_map[p][c] = (uint8_t)c;
-        int i = look_col(p);
-        if (i < 0) continue;
-        for (int k = 0; k < 2; k++)
-            if (PART_BASE[p][k] != 255) look_map[p][PART_BASE[p][k]] = PART_COL[p][i].c[k];
+    for (int c = 0; c < PAL_COLOURS; c++) if (PALETTE_RGB[c] == rgb) return (uint8_t)c;
+    return C_M;
+}
+/* A light or a fold (c) of colour was, when that becomes now: as much darker or paler than it */
+static uint8_t look_tone(int c, int was, int now)
+{
+    int v[3];
+    if (c == was || now == was) return (uint8_t)(c == was ? now : c);
+    for (int i = 0; i < 3; i++) {
+        int at = 16 - 8 * i, h = (int)(PALETTE_RGB[c] >> at & 255), o = (int)(PALETTE_RGB[was] >> at & 255), n = (int)(PALETTE_RGB[now] >> at & 255);
+        v[i] = n == o ? h : n < o ? imin(255, h * n / o) : 255 - imin(255, (255 - h) * (255 - n) / (255 - o));
     }
-    for (int c = 0; c < 256; c++) look_map[NPARTS][c] = S.mittens && c != C_K ? C_R : (uint8_t)c;   /* Kalev's are red */
+    return pal_near(v[0], v[1], v[2]);
+}
+/* suit: the bear's (every piece of clothing turns to fur, the scarf's red end stays as a tassel); whead: the wolf's head, the hat grey under it */
+static void look_build(int suit, int whead)
+{
+    static uint32_t have;
+    uint32_t want = 1u + 2u * S.look[0] + 512u * S.look[1] + 131072u * S.look[2] + (S.mittens ? 1u << 26 : 0) + (suit ? 1u << 27 : 0) + (whead ? 1u << 28 : 0);
+    if (have == want) return;
+    have = want;
+    uint8_t m[PART_MAPS][16], fur = pal_find(0x7a4a2a);
+    for (int p = 0; p < PART_MAPS; p++) for (int c = 0; c < 16; c++) m[p][c] = (uint8_t)c;
+    for (int p = 0; p < NPARTS; p++) {
+        int i = look_col(p);
+        for (int k = 0; k < 2 && i >= 0; k++) m[p][PART_BASE[p][k]] = PART_COL[p][i].c[k];
+    }
+    if (S.mittens) m[NPARTS][C_M] = C_R;                            /* Kalev's are red */
+    if (suit) {
+        m[1][C_B1] = m[NPARTS + 1][C_B1] = fur; m[1][C_B2] = m[NPARTS + 1][C_B2] = C_M;
+        m[2][C_Y] = pal_find(0xa8683a); m[2][C_R] = C_R;            /* a fur collar */
+    }
+    if (suit || whead) for (int c = 1; c < 16; c++) m[0][c] = whead ? pal_find(0x67666a) : fur;
+    for (int p = 0; p < PART_MAPS; p++) for (int c = 0; c < 256; c++) look_map[p][c] = (uint8_t)c;
+    for (int i = 0; i < PART_TONES; i++) {
+        const uint8_t *t = PART_TONE[i];
+        look_map[t[0]][t[1]] = look_tone(t[1], t[2], m[t[0]][t[2]]);
+    }
 }
 #define LOOK_BODY 3                     /* Save.look[3]: 0 man, LOOK_WOMAN woman */
 #define LOOK_WOMAN 1
@@ -5923,40 +5954,18 @@ static const Sprite *parts_of(const Sprite **a)
     return 0;
 }
 /* Draw an angler frame with the player's body and colours, at screen x,y. */
-/* A palette colour by its RGB (the bear's browns have no name). */
-static uint8_t pal_find(uint32_t rgb)
-{
-    for (int c = 0; c < PAL_COLOURS; c++) if (PALETTE_RGB[c] == rgb) return (uint8_t)c;
-    return C_M;
-}
 /* The bear suit (Silver: "a whole new look, like a real bear fur costume"): every piece of
  * clothing turns to fur (coat, trousers, the hat under it), the scarf's red end stays as a
  * tassel, the fur gets a shaggy speckle, and the bear's head is worn over the hat with its upper
- * jaw on the brow (art/scripts/bear_suit.py). */
+ * jaw on the brow. */
 static void draw_angler_body(const Sprite *a, int f, int x, int y, int flip, int scale)
 {
     const Sprite *p = parts_of(&a);
     int bath = a == &SPR_a_sauna, suit = S.bear_suit == 2 && p && !bath, whead = S.wolf_head == 2 && p && !bath;      /* the suit and the wolf's head come off in the sauna */
     if (!p && scale == 1) { gfx_sprite(a, f, x, y, flip); return; }
-    look_build();
+    look_build(suit, whead);
     uint8_t fur = pal_find(0x7a4a2a), light = pal_find(0xa8683a);
-    static uint8_t rest[256];
-    if (suit) {
-        for (int c = 0; c < 256; c++) {
-            if (c != C_K) look_map[0][c] = fur;                     /* the hat: under the bear's head */
-            rest[c] = (uint8_t)c;
-        }
-        if (whead) for (int c = 0; c < 256; c++) if (c != C_K) look_map[0][c] = pal_find(0x67666a);   /* ...or the wolf's */
-        look_map[1][PART_BASE[1][0]] = fur;                         /* coat */
-        if (PART_BASE[1][1] != 255) look_map[1][PART_BASE[1][1]] = C_M;
-        look_map[2][PART_BASE[2][0]] = light;                       /* scarf: a fur collar, its red end a tassel */
-        rest[C_B1] = fur; rest[C_B2] = C_M;                         /* trousers */
-        gfx_part0_map = rest;
-    } else if (whead) {
-        for (int c = 0; c < 256; c++) if (c != C_K) look_map[0][c] = pal_find(0x67666a);   /* the hat, grey under the wolf's head */
-    }
     gfx_sprite_parts(a, p, (const uint8_t (*)[256])look_map, f, x, y, flip, scale);
-    gfx_part0_map = 0;
     int x0, x1, top;
     if (!(suit || whead) || (top = gfx_part_top(p, f, 1, 2, &x0, &x1)) < 0) return;
     for (int j = 0; suit && j < a->h * scale; j++) {                        /* shaggy speckle, fixed to the angler */
@@ -7520,17 +7529,16 @@ static void draw_wolf_eyes(void)
     if (!R.beasts_ok || !wolf_alive() || S.wolf_dead) return;
     int wx = R.wolf.xf >> 8, flip = R.wolf.dir < 0;
     if (wx < cam - 40 || wx > cam + SCREEN_W + 40) return;
-    /* eye pixels (column, row) in the 44x26 frames of art/scripts/hunt.py, anchor (22, 25) */
+    /* eye pixels (column, row) in the 44x26 frames of art/png/people/wolf_*.png, anchor (22, 25) */
     const Sprite *s = wolf_sprite();
-    int c = 35, row = 12;                                            /* standing, head low */
+    int c = 35, row = 9;                                             /* standing, head low */
     int glow = 40;
-    if (s == &SPR_a_wolf_trot) row = 10;
-    else if (s == &SPR_a_wolf_bite && anim_frame(s, 0) == 0) c = 36, row = 10;
+    if (s == &SPR_a_wolf_trot) row = 7;
+    else if (s == &SPR_a_wolf_bite) { int shut = anim_frame(s, 0) > 2; c -= shut; row = 7 + shut; }
     int y = GROUND_Y - 25 + row;
     #define WOLF_EX(col) (flip ? wx + 22 - (col) : wx - 22 + (col))
     gfx_light(WOLF_EX(c) - cam, vy(y), 7, glow + sway(600, 30, 0), 0, 0, SCREEN_W, SCREEN_H);
     for (int k = 0; k < 2; k++) gfx_rect(WOLF_EX(c + k) - cam, vy(y), 1, 1, sway(450, 1, (uint32_t)k * 90u) >= 0 ? C_Y : C_O);
-        gfx_rect(WOLF_EX(c) - cam, vy(y + 1), 1, 1, C_R);
     #undef WOLF_EX
 }
 /* More eyes in the woods (Silver): pairs that glow between the trees, blink, come and go, and
@@ -11275,9 +11283,16 @@ static void draw(void)
         if (R.show_pack == 2) draw_cellar(); else if (R.show_pack) draw_pack();
         if (R.craft_open == 2) draw_rack(); else if (R.craft_open) draw_craft();
         if (R.shop_open == 2) draw_rshop(); else if (R.shop_open) draw_shop();
-        if (R.radio_open) draw_radio(); if (R.info) draw_info(); if (R.nest_pop) draw_nest_pop(); if (R.away) draw_away();
+        if (R.radio_open) draw_radio();
+        if (R.info) draw_info();
+        if (R.nest_pop) draw_nest_pop();
+        if (R.away) draw_away();
         draw_hud(); draw_bite_flags(); draw_catch_card(); draw_spoon_card(); if (were_out()) draw_were_bar(); else draw_boss_bar();
-        if (R.menu_open) draw_menu(); if (R.char_open) draw_char(); if (R.name_open) draw_name(); if (R.intro) draw_intro(); if (R.code_pop) draw_code_pop();
+        if (R.menu_open) draw_menu();
+        if (R.char_open) draw_char();
+        if (R.name_open) draw_name();
+        if (R.intro) draw_intro();
+        if (R.code_pop) draw_code_pop();
     }
     const int foot = SCREEN_H - TUN.foot_h;
     int ty = foot + 4;

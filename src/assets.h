@@ -237,40 +237,39 @@ extern const Sprite *const FISH_SPR[15][FISH_SIZES];   /* F_ - 1; 0 after the la
 extern const uint8_t FISH_LEN[15][FISH_SIZES], FISH_HALF[15];   /* px from tail to snout; half its height to its length * 256 */
 extern const int16_t FISH_FLOP[15][2][FLOP_FRAMES][FLOP_NUMS];
 
-/* Recolourable angler parts (hat, coat, scarf): PART_SPR row = an angler animation, its
- * part map (0 none, 1 hat, 2 coat, 3 scarf, 4 mittens), the female angler's animation and her part map
- * (0, 0 when there is none: PART_FEMALE 0). PART_BASE is each part's main and second colour
- * (255 = none), the same for both. PART_N 0: no recolouring in this build. */
-#define NPARTS 3
-extern const uint8_t PART_BASE[NPARTS][2];
+/* Recolourable angler parts: PART_SPR row = an angler animation, its part map (0 none, 1 hat, 2 coat, 3 scarf,
+ * 4 mittens, 5 trousers and boots), and the female angler's two (none: PART_FEMALE 0). PART_BASE is each part's main
+ * and second colour, PART_TONE a part (from 0), a colour in it and the one of the first 16 it comes from. */
+enum { NPARTS = 3, PART_MAPS = 5, PART_TONES = 20 };
+extern const uint8_t PART_BASE[NPARTS][2], PART_TONE[PART_TONES][3];
 extern const Sprite *const PART_SPR[][4];
 extern const int PART_N, PART_FEMALE;
-extern const Sprite SPR_p_idle;
-extern const Sprite SPR_p_walk;
+extern const Sprite SPR_p_addlog;
+extern const Sprite SPR_p_bark;
 extern const Sprite SPR_p_chop;
 extern const Sprite SPR_p_climb;
-extern const Sprite SPR_p_drill;
-extern const Sprite SPR_p_setline;
-extern const Sprite SPR_p_pull;
-extern const Sprite SPR_p_jig;
-extern const Sprite SPR_p_jig_hook;
-extern const Sprite SPR_p_hold;
 extern const Sprite SPR_p_cook;
 extern const Sprite SPR_p_cook_burn;
-extern const Sprite SPR_p_addlog;
+extern const Sprite SPR_p_dig;
+extern const Sprite SPR_p_dip;
+extern const Sprite SPR_p_drill;
 extern const Sprite SPR_p_eat;
+extern const Sprite SPR_p_hold;
+extern const Sprite SPR_p_idle;
+extern const Sprite SPR_p_jig;
+extern const Sprite SPR_p_jig_hook;
+extern const Sprite SPR_p_pet;
+extern const Sprite SPR_p_pull;
+extern const Sprite SPR_p_run;
+extern const Sprite SPR_p_sauna;
+extern const Sprite SPR_p_setline;
 extern const Sprite SPR_p_shoot;
 extern const Sprite SPR_p_sit;
 extern const Sprite SPR_p_ski;
+extern const Sprite SPR_p_smoke_hang;
 extern const Sprite SPR_p_soup;
 extern const Sprite SPR_p_still;
-extern const Sprite SPR_p_smoke_hang;
-extern const Sprite SPR_p_run;
-extern const Sprite SPR_p_dig;
-extern const Sprite SPR_p_pet;
-extern const Sprite SPR_p_bark;
-extern const Sprite SPR_p_dip;
-extern const Sprite SPR_p_sauna;
+extern const Sprite SPR_p_walk;
 
 extern const Sprite SPR_a_river_npc;
 extern const Sprite SPR_a_sleep;

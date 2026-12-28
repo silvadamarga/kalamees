@@ -85,20 +85,22 @@ def sprite(im, box, scale=3):
     return f'<img src="{png(im)}" width="{im.width * scale}" height="{im.height * scale}" alt="">'
 
 
+def art(name):
+    """art/png/name.png; the people's and animals' new ones lie in art/png/people."""
+    p = f'{PNG}people/{name}.png'
+    return Image.open(p if os.path.exists(p) else f'{PNG}{name}.png')
+
+
 def pic(name, w=0, scale=3, x=0):
     """First frame (w px wide, from x) of art/png/name.png."""
-    im = Image.open(f'{PNG}{name}.png')
+    im = art(name)
     return sprite(im, (x, 0, x + (w or im.width), im.height), scale)
 
 
 def fish_pic(name):
-    if name in ('roach', 'burbot'):          # these two were picked from the graphics ideas
-        f = json.load(open('art/ideas/chosen.json'))[name]
-        a, im = json.load(open(f'art/ideas/{f}.json')), Image.open(f'art/ideas/{f}.png')
-    else:
-        a, im = json.load(open(PNG + 'anim_atlas.json')), Image.open(PNG + 'anim_atlas.png')
-    a = a['anims'][name + '_swim']
-    return sprite(im, (0, a['y'], a['w'], a['y'] + a['h']))
+    """The fish as it lies in the water, gliding, at about the length most kinds have a picture for."""
+    k = min(json.load(open(PNG + 'fish/fish.json'))[name]['sizes'], key=lambda z: abs(z['len'] - 33))
+    return sprite(Image.open(f"{PNG}fish/{k['file']}"), (8 * k['w'], 0, 9 * k['w'], k['h']))
 
 
 def rows(items):
@@ -232,7 +234,7 @@ def recipes():
 
 def raw_pic(name, w=0):
     """First frame of art/png/name.png, trimmed: its data URL, width and height."""
-    im = Image.open(f'{PNG}{name}.png').convert('RGBA')
+    im = art(name).convert('RGBA')
     im = im.crop((0, 0, w or im.width, im.height))
     im = im.crop(im.getbbox())
     return png(im), im.width, im.height

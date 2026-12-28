@@ -131,7 +131,7 @@ Healing and food (Silver, Dec 18): hearts no longer come back from a full belly;
 Bench (Silver, Dec 18): a little bench (art/scripts/bench.py) in front of the fireplace at BENCH_X; stand still within 26 px of it for sit_ms (2 s) in the bunker and the angler sits on it facing the fire (anim 'sit', appended to the atlas); any button stands up.
 New winter stays a whole new game (Silver); only the wolf's death keeps the winter (see Bow and hunting). The wolf runs a bit slower (120 px/s) but bites every 1 s (was 0.8; Silver, Dec 23: a little slower).
 
-Dark forest, cave and the cave bear (Silver, Dec 18, save v23): past the far ice (DARK_X = FAR_X + 640, world now DARK_X + 960) a close-packed old forest, darkened by a dithered SHADE pass (tune dark_lvl), trees not choppable, more glowing eyes; the wolf lives here now (WOLF_HOME). Near its east end is a cave mouth (CAVE_X): DOWN climbs a long rope (1.7 s) into a cavern 736 px wide whose floor is picture row 194 (CAVE_FLOOR; the bunker's is 152), clear of the lake. art/scripts/cave.py builds it from two pieces (end, middle) drawn END MID MID' MID MID' END' so it costs ~10 KB, plus the shaft, mouth and small things placed by CAVE_DECO (den, bones, glowing mushrooms lit by MUSH_LIGHT, crystals, a pool). UP at the rope climbs out. The cave bear is a boss (art/scripts/bear.py, a small rig: 96x72 frames, 6-frame walk, 6-frame bounding run hind paws then front paws, stand, rear/swipe/drop, dead; ~23 KB): it pads about by its den at the west end, smells you within bear_notice_px, rears up roaring, bounds at you (bear_charge 40 px/s), rears and swipes every bear_swipe_ms 1400 for a heart, gives up 300 px away or when you climb out (its wounds stay). A boss bar shows its 8 arrows (bear_arrows; Silver, Dec 25: 8, was 10). Bows work in the cave (R.arr_ug). Only the maple bow hurts it (Silver, Dec 20): a first-bow arrow bounces off and only makes it angry. Killed: +10 bones and, the first time, the bear suit; it comes back after 4 h (Silver, Dec 21; hunting respawns: wolf, fox, hares 1 h, bear 4 h). Death by the bear works like the wolf's. The bear suit (art/scripts/bear_suit.py + draw_angler): clothes recoloured to fur (also trousers, through gfx_part0_map), scarf a fur collar with a red tassel, a shaggy speckle, and the bear's head worn as a hood (upper jaw on the brow, like the Romanian bear dancers' skins); character menu BEAR ON/OFF. Numbers mine unless Silver's (10 arrows, 10 bones), tune.h "Hunting".
+Dark forest, cave and the cave bear (Silver, Dec 18, save v23): past the far ice (DARK_X = FAR_X + 640, world now DARK_X + 960) a close-packed old forest, darkened by a dithered SHADE pass (tune dark_lvl), trees not choppable, more glowing eyes; the wolf lives here now (WOLF_HOME). Near its east end is a cave mouth (CAVE_X): DOWN climbs a long rope (1.7 s) into a cavern 736 px wide whose floor is picture row 194 (CAVE_FLOOR; the bunker's is 152), clear of the lake. art/scripts/cave.py builds it from two pieces (end, middle) drawn END MID MID' MID MID' END' so it costs ~10 KB, plus the shaft, mouth and small things placed by CAVE_DECO (den, bones, glowing mushrooms lit by MUSH_LIGHT, crystals, a pool). UP at the rope climbs out. The cave bear is a boss (art/scripts/bear.py, a small rig: 96x72 frames, 6-frame walk, 6-frame bounding run hind paws then front paws, stand, rear/swipe/drop, dead; ~23 KB): it pads about by its den at the west end, smells you within bear_notice_px, rears up roaring, bounds at you (bear_charge 40 px/s), rears and swipes every bear_swipe_ms 1400 for a heart, gives up 300 px away or when you climb out (its wounds stay). A boss bar shows its 8 arrows (bear_arrows; Silver, Dec 25: 8, was 10). Bows work in the cave (R.arr_ug). Only the maple bow hurts it (Silver, Dec 20): a first-bow arrow bounces off and only makes it angry. Killed: +10 bones and, the first time, the bear suit; it comes back after 4 h (Silver, Dec 21; hunting respawns: wolf, fox, hares 1 h, bear 4 h). Death by the bear works like the wolf's. The bear suit (art/png/people/suit_head.png + draw_angler): clothes recoloured to fur (also trousers, through gfx_part0_map), scarf a fur collar with a red tassel, a shaggy speckle, and the bear's head worn as a hood (upper jaw on the brow, like the Romanian bear dancers' skins); character menu BEAR ON/OFF. Numbers mine unless Silver's (10 arrows, 10 bones), tune.h "Hunting".
 
 The darkest forest (Silver, Dec 26: the darkness is the point, a lamp ready made (a lantern at first, then "like a head lamp"; since the same day you have to win it, see below), a canopy that explains the dark, few eyes, scary, "pleasing to watch but dark"; the rest and the numbers are Claude's):
 1600 px more east of the dark forest (DARKER_X, WORLD_W), no save change, no pictures. draw_darker_trees draws all of it in code, from GATE_X on: a giant wide enough to hide where the old picture ends. It draws straight in the night's
@@ -368,7 +368,7 @@ odds and the 2 silver after that are Claude's): S.tmap (TMAP index + 1) and S.ha
 winter starts without the hatchet (Silver, Dec 24). The map is an item in the pack like a jar (Silver, Dec 24): map_at, one place after the jars, lost to the wolf and the bear.
 R.nest_map: the nest the staging cheat put a map in. draw_tmap inks the map from TREE_POS, DARK_TREES and the landmarks at half size, so a moved tree moves on the map too: check
 the X is still on open ground (over 14 px from a tree). The dig is ACT_TREASURE. The golden blade is a_axe, a strip drawn over a_chop
-(art/scripts/treasure.py finds the blade by drawing anim.py's chop in another steel, LOOK 'axe': run it again if chop changes). hatchet_pct shortens SWING_MS, the swings a log takes stay.
+(art/png/people/axe.png: the golden blade for each frame of the chop, drawn over it). hatchet_pct shortens SWING_MS, the swings a log takes stay.
 lang_hash went to 2048 slots, up to 1800 texts.
 Kalev's things (Silver, Dec 24): the chests give the hatchet, the mittens, the thermos, in this order, then something by luck (chest_*, odds and amounts Claude's; a golden lure
 is what is left of 100). S.thermos and S.mittens are in v44's pad bytes, no save version bump; for one winter, and no animal takes them, like the hatchet. Mittens: mittens_pct 15 off
@@ -441,15 +441,13 @@ Save format: Save in src/game.c is append-only. Add new fields at the end, bump 
 them defaults in migrate(); saves from SAVE_OLDEST (5) upward load and upgrade. A save newer than the
 build, or older than SAVE_OLDEST, starts a new winter. A newer one is not overwritten (R.save_newer shows NEWER SAVE: NOT SAVING;
 js_save on the web and plat_save on the Game & Watch, since Dec 23, refuse to write an older version over it).
-Character menu (GAME > CHARACTER): the player picks a body (man or woman) and a hat, coat and scarf colour
-(S.look, save v7, kept across winters). The woman is every angler animation drawn again by anim.py with
-the look's `female` head rows (art/ideas.py: fringe, braid, lips; SPR_f_* and part maps SPR_q_*, about
-37 KB of flash). Only the ushanka look has one; with another player idea the BODY row is hidden.
-Shelved for now (flash): WOMAN_ANGLER = False in art/export.py leaves her out and hides the BODY row. art/export.py finds those parts in every angler animation by drawing it again with
-art/scripts/anim.py in another part colour and comparing (player_parts); it writes a part map per animation
-(SPR_p_*) and the look's own part colours (PART_BASE). game.c swaps colours on part pixels only, so fish and
-tools keep theirs. The angler must be exactly anim.py's drawing (the game's or a picked player idea; a look's
-hat letters are its `parts` in art/ideas.py); otherwise the export prints a note and the menu item is hidden.
+Character menu (GAME > CHARACTER): the player picks a hat, coat and scarf colour (S.look, save v7, kept across winters).
+The angler, his neighbours and the animals (Dec 29): art/png/people has a strip for each animation, made from the big drawings and gone over by hand. He idles, walks, runs
+and skis in 16 frames, the wolf, fox and raven trot and hop in 12. people.json has the frames; art/export.py puts them in the place of the older ones
+in the atlas and gives an animation the time it had, however many frames it got. The hare that sits and the cat are as they were.
+NAME_part.png says which of his clothes each pixel is (SPR_p_*: hat, coat, scarf, mittens, trousers with the boots). Each part's colours come from one of the first 16
+(people.json `tones`, PART_TONE), and when that one changes look_tone() makes the folds and lights as much darker or paler than the new one; fish and tools keep theirs.
+look_build() makes the tables only when the clothes change. A woman to play as is shelved (PART_FEMALE 0; Save.look[3] is hers).
 The bed (sleep) sprite is not recoloured and always shows the man.
 First-run hints: one-time tips (S.tips bits), kept across winters; saves from before v6 skip them.
 First start (Silver, Dec 24): the game opens in the GAME menu, not in the intro. TIP_INTRO is set when that menu shuts, so it opens by itself
@@ -732,7 +730,7 @@ Wolf fur bed and wolf headdress (Silver, Dec 21): the first wolf killed in a win
 (on Dec 25 and 26 the head was the werewolf's; Silver, Dec 26: the wolf's again. Any wolf gives it while you have none, so a winter whose first wolf fell in between gets it from the next)
 (both in former pad bytes, zero in older saves, so no SAVE_VERSION bump). Fur bed: asleep, food drains fur_sleep_pct 50
 (was sleep_pct 75) and energy comes back at rest_x_fur 7 (5 without; until Dec 27 only the last of it was faster); draw_bed_fur() draws the pelt pixel by pixel (no sprite),
-before the angler when awake and over the sleeper's legs when asleep. Wolf head: art/scripts/wolf_head.py (19x12, same
+before the angler when awake and over the sleeper's legs when asleep. Wolf head: art/png/people/wolf_head.png (19x12, same
 anchor as the bear's suit_head), worn over a grey hat; it replaces the bear's head if both are on. Character menu row WOLF
 ON/OFF (8 rows max now, step 18). Numbers mine.
 
@@ -957,7 +955,7 @@ where you see it only then (wels_seen(): or while a line there has it and hasn't
 time at the bottom (no und since Dec 26; it was 30 % of both). S.ever_cm / ever_g hold 10 kinds and cannot grow, so the salmon's record is at the save's end: always go through
 ever_cm(f) / ever_g(f). Roe (S.roe) is a counter, for eating and for the fish cellar's last four tiers (roe_cost); potatoes, puskar and roe show in a pocket row under the pack grid and take no places (Silver, Dec 22; PK_, pocket_at).
 His boat (Silver, Dec 25): art/scripts/boat.py, a haabjas (an aspen dugout) full of snow at BOAT_X, its bow and an oar sticking out, only scenery so far. Coming within 12 px of it says a line (R.at_boat, once each time), and the radio has a story and a fact about it.
-The river neighbour is just an NPC (Silver: no house): art/scripts/river_npc.py (plus i_roe.png), RNPC_X; shop_open 2,
+The river neighbour is just an NPC (Silver: no house): art/png/people/river_npc.png (art/scripts/river_npc.py made i_roe.png), RNPC_X; shop_open 2,
 RSHOP table priced in puskar (Silver: puskar only), bought goods are S.lures bits 4-7 (all 8 bits are used now); salmon bait makes it one hour in 3 (Silver). Puskar takes no pack place any more
 (Silver); its card comes after the fish. What he sells, prices and chances are mine.
 River fish can get away (Silver; since Dec 26 only from the und, on the kirp the fight decides): land() rolls R.esc (river_esc_pct 25, minus rod_hold_pct 5 a rod
