@@ -215,7 +215,6 @@ extern const Sprite SPR_big_roach;
 extern const Sprite SPR_big_burbot;
 extern const Sprite SPR_big_ruff;
 extern const Sprite SPR_big_bream;
-extern const Sprite SPR_small_bream;
 extern const Sprite SPR_big_zander;
 extern const Sprite SPR_big_grayling;
 extern const Sprite SPR_big_salmon;

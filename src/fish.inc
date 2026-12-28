@@ -40,9 +40,9 @@ static int fish_half(int kind, int len) { return imax(1, len * FISH_HALF[kind - 
 /* In a place of the pack, on a card, on the radio: the longest strip that fits, or a still (little_frame) */
 static const Sprite *fish_little(int kind)
 {
-    static const uint8_t LONGEST[15] = {17, 34, 28, 17, 33, 15, 0, 27, 26, 0, 27, 21, 34, 34, 0};
+    static const uint8_t LONGEST[15] = {22, 34, 34, 27, 33, 15, 23, 33, 31, 0, 33, 30, 34, 34, 0};
     int k = fish_ok(kind) - 1, z = 0;
-    if (!LONGEST[k]) return k == F_BREAM - 1 ? &SPR_small_bream : k == F_SALMON - 1 ? &SPR_small_salmon : &SPR_small_wels;
+    if (!LONGEST[k]) return k == F_SALMON - 1 ? &SPR_small_salmon : &SPR_small_wels;
     while (z < FISH_SIZES - 1 && FISH_SPR[k][z + 1] && FISH_LEN[k][z + 1] <= LONGEST[k]) z++;
     return FISH_SPR[k][z];
 }

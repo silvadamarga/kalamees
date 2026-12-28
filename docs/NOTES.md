@@ -476,7 +476,7 @@ the navy boxes: src/ui.inc.
   missing: art/scripts/pack_icons.py). SKILLS, and WINTER with the days, the record and the luck. The catches by kind are gone from it (Silver: the fish counts are not needed).
 - It opens on the tabs: left and right turn them, down or A goes into the places, up from the top row or B comes back. What A eats or drinks keeps its card number (R.pack_sel), so pack_input does the
   rest; anything else has R.pack_sel 255 and R.stuff_k. What is picked on the left lies big over the stuff: the fish with its ruler, a legend's jar or the treasure map.
-- The pack's fish: fish_little() is a strip that fits a place, or a still where all are too big (small_KIND.png); draw_fish_big() has one large picture of each kind (FISH_BIG, big_KIND.png), the cellar too.
+- The pack's fish: fish_little() is a strip that fits a place, or a still where all are too big (small_KIND.png: salmon and wels); LONGEST has the longest that goes in, at most 40 x 15 px; draw_fish_big() has one large picture of each kind (FISH_BIG, big_KIND.png), the cellar too.
 - The tags in the bunker's rooms show no counts (Silver): only when the fish are dry or smoked, NO FIRE, and the mice. The worm bed and the tank keep theirs.
 
 ## Tests
@@ -997,6 +997,12 @@ changes in tune.h, change its text too. +3.8 KB wasm.
 True sizes (Silver, Dec 26 and 28): in the water every fish is drawn by its length in cm, fish_px_m 76 px to the metre, and of what is over fish_big_px 34 px only fish_big_pct 55 % counts
 (numbers Claude's) (hook_len). Swimmers have any length their kind is caught at, always the same one for the same fish; one at the bait, on a line or pulled up has its own, so a trophy is seen. Nothing gets under 9 px (FISH_MIN).
 Cards, the pack and the cellar keep pictures of their own.
+
+How the fish look (Silver, Dec 29: "rework them by hand by looking searching for actual photos of each fish", "make them distinguishable but looking good and accurate"): every kind is drawn from photos and old colour plates, at each of its
+lengths, in the palette's own colours; under 18 px each pixel is placed by hand. What tells them apart, keep it when one is redrawn: perch: hump, bars, two grey back fins, the front one with a black spot, red lower fins and tail; ruff: sandy, specks, one
+spiny fin; roach: blue-silver, red eye, red tail; ide: brassy, grey tail, red lower fins; bream: high back, small head, dark fins; whitefish: slim, plain silver, dark forked tail; grayling: the big sail with red spots; trout: golden, black and red spots,
+square tail; salmon: silver, a few black spots; asp: long, deep fork, big mouth, red lower fins; zander: grey bars, two striped back fins, pale eye; pike: duckbill, rows of pale spots, fins far back; burbot: brown marbled, long fins, a chin barbel; eel: dark
+back, yellow belly; wels: dark, wide head, long whiskers. A beat of the tail only leaves out or moves whole columns, so no pixel is mixed. big_KIND.png are drawn the same way, larger.
 
 The fish in the water (Dec 29, src/fish.inc): each kind has strips at 3 to 5 lengths, art/png/fish/fish_KIND_N.png, 19 frames: 8 of a tail beat, gliding, 2 standing still, 6 turning round (from right to left), and
 2 straight ones, mouth shut and open. The nearest length is drawn as it is, never scaled, so every pixel stays whole. fish.json has their lengths and the point they turn about. A free fish (sw_*) plans for itself: bursts and
