@@ -261,11 +261,11 @@ static const struct { int16_t x; uint8_t kind; } TREE_POS[NTREES_ALL] = {
     /* v27: the one at DARK_X + 86 stood on the ice and is gone (Silver) */
     {DARK_X + 130, TR_MAPLE}, {DARK_X + 172, TR_MAPLE},
 };
-static const struct { int16_t x, y, d; uint8_t pike; uint8_t dur; } SWIM[] = {   /* pike: 1 pike, 2 trout */
-    {RIVER_X + 110, 84, 90, 2, 26},   /* one trout and one grayling in the river (Silver, Dec 22) */
-    {OFS + 716, 92, 110, 0, 24}, {OFS + 836, 126, 170, 0, 34}, {OFS + 956, 108, 230, 1, 48}, {OFS + 1136, 136, 130, 0, 28},
-    {OFS + 1186, 86, 100, 0, 21}, {FAR_X + 80, 120, 200, 1, 40}, {FAR_X + 230, 96, 150, 0, 30}, {FAR_X + 380, 140, 180, 1, 44},
-    {FAR_X + 500, 104, 90, 0, 22},
+static const struct { int16_t x, y, d; uint8_t pike; } SWIM[] = {   /* pike: 1 pike, 2 trout */
+    {RIVER_X + 110, 84, 90, 2},   /* one trout and one grayling in the river (Silver, Dec 22) */
+    {OFS + 716, 92, 110, 0}, {OFS + 836, 126, 170, 0}, {OFS + 956, 108, 230, 1}, {OFS + 1136, 136, 130, 0},
+    {OFS + 1186, 86, 100, 0}, {FAR_X + 80, 120, 200, 1}, {FAR_X + 230, 96, 150, 0}, {FAR_X + 380, 140, 180, 1},
+    {FAR_X + 500, 104, 90, 0},
 };
 #define NSWIM ((int)(sizeof SWIM / sizeof SWIM[0]))
 
@@ -294,7 +294,7 @@ static TUNE_CONST RiverGood RSHOP[NRGOODS] = {
     {"SALMON FLY", "SALMON BITES TWICE AS OFTEN", 2, 200}, {"SALMON BAIT", "A SALMON EVERY 3RD HOUR, NOT 4TH", 3, 133},
     {"SKI WAX", "SKIS GLIDE 25% FASTER", 3, 125}, {"WOOL SOCKS", "OUTSIDE YOU TIRE 25% SLOWER", 4, 75},
 };
-static const struct { int16_t x, y, d; uint8_t dur; } EXTRA_SWIM[] = {   /* burbot, then roach */
+static const struct { int16_t x, y, d; uint8_t seed; } EXTRA_SWIM[] = {   /* burbot, then roach; roach of a school share the seed, they turn together */
     {OFS + 980, 182, 150, 60}, {FAR_X + 384, 176, 120, 50},
     {OFS + 760, 84, 140, 26}, {OFS + 778, 91, 140, 26}, {FAR_X + 154, 86, 110, 22},   /* near the ice, where the kirp gets them (Dec 26) */
 };
@@ -303,15 +303,15 @@ static const struct { int16_t x, y, d; uint8_t dur; } EXTRA_SWIM[] = {   /* burb
  * ones above so their seeds and the old fish stay as they were. Ruff and bream keep to the
  * bottom, two bream together under the far ice, zander (a hunter) cruise deep and alone, grayling share the
  * river with the trout, whitefish over the lake's deep and ide (Dec 26) alone. Small schools only (Silver, Dec 26: too crowded; a pair of roach and one of bream are left). school != 0: those fish share one seed and turn together. */
-static const struct { int16_t x, y, d; uint8_t fish, dur, school; } NEW_SWIM[] = {
-    {RIVER_X + 130, 126, 60, F_GRAYLING, 31, 0},
-    {OFS + 770, 170, 80, F_RUFF, 23, 0}, {OFS + 1040, 164, 70, F_RUFF, 27, 0}, {OFS + 1112, 172, 60, F_RUFF, 33, 0},
-    {OFS + 905, 158, 100, F_BREAM, 38, 0},
-    {OFS + 1010, 152, 130, F_ZANDER, 46, 0},
-    {FAR_X + 210, 152, 90, F_BREAM, 34, 1}, {FAR_X + 226, 162, 90, F_BREAM, 34, 1},
-    {FAR_X + 310, 150, 120, F_ZANDER, 42, 0}, {FAR_X + 440, 166, 60, F_RUFF, 29, 0},
-    {OFS + 800, 144, 120, F_WHITEFISH, 36, 0}, {FAR_X + 120, 142, 110, F_WHITEFISH, 32, 0},
-    {OFS + 960, 88, 110, F_IDE, 30, 0}, {FAR_X + 380, 90, 90, F_IDE, 28, 0},
+static const struct { int16_t x, y, d; uint8_t fish, school; } NEW_SWIM[] = {
+    {RIVER_X + 130, 126, 60, F_GRAYLING, 0},
+    {OFS + 770, 170, 80, F_RUFF, 0}, {OFS + 1040, 164, 70, F_RUFF, 0}, {OFS + 1112, 172, 60, F_RUFF, 0},
+    {OFS + 905, 158, 100, F_BREAM, 0},
+    {OFS + 1010, 152, 130, F_ZANDER, 0},
+    {FAR_X + 210, 152, 90, F_BREAM, 1}, {FAR_X + 226, 162, 90, F_BREAM, 1},
+    {FAR_X + 310, 150, 120, F_ZANDER, 0}, {FAR_X + 440, 166, 60, F_RUFF, 0},
+    {OFS + 800, 144, 120, F_WHITEFISH, 0}, {FAR_X + 120, 142, 110, F_WHITEFISH, 0},
+    {OFS + 960, 88, 110, F_IDE, 0}, {FAR_X + 380, 90, 90, F_IDE, 0},
 };
 
 /* Crafting (Silver, Dec 17) at the bunker workbench: rod and sled in 3 tiers (tier 2 needs pine,
@@ -2790,10 +2790,6 @@ static const Sprite *const HANG[NFISH] = {&SPR_a_hang_perch, &SPR_a_hang_perch, 
     &SPR_a_hang_roach, &SPR_a_hang_burbot, &SPR_a_hang_ruff, &SPR_a_hang_bream, &SPR_a_hang_zander, &SPR_a_hang_grayling, &SPR_a_hang_salmon, &SPR_a_hang_whitefish, &SPR_a_hang_ide, &SPR_a_hang_asp, &SPR_a_hang_eel, &SPR_a_hang_wels};
 static const Sprite *const SWIM_SPR[NFISH] = {&SPR_a_perch_swim, &SPR_a_perch_swim, &SPR_a_pike_swim, &SPR_a_trout_swim,
     &SPR_a_perch_swim, &SPR_a_pike_swim, &SPR_a_ruff_swim, &SPR_a_bream_swim, &SPR_a_zander_swim, &SPR_a_grayling_swim, &SPR_a_salmon_swim, &SPR_a_whitefish_swim, &SPR_a_ide_swim, &SPR_a_asp_swim, &SPR_a_eel_swim, &SPR_a_wels_swim};
-static const Sprite *const HOOKED[NFISH] = {&SPR_a_perch_hooked, &SPR_a_perch_hooked, &SPR_a_pike_hooked, &SPR_a_trout_hooked,
-    0, 0, &SPR_a_ruff_hooked, &SPR_a_bream_hooked, &SPR_a_zander_hooked, &SPR_a_grayling_hooked, &SPR_a_salmon_hooked, &SPR_a_whitefish_hooked, &SPR_a_ide_hooked, &SPR_a_asp_hooked, &SPR_a_eel_hooked, &SPR_a_wels_hooked};
-static const Sprite *const FLOP[NFISH] = {&SPR_a_perch_flop, &SPR_a_perch_flop, &SPR_a_pike_flop, &SPR_a_trout_flop,
-    &SPR_a_roach_flop, &SPR_a_burbot_flop, &SPR_a_ruff_flop, &SPR_a_bream_flop, &SPR_a_zander_flop, &SPR_a_grayling_flop, &SPR_a_salmon_flop, &SPR_a_whitefish_flop, &SPR_a_ide_flop, &SPR_a_asp_flop, &SPR_a_eel_flop, &SPR_a_wels_flop};
 static int fish_ok(int f) { return f > 0 && f < NFISH ? f : F_PERCH; }
 /* Online records (Silver): the name as a C string without the trailing spaces. */
 /* Nobody is asked for a name (Silver, Dec 22): a new player gets a random one, like KALEV or SUVEL.
@@ -2906,10 +2902,6 @@ static const Sprite *swim_spr(int f)
     if (f == F_BURBOT && SPR_a_burbot_swim.frames) return &SPR_a_burbot_swim;
     return SWIM_SPR[fish_ok(f)];
 }
-/* In the water the wels is as big as it really is beside the others (Silver, Dec 26); cards have the small picture. */
-static const Sprite *water_spr(int f) { return f == F_WELS ? &SPR_a_wels_big_swim : swim_spr(f); }
-static const Sprite *hooked_spr(int f) { f = fish_ok(f); return f == F_WELS ? &SPR_a_wels_big_hooked : HOOKED[f] ? HOOKED[f] : swim_spr(f); }
-static const Sprite *flop_spr(int f) { return FLOP[fish_ok(f)]; }
 
 static int wx_now(void);
 static int task_fits(const Item *it);
@@ -5002,11 +4994,16 @@ static void catch_size(const Hole *h, int f, int x, int pulled)
     roll_size(f, x, pulled);
     S.rng = rng; R.jig_x = jx; R.land_jig = lj;
 }
-#define seen_cm(h, f, x) 0                                  /* the small picture: the middle of its kind */
+static int seen_cm(const Hole *h, int f, int x)            /* the same, only to look at */
+{
+    int cm = R.fish_cm, g = R.fish_g, out;
+    catch_size(h, f, x, !h);
+    out = R.fish_cm; R.fish_cm = cm; R.fish_g = g;
+    return out;
+}
 /* How a hooked fish lies in the water (Silver, Dec 26: pulling it in more realistic, then dialled down a bit; the angles and speeds are Claude's). The line holds it by the
  * mouth and the body follows: nose up when it is reeled in, hanging down from the line near the ice, nose down when it runs. It turns round
  * in a quarter of a second, and its tail beats as hard as it swims. Only looks: the meter and the reel know nothing of it. */
-static int true_pct(int f, int cm);
 static int hook_len(int f, int cm);
 static int line_end(int hx);
 static int land_y(int hx, int len);
@@ -6631,48 +6628,34 @@ static void water_life(void)
     }
 }
 /* How big a kind is in the water (Silver, Dec 26: true size differences): every fish by its length in cm on one scale, fish_px_m px to
- * the metre, whatever size its picture is. BODY: how long the fish in the picture is, px. cm 0: the middle of what its kind gets.
- * Of what is over fish_big_px only fish_big_pct % counts: the big ones were too big (Silver, Dec 26). Nothing goes under FISH_MIN px, or a ruff is no longer a fish. */
-#define FISH_MIN 10
-static const uint8_t BODY[NFISH] = {20, 20, 32, 25, 15, 32, 17, 25, 30, 24, 54, 27, 27, 38, 56, 88};
-static int true_pct(int f, int cm)
+ * the metre. cm 0: the middle of what its kind gets. Of what is over fish_big_px only fish_big_pct % counts: the big ones were too big (Silver, Dec 26).
+ * Nothing goes under FISH_MIN px, or a ruff is no longer a fish. The pictures (art/png/fish) are drawn for these numbers. */
+#define FISH_MIN 9
+static int hook_len(int f, int cm)                         /* px */
+{
+    int lo, hi, big = TUN.fish_big_px;
+    fish_cm_range(fish_ok(f), &lo, &hi);
+    int len = imax(FISH_MIN, ((cm > 0 ? cm : (lo + hi) / 2) * TUN.fish_px_m + 50) / 100);
+    return len > big ? big + (len - big) * TUN.fish_big_pct / 100 : len;
+}
+static int swim_cm(int f, uint32_t seed)                   /* any length its kind is caught at, always the same one for the same fish (Silver, Dec 28: sizes as they really are) */
 {
     int lo, hi;
-    f = fish_ok(f); fish_cm_range(f, &lo, &hi);
-    int m = TUN.fish_px_m, big = TUN.fish_big_px, pct = TUN.fish_big_pct, most = 200, least = FISH_MIN;
-    int len = imax(least, ((cm > 0 ? cm : (lo + hi) / 2) * m + 50) / 100);
-    if (len > big) len = big + (len - big) * pct / 100;
-    return imin(most, (len * 100 + BODY[f] / 2) / BODY[f]);
+    fish_cm_range(fish_ok(f), &lo, &hi);
+    return lo + (int)(hash32(seed) % (uint32_t)(hi - lo + 1));
 }
-/* A fish in the water like spr_water, at pct % of its picture. While one is on the kirp, those near it are only half there, so you see
- * which is yours (mine: this one is) */
+/* While a fish is on the kirp, those near it are only half there, so you see which is yours */
 #define FIGHT_CLEAR 80
-enum { PW = 96, PH = 48 };                                 /* one fish's picture; the wels is the biggest, 92 x 45 px */
-static uint8_t px_[PW * PH];
-__attribute__((noinline)) static void draw_sized_fish(const Sprite *s, int f, int x, int y, int flip, int pct, int mine)
-{
-    int w = s->fw * pct / 100, h = s->h * pct / 100, top = vy(y + h) - h;
-    if (s->fw > PW || s->h > PH) { spr_water(s, f, x, y, flip); return; }
-    if (x + w <= cam || x >= cam + SCREEN_W) return;
-    mset(px_, GFX_KEY, sizeof px_);
-    gfx_sprite_into(px_, PW, PH, s, f, 0, 0, flip);
-    int thin = !mine && R.jig_x && R.jig_bite && !R.act && iabs(x + w / 2 - R.jig_x) < FIGHT_CLEAR;
-    const uint8_t *map = on_black(x + w / 2) ? 0 : water_map(y + h / 2);   /* the black river has a light of its own: black_light */
-    for (int j = 0; j < h; j++)
-        for (int i = 0; i < w; i++) {
-            uint8_t c = px_[(2 * j + 1) * s->h / (2 * h) * PW + (2 * i + 1) * s->fw / (2 * w)];
-            int sx = x + i - cam, sy = top + j;
-            if (c != GFX_KEY && sx >= 0 && sx < SCREEN_W && sy >= 0 && sy < SCREEN_H && !(thin && ((sx ^ sy) & 1))) g_fb[sy * SCREEN_W + sx] = map ? map[c] : c;
-        }
-}
 #define BLACK_D 134
+static int black_in(int d);
+static int16_t bed_y[SCREEN_W];
+#include "fish.inc"      /* they swim, turn, fight and flop by themselves */
+
 /* The live bait on an und (Silver: the actual small fish): hooked through the back, it swims to and
  * fro as far as the line lets it and tugs now and then. With a big fish near (scared) it pulls away
  * from it and trembles (2: that one comes from the right). cm: its length, 0 = not known. Draws the line down from the tip-up too, its end leaning after the fish; returns its x. */
 __attribute__((noinline)) static int draw_bait_fish(int kind, int cm, int hx, int end, uint32_t seed, int scared)
 {
-    const Sprite *s = swim_spr(kind);
-    int px_ = kind == F_PERCH ? 12 : kind == F_RUFF ? 10 : 8, py_ = kind == F_PERCH ? 5 : kind == F_RUFF ? 4 : 1;   /* where the hook sits in the picture */
     uint32_t t = R.now + seed * 1733u, leg = t / 2600u;
     int in = (int)(t % 2600u), back = (int)(leg & 1), tug = hash32(leg + seed) % 3 == 0 && in > 1400 && in < 2000;
     int dx = -4 + imin(8, in / 160);                       /* turns, then swims across to the other side */
@@ -6681,89 +6664,28 @@ __attribute__((noinline)) static int draw_bait_fish(int kind, int cm, int hx, in
     int dy = (int)(t / 650u & 1);
     if (scared) { back = scared == 2; dx = 4 + (int)(R.now / 90 & 1); if (back) dx = -dx; dy = (int)(R.now / 130 & 1); }
     for (int y = 65; y < end; y++) gfx_rect(hx + dx * imax(0, y - (end - 14)) / 14 - cam, vy(y), 1, 1, C_I);
-    int pct = imax(true_pct(kind, cm) * iclamp(TUN.bait_fish_pct, 20, 100) / 100, FISH_MIN * 100 / BODY[fish_ok(kind)]);   /* Silver (Dec 23): a bit smaller than its own kind swimming free */
-    draw_sized_fish(s, anim_frame(s, scared || tug ? 0u - R.now : seed * 137u), hx + dx - (back ? s->fw - 1 - px_ : px_) * pct / 100, end + dy - py_ * pct / 100, back, pct, 0);
+    int len = imax(hook_len(kind, cm) * iclamp(TUN.bait_fish_pct, 20, 100) / 100, FISH_MIN);   /* Silver (Dec 23): a bit smaller than its own kind swimming free */
+    fish_bait(fish_ok(kind), len, hx + dx, end + dy + fish_half(fish_ok(kind), len), back, scared ? 9999 : in, scared ? 2 : tug, seed);
     return hx + dx;
 }
-/* A fish going to and fro over d px (Silver: "not all the same direction", "speed as well"):
- * each on its own clock and speed (seed), every leg glides, darts or dashes, resting a moment, and drifting up and down a little.
- * A school shares a seed so it turns together; every fish still has its own size (fish_size_var, from its x). */
-static void swim(int kind, int x, int y, int d, int dur_s, uint32_t seed)
+/* A fish that lives in d px of water from x on (Silver: "not all the same direction", "speed as well"), in its own way: see fish.inc.
+ * A school shares a seed so it turns together; every fish still has its own size (from its x). */
+static void swim(int kind, int x, int y, int d, uint32_t seed)
 {
-    const Sprite *s = water_spr(kind);
-    if (!s->frames) return;
-    uint32_t h = hash32(seed), period = dur_s * (550u + h % 1100u), half = period / 2;   /* own speed: 0.55..1.65x */
-    uint32_t ph = (R.now + h % period) % period, cyc = (R.now + h % period) / half;
-    int back = ph >= half;
-    uint32_t leg = back ? ph - half : ph, rest = half / 8;
-    int t = leg < rest ? 0 : (int)((leg - rest) * 1024u / (half - rest));          /* 0..1024 */
-    int e, u = 1024 - t;
-    switch (hash32(h + cyc) % 3) {                                                 /* each leg its own pace */
-    case 0: e = t * t / 1024 * (3072 - 2 * t) / 1024; break;                       /* glide */
-    case 1: e = 1024 - u * u / 1024 * u / 1024; break;                             /* dart off, then drift */
-    default: e = t * t / 1024; break;                                              /* drift, then dash */
-    }
-    int off = (back ? 1024 - e : e) * d / 1024;
-    if (h & 1) { off = d - off; back = !back; }                                    /* half start the other way */
-    int dy = sway(9000 + h % 6000, 2 + (int)(h >> 8 & 1), h);
-    int var = iclamp(TUN.fish_size_var, 0, 50), pct = true_pct(kind, 0) * (100 - var + (int)(hash32(seed + (uint32_t)x * 2654435761u) % (uint32_t)(2 * var + 1))) / 100;
-    draw_sized_fish(s, anim_frame(s, 0), x - s->fw * pct / 200 + off, y - s->h * pct / 200 + dy, back, pct, 0);
+    sw_swim(kind, x, y, d, seed, hook_len(kind, swim_cm(kind, seed + (uint32_t)x * 2654435761u)));
 }
 /* A fish at the hook: its mouth at mx, looking right (flip: left), its middle at row y. cm: its length, 0 = not known yet; on: it has the hook in it */
-static void fish_at(const Sprite *s, int kind, int cm, int mx, int y, int flip, int mine, int on)
+static void fish_at(int kind, int cm, int mx, int y, int flip, int mine, int on)
 {
-    int pct = true_pct(kind, cm), gap = (s->fw - BODY[fish_ok(kind)]) / 2 * pct / 100, w = s->fw * pct / 100;
-    draw_sized_fish(s, anim_frame(s, 0), flip ? mx - gap : mx - w + gap + 1, y - s->h * pct / 200, flip, pct, mine);
+    fish_hang(fish_ok(kind), hook_len(kind, cm), mx, y, flip, mine, on);
 }
-
-static int hook_len(int f, int cm) { return BODY[fish_ok(f)] * true_pct(f, cm) / 100; }   /* px */
-/* A fish on the line, lying as fish_pose() has it: its mouth at mx and screen row y. The straight picture (the swimming one's first) is turned about
- * the mouth, squeezed while it comes round, and bent by a wave that grows towards the tail; the head stays still on the hook. The eel's own pictures wind already.
+/* A fish on the line, lying as fish_pose() has it: its mouth at mx and screen row y.
  * hole: 0 = it stays under the ice, else the x of the hole it comes up through, and it is seen in it and over the ice. */
 static void draw_hooked(int f, int cm, int mx, int y, int shake, int hole)
 {
-    f = fish_ok(f);
-    const Sprite *s = water_spr(f);
-    int pct = imax(1, true_pct(f, cm)), len = hook_len(f, cm), eel = f == F_EEL, gap = (s->fw - BODY[f]) / 2;
-    if (s->fw > PW || s->h > PH || len < 1) return;
-    mset(px_, GFX_KEY, sizeof px_);
-    gfx_sprite_into(px_, PW, PH, s, eel ? (int)(R.f_tail / 128 % s->frames) : 0, 0, 0, 0);
-    int ang = R.f_ang / 64 + (shake ? sin1k((int)(R.now % 160) * 360 / 160) * 3 / 1000 : 0), sn = sin1k(ang), cs = sin1k(ang + 90);
-    int side = R.f_turn < 0 ? -1 : 1, thin = imax(72 + iabs(ang), iabs(R.f_turn)), amp = eel ? 0 : len * R.f_beat / 9;   /* px * 100 at the tail's end... */
-    int half = s->h * pct / 200 + amp / 100 + 2, reach = len + gap + 2, wave[PW];
-    for (int i = 0; i < PW; i++) {                         /* ...for every column of the picture, from the mouth back */
-        int u = imin(1000, imax(0, s->fw - gap - i) * 1000 / BODY[f]);
-        wave[i] = amp * (u * u / 1000) / 1000 * sin1k((int)(R.f_tail % 1024) * 360 / 1024 - u * 200 / 1000) / (100 * pct);   /* px * 10 of the picture */
-    }
-    int row = vy_row(y + reach * sn / 2000), top = imax(hole ? 17 : vy(62), y - half + imin(0, reach * sn / 1000)), bot = imin(SCREEN_H - 1, y + half + imax(0, reach * sn / 1000));
-    const uint8_t *map = on_black(mx) ? 0 : water_map(row);
-    for (int sy = top; sy <= bot; sy++)
-        for (int d = -half; d <= reach; d++) {             /* d: px from the mouth towards the tail, before it is squeezed */
-            int sx = mx - cam - side * d;
-            if (sx < 0 || sx >= SCREEN_W || (sy >= vy(52) && sy < vy(62) && iabs(sx + cam - hole) > 5)) continue;   /* the ice is in front */
-            int dx = d * 256 / thin, dy = sy - y, a = (dx * cs + dy * sn) / 10, b = (dy * cs - dx * sn) / 10;   /* along the body and across it, px * 100 */
-            int i = s->fw - 1 - gap - ((a * 10 / pct + 5005) / 10 - 500);   /* + 500, - 500: rounded the same way on both sides of 0 */
-            if (i < 0 || i >= s->fw) continue;
-            int j = (s->h * 5 + b * 10 / pct - wave[i] + 5000) / 10 - 500;
-            if (j < 0 || j >= s->h) continue;
-            uint8_t c = px_[j * PW + i];
-            if (c != GFX_KEY) g_fb[sy * SCREEN_W + sx] = map && sy >= vy(52) ? map[c] : c;
-        }
+    fish_hooked(fish_ok(f), hook_len(f, cm), mx - cam, y, shake, hole);
 }
-/* A landed fish on the ice, its feet row at base, as big as it was in the water but never under FLOP_MIN px or over its picture */
-#define FLOP_MIN 20
-static void draw_flop(const Sprite *s, int f, int len, int x, int base, int flip)
-{
-    int pct = iclamp(imax(len, FLOP_MIN) * 100 / imax(1, s->fw - 5), 1, 100), w = s->fw * pct / 100, h = s->h * pct / 100;
-    if (s->fw > PW || s->h > PH) return;
-    mset(px_, GFX_KEY, sizeof px_);
-    gfx_sprite_into(px_, PW, PH, s, f, 0, 0, flip);
-    for (int j = 0; j < h; j++)
-        for (int i = 0; i < w; i++) {
-            uint8_t c = px_[(2 * j + 1) * s->h / (2 * h) * PW + (2 * i + 1) * s->fw / (2 * w)];
-            if (c != GFX_KEY) gfx_rect(x - w / 2 + i - cam, base - h + j, 1, 1, c);
-        }
-}
+#define FLOP_MIN 20                        /* px: no landed fish is drawn smaller */
 
 /* New sky above the picture: its top rows are a B2/K dither, so carry that on and fade it
  * to plain black over view_sky_fade rows. d = rows above the picture (1..). Stars: draw_stars. */
@@ -7198,6 +7120,19 @@ static void bunker_lights(void)
 #define DUSK_W 110                    /* px over which the dark forest turns into the darkest */
 #define SEAM_W 120                    /* px after DARK_X where the far ice fades into the shore */
 #define SEAM_ROW 46                   /* picture rows from here down; only water pixels fade */
+/* The lake's and the first river's bottom in every column of the screen, from the picture: the first row under the water. The fish keep over it (fish.inc) */
+static int16_t bed_y[SCREEN_W];
+static void find_bed(void)
+{
+    const int low = SCREEN_H - TUN.foot_h - 1, top = vy(62);
+    for (int i = 0, y = low; i < SCREEN_W; i++) {
+        for (y = imin(low, y + 12); y > top; y--) {        /* the bottom is no steeper than this */
+            uint8_t a = g_fb[y * SCREEN_W + i], b = g_fb[(y - 2) * SCREEN_W + i];
+            if ((a == C_Q1 || a == C_Q2 || a == C_Q3) && (b == C_Q1 || b == C_Q2 || b == C_Q3)) break;
+        }
+        bed_y[i] = (int16_t)(y + 1);
+    }
+}
 /* Draw the visible slice of the world from the unpacked picture, strip by strip. */
 static void draw_ground(void)
 {
@@ -7253,6 +7188,7 @@ static void draw_ground(void)
                 if (kcols[i] >= 0) dst[i] = kcols[i] < KEEP_W ? ks[kcols[i]] : shore_keep[r - ROOM_Y][kcols[i] - KEEP_W];
         }
     }
+    find_bed();
 }
 
 /* Things buried under the western woods (art/scripts/under.py): x, picture row of the
@@ -7988,7 +7924,7 @@ static void draw_soil(int i0, int g)
  * the banks. black_in: how far from the ice's ends its bed is, d rows under the ice. */
 #define BLACK_ICE 11                    /* rows of ice, as thick as the hole's picture has it */
 static int black_in(int d) { return d < 6 ? 0 : (d - 6) * (d - 6) * 110 / (BLACK_D * BLACK_D) + wave(d * 7) / 24 + 2; }
-static void swim(int kind, int x, int y, int d, int dur_s, uint32_t seed);
+static void swim(int kind, int x, int y, int d, uint32_t seed);
 static void draw_got_away(void);
 static void draw_set_free(void);
 static void draw_black_river(int g)
@@ -8032,11 +7968,11 @@ static void draw_black_river(int g)
             npx(x + i, g + d, 30 - iabs(2 * i - len) - d / 12);
         }
     }
-    swim(F_BURBOT, BLACK_ICE0 + 150, 181, 60, 44, 8017u);
-    if (wels_seen()) swim(F_WELS, BLACK_ICE0 + 134, 155, 102, 71, 7001u);
-    static const struct { int16_t x, y, d; uint8_t dur; } EELS[] = {{58, 98, 110, 41}, {200, 106, 100, 44}, {150, 126, 110, 47}, {84, 148, 70, 53}};
-    for (int k = 0; k < 4; k++) swim(F_EEL, BLACK_ICE0 + EELS[k].x, EELS[k].y, EELS[k].d, EELS[k].dur, 9001u + (uint32_t)k * 10u);
-    swim(F_ASP, BLACK_ICE0 + 80, 138, 180, 23, 60013u); swim(F_ASP, BLACK_ICE0 + 170, 114, 140, 19, 60029u);
+    swim(F_BURBOT, BLACK_ICE0 + 150, 181, 60, 8017u);
+    if (wels_seen()) swim(F_WELS, BLACK_ICE0 + 134, 155, 102, 7001u);
+    static const struct { int16_t x, y, d; } EELS[] = {{58, 98, 110}, {200, 106, 100}, {150, 126, 110}, {84, 148, 70}};
+    for (int k = 0; k < 4; k++) swim(F_EEL, BLACK_ICE0 + EELS[k].x, EELS[k].y, EELS[k].d, 9001u + (uint32_t)k * 10u);
+    swim(F_ASP, BLACK_ICE0 + 80, 138, 180, 60013u); swim(F_ASP, BLACK_ICE0 + 170, 114, 140, 60029u);
     draw_got_away(); draw_set_free();
     for (int k = 0; k < 13; k++) {                          /* glowing specks, carried along; they come and go */
         uint32_t h = hash32((uint32_t)k * 7717u + 5u), t = R.now + (h & 0xffff);
@@ -8904,12 +8840,11 @@ static void draw_net(void)
     }
     for (int k = 0; k < net_fish(); k++) {                   /* spread out, up and down */
         int f = k & 1 ? F_WHITEFISH : F_ROACH, fx = x0 + 1 + k * imax(0, w - 26) / imax(1, net_cap() - 1), fy = y + 3 + k * 3 % 4 * imax(0, h - 13) / 3;
-        const Sprite *s = swim_spr(f);
-        spr_world(s, 0, fx, fy, k & 1);
+        fish_net(f, hook_len(f, swim_cm(f, (uint32_t)k * 7919u + 3u)), fx + 10, fy + 5, k & 1, (uint32_t)k);
     }
     draw_gear_box(F_NET, (x0 + x1) / 2, y + h + 4);
 }
-#define long_cm(k) 0
+static int long_cm(int k) { return swim_cm(S.on_hook[k], (uint32_t)S.hook_cm[k] * 131u + (uint32_t)k * 7919u + S.on_hook[k]); }      /* only looks: its size is settled when it is lifted */
 /* The longline between its two holes (Silver, Dec 27): a cord with a hook every so often, the bait on it or the fish that took it. */
 static void draw_long(void)
 {
@@ -8922,7 +8857,7 @@ static void draw_long(void)
         int x = (2 * k + 1) * w / (2 * n), top = 61 + 12 * x * (w - x) / (w * w), end = top + 6 + (n > 1 ? (2 * k < n ? 2 * k : 2 * k - ((n - 1) | 1)) * imax(12, line_end(x0 + x) - top - 4) / (n - 1) : 0), bait = S.hooks >> 2 * k & 3;
         x += x0; deep = imax(deep, end);
         if (k < fish || !bait) gfx_rect(x - cam, vy(top), 1, vy(end) - vy(top), C_I);
-        if (k < fish) fish_at(hooked_spr(S.on_hook[k]), fish_ok(S.on_hook[k]), long_cm(k), x, end, 2 * k >= n || (on_lake(x0) && x0 < OFS + 700), 0, 1);   /* tails outwards, by the shore away from it */
+        if (k < fish) fish_at(fish_ok(S.on_hook[k]), long_cm(k), x, end, 2 * k >= n || (on_lake(x0) && x0 < OFS + 700), 0, 1);   /* tails outwards, by the shore away from it */
         else if (bait && on_river(x)) { gfx_rect(x - cam, vy(top), 1, vy(end) - vy(top), C_I); spr_world(&SPR_a_bait, anim_frame(&SPR_a_bait, 0), x - 2, end, 0); }   /* as on an und there */
         else if (bait) draw_bait_fish(BAITS[bait - 1], S.hook_cm[k], x, end, (uint32_t)k + 40u, 0);
         else { gfx_rect(x - 2 - cam, vy(end) - 1, 1, 2, C_S); gfx_rect(x - 1 - cam, vy(end) + 1, 1, 1, C_S); gfx_rect(x - cam, vy(end), 1, 1, C_S); }   /* a bare hook */
@@ -9101,11 +9036,9 @@ static void draw_hatch(void)
 static void draw_got_away(void)                 /* down from the hole and off, faster and faster */
 {
     if (R.act != ACT_LAND || R.phase != 1 || !R.esc) return;
-    const Sprite *s = water_spr(R.esc);
     int t = imin(1000, (int)((R.now - R.phase_start) * 1000 / imax(1, (int)R.phase_ms)));
     int side = R.flop_x > (R.flop_x > FAR_X ? (BLACK_ICE0 + BLACK_ICE1) / 2 : RIVER_X + RIVER_W / 2) ? -1 : 1;
-    int pct = true_pct(R.esc, 0);
-    draw_sized_fish(s, anim_frame(s, 0), R.flop_x - s->fw * pct / 200 + side * (t * t / 1000) * 120 / 1000, 62 + 34 * (2000 - t) / 1000 * t / 1000 - s->h * pct / 200, side < 0, pct, 1);
+    fish_off(fish_ok(R.esc), hook_len(R.esc, R.fish_cm), R.flop_x + side * (t * t / 1000) * 120 / 1000, 62 + 34 * (2000 - t) / 1000 * t / 1000, side, (int)(R.now - R.phase_start), 0, 0, (int)(R.now - R.phase_start) * 17);
 }
 /* A fish let go (Silver, Dec 26: an animation for it), drawn on its own while he already jigs again: it sinks from the hole and gets its breath back, turns
  * round to look at you, and is off with a few bubbles. FREE_MS in all. */
@@ -9116,16 +9049,15 @@ static void draw_set_free(void)
 {
     int t = (int)(R.now - R.free_t);
     if (!R.free_t || t < 0 || t >= FREE_MS) return;
-    const Sprite *s = water_spr(R.free_f);
-    int x = R.free_x, pct = true_pct(R.free_f, R.free_cm), mid = x > FAR_X ? (BLACK_ICE0 + BLACK_ICE1) / 2 : RIVER_X + RIVER_W / 2;
+    int x = R.free_x, f = fish_ok(R.free_f), len = hook_len(f, R.free_cm), mid = x > FAR_X ? (BLACK_ICE0 + BLACK_ICE1) / 2 : RIVER_X + RIVER_W / 2;
     int side = on_lake(x) ? (fight_room(x, 90, 1) >= fight_room(x, 90, -1) ? 1 : -1) : x > mid ? -1 : 1;
     int u = imax(0, t - FREE_LOOK), look = t >= FREE_REST && !u, go = (on_lake(x) ? 190 : 120) * (u * u / 1000) / ((FREE_MS - FREE_LOOK) * (FREE_MS - FREE_LOOK) / 1000);
     int row = 62 + 24 * imin(t, FREE_REST) / FREE_REST + 10 * u / (FREE_MS - FREE_LOOK) + (look && (t / 200 & 1));
-    row = imin(row, bed_row(x) - s->h * pct / 200 - 2);
+    row = imin(row, bed_row(x) - fish_half(f, len) - 2);
     x += side * (go - 5 * imin(t, FREE_REST) / FREE_REST);
-    draw_sized_fish(s, anim_frame(s, u ? 0u - R.now : 0), x - s->fw * pct / 200, row - s->h * pct / 200, look ? side > 0 : side < 0, pct, 1);   /* off it goes: its tail beats twice as fast */
+    fish_off(f, len, x, row, side, t, FREE_REST, FREE_LOOK, u ? FREE_LOOK * 5 + u * 14 : t * 5);
     for (int i = 0; i < 4; i++) {                /* bubbles: up from its mouth, then a trail behind it */
-        int b = t + i * 170, k = b % 680, bx = u ? x - side * (8 + i * 8) : x + (look ? -side : side) * (s->fw * pct / 220) + (i & 1);
+        int b = t + i * 170, k = b % 680, bx = u ? x - side * (8 + i * 8) : x + (look ? -side : side) * (len / 2) + (i & 1);
         if (vy(row) - 3 - k / 45 > vy(58)) gfx_rect(bx - cam, vy(row) - 3 - k / 45, 1 + (i == 1), 1 + (i == 1), i & 1 ? C_S : C_W);
     }
 }
@@ -9331,16 +9263,14 @@ static void draw_world(void)
 
     /* fish swimming under the ice (burbot and roach only when picked in the Graphics tab) */
     for (int i = 0; i < NSWIM; i++)
-        swim(SWIM[i].pike == 2 ? F_TROUT : SWIM[i].pike ? F_PIKE : F_PERCH, SWIM[i].x, SWIM[i].y, SWIM[i].d, SWIM[i].dur, (uint32_t)i * 7919u + 5u);
+        swim(SWIM[i].pike == 2 ? F_TROUT : SWIM[i].pike ? F_PIKE : F_PERCH, SWIM[i].x, SWIM[i].y, SWIM[i].d, (uint32_t)i * 7919u + 5u);
     for (int i = 0; i < (int)(sizeof EXTRA_SWIM / sizeof EXTRA_SWIM[0]); i++)
-        swim(i < NBURBOT ? F_BURBOT : F_ROACH, EXTRA_SWIM[i].x, EXTRA_SWIM[i].y, EXTRA_SWIM[i].d, EXTRA_SWIM[i].dur,
-             EXTRA_SWIM[i].dur * 104729u);   /* roach of a school share dur: one seed, they turn together */
+        swim(i < NBURBOT ? F_BURBOT : F_ROACH, EXTRA_SWIM[i].x, EXTRA_SWIM[i].y, EXTRA_SWIM[i].d, EXTRA_SWIM[i].seed * 104729u);
     for (int i = 0; i < (int)(sizeof NEW_SWIM / sizeof NEW_SWIM[0]); i++)
-        swim(NEW_SWIM[i].fish, NEW_SWIM[i].x, NEW_SWIM[i].y, NEW_SWIM[i].d, NEW_SWIM[i].dur,
-             NEW_SWIM[i].school ? NEW_SWIM[i].school * 15485863u : (uint32_t)(i + 40) * 7919u + 5u);
+        swim(NEW_SWIM[i].fish, NEW_SWIM[i].x, NEW_SWIM[i].y, NEW_SWIM[i].d, NEW_SWIM[i].school ? NEW_SWIM[i].school * 15485863u : (uint32_t)(i + 40) * 7919u + 5u);
     if (!on_black(R.flop_x)) draw_got_away();
     if (!on_black(R.free_x)) draw_set_free();
-    if (salmon_here() && !(R.jig_x && R.jig_bite && R.jig_fish == F_SALMON) && !(R.act == ACT_LAND && (R.esc == F_SALMON || R.flop_kind == F_SALMON))) swim(F_SALMON, RIVER_X + 118, 104, 84, 30, 271828u);   /* Silver: seldom, and you see it */
+    if (salmon_here() && !(R.jig_x && R.jig_bite && R.jig_fish == F_SALMON) && !(R.act == ACT_LAND && (R.esc == F_SALMON || R.flop_kind == F_SALMON))) swim(F_SALMON, RIVER_X + 118, 104, 84, 271828u);   /* Silver: seldom, and you see it */
     water_light();
     water_life();
 
@@ -9457,16 +9387,14 @@ static void draw_world(void)
                 if (live) mouth = draw_bait_fish(h->bait == F_PERCH || h->bait == F_RUFF ? h->bait : F_ROACH, 0, hx, end - 10, (uint32_t)i, left <= 30 ? 1 + right : 0) - (right ? -10 : 10);   /* above its box */
                 else spr_world(&SPR_a_bait, anim_frame(&SPR_a_bait, 0), hx - 2, end, 0);
                 if (left <= 30) {
-                    const Sprite *s = water_spr(f);
                     int nib = (R.now % 1400) * 3 / 700; nib = nib > 3 ? 6 - nib : nib;
-                    fish_at(s, f, cm, right ? mouth + 4 - nib : mouth - 4 + nib, end - (live ? 4 : 0), right, 0, 0);
+                    fish_at(f, cm, right ? mouth + 4 - nib : mouth - 4 + nib, end - (live ? 4 : 0), right, 0, 0);
                 }
             } else {
-                const Sprite *s = hooked_spr(f);
                 if (jl && R.bottle) spr_world(&SPR_a_bottle, 0, hx - 3, end - 1, 0);
                 else if (jl && R.leg) draw_legend(R.leg - 1, 0, hx - 4 - cam, vy(end) - 1, 0, 3);
                 else if (up) { draw_hooked(f, R.fish_cm, hx, yu, 0, R.esc ? 0 : hx); draw_splash(hx); }
-                else fish_at(s, f, cm, right ? hx - 1 : hx + 1, end, right, 0, 1);
+                else fish_at(f, cm, right ? hx - 1 : hx + 1, end, right, 0, 1);
             }
             if (jl || up) continue;
             SB b = sb(buf, sizeof buf);
@@ -9498,10 +9426,10 @@ static void draw_world(void)
             int left = (int)((int32_t)(R.jig_end - R.now) / 1000);
             if (left <= JIG_SEEN_S && !(R.jig_bite && R.jig_bottle && !R.jig_leg)) {
                 int nib = (R.now % 1400) * 3 / 700; nib = nib > 3 ? 6 - nib : nib;
-                const Sprite *s = R.jig_bite ? hooked_spr(R.jig_fish) : water_spr(R.jig_fish);
+                int cm = seen_cm(0, R.jig_fish, hx);
                 if (R.jig_leg) draw_legend(R.jig_leg - 1, 0, hx - 8 + nib - cam, vy(end) - 1, 0, 3);
-                else if (R.jig_bite) fish_at(s, R.jig_fish, 0, hx + 1, jend, 0, 1, 1);
-                else fish_at(s, R.jig_fish, 0, hx - 5 + nib, end + 1, 0, 1, 0);
+                else if (R.jig_bite) fish_at(R.jig_fish, cm, hx + 1, jend, 0, 1, 1);
+                else fish_at(R.jig_fish, cm, hx - 5 + nib, end + 1, 0, 1, 0);
             }
             SB b = sb(buf, sizeof buf); left = imax(0, left); si(&b, left / 60); ss(&b, ":"); si2(&b, left % 60);
             if (R.jig_bite) hole_box(hx, vy(end) + TUN.hole_box_dy + 12, 1, "BITE!", C_Y, -1);   /* lower, or it hides the fish */
@@ -9668,7 +9596,6 @@ static void draw_world(void)
 
     if (R.act == ACT_LAND && R.phase == 1 && !R.esc) {
         int f = R.flop_kind & 0x7f;
-        const Sprite *s = flop_spr(f);
         int hop = (int)((R.now - R.phase_start) * (uint32_t)(R.bottle ? 100 : TUN.flop_speed_pct) / 100 % 300u);
         if (R.bottle) spr_world(&SPR_a_bottle, 0, R.flop_x - 3, 52 - SPR_a_bottle.h + 1 - 3 * hop * (300 - hop) / 22500, S.face < 0);
         else if (R.leg) draw_legend(R.leg - 1, 0, R.flop_x - cam, vy(52) - 3 - 6 * hop * (300 - hop) / 22500, S.face < 0, 3);
@@ -9677,7 +9604,7 @@ static void draw_world(void)
             if (t < SWING_IN_MS && R.act_hole >= 0 && R.act_hole < S.nholes) {   /* it swings over from the hole, still on the line */
                 int hx = S.holes[R.act_hole].x, x1 = R.flop_x + d * len / 2, y0 = vy(52) - imin(len, LAND_UP), y1 = vy(52) - 5;
                 draw_hooked(f, R.fish_cm, hx + (x1 - hx) * t / SWING_IN_MS, y0 + (y1 - y0) * t / SWING_IN_MS - 32 * t / SWING_IN_MS * (SWING_IN_MS - t) / SWING_IN_MS, 0, hx);
-            } else draw_flop(s, anim_at(s, R.phase_start + SWING_IN_MS, act_pct() * TUN.flop_speed_pct / 100), len, R.flop_x, vy(53), S.face < 0);
+            } else fish_flop(f, imax(len, FLOP_MIN), R.flop_x, vy(53), S.face < 0, (t - SWING_IN_MS) * TUN.flop_speed_pct / 100);
             if (R.act_hole >= 0 && R.act_hole < S.nholes) draw_splash(S.holes[R.act_hole].x);
         }
     }
@@ -11034,7 +10961,7 @@ static void intro_scene(int p)
     case 2:
         intro_spr(&SPR_a_jig, 100, g, 0, 1);
         gfx_sprite((R.now / 2000) % 2 ? &SPR_tipup_up : &SPR_tipup_down, 0, 180, g - 22, 0);
-        intro_spr(&SPR_a_pike_flop, 250, g, 0, 1);
+        fish_flop(F_PIKE, 40, 250 + cam, g, 0, (int)(R.now % 1800u));
         break;
     case 3:
         intro_spr(&SPR_a_eat, 150, g, 0, 2);

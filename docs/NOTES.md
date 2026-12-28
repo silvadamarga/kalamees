@@ -826,18 +826,18 @@ Plan okayed by Silver, which fish and all numbers Claude's. No new save version.
   The rod and the reel show the meter (Silver, Dec 26; the shapes and pitches Claude's). draw_rod() draws the rod by code, a curve from nearly straight at 0 % to bent double at 100, trembling from PULL_HIGH on; so the first four frames of
   'jig_hook' (anim.py) have no rod, and they are how far he leans back (hook_pose()). HOOK_HAND in game.c is where the front hand is in them: change it with the picture. A fish that comes up by itself has no meter and goes through all four.
   reel_click() clicks only while the line comes in: 500 Hz every 170 ms at 0 %, 1900 Hz every 70 ms at 100, and from PULL_HIGH on every other click is a low creak. In the last REEL_NEAR (20) % of the way up the clicks come every 70 ms whatever the meter says, the pitch stays the meter's (Silver, Dec 26: when really close, then fastest; the 20 is Claude's). Letting go is silent. It doesn't use sfx(), so it never cuts off another sound.
-  The hooked fish (Silver, Dec 26: more realistic while pulling in, then dialled down a bit; the numbers are Claude's): fish_pose() keeps how it lies in R.f_* and draw_hooked() turns and bends its swimming picture about the mouth, which stays on the line's end. Nose up while
+  The hooked fish (Silver, Dec 26: more realistic while pulling in, then dialled down a bit; the numbers are Claude's): fish_pose() keeps how it lies in R.f_* and draw_hooked() (fish_hooked() in fish.inc) lays it along a bent spine from the mouth, which stays on the line's end. Nose up while
   it is reeled in, steeper near the ice, nose down in a run, turning round in a quarter of a second, the tail beating as hard as it swims, a small shake of the head when it is held in a run. R.swim gathers speed and glides on (R.f_v). The meter and the reel are as before.
   Later that day (Silver: make it better; how is Claude's): the strike jerks the fish up, and it rises in tugs, in step with the rod's pumping (R.f_bob, pump_ms(); only the picture, R.reel is as before). The line goes straight down
   through the hole before it slants, and hangs in a bow when nobody pulls (R.f_sag). Near the ice the fish hangs nearly straight down.
   Every landing, hands-free and the und's too, brings the fish up the line and straight up through the hole, seen in it and over the ice (draw_hooked()'s hole), as high as the rod's tip (LAND_UP), with a splash (draw_splash()). Then it swings
-  over onto the ice (SWING_IN_MS, the start of the flop's 880 ms) and flops there as big as it was in the water, but not under FLOP_MIN px (draw_flop()). The lift after a fight takes 480 ms (was 360) (land_y(), land_pose()). The 'hooked' pictures are only for a fish that waits on the hook.
+  over onto the ice (SWING_IN_MS, the start of the flop's 880 ms) and flops there as big as it was in the water, but not under FLOP_MIN px (fish_flop()). The lift after a fight takes 480 ms (was 360) (land_y(), land_pose()).
   No luck after the fight (Silver): the rivers' chance to get away (river_esc_pct, asp_esc_pct, wels_esc_pct) is only for the und.
   At the ice jig_take(hi, 1): a second try at the size as the altar's. When the time runs out only
   self_hook() fish land (perch, roach, ruff; the eel did for a few hours, Silver: not in the black river); others are missed (S.misses, the worm goes). A bottle (R.jig_bottle) comes up by itself too. A legendary fish stays, costs no worm and
   bites again after the next fish (R.leg_rest). When both bit again until pulled, they ended hands-free jigging: only half of the simulated sessions filled a pack of 12.
   UP within 0.9 s after a miss does nothing, or a late pull would move the kirp.
-- The free fish within FIGHT_CLEAR px of the line are drawn with every other pixel while one is on the kirp (draw_sized_fish), and the free salmon not at all while it is the one, or you don't see which is yours.
+- The free fish within FIGHT_CLEAR px of the line are drawn with every other pixel while one is on the kirp (fish_look()), and the free salmon not at all while it is the one, or you don't see which is yours.
 - Und: lake_big(bait, far, night) from the und_* numbers; the pike goes first when they pass 100. und_night() uses the clock on the screen when the line is set. bait_input() chooses the bait when there
   are several kinds, the box over the hole names the fish; bait_item() takes the smallest of the kind, in the black river the biggest. The first river's und gives trout and grayling_line_pct 30 % grayling (Silver, Dec 26; only trout for a while), so its button says LINE, not TROUT. The net has its own small fish, net_small() and the net_* numbers: the odds the kirp had before the depths. Its big ones are as with a perch by day.
 - Hands-free (Silver: don't nerf it too much, but no more fish for it): the lake's wait is shorter instead, jig_wait_s 43 and jig_top_s 35 (were 60 and 49; later on Dec 26 52 and 42, and both rivers 288: Silver, jigging 20 % slower, as the points' upgrades help too; not the baited lines), and tapping there speeds it up
@@ -975,13 +975,17 @@ the room to come, marked NOT DUG YET. Any button closes it; A and B do nothing m
 B no longer draws the bow on the lower floor. Lines are at most 32 letters in both languages. When a room's rule
 changes in tune.h, change its text too. +3.8 KB wasm.
 
-Sizes (Silver, Dec 25): the fish swimming under the ice are each up to fish_size_var 12 % smaller or bigger than the middle of their kind (swim, draw_sized_fish),
-always the same one for the same fish. Only looks: the catch has nothing to do with it.
-True sizes (Silver, Dec 26): the pictures were on no common scale (a 13 cm ruff was 17 px, a 70 cm pike 32), so in the water every fish is drawn by its length in cm, fish_px_m 60 px to the metre, and of what is over fish_big_px 20 px only fish_big_pct 45 % counts (Silver, later that day: the big ones are too big; a middling pike was 42 px, taller than the angler, and is 30 now, a middling wels 69 and 42; numbers Claude's) (true_pct; BODY is the length of
-the fish in each picture). Swimmers, a fish at the bait and one on a line have the middle length of their kind; one being pulled up on the kirp has its own, so a trophy is seen. Under 10 px (FISH_MIN) nothing gets, so ruff and bait fish are a bit too big.
-Cards, the pack and the cellar keep the pictures as they are.
+True sizes (Silver, Dec 26 and 28): in the water every fish is drawn by its length in cm, fish_px_m 76 px to the metre, and of what is over fish_big_px 34 px only fish_big_pct 55 % counts
+(numbers Claude's) (hook_len). Swimmers have any length their kind is caught at, always the same one for the same fish; one at the bait, on a line or pulled up has its own, so a trophy is seen. Nothing gets under 9 px (FISH_MIN).
+Cards, the pack and the cellar keep pictures of their own.
 
-Live bait (Silver, Dec 22): an und shows the small fish that baits it, hooked through the back and swimming on the line (draw_bait_fish), at bait_fish_pct 75 % of its drawn size (Silver, Dec 23: a bit smaller; the number is Claude's).
+The fish in the water (Dec 29, src/fish.inc): each kind has strips at 3 to 5 lengths, art/png/fish/fish_KIND_N.png, 19 frames: 8 of a tail beat, gliding, 2 standing still, 6 turning round (from right to left), and
+2 straight ones, mouth shut and open. The nearest length is drawn as it is, never scaled, so every pixel stays whole. fish.json has their lengths and the point they turn about. A free fish (sw_*) plans for itself: bursts and
+glides, a pike hangs still and shoots off, bream pick at the bottom, a school follows its leader; the weather slows it down, wakes it or sends it deeper (SW_WX), and the big ones keep near the bottom (SW_OVER), which find_bed() reads
+off the picture each frame. It leans by whole columns. On the hook, in the net and on the ice the straight picture is laid along a bent spine instead (fish_bend), with a new outline around it. flop.bin is how each kind flops: two takes
+of 36 frames, played one after the other (where its middle is, its roll, its mouth, 9 angles along the spine). After a change of the three size numbers the strips no longer have the right lengths.
+
+Live bait (Silver, Dec 22): an und shows the small fish that baits it, hooked through the back and swimming on the line (draw_bait_fish), at bait_fish_pct 75 % of its size in the water (Silver, Dec 23: a bit smaller; the number is Claude's).
 Hole.bait remembers its kind (a former pad byte, so no new save version; 0 = an older line, drawn as a roach). In the last 30 s it pulls
 away from the big fish; once the flag is up it is gone.
 

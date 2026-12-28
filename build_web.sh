@@ -12,7 +12,7 @@ if [ "${STAGING:-0}" = 1 ]; then DEV=-DKALAMEES_DEV; echo "staging build, with c
 python3 art/export.py
 python3 tools/lang.py
 clang --target=wasm32 -O2 -nostdlib -ffreestanding -fno-builtin -Wall -Wextra -Wno-unused-parameter $DEV \
-  -Wl,--no-entry -Wl,--export-dynamic -Wl,--strip-all -Wl,-z,stack-size=65536 -Wl,--initial-memory=2097152 \
+  -Wl,--no-entry -Wl,--export-dynamic -Wl,--strip-all -Wl,-z,stack-size=65536 -Wl,--initial-memory=4194304 \
   -o build/kalamees.wasm src/game.c src/gfx.c src/assets.c web/platform_web.c
 python3 tools/inline_html.py web/shell.html build/kalamees.wasm build/index.html web/sw.js build/sw.js
 python3 tools/wiki.py build   # the wiki linked under the game, Estonian and English

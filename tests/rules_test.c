@@ -780,10 +780,11 @@ static void big_fish_fit_the_picture(void)
 {
     for (int f = F_PERCH; f < NFISH; f++) {
         int lo, hi, was = 0; fish_cm_range(f, &lo, &hi);
-        for (int cm = lo; cm <= hi * 3 / 2; cm++) { int len = hook_len(f, cm); CHECK(len >= was && len <= 75); was = len; }
+        for (int cm = lo; cm <= hi * 3 / 2; cm++) { int len = hook_len(f, cm); CHECK(len >= was && len <= 110); was = len; }
+        for (int z = 0; z < FISH_SIZES; z++) { const Sprite *s = FISH_SPR[f - 1][z]; CHECK(!s || (s->fw <= PW && s->h <= PH && FISH_LEN[f - 1][z] < BW)); }      /* or fish_bend() draws nothing */
     }
     CHECK(iabs(hook_len(F_PERCH, 30) - 30 * TUN.fish_px_m / 100) <= 1);
-    CHECK(hook_len(F_PIKE, 70) < 70 * TUN.fish_px_m / 100 * 3 / 4 && hook_len(F_WELS, 150) > hook_len(F_PIKE, 95));
+    CHECK(hook_len(F_PIKE, 70) < 70 * TUN.fish_px_m / 100 * 9 / 10 && hook_len(F_WELS, 150) > hook_len(F_PIKE, 95));
 }
 /* All the kirp's upgrades together make bites come sooner, but not at once. */
 static int kirp_wait(int x) { kirp_at(x, DEP_TOP, S.fish_xp); return (int)(R.jig_end - R.jig_start); }

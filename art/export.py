@@ -103,7 +103,6 @@ EXTRA_ANIMS = [('river_npc', 'river_npc.png', 4, 700, 1, 12, 27),   # art/script
                ('hatch', 'hatch.png', 6, 1000, 0, 12, 27),   # art/scripts/hatch.py: the bunker's hatch, outside, open .. shut
                ('axe', 'axe.png', 8, 150, 1, 20, 40),
                ('kirp', 'kirp.png', 6, 1000, 0, 5, 0),   # art/scripts/kirps.py: a frame per kirp (Silver)
-               ('roach_flop', 'roach_flop.png', 4, 110, 1, 11, 19), ('burbot_flop', 'burbot_flop.png', 4, 110, 1, 17, 18),
                ('cat_sit', 'cat_sit.png', 2, 700, 1, 12, 13), ('cat_sleep', 'cat_sleep.png', 2, 1100, 1, 8, 7),
                # art/scripts/hunt.py (Silver, Dec 18): hares and the wolf
                ('hare_sit', 'hare_sit.png', 2, 900, 1, 9, 13), ('hare_hop', 'hare_hop.png', 4, 90, 1, 9, 13),
@@ -468,12 +467,32 @@ def main():
             h.append('extern const Sprite SPR_a_%s;' % name)
     emitted = {}
     for name, (m, ai, am) in src.items():
+        if name.endswith(('_hooked', '_flop')) or name.startswith('wels_big_'):      # the fish in the water are fish_* now
+            continue
         y, w, hh, n = m['y'], m['w'], m['h'], m['n']
         sub_i = ai[y:y + hh, 0:w * n]
         sub_m = am[y:y + hh, 0:w * n]
         used = set(int(v) for v in sub_i[sub_m])
         emit('a_' + name, sub_i, sub_m, used, n, w, m['ms'], 1 if m['loop'] else 0, m['anchor'][0], m['anchor'][1])
         emitted[name] = (sub_i, sub_m)
+    # The fish in the water: each kind at a few lengths (art/png/fish/fish.json), and how they flop on the ice
+    fish = json.load(open(os.path.join(PNG, 'fish', 'fish.json')))
+    n = max(len(k['sizes']) for k in fish.values())
+    for kind, k in fish.items():
+        for z, s in enumerate(k['sizes']):
+            idx, mask, used = to_idx(os.path.join(PNG, 'fish', s['file']))
+            emit('fish_%s_%d' % (kind, z), idx, mask, used, idx.shape[1] // s['w'], s['w'], 0, 0, s['ax'], s['ay'])
+    h.append('enum { FISH_SIZES = %d, FLOP_FRAMES = 36, FLOP_NUMS = 13 };' % n)
+    h.append('extern const Sprite *const FISH_SPR[%d][FISH_SIZES];   /* F_ - 1; 0 after the last */' % len(fish))
+    h.append('extern const uint8_t FISH_LEN[%d][FISH_SIZES], FISH_HALF[%d];   /* px from tail to snout; half its height to its length * 256 */' % (len(fish), len(fish)))
+    h.append('extern const int16_t FISH_FLOP[%d][2][FLOP_FRAMES][FLOP_NUMS];' % len(fish))
+    fill = lambda v: ', '.join(v + ['0'] * (n - len(v)))
+    c.append('const Sprite *const FISH_SPR[%d][FISH_SIZES] = {%s};' % (len(fish), ', '.join('{%s}' % fill(['&SPR_fish_%s_%d' % (kind, z) for z in range(len(k['sizes']))]) for kind, k in fish.items())))
+    c.append('const uint8_t FISH_LEN[%d][FISH_SIZES] = {%s};' % (len(fish), ', '.join('{%s}' % fill([str(s['len']) for s in k['sizes']]) for k in fish.values())))
+    c.append('const uint8_t FISH_HALF[%d] = {%s};' % (len(fish), ', '.join(str(k['half']) for k in fish.values())))
+    flop = np.fromfile(os.path.join(PNG, 'fish', 'flop.bin'), '<i2').reshape(len(fish), 2, 36, 13)
+    c.append('const int16_t ART_DATA FISH_FLOP[%d][2][FLOP_FRAMES][FLOP_NUMS] = {\n%s\n};' % (len(fish), ',\n'.join('  {%s}' % ', '.join('{%s}' % ','.join('{%s}' % ','.join(map(str, f)) for f in t) for t in k) for k in flop)))
+    total += flop.nbytes
     # Player parts (see player_parts) and the female angler (same poses, another head). Only for
     # the angler as anim.py draws it; an idle-pose idea or a hand-edited atlas turns both off.
     try:
