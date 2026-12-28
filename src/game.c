@@ -9074,6 +9074,8 @@ static void draw_set_free(void)
 typedef struct { int16_t x, y; int8_t pct; uint8_t hot, c; char text[12]; } HoleBox;
 static HoleBox box_late[MAX_HOLES];
 static int nbox_late;
+/* How much lower the tag hangs under a big fish, so that it doesn't hide it */
+static int tag_drop(int f, int cm) { f = fish_ok(f); return imax(0, (FISH_HALF[f - 1] * hook_len(f, cm) >> 8) - 2); }
 static void hole_tag(int cx, int y, int hot, const char *text, uint8_t c, int pct)
 {
     int w = imax(26, gfx_text_w(text) + 9), x = cx - w / 2;
@@ -9396,7 +9398,7 @@ static void draw_world(void)
             if (h->flag) ss(&b, "BITE!");
             else if (left >= 3600) { si(&b, left / 3600); ss(&b, "H"); si2(&b, left / 60 % 60); }
             else { left = imax(0, left); si(&b, left / 60); ss(&b, ":"); si2(&b, left % 60); }
-            hole_box(hx, vy(end) + TUN.hole_box_dy, h->flag, buf, C_I, -1);   /* a surprise until landed */
+            hole_box(hx, vy(end) + TUN.hole_box_dy + (h->flag || left <= 30 ? tag_drop(f, cm) : 0), h->flag, buf, C_I, -1);   /* a surprise until landed */
         } else if (R.jig_x == hx && R.jig_bite == 2) {
             draw_fight(hx, end);
         } else if (R.jig_x == hx) {        /* jigging: lure hops, a perch comes in near the end */
@@ -9416,8 +9418,9 @@ static void draw_world(void)
                 draw_legend(R.jig_leg - 1, 0, hx - 8 + nib - cam, vy(end) - 1, 0, 3);
             }
             SB b = sb(buf, sizeof buf); left = imax(0, left); si(&b, left / 60); ss(&b, ":"); si2(&b, left % 60);
-            if (R.jig_bite) hole_box(hx, vy(end) + TUN.hole_box_dy + 12, 1, "BITE!", C_Y, -1);   /* lower, or it hides the fish */
-            else hole_box(hx, vy(end) + TUN.hole_box_dy + 3, 0, buf, R.jig_worm == 2 ? C_O : C_Y,
+            int drop = R.jig_leg || R.jig_bottle || jig_left_ms() > JIG_SEEN_S * 1000 ? 0 : tag_drop(R.jig_fish, seen_cm(0, R.jig_fish, hx)) * imin(1000, JIG_SEEN_S * 1000 - jig_left_ms()) / 1000;
+            if (R.jig_bite) hole_box(hx, vy(end) + TUN.hole_box_dy + 12 + drop, 1, "BITE!", C_Y, -1);   /* lower, or it hides the fish */
+            else hole_box(hx, vy(end) + TUN.hole_box_dy + 3 + drop, 0, buf, R.jig_worm == 2 ? C_O : C_Y,
                           100 - imax(0, jig_left_ms()) / imax(1, (int)(R.jig_end - R.jig_start) / 100));
         } else if (R.bait_open && hole_at(px()) == i && bait_item(R.bait_k, 0) >= 0) {   /* choosing the bait: the fish itself and its name (Silver, Dec 26; it was how many you have) */
             draw_bait_fish(R.bait_k, 0, hx, end - 10, (uint32_t)i, 0);
