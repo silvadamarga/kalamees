@@ -10879,7 +10879,7 @@ static void draw_name(void)
     if (st == 1) gfx_text_center(160, 152, "LOOKING...", C_Y);
     else if (st == 2) gfx_text_center(160, 152, "NO WINTER WITH THAT CODE", C_R);
     else panel_keys(152, R.name_pos < len - 1 ? "A:NEXT B:BACK" : "A:DONE B:BACK");
-    if (R.code_mode) gfx_text_center(160, 168, "IT REPLACES THIS WINTER", C_R);
+    if (R.code_mode) gfx_text_center(160, 168, "THIS WINTER IS KEPT TOO", C_L);
 }
 
 static const char *bunker_name(int x)
