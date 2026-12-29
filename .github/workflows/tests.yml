@@ -23,3 +23,13 @@ jobs:
         run: ./build_web.sh
       - name: Tests
         run: tests/run.sh
+
+  # The browser has room for anything, the Game & Watch doesn't
+  device-size:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the ARM compiler
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi
+      - name: Size on the Game & Watch
+        run: tools/gw_size.sh

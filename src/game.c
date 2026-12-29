@@ -719,6 +719,7 @@ static struct {
     uint32_t chop_start;
     int swings, need;
     uint8_t area, at_boat, at_end, guttered;   /* at_end: as far east as you can walk (walk_end), its line was said */
+    uint32_t boat_ms;                     /* its line was said then, 0 = never: an area's name waits till it is read */
          /* at_boat: by the snowed-in boat, its line was said */
     int falling;
     uint8_t fall_left;            /* it falls away from you: to the left */
@@ -774,7 +775,7 @@ static struct {
     uint8_t show_pack, craft_open /* 1 the bench, 2 the lure rack */, craft_sel, pack_sel, pad_r0, pack_card, shop_open, shop_sel;
     uint8_t pack_tab, stuff_k;    /* the pack's tab (0 pack, 1 skills, 2 winter), and what is picked among the stuff (ST_) */
     /* the arrow in the air (not saved): arr_state 1 = flying from arr_x0 since arr_t0; arr_px: where you were last frame, to pick up what you pass */
-    uint8_t arr_state; int8_t arr_dir; int16_t arr_x0, arr_px; uint32_t arr_t0; uint16_t arr_fly;   /* arr_fly: ms in the air */
+    uint8_t arr_state; int8_t arr_dir; int16_t arr_x0, arr_px; uint32_t arr_t0; uint16_t arr_fly, arr_d;   /* arr_fly: ms in the air; arr_d: px of its way looked at for game */
     /* game in the woods: x in 1/256 px, facing, 1 = hopping/trotting, until = next change (ms) */
     Beast hare[3], wolf, fox, bear, were;
     uint8_t beasts_ok, wolf_mad, sitting, catching;   /* sitting: on the bench by the fire; catching: catch_up runs */
@@ -1178,6 +1179,10 @@ static void clock_sync(int64_t now_s);
 static int hp_max(void);
 static void new_winter(int64_t clock)
 {
+    if (S.tampered) {                  /* an edited save's records don't come along (Dec 29) */
+        S.record = S.hard_record = 0; S.respect = 0;
+        for (int f = F_NONE + 1; f < NFISH; f++) { *ever_cm(f) = 0; *ever_g(f) = 0; }
+    }
     int32_t rec = S.record;
     uint16_t tips = S.tips;
     uint32_t seed = S.rng ^ (uint32_t)clock ^ R.now;
@@ -1346,6 +1351,28 @@ static void fish_cm_range(int f, int *lo, int *hi);
 static const uint8_t BAITS[3] = {F_ROACH, F_RUFF, F_PERCH};      /* the small fish an und takes */
 /* The silver kirp is gone (Silver, Dec 27: the silver lure is there instead): each star gives back the 3 silver it took. */
 static void kirp_back(void) { S.silver = (uint8_t)imin(255, S.silver + 3 * imin(S.sil_kirp, 3)); S.sil_kirp = 0; }
+/* A damaged save (Dec 29) may count more than its lists hold, or name a thing that is none. On the Game & Watch reading
+ * past a list would be a crash at every start. save_counts() before migrate(), which goes through the lists, save_kinds() after it. */
+static void save_counts(void)
+{
+    S.npack = (uint8_t)imin(S.npack, MAX_PACK); S.nsled = (uint8_t)imin(S.nsled, MAX_SLED); S.nholes = (uint8_t)imin(S.nholes, MAX_HOLES);
+    S.ncellar = (uint8_t)imin(S.ncellar, MAX_CELLAR); S.nlying = (uint8_t)imin(S.nlying, NLYING);
+    S.ndry = (uint8_t)imin(S.ndry, MAX_DRY); S.nsmoke = (uint8_t)imin(S.nsmoke, MAX_SMOKE);
+}
+static int tier_max(int u);
+static void save_kinds(void)
+{
+    for (int i = 0; i < NTREES_ALL; i++) if (tree(i)->kind >= NTR) tree(i)->kind = TREE_POS[i].kind;
+    for (int i = 0; i < S.nsled; i++) if (S.sled[i] >= NTR) S.sled[i] = TR_SPRUCE;
+    for (int i = 0; i < S.nholes; i++) {
+        Hole *h = &S.holes[i];
+        if (h->fish > F_LONG) h->fish = F_NONE;
+        if (h->bait >= F_NET) h->bait = F_NONE;
+        if (h->kfish >= F_NET || h->kleg > NLEG) h->kfish = h->kleg = 0;
+    }
+    S.t = imax(0, S.t); S.px = (int16_t)iclamp(S.px, 0, WORLD_W - 1); S.rooms = (uint8_t)imin(S.rooms, NROOMS);
+    for (int i = 0; i < NUP_SAVED; i++) S.tier[i] = (uint8_t)imin(S.tier[i], tier_max(i));
+}
 static int load_save(void)
 {
     static Save tmp;
@@ -1386,7 +1413,9 @@ static int load_save(void)
     if (from < 26) mset((uint8_t *)&S + V26_START, 0, sizeof S - V26_START);
     if (from < 28) mset((uint8_t *)&S + V28_START, 0, sizeof S - V28_START);
     if (from < 29) mset((uint8_t *)&S + V29_START, 0, sizeof S - V29_START);
+    save_counts();
     migrate(from, old + had);
+    save_kinds();
     S.pad_trap = 0;
     kirp_back();
     S.net_min = (uint16_t)imin(S.net_min, 1 + net_every() * net_cap());   /* a full net from when it took longer has no more than it holds */
@@ -4018,7 +4047,7 @@ static void bow_update(uint32_t b)
     S.arrows--;
     R.arr_state = 1; R.arr_dir = S.face; R.arr_ug = S.under;
     R.arr_x0 = (int16_t)(px() + R.arr_dir * 14);
-    R.arr_t0 = R.now; R.arr_fly = (uint16_t)(TUN.arrow_ms * pct / 100);
+    R.arr_d = 0; R.arr_t0 = R.now; R.arr_fly = (uint16_t)(TUN.arrow_ms * pct / 100);
     R.phase = 1; start_phase(&SPR_a_shoot, LOOSE_MS);
     sfx(SFX_BOW, 3);
 }
@@ -4559,8 +4588,10 @@ static void arrow_drop(void)
 static void arrow_update(void)
 {
     if (R.arr_state == 1 && (int32_t)(R.now - R.arr_t0) >= 0) {
-        int ax = R.arr_x0 + R.arr_dir * (int)(R.now - R.arr_t0) * arrow_speed() / 1000, hit = arrow_hits(ax);
-        if (hit) arrow_end(ax, hit);
+        int to = imin((int)(R.now - R.arr_t0), R.arr_fly) * arrow_speed() / 1000, d = R.arr_d, hit = 0;
+        do { d = imin(d + 8, to); hit = arrow_hits(R.arr_x0 + R.arr_dir * d); } while (!hit && d < to);   /* step by step: a slow frame doesn't carry it past a hare */
+        R.arr_d = (uint16_t)d;
+        if (hit) arrow_end(R.arr_x0 + R.arr_dir * d, hit);
         else if ((int32_t)(R.now - R.arr_t0) >= R.arr_fly) arrow_drop();
     }
     int x = px(), x0 = iabs(x - R.arr_px) > 40 ? x : R.arr_px;     /* all you passed since the last frame */
@@ -5582,7 +5613,7 @@ __attribute__((noinline)) static int wood_idle_min(void)        /* Silver (Dec 2
         h -= left * w; t += left;
     }
 }
-static int food_idle_min(void)
+static int food_idle_work(void)
 {
     /* Silver: the cat and the cellar mice count too. Played forward on copies, meal by meal:
      * the stores are eaten in home_upkeep's order and the cat/mice take theirs on time. */
@@ -5625,6 +5656,20 @@ static int food_idle_min(void)
         }
     }
     return t + f / (t < heat ? w : cr);
+}
+/* The panels ask every frame, and with a full cellar the answer takes over a millisecond on the Game & Watch (Dec 29):
+ * work it out again only when the minute, the bar or the stores have changed. */
+static uint32_t key_of(uint32_t h, const void *d, uint32_t n) { const uint8_t *p = d; while (n--) h = (h ^ *p++) * 16777619u; return h; }
+static int food_idle_min(void)
+{
+    static uint32_t key;
+    static int min;
+    const int32_t v[] = {S.t, S.t_ofs, S.food, S.stove, S.cat_ate, S.cat_home, S.mode, S.rooms, S.baked, S.npack, S.ncellar, S.ndry, S.nsmoke, S.box_maple, (int32_t)S.wx_seed, S.born};
+    uint32_t k = key_of(key_of(2166136261u, v, sizeof v), S.box, sizeof S.box);
+    k = key_of(key_of(k, S.pack, S.npack * sizeof S.pack[0]), S.cellar, S.ncellar * sizeof S.cellar[0]);
+    k = key_of(key_of(k, S.dry, S.ndry * sizeof S.dry[0]), S.smoke, S.nsmoke * sizeof S.smoke[0]) | 1;
+    if (k != key) { key = k; min = food_idle_work(); }
+    return min;
 }
 
 /* Bones left over when a fish is eaten (Silver: bones and bone meal are one thing). */
@@ -6448,12 +6493,13 @@ static void input(uint32_t dt)
         S.px = (int16_t)(R.pxf >> 8);
         int area = S.under ? 0 : S.px < BOG_W ? 4 : S.px < RIVER_X ? 5 : S.px < OLD_X ? 6 : S.px < WEST ? 3 : S.px < OFS ? 1 : on_black(S.px) ? 9 : S.px >= DARKER_X ? 8 : S.px >= DARK_X + 70 ? 7 : S.px >= FAR_X ? 2 : 0;
         int by = !S.under && iabs(S.px - BOAT_X) <= 12;      /* a hint each time you come to it */
-        if (by && !R.at_boat) say("A BOAT, SNOWED IN TILL SPRING");
+        if (by && !R.at_boat) { say("A BOAT, SNOWED IN TILL SPRING"); R.boat_ms = R.now | 1; }
+        if (R.boat_ms && (int32_t)(R.now - R.boat_ms) > 3000) R.boat_ms = 0;
         R.at_boat = (uint8_t)by;
         int end = !S.under && S.px >= walk_end() - 12;
         if (end && !R.at_end) say(has_lamp() ? "NO WAY ON FROM HERE" : "TOO DARK TO GO ON. YOU NEED A LIGHT");
         R.at_end = (uint8_t)end;
-        if (area != R.area && !by) {                         /* the old forest begins by the boat: its name after the hint */
+        if (area != R.area && !by && !R.boat_ms) {                         /* the old forest begins by the boat: its name after the hint */
             if (area == 1) say("DEEP WOODS: PINE AND BIRCH");
             else if (area == 2) say("FAR ICE: BIGGER FISH");
             else if (area == 3) say("OLD FOREST: BIG SPRUCES");
@@ -9234,7 +9280,7 @@ static void draw_world(void)
          * twice as big while it is 1 or 2 digits). It replaced the tally marks. */
         static const uint16_t DIG[10] = {0x7B6F, 0x2C97, 0x73E7, 0x73CF, 0x5BC9, 0x79CF, 0x79EF, 0x7249, 0x7BEF, 0x7BCF};
         char d[6]; int nd = 0;
-        for (int v = gt() / DAY + 1; v && nd < 4; v /= 10) d[nd++] = (char)(v % 10);
+        for (int v = imax(0, gt()) / DAY + 1; v && nd < 4; v /= 10) d[nd++] = (char)(v % 10);
         int sc = nd <= 2 ? 2 : 1, w = nd * 3 * sc + (nd - 1), dx = OFS + 429 + (15 - w) / 2 - cam, y0 = 90 + (10 - 5 * sc) / 2;
         for (int i = nd - 1; i >= 0; i--, dx += 3 * sc + 1)
             for (int b = 0; b < 15; b++)
