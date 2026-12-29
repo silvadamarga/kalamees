@@ -5894,22 +5894,10 @@ static void look_step(int p, int d)
     R.dirty = 1;
 }
 static uint8_t look_map[PART_MAPS][256];    /* + the mittens, the trousers with the boots */
-static uint8_t pal_near(int r, int g, int b);
 static uint8_t pal_find(uint32_t rgb)       /* a palette colour by its RGB (the bear's browns have no name) */
 {
     for (int c = 0; c < PAL_COLOURS; c++) if (PALETTE_RGB[c] == rgb) return (uint8_t)c;
     return C_M;
-}
-/* A light or a fold (c) of colour was, when that becomes now: as much darker or paler than it */
-static uint8_t look_tone(int c, int was, int now)
-{
-    int v[3];
-    if (c == was || now == was) return (uint8_t)(c == was ? now : c);
-    for (int i = 0; i < 3; i++) {
-        int at = 16 - 8 * i, h = (int)(PALETTE_RGB[c] >> at & 255), o = (int)(PALETTE_RGB[was] >> at & 255), n = (int)(PALETTE_RGB[now] >> at & 255);
-        v[i] = n == o ? h : n < o ? imin(255, h * n / o) : 255 - imin(255, (255 - h) * (255 - n) / (255 - o));
-    }
-    return pal_near(v[0], v[1], v[2]);
 }
 /* suit: the bear's (every piece of clothing turns to fur, the scarf's red end stays as a tassel); whead: the wolf's head, the hat grey under it */
 static void look_build(int suit, int whead)
@@ -5918,23 +5906,19 @@ static void look_build(int suit, int whead)
     uint32_t want = 1u + 2u * S.look[0] + 512u * S.look[1] + 131072u * S.look[2] + (S.mittens ? 1u << 26 : 0) + (suit ? 1u << 27 : 0) + (whead ? 1u << 28 : 0);
     if (have == want) return;
     have = want;
-    uint8_t m[PART_MAPS][16], fur = pal_find(0x7a4a2a);
-    for (int p = 0; p < PART_MAPS; p++) for (int c = 0; c < 16; c++) m[p][c] = (uint8_t)c;
+    uint8_t fur = pal_find(0x7a4a2a);
+    for (int p = 0; p < PART_MAPS; p++) for (int c = 0; c < 256; c++) look_map[p][c] = (uint8_t)c;
     for (int p = 0; p < NPARTS; p++) {
         int i = look_col(p);
-        for (int k = 0; k < 2 && i >= 0; k++) m[p][PART_BASE[p][k]] = PART_COL[p][i].c[k];
+        for (int k = 0; k < 2 && i >= 0; k++) look_map[p][PART_BASE[p][k]] = PART_COL[p][i].c[k];
     }
-    if (S.mittens) m[NPARTS][C_M] = C_R;                            /* Kalev's are red */
+    if (S.mittens) look_map[NPARTS][C_M] = C_R;                     /* Kalev's are red */
     if (suit) {
-        m[1][C_B1] = m[NPARTS + 1][C_B1] = fur; m[1][C_B2] = m[NPARTS + 1][C_B2] = C_M;
-        m[2][C_Y] = pal_find(0xa8683a); m[2][C_R] = C_R;            /* a fur collar */
+        look_map[1][C_B1] = fur; look_map[1][C_B2] = C_M;
+        look_map[NPARTS + 1][C_B2] = fur;                           /* the trousers */
+        look_map[2][C_Y] = pal_find(0xa8683a);                      /* a fur collar */
     }
-    if (suit || whead) for (int c = 1; c < 16; c++) m[0][c] = whead ? pal_find(0x67666a) : fur;
-    for (int p = 0; p < PART_MAPS; p++) for (int c = 0; c < 256; c++) look_map[p][c] = (uint8_t)c;
-    for (int i = 0; i < PART_TONES; i++) {
-        const uint8_t *t = PART_TONE[i];
-        look_map[t[0]][t[1]] = look_tone(t[1], t[2], m[t[0]][t[2]]);
-    }
+    if (suit || whead) for (int c = 1; c < 16; c++) look_map[0][c] = whead ? pal_find(0x67666a) : fur;
 }
 #define LOOK_BODY 3                     /* Save.look[3]: 0 man, LOOK_WOMAN woman */
 #define LOOK_WOMAN 1
