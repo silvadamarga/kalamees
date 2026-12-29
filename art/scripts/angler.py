@@ -21,13 +21,12 @@ import ideas   # noqa: E402
 OUT = os.path.join(HERE, '..', 'png', 'people')
 P = 'Q3'       # a colour none of his clothes has
 PARTS = [{'hl': {'R': P, 's': P}}, {'coat': P, 'coat_d': P}, {'scarf': P, 'scarf_end': P, 'hl': {'Y': P}}, {'mitt': P}, {'legs': P}]
-NAMES = ideas.ANGLER + ['turn', 'cold']      # the last two are not in the atlas
 GOLD = {'c3d4ea': 'f2c46a', 'f4f8fd': 'fddc8c', '7d9ac4': 'f07f34'}
 
 
 def strips(look):
     a = ideas.load_anim(look)['anims']
-    return {n: np.concatenate([np.asarray(c, np.uint8) for c in a[n]['cells']], axis=1) for n in NAMES}
+    return {n: np.concatenate([np.asarray(c, np.uint8) for c in a[n]['cells']], axis=1) for n in ideas.ANGLER}
 
 
 base = strips({})

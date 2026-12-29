@@ -117,7 +117,6 @@ SPRITES = [
 OPTIONAL_ANIMS = ['neighbour_jig', 'fox_trot', 'raven_hop']
 EXTRA_ANIMS = [('river_npc', 'people/river_npc.png', 4, 700, 1, 12, 27),   # (Silver)
                ('sleep', 'people/sleep.png', 4, 700, 1, 0, 19),   # art/sleep.py
-               ('turn', 'people/turn.png', 1, 90, 1, 20, 40), ('cold', 'people/cold.png', 16, 130, 0, 20, 40),   # art/scripts/angler.py
                ('potato', 'potato.png', 6, 1000, 0, 8, 15),
                ('compost', 'compost.png', 6, 1000, 0, 27, 22), ('worm', 'worm.png', 2, 600, 1, 0, 0),   # art/scripts/lava.py
                ('willow', 'willow.png', 2, 1000, 0, 30, 63),   # art/scripts/willow.py

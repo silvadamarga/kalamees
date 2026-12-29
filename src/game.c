@@ -5920,7 +5920,6 @@ static void look_build(int suit, int whead)
     }
     if (suit || whead) for (int c = 1; c < 16; c++) look_map[0][c] = whead ? pal_find(0x67666a) : fur;
 }
-#define COLD_BLOW 8                     /* the first frames of 'cold': he blows on his hands */
 #define LOOK_BODY 3                     /* Save.look[3]: 0 man, LOOK_WOMAN woman */
 #define LOOK_WOMAN 1
 static int woman(void) { return PART_FEMALE && S.look[LOOK_BODY] == LOOK_WOMAN; }
@@ -5979,23 +5978,6 @@ static void draw_angler(const Sprite *a, int f, int x, int y, int flip, int scal
         for (int c = 0; c < 256; c++) map[0][c] = col[c == C_Y ? 1 : bright(c) > bright(C_Y) ? 0 : 2];
     }
     gfx_sprite_parts(&SPR_a_axe, 0, S.hatchet == 2 ? 0 : (const uint8_t (*)[256])map, f, x, y, flip, scale);   /* Kalev's hatchet: a golden blade */
-}
-
-/* Turning round, he faces us for a moment; and out in the frost he blows on his hands and stamps now and then while he stands (Silver, Dec 29). Only for show.
- * Not in the bear suit or the wolf's head, which look to the side; on skis he can't stamp. */
-static const Sprite *turn_or_shiver(const Sprite *a, uint32_t *st)
-{
-    static int8_t was;
-    static uint32_t at;
-    int all = SPR_a_cold.ms * SPR_a_cold.frames, blow = SPR_a_cold.ms * COLD_BLOW, hood = S.bear_suit == 2 || S.wolf_head == 2, t;
-    if (S.face != was) { at = was && !hood && !on_skis() ? R.now : R.now - 1000u; was = S.face; }
-    if (a != &SPR_a_idle && a != &SPR_a_walk && a != &SPR_a_run) return a;
-    if (R.now - at < (uint32_t)TUN.turn_ms) { *st = at; return &SPR_a_turn; }
-    if (a != &SPR_a_idle || R.act || hood || S.under || S.asleep || in_tent(px()) || wx_temp(wx_now()) > TUN.shiver_c) return a;
-    t = (int)(R.now - R.stood_ms) - TUN.shiver_ms;
-    if (t < 0 || (t %= imax(all, TUN.shiver_every_ms)) >= (on_skis() ? blow : all)) return a;
-    *st = R.now - (uint32_t)t;
-    return &SPR_a_cold;
 }
 
 /* Character menu rows: BODY (when the build has the woman), a row per part, DONE. */
@@ -9473,7 +9455,6 @@ static void draw_world(void)
     else if (R.chop >= 0) { a = &SPR_a_chop; st = R.chop_start - CHOP_LEAD; }
     else if (R.walking) { a = on_skis() ? &SPR_a_ski : running() ? &SPR_a_run : &SPR_a_walk; st = R.walk_start; }   /* Silver: skiing has its own */
     else if (R.jig_x) a = &SPR_a_jig_hook;
-    a = turn_or_shiver(a, &st);
     int flip = S.face < 0 && a != &SPR_a_climb;
     int low = S.px >= DARK_X ? CAVE_FLOOR - 40 : S.under == 2 ? LOW_TOP : 112;   /* top row when down: the cave is deeper than the bunker */
     int top = S.under ? low : 11;

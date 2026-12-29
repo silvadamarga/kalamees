@@ -444,10 +444,9 @@ them defaults in migrate(); saves from SAVE_OLDEST (5) upward load and upgrade. 
 build, or older than SAVE_OLDEST, starts a new winter. A newer one is not overwritten (R.save_newer shows NEWER SAVE: NOT SAVING;
 js_save on the web and plat_save on the Game & Watch, since Dec 23, refuse to write an older version over it).
 Character menu (GAME > CHARACTER): the player picks a hat, coat and scarf colour (S.look, save v7, kept across winters).
-The angler (Silver, Dec 29: "i want the old player character model back it was cleaner look"): a night's redraw of him from big drawings was taken back. He is anim.py's again, in the 16 named
-colours, and tidied there: dark lines go round him and between his legs, but not over his coat, where only the coat's own shade parts an arm from it (soft_limb); the hem lies over the legs,
-the shoulder is round, a lowered hand never covers his scarf or face, and he walks, runs and skis in 16 frames (STEPS). art/scripts/angler.py draws all his poses into art/png/people with
-their part maps and the golden blade: run it after a change to anim.py's angler(). The atlas still has his older strips, which the game doesn't use.
+The angler (Silver, Dec 29: "i want the old player character model back it was cleaner look", then "just take the old original character"): he is the original one from before Dec 29, pixel for
+pixel, in the 16 named colours and with his old 8 frame walk, run and ski. A redraw from big drawings, a tidied version and a new posture were each tried that night and taken back: leave him as he is.
+art/scripts/angler.py draws all his poses from anim.py into art/png/people with their part maps and the golden blade.
 The neighbours and the animals (Dec 29): art/png/people has a strip for each animation, made from the big drawings and gone over by hand. The wolf, fox and raven trot and hop in 12. people.json has the frames; art/export.py puts them in the place of the older ones
 in the atlas and gives an animation the time it had, however many frames it got. The hare that sits and the cat are as they were.
 NAME_part.png says which of his clothes each pixel is (SPR_p_*: 1 hat, 2 coat, 3 scarf, 4 mittens, 5 trousers), found by drawing him again with that piece in another colour. Fish and tools keep theirs.
@@ -462,13 +461,6 @@ A line fits 34 letters in both languages.
 Death screen: days survived, best winter, catches, this winter's biggest perch, pike and trout (* = biggest ever)
 and the all-time biggest. The public web page has no testing tools and no save export/import (removed Dec 21, Silver);
 the dev dashboard (build_dev.sh) is the place for fast time and skips. An old stored offset (kalamees.debug.v1 off) is still applied so those winters don't run backwards.
-
-His moves (Silver, Dec 29, picked "Player only" from a list of ideas; then "keep the same character just adjust the posture
-and animation little bit", so no beard and no new colours): brown boots on a dark sole; he stands with his feet apart and his
-shoulders back, and walks leaning a little forward, with a longer stride and quieter arms. When he turns round he faces you for
-`turn_ms` (strip `turn`; not on skis, not in the bear suit or wolf head). Outside at `shiver_c` or colder, after standing
-still for `shiver_ms`, he blows on his hands and then stamps (strip `cold`, 16 frames, on skis only the blowing), again every
-`shiver_every_ms`. All only looks: nothing in the rules changes. The fox trots with its head low (art/scripts/fox_low.py).
 
 ### The interface
 

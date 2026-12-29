@@ -377,10 +377,6 @@
     X(puskar_hearts,       2, "Bunker", "Puskar: hearts a bottle gives back (nothing else heals)") \
     X(puskar_auto_hp,      4, "Bunker", "Unused since Dec 20 (B is the bow now; it was: B drinks a bottle under this many hearts)") \
     X(sit_ms,           2000, "Bunker", "Stand still this long (ms) near the fire and you sit on the bench") \
-    X(turn_ms,            90, "Player", "Turning round, the angler faces you this long (ms) (0 = off)") \
-    X(shiver_c,           -8, "Player", "At this temperature (C) or colder he blows on his hands and stamps while he stands outside") \
-    X(shiver_ms,        4000, "Player", "...after standing still this long (ms)") \
-    X(shiver_every_ms, 12000, "Player", "...and again this often (ms)") \
     X(arrows_made,         5, "Bunker", "Bow: arrows made per craft (1 spruce + 2 bones)") \
     X(arrow_speed,       240, "Bunker", "Bow: arrow speed (px per second)") \
     X(arrow_ms,          560, "Bunker", "Bow: ms an arrow flies before it drops into the snow") \
