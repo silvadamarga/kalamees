@@ -99,8 +99,8 @@ SPRITES = [
     ('c_crystal', 'c_crystal.png'), ('c_pool', 'c_pool.png'),
     ('c_lair', 'c_lair.png'),   # art/scripts/lair.py: where the cave bear sleeps
     ('c_ore', 'c_ore.png'), ('c_ore_e', 'c_ore_e.png'),   # the silver veins in the wall, full and mined out (Silver)
-    ('suit_head', 'people/suit_head.png'),
-    ('wolf_head', 'people/wolf_head.png'),   # (Silver: a wolf headdress)
+    ('suit_head', 'people/suit_head.png'),   # art/scripts/bear_suit.py
+    ('wolf_head', 'people/wolf_head.png'),   # art/scripts/wolf_head.py (Silver: a wolf headdress)
     ('band_old', 'band_old.png'), ('band_mix', 'band_mix.png'), ('band_bog', 'band_bog.png'), ('band_river', 'band_river.png'), ('tree_birch_bog', 'tree_birch_bog.png'),
     ('i_potato', 'i_potato.png'), ('i_baked', 'i_baked.png'), ('i_puskar', 'i_puskar.png'), ('i_roe', 'i_roe.png'), ('i_thermos', 'i_thermos.png'), ('i_mittens', 'i_mittens.png'), ('i_fang', 'i_fang.png'), ('i_crystal', 'i_crystal.png'),   # art/scripts/puskar.py   # fish items use the swim sprites (Silver, Dec 18)
     # things under the western woods (art/scripts/under.py)
@@ -292,11 +292,10 @@ def lzss(data, minm=3, maxm=258, win=65535):
 
 
 # ------------------------------------------------------------------ the angler, his neighbours and the animals
-# Their strips lie in art/png/people, with people.json: 'frames', and 'tones' (below). They take the place of the atlas's
+# Their strips lie in art/png/people, with people.json: 'frames'. They take the place of the atlas's
 # and of the ones in EXTRA_ANIMS; an animation with more frames than it had goes round in the same time.
 # The player can recolour the angler's hat, coat and scarf (game.c, character menu): NAME_part.png says which of his
-# clothes each pixel is, and is exported as SPR_p_<name>. A colour of a part comes from one of the first 16
-# (tones: part, colour, that one), and changes as that one does, so his folds and lights stay.
+# clothes each pixel is, and is exported as SPR_p_<name>. art/scripts/angler.py draws his and finds the parts.
 PEOPLE = os.path.join(PNG, 'people')
 PARTS = ['hat', 'coat', 'scarf']      # the player's to colour; then the mittens, and the trousers with the boots
 PART_MAPS = len(PARTS) + 2
@@ -470,9 +469,9 @@ def main():
     h.append('')
     h.append('/* Recolourable angler parts: PART_SPR row = an angler animation, its part map (0 none, 1 hat, 2 coat, 3 scarf,')
     h.append(' * 4 mittens, 5 trousers and boots), and the female angler\'s two (none: PART_FEMALE 0). PART_BASE is each part\'s main')
-    h.append(' * and second colour, PART_TONE a part (from 0), a colour in it and the one of the first 16 it comes from. */')
-    h.append('enum { NPARTS = %d, PART_MAPS = %d, PART_TONES = %d };' % (len(PARTS), PART_MAPS, len(people['tones'])))
-    h.append('extern const uint8_t PART_BASE[NPARTS][2], PART_TONE[PART_TONES][3];')
+    h.append(' * and second colour. */')
+    h.append('enum { NPARTS = %d, PART_MAPS = %d };' % (len(PARTS), PART_MAPS))
+    h.append('extern const uint8_t PART_BASE[NPARTS][2];')
     h.append('extern const Sprite *const PART_SPR[][4];')
     h.append('extern const int PART_N, PART_FEMALE;')
     rows = []
@@ -483,8 +482,6 @@ def main():
             emit('p_' + name, pm, pm > 0, set(range(1, PART_MAPS + 1)), k, pm.shape[1] // k)
             rows.append('{&SPR_a_%s, &SPR_p_%s, 0, 0}' % (name, name))
     c.append('const uint8_t PART_BASE[NPARTS][2] = {%s};' % ', '.join('{%s}' % ', '.join(str(PAL_NAMES.index(x)) for x in b) for b in PART_BASE))
-    c.append('const uint8_t PART_TONE[PART_TONES][3] = {%s};' % ', '.join(
-        '{%d, %d, %d}' % (p - 1, cidx(tuple(bytes.fromhex(rgb)), 'people'), was) for p, rgb, was in people['tones']))
     c.append('const Sprite *const PART_SPR[][4] = {%s};' % ', '.join(rows))
     c.append('const int PART_N = %d, PART_FEMALE = 0;' % len(rows))
     h.append('')
