@@ -69,17 +69,6 @@ class Cell:
         self.thick(pts, w + 2, 'K')
         self.thick(pts, w, c)
 
-    def soft_limb(self, pts, w, c, soft, keep=()):
-        """A limb whose outline is dark only where it leaves the body: over the colours in soft it is their value,
-        and the colours in keep stay on top of it."""
-        o, f = Cell(self.w, self.h), Cell(self.w, self.h)
-        o.thick(pts, w + 2, 'K')
-        f.thick(pts, w, c)
-        for y, x in zip(*np.nonzero(o.a[..., 3])):
-            under = self.get(x, y)
-            if under not in keep:
-                self.put(x, y, c if f.a[y, x, 3] else soft.get(under, 'K'))
-
     def line(self, x0, y0, x1, y1, c):
         self.thick([(x0, y0), (x1, y1)], 1, c)
 
@@ -174,14 +163,12 @@ def ik(sh, tgt, l1, l2, bend):
 
 
 def angler(p):
-    """p: dict of pose values. Returns a Cell. Dark lines go round him and between his legs, not over his coat: there an
-    arm is parted from it only by the coat's own shade (Dec 29, Silver: a cleaner look)."""
+    """p: dict of pose values. Returns a Cell."""
     c = Cell(CW, CH)
     bob = p.get('bob', 0)
     crouch = p.get('crouch', 0)
     lean = p.get('lean', 0)
     back = p.get('back', False)
-    coat, coat_d, legs, mitt = lk('coat', 'B1'), lk('coat_d', 'B2'), lk('legs', 'B2'), lk('mitt', 'M')
     hipy = FY - 8 + crouch
     top = FY - 27 + bob + crouch
     shy = top + 14
@@ -194,29 +181,30 @@ def angler(p):
     if pre:
         pre(c)
 
-    def leg(hip, foot):
-        kn, ft = ik(hip, foot, 4.5, 4.5, (1 if foot[0] > hip[0] else -1) if back else -1)
-        c.limb([hip, kn, ft], 3, legs)
+    def leg(hip, foot, colr):
+        kn, ft = ik(hip, foot, 4.5, 4.5, -1 if not back else 1)
+        if back:
+            kn, ft = ik(hip, foot, 4.5, 4.5, 1 if foot[0] > hip[0] else -1)
+        c.limb([hip, kn, ft], 3, colr)
         fx, fy = round(ft[0]), round(ft[1])
-        c.rect(fx - 2, fy, fx + 2, fy, 'K')                     # the boot, its toe a step lower
-        c.rect(fx - 2, fy + 1, fx + (2 if back else 3), fy + 1, 'K')
+        if back:
+            c.rect(fx - 2, fy, fx + 2, fy + 1, 'K')
+        else:
+            c.rect(fx - 2, fy, fx + 3, fy + 1, 'K')
+            c.put(fx + 4, fy + 1, 'K')
 
-    def arm(sh, hand, colr, bend, soft, keep=()):
+    def arm(sh, hand, colr, bend=1):
         el, hd = ik(sh, hand, 4.5, 4.5, bend)
-        c.soft_limb([sh, el, hd], 2, colr, soft, keep)
+        c.limb([sh, el, hd], 2, colr)
         hx, hy = round(hd[0]), round(hd[1])
-        for y in range(hy - 2, hy + 2):                          # the mitten, 2 x 2 with the same soft edge
-            for x in range(hx - 2, hx + 2):
-                if hx - 1 <= x <= hx and hy - 1 <= y <= hy:
-                    c.put(x, y, mitt)
-                elif c.get(x, y) not in (colr, *keep) and (x in (hx - 1, hx) or y in (hy - 1, hy)):
-                    c.put(x, y, soft.get(c.get(x, y), 'K'))
+        c.rect(hx - 1, hy - 1, hx + 1, hy + 1, 'K')
+        c.rect(hx - 1, hy - 1, hx, hy, lk('mitt', 'M') if not p.get('mittR') else 'R')
         return hd
 
     ft_b = p.get('foot_b', (CX - 3, FY - 1))
     ft_f = p.get('foot_f', (CX + 3, FY - 1))
-    hd_b = p.get('hand_b', (CX - 1 + lean, shy + 8))             # at rest behind him, and in front along his side
-    hd_f = p.get('hand_f', (CX + 3 + lean, shy + 9))
+    hd_b = p.get('hand_b', (CX - 5 + lean, shy + 8))
+    hd_f = p.get('hand_f', (CX + 5 + lean, shy + 8))
     tool = p.get('tool')
     hd_b = ik(sh_b, hd_b, 4.5, 4.5, p.get('bend_b', 1))[1]
     hd_f = ik(sh_f, hd_f, 4.5, 4.5, p.get('bend_f', 1))[1]
@@ -224,41 +212,47 @@ def angler(p):
     if tool and p.get('tool_back'):
         tool(c, hd_b, hd_f)
     if not back:
-        arm(sh_b, hd_b, coat_d, p.get('bend_b', 1), {})
-    leg(hip_b, ft_b)
-    thigh = crouch >= 3 and not back                             # sitting or squatting it lies over the coat, else the hem over it
-    if not thigh:
-        leg(hip_f, ft_f)
-    for edge in (1, 0):                                          # the coat, slightly sheared by lean
-        for y in range(shy - 2, hipy + 1 + edge):
-            off = round(lean * min(1, (hipy - y) / (hipy - shy)))
-            x0, x1 = CX - 5 + off, CX + 5 + off - (0 if back else {shy - 2: 3, shy - 1: 1}.get(y, 0))      # the shoulder is round
-            for x in range(x0 - edge, x1 + 1 + edge):
-                shade = (x == x0 and not back) or y >= hipy - 1 or (back and x == x1)
-                c.put(x, y, 'K' if edge else coat_d if shade else coat)
+        arm(sh_b, hd_b, lk('coat_d', 'B2'), p.get('bend_b', 1))
+    leg(hip_b, ft_b, lk('legs', 'B2'))
+    # torso (coat), slightly sheared by lean
+    for y in range(shy - 2, hipy + 2):
+        f = (hipy - y) / max(1, hipy - shy)
+        off = round(lean * f)
+        x0, x1 = CX - 5 + off, CX + 5 + off
+        for x in range(x0 - 1, x1 + 2):
+            c.put(x, y, 'K')
+    for y in range(shy - 2, hipy + 1):
+        f = (hipy - y) / max(1, hipy - shy)
+        off = round(lean * f)
+        x0, x1 = CX - 5 + off, CX + 5 + off
+        for x in range(x0, x1 + 1):
+            col = lk('coat', 'B1')
+            if (x == x0 and not back) or y >= hipy - 1 or (back and x == x1):
+                col = lk('coat_d', 'B2')
+            c.put(x, y, col)
     if back:  # coat seam
         for y in range(shy, hipy - 1):
-            c.put(CX, y, coat_d)
-    if thigh:
-        leg(hip_f, ft_f)
+            c.put(CX, y, lk('coat_d', 'B2'))
+    leg(hip_f, ft_f, lk('legs', 'B2'))
     # scarf tail
     tail = p.get('tail', 0)
     tx = CX - 6 + lean
     if not back:
-        for grow in (1, 0):
-            for dy in range(0, 4):
-                sx = tx - (1 if dy >= 2 else 0) - (tail if dy == 3 else 0)
-                c.rect(sx - 1 - grow, top + 11 + dy, sx + grow, top + 11 + dy + grow,
-                       'K' if grow else lk('scarf', 'Y') if dy < 3 else lk('scarf_end', 'R'))
+        for dy in range(0, 4):
+            sx = tx - (1 if dy >= 2 else 0) - (tail if dy == 3 else 0)
+            c.rect(sx - 2, top + 11 + dy, sx + 1, top + 12 + dy, 'K')
+        for dy in range(0, 4):
+            sx = tx - (1 if dy >= 2 else 0) - (tail if dy == 3 else 0)
+            c.rect(sx - 1, top + 11 + dy, sx, top + 11 + dy, lk('scarf', 'Y') if dy < 3 else lk('scarf_end', 'R'))
     head = HEAD_BACK if back else (HEAD_BLINK if p.get('blink') else HEAD_R)
-    c.paste(rows_to_rgba(head, HL), CX - 8 + lean + p.get('headx', 0), top + p.get('heady', 0))
-    if tool and p.get('tool_mid') and not p.get('tool_back'):
-        tool(c, hd_b, hd_f)
-    soft = {coat: coat_d, coat_d: coat_d}
-    keep = () if hd_f[1] < shy - 1 else (lk('scarf', 'Y'), 'O', 'R')      # a hand that is down leaves the face and the scarf whole
+    hrgba = rows_to_rgba(head, HL)
+    c.paste(hrgba, CX - 8 + lean + p.get('headx', 0), top + p.get('heady', 0))
+    if tool and not p.get('tool_back'):
+        if p.get('tool_mid'):
+            tool(c, hd_b, hd_f)
     if back:
-        arm(sh_b, hd_b, coat, p.get('bend_b', 1), soft)
-    arm(sh_f, hd_f, coat, p.get('bend_f', 1), soft, keep)
+        arm(sh_b, hd_b, lk('coat', 'B1'), p.get('bend_b', 1))
+    arm(sh_f, hd_f, lk('coat', 'B1'), p.get('bend_f', 1))
     if tool and not p.get('tool_back') and not p.get('tool_mid'):
         tool(c, hd_b, hd_f)
     post = p.get('post')
@@ -762,21 +756,41 @@ def add(name, cells, ms, loop=True, anchor=None):
 
 ANG = dict(anchor=[CX, FY])
 
-# idle: breathing + blink + breath puff (cold)
-idle = []
-for k in range(8):
-    p = dict(bob=1 if k in (3, 4, 5) else 0, blink=k == 6, tail=1 if k in (3, 4) else 0)
-    if k == 7:
-        p['post'] = lambda c: (c.put(CX + 7, FY - 20, 'S'), c.put(CX + 8, FY - 21, 'W'), c.put(CX + 9, FY - 21, 'S'))
-    if k == 0:
-        p['post'] = lambda c: (c.put(CX + 9, FY - 22, 'S'), c.put(CX + 10, FY - 23, 'S'), c.put(CX + 11, FY - 23, 'I'))
-    idle.append(angler(p))
-add('idle', idle, 220, anchor=ANG['anchor'])
 
-# walk, run and ski: STEPS frames a round
+def tween(a, b):
+    """The pose halfway from a to b; what isn't a number (a tool, a splash) stays a's."""
+    q = dict(a)
+    for k in a:
+        if k in b and isinstance(a[k], tuple):
+            q[k] = tuple((x + y) / 2 for x, y in zip(a[k], b[k]))
+        elif k in b and type(a[k]) is int:
+            q[k] = math.floor((a[k] + b[k]) / 2 + .5)
+    return q
+
+
+def smooth(poses, loop=True):
+    """Twice the frames: a pose halfway to the next one after each (Silver, Dec 29: "work on the animations"). Frame 2k is
+    pose k, so game.c's timing stays; a one-shot strip ends on its last pose."""
+    return [angler(q) for k, a in enumerate(poses) for q in (a, tween(a, poses[(k + 1) % len(poses)] if loop or k + 1 < len(poses) else a))]
+
+
+# walk, run, ski and idle: STEPS frames a round
 STEPS = 16
 
-# walk: legs, counter-swinging arms, bob, the scarf's end swinging once a step
+# idle: breathing (his hands follow a moment later) + blink + a breath puff that drifts off
+PUFF = {14: ((7, -20, 'S'),), 15: ((7, -20, 'S'), (8, -21, 'W')), 0: ((8, -21, 'W'), (9, -21, 'S'), (9, -22, 'S')),
+        1: ((9, -22, 'S'), (10, -23, 'S'), (11, -23, 'I')), 2: ((11, -23, 'I'), (12, -24, 'I'))}
+idle = []
+for k in range(STEPS):
+    low = lambda k: 1 if 6 <= k % STEPS <= 11 else 0
+    p = dict(bob=low(k), blink=k == 13, tail=1 if k in (6, 7, 8, 9) else 0,
+             hand_b=(CX - 5, FY - 5 + low(k - 1)), hand_f=(CX + 5, FY - 5 + low(k - 1)))
+    if k in PUFF:
+        p['post'] = lambda c, puff=PUFF[k]: [c.put(CX + x, FY + y, col) for x, y, col in puff]
+    idle.append(angler(p))
+add('idle', idle, 1760 // STEPS, anchor=ANG['anchor'])
+
+# walk: legs, counter-swinging arms, bob, scarf flapping
 walk = []
 for k in range(STEPS):
     ph = 2 * math.pi * k / STEPS
@@ -785,9 +799,9 @@ for k in range(STEPS):
     # a foot lifts while it swings forward (x rising) and is planted while it moves back
     la = max(0, -math.sin(ph)) * 2.2
     lb = max(0, math.sin(ph)) * 2.2
-    bob = 1 if abs(math.cos(ph)) > 0.8 else 0
+    bob = 1 if abs(math.cos(ph)) > 0.9 else 0
     p = dict(bob=bob, foot_f=(CX + 1 + fa, FY - 1 - la), foot_b=(CX - 1 + fb, FY - 1 - lb),
-             hand_f=(CX + 3 + fb * 0.8, FY - 5 + bob - abs(fb) * 0.3), hand_b=(CX - 2 + fa * 0.8, FY - 5 + bob - abs(fa) * 0.3),
+             hand_f=(CX + 2 + fb * 0.8, FY - 7 + bob - abs(fb) * 0.3), hand_b=(CX - 2 + fa * 0.8, FY - 7 + bob - abs(fa) * 0.3),
              tail=k * 4 // STEPS % 2, lean=0)
     walk.append(angler(p))
 add('walk', walk, 720 // STEPS, anchor=ANG['anchor'])
@@ -804,24 +818,34 @@ for k in range(STEPS):
     (xf, lf), (xb, lb) = foot(ph), foot(ph + math.pi)
     sw = math.cos(ph) * 5
     run.append(angler(dict(bob=-air, lean=3, foot_f=(CX + 1 + xf, FY - 1 - lf), foot_b=(CX - 1 + xb, FY - 1 - lb),
-                           hand_f=(CX + 6 - sw, FY - 8 - air - max(0, -sw)), hand_b=(CX + 2 + sw, FY - 8 - air - max(0, sw)),
+                           hand_f=(CX + 6 - sw, FY - 11 - air - max(0, -sw) * 0.6), hand_b=(CX + 2 + sw, FY - 11 - air - max(0, sw) * 0.6),
                            bend_f=1, bend_b=1, tail=2 + k * 4 // STEPS % 2)))
 add('run', run, 560 // STEPS, anchor=ANG['anchor'])
 
-# chop: 8 frames, 150 ms; impact on frame 5 (game.c CHOP_LEAD). Pull the axe out, up, back over the shoulder,
+# chop: 16 frames, 75 ms; impact on frame 10 (game.c CHOP_LEAD). Pull the axe out, up, back over the shoulder,
 # a short wait there, then the blow into the trunk, where it stays a moment. hand: the front one, on the handle.
 CH_POSES = [
     dict(hand=(CX + 5, FY - 13), axe=-45, lean=0),
+    dict(hand=(CX + 6, FY - 15), axe=-45, lean=0),
     dict(hand=(CX + 7, FY - 15), axe=-90, lean=0),
+    dict(hand=(CX + 3, FY - 17), axe=-90, lean=0),
     dict(hand=(CX - 3, FY - 15), axe=-135, lean=-1, bend_f=-1),
+    dict(hand=(CX - 3, FY - 15), axe=-135, lean=-1, bend_f=-1, bob=1),
     dict(hand=(CX - 4, FY - 14), axe=-135, lean=-1, bend_f=-1, bob=1),
+    dict(hand=(CX - 4, FY - 15), axe=-135, lean=-2, bend_f=-1),
     dict(hand=(CX + 7, FY - 16), axe=-90, lean=1, swish=True),
+    dict(hand=(CX + 6, FY - 14), axe=-45, lean=1),
+    dict(hand=(CX + 4, FY - 11), axe=-45, lean=1, bob=1, bite=True),
+    dict(hand=(CX + 4, FY - 11), axe=-45, lean=2, bob=1, bite=True),
     dict(hand=(CX + 4, FY - 11), axe=-45, lean=1, bob=1, bite=True),
     dict(hand=(CX + 4, FY - 11), axe=-45, lean=1, bob=1, bite=True),
     dict(hand=(CX + 4, FY - 11), axe=-45, lean=1, bite=True),
+    dict(hand=(CX + 4, FY - 12), axe=-45, lean=0, bite=True),
 ]
-CHIPS = {5: ((14, -21, 'O'), (15, -22, 'Y'), (12, -23, 'O'), (17, -20, 'W'), (16, -24, 'S')),
-         6: ((12, -26, 'O'), (18, -24, 'Y'), (10, -27, 'O'), (19, -18, 'S'), (17, -28, 'W'))}
+CHIPS = {10: ((14, -21, 'O'), (15, -22, 'Y'), (12, -23, 'O'), (17, -20, 'W'), (16, -24, 'S')),
+         11: ((13, -23, 'O'), (17, -23, 'Y'), (11, -25, 'O'), (18, -19, 'W'), (17, -26, 'S')),
+         12: ((12, -26, 'O'), (18, -24, 'Y'), (10, -27, 'O'), (19, -18, 'S'), (17, -28, 'W')),
+         13: ((11, -27, 'O'), (19, -22, 'Y'), (20, -15, 'S'))}
 chop = []
 for k, q in enumerate(CH_POSES):
     q = dict(q)
@@ -836,9 +860,9 @@ for k, q in enumerate(CH_POSES):
     if k in CHIPS:
         q['post'] = lambda c, ch=CHIPS[k]: [c.put(CX + x, FY + y, col) for x, y, col in ch]
     chop.append(angler(q))
-add('chop', chop, 150, anchor=ANG['anchor'])
+add('chop', chop, 75, anchor=ANG['anchor'])
 
-# climb: back view, 4 frames
+# climb: back view, 4 poses
 climb = []
 for k in range(4):
     up = k in (0, 1)
@@ -847,20 +871,21 @@ for k in range(4):
     rh = FY - 26 if up else FY - 30
     p = dict(back=True, hand_b=(CX - 4, lh + s), hand_f=(CX + 4, rh + s), bend_b=-1, bend_f=1,
              foot_b=(CX - 3, FY - 1 - (3 if not up else 0)), foot_f=(CX + 3, FY - 1 - (3 if up else 0)), bob=s)
-    climb.append(angler(p))
-add('climb', climb, 150, anchor=ANG['anchor'])
+    climb.append(p)
+add('climb', smooth(climb), 75, anchor=ANG['anchor'])
 
-# drill: 4 frames of cranking the auger + ice shavings
+# drill: 8 frames of cranking the auger + ice shavings
 drill = []
-for k in range(4):
-    crank = [4, 0, -4, 0][k]
-    shav = [((CX + 6, FY + 1), (CX + 13, FY)), ((CX + 5, FY - 1), (CX + 14, FY + 1)),
-            ((CX + 7, FY), (CX + 12, FY - 1)), ((CX + 4, FY), (CX + 15, FY))][k]
-    p = dict(bob=k % 2, hand_b=(CX + 6, FY - 17 + k % 2), hand_f=(CX + 9 + crank, FY - 12 + k % 2),
+for k in range(8):
+    crank = [4, 3, 0, -3, -4, -3, 0, 3][k]
+    down = 1 if k in (2, 3, 6, 7) else 0
+    shav = [((CX + 6, FY + 1), (CX + 13, FY)), ((CX + 5, FY), (CX + 14, FY)), ((CX + 5, FY - 1), (CX + 14, FY + 1)), ((CX + 6, FY - 1), (CX + 13, FY)),
+            ((CX + 7, FY), (CX + 12, FY - 1)), ((CX + 6, FY), (CX + 14, FY - 1)), ((CX + 4, FY), (CX + 15, FY)), ((CX + 4, FY + 1), (CX + 15, FY + 1))][k]
+    p = dict(bob=down, hand_b=(CX + 6, FY - 17 + down), hand_f=(CX + 9 + crank, FY - 12 + down),
              foot_f=(CX + 4, FY - 1), foot_b=(CX - 3, FY - 1), tool=auger_tool(crank), tool_mid=True, lean=1,
              post=lambda c, sh=shav: [c.put(x, y, 'W') for (x, y) in sh] + [c.put(sh[0][0] - 1, sh[0][1] + 1, 'S')])
     drill.append(angler(p))
-add('drill', drill, 110, anchor=ANG['anchor'])
+add('drill', drill, 55, anchor=ANG['anchor'])
 
 # set line: crouch and lower the line (one-shot, 5 frames)
 setl = []
@@ -869,8 +894,8 @@ for k in range(5):
     p = dict(crouch=min(3, k + 1), foot_f=(CX + 5, FY - 1), foot_b=(CX - 4, FY - 1), lean=1 + (k > 1),
              hand_b=(CX + 3, FY - 15 + min(3, k + 1)), hand_f=(CX + 8, FY - 15 + d),
              tool=line_tool((CX + 13, FY + 7)) if k >= 1 else None)
-    setl.append(angler(p))
-add('setline', setl, 120, loop=False, anchor=ANG['anchor'])
+    setl.append(p)
+add('setline', smooth(setl, False), 60, loop=False, anchor=ANG['anchor'])
 
 # pull: crouched hand-over-hand, 4 frames loop
 pull = []
@@ -879,8 +904,8 @@ for k in range(4):
     p = dict(crouch=3, foot_f=(CX + 5, FY - 1), foot_b=(CX - 4, FY - 1), lean=1 - (k == 1),
              hand_f=(CX + 7, FY - 20 if hi else FY - 13), hand_b=(CX + 5, FY - 13 if hi else FY - 20),
              tool=line_tool((CX + 13, FY + 7)), bob=k % 2)
-    pull.append(angler(p))
-add('pull', pull, 130, anchor=ANG['anchor'])
+    pull.append(p)
+add('pull', smooth(pull), 65, anchor=ANG['anchor'])
 
 
 # dig: one worm out of the compost pile (Silver, Dec 23: "a quick dig animation for each worm"). Stab the
@@ -1197,7 +1222,7 @@ for k in range(6):
 
     def post(c, k=k, hand=hand):
         if k <= 2:
-            c.paste(LOG, round(hand[0]) - 4, round(hand[1]) - 4)
+            c.paste(LOG, round(c.hf[0]) - 4, round(c.hf[1]) - 4)
         elif k == 3:
             c.paste(LOG, CX + 14, FY - 21)
         elif k == 4:
@@ -1209,8 +1234,8 @@ for k in range(6):
                 c.put(x, y, col)
     p = dict(crouch=cr, hand_f=hand, hand_b=(hand[0] - 3, hand[1] + 1), lean=1 + (k in (1, 2)),
              foot_f=(CX + 4, FY - 1), foot_b=(CX - 3, FY - 1), post=post)
-    logs.append(angler(p))
-add('addlog', logs, 110, loop=False, anchor=ANG['anchor'])
+    logs.append(p)
+add('addlog', smooth(logs, False), 55, loop=False, anchor=ANG['anchor'])
 
 # eat: hand to mouth with a cooked piece, chew (6 frames one-shot)
 eat = []
@@ -1226,12 +1251,12 @@ for k in range(6):
             c.put(CX + 6, FY - 15, 'O'); c.put(CX + 8, FY - 13, 'O')
     p = dict(hand_f=hand, heady=1 if k in (2, 4) else 0, bob=1 if k in (3,) else 0,
              foot_f=(CX + 3, FY - 1), foot_b=(CX - 3, FY - 1), post=post)
-    eat.append(angler(p))
-add('eat', eat, 160, loop=False, anchor=ANG['anchor'])
+    eat.append(p)
+add('eat', smooth(eat, False), 80, loop=False, anchor=ANG['anchor'])
 
 
 # shoot (Silver, Dec 18): side-on, bow in the front hand, draw the string to the chest, loose, follow
-# through (5 frames, one-shot). The arrow leaves on frame 3; game.c flies it from there.
+# through (7 frames, one-shot). The arrow leaves on frame 5; game.c flies it from there.
 def bow_tool(bulge, draw, arrow):
     def f(c, hb, hf):
         bx, by = hf[0] + 1, hf[1]
@@ -1253,7 +1278,9 @@ def bow_tool(bulge, draw, arrow):
 shoot = []
 SH_POSES = [  # hand_f (bow), hand_b (string), bulge, drawn, arrow on the string, lean
     ((CX + 8, FY - 15), (CX + 5, FY - 14), 2, False, True, 0),
+    ((CX + 9, FY - 16), (CX + 5, FY - 15), 2, True, True, 0),
     ((CX + 10, FY - 16), (CX + 3, FY - 16), 2, True, True, -1),
+    ((CX + 11, FY - 16), (CX + 1, FY - 16), 3, True, True, -1),
     ((CX + 11, FY - 16), (CX - 1, FY - 16), 3, True, True, -1),
     ((CX + 11, FY - 16), (CX - 4, FY - 18), 1, False, False, -1),
     ((CX + 9, FY - 15), (CX - 1, FY - 12), 2, False, False, 0),
@@ -1261,7 +1288,7 @@ SH_POSES = [  # hand_f (bow), hand_b (string), bulge, drawn, arrow on the string
 for k, (hf, hb, bulge, drawn, arrow, lean) in enumerate(SH_POSES):
     p = dict(hand_f=hf, hand_b=hb, lean=lean, foot_f=(CX + 4, FY - 1), foot_b=(CX - 4, FY - 1),
              tool=bow_tool(bulge, drawn, arrow), bend_b=-1)
-    if k == 3:
+    if k == 5:
         p['post'] = lambda c: [c.put(x, FY - 16, 'S') for x in (CX + 18, CX + 20, CX + 23)]
     shoot.append(angler(p))
 add('shoot', shoot, 110, loop=False, anchor=ANG['anchor'])
@@ -1385,8 +1412,8 @@ for k in range(STEPS):
     lift_f = max(0, -math.cos(ph)) * 1.5
     ff, fb = (CX + 2 + sw, FY - 1 - lift_f), (CX - 1 - sw, FY - 1 - lift_b)
     bob = 1 if k * 8 // STEPS % 4 in (1, 2) else 0
-    hf = (CX + 4 - sw * 1.2, FY - 9 + bob - max(0, -sw) * 0.9)   # arms opposite the legs, the
-    hb = (CX + 2 + sw * 1.2, FY - 9 + bob - max(0, sw) * 0.9)    # forward one a little higher
+    hf = (CX + 4 - sw * 1.2, FY - 12 + bob - max(0, -sw) * 0.4)   # arms opposite the legs, the
+    hb = (CX + 2 + sw * 1.2, FY - 12 + bob - max(0, sw) * 0.4)    # forward one a little higher
 
     def skis(c, hb_, hf_, ff=ff, fb=fb, sw=sw):
         ski_board(c, fb[0], False)

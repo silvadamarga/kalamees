@@ -276,7 +276,7 @@ gt() = S.t + S.t_ofs, and clock_sync() moves t_ofs to the real local time (plat_
 G&W = 0, its RTC is local) on load, every frame and at a new winter, so no timer moves. The public page uses the
 plain device clock (the old testing-tool offset was dropped Dec 21); only the dev dashboard shifts time. Days change at midnight.
 A at the bed = sleep: food drains at 75% (also while the game is off), any button wakes you. Sleep animation:
-art/sleep.py -> sleep.png. More rooms are dug to the left, one at a time, in a fixed order: stand at the dig face
+art/sleep.py -> people/sleep.png. More rooms are dug to the left, one at a time, in a fixed order: stand at the dig face
 (the bare earth at the left end), A shows the cost, A again pays the logs and digs; the room is ready as soon as the
 2.4 s dig animation ends (Silver: no waiting; dig_min 0). ROOM table in game.c (Dec 18 order, Silver: cellar before
 woodshed): workshop 6 spruce, fish cellar 8 spruce 2 pine, woodshed 10 spruce (Silver, Dec 24: spruce only, was 4 spruce 6 pine), puskar room 4 pine 8 birch. A dig_min above 0 brings back a wait. Each room is a 72 px
@@ -444,15 +444,17 @@ them defaults in migrate(); saves from SAVE_OLDEST (5) upward load and upgrade. 
 build, or older than SAVE_OLDEST, starts a new winter. A newer one is not overwritten (R.save_newer shows NEWER SAVE: NOT SAVING;
 js_save on the web and plat_save on the Game & Watch, since Dec 23, refuse to write an older version over it).
 Character menu (GAME > CHARACTER): the player picks a hat, coat and scarf colour (S.look, save v7, kept across winters).
-The angler (Silver, Dec 29: "i want the old player character model back it was cleaner look"): a night's redraw of him from big drawings was taken back. He is anim.py's again, in the 16 named
-colours, and tidied there: dark lines go round him and between his legs, but not over his coat, where only the coat's own shade parts an arm from it (soft_limb); the hem lies over the legs,
-the shoulder is round, a lowered hand never covers his scarf or face, and he walks, runs and skis in 16 frames (STEPS). art/scripts/angler.py draws all his poses into art/png/people with
-their part maps and the golden blade: run it after a change to anim.py's angler(). The atlas still has his older strips, which the game doesn't use.
+The angler (Silver, Dec 29: "just take the old original character", then "closest to the original just work on the animations"): the original one from before Dec 29, his shape, face, stance and
+colours untouched. Three redraws were tried that night and taken back: don't redraw him. Two things are new. The dark lines inside him are a dark shade of the piece they lie in, not black
+(soft_lines in art/scripts/angler.py; PART_LINE, and look_build() makes them fit another clothes colour); the outline round him is still black. And he moves smoother, in the same time as before:
+idle, walk, run, ski (STEPS) and chop have 16 frames; climb, drill and pull 8; setline 10; addlog and eat 12, a pose halfway between each two of the old ones (smooth() in anim.py); the bow is drawn in 5 steps, was 3.
+art/scripts/angler.py draws all his poses from anim.py into art/png/people with their part maps and the golden blade. The atlas keeps his older strips, which only give the times.
 The neighbours and the animals (Dec 29): art/png/people has a strip for each animation, made from the big drawings and gone over by hand. The wolf, fox and raven trot and hop in 12. people.json has the frames; art/export.py puts them in the place of the older ones
 in the atlas and gives an animation the time it had, however many frames it got. The hare that sits and the cat are as they were.
 NAME_part.png says which of his clothes each pixel is (SPR_p_*: 1 hat, 2 coat, 3 scarf, 4 mittens, 5 trousers), found by drawing him again with that piece in another colour. Fish and tools keep theirs.
 look_build() makes the tables only when the clothes change. A woman to play as is shelved (PART_FEMALE 0; Save.look[3] is hers).
-The bed (sleep) sprite is not recoloured and always shows the man.
+In bed he wears the hat colour you picked (people/sleep.png and sleep_part.png, made by art/sleep.py from idle.png: run it
+after art/scripts/angler.py).
 First-run hints: one-time tips (S.tips bits), kept across winters; saves from before v6 skip them.
 First start (Silver, Dec 24): the game opens in the GAME menu, not in the intro. TIP_INTRO is set when that menu shuts, so it opens by itself
 until then; a winter picked there in the first hour starts with all its hearts. The menu has a NAME row (MI_NAME), 7 rows on the web, 6 on the G&W.

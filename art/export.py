@@ -9,7 +9,7 @@ uses is added after them in the order the export meets it, up to 255 colours. In
 build compile the same generated files.
 
 Graphics ideas picked in the dev dashboard (art/ideas/chosen.json) replace atlas animations.
-Inputs (art/png/): world_v7.png and room_*.png (art/bunker.py), sleep.png (art/sleep.py), anim_atlas.png + anim_atlas.json, the small
+Inputs (art/png/): world_v7.png and room_*.png (art/bunker.py), people/sleep.png (art/sleep.py), anim_atlas.png + anim_atlas.json, the small
 sprites/icons, starved.png, and ps2p.ttf (Press Start 2P, OFL) for the font.
 
 Run: python3 art/export.py   (from the kalamees-src folder)
@@ -116,7 +116,7 @@ SPRITES = [
 # emitted; without an idea it is an empty sprite (frames 0) and costs no flash.
 OPTIONAL_ANIMS = ['neighbour_jig', 'fox_trot', 'raven_hop']
 EXTRA_ANIMS = [('river_npc', 'people/river_npc.png', 4, 700, 1, 12, 27),   # (Silver)
-               ('sleep', 'sleep.png', 4, 700, 1, 0, 19),   # art/sleep.py
+               ('sleep', 'people/sleep.png', 4, 700, 1, 0, 19),   # art/sleep.py
                ('potato', 'potato.png', 6, 1000, 0, 8, 15),
                ('compost', 'compost.png', 6, 1000, 0, 27, 22), ('worm', 'worm.png', 2, 600, 1, 0, 0),   # art/scripts/lava.py
                ('willow', 'willow.png', 2, 1000, 0, 30, 63),   # art/scripts/willow.py
@@ -300,6 +300,7 @@ PEOPLE = os.path.join(PNG, 'people')
 PARTS = ['hat', 'coat', 'scarf']      # the player's to colour; then the mittens, and the trousers with the boots
 PART_MAPS = len(PARTS) + 2
 PART_BASE = [['R', 'S'], ['B1', 'B2'], ['Y', 'R']]
+PART_LINE = ['7e2316', '222644', 'a85f30', '2e1c14', '131425']      # the dark lines in each (art/scripts/angler.py)
 
 
 def rgba_idx(rgba, where=''):
@@ -469,9 +470,9 @@ def main():
     h.append('')
     h.append('/* Recolourable angler parts: PART_SPR row = an angler animation, its part map (0 none, 1 hat, 2 coat, 3 scarf,')
     h.append(' * 4 mittens, 5 trousers and boots), and the female angler\'s two (none: PART_FEMALE 0). PART_BASE is each part\'s main')
-    h.append(' * and second colour. */')
+    h.append(' * and second colour, PART_LINE the dark lines in it. */')
     h.append('enum { NPARTS = %d, PART_MAPS = %d };' % (len(PARTS), PART_MAPS))
-    h.append('extern const uint8_t PART_BASE[NPARTS][2];')
+    h.append('extern const uint8_t PART_BASE[NPARTS][2], PART_LINE[PART_MAPS];')
     h.append('extern const Sprite *const PART_SPR[][4];')
     h.append('extern const int PART_N, PART_FEMALE;')
     rows = []
@@ -482,6 +483,7 @@ def main():
             emit('p_' + name, pm, pm > 0, set(range(1, PART_MAPS + 1)), k, pm.shape[1] // k)
             rows.append('{&SPR_a_%s, &SPR_p_%s, 0, 0}' % (name, name))
     c.append('const uint8_t PART_BASE[NPARTS][2] = {%s};' % ', '.join('{%s}' % ', '.join(str(PAL_NAMES.index(x)) for x in b) for b in PART_BASE))
+    c.append('const uint8_t PART_LINE[PART_MAPS] = {%s};' % ', '.join(str(cidx(tuple(bytes.fromhex(x)), 'people')) for x in PART_LINE))
     c.append('const Sprite *const PART_SPR[][4] = {%s};' % ', '.join(rows))
     c.append('const int PART_N = %d, PART_FEMALE = 0;' % len(rows))
     h.append('')
