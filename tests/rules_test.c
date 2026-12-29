@@ -775,7 +775,7 @@ static void seen_size_is_the_size(void)
     }
     CHECK(differ > 20);
 }
-/* In the water a longer fish is never drawn smaller, small ones have their true size, and the big ones are held back. */
+/* In the water a longer fish is never drawn smaller, all up to a metre are on one true scale, and only the longest are held back. */
 static void big_fish_fit_the_picture(void)
 {
     for (int f = F_PERCH; f < NFISH; f++) {
@@ -783,8 +783,16 @@ static void big_fish_fit_the_picture(void)
         for (int cm = lo; cm <= hi * 3 / 2; cm++) { int len = hook_len(f, cm); CHECK(len >= was && len <= 110); was = len; }
         for (int z = 0; z < FISH_SIZES; z++) { const Sprite *s = FISH_SPR[f - 1][z]; CHECK(!s || (s->fw <= PW && s->h <= PH && FISH_LEN[f - 1][z] < BW)); }      /* or fish_bend() draws nothing */
     }
-    CHECK(iabs(hook_len(F_PERCH, 30) - 30 * TUN.fish_px_m / 100) <= 1);
-    CHECK(hook_len(F_PIKE, 70) < 70 * TUN.fish_px_m / 100 * 9 / 10 && hook_len(F_WELS, 150) > hook_len(F_PIKE, 95));
+    for (int f = F_PERCH; f < NFISH; f++) {                /* true to the px, and a picture near that length for every fish that isn't a trophy */
+        int lo, hi; fish_cm_range(f, &lo, &hi);
+        for (int cm = lo; cm <= hi; cm++) {
+            int len = hook_len(f, cm), off = 999;
+            if (cm > 11 && cm <= 100) CHECK(iabs(len - cm * TUN.fish_px_m / 100) <= 1);
+            for (int z = 0; z < FISH_SIZES; z++) if (FISH_LEN[f - 1][z]) off = imin(off, iabs(len - FISH_LEN[f - 1][z]));
+            CHECK(off * 100 <= len * 15 + 100);
+        }
+    }
+    CHECK(hook_len(F_WELS, 150) > hook_len(F_SALMON, 110) && hook_len(F_WELS, 150) < 150 * TUN.fish_px_m / 100);
 }
 /* All the kirp's upgrades together make bites come sooner, but not at once. */
 static int kirp_wait(int x) { kirp_at(x, DEP_TOP, S.fish_xp); return (int)(R.jig_end - R.jig_start); }

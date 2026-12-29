@@ -6628,21 +6628,24 @@ static void water_life(void)
     }
 }
 /* How big a kind is in the water (Silver, Dec 26: true size differences): every fish by its length in cm on one scale, fish_px_m px to
- * the metre. cm 0: the middle of what its kind gets. Of what is over fish_big_px only fish_big_pct % counts: the big ones were too big (Silver, Dec 26).
+ * the metre. cm 0: the middle of what its kind gets. True up to fish_big_px (Silver, Dec 29: real proportions, the pike was too small); of what is over a metre only
+ * fish_big_pct % counts, and FISH_MAX is as long as the pictures get: only salmon, wels and trophies are that long.
  * Nothing goes under FISH_MIN px, or a ruff is no longer a fish. The pictures (art/png/fish) are drawn for these numbers. */
 #define FISH_MIN 9
+#define FISH_MAX 110
 static int hook_len(int f, int cm)                         /* px */
 {
     int lo, hi, big = TUN.fish_big_px;
     fish_cm_range(fish_ok(f), &lo, &hi);
     int len = imax(FISH_MIN, ((cm > 0 ? cm : (lo + hi) / 2) * TUN.fish_px_m + 50) / 100);
-    return len > big ? big + (len - big) * TUN.fish_big_pct / 100 : len;
+    return imin(FISH_MAX, len > big ? big + (len - big) * TUN.fish_big_pct / 100 : len);
 }
-static int swim_cm(int f, uint32_t seed)                   /* any length its kind is caught at, always the same one for the same fish (Silver, Dec 28: sizes as they really are) */
+static int swim_cm(int f, uint32_t seed)                   /* any length its kind is caught at, always the same one for the same fish (Silver, Dec 28: sizes as they really are); most are middling, as in a lake: the mean of two */
 {
     int lo, hi;
     fish_cm_range(fish_ok(f), &lo, &hi);
-    return lo + (int)(hash32(seed) % (uint32_t)(hi - lo + 1));
+    uint32_t n = (uint32_t)(hi - lo + 1);
+    return lo + (int)((hash32(seed) % n + hash32(seed ^ 32464u) % n) / 2);
 }
 /* While a fish is on the kirp, those near it are only half there, so you see which is yours */
 #define FIGHT_CLEAR 80

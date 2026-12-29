@@ -65,11 +65,27 @@
    },
    {
     "file": "fish_pike_2.png",
+    "len": 52,
+    "w": 58,
+    "h": 18,
+    "ax": 29,
+    "ay": 9
+   },
+   {
+    "file": "fish_pike_3.png",
     "len": 60,
     "w": 66,
     "h": 21,
     "ax": 33,
     "ay": 11
+   },
+   {
+    "file": "fish_pike_4.png",
+    "len": 76,
+    "w": 84,
+    "h": 26,
+    "ax": 42,
+    "ay": 14
    }
   ]
  },
@@ -197,6 +213,14 @@
     "h": 16,
     "ax": 28,
     "ay": 8
+   },
+   {
+    "file": "fish_burbot_4.png",
+    "len": 60,
+    "w": 68,
+    "h": 19,
+    "ax": 34,
+    "ay": 10
    }
   ]
  },
@@ -308,6 +332,14 @@
     "h": 21,
     "ax": 30,
     "ay": 12
+   },
+   {
+    "file": "fish_zander_4.png",
+    "len": 66,
+    "w": 74,
+    "h": 26,
+    "ax": 37,
+    "ay": 15
    }
   ]
  },
@@ -361,14 +393,6 @@
   "sizes": [
    {
     "file": "fish_salmon_0.png",
-    "len": 42,
-    "w": 48,
-    "h": 15,
-    "ax": 24,
-    "ay": 8
-   },
-   {
-    "file": "fish_salmon_1.png",
     "len": 53,
     "w": 60,
     "h": 19,
@@ -376,12 +400,20 @@
     "ay": 10
    },
    {
-    "file": "fish_salmon_2.png",
+    "file": "fish_salmon_1.png",
     "len": 67,
     "w": 74,
     "h": 24,
     "ax": 37,
     "ay": 13
+   },
+   {
+    "file": "fish_salmon_2.png",
+    "len": 82,
+    "w": 90,
+    "h": 29,
+    "ax": 45,
+    "ay": 16
    }
   ]
  },
@@ -501,6 +533,14 @@
     "h": 24,
     "ax": 30,
     "ay": 13
+   },
+   {
+    "file": "fish_asp_3.png",
+    "len": 68,
+    "w": 74,
+    "h": 29,
+    "ax": 37,
+    "ay": 16
    }
   ]
  },
@@ -530,6 +570,14 @@
     "h": 14,
     "ax": 34,
     "ay": 7
+   },
+   {
+    "file": "fish_eel_3.png",
+    "len": 76,
+    "w": 86,
+    "h": 18,
+    "ax": 43,
+    "ay": 9
    }
   ]
  },
@@ -538,14 +586,6 @@
   "sizes": [
    {
     "file": "fish_wels_0.png",
-    "len": 49,
-    "w": 64,
-    "h": 18,
-    "ax": 32,
-    "ay": 9
-   },
-   {
-    "file": "fish_wels_1.png",
     "len": 65,
     "w": 82,
     "h": 23,
@@ -553,12 +593,20 @@
     "ay": 11
    },
    {
-    "file": "fish_wels_2.png",
+    "file": "fish_wels_1.png",
     "len": 86,
     "w": 108,
     "h": 32,
     "ax": 54,
     "ay": 15
+   },
+   {
+    "file": "fish_wels_2.png",
+    "len": 100,
+    "w": 126,
+    "h": 36,
+    "ax": 63,
+    "ay": 17
    }
   ]
  }

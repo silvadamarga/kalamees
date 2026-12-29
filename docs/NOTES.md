@@ -994,8 +994,11 @@ the room to come, marked NOT DUG YET. Any button closes it; A and B do nothing m
 B no longer draws the bow on the lower floor. Lines are at most 32 letters in both languages. When a room's rule
 changes in tune.h, change its text too. +3.8 KB wasm.
 
-True sizes (Silver, Dec 26 and 28): in the water every fish is drawn by its length in cm, fish_px_m 76 px to the metre, and of what is over fish_big_px 34 px only fish_big_pct 55 % counts
-(numbers Claude's) (hook_len). Swimmers have any length their kind is caught at, always the same one for the same fish; one at the bait, on a line or pulled up has its own, so a trophy is seen. Nothing gets under 9 px (FISH_MIN).
+True sizes (Silver, Dec 26, 28 and 29): in the water every fish is drawn by its length in cm on one scale, fish_px_m 76 px to the metre, five times the angler's own, so that small ones can be seen. True up to fish_big_px 76 px (a metre): a 70 cm pike
+is 53 px, a 23 cm perch 17. Of what is over it fish_big_pct 50 % counts, FISH_MAX 110 px at most (hook_len); only the biggest salmon, the wels and trophies are that long. Until Dec 29 only 55 % of what was over 34 px counted (Silver, Dec 26: the big ones were
+too big), which made a pike hardly longer than an ide (Silver, Dec 29: "general proportions to actual real world sizes", "pike seems way too small"). The numbers are Claude's. Swimmers have any length their kind is caught at, most of them a middling one (swim_cm: the mean of two),
+always the same one for the same fish; one at the bait, on a line or pulled up has its own, so a trophy is seen. Nothing gets under 9 px (FISH_MIN).
+The longest pictures (pike 52 and 76 px, zander 66, burbot 60, asp 68, eel 76, salmon 82, wels 100) are made by art/scripts/fish_grow.py from the longest hand-drawn one of the kind: no colours mixed, the outline drawn anew. Redraw the hand-drawn one and run it again.
 Cards, the pack and the cellar keep pictures of their own.
 
 How the fish look (Silver, Dec 29: "rework them by hand by looking searching for actual photos of each fish", "make them distinguishable but looking good and accurate"): every kind is drawn from photos and old colour plates, at each of its
@@ -1008,7 +1011,7 @@ The fish in the water (Dec 29, src/fish.inc): each kind has strips at 3 to 5 len
 2 straight ones, mouth shut and open. The nearest length is drawn as it is, never scaled, so every pixel stays whole. fish.json has their lengths and the point they turn about. A free fish (sw_*) plans for itself: bursts and
 glides, a pike hangs still and shoots off, bream pick at the bottom, a school follows its leader; the weather slows it down, wakes it or sends it deeper (SW_WX), and the big ones keep near the bottom (SW_OVER), which find_bed() reads
 off the picture each frame. It leans by whole columns. On the hook, in the net and on the ice the straight picture is laid along a bent spine instead (fish_bend), with a new outline around it. flop.bin is how each kind flops: two takes
-of 36 frames, played one after the other (where its middle is, its roll, its mouth, 9 angles along the spine). After a change of the three size numbers the strips no longer have the right lengths.
+of 36 frames, played one after the other (where its middle is, its roll, its mouth, 9 angles along the spine). After a change of the three size numbers the strips no longer have the right lengths (rules_test.c checks that each fish has one within 15 %).
 
 Live bait (Silver, Dec 22): an und shows the small fish that baits it, hooked through the back and swimming on the line (draw_bait_fish), at bait_fish_pct 75 % of its size in the water (Silver, Dec 23: a bit smaller; the number is Claude's).
 Hole.bait remembers its kind (a former pad byte, so no new save version; 0 = an older line, drawn as a roach). In the last 30 s it pulls
