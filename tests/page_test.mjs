@@ -34,4 +34,37 @@ for (const [what, s] of [['cut off', b64(signed.subarray(0, 3000))], ['cut off i
   load(`good, backup damaged, ${what}`, G, s, signed, G);
 }
 console.log(`page: ${checks} ways to find the save, ${bad} wrong`);
+
+// The old address (web/moved.html): what it hands over. Its script runs with a made-up page, storage and server.
+const script = fs.readFileSync('web/moved.html', 'utf8').match(/<script>([\s\S]*)<\/script>/)[1];
+const P1 = '00000000-0000-4000-a000-000000000001', P2 = '00000000-0000-4000-a000-000000000002', at = (clock) => { const u = Buffer.from(good); u.writeBigInt64LE(BigInt(clock), 8); return b64(u); };
+let moves = 0;
+const is = (c, what) => { moves++; if (!c) { bad++; console.log('moved: ' + what); } };
+async function moved(data, server, down = 0) {
+  const els = {}, sent = [], loc = { protocol: 'https:', to: '', replace(u) { this.to = u; } };
+  const document = { getElementById: (id) => els[id] ||= { hidden: true, textContent: '', href: '' } };
+  const fetch = async (url, o) => {
+    if (down-- > 0) throw new Error('offline');
+    const fn = url.split('/').pop(), b = JSON.parse(o.body); let r = null;
+    if (fn === 'restore_save') r = server[b.p_code] ? [server[b.p_code]] : [];
+    if (fn === 'submit_save') { sent.push(b); const had = server[b.p_code]; r = !had || had.player === b.p_player; if (r) server[b.p_code] = { player: b.p_player, save: b.p_save }; }
+    return { ok: true, json: async () => r };
+  };
+  const localStorage = { getItem: (k) => data[k] ?? null, setItem: (k, v) => { data[k] = v; } };
+  new Function('document', 'localStorage', 'fetch', 'location', 'navigator', script)(document, localStorage, fetch, loc, { language: 'en' });
+  await new Promise((d) => setTimeout(d, 20));
+  return { els, sent, loc, code: (/#winter=([A-Z]{6})$/.exec(els.go.href) || [])[1], ready: !els.go.hidden };
+}
+{
+  const S1 = at(5000), id = 'kalamees.player.v1', cd = 'kalamees.code.v1';
+  let srv = {}, d = {}, r = await moved(d, srv); is(r.loc.to === 'https://antifire.quest/' && !r.sent.length && !Object.keys(d).length, 'a visitor without a winter does not go straight on');
+  d = { [MAIN]: S1, [id]: P1, [cd]: 'AAAAAA' }; srv = { AAAAAA: { player: P1, save: at(4000) } }; r = await moved(d, srv);
+  is(r.ready && r.code === 'AAAAAA' && srv.AAAAAA.save === S1 && !r.loc.to && d[MAIN] === S1, 'the newest save is not handed over');
+  r = await moved(d, srv); is(r.ready && !r.sent.length, 'the same save is sent again');
+  srv = { AAAAAA: { player: P1, save: at(9000) } }; r = await moved(d, srv); is(r.ready && r.code === 'AAAAAA' && !r.sent.length, 'an old save went over a newer one');
+  d = { [BAK]: S1, [MAIN]: '%%%', [id]: P1 }; srv = {}; r = await moved(d, srv); is(r.ready && srv[r.code].save === S1 && d[cd] === r.code, 'only a backup and no code yet');
+  d = { [MAIN]: S1, [id]: P1, [cd]: 'AAAAAA' }; srv = { AAAAAA: { player: P2, save: at(1) } }; r = await moved(d, srv); is(r.ready && r.code !== 'AAAAAA' && srv.AAAAAA.player === P2 && srv[r.code].player === P1, "somebody else's code");
+  d = { [MAIN]: S1, [id]: P1, [cd]: 'AAAAAA' }; r = await moved(d, {}, 1); is(!r.ready && !r.els.again.hidden && !r.code && d[MAIN] === S1, 'without a connection it lets the player go');
+}
+console.log(`moved: ${moves} checks of the old address, ${bad} wrong`);
 process.exit(bad ? 1 : 0);

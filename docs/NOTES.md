@@ -6,7 +6,10 @@ How to play: [GUIDE.md](../GUIDE.md).
 Wiki for players (Silver, Dec 22; Estonian and English, linked under the game): text in web/wiki.et.html and web/wiki.en.html, page style in web/wiki.html, built by
 tools/wiki.py into build/wiki.html and build/wiki-en.html (its tech tree is drawn by tools/techtree.py from the same numbers). The link follows the game's language. Numbers, tables and pictures in {{...}} come from src/tune.h, src/game.c and art/png at build time, so only
 new systems and changed rules need a text edit there, in both languages.
-Play in the browser: https://silvadamarga.github.io/kalamees/ (built from main by .github/workflows/pages.yml).
+Play in the browser: https://antifire.quest/ (since Dec 29, 2026; before that https://silvadamarga.github.io/kalamees/).
+The old address (Silver, Dec 29): .github/workflows/pages.yml publishes web/moved.html there instead of the game. A browser keeps a save per address, so that page sends the newest save to the online
+backup, reads it back, and links to https://antifire.quest/#winter=CODE, where the winter goes on under the same player id. A save on the server that is as new or newer is left alone: a player may
+have moved already. Without a winter the page goes straight to the new address. Nothing is deleted here. /staging/ stays on GitHub.
 
 One game core in portable C, two thin platform layers.
 

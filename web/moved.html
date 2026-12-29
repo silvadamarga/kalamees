@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#c3142d">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="canonical" href="https://antifire.quest/">
+<title>Kalamees has moved</title>
+<!-- The game's old address on GitHub Pages: pages.yml publishes this as index.html there. It hands the player's winter to the new address:
+     the newest save goes to the online backup, and the link has its BACKUP CODE (after the #, so no server sees it). Nothing here is ever deleted. -->
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9edf3,#0b0f1a);--ink:light-dark(#141a26,#e6ebf5);--mute:light-dark(#4f586b,#9aa6bd);--chip:light-dark(#fff,#161c2b);--line:light-dark(#b9c3d6,#2c3650)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;display:flex;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:16px max(16px,env(safe-area-inset-right)) 16px max(16px,env(safe-area-inset-left))}
+main{margin:auto;max-width:520px;text-align:center}
+h1{font-size:22px;line-height:1.2;margin:0 0 8px}
+p{margin:8px 0}
+.go,button{display:inline-block;min-height:52px;padding:12px 22px;border:0;border-radius:10px;background:#c3142d;color:#fff;font:600 17px/28px system-ui;text-decoration:none;cursor:pointer}
+.mute{color:var(--mute);font-size:14px}
+.code{font:700 26px ui-monospace,monospace;letter-spacing:.15em}
+[hidden]{display:none}
+:focus-visible{outline:3px solid #e2c063;outline-offset:2px}
+</style>
+</head>
+<body>
+<main aria-live="polite">
+<h1 id="h"></h1>
+<p id="p"></p>
+<p><a class="go" id="go" href="https://antifire.quest/" hidden></a><button id="again" hidden></button></p>
+<div id="own" hidden><p class="mute" id="keep"></p><p class="code" id="code"></p></div>
+<noscript><p>Kalamees is now at <a href="https://antifire.quest/">antifire.quest</a>.</p></noscript>
+</main>
+<script>
+{
+const NEW = 'https://antifire.quest/';
+const API = 'https://sojgudqwywecoctevxzs.supabase.co/rest/v1/rpc/', KEY = 'sb_publishable_xwYDPKYv9xqsc8UQzX4P6g_3c3oR-lm';
+const $ = (id) => document.getElementById(id), et = /^et/.test(navigator.language || ''), T = (en, ee) => et ? ee : en;
+const get = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const set = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+/* the bytes of a save, null if it is missing or damaged: as readSave in web/shell.html */
+function bytes(s) {
+  try {
+    const b = atob(s || ''), u = Uint8Array.from(b, (c) => c.charCodeAt(0)), n = u[6] | u[7] << 8;
+    return u.length >= 24 && u[0] === 0x31 && u[1] === 0x4D && u[2] === 0x4C && u[3] === 0x4B && (u.length === n || u.length === n + 8) ? u : null;
+  } catch (e) { return null; }
+}
+const clock = (s) => { const u = bytes(s); return u ? Number(new DataView(u.buffer).getBigInt64(8, true)) : -1; };   /* when it was last played */
+const call = (fn, body) => fetch(API + fn, { method: 'POST', headers: { apikey: KEY, 'content-type': 'application/json' }, body: JSON.stringify(body) })
+  .then((r) => r.ok ? r.json() : null).catch(() => null);
+const random = (n) => [...crypto.getRandomValues(new Uint8Array(n))];
+function newCode() { const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; return random(6).map((b) => L[b % L.length]).join(''); }
+function player() {
+  let id = get('kalamees.player.v1');
+  if (!id) {
+    const h = random(16).map((b) => b.toString(16).padStart(2, '0')).join('');
+    id = `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
+    set('kalamees.player.v1', id);
+  }
+  return id;
+}
+/* The code the winter can be fetched with, once the server surely has it; null: no connection. A save there that is as new or newer stays: the
+ * player has moved already, or plays on another device too, and this old one must not go over it. */
+async function handOver(save) {
+  const id = player(), mine = clock(save);
+  let code = get('kalamees.code.v1');
+  for (let i = 0; i < 4; i++) {
+    if (/^[A-Z]{6}$/.test(code || '')) {
+      const rows = await call('restore_save', { p_code: code });
+      if (!Array.isArray(rows)) return null;
+      if (rows[0] && rows[0].player === id && clock(rows[0].save) >= mine) { set('kalamees.code.v1', code); set('kalamees.codeok.v1', code); return code; }
+      if (rows[0] && rows[0].player !== id) code = newCode();     /* somebody else's */
+    } else code = newCode();
+    const ok = await call('submit_save', { p_player: id, p_code: code, p_save: save });
+    if (ok === false) code = newCode();                           /* taken */
+    else if (ok !== true) return null;
+  }                                                               /* sent: the next round reads it back */
+  return null;
+}
+const show = (id, on) => { $(id).hidden = !on; };
+async function start() {
+  const save = ['kalamees.save.v1', 'kalamees.save.bak'].map(get).find(bytes);
+  $('h').textContent = T('Kalamees has moved to antifire.quest', 'Kalamees kolis: antifire.quest');
+  $('go').textContent = T('Go to the game', 'Mängu juurde'); $('again').textContent = T('Try again', 'Proovi uuesti');
+  show('again', false); show('own', false); show('go', !save);
+  if (!save) { $('p').textContent = ''; location.replace(NEW); return; }
+  $('p').textContent = T('Packing your winter...', 'Pakin su talve kokku...');
+  const code = await handOver(save);
+  if (!code) {
+    $('p').textContent = T('No connection. Your winter is safe on this device: try again before you go to the new page.', 'Ühendust pole. Su talv on selles seadmes alles: proovi uuesti, enne kui uuele lehele lähed.');
+    show('again', true); return;
+  }
+  $('p').textContent = T('Your winter, name and records come along.', 'Su talv, nimi ja rekordid tulevad kaasa.');
+  $('go').textContent = T('Continue my winter', 'Jätka oma talve'); $('go').href = NEW + '#winter=' + code; show('go', true);
+  $('keep').textContent = T('Is the game on your home screen? Add the new page there too. If it starts a new winter, press GAME, choose BACKUP CODE, press GAME again and type this code. Remove the old icon only after that.',
+    'Kas mäng on su avaekraanil? Lisa sinna ka uus leht. Kui seal algab uus talv, vajuta GAME, vali VARUKOOD, vajuta uuesti GAME ja sisesta see kood. Vana ikoon eemalda alles pärast seda.');
+  $('code').textContent = code; show('own', true);
+}
+$('again').onclick = start;
+start();
+/* the helper of the old game: it brings this page to those who still have the game open, and shows it offline */
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.addEventListener('message', (e) => { if (e.data === 'build?' && e.ports[0]) e.ports[0].postMessage('moved'); });
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+}
+</script>
+</body>
+</html>
