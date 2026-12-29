@@ -122,4 +122,5 @@ EXPORT(web_init) void web_init(void)
 }
 EXPORT(web_frame) void web_frame(void) { game_frame(); }
 EXPORT(web_lang) int web_lang(void) { return game_lang(); }
+EXPORT(web_set_lang) void web_set_lang(int et) { game_set_lang(et); }
 EXPORT(web_suspend) void web_suspend(void) { game_suspend(); }
