@@ -444,9 +444,11 @@ them defaults in migrate(); saves from SAVE_OLDEST (5) upward load and upgrade. 
 build, or older than SAVE_OLDEST, starts a new winter. A newer one is not overwritten (R.save_newer shows NEWER SAVE: NOT SAVING;
 js_save on the web and plat_save on the Game & Watch, since Dec 23, refuse to write an older version over it).
 Character menu (GAME > CHARACTER): the player picks a hat, coat and scarf colour (S.look, save v7, kept across winters).
-The angler (Silver, Dec 29: "i want the old player character model back it was cleaner look", then "just take the old original character"): he is the original one from before Dec 29, pixel for
-pixel, in the 16 named colours and with his old 8 frame walk, run and ski. A redraw from big drawings, a tidied version and a new posture were each tried that night and taken back: leave him as he is.
-art/scripts/angler.py draws all his poses from anim.py into art/png/people with their part maps and the golden blade.
+The angler (Silver, Dec 29: "just take the old original character", then "closest to the original just work on the animations"): the original one from before Dec 29, his shape, face, stance and
+colours untouched. Three redraws were tried that night and taken back: don't redraw him. Two things are new. The dark lines inside him are a dark shade of the piece they lie in, not black
+(soft_lines in art/scripts/angler.py; PART_LINE, and look_build() makes them fit another clothes colour); the outline round him is still black. And he moves smoother, in the same time as before:
+idle, walk, run, ski (STEPS) and chop have 16 frames; climb, drill and pull 8; setline 10; addlog and eat 12, a pose halfway between each two of the old ones (smooth() in anim.py); the bow is drawn in 5 steps, was 3.
+art/scripts/angler.py draws all his poses from anim.py into art/png/people with their part maps and the golden blade. The atlas keeps his older strips, which only give the times.
 The neighbours and the animals (Dec 29): art/png/people has a strip for each animation, made from the big drawings and gone over by hand. The wolf, fox and raven trot and hop in 12. people.json has the frames; art/export.py puts them in the place of the older ones
 in the atlas and gives an animation the time it had, however many frames it got. The hare that sits and the cat are as they were.
 NAME_part.png says which of his clothes each pixel is (SPR_p_*: 1 hat, 2 coat, 3 scarf, 4 mittens, 5 trousers), found by drawing him again with that piece in another colour. Fish and tools keep theirs.

@@ -239,9 +239,9 @@ extern const int16_t FISH_FLOP[15][2][FLOP_FRAMES][FLOP_NUMS];
 
 /* Recolourable angler parts: PART_SPR row = an angler animation, its part map (0 none, 1 hat, 2 coat, 3 scarf,
  * 4 mittens, 5 trousers and boots), and the female angler's two (none: PART_FEMALE 0). PART_BASE is each part's main
- * and second colour. */
+ * and second colour, PART_LINE the dark lines in it. */
 enum { NPARTS = 3, PART_MAPS = 5 };
-extern const uint8_t PART_BASE[NPARTS][2];
+extern const uint8_t PART_BASE[NPARTS][2], PART_LINE[PART_MAPS];
 extern const Sprite *const PART_SPR[][4];
 extern const int PART_N, PART_FEMALE;
 extern const Sprite SPR_p_addlog;

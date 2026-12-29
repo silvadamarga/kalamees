@@ -5894,6 +5894,7 @@ static void look_step(int p, int d)
     R.dirty = 1;
 }
 static uint8_t look_map[PART_MAPS][256];    /* + the mittens, the trousers with the boots */
+static uint8_t pal_near(int r, int g, int b);
 static uint8_t pal_find(uint32_t rgb)       /* a palette colour by its RGB (the bear's browns have no name) */
 {
     for (int c = 0; c < PAL_COLOURS; c++) if (PALETTE_RGB[c] == rgb) return (uint8_t)c;
@@ -5919,6 +5920,11 @@ static void look_build(int suit, int whead)
         look_map[2][C_Y] = pal_find(0xa8683a);                      /* a fur collar */
     }
     if (suit || whead) for (int c = 1; c < 16; c++) look_map[0][c] = whead ? pal_find(0x67666a) : fur;
+    static const uint8_t MAIN[PART_MAPS] = {C_R, C_B1, C_Y, C_M, C_B2};
+    for (int p = 0; p < PART_MAPS; p++) {                           /* a piece in another colour: the lines in it are a dark shade of that */
+        uint32_t c = PALETTE_RGB[look_map[p][MAIN[p]]];
+        if (look_map[p][MAIN[p]] != MAIN[p]) look_map[p][PART_LINE[p]] = pal_near((int)(c >> 16 & 255) / 2, (int)(c >> 8 & 255) / 2, (int)(c & 255) / 2);
+    }
 }
 #define LOOK_BODY 3                     /* Save.look[3]: 0 man, LOOK_WOMAN woman */
 #define LOOK_WOMAN 1
@@ -9487,8 +9493,8 @@ static void draw_world(void)
             else if (R.act == ACT_LAND) fr = !R.strike ? imin(fr, 3) : R.now - R.phase_start < 120 ? 2 : 3;
         }
         if (R.act == ACT_SHOOT)            /* hold B: nock, half, full draw; let go: loose, follow through */
-            fr = R.phase == 0 ? (int)imin(2, (int)(draw_held() * 3 / (uint32_t)draw_full_ms()))
-                              : 3 + (int)imin(1, (int)((R.now - R.phase_start) * 2 / LOOSE_MS));
+            fr = R.phase == 0 ? (int)imin(4, (int)(draw_held() * 5 / (uint32_t)draw_full_ms()))
+                              : 5 + (int)imin(1, (int)((R.now - R.phase_start) * 2 / LOOSE_MS));
     if (R.act == ACT_FIBRE) fr = bark_step() % 8;
     if (R.act == ACT_WATER) fr = dip_frame();
     if (R.act == ACT_SPREAD) {              /* stab, lift, and a toss over to the potatoes in the west */
@@ -9496,7 +9502,7 @@ static void draw_world(void)
         fr = t >= 40 ? 0 : u < 3 ? 1 : u < 5 ? 2 : u < 7 ? 3 : 4;
         if (fr == 4) flip = 1;
     }
-    if (R.act == ACT_OFFER || R.act == ACT_RELEASE || R.act == ACT_FEED || (R.act == ACT_LAND && R.phase == 4)) fr = 5;   /* the arm held out, without the log of this strip */
+    if (R.act == ACT_OFFER || R.act == ACT_RELEASE || R.act == ACT_FEED || (R.act == ACT_LAND && R.phase == 4)) fr = SPR_a_addlog.frames - 1;   /* the arm held out, without the log of this strip */
     if (S.under && S.px < DARK_X) draw_shadow(a, fr, x - (flip ? 28 : 20) - cam, vy(top + a->h) - a->h, flip, x, top);
     draw_angler(a, fr, x - (flip ? 28 : 20) - cam, vy(top + a->h) - a->h, flip, 1);
     if (a == &SPR_a_jig_hook && fr < 4) {
