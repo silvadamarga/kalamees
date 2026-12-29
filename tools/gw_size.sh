@@ -23,13 +23,17 @@ SECTIONS
   .ext : { *(.extflash_emu_data) *(.rodata*.str1.* .rodata.LANG_ET) } > EXT
   .overlay : { *(.data .data* .text .text* .rodata .rodata*) } > RAM AT> EXT
   .zero (NOLOAD) : { *(.bss .bss* COMMON) } > RAM
+  .stubs : { *(.stubs) } > RAM
   /DISCARD/ : { *(.ARM.exidx*) }
 }
 LD
 M7="-mcpu=cortex-m7 -mthumb -mfpu=fpv5-d16 -mfloat-abi=hard"
 $CC $M7 -O2 -Wall -ffreestanding -ffunction-sections -fdata-sections -I"$T" -c gw/kalamees_core.c -o "$T/core.o"
-$CC $M7 -nostdlib -Wl,--gc-sections -Wl,--unresolved-symbols=ignore-all -Wl,--no-warn-rwx-segments \
-  -Wl,-u,game_frame,-u,game_init,-u,game_suspend,-e,game_frame -T "$T/link.ld" "$T/core.o" -lgcc -o "$T/core.elf"
+# what retro-go and main_kalamees.c have (plat_*, memcpy, ...): empty, not counted. __aeabi_* come from libgcc
+{ echo '.syntax unified'; arm-none-eabi-nm -u "$T/core.o" | awk '$2 !~ /^__/ {print ".section .stubs,\"ax\"\n.global " $2 "\n.thumb_func\n" $2 ": bx lr"}'; } > "$T/stubs.s"
+$CC $M7 -c "$T/stubs.s" -o "$T/stubs.o"
+$CC $M7 -nostdlib -Wl,--gc-sections -Wl,--no-warn-rwx-segments \
+  -Wl,-u,game_frame,-u,game_init,-u,game_suspend,-e,game_frame -T "$T/link.ld" "$T/core.o" "$T/stubs.o" -lgcc -o "$T/core.elf"
 set -- $(arm-none-eabi-size -A "$T/core.elf" | awk '$1==".ext"{e=$2} $1==".overlay"{o=$2} $1==".zero"{z=$2} END{print int(e/1024), int((o+1023)/1024), int((z+1023)/1024)}')
 RAM=$(($2 + $3)); FLASH=$(($1 + $2))
 echo "Game & Watch: RAM $RAM KB of $RAM_MAX (code and tables $2, the rest $3), flash $FLASH KB of $FLASH_MAX (art and texts $1, code $2)"
