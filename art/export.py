@@ -9,7 +9,7 @@ uses is added after them in the order the export meets it, up to 255 colours. In
 build compile the same generated files.
 
 Graphics ideas picked in the dev dashboard (art/ideas/chosen.json) replace atlas animations.
-Inputs (art/png/): world_v7.png and room_*.png (art/bunker.py), sleep.png (art/sleep.py), anim_atlas.png + anim_atlas.json, the small
+Inputs (art/png/): world_v7.png and room_*.png (art/bunker.py), people/sleep.png (art/sleep.py), anim_atlas.png + anim_atlas.json, the small
 sprites/icons, starved.png, and ps2p.ttf (Press Start 2P, OFL) for the font.
 
 Run: python3 art/export.py   (from the kalamees-src folder)
@@ -116,7 +116,8 @@ SPRITES = [
 # emitted; without an idea it is an empty sprite (frames 0) and costs no flash.
 OPTIONAL_ANIMS = ['neighbour_jig', 'fox_trot', 'raven_hop']
 EXTRA_ANIMS = [('river_npc', 'people/river_npc.png', 4, 700, 1, 12, 27),   # (Silver)
-               ('sleep', 'sleep.png', 4, 700, 1, 0, 19),   # art/sleep.py
+               ('sleep', 'people/sleep.png', 4, 700, 1, 0, 19),   # art/sleep.py
+               ('turn', 'people/turn.png', 1, 90, 1, 20, 40), ('cold', 'people/cold.png', 16, 130, 0, 20, 40),   # art/scripts/angler.py
                ('potato', 'potato.png', 6, 1000, 0, 8, 15),
                ('compost', 'compost.png', 6, 1000, 0, 27, 22), ('worm', 'worm.png', 2, 600, 1, 0, 0),   # art/scripts/lava.py
                ('willow', 'willow.png', 2, 1000, 0, 30, 63),   # art/scripts/willow.py

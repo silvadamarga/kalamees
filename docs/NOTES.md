@@ -276,7 +276,7 @@ gt() = S.t + S.t_ofs, and clock_sync() moves t_ofs to the real local time (plat_
 G&W = 0, its RTC is local) on load, every frame and at a new winter, so no timer moves. The public page uses the
 plain device clock (the old testing-tool offset was dropped Dec 21); only the dev dashboard shifts time. Days change at midnight.
 A at the bed = sleep: food drains at 75% (also while the game is off), any button wakes you. Sleep animation:
-art/sleep.py -> sleep.png. More rooms are dug to the left, one at a time, in a fixed order: stand at the dig face
+art/sleep.py -> people/sleep.png. More rooms are dug to the left, one at a time, in a fixed order: stand at the dig face
 (the bare earth at the left end), A shows the cost, A again pays the logs and digs; the room is ready as soon as the
 2.4 s dig animation ends (Silver: no waiting; dig_min 0). ROOM table in game.c (Dec 18 order, Silver: cellar before
 woodshed): workshop 6 spruce, fish cellar 8 spruce 2 pine, woodshed 10 spruce (Silver, Dec 24: spruce only, was 4 spruce 6 pine), puskar room 4 pine 8 birch. A dig_min above 0 brings back a wait. Each room is a 72 px
@@ -452,7 +452,8 @@ The neighbours and the animals (Dec 29): art/png/people has a strip for each ani
 in the atlas and gives an animation the time it had, however many frames it got. The hare that sits and the cat are as they were.
 NAME_part.png says which of his clothes each pixel is (SPR_p_*: 1 hat, 2 coat, 3 scarf, 4 mittens, 5 trousers), found by drawing him again with that piece in another colour. Fish and tools keep theirs.
 look_build() makes the tables only when the clothes change. A woman to play as is shelved (PART_FEMALE 0; Save.look[3] is hers).
-The bed (sleep) sprite is not recoloured and always shows the man.
+In bed he wears the hat colour you picked (people/sleep.png and sleep_part.png, made by art/sleep.py from idle.png: run it
+after art/scripts/angler.py).
 First-run hints: one-time tips (S.tips bits), kept across winters; saves from before v6 skip them.
 First start (Silver, Dec 24): the game opens in the GAME menu, not in the intro. TIP_INTRO is set when that menu shuts, so it opens by itself
 until then; a winter picked there in the first hour starts with all its hearts. The menu has a NAME row (MI_NAME), 7 rows on the web, 6 on the G&W.
@@ -461,6 +462,13 @@ A line fits 34 letters in both languages.
 Death screen: days survived, best winter, catches, this winter's biggest perch, pike and trout (* = biggest ever)
 and the all-time biggest. The public web page has no testing tools and no save export/import (removed Dec 21, Silver);
 the dev dashboard (build_dev.sh) is the place for fast time and skips. An old stored offset (kalamees.debug.v1 off) is still applied so those winters don't run backwards.
+
+His moves (Silver, Dec 29, picked "Player only" from a list of ideas; then "keep the same character just adjust the posture
+and animation little bit", so no beard and no new colours): brown boots on a dark sole; he stands with his feet apart and his
+shoulders back, and walks leaning a little forward, with a longer stride and quieter arms. When he turns round he faces you for
+`turn_ms` (strip `turn`; not on skis, not in the bear suit or wolf head). Outside at `shiver_c` or colder, after standing
+still for `shiver_ms`, he blows on his hands and then stamps (strip `cold`, 16 frames, on skis only the blowing), again every
+`shiver_every_ms`. All only looks: nothing in the rules changes. The fox trots with its head low (art/scripts/fox_low.py).
 
 ### The interface
 

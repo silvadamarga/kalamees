@@ -151,6 +151,21 @@ HEAD_BACK = [
     ".KYYYYYYYYYK....",
     "KYYYYYYYYYYK....",
 ]
+HEAD_FRONT = [      # for a moment, as he turns round
+    "......WW........",
+    ".....WssW.......",
+    "....KRRRRK......",
+    "...KRRRRRRK.....",
+    "..KRRRRRRRRK....",
+    "..KmmmmmmmmK....",
+    "..KooooooooK....",
+    "..KoKooooKoK....",
+    "..KooooooooK....",
+    "..KoooKKoooK....",
+    "...KooooooK.....",
+    ".KYYYYYYYYYYK...",
+    "..KYYYYYYYYK....",
+]
 HL = {'W': 'W', 's': 'S', 'K': 'K', 'R': 'R', 'm': 'M', 'o': 'O', 'Y': 'Y'}
 HEAD_R = lk('head_r', HEAD_R)
 HEAD_BLINK = lk('head_blink', HEAD_BLINK)
@@ -181,7 +196,7 @@ def angler(p):
     crouch = p.get('crouch', 0)
     lean = p.get('lean', 0)
     back = p.get('back', False)
-    coat, coat_d, legs, mitt = lk('coat', 'B1'), lk('coat_d', 'B2'), lk('legs', 'B2'), lk('mitt', 'M')
+    coat, coat_d, legs, mitt, boots = lk('coat', 'B1'), lk('coat_d', 'B2'), lk('legs', 'B2'), lk('mitt', 'M'), lk('boots', 'M')
     hipy = FY - 8 + crouch
     top = FY - 27 + bob + crouch
     shy = top + 14
@@ -198,8 +213,11 @@ def angler(p):
         kn, ft = ik(hip, foot, 4.5, 4.5, (1 if foot[0] > hip[0] else -1) if back else -1)
         c.limb([hip, kn, ft], 3, legs)
         fx, fy = round(ft[0]), round(ft[1])
-        c.rect(fx - 2, fy, fx + 2, fy, 'K')                     # the boot, its toe a step lower
-        c.rect(fx - 2, fy + 1, fx + (2 if back else 3), fy + 1, 'K')
+        toe = 2 if back else 3
+        c.rect(fx - 2, fy - 1, fx + 2, fy - 1, 'K')              # the boot on its dark sole, brown so that his feet show on dark ground
+        c.rect(fx - 1, fy - 1, fx + 1, fy - 1, boots)
+        c.rect(fx - 2, fy, fx + toe, fy + 1, 'K')
+        c.rect(fx - 1, fy, fx + toe - 1, fy, boots)
 
     def arm(sh, hand, colr, bend, soft, keep=()):
         el, hd = ik(sh, hand, 4.5, 4.5, bend)
@@ -232,7 +250,7 @@ def angler(p):
     for edge in (1, 0):                                          # the coat, slightly sheared by lean
         for y in range(shy - 2, hipy + 1 + edge):
             off = round(lean * min(1, (hipy - y) / (hipy - shy)))
-            x0, x1 = CX - 5 + off, CX + 5 + off - (0 if back else {shy - 2: 3, shy - 1: 1}.get(y, 0))      # the shoulder is round
+            x0, x1 = CX - 5 + off - (shy - 1 <= y <= shy + 2 and not back), CX + 5 + off - (0 if back else {shy - 2: 3, shy - 1: 1}.get(y, 0))      # the shoulder is round
             for x in range(x0 - edge, x1 + 1 + edge):
                 shade = (x == x0 and not back) or y >= hipy - 1 or (back and x == x1)
                 c.put(x, y, 'K' if edge else coat_d if shade else coat)
@@ -250,7 +268,7 @@ def angler(p):
                 sx = tx - (1 if dy >= 2 else 0) - (tail if dy == 3 else 0)
                 c.rect(sx - 1 - grow, top + 11 + dy, sx + grow, top + 11 + dy + grow,
                        'K' if grow else lk('scarf', 'Y') if dy < 3 else lk('scarf_end', 'R'))
-    head = HEAD_BACK if back else (HEAD_BLINK if p.get('blink') else HEAD_R)
+    head = p['head'] if 'head' in p else HEAD_BACK if back else (HEAD_BLINK if p.get('blink') else HEAD_R)
     c.paste(rows_to_rgba(head, HL), CX - 8 + lean + p.get('headx', 0), top + p.get('heady', 0))
     if tool and p.get('tool_mid') and not p.get('tool_back'):
         tool(c, hd_b, hd_f)
@@ -762,10 +780,10 @@ def add(name, cells, ms, loop=True, anchor=None):
 
 ANG = dict(anchor=[CX, FY])
 
-# idle: breathing + blink + breath puff (cold)
+# idle: breathing + blink + breath puff (cold), standing with his feet apart
 idle = []
 for k in range(8):
-    p = dict(bob=1 if k in (3, 4, 5) else 0, blink=k == 6, tail=1 if k in (3, 4) else 0)
+    p = dict(foot_f=(CX + 4, FY - 1), foot_b=(CX - 4, FY - 1), bob=1 if k in (3, 4, 5) else 0, blink=k == 6, tail=1 if k in (3, 4) else 0)
     if k == 7:
         p['post'] = lambda c: (c.put(CX + 7, FY - 20, 'S'), c.put(CX + 8, FY - 21, 'W'), c.put(CX + 9, FY - 21, 'S'))
     if k == 0:
@@ -773,22 +791,36 @@ for k in range(8):
     idle.append(angler(p))
 add('idle', idle, 220, anchor=ANG['anchor'])
 
+# turn: he faces us for a moment on his way round (Silver picked, Dec 29)
+add('turn', [angler(dict(back=True, head=HEAD_FRONT, hand_b=(CX - 6, FY - 5), hand_f=(CX + 5, FY - 5), bend_b=1, bend_f=-1, foot_b=(CX - 4, FY - 1), foot_f=(CX + 4, FY - 1)))], 90, anchor=ANG['anchor'])
+
+# cold: standing in the frost he blows on his hands and rubs them, then stamps his feet (Silver picked, Dec 29). 16 frames, COLD_BLOW of them blowing (game.c)
+cold = []
+for k in range(8):
+    rub = k // 2 % 2
+    cold.append(angler(dict(hand_f=(CX + 7, FY - 17 + rub), hand_b=(CX + 6, FY - 15 - rub), foot_f=(CX + 4, FY - 1), foot_b=(CX - 4, FY - 1), blink=k in (4, 5))))
+for k in range(8):
+    up = (0, 3, 3, 0, 0, 3, 3, 0)[k]
+    cold.append(angler(dict(bob=0 if up else 1, foot_f=(CX + 4, FY - 1 - (up if k < 4 else 0)), foot_b=(CX - 4, FY - 1 - (up if k > 3 else 0)), hand_f=(CX + 6, FY - 10), hand_b=(CX + 4, FY - 10))))
+add('cold', cold, 130, loop=False, anchor=ANG['anchor'])
+
 # walk, run and ski: STEPS frames a round
 STEPS = 16
 
-# walk: legs, counter-swinging arms, bob, the scarf's end swinging once a step
+# walk: legs, counter-swinging arms, bob, the scarf's end swinging once a step. A steady stride, a little forward, the arms
+# low and quiet (Silver, Dec 29: the same man, only his posture and animation adjusted)
 walk = []
 for k in range(STEPS):
     ph = 2 * math.pi * k / STEPS
-    fa = math.cos(ph) * 4.2
+    fa = math.cos(ph) * 4.8
     fb = -fa
     # a foot lifts while it swings forward (x rising) and is planted while it moves back
     la = max(0, -math.sin(ph)) * 2.2
     lb = max(0, math.sin(ph)) * 2.2
     bob = 1 if abs(math.cos(ph)) > 0.8 else 0
     p = dict(bob=bob, foot_f=(CX + 1 + fa, FY - 1 - la), foot_b=(CX - 1 + fb, FY - 1 - lb),
-             hand_f=(CX + 3 + fb * 0.8, FY - 5 + bob - abs(fb) * 0.3), hand_b=(CX - 2 + fa * 0.8, FY - 5 + bob - abs(fa) * 0.3),
-             tail=k * 4 // STEPS % 2, lean=0)
+             hand_f=(CX + 4 + fb * 0.6, FY - 5 + bob - abs(fb) * 0.15), hand_b=(CX - 1 + fa * 0.6, FY - 5 + bob - abs(fa) * 0.15),
+             tail=k * 4 // STEPS % 2, lean=1)
     walk.append(angler(p))
 add('walk', walk, 720 // STEPS, anchor=ANG['anchor'])
 
