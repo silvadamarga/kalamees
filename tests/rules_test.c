@@ -341,6 +341,7 @@ static void werewolf_roams(void)
     R.act = ACT_CLIMB_DOWN; were_update(20, CAVE_X); CHECK(!R.were_mad);
     R.act = ACT_NONE; were_update(20, CAVE_X); CHECK(R.were_mad);
     S.under = 0; S.were = 1; S.were_hits = 0; were_update(20, CAVE_X); CHECK(!R.were_mad && R.were.xf >> 8 == CAVE_X && R.were.dir < 0);
+    R.now += 16;                                  /* were_stop may be 1 ms ahead: the frame after */
     int f; CHECK(were_sprite(&f) == &SPR_a_were_sniff);
     for (int i = 0; i < 50 * 60 && !R.were.moving; i++) { R.now += 20; were_update(20, CAVE_X); }
     CHECK(were_sprite(&f) == &SPR_a_were_prowl || were_sprite(&f) == &SPR_a_were_turn);
@@ -828,13 +829,13 @@ static void no_second_chance(void)
     }
     CHECK(one > n / TUN.leg_one_in / 2 && all == one);
 }
-/* The fight: the fish swims about in the water and never through the bed, too much pull tears it loose, and the small ones come up by only holding. */
-static void fight_the_fish(void)
+/* The fight: the fish swims about in the water and never through the bed, too much pull tears it loose, and the small ones come up by only holding. A test for each k: they are the slowest. */
+static void fight_one(int k)
 {
     winter();
     static const struct { int x; uint8_t dep, f; } T[] = {{OFS + 950, DEP_TOP, F_PERCH}, {OFS + 950, DEP_BOT, F_RUFF}, {OFS + 950, DEP_TOP, F_ROACH}, {OFS + 950, DEP_BOT, F_ZANDER},
         {RIVER_X + 130, DEP_BOT, F_SALMON}, {RIVER_X + 130, DEP_TOP, F_TROUT}, {BLACK_ICE0 + 150, DEP_BOT, F_EEL}, {BLACK_ICE0 + 150, DEP_TOP, F_ASP}};
-    for (int k = 0; k < 8; k++) {
+    {
         int held = 0, won = 0, side = 0, n = 40, ms = 0;
         for (int i = 0; i < 2 * n; i++) {
             kirp_at(T[k].x, T[k].dep, 1000000 + i);
@@ -857,6 +858,18 @@ static void fight_the_fish(void)
         CHECK(won == n && side > 3 && ms / n < 12000);
         CHECK(self_hook(T[k].f) ? held == n : held < n);
     }
+}
+static void fight_perch(void) { fight_one(0); }
+static void fight_ruff(void) { fight_one(1); }
+static void fight_roach(void) { fight_one(2); }
+static void fight_zander(void) { fight_one(3); }
+static void fight_salmon(void) { fight_one(4); }
+static void fight_trout(void) { fight_one(5); }
+static void fight_eel(void) { fight_one(6); }
+static void fight_asp(void) { fight_one(7); }
+static void fight_the_fish(void)
+{
+    winter();
     for (int f = F_PERCH; f < NFISH; f++) {     /* the heavier, the stronger; the size it fought with is the size you land */
         int lo, hi, was = 0; fish_cm_range(f, &lo, &hi);
         R.jig_leg = R.jig_bottle = 0; R.jig_fish = (uint8_t)f;
@@ -1727,75 +1740,59 @@ static void sled_waits_by_the_bog(void)
     CHECK(!sled_left(MIX_X + 100));
     S.under = 1; CHECK(!sled_left(BOG_W - 50));
 }
-int main(void)
+/* Each test runs in a process of its own, so none sees what another left behind, and as many side by side as there are cores (12 at most).
+ *   rules_test [name]      only the tests with that in their name, and how long each took */
+#include <sys/wait.h>
+#include <time.h>
+#include <unistd.h>
+#define T(f) {f, #f}
+static const struct { void (*run)(void); const char *name; } TEST[] = {
+    /* the slowest first, so that none runs on alone at the end */
+    T(fight_perch), T(fight_ruff), T(fight_roach), T(fight_zander), T(fight_salmon), T(fight_trout), T(fight_eel), T(fight_asp), T(pull_or_lose),
+    T(bog_iron_is_dug), T(newer_save_stays_offline), T(harsh_and_back_is_harsh), T(easier_is_not_harsh), T(clock_set_back), T(lines_and_net_wait),
+    T(net_takes_one_line), T(longline), T(longline_as_und), T(cellar_to_250), T(too_dark_without_lamp), T(wolf_gives_fur_and_head), T(werewolf_roams),
+    T(headlamp_lights_itself), T(bats_wake_and_come_back), T(worms_without_limit), T(edited_records_end_with_the_winter), T(boat_hint_stays),
+    T(slow_frames_hit_the_hare), T(forecast_keeps_up), T(catches_go_to_the_week), T(black_river_fish), T(black_river_kirp), T(depths_have_their_fish),
+    T(fish_have_their_place), T(moving_is_no_new_draw), T(reel_by_holding), T(early_pull), T(no_second_chance), T(fight_the_fish),
+    T(big_fish_fit_the_picture), T(seen_size_is_the_size), T(end_game_kirp_is_no_machine_gun), T(bait_matters), T(new_fish_are_fish),
+    T(ide_lives_in_the_lake), T(tent_stove_fries), T(spoon_lures), T(axes_one_by_one), T(axes_give_more_logs), T(good_cooks_burn_nothing),
+    T(tasks_suit_you), T(task_is_paid), T(catch_tells_the_task), T(points_buy), T(strong_line_holds), T(held_is_tapped), T(bone_meal_feeds),
+    T(fat_worms_big_fish), T(a_pulls_too), T(small_dry_big_smoke), T(smoke_sauna), T(bed_and_clothes), T(stove_by_hand), T(tent_by_hand),
+    T(one_set_of_tips), T(bucket_in_three_steps), T(pack_in_five_steps), T(keep_or_let_go), T(b_stops), T(reel_tells_the_pull),
+    T(home_meals_fill_less), T(hardcore_pick), T(hardcore_one_life), T(easy_becomes_normal), T(smithy_smelts), T(smithy_forges), T(sled_is_forged_on),
+    T(sled_waits_by_the_bog),
+};
+int main(int argc, char **argv)
 {
-    bog_iron_is_dug();
-    newer_save_stays_offline();
-    harsh_and_back_is_harsh();
-    easier_is_not_harsh();
-    clock_set_back();
-    lines_and_net_wait();
-    net_takes_one_line();
-    longline();
-    longline_as_und();
-    cellar_to_250();
-    too_dark_without_lamp();
-    wolf_gives_fur_and_head();
-    werewolf_roams();
-    headlamp_lights_itself();
-    bats_wake_and_come_back();
-    worms_without_limit();
-    edited_records_end_with_the_winter(); boat_hint_stays(); slow_frames_hit_the_hare(); forecast_keeps_up();
-    catches_go_to_the_week();
-    black_river_fish();
-    black_river_kirp();
-    depths_have_their_fish();
-    fish_have_their_place();
-    moving_is_no_new_draw();
-    pull_or_lose();
-    reel_by_holding();
-    early_pull();
-    no_second_chance();
-    fight_the_fish();
-    big_fish_fit_the_picture();
-    seen_size_is_the_size();
-    end_game_kirp_is_no_machine_gun();
-    bait_matters();
-    new_fish_are_fish();
-    ide_lives_in_the_lake();
-    tent_stove_fries();
-    spoon_lures();
-    axes_one_by_one();
-    axes_give_more_logs();
-    good_cooks_burn_nothing();
-    tasks_suit_you();
-    task_is_paid();
-    catch_tells_the_task();
-    points_buy();
-    strong_line_holds();
-    held_is_tapped();
-    bone_meal_feeds();
-    fat_worms_big_fish();
-    a_pulls_too();
-    small_dry_big_smoke();
-    smoke_sauna();
-    bed_and_clothes();
-    stove_by_hand();
-    tent_by_hand();
-    one_set_of_tips();
-    bucket_in_three_steps();
-    pack_in_five_steps();
-    keep_or_let_go();
-    b_stops();
-    reel_tells_the_pull();
-    home_meals_fill_less();
-    hardcore_pick();
-    hardcore_one_life();
-    easy_becomes_normal();
-    smithy_smelts();
-    smithy_forges();
-    sled_is_forged_on();
-    sled_waits_by_the_bog();
+    enum { N = sizeof TEST / sizeof TEST[0] };
+    int sum[2], jobs = 0, most = (int)sysconf(_SC_NPROCESSORS_ONLN), broke = 0, done = 0, ran = 0;
+    if (most > 12) most = 12;
+    if (pipe(sum)) { perror("pipe"); return 1; }
+    setvbuf(stdout, 0, _IOLBF, 0);
+    for (int i = 0; i < N || jobs; ) {
+        if (i < N && argc > 1 && !strstr(TEST[i].name, argv[1])) { i++; continue; }
+        if (i < N && jobs < most) {
+            pid_t p = fork();
+            if (p < 0) { perror("fork"); return 1; }
+            if (!p) {
+                time_t t = time(0);
+                checks = bad = 0;                         /* not what the others came to so far */
+                TEST[i].run();
+                if (argc > 1) printf("%s: %d checks, %d s\n", TEST[i].name, checks, (int)(time(0) - t));
+                int r[2] = {checks, bad};
+                fflush(stdout);
+                _exit(write(sum[1], r, sizeof r) == sizeof r ? 0 : 1);
+            }
+            i++; jobs++; ran++;
+            continue;
+        }
+        int st, r[2];
+        if (wait(&st) < 0) { perror("wait"); return 1; }
+        jobs--;
+        if (st) { broke++; continue; }                    /* a crash has said what it was already */
+        if (read(sum[0], r, sizeof r) == sizeof r) { checks += r[0]; bad += r[1]; done++; }
+    }
+    if (broke || done != ran || !ran) { printf("rules: %d of %d tests did not end\n", ran - done, ran); bad++; }
     printf("rules: %d checks, %d wrong\n", checks, bad);
     return bad > 0;
 }
