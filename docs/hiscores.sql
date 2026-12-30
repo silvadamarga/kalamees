@@ -123,6 +123,7 @@ end $$;
 -- away (winter_dies() in src/game.c). It is only a forecast: until then the time grows with the clock, after it
 -- the winter shows as ended, and nothing is stored, so a player who comes back alive (or kept playing offline)
 -- is alive again with the time the game sends.
+-- A winter without a single record fish shows to others only once it is over two days (2880 minutes) long.
 -- fish, cm, g: that player's biggest fish. Replaces top_winters, top_bears and best_fish, which stay for old pages.
 create or replace function public.hiscores(p_player uuid default null)
 returns table(list smallint, rank integer, name text, minutes integer, mode smallint, alive boolean, mine boolean,
@@ -138,14 +139,17 @@ as $function$
     from winters v
   ), w as (
     select x.player, x.name, x.mode, x.harsh, x.at, x.began, x.going and (x.dies is null or x.by_now < x.dies) as alive,
-      case when x.going and x.dies is not null then least(x.by_now, x.dies) else x.minutes end as minutes
+      case when x.going and x.dies is not null then least(x.by_now, x.dies) else x.minutes end as minutes,
+      exists (select 1 from fish_records f where f.player = x.player) as caught
     from x
   ), best as (
     select 0 as list, a.player, a.name, a.minutes, a.mode, a.at, a.began, a.alive, a.minutes as score
-    from (select distinct on (w.player) * from w where not w.harsh and w.minutes > 0 order by w.player, w.minutes desc, w.at) a
+    from (select distinct on (w.player) * from w where not w.harsh and w.minutes > 0
+      and (w.caught or w.minutes > 2880 or w.player = p_player) order by w.player, w.minutes desc, w.at) a
     union all
     select 1, a.player, a.name, a.minutes, a.mode, a.at, a.began, a.alive, a.minutes
-    from (select distinct on (w.player) * from w where w.harsh and w.minutes > 0 order by w.player, w.minutes desc, w.at) a
+    from (select distinct on (w.player) * from w where w.harsh and w.minutes > 0
+      and (w.caught or w.minutes > 2880 or w.player = p_player) order by w.player, w.minutes desc, w.at) a
     union all
     select 2, a.player, a.name, a.minutes, a.mode, a.at, null, false, -a.minutes
     from (select distinct on (b.player) * from bear_runs b order by b.player, b.minutes, b.at) a
