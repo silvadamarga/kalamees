@@ -27,7 +27,7 @@ static void sane(void)
     MUST(S.ndry <= MAX_DRY && S.nsmoke <= MAX_SMOKE && S.nlying <= NLYING);
     MUST(S.npack <= pack_size());
     MUST(S.sil_arrows <= S.arrows);
-    MUST(S.rooms <= NROOMS && S.mode <= 2);
+    MUST(S.rooms <= NROOMS && (S.mode == 0 || S.mode == 2) && S.core <= CORE_WERE);
     for (int i = 0; i < S.npack; i++) MUST(S.pack[i].k != IT_NONE);
     for (int i = 0; i < S.ncellar; i++) MUST(S.cellar[i].k != IT_NONE);
     for (int k = 0; k < long_fish(); k++) MUST(S.on_hook[k] && S.on_hook[k] < NFISH);
@@ -80,12 +80,14 @@ static void gifts(void)
     tent_ice();
 }
 
+static int core;
 static void play(int frames, int gift)
 {
     static const uint32_t KEYS[] = {BTN_LEFT, BTN_RIGHT, BTN_UP, BTN_DOWN, BTN_A, BTN_A, BTN_A, BTN_B, BTN_TIME};
     int left = 0;
     frame_no = 0;
     game_init();
+    if (core) { S.core = S.hard_all = 1; S.hp = (int8_t)hp_max(); }
     if (S.npack > pack_size()) S.pack_tier = (uint8_t)tier_max(UP_PACK);   /* the test saves have a full pack whatever its tier */
     sane();
     for (frame_no = 0; frame_no < frames; frame_no++) {
@@ -139,6 +141,7 @@ int main(int argc, char **argv)
             snprintf(name, sizeof name, "tests/saves/v%d.sav", v);
             if (!m_file(name)) { printf("no %s\n", name); return 1; }
         } else snprintf(name, sizeof name, "new winter %d", v - SAVE_VERSION);
+        core = v > SAVE_VERSION && v % 3 == 0;       /* some of the new winters are hardcore */
         play(frames, v & 1 || v <= SAVE_VERSION);
         games++;
     }

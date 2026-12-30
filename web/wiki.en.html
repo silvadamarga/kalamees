@@ -57,7 +57,7 @@
 <section id="elus">
 <h2>Staying alive</h2>
 <h3>Food</h3>
-<p>A full stomach lasts about {{dur(drain_warm_min * 100 / hunger_pct)}} with a warm stove and {{dur(drain_cold_min * 100 / hunger_pct)}} with a cold one (normal winter, day 1). It empties twice as fast outside and {{100 - sleep_pct}}% slower while you sleep. <b>With no food a heart slowly empties, in {{dur(starve_heart_min)}}. With food it fills again, just as slowly.</b> The top bar shows it.</p>
+<p>A full stomach lasts about {{dur(drain_warm_min * 10000 / hunger_pct / normal_pct)}} with a warm stove and {{dur(drain_cold_min * 10000 / hunger_pct / normal_pct)}} with a cold one (normal winter, day 1). It empties twice as fast outside and {{100 - sleep_pct}}% slower while you sleep. <b>With no food a heart slowly empties, in {{dur(starve_heart_min)}}. With food it fills again, just as slowly.</b> The top bar shows it.</p>
 <ul>
 <li>Cooked fish goes bad in {{spoil_min // 1440}} days. Raw, smoked and dried fish keep, and so does cooked fish in the cellar. ↑ opens the cellar: pick a fish, A takes it out.</li>
 <li>River fish (trout, grayling, salmon) and roe can be eaten raw. Raw river fish gives {{raw_river_pct}}% of the food of a cooked one.</li>
@@ -67,10 +67,10 @@
 <li>Every fish you eat gives bones. A fish eaten by itself at home gives only 1. Bones pay for gear, arrows and bone meal.</li>
 </ul>
 <h3>Energy</h3>
-<p>Full energy lasts {{dur(energy_out_min)}} outside and {{dur(energy_in_min)}} in the bunker. Below {{energy_tired}} you walk slower. You get it back on the bench by the lit stove ({{rest_x_stove}}x), in bed ({{rest_x_bed}}x, {{rest_x_fur}}x under the wolf fur) and in the hot smoke sauna ({{rest_x_sauna}}x). On the bench empty to {{rest_fast_to}} takes {{dur(rest_fast_min // rest_x_stove)}} and the rest {{dur(rest_slow_min * (100 - rest_fast_to) // 100 // rest_x_stove)}}, in the sauna a fifth of that. It also comes from food (+{{energy_eat}}) and from puskar, the home-made moonshine (full at once).</p>
+<p>In a normal winter full energy lasts {{dur(energy_out_min * 100 / normal_pct)}} outside and {{dur(energy_in_min * 100 / normal_pct)}} in the bunker. Below {{energy_tired}} you walk slower. You get it back on the bench by the lit stove ({{rest_x_stove}}x), in bed ({{rest_x_bed}}x, {{rest_x_fur}}x under the wolf fur) and in the hot smoke sauna ({{rest_x_sauna}}x). On the bench empty to {{rest_fast_to}} takes {{dur(rest_fast_min // rest_x_stove)}} and the rest {{dur(rest_slow_min * (100 - rest_fast_to) // 100 // rest_x_stove)}}, in the sauna a fifth of that. It also comes from food (+{{energy_eat}}) and from puskar, the home-made moonshine (full at once).</p>
 <p><b>The tent</b> is made at the workbench from birch and then stands on the far ice, at the deep end of the lake. It has a small stove. While it burns, you use no energy in the tent, also when the game is closed. Bring logs on the sled straight from the woods, as climbing down the hatch puts them in the log box. In the tent ▼ puts them in the stove, the best wood first, and goes on as at home (at the hole it jigs, so step left to the stove). A drills. The hole is always in the middle. By the lit stove, A fries all your raw fish. They can burn as at home, and soup is only made at home. The box left of the tent shows how long the fire lasts. Stand still and you sit on the bench by it, where you also jig. A log lasts {{tent_log_pct}}% as long as at home. {{tent_heat_max // 15}} spruce logs fit. You still get hungry as fast as anywhere outside.</p>
 <h3>Hearts</h3>
-<p>You have 5 hearts, or {{hard_hearts}} in a harsh winter. Hunger, the wolf and the bear take them. Rest in bed or by a warm stove and a lost one comes back every {{dur(heart_regen_min)}}, once the heart that hunger was emptying is full again. A bottle of puskar gives {{puskar_hearts}} at once. If you starve to death, you get one second chance each winter: you wake up in bed with 1 heart and without the things you carried, still hungry. The winter goes on, but the hiscores no longer count it as harsh. Starve again and the winter is over.</p>
+<p>You have 5 hearts, or {{hard_hearts}} in a harsh or hardcore winter. Hunger, the wolf and the bear take them. Rest in bed or by a warm stove and a lost one comes back every {{dur(heart_regen_min)}}, once the heart that hunger was emptying is full again. A bottle of puskar gives {{puskar_hearts}} at once. If you starve to death, you get one second chance each winter: you wake up in bed with 1 heart and without the things you carried, still hungry. The winter goes on, but the hiscores no longer count it as harsh. Starve again and the winter is over. A hardcore winter has no second chance.</p>
 <h3>When the game is closed</h3>
 <p>Leave the fisherman at home. He then feeds the stove and eats fish from the pack and the cellar by himself for as long as supplies last. A fish eaten this way fills only {{home_eat_pct}}% as much as one you eat from the pack yourself. FOOD STOCK and WOOD STOCK in the pack show how long that is.</p>
 </section>
@@ -270,7 +270,7 @@
 <li><b>The cave bear sleeps deep in its den.</b> Lay {{bear_bait}} fish before it (A; any fish, raw or not) and back off: {{dec(bear_wake_ms)}} s after the last one it comes out. You can't mine silver while it sleeps there. Every new bear sleeps too.</li>
 <li><b>Silver.</b> {{pic('c_ore')}} The veins in the wall of the bear's cave give {{ore_pieces}} pieces of ore, then have more after {{dur(ore_regrow_min)}}. Smelt the ore in the smoke sauna and use the silver at the workbench. One arrow with a silver tip fells the wolf and counts as {{bear_silver_pts}} on the cave bear, so {{-(-bear_arrows // bear_silver_pts)}} bring it down. The bow picks it by itself when either of them or the werewolf is in front of you.</li>
 <li>{{pic('libahunt', 48, 2)}} <b>The werewolf (libahunt)</b> lives in a burrow behind the bear's den. With the winter's first bear shot and the den empty, lay a salmon there (A; raw or not) and back off: {{dec(were_wake_ms)}} s later it comes out howling, and then it charges. Only silver arrows hurt it. It takes {{were_arrows}}, they are used up, and you can't lure it out with fewer on you. It is faster than you walk, but you can outrun it, and an arrow stops it only for a moment: shoot a few, run for the rope, climb out and come back. Its wounds stay. Once out, it roams the whole cave, even under the rope, and you can see it from the forest above: climb down when it is far off. Until its first wound it keeps near the den while you are down there. Mine more silver while it is far away. {{dur(were_respawn_min)}} after you kill it it is back and roams the whole cave, with no salmon this time, and no new bear moves in that winter. You get {{bones_were}} bones and a fang {{pic('i_fang')}}, which you keep even if a beast gets you (it has no use yet), and the first time a glowing crystal {{pic('i_crystal')}}, which becomes your headlamp for the darkest forest, and for the rest of the winter the wolf doesn't attack you.</li>
-<li><b>If the wolf, the bear or the werewolf brings you down,</b> the winter does not end. You wake up in bed with 1 heart, but lose everything you carried: the pack, logs, arrows, potatoes, bones, puskar and skis. Take your supplies home before you hunt.</li>
+<li><b>If the wolf, the bear or the werewolf brings you down,</b> the winter does not end, unless it is a hardcore one. You wake up in bed with 1 heart, but lose everything you carried: the pack, logs, arrows, potatoes, bones, puskar and skis. Take your supplies home before you hunt.</li>
 </ul>
 </section>
 
@@ -280,17 +280,17 @@
 <div class="cold" role="img" aria-label="Extra use from the cold by day: rises until day {{peak_day}}, stays there until day {{peak_end_day}} and falls to {{spring_cold_pct}}% of that by day {{spring_day}}">{{cold_chart()}}</div>
 <p class="ax"><span>Day 1</span><span>Day {{spring_day}}</span></p>
 <div class="scroll"><table>
-<thead><tr><th>Day</th><th>Cold</th><th>Easy</th><th>Normal</th><th>Harsh</th><th>Clear and frosty</th></tr></thead>
+<thead><tr><th>Day</th><th>Cold</th><th>Normal</th><th>Harsh</th><th>Hardcore</th><th>Clear and frosty</th></tr></thead>
 <tbody>
 {{day_table()}}
 </tbody></table></div>
-<p>Easy, Normal and Harsh show how fast food and wood run out in that winter. The weather adds to the wood use on top.</p>
+<p>Normal, Harsh and Hardcore show how fast food and wood run out in that winter. The weather adds to the wood use on top.</p>
 <h3>Three winters</h3>
-<p>You can change the difficulty in the GAME menu at any time. If you pick a harsh winter, the extra hearts go when you close the menu.</p>
+<p>You can change the difficulty in the GAME menu at any time, but hardcore only in the first hour of a winter. If you pick a harsh or hardcore winter, the extra hearts go when you close the menu.</p>
 <ul>
-<li><b>Easy winter:</b> {{easy_pct}}% use. Every morning at {{gift_hour}} the neighbour brings logs or a smoked perch.</li>
-<li><b>Normal winter:</b> 100% use.</li>
+<li><b>Normal winter:</b> {{normal_pct}}% use.</li>
 <li><b>Harsh winter:</b> {{hard_pct}}% use, only {{hard_hearts}} hearts and its own record table. Your first game starts as a harsh winter.</li>
+<li><b>Hardcore winter:</b> {{core_pct}}% use, {{hard_hearts}} hearts and one life. There is no second chance, and the wolf, the bear and the werewolf end the winter. If you close the menu on another winter, there is no way back.</li>
 </ul>
 <h3>Weather</h3>
 <p>The weather changes every {{dur(wx_period_min)}} and moves in waves of {{wx_wave}} changes. In each kind of weather one fish bites especially well: at its own depth at least {{hot_pct}}% of the catches are that fish.</p>
@@ -299,17 +299,18 @@
 <tbody>
 {{weather_table()}}
 </tbody></table></div>
-<p>In a normal winter cold weather comes from day {{wx_cold_day}} and harsh weather from day {{wx_harsh_day}}. In an easy winter this is {{easy_wx_days}} days later, in a harsh one {{hard_wx_days}} days sooner.</p>
+<p>In a normal winter cold weather comes from day {{wx_cold_day}} and harsh weather from day {{wx_harsh_day}}. In a harsh or hardcore winter this is {{hard_wx_days}} days sooner.</p>
 </section>
 
 <section id="raadio">
 <h2>Radio and records</h2>
-<p>The radio has six pages. Turn them with ◀ and ▶:</p>
+<p>The radio has seven pages. Turn them with ◀ and ▶:</p>
 <ul>
 <li>weather, news and tips</li>
 <li>record fish: the biggest of each kind this winter and among all players</li>
 <li>biggest this week: each player's heaviest fish of the week, of any kind. A new list starts every Monday</li>
 <li>longest harsh winter: only those played harsh all the way</li>
+<li>longest hardcore winter: one life, no second chance. In the harsh list their names are red</li>
 <li>werewolf speedrun: who killed the werewolf soonest after the start of the winter. Until somebody has, it is the bear speedrun: the same with the first cave bear</li>
 <li>respect: those Mother Nature respects most</li>
 </ul>

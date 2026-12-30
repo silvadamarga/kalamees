@@ -39,9 +39,10 @@ int plat_world_record(int fish, char *name, int *cm, uint32_t *g);
  * the player's best of the week (Monday to Sunday, UTC). Read it as list 5 of plat_top_winter, the fish itself with plat_top_info. */
 void plat_send_catch(int fish, const char *name, int cm, uint32_t g);
 /* Longest winters (Silver): send this winter (id = its weather seed) now and then while it lasts and
- * when it ends; harsh = played harsh all the way; dies = the minutes it will last if the player stays away
+ * when it ends; harsh = 1 played harsh all the way, 2 a hardcore one (one life); dies = the minutes it will last if the player stays away
  * (0 = unknown), so the lists know a death before the game is opened again (Dec 22). Read row i of list 1 (harsh; list 0, those not harsh all the way,
  * is not shown since Dec 26): returns its place (1..), 0 = no row; flags 1 = still going, 2 = this player's.
+ * List 7: the longest hardcore winters; mode 3 = a hardcore one, in list 1 too.
  * The first rows are the best 50, a row past them is this player's own place. No network: 0. */
 #define TOP_MAX 51
 void plat_send_winter(uint32_t id, const char *name, int mode, int harsh, int32_t minutes, int alive, int32_t dies);

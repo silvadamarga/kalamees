@@ -277,7 +277,7 @@ const env = {
     return r.mine ? 2 : 1;
   },
   js_send_catch: (f, p, cm, g) => online.landed(f, cstr(p), cm, g >>> 0),
-  js_send_winter: (id, p, mode, harsh, min, alive, dies) => online.winter(id >>> 0, cstr(p), mode, !!harsh, min, !!alive, dies),
+  js_send_winter: (id, p, mode, harsh, min, alive, dies) => online.winter(id >>> 0, cstr(p), mode, harsh, min, !!alive, dies),
   js_send_bear: (id, p, mode, min) => online.run('submit_bear', id >>> 0, cstr(p), mode, min),
   js_send_respect: (p, n) => online.respect(cstr(p), n),
   js_send_were: (id, p, mode, min) => online.run('submit_were', id >>> 0, cstr(p), mode, min),
@@ -303,7 +303,7 @@ const cstr = (p) => { const u = new Uint8Array(mem.buffer, p, 8); let s = ''; fo
 const online = {
   url: 'https://sojgudqwywecoctevxzs.supabase.co/rest/v1/rpc/',
   key: 'sb_publishable_xwYDPKYv9xqsc8UQzX4P6g_3c3oR-lm',
-  best: {}, top: [[], [], [], [], [], [], []], timer: 0, last: 0,
+  best: {}, top: [[], [], [], [], [], [], [], []], timer: 0, last: 0,
   player() {
     let id = store.get('kalamees.player.v1');
     if (!id) {
@@ -320,10 +320,10 @@ const online = {
   },
   load() {
     this.last = Date.now();
-    /* every list in one call (Dec 22): the best 50 with facts for the picked row; list 3 is the record fish, 4 the werewolf speedrun, 5 this week's biggest fish, 6 respect */
+    /* every list in one call (Dec 22): the best 50 with facts for the picked row; list 3 is the record fish, 4 the werewolf speedrun, 5 this week's biggest fish, 6 respect, 7 the longest hardcore winters */
     this.call('hiscores', { p_player: this.player() }).then((rows) => {
       if (!Array.isArray(rows)) { this.loadOld(); return; }
-      const t = [[], [], [], [], [], [], []], b = {};
+      const t = [[], [], [], [], [], [], [], []], b = {};
       for (const r of rows) if (r.list === 3) b[r.fish] = r; else (t[r.list] || []).push(r);
       this.top = t; this.best = b;
       const c = this.weekBest(), mine = t[5].find((r) => r.mine);
@@ -353,7 +353,8 @@ const online = {
   },
   winter(id, name, mode, harsh, min, alive, dies) {
     if (!/^[A-Z0-9 ]{1,5}$/.test(name)) return;
-    this.call('submit_winter', { p_player: this.player(), p_winter: id, p_name: name, p_mode: mode, p_harsh: harsh, p_minutes: min, p_alive: alive, p_dies: dies });
+    this.call('submit_winter', { p_player: this.player(), p_winter: id, p_name: name, p_mode: mode, p_harsh: !!harsh, p_minutes: min, p_alive: alive, p_dies: dies,
+      ...(harsh === 2 && { p_hardcore: true }) });   /* only then: a server without the new SQL still takes the others */
     clearTimeout(this.timer); this.timer = setTimeout(() => this.load(), 3000);
   },
   /* This week's biggest fish (Silver, Dec 26): the player's heaviest of the week waits here until the server has it.

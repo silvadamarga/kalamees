@@ -2,6 +2,7 @@
 begin;
 
 alter table public.winters add column if not exists dies integer;
+alter table public.winters add column if not exists hardcore boolean not null default false;
 
 -- submit_winter with the forecast; the one without p_dies stays for old pages
 create or replace function public.submit_winter(p_player uuid, p_winter bigint, p_name text, p_mode integer,
@@ -11,11 +12,27 @@ as $function$
 begin
   perform submit_winter(p_player, p_winter, p_name, p_mode, p_harsh, p_minutes, p_alive);
   update winters set dies = case when p_alive and p_dies >= p_minutes and p_dies <= p_minutes + 43200
-      then minutes + p_dies - p_minutes end     -- 43200: MAX_CATCHUP; 0 = the game does not know
+      then minutes + p_dies - p_minutes end,     -- 43200: MAX_CATCHUP; 0 = the game does not know
+      hardcore = hardcore and not alive
     where player = p_player and winter = p_winter;
 end $function$;
 revoke all on function public.submit_winter(uuid, bigint, text, integer, boolean, integer, boolean, integer) from public;
 grant execute on function public.submit_winter(uuid, bigint, text, integer, boolean, integer, boolean, integer) to anon, authenticated;
+
+-- Hardcore winters (Silver, Dec 30): harsh with one life. The page calls this one only for a winter that is hardcore, so everything else
+-- works without it. A winter that isn't hardcore any more comes through the function above, which takes the mark away again. An ended
+-- winter keeps the mark it ended with.
+create or replace function public.submit_winter(p_player uuid, p_winter bigint, p_name text, p_mode integer,
+  p_harsh boolean, p_minutes integer, p_alive boolean, p_dies integer, p_hardcore boolean)
+returns void language plpgsql security definer set search_path to 'public'
+as $function$
+begin
+  perform submit_winter(p_player, p_winter, p_name, p_mode, p_harsh, p_minutes, p_alive, p_dies);
+  update winters set hardcore = coalesce(p_hardcore and p_harsh, false)
+    where player = p_player and winter = p_winter and alive = p_alive;
+end $function$;
+revoke all on function public.submit_winter(uuid, bigint, text, integer, boolean, integer, boolean, integer, boolean) from public;
+grant execute on function public.submit_winter(uuid, bigint, text, integer, boolean, integer, boolean, integer, boolean) to anon, authenticated;
 
 -- Werewolf speedrun (Dec 25): minutes from a winter's start to its werewolf. Only submit_were writes here and only
 -- hiscores() reads it (RLS on, no policies). The first time of a winter is kept; the game sends it again at every start
@@ -118,11 +135,15 @@ end $$;
 -- all the way (only old pages show it since Dec 26), 1 longest harsh (Silver, Dec 23: split, so that a player who died in a harsh winter gets a second
 -- chance with a normal one; before, list 0 had every winter), 2 bear speedrun (the best 50 of each, each player once, plus the caller's own row), 3 the record fish (rank = fish), 4 werewolf speedrun (as 2),
 -- 5 this week's biggest fish (the best 50 and the caller's own row), 6 respect (as 5, the points in minutes).
+-- 7 longest hardcore winters (Dec 30), which are in list 1 too; mode is 3 for them.
 -- began_h / seen_h: hours since the winter began / the player was last seen (bear, werewolf: killed, fish: caught, respect: earned).
 -- winters.dies: the minutes a winter will last if its player stays away, worked out by the game when it is put
 -- away (winter_dies() in src/game.c). It is only a forecast: until then the time grows with the clock, after it
 -- the winter shows as ended, and nothing is stored, so a player who comes back alive (or kept playing offline)
 -- is alive again with the time the game sends.
+-- Lists 0 and 1 leave out a winter of at most 2 days (2880 minutes) whose player has no fish in fish_records (Dec 30): bots that
+-- only opened the page filled them, and a winter nobody touches ends after 2307 minutes. Nothing is deleted: the player still
+-- sees their own row, and everybody does after the first fish.
 -- fish, cm, g: that player's biggest fish. Replaces top_winters, top_bears and best_fish, which stay for old pages.
 create or replace function public.hiscores(p_player uuid default null)
 returns table(list smallint, rank integer, name text, minutes integer, mode smallint, alive boolean, mine boolean,
@@ -137,15 +158,22 @@ as $function$
       v.minutes + floor(extract(epoch from now() - v.at) / 60)::int as by_now   -- a game minute is a real one
     from winters v
   ), w as (
-    select x.player, x.name, x.mode, x.harsh, x.at, x.began, x.going and (x.dies is null or x.by_now < x.dies) as alive,
-      case when x.going and x.dies is not null then least(x.by_now, x.dies) else x.minutes end as minutes
+    select x.player, x.name, case when x.harsh and x.hardcore then 3 else x.mode end as mode, x.harsh, x.hardcore, x.at, x.began, x.going and (x.dies is null or x.by_now < x.dies) as alive,
+      case when x.going and x.dies is not null then least(x.by_now, x.dies) else x.minutes end as minutes,
+      exists (select 1 from fish_records f where f.player = x.player) as caught
     from x
   ), best as (
     select 0 as list, a.player, a.name, a.minutes, a.mode, a.at, a.began, a.alive, a.minutes as score
-    from (select distinct on (w.player) * from w where not w.harsh and w.minutes > 0 order by w.player, w.minutes desc, w.at) a
+    from (select distinct on (w.player) * from w where not w.harsh and w.minutes > 0
+      and (w.caught or w.minutes > 2880 or w.player = p_player) order by w.player, w.minutes desc, w.at) a
     union all
     select 1, a.player, a.name, a.minutes, a.mode, a.at, a.began, a.alive, a.minutes
-    from (select distinct on (w.player) * from w where w.harsh and w.minutes > 0 order by w.player, w.minutes desc, w.at) a
+    from (select distinct on (w.player) * from w where w.harsh and w.minutes > 0
+      and (w.caught or w.minutes > 2880 or w.player = p_player) order by w.player, w.minutes desc, w.at) a
+    union all
+    select 7, a.player, a.name, a.minutes, a.mode, a.at, a.began, a.alive, a.minutes
+    from (select distinct on (w.player) * from w where w.harsh and w.hardcore and w.minutes > 0
+      and (w.caught or w.minutes > 2880 or w.player = p_player) order by w.player, w.minutes desc, w.at) a
     union all
     select 2, a.player, a.name, a.minutes, a.mode, a.at, null, false, -a.minutes
     from (select distinct on (b.player) * from bear_runs b order by b.player, b.minutes, b.at) a

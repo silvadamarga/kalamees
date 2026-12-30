@@ -21,7 +21,7 @@ as an app on Android).
 - Crafting at the workbench: rod, sled, bow and arrows, skis
 - Hunting in the woods, and a cave bear boss in the dark forest
 - Weather forecasts and news on the radio, plus online records for the biggest fish and longest winters
-- Easy, normal and harsh winters
+- Normal, harsh and hardcore winters (hardcore: one life)
 - English and Estonian
 
 How the game's systems fit together, with the numbers behind them: **[GUIDE.md](GUIDE.md)**.

@@ -31,6 +31,7 @@ static long long moved(const char *name, int i, long long v)
     if (!strcmp(name, "bones") && from < 19 && count("bonemeal")) return v + 7;   /* bone meal became bones */
     if (!strcmp(name, "bonemeal") && from < 19) return 0;
     if (!strcmp(name, "tier") && from < 22 && (i == UP_BOW || i == UP_ARROWS)) return 0;   /* were other upgrades */
+    if (!strcmp(name, "mode") && v == 1) return 0;            /* the easy winter is gone (Dec 30) */
     if (!strcmp(name, "tampered") && from < 36) return 0;
     if (!strcmp(name, "sil_kirp")) return 0;                  /* the silver kirp is gone, its silver came back */
     if (!strcmp(name, "silver") && count("sil_kirp")) return v + 3;

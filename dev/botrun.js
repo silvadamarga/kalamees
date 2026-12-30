@@ -4,7 +4,7 @@
 globalThis.BotRun = class BotRun {
   static STEP = 20;                     /* ms a frame */
   static IDLE = 100;                    /* ...while the bot only sits and waits; the game takes no longer ones */
-  /* o: seed, mode 0 normal 1 easy 2 harsh, style (a row of STYLE in bot.inc), session and away in minutes (0 = no breaks),
+  /* o: seed, mode 0 normal 2 harsh 3 hardcore, style (a row of STYLE in bot.inc), session and away in minutes (0 = no breaks),
    * hour the winter starts at, tune {knob: value}; on: {present(ptr), tone(f, ms)} */
   static async make(wasm, o, on = {}) {
     const r = new BotRun();

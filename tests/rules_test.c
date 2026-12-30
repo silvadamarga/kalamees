@@ -38,38 +38,104 @@ static void newer_save_stays_offline(void)
     CHECK(m_sent == 0);
 }
 
+/* A in the menu until it is this winter: 0 normal, 2 harsh, 3 hardcore. How many presses it took, 0: never. */
+static int step_to(int mode)
+{
+    for (int i = 1; i <= 4; i++) { press(BTN_A); if ((hardcore() ? 3 : S.mode) == mode) return i; }
+    return 0;
+}
+static void menu_mode(void) { press(BTN_GAME); menu_to(MI_MODE); }
 /* Stepping through the winters in the menu and back to harsh is still a harsh winter, in the first menu and later. */
 static void harsh_and_back_is_harsh(void)
 {
     first_start();
-    menu_to(MI_MODE); press(BTN_A); press(BTN_A); press(BTN_A);
-    CHECK(S.mode == 2);
+    menu_to(MI_MODE); CHECK(step_to(3) == 1 && step_to(0) == 1 && step_to(2) == 1);
     press(BTN_B);
-    CHECK(S.hard_all);
+    CHECK(S.mode == 2 && S.hard_all && !hardcore());
 
     first_start();                        /* taking your time over it in the first menu */
-    menu_to(MI_MODE); press(BTN_A); minutes(5); press(BTN_A); press(BTN_A); press(BTN_B);
+    menu_to(MI_MODE); step_to(0); minutes(5); step_to(2); press(BTN_B);
     CHECK(S.mode == 2 && S.hard_all);
 
     winter(); minutes(90);
-    press(BTN_GAME); menu_to(MI_MODE); press(BTN_A); minutes(1); press(BTN_A); press(BTN_A); press(BTN_B);
+    menu_mode(); CHECK(step_to(0) == 1); minutes(1); CHECK(step_to(2) == 1); press(BTN_B);
     CHECK(S.mode == 2 && S.hard_all);
 }
 static void easier_is_not_harsh(void)
 {
     first_start();
-    menu_to(MI_MODE); press(BTN_A); press(BTN_B);
-    CHECK(S.mode != 2 && !S.hard_all);
+    menu_to(MI_MODE); step_to(0); press(BTN_B);
+    CHECK(S.mode == 0 && !S.hard_all);
 
     winter(); minutes(90);
-    press(BTN_GAME); menu_to(MI_MODE); press(BTN_A); press(BTN_B);
+    menu_mode(); step_to(0); press(BTN_B);
     CHECK(!S.hard_all);
-    press(BTN_GAME); menu_to(MI_MODE); press(BTN_A); press(BTN_A); press(BTN_B);
+    menu_mode(); step_to(2); press(BTN_B);
     CHECK(S.mode == 2 && !S.hard_all);    /* no way back */
 
     winter(); minutes(90);                /* the menu left open on an easier winter */
-    press(BTN_GAME); menu_to(MI_MODE); press(BTN_A); minutes(3); press(BTN_A); press(BTN_A); press(BTN_B);
+    menu_mode(); step_to(0); minutes(3); step_to(2); press(BTN_B);
     CHECK(S.mode == 2 && !S.hard_all);
+}
+
+/* The hardcore winter (Dec 30): picked in the first hour, left for good, and one life. */
+static void hardcore_winter(void)
+{
+    first_start(); menu_to(MI_MODE); CHECK(step_to(3) == 1); press(BTN_B);
+    CHECK(hardcore() && S.hard_all && S.hp == TUN.hard_hearts && mode_pct() == TUN.core_pct);
+    S.food = FOOD_MAX; S.stove = 500;
+}
+static void hardcore_pick(void)
+{
+    hardcore_winter();
+    game_suspend(); start(); CHECK(hardcore());                 /* kept in the save */
+
+    winter(); minutes(CORE_PICK_MIN);                           /* too late */
+    menu_mode(); CHECK(!step_to(3)); press(BTN_B); CHECK(!hardcore());
+
+    first_start(); menu_to(MI_MODE); step_to(0); press(BTN_B);  /* begun as a normal one, but still the first hour */
+    minutes(30); menu_mode(); CHECK(step_to(3)); press(BTN_B);
+    CHECK(hardcore() && S.hard_all && S.hp == TUN.hard_hearts);
+
+    hardcore_winter(); minutes(90);                             /* looking through the others and back */
+    menu_mode(); CHECK(step_to(0) == 1 && mode_pct() == TUN.normal_pct && step_to(2) == 1 && mode_pct() == TUN.hard_pct && step_to(3) == 1); press(BTN_B);
+    CHECK(hardcore());
+    for (int to = 0; to <= 2; to += 2) {
+        hardcore_winter(); minutes(90);                         /* the menu shut on another: no way back */
+        menu_mode(); step_to(to); press(BTN_B); CHECK(!hardcore() && S.hard_all == (to == 2));
+        menu_mode(); CHECK(!step_to(3)); press(BTN_B);
+        hardcore_winter(); minutes(90);                         /* nor after a while on another with the menu open */
+        menu_mode(); step_to(to); minutes(3); CHECK(!step_to(3)); press(BTN_B); CHECK(!hardcore());
+    }
+    hardcore_winter(); minutes(90);                             /* an old page gave it a second chance, or a softer winter */
+    S.second = 1; CHECK(!hardcore()); game_suspend(); start(); CHECK(!S.core);
+    hardcore_winter(); S.hard_all = 0; CHECK(!hardcore()); game_suspend(); start(); CHECK(!S.core);
+}
+static void hardcore_one_life(void)
+{
+    static const char *const MSG = "GOT YOU";
+    for (int who = CORE_WOLF; who <= CORE_WERE; who++) {
+        hardcore_winter(); minutes(150); S.food = FOOD_MAX; S.hp = 0; S.npack = 2;
+        m_sent = 0; m_harsh = m_alive = -1;
+        beast_got_you(MSG, who);
+        CHECK(S.dead && S.core == who && S.npack == 2 && S.core_best == 2 && !second_ok());
+        memset(&S, 0, sizeof S); game_init(); frames(2);        /* the page closed at that moment: still over */
+        CHECK(S.dead && S.core == who && hardcore() && m_harsh == 2 && m_alive == 0);
+        frames(101); press(BTN_A);                              /* A is no second chance but a new winter, hardcore too */
+        CHECK(!S.dead && !S.second && S.t == S.born && hardcore() && S.core == 1 && S.core_best == 2 && S.hard_record >= 150);
+    }
+    hardcore_winter(); S.food = 0; S.hp = 1; S.npack = S.ncellar = 0; S.starve_acc = TUN.starve_heart_min - 1;   /* starved */
+    minutes(1); CHECK(S.dead && S.core == 1 && !second_ok());
+
+    winter(); minutes(5); S.hp = 0; beast_got_you(MSG, CORE_WOLF);     /* any other winter goes on, as before */
+    CHECK(!S.dead && S.hp == 1 && !S.npack && !S.core && S.asleep);
+    winter(); S.dead = 1; S.hp = 0; CHECK(second_ok());
+}
+/* A winter being played on easy goes on as a normal one (Dec 30). */
+static void easy_becomes_normal(void)
+{
+    winter(); S.mode = 1; S.hard_all = 0; game_suspend(); start();
+    CHECK(S.mode == 0 && mode_pct() == TUN.normal_pct && hp_max() == 5);
 }
 
 /* The device's clock set back a year: a line in the water waits as long as it would have, the net has no time to move. */
@@ -437,7 +503,7 @@ static void forecast_keeps_up(void)
     S.cellar[1].k = IT_PR; CHECK(food_idle_min() == food_idle_work());
     S.box[TR_BIRCH] += 9; CHECK(food_idle_min() == food_idle_work());
     S.food /= 2; CHECK(food_idle_min() == food_idle_work());
-    S.mode = 1; CHECK(food_idle_min() == food_idle_work());
+    S.mode = 0; CHECK(food_idle_min() == food_idle_work());
     S.npack = 0; CHECK(food_idle_min() == food_idle_work());
     for (int i = 0; i < 300; i++) { minutes(7); CHECK(food_idle_min() == food_idle_work()); }
 }
@@ -1490,7 +1556,7 @@ static void bed_and_clothes(void)
     set_px(CLOTHES_X + 20); press(BTN_A); CHECK(R.char_open && !S.asleep); R.char_open = 0;
     S.low = 0; S.asleep = 1; S.px = OFS + 484; bed_below(); CHECK(S.low == 1 && S.under == 2 && S.px == BED_SPOT && S.asleep);   /* asleep in the old bed */
     S.asleep = 0; S.under = 1; S.px = OFS + 484; bed_below(); CHECK(S.under == 1 && S.px == OFS + 484);
-    beast_got_you("X"); CHECK(S.asleep && S.under == 2 && S.px == BED_SPOT && at_bed(px()));
+    beast_got_you("X", CORE_WOLF); CHECK(S.asleep && S.under == 2 && S.px == BED_SPOT && at_bed(px()));
 }
 /* How much energy a minute of rest gives: the stove 2x, the bed 5x, the sauna 10x (Silver, Dec 27). */
 static int rested(int from)
@@ -1630,6 +1696,9 @@ int main(void)
     b_stops();
     reel_tells_the_pull();
     home_meals_fill_less();
+    hardcore_pick();
+    hardcore_one_life();
+    easy_becomes_normal();
     printf("rules: %d checks, %d wrong\n", checks, bad);
     return bad > 0;
 }

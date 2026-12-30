@@ -1,6 +1,6 @@
 // Bots of different play styles (src/bot.inc) play many winters from the start, fast and without pictures, side by side.
 // Needs ./build_dev.sh first. Nothing goes online.
-//   node tools/bot.mjs [--n 20] [--hours 24] [--seed 1] [--mode harsh|normal|easy] [--style all|lumberjack|...]
+//   node tools/bot.mjs [--n 20] [--hours 24] [--seed 1] [--mode harsh|normal|hardcore] [--style all|lumberjack|...]
 //                      [--session 30 --away 240] [--hour 10] [--tune name=value,name=value] [--json]
 // --n: winters for each style. All styles: the middle winter of each. One style: also its quickest and slowest.
 // --session and --away: minutes played before a break, and minutes away. Without them it plays without a break.
@@ -22,9 +22,9 @@ if (!isMainThread) {
     else if (k in a && process.argv[i + 1] !== undefined) a[k] = process.argv[++i];
     else { console.error(`don't know ${process.argv[i]}, see the top of tools/bot.mjs`); process.exit(2); }
   }
-  const mode = ['normal', 'easy', 'harsh'].indexOf(a.mode), styles = await BotRun.styles(wasm());
+  const mode = ['normal', '', 'harsh', 'hardcore'].indexOf(a.mode), styles = await BotRun.styles(wasm());
   const pick = a.style === 'all' ? styles.map((_, i) => i) : [styles.findIndex((s) => s.name.toLowerCase() === a.style.toLowerCase())];
-  if (mode < 0 || pick[0] < 0) { console.error(`--mode harsh, normal or easy; --style all, ${styles.map((s) => s.name.toLowerCase()).join(', ')}`); process.exit(2); }
+  if (mode < 0 || pick[0] < 0) { console.error(`--mode harsh, normal or hardcore; --style all, ${styles.map((s) => s.name.toLowerCase()).join(', ')}`); process.exit(2); }
   const tune = Object.fromEntries(a.tune.split(',').filter(Boolean).map((s) => { const [k, v] = s.split('='); return [k.trim(), Math.round(+v)]; }));
   const o = { mode, session: +a.session, away: +a.away, hour: +a.hour, hours: +a.hours, tune };
   const bad = (await BotRun.make(wasm(), { ...o, style: 0, seed: 1 })).badTune;

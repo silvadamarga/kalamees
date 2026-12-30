@@ -33,6 +33,17 @@ for (const [what, s] of [['cut off', b64(signed.subarray(0, 3000))], ['cut off i
   load(`damaged, ${what}, no backup`, s, null, null, null);
   load(`good, backup damaged, ${what}`, G, s, signed, G);
 }
+// A hardcore winter (harsh = 2 from the game) goes out with its mark; any other without it, as a server without the new SQL knows no p_hardcore.
+{
+  const sent = [], call = (fn, body) => sent.push([fn, body]);
+  const winter = new Function('setTimeout', 'clearTimeout', `return { ${cut('  winter(id, name, mode', '\n  },')} } };`)(() => 0, () => {}).winter;
+  for (const harsh of [0, 1, 2]) winter.call({ call, player: () => 'P', load() {} }, 7, 'HELAM', harsh ? 2 : 0, harsh, 90, true, 500);
+  const ok = sent.length === 3 && sent.every(([fn, b], i) => fn === 'submit_winter' && b.p_harsh === i > 0 && b.p_minutes === 90 && (i === 2 ? b.p_hardcore === true : !('p_hardcore' in b)));
+  checks++; if (!ok) { bad++; console.log('the page sends winters wrong: ' + JSON.stringify(sent)); }
+  for (const from of ['best: {}, top: [', 'const t = [']) {        // a place for every list of hiscores(), 0 to 7
+    checks++; if (cut(from, ']]').split('[]').length + cut(from, ']]').endsWith('[') - 1 !== 8) { bad++; console.log(`web/shell.html: "${from}" has no place for list 7`); }
+  }
+}
 // The keyboard: which keys the game takes and which it leaves to the page and the browser.
 const keys = cut('const KEYS =', "addEventListener('blur'");
 const press = (e, before = 0) => {

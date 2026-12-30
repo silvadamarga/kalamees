@@ -19,31 +19,31 @@ back when the flags are up.
 
 ## The bars
 
-**Food.** A full bar lasts about 9 h with the stove lit, 6 h with it cold (normal winter). Outside it drains twice as fast,
+**Food.** A full bar lasts about 7 h with the stove lit, 5 h with it cold (normal winter). Outside it drains twice as fast,
 and asleep in bed at 75% (50% under the wolf fur). **With no food a heart slowly empties, in 12 h. With food it fills again, just as slowly.** The top bar shows it.
 If you starve, you get **one second chance each winter** (A on the last screen; B starts a new winter): you wake up in bed with 1 heart and
-without what you carried, as after the bear, and still hungry. The winter goes on, but the hiscores no longer count it as harsh. You start a winter at 80 of 100.
+without what you carried, as after the bear, and still hungry. The winter goes on, but the hiscores no longer count it as harsh. A hardcore winter has no second chance. You start a winter at 80 of 100.
 
 What a cooked, middle-sized fish is worth, in time with the stove lit (normal winter):
 
 | Fish | Food | Bones | Where |
 |---|---|---|---|
-| Roach | 15 min | 1 | lake, jigging near the ice |
-| Perch | 23 min | 1 | lake, jigging at any depth, fewest near the ice |
-| Ruff | 12 min | 1 | lake, jigging at the bottom |
-| Whitefish | 1 h 25 min | 1 | lake, jigging half way down, mostly without tapping A |
-| Bream | 1 h 10 min | 2 | lake, jigging at the bottom, most under the far ice |
-| Grayling | 1 h 48 min | 1 | river, best near the ice, from Fishing 10 |
-| Ide | 1 h 40 min | 2 | lake, jigging near the ice, now and then |
-| Eel | 1 h 55 min | 1 | the black river, jigging, best at the bottom, from Fishing 20 |
-| Trout | 2 h 20 min | 2 | river, a line or jigging at the bottom, from Fishing 10; black river, jigging near the ice |
-| Pike | 2 h 20 min | 3 | lake, baited line, best with a roach |
-| Zander | 2 h 20 min | 3 | lake, baited line, or a fast jig at the bottom |
-| Burbot | 2 h 20 min | 2 | lake, baited line, best with a ruff and at night; black river, baited line or jigging at the bottom |
-| Asp | 3 h 28 min | 4 | the black river, a fast jig near the ice, seldom a baited line, from Fishing 20 |
-| Salmon | 4 h 37 min | 4 | river, seldom, from Fishing 15 |
-| Wels catfish | 5 h 23 min | 5 | the black river, a baited line while you see it there, from Fishing 20 |
-| Burnt (any) | 6 min | 1 | the stove at a low Cooking level |
+| Roach | 12 min | 1 | lake, jigging near the ice |
+| Perch | 18 min | 1 | lake, jigging at any depth, fewest near the ice |
+| Ruff | 9 min | 1 | lake, jigging at the bottom |
+| Whitefish | 1 h 8 min | 1 | lake, jigging half way down, mostly without tapping A |
+| Bream | 55 min | 2 | lake, jigging at the bottom, most under the far ice |
+| Grayling | 1 h 26 min | 1 | river, best near the ice, from Fishing 10 |
+| Ide | 1 h 20 min | 2 | lake, jigging near the ice, now and then |
+| Eel | 1 h 32 min | 1 | the black river, jigging, best at the bottom, from Fishing 20 |
+| Trout | 1 h 51 min | 2 | river, a line or jigging at the bottom, from Fishing 10; black river, jigging near the ice |
+| Pike | 1 h 51 min | 3 | lake, baited line, best with a roach |
+| Zander | 1 h 51 min | 3 | lake, baited line, or a fast jig at the bottom |
+| Burbot | 1 h 51 min | 2 | lake, baited line, best with a ruff and at night; black river, baited line or jigging at the bottom |
+| Asp | 2 h 46 min | 4 | the black river, a fast jig near the ice, seldom a baited line, from Fishing 20 |
+| Salmon | 3 h 42 min | 4 | river, seldom, from Fishing 15 |
+| Wels catfish | 4 h 18 min | 5 | the black river, a baited line while you see it there, from Fishing 20 |
+| Burnt (any) | 5 min | 1 | the stove at a low Cooking level |
 
 **A at the stove cooks every raw fish in the pack**, at home or in the ice fishing tent, the heaviest first; B or an arrow stops after the one in the pan, so the small ones can stay raw as bait.
 
@@ -56,9 +56,9 @@ fill the lines. After an hour they are smoked, also with the game off, and there
 
 To eat, open the pack (TIME), select the fish and press A. B is the bow. So small fish are mostly bait and bones. Pike and burbot are what feed you. Smoked fish gives 25% more
 food and never goes bad. Cooked fish goes bad after 2 days. Raw fish keeps. **River fish (trout, grayling, salmon) can
-be eaten raw**, right on the ice, for 80% of the cooked food. So can salmon roe: 1 roe is about 45 min of food (TIME, pick the roe, A). Raw lake fish you can't eat yourself: only the stay-at-home upkeep (below) eats it, as a last resort.
+be eaten raw**, right on the ice, for 80% of the cooked food. So can salmon roe: 1 roe is about 35 min of food (TIME, pick the roe, A). Raw lake fish you can't eat yourself: only the stay-at-home upkeep (below) eats it, as a last resort.
 
-**Energy.** A full bar lasts 1 h outside and 6 h in the bunker. Below 20 you walk slower. It only comes
+**Energy.** In a normal winter a full bar lasts 48 min outside and 4 h 48 min in the bunker. Below 20 you walk slower. It only comes
 back sitting on the bench by a lit stove, sleeping, in the hot smoke sauna, from food (+15 a meal)
 and from puskar or Kalev's thermos (full at once). The bench gives it back at 2x, the bed at 5x (7x under the wolf fur) and the sauna at 10x:
 empty to 80 takes 2 min, 48 s (34 s) and 24 s. The last 20 are slow: 12 min on the bench, 5 min in bed, 3 and a half under the wolf fur and 2 and a half in the sauna. While the game is off at home you count as sitting by the fire.
@@ -66,7 +66,7 @@ empty to 80 takes 2 min, 48 s (34 s) and 24 s. The last 20 are slow: 12 min on t
 **The ice fishing tent** is made once at the workbench from 4 birch logs. It then stands on the far ice, at the deep end of the lake, past the neighbour. While its small stove burns you use no energy
 in the tent, also with the game off. It gives none back, and food goes as fast as anywhere outside. The stove burns logs from your sled:
 DOWN in the tent (but not at its hole) puts them in, the best wood first: maple, birch, pine, spruce. As at home it goes on with the same wood until the stove is 80% full, and B stops. The sled is emptied only when you climb down the hatch, so bring the logs straight from
-the woods past it. A log lasts a little shorter than at home (90%). The stove holds 4 spruce logs, about 2 h 10 min in normal weather, and burns faster in the cold like the stove at home. The box left of the tent shows the time left. The tent has one hole, always in its middle. Stand still in the tent for 2 seconds and you sit down on its bench, by the hole, facing it and the stove; you jig from the bench too. To add a log, step left to the stove. A there fries every raw fish in the pack, as at home and with the same risk of burning; there is no soup in the tent. You can't drill close round the tent from outside. When you make the tent, a hole already inside it moves to the middle and any others there freeze over.
+the woods past it. A log lasts a little shorter than at home (90%). The stove holds 4 spruce logs, about 1 h 45 min in normal weather, and burns faster in the cold like the stove at home. The box left of the tent shows the time left. The tent has one hole, always in its middle. Stand still in the tent for 2 seconds and you sit down on its bench, by the hole, facing it and the stove; you jig from the bench too. To add a log, step left to the stove. A there fries every raw fish in the pack, as at home and with the same risk of burning; there is no soup in the tent. You can't drill close round the tent from outside. When you make the tent, a hole already inside it moves to the middle and any others there freeze over.
 
 **Running.** Tap left or right twice and you walk on by yourself; three times and you run on, 32% faster (38% on skis). It eats energy fast, 6% a second, and at
 20% you slow to a walk. Another tap, any other button or the other direction stops you, and so does opening the pack or the GAME menu.
@@ -75,21 +75,23 @@ the woods past it. A log lasts a little shorter than at home (90%). The stove ho
 
 **Hearts.** You have 5. Only starving, the wolf and the bear take them. **One comes back every 2 hours** while you rest (in bed, or on the bench by the lit stove; the game off at home counts), once the heart that hunger was emptying is full again. Puskar gives +2 at once.
 When the last heart goes the winter ends, unless the wolf or the bear took it
-(see Hunting).
+(see Hunting). In a hardcore winter it always ends.
 
-The winter (GAME menu, change it any time; it counts at once, but the 3 hearts of a harsh winter only when you close the menu) is EASY, NORMAL or HARSH. A first game starts harsh (older saves on normal moved to harsh once). One number, the
-cold, wears on food, energy and the stove's logs: 60% / 100% / 150%. Cold and harsh weather come 2 days later
-in an easy winter and 2 days sooner in a harsh one. Each has its own twist:
-- Easy winter: the neighbour helps out. Every morning at 6 he leaves 2 spruce logs in the log box, or on
-  odd days a smoked perch in your pack.
-- Normal winter: the winter as it is.
+The winter (GAME menu, change it any time; it counts at once, but the 3 hearts only when you close the menu) is NORMAL, HARSH or HARDCORE. A first game starts harsh. One number, the
+cold, wears on food, energy and the stove's logs: 125% / 165% / 200%. Cold and harsh weather come 2 days sooner in a harsh and a hardcore winter than in a normal one.
+- Normal winter: the winter as it is, with 5 hearts.
 - Harsh winter: only 3 hearts. The calendar's number is red. A winter played harsh all the way sets the HARSH WINTER BEST on the last screen. Looking through the other winters in the menu doesn't end that, closing the menu on one does.
+- Hardcore winter: 3 hearts and **one life**. Starve, or lose your last heart to the wolf, the bear or the werewolf, and the winter is over. You can only pick it in the
+  first hour of a winter. You can leave it for another winter at any time, but there is no way back: closing the menu on another winter ends it. It counts as harsh too, and has its own best
+  and its own list on the radio. The next winter after it is hardcore again, unless you pick another.
+
+The easy winter is gone (Dec 30). One that was going on became a normal one.
 
 ## Wood
 
 - Each tree gives 3 logs. Its stump grows back in 15 minutes for a spruce, 25 for a pine, 35 for a birch and an hour for a maple.
-- **Spruce**: from Woodcutting 1, about 35 min of heat a log in normal weather. **Pine**: from Woodcutting 10, 51 min.
-  **Birch**: from Woodcutting 15, 1 h 10 min and slower to chop. **Maple**: from Woodcutting 20, 1 h 33 min, the
+- **Spruce**: from Woodcutting 1, about 28 min of heat a log in normal weather (normal winter). **Pine**: from Woodcutting 10, 41 min.
+  **Birch**: from Woodcutting 15, 56 min and slower to chop. **Maple**: from Woodcutting 20, 1 h 14 min, the
   slowest; two maples stand where the dark forest begins, past the far ice. Every level above a tree's own
   makes chopping it 4% faster, down to 40% of the time.
 - **A picks the nearest tree** within a few steps, walks you to it and starts chopping, from whichever side you are on; the tree falls away from you.
@@ -366,7 +368,7 @@ up.
 The first wolf you kill gives **1 silver** (already smelted, enough to tip 10 arrows), its **fur** and its **head**, a headdress you can wear (character menu, at the clothes in the changing room: WOLF ON/OFF). Later wolves of the same winter give only bones. The fur goes on your bed: asleep under it, food
 lasts longer (drains at 50% instead of 75%) and energy comes back faster, at 7x instead of 5x.
 
-If the wolf, the bear or the werewolf takes your last heart, the winter doesn't end. You wake in bed with 1 heart and
+If the wolf, the bear or the werewolf takes your last heart, the winter doesn't end (**a hardcore one does**). You wake in bed with 1 heart and
 **lose everything you carry**: pack, sled logs, arrows, potatoes, bones, bottles, roe and your skis (make them
 again: 4 maple, 4 bones). The bunker, cellar, log box, other gear and skills stay. So store fish and logs before you go hunting.
 
@@ -493,17 +495,17 @@ The radio also reminds you of the neighbour's fishing task and how many fish he 
 B shows the record fish: every kind's biggest this winter, and in the EVER column the biggest anyone
 has caught online and the angler's name (yellow when it is yours; offline, your own biggest).
 You start with a random 5-letter name; change it under NAME in the GAME menu or in the changing room.
-The radio has six pages, < and > turn them: the news (A: next), the record fish, BIGGEST THIS WEEK (the 50 players
+The radio has seven pages, < and > turn them: the news (A: next), the record fish, BIGGEST THIS WEEK (the 50 players
 with the heaviest fish of the week, whatever kind it is; a new list starts every Monday), LONGEST HARSH (the 50 longest winters
-played harsh all the way) a speedrun and RESPECT. Each player is once in each, with their best there. After a second
+played harsh all the way, the hardcore ones with the name in red), LONGEST HARDCORE (the 50 longest hardcore winters), a speedrun and RESPECT. Each player is once in each, with their best there. After a second
 chance (see Food) a harsh winter is no longer in the list, but its harsh part keeps its place. Winters still going are green, yours is
 yellow, and your own place is in the top corner. UP/DOWN picks a row (hold to scroll), and under the list you see
 about it: who caught the fish, how long it was and when, or the kind of winter, still going or ended, when it began, when the player was last seen and their
 biggest fish. On the record fish page it tells how long the biggest fish was and when it was caught, and your own best if somebody else's is bigger. A player who stays away is shown as ended
 when their food and hearts would have run out, and is back at once if they turn out to be alive. B closes the radio. Winters where the
-old testing tools sped up, skipped or paused time are not sent. The starved screen shows your place in LONGEST HARSH.
-The fifth page, WEREWOLF SPEEDRUN, is the 50 fastest from a winter's start to its werewolf (each player
-once, their best, with E/N/H). Its last message shows your time. Until somebody has killed one, the page is BEAR SPEEDRUN, the same to the first cave bear. The sixth page, RESPECT, is for those Mother Nature respects most. B again closes the radio (it keeps playing until you climb out).
+old testing tools sped up, skipped or paused time are not sent. The last screen shows your place in LONGEST HARSH, or in LONGEST HARDCORE after a hardcore winter.
+The sixth page, WEREWOLF SPEEDRUN, is the 50 fastest from a winter's start to its werewolf (each player
+once, their best, with E/N/H). Its last message shows your time. Until somebody has killed one, the page is BEAR SPEEDRUN, the same to the first cave bear. The seventh page, RESPECT, is for those Mother Nature respects most. B again closes the radio (it keeps playing until you climb out).
 
 Cold weather burns the stove faster and tires you faster outside:
 
@@ -530,7 +532,7 @@ the stars are gone.
 day: +30% on day 5, +105% on day 10, +180% on day 15. **Days 15 to 28, the 3rd and 4th week, are the hardest**:
 hard frost reaches -50 °C. A few short visits every day and full stores get you through; fill the woodshed and the
 cellar in the first two weeks. After day 28 it eases a little every day until day 99, when half of it (+90%) is left. It is the same in all three
-winters, on top of their 60% / 100% / 150%. Energy does not change with the days. A midnight message and the radio's
+winters, on top of their 125% / 165% / 200%. Energy does not change with the days. A midnight message and the radio's
 tips tell today's number. Every day's numbers are in [docs/WINTER.md](docs/WINTER.md).
 
 The weather works whether you have the radio or not; the radio is how you find out.
