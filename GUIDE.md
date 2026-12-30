@@ -22,7 +22,7 @@ back when the flags are up.
 **Food.** A full bar lasts about 7 h with the stove lit, 5 h with it cold (normal winter). Outside it drains twice as fast,
 and asleep in bed at 75% (50% under the wolf fur). **With no food a heart slowly empties, in 12 h. With food it fills again, just as slowly.** The top bar shows it.
 If you starve, you get **one second chance each winter** (A on the last screen; B starts a new winter): you wake up in bed with 1 heart and
-without what you carried, as after the bear, and still hungry. The winter goes on, but the hiscores no longer count it as harsh. A hardcore winter has no second chance. You start a winter at 80 of 100.
+without what you carried, as after the bear, and still hungry. The winter goes on, but the hiscores no longer count it as harsh. A hardcore winter goes on as a harsh or a normal one (see below). You start a winter at 80 of 100.
 
 What a cooked, middle-sized fish is worth, in time with the stove lit (normal winter):
 
@@ -75,15 +75,16 @@ the woods past it. A log lasts a little shorter than at home (90%). The stove ho
 
 **Hearts.** You have 5. Only starving, the wolf and the bear take them. **One comes back every 2 hours** while you rest (in bed, or on the bench by the lit stove; the game off at home counts), once the heart that hunger was emptying is full again. Puskar gives +2 at once.
 When the last heart goes the winter ends, unless the wolf or the bear took it
-(see Hunting). In a hardcore winter it always ends.
+(see Hunting). A hardcore winter goes on as a harsh or normal one then, whatever took it.
 
-The winter (GAME menu, change it any time; it counts at once, but the 3 hearts only when you close the menu) is NORMAL, HARSH or HARDCORE. A first game starts harsh. One number, the
+The winter (GAME menu, change it any time; it counts at once, but the 3 hearts only when you close the menu) is NORMAL, HARSH or HARDCORE. Every new winter starts as a hardcore one. One number, the
 cold, wears on food, energy and the stove's logs: 125% / 165% / 200%. Cold and harsh weather come 2 days sooner in a harsh and a hardcore winter than in a normal one.
 - Normal winter: the winter as it is, with 5 hearts.
 - Harsh winter: only 3 hearts. The calendar's number is red. A winter played harsh all the way sets the HARSH WINTER BEST on the last screen. Looking through the other winters in the menu doesn't end that, closing the menu on one does.
-- Hardcore winter: 3 hearts and **one life**. Starve, or lose your last heart to the wolf, the bear or the werewolf, and the winter is over. You can only pick it in the
+- Hardcore winter: 3 hearts and **one life**. Starve, or lose your last heart to the wolf, the bear or the werewolf, and it is over. The last screen shows what you lost, and the same winter goes on: A harsh, B normal
+  (normal too if you close the game there). You wake up in bed with 1 heart and without what you carried, there is no second chance after that, and it is in the lists of harsh and hardcore winters only up to that death. You can only pick hardcore in the
   first hour of a winter. You can leave it for another winter at any time, but there is no way back: closing the menu on another winter ends it. It counts as harsh too, and has its own best
-  and its own list on the radio. The next winter after it is hardcore again, unless you pick another.
+  and its own list on the radio. If you pick a normal winter in the first hour, unhurt, you get all 5 hearts.
 
 The easy winter is gone (Dec 30). One that was going on became a normal one.
 
@@ -98,7 +99,7 @@ The easy winter is gone (Dec 30). One that was going on became a normal one.
   With a treasure map in the pack you have to stand by the tree, because A on open ground digs.
 - **Chopping goes on by itself.** When a tree falls you walk on to the nearest one of the same kind and chop that, until
   the sled is full or none stands within a few seconds' walk. B or an arrow stops. Only while the game is open.
-- **Bird's nests**: about one log in 40 brings a nest down. Press A by it within 8 minutes, then it is gone, also while the
+- **Bird's nests**: about one log in 100 brings a nest down. Press A by it within 8 minutes, then it is gone, also while the
   game is off. 1 nest in 10 has 1 silver (smelted, straight to your store), 3 in 10 have 3 bones, 3 in 10 have 3 worms, 3 in 20 have 3 fibres for cord, and the rest hold a treasure map, or nothing if you already carry one.
   With a full pack you can't pick a nest up: it stays there until you make room or its time is up.
 - **Christmas**: from December 20 to 30 (your device's date) the spruces in the woods wear a star, baubles and lights. They chop as usual.
@@ -377,7 +378,7 @@ and takes the maple bow and iron arrowheads, or 3 silver arrows. Behind its den 
 | Cave bear (maple bow only) | 8 with iron heads, or 3 with silver tips | 10 | 4 h |
 | Werewolf (behind the bear's den) | 13, silver only | 20 | 8 h |
 
-The **fox** stops to listen, noses in the snow and leaps after what it hears: shoot while it stands. Now and then it trots off with a hare in its teeth, which is not one of yours.
+The **fox** stops to listen, noses in the snow and leaps after what it hears: shoot while it stands. It runs off when you come near, and if you chase it far enough it doubles back past you. Now and then it trots off with a hare in its teeth, which is not one of yours.
 
 The **wolf** stares at you until you shoot it. Then it charges (faster than you walk) and bites a heart
 every 1 s, so have 3 arrows ready and don't stop. Going underground or getting 250 px away makes it give
@@ -386,7 +387,7 @@ up.
 The first wolf you kill gives **1 silver** (already smelted, enough to tip 10 arrows), its **fur** and its **head**, a headdress you can wear (character menu, at the clothes in the changing room: WOLF ON/OFF). Later wolves of the same winter give only bones. The fur goes on your bed: asleep under it, food
 lasts longer (drains at 50% instead of 75%) and energy comes back faster, at 7x instead of 5x.
 
-If the wolf, the bear or the werewolf takes your last heart, the winter doesn't end (**a hardcore one does**). You wake in bed with 1 heart and
+If the wolf, the bear or the werewolf takes your last heart, the winter doesn't end (a hardcore one goes on as a **harsh or normal** one). You wake in bed with 1 heart and
 **lose everything you carry**: pack, sled logs, arrows, potatoes, bones, bottles, roe and your skis (make them
 again: 4 maple, 4 bones). The bunker, cellar, log box, other gear and skills stay. So store fish and logs before you go hunting.
 

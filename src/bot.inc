@@ -10,6 +10,7 @@ enum { BC_WALK, BC_CHOP, BC_FISH, BC_HOME, BC_REST, BC_WAIT, BC_THINK, NBC };
 static const char *const BC_NAME[NBC] = {"Walking", "Chopping", "Fishing", "Cooking and crafting", "Resting", "Nothing to do", "Reading and menus"};
 
 /* What happened first when: the name, and the test that says it has happened. */
+static int bot_dead(void) { return S.dead || S.second; }   /* a hardcore winter goes on by itself as a normal one, the bot does not */
 #define BOT_FIRSTS(X) \
     X("First log", S.wc_xp > 0) \
     X("First sled of logs home", bt.logs_home) \
@@ -52,7 +53,7 @@ static const char *const BC_NAME[NBC] = {"Walking", "Chopping", "Fishing", "Cook
     X("Stove went out", S.stove <= 0) \
     X("Food ran out", S.food <= 0) \
     X("First heart lost", S.hp < hp_max()) \
-    X("Died", S.dead)
+    X("Died", bot_dead())
 #define BOT_ONE(name, test) + 1
 enum { NBF = 0 BOT_FIRSTS(BOT_ONE) };
 
@@ -499,7 +500,7 @@ DEV_EXPORT(bot_buttons) uint32_t bot_buttons(void)
 {
     if (!bt.on) return 0;
     bot_count();
-    if (S.dead) { goal("Dead"); bt.on = 0; return 0; }
+    if (bot_dead()) { goal("Dead"); bt.on = 0; return 0; }
     if (R.now < bt.down_until) return bt.mask;
     if (R.jig_x && !busy() && !R.show_pack && !R.menu_open) return bot_jig();
     bt.seen = 0;
@@ -520,8 +521,9 @@ DEV_EXPORT(bot_start) void bot_start(uint32_t seed, int mode, int style, int ses
 {
     mset(&bt, 0, sizeof bt);
     bt.rng = seed * 2654435761u | 1; bt.st = &STYLE[iclamp(style, 0, NSTYLE - 1)]; bt.session = session_min * 60; bt.away = away_min * 60;
-    S.rng = bt.rng; S.mode = mode ? 2 : 0; S.second = 0; S.hard_all = S.core = mode == 3; S.tips = 0;   /* 3: hardcore, new_winter keeps it */
+    S.rng = bt.rng; S.tips = 0;
     new_winter(plat_unix_time());
+    S.mode = mode ? 2 : 0; S.hard_all = mode != 0; S.core = mode == 3;   /* 3: hardcore, as every new winter starts */
     S.hp = (int8_t)hp_max(); R.menu_open = 1; dev_hist_n = 0;
     for (int i = 0; i < NBF; i++) bt.first_t[i] = bt.first_p[i] = -1;
     bt.last = bt.sig_at = R.now; bt.next = R.now + (bt.st->slow ? 2500 : 400);
@@ -530,7 +532,7 @@ DEV_EXPORT(bot_start) void bot_start(uint32_t seed, int mode, int style, int ses
 }
 DEV_EXPORT(bot_styles) int bot_styles(void) { return NSTYLE; }
 DEV_EXPORT(bot_style) const char *bot_style(int i, int note) { const Style *st = &STYLE[iclamp(i, 0, NSTYLE - 1)]; return note ? st->note : st->name; }
-DEV_EXPORT(bot_go_on) void bot_go_on(int on) { bt.on = (uint8_t)(on && !S.dead); bt.last = bt.sig_at = R.now; bt.next = R.now + 300; bt.down_until = 0; bt.task = BT_NONE; }
+DEV_EXPORT(bot_go_on) void bot_go_on(int on) { bt.on = (uint8_t)(on && !bot_dead()); bt.last = bt.sig_at = R.now; bt.next = R.now + 300; bt.down_until = 0; bt.task = BT_NONE; }
 DEV_EXPORT(bot_goal) const char *bot_goal(void) { return bt.goal; }
 DEV_EXPORT(bot_skip) int32_t bot_skip(void) { int32_t s = bt.skip; bt.skip = 0; return s; }
 DEV_EXPORT(bot_firsts) int bot_firsts(void) { return NBF; }
@@ -547,7 +549,7 @@ DEV_EXPORT(bot_cat_s) int32_t bot_cat_s(int i) { return (int32_t)(bt.cat_ms[icla
 DEV_EXPORT(bot_info) int32_t bot_info(int what)
 {
     switch (what) {
-    case 0: return S.dead;
+    case 0: return bot_dead();
     case 1: return (int32_t)(bt.played / 1000);
     case 2: return bt.stuck;
     case 3: return bt.breaks;
