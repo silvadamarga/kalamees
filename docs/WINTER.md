@@ -122,9 +122,16 @@ Worked out for the winters before Dec 30 (100% and 150%) and scaled to today's, 
 
 ## How much play it takes
 
-**Measured before Dec 30, when normal was 100% and harsh 150%.** Every winter takes more now; BOTS
+**Measured before Dec 30, when normal was 100% and harsh 150%.** Every winter takes more now. The bots
+(`tools/bot.mjs`, 8 styles, 16 winters each, 30 days; they don't hunt or fish the rivers) that lived:
 
-From a scripted player, not from people: it runs the game's own code (hunger, stove, weather, bites, catches) with
+| Winter | 2 x 15 min | 2 x 25 min | 3 x 15 min |
+|---|---|---|---|
+| Normal | 59% | 81% | not run |
+| Harsh | not run | 52% | 52% |
+| Hardcore | not run | 36% | 38% |
+
+The older numbers, from a scripted player, not from people: it runs the game's own code (hunger, stove, weather, bites, catches) with
 guessed walking times and choices, 60 winters for each line. In the first three days it plays twice as long. Take the
 minutes as a guess. "Lasts" is at least 90% of the winters through day 28.
 
