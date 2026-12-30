@@ -37,7 +37,9 @@ returns void language plpgsql security definer set search_path to 'public'
 as $function$
 begin
   if p_player is null or p_winter is null or p_name is null or p_name !~ '^[A-Z0-9 ]{1,5}$' or p_mode is null or p_mode not between 0 and 2
-    or p_minutes is null or p_minutes < 1 then return; end if;
+    or p_minutes is null or p_minutes < 1440 then return; end if;       -- under a day is not believable: the fastest of the first four took 4 days
+  if (select count(*) from were_runs w where w.player = p_player) >= 200
+    and not exists (select 1 from were_runs w where w.player = p_player and w.winter = p_winter) then return; end if;   -- rows a player can have
   insert into were_runs as w (player, winter, name, mode, minutes) values (p_player, p_winter, p_name, p_mode, p_minutes)
     on conflict (player, winter) do update set name = excluded.name where w.name <> excluded.name;
 end $function$;

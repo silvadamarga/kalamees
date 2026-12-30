@@ -33,7 +33,24 @@ for (const [what, s] of [['cut off', b64(signed.subarray(0, 3000))], ['cut off i
   load(`damaged, ${what}, no backup`, s, null, null, null);
   load(`good, backup damaged, ${what}`, G, s, signed, G);
 }
-console.log(`page: ${checks} ways to find the save, ${bad} wrong`);
+// The keyboard: which keys the game takes and which it leaves to the page and the browser.
+const keys = cut('const KEYS =', "addEventListener('blur'");
+const press = (e, before = 0) => {
+  const on = {};
+  const game = new Function('addEventListener', `let held = ${before}, tapped = 0;` + keys + '\nreturn () => held;')((t, f) => { on[t] = f; });
+  let taken = false;
+  on.keydown({ target: { closest: () => e.on ? { tagName: e.on } : null }, preventDefault: () => { taken = true; }, ...e });
+  return [game(), taken];
+};
+for (const [what, e, before, held, taken] of [['A to walk', { code: 'KeyA' }, 0, 1, true], ['Ctrl+S', { code: 'KeyS', ctrlKey: true }, 0, 0, false],
+  ['Alt+Left', { code: 'ArrowLeft', altKey: true }, 0, 0, false], ['Cmd+A while walking', { code: 'KeyA', metaKey: true }, 2, 0, false],
+  ['Enter in the game', { code: 'Enter' }, 0, 64, true], ['Enter on the Wiki link', { code: 'Enter', on: 'A' }, 0, 0, false],
+  ['Space on a button', { code: 'Space', on: 'BUTTON' }, 0, 0, false], ['Left on a button', { code: 'ArrowLeft', on: 'BUTTON' }, 0, 1, true]]) {
+  const got = press(e, before);
+  checks++;
+  if (got[0] !== held || got[1] !== taken) { bad++; console.log(`${what}: held ${got[0]}, taken ${got[1]}`); }
+}
+console.log(`page: ${checks} checks of the save and the keys, ${bad} wrong`);
 
 // The old address (web/moved.html): what it hands over. Its script runs with a made-up page, storage and server.
 const script = fs.readFileSync('web/moved.html', 'utf8').match(/<script>([\s\S]*)<\/script>/)[1];

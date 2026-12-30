@@ -1,7 +1,7 @@
 /* Game & Watch platform for Kalamees, as a native app inside game-and-watch-retro-go
  * (sylverb fork, tested against commit 50c6334).
  *
- * gw/install.sh copies this file to Core/Src/porting/kalamees/ and the core to
+ * gw/patch_retro_go.py copies this file to Core/Src/porting/kalamees/ and the core to
  * kalamees/ in the retro-go tree, then patches retro-go so that "Kalamees" shows up
  * as its own tab once roms/kalamees/kalamees.kal exists. The core is compiled as one
  * unit (gw/kalamees_core.c) next to this file, and both land in a RAM overlay the

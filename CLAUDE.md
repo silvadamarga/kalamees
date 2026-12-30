@@ -19,6 +19,7 @@ A normal build sends to the live server: a new player, their winter and a save b
 ## Tests
 - `tests/run.sh` (after `./build_web.sh`, about half a minute, nothing goes online): old saves, rules, random play, the built wasm.
   CI runs it on every pull request and before every deploy; a failure stops the deploy.
+- `tools/gw_size.sh` (needs `gcc-arm-none-eabi`): does the game still fit the Game & Watch's RAM and flash. CI runs it on every pull request.
 - A new field of `Save` needs a line in `tests/fields.h`. After a new `SAVE_VERSION` run `tests/make_save.sh` once and
   commit the save it makes. Never change the saves or values already there: they are what players have.
 
