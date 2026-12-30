@@ -1,5 +1,5 @@
 {
- "fox": "npc_fox",
+ "fox": null,
  "neighbour": "npc_neighbour",
  "raven": "npc_raven"
 }

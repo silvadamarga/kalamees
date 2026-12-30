@@ -309,6 +309,26 @@ AXE_DIR = {-45: (1, -1), -90: (0, -1), -135: (-1, -1)}
 AXE_GAP = 3
 
 
+def hammer_tool(ang, glow=0):
+    """The smith's hammer in the front hand: ang is where the handle points. glow: sparks fly from the iron under it."""
+    def f(c, hb, hf):
+        a = math.radians(ang)
+        ux, uy = math.cos(a), math.sin(a)
+        x0, y0, x1, y1 = hf[0] - ux * 2, hf[1] - uy * 2, hf[0] + ux * 7, hf[1] + uy * 7
+        c.thick([(x0, y0), (x1, y1)], 3, 'K')
+        c.thick([(x1 + uy * 3, y1 - ux * 3), (x1 - uy * 3, y1 + ux * 3)], 5, 'K')
+        c.line(x0, y0, x1, y1, 'O')
+        c.thick([(x1 + uy * 3, y1 - ux * 3), (x1 - uy * 3, y1 + ux * 3)], 3, 'I')
+        c.line(x1 + uy * 3, y1 - ux * 3, x1 - uy * 3, y1 + ux * 3, 'S')
+        for x, y, col in SPARKS[glow]:
+            c.put(CX + x, FY + y, col)
+    return f
+
+
+SPARKS = [(), ((12, -19, 'W'), (20, -20, 'Y'), (22, -18, 'W'), (13, -22, 'Y'), (19, -23, 'O')),
+          ((10, -22, 'Y'), (23, -23, 'O'), (12, -26, 'O'), (21, -27, 'Y'))]
+
+
 def auger_tool(crank):
     def f(c, hb, hf):
         sx = CX + 9
@@ -1569,7 +1589,7 @@ for k in range(16):
 add('smoke', smoke, 110, anchor=[8, SM_H - 2])
 
 # the worm on the hook (Silver, Dec 23: "should look like the compost worms and jiggling"): the two
-# frames of the compost worm (lava.py worm.png) and both upside down, so the ends flip up and down
+# frames of the compost worm (compost.py worm.png) and both upside down, so the ends flip up and down
 bait = []
 for rows in (('..I...', '.PP...', 'P..P.P', '....P.'),
              ('..I...', '..I...', 'PPI.PP', '..PP..'),
@@ -1724,6 +1744,20 @@ for cr, ln, hx, hy in DIP:
                            hand_f=(CX + hx, FY + hy), hand_b=(CX + 4 + ln // 2, FY - 7 + cr))))
 add('dip', dip, 175, loop=False, anchor=ANG['anchor'])
 
+# forge (Dec 30): the hammer comes up, waits, and falls on the iron on the anvil (16 px high, its middle 16 px ahead of
+# him). The back hand holds the tongs. 6 frames, the blow lands on frame 4 (game.c FORGE_HIT).
+def tongs(c):
+    c.thick([(CX + 4, FY - 14), (CX + 13, FY - 17)], 3, 'K')
+    c.line(CX + 4, FY - 14, CX + 13, FY - 17, 'I')
+
+
+forge = []
+for hf, ang, ln, bb, gl in (((8, -20), -30, 0, 0, 0), ((6, -24), -75, 0, 0, 0), ((3, -26), -110, -1, 0, 0),
+                            ((8, -22), -20, 1, 0, 0), ((9, -20), 12, 1, 1, 1), ((9, -20), 6, 1, 1, 2)):
+    forge.append(angler(dict(hand_f=(CX + hf[0], FY + hf[1]), hand_b=(CX + 4, FY - 14), lean=ln, bob=bb, foot_f=(CX + 4, FY - 1), foot_b=(CX - 4, FY - 1),
+                             tool=hammer_tool(ang, gl), pre=tongs)))
+add('forge', forge, 140, anchor=ANG['anchor'])
+
 # --------------------------------------------------------------- pack it
 ORDER = ['idle', 'walk', 'chop', 'climb', 'drill', 'setline', 'pull', 'jig', 'cook', 'cook_burn',
          'addlog', 'eat', 'perch_swim', 'pike_swim', 'perch_hooked', 'pike_hooked', 'perch_flop', 'pike_flop',
@@ -1749,7 +1783,8 @@ ORDER = ['idle', 'walk', 'chop', 'climb', 'drill', 'setline', 'pull', 'jig', 'co
          'eel_swim', 'eel_hooked', 'eel_flop', 'pile_eel', 'hang_eel',   # Dec 26 (Silver): angerjas, säga
          'wels_swim', 'wels_hooked', 'wels_flop', 'pile_wels', 'hang_wels', 'wels_pack', 'eel_pack', 'wels_big_swim', 'wels_big_hooked',
          'dip',   # Dec 26 (Silver): the bucket in the hole
-         'sauna']   # Dec 27 (Silver): in a towel on the sauna's bench
+         'sauna',
+         'forge']   # Dec 30: at the anvil. sauna: Dec 27 (Silver): in a towel on the sauna's bench
 y = 0
 W = 0
 meta = {}

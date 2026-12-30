@@ -7,7 +7,7 @@ Writes into art/png/:
   room_*.png        the rooms the player digs, in order (workshop, woodshed, fish cellar,
                     smoke sauna); game.c stamps each into the unpacked world picture
   room_bed.png      the lower floor's sleeping room (python3 art/bunker.py bed)
-  room_aqua.png, room_altar.png, room_worms.png   its aquarium, bone altar and worm room,
+  room_aqua.png, room_altar.png, room_worms.png, room_smithy.png   its aquarium, bone altar, worm room and smithy,
                     legend.png the fish (python3 art/bunker.py aqua)
   (python3 art/bunker.py woodbox: only the log rack, jar shelf and calendar, into world_v7 and v8)
   room_face.png     the dig face: bare earth at the bunker's left end
@@ -1253,6 +1253,140 @@ def draw_worms(a, x0):
     a.light((bx0 + bx1) // 2 - 4, by0 - 6, 50, 0.7, 'lamp')
 
 
+SMITH_X0, SMITH_ROOM_W = 56, 104          # game.c SMITH_X, SMITH_W
+
+
+def draw_smithy(a, x0):
+    """The smelting and smithing room (Silver, Dec 30: "hand draw ... the smithing room for the low detail version"): a clay furnace on field stones with its bellows, the brick
+    hearth, the anvil on its stump, tools on a rail, a tub to quench in and a basket of ore. Everything stands where the browser's does. Its fires are out: game.c draws them."""
+    x1 = x0 + SMITH_ROOM_W
+    rng = a.rng
+    plank_wall(a, x0 + 4, x1, base=0.5)
+    for y in range(CEIL + 8, FLOOR):                                     # soot over the furnace and the hearth
+        for x in range(x0 + 4, x1):
+            k = max(0, 1 - abs(x - x0 - 30) / 22) + max(0, 1 - abs(x - x0 - 74) / 16) * .6
+            a.shade(x, y, -0.16 * k * (1 - (y - CEIL - 8) / 50))
+    ceiling(a, x0, x1)
+    floor(a, x0, x1)
+    post(a, x0, CEIL, FLOOR + 6)
+    a.layer = PROP
+    # the pipe, up through the roof into the still's chimney
+    for y in range(CEIL + 2, 181):
+        for i, v in enumerate((0.22, 0.62, 0.45, 0.18)):
+            a.put(x0 + 28 + i, y, 'iron', v)
+    a.rect(x0 + 27, 169, x0 + 33, 171, 'iron', 0.62)
+    a.rect(x0 + 27, 170, x0 + 33, 171, 'iron', 0.3)
+    # the furnace: a shaft of clay that narrows upwards, bound with withies
+    cx = x0 + 30
+    for y in range(180, FLOOR - 1):
+        half = 7 + (y - 180) * 6 / 28
+        for x in range(int(round(cx - half)), int(round(cx + half)) + 1):
+            t = (x - cx) / half
+            v = 0.92 - 0.42 * abs(t - 0.2) ** 1.4 - (0.3 if abs(t) > 0.88 else 0)
+            a.put(x, y, 'dirt', max(0.15, v + (rng.random() - 0.5) * 0.05))
+    a.rect(cx - 6, 179, cx + 7, 180, 'dirt', 1.0)
+    a.rect(cx - 5, 180, cx + 6, 181, 'dirt', 0.08)
+    for pts in (((cx - 3, 183), (cx - 3, 184), (cx - 2, 185), (cx - 2, 186)), ((cx + 4, 188), (cx + 3, 189), (cx + 3, 190), (cx + 4, 191), (cx + 4, 192))):      # cracks from the heat
+        for x, y in pts:
+            a.put(x, y, 'dirt', 0.1)
+    for y, half in ((184, 8), (192, 10)):                                # withies, twisted
+        for x in range(cx - half, cx + half + 1):
+            a.put(x, y, 'straw', 0.5 if (x + y) % 3 else 0.24)
+            a.put(x, y + 1, 'straw', 0.2 if (x + y) % 3 else 0.1)
+    stones = ((cx - 13, 203, 4, 5), (cx - 13, 198, 4, 4), (cx - 11, 195, 4, 3), (cx - 7, 194, 4, 3), (cx - 3, 193, 5, 3), (cx + 2, 194, 4, 3), (cx + 6, 195, 4, 3),
+              (cx + 8, 198, 5, 4), (cx + 8, 203, 5, 5), (cx - 9, 202, 2, 6), (cx + 6, 202, 2, 6), (cx - 9, 198, 2, 3), (cx + 6, 198, 2, 3))
+    for i, (sx, sy, w, h) in enumerate(stones):                          # its foot of field stones, round the mouth
+        for y in range(h):
+            for x in range(w):
+                if w > 3 and x in (0, w - 1) and y in (0, h - 1):
+                    a.put(sx + x, sy + y, 'stone', 0.1)
+                    continue
+                a.put(sx + x, sy + y, 'stone', (0.66, 0.54, 0.74)[i % 3] + (0.24 if y == 0 else -0.24 if y == h - 1 or x == w - 1 else 0))
+    for y in range(197, FLOOR - 1):                                      # the mouth, black inside
+        half = 5 if y > 200 else (2, 4, 5, 5)[y - 197]
+        for x in range(cx - half, cx + half + 1):
+            a.put(x, y, 'beam', 0.1 if y < 206 or rng.random() < .6 else 0.32)
+    # the bellows between the furnace and the hearth: nozzle, leather in folds, two boards, on a trestle
+    for px in (x0 + 49, x0 + 61):
+        a.rect(px, 196, px + 2, FLOOR - 1, 'beam', 0.42)
+        a.rect(px, 196, px + 1, FLOOR - 1, 'beam', 0.6)
+    a.rect(x0 + 48, 202, x0 + 64, 203, 'beam', 0.6)
+    for i in range(20):
+        x = x0 + 46 + i
+        hi, lo = 192 - (i * 6) // 19, 194 + (i * 3) // 19
+        for y in range(hi, lo + 1):
+            k = (y - hi) / (lo - hi + 1)
+            a.put(x, y, 'smoked', 0.1 if abs(k - 0.36) < 0.09 and i > 3 or abs(k - 0.7) < 0.08 and i > 6 else 0.46 - 0.22 * k)
+        a.put(x, hi - 1, 'plank', 0.6)
+        a.put(x, hi, 'plank', 0.25)
+        a.put(x, lo + 1, 'plank', 0.55)
+        a.put(x, lo + 2, 'plank', 0.22)
+        if i % 4 == 2:
+            a.put(x, hi - 1, 'copper', 0.8)
+    for i in range(7):
+        a.put(x0 + 45 - i, 194 + i // 2, 'iron', 0.75)
+        a.put(x0 + 45 - i, 195 + i // 2, 'iron', 0.35)
+    for y in range(CEIL + 8, 184):                                       # the rope that lifts it
+        a.put(x0 + 64, y, 'straw', 0.34 if y % 2 else 0.2)
+    a.rect(x0 + 62, 184, x0 + 67, 185, 'beam', 0.5)
+    # a basket of bog iron under it
+    a.rows(x0 + 49, 200, ['...rRr.rR...', '.rRqRrRqRrR.', 'SSSSSSSSSSSS', 'KsSsSsSsSsSK', 'sSsSsSsSsSsS', '.sSsSsSsSsS.', '.KsSsSsSsSK.', '..KKKKKKKK..'],
+           {'r': ('smoked', 0.32), 'R': ('copper', 0.55), 'q': ('copper', 0.82), 'S': ('straw', 0.68), 's': ('straw', 0.38), 'K': ('straw', 0.14)})
+    # the hearth: bricks with an iron rim, coals on it, an ash hole below
+    for y in range(190, FLOOR - 1):
+        for x in range(x0 + 66, x0 + 86):
+            side = x >= x0 + 82
+            row = (y - 190) // 3
+            joint = (y - 190) % 3 == 2 or (x - x0 + (row % 2) * 3) % 6 == 0
+            v = 0.16 if joint else 0.44 + rng.uniform(-0.07, 0.07)
+            a.put(x, y, 'brick', v * (0.55 if side else 1))
+    a.rect(x0 + 65, 188, x0 + 87, 190, 'iron', 0.42)
+    a.rect(x0 + 65, 188, x0 + 87, 189, 'iron', 0.6)
+    a.rows(x0 + 67, 184, ['......kKk.......', '...kKkkkKkkk....', '.kkkKkkkkkKkkKk.', 'kkKkkkKkkkkkKkkk'], {'k': ('iron', 0.2), 'K': ('iron', 0.42)})
+    for y in range(199, FLOOR - 1):
+        half = (2, 3, 4)[min(2, y - 199)]
+        for x in range(x0 + 74 - half, x0 + 75 + half):
+            a.put(x, y, 'beam', 0.06 if y < 205 or (x * 5 + y * 3) % 4 else 0.35)
+    for i in range(8):                                                   # the poker leans on it
+        a.put(x0 + 80 + i // 2, 187 - i, 'iron', 0.45)
+    # the anvil on its stump (ANVIL_X in game.c is 16 px left of its middle)
+    a.rows(x0 + 84, 192, ['..iiiiiiiiiiiiii.', 'IIhhhhhhhhhhhhhhh', '.kIIIIiiiiiiIIIIk', '...kkkIIiiIIkk...', '......KIiiIK.....', '.....kIIiiIIk....', '....kIIIIIIIIk...'],
+           {'h': ('iron', 0.52), 'i': ('iron', 0.74), 'I': ('iron', 0.44), 'k': ('iron', 0.24), 'K': ('iron', 0.16)})
+    for y in range(199, FLOOR):
+        for x in range(x0 + 87, x0 + 99):
+            v = 0.5 - 0.3 * abs((x - x0 - 91) / 7) + (0.08 if (x * 3) % 5 == 0 else 0)
+            a.put(x, y, 'plank', v + 0.12 + (0.25 if y == 199 else 0))
+    a.rect(x0 + 87, 202, x0 + 99, 203, 'iron', 0.7)
+    a.rect(x0 + 87, 203, x0 + 99, 204, 'iron', 0.25)
+    # the rail of tools: two pairs of tongs, a horseshoe, a spade's blade, two hammers
+    a.rect(x0 + 46, 174, x0 + 98, 176, 'beam', 0.3)
+    a.rect(x0 + 46, 174, x0 + 98, 175, 'beam', 0.55)
+    tone = {'i': ('iron', 0.68), 'I': ('iron', 0.48), 'k': ('iron', 0.3), 'w': ('plank', 0.5), 'W': ('plank', 0.3)}
+    for tx in (x0 + 48, x0 + 55):
+        a.rows(tx, 176, ['i...I', '.i.I.', '.i.I.', '..i..', '.I.i.', '.I.i.', '.I.i.', '.I.i.', '.I.i.'], tone)
+    a.rows(x0 + 69, 177, ['ii.II', 'i...I', 'i...I', '.iII.'], tone)
+    a.rows(x0 + 75, 177, ['iiiiI', '.iiII', '..iI.', '..I..'], tone)
+    for hx in (x0 + 83, x0 + 90):
+        a.rows(hx, 176, ['iiiiI', 'IIIIk', '..wW.', '..wW.', '..wW.', '..wW.', '..wW.', '..wW.'], tone)
+    # the tub to quench in
+    for y in range(200, FLOOR):
+        for x in range(x0 + 5, x0 + 16):
+            v = 0.5 + 0.3 * (1 - abs((x - x0 - 11) / 6)) - (0.16 if (x - x0) % 3 == 1 else 0)
+            a.put(x, y, 'plank', v)
+    for hy in (203, 207):
+        a.rect(x0 + 5, hy, x0 + 16, hy + 1, 'iron', 0.62)
+    a.rect(x0 + 5, 200, x0 + 16, 201, 'plank', 0.85)
+    a.rect(x0 + 6, 201, x0 + 15, 202, 'ice', 0.4)
+    a.rows(x0 + 7, 201, ['ww..w'], {'w': ('ice', 0.85)})
+    near = a.L == PROP                                                   # a dark line on the wall round everything, or it is lost before the boards
+    ring = np.zeros_like(near)
+    ring[1:] |= near[:-1]; ring[:-1] |= near[1:]; ring[:, 1:] |= near[:, :-1]; ring[:, :-1] |= near[:, 1:]
+    ring &= a.L == WALL
+    a.v[ring] = a.v[ring] * 0.35
+    lantern(a, x0 + 78, 0, chain=1)
+    a.light(x0 + 40, 186, 60, 0.75, 'lamp')
+
+
 # The small legendary fish of the kirp (Silver), 16x9, heads right, two tail beats each; game.c LEGEND order:
 # golden perch, emerald roach, fire ruff, moon bream, aurora trout, ice grayling.
 LEGENDS = [
@@ -1368,7 +1502,7 @@ def lower_rooms_only(*only):
     CEIL, FLOOR = LOW_CEIL, LOW_FLOOR
     try:
         for name, x0, w, seed, fn in (('aqua', AQUA_X0, AQUA_W, 52, draw_aquarium), ('altar', ALTAR_X0, ALTAR_W, 53, draw_altar),
-                                     ('smoke', SAUNA_X0, SAUNA_W, 54, draw_smoke), ('worms', WORMS_X0, WORMS_W, 55, draw_worms)):
+                                     ('smoke', SAUNA_X0, SAUNA_W, 54, draw_smoke), ('worms', WORMS_X0, WORMS_W, 55, draw_worms), ('smithy', SMITH_X0, SMITH_ROOM_W, 56, draw_smithy)):
             if only and name not in only: continue
             a = Art(x0, LOW_CEIL, w, LOW_FLOOR + 6 - LOW_CEIL, seed=seed)
             fn(a, x0)

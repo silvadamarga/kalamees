@@ -11,9 +11,7 @@
   "dip": 8,
   "drill": 8,
   "eat": 12,
-  "fox_dead": 1,
-  "fox_trot": 12,
-  "hare_hop": 8,
+  "forge": 6,
   "hold": 4,
   "idle": 16,
   "jig": 4,
@@ -33,10 +31,6 @@
   "smoke_hang": 8,
   "soup": 8,
   "still": 8,
-  "walk": 16,
-  "wolf_bite": 6,
-  "wolf_dead": 1,
-  "wolf_stand": 8,
-  "wolf_trot": 12
+  "walk": 16
  }
 }

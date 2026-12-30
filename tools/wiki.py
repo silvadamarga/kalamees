@@ -177,8 +177,8 @@ def sauna_use():
     more, smoke = TUNE['smoke_food_pct'] - 100, dur(TUNE['smoke_min'])
     per = TUNE['smoke_per_log']
     logs, water, fast, hot = TUNE['sauna_logs'], TUNE['sauna_water'] * 25, TUNE['rest_x_sauna'] // TUNE['rest_x_stove'], dur(TUNE['sauna_min'])
-    heat = (f'▼ kütab sauna: {logs} kasepalki ja {water}% pangetäiest vett. Laval taastub energia {fast} korda kiiremini kui ahju ees. Saun püsib kuum {hot} ja sulatab ka hõbemaagi.',
-            f'▼ heats the sauna: {logs} birch logs and {water}% of a bucket of water. On its bench energy comes back {fast} times as fast as by the stove. It stays hot for {hot} and also smelts silver ore.')
+    heat = (f'▼ kütab sauna: {logs} kasepalki ja {water}% pangetäiest vett. Laval taastub energia {fast} korda kiiremini kui ahju ees. Saun püsib kuum {hot}.',
+            f'▼ heats the sauna: {logs} birch logs and {water}% of a bucket of water. On its bench energy comes back {fast} times as fast as by the stove. It stays hot for {hot}.')
     return tx(f'Riputa toored kalad nööridele, kuni 12. Üks palk suitsutab {per} kala, aega kulub {smoke}: {more}% rohkem toitu, ei rikne. {heat[0]}',
               f'Hang raw fish on the lines, 12 at most. One log smokes {per} fish in {smoke}: {more}% more food, never goes bad. {heat[1]}')
 
@@ -198,17 +198,17 @@ def room_table():
 GEAR = {  # RECIPE's order (the UP_ enum in game.c): what each step gives, in Estonian and English
     'ROD': [(f'kirp ja und võtavad {{rod_und{t}_pct}}% varem, jõekala pääseb harvem',
              f'the jig and lines bite {{rod_und{t}_pct}}% sooner, river fish get away less') for t in (1, 2, 3)],
-    'SLED': [('+{sled_tier} palki kelgule', '+{sled_tier} logs on the sled')] * 4,
+    'SLED': [('+{sled_tier} palki kelgule', '+{sled_tier} logs on the sled')] * 2,
     'BOW': [('jaht', 'hunting'), ('vahtravibu: kiirem, kaugemale, ainus, mis karu läbistab',
                                   'maple bow: faster, shoots farther, the only one that pierces the bear')],
-    'ARROWS': [('{arrows_made} noolt korraga', '{arrows_made} arrows at a time')],
+    'BONE ARROWS': [('{arrows_made} noolt korraga', '{arrows_made} arrows at a time')],
     'SKIS': [('lumel ja jääl {skis_pct}% kõndimise kiirusest', '{skis_pct}% of walking speed on snow and ice')],
     'BUCKET': [('vesi jääaugust', 'water from an ice hole'), ('suur pang: kaks korda rohkem vett', 'big bucket: twice as much water'),
                ('vahtrapang: kolm korda rohkem vett kui esimeses', 'maple bucket: three times the water of the first')],
     'FISH CELLAR': [('+{cellar_step} kohta', '+{cellar_step} places')] * 3 + [('+{cellar_roe_step} kohta', '+{cellar_roe_step} places')] * 4, 'WOODSHED': [('+{shed_step} palki', '+{shed_step} logs')] * 3,
     'PACK': [('+{pack_step} kohta', '+{pack_step} places')] * 5,
     'PUSKAR STILL': [('+1 pudel korraga ({still_spuds} kartulit pudel)', '+1 bottle at a time ({still_spuds} potatoes each)')] * 2,
-    'SILVER TIPS': [('üks tabamus tapab hundi', 'one hit fells a wolf')],
+    'SILVER ARROWHEADS': [('üks tabamus tapab hundi', 'one hit fells a wolf')],
     'TENT': [('kaugel jääl: kuni selle ahi põleb, energiat ei kulu', 'on the far ice: no energy used while its stove burns')],
     'SPOON LURE': [('parim lant toob võtu kuni {lure_silver_pct}% varem; kogumiseks', 'your best one makes bites come up to {lure_silver_pct}% sooner; to collect')],
     'CORD': [('mõlemale vibule, õngejadale ja võrgule', 'for both bows, the longline and the net')],
@@ -216,7 +216,14 @@ GEAR = {  # RECIPE's order (the UP_ enum in game.c): what each step gives, in Es
     'FISH NET': [('püüab ise kahe lähestikku augu vahel', 'fishes by itself between two holes close together')],
     'AXE': [('raiub {axe_fast_pct}% kiiremini, {axe_log_pct}% suurem võimalus saada teine palk kohe kaasa',
              'chops {axe_fast_pct}% faster, {axe_log_pct}% more chance of a second log with each one')] * 5,
-    'BONE MEAL': [('{meal_worms} paksu ussi kompostihunnikust või ussitoast; hunnikus ka rohkem kartuleid', '{meal_worms} fat worms from the compost pile or the worm room; in the pile also more potatoes')]}
+    'BONE MEAL': [('{meal_worms} paksu ussi kompostihunnikust või ussitoast; hunnikus ka rohkem kartuleid', '{meal_worms} fat worms from the compost pile or the worm room; in the pile also more potatoes')],
+    # forged in the smithy, of iron only (IRON_COST)
+    'IRON ARROWHEADS': [('{heads_made} tükki, koopakaru jaoks vajalikud; nool murdub {arrow_iron_pct}% lasudest, mitte {arrow_loss_pct}%', '{heads_made} at a time, needed for the cave bear; an arrow breaks on {arrow_iron_pct}% of shots, not {arrow_loss_pct}%')],
+    'ICE AUGER': [('augu puurimine võtab {auger_pct}% ajast', 'a hole takes {auger_pct}% of the time')],
+    'IRON SPADE': [('igast kamakast {spade_ore} sooraud rohkem', '{spade_ore} more bog iron from each lump')],
+    'STOVE PLATE': [('palgid põlevad koduahjus {plate_pct}% kauem', 'logs in the stove at home burn {plate_pct}% longer')],
+    'IRON SLED': [('+{sled_tier} palki kelgule', '+{sled_tier} logs on the sled')] * 2}   # the sled's 3rd and 4th upgrade: birch and iron
+IRON_COST = {'IRON ARROWHEADS': 'heads_iron', 'ICE AUGER': 'auger_iron', 'IRON SPADE': 'spade_iron', 'STOVE PLATE': 'plate_iron', 'IRON SLED': 'sled3_iron'}
 
 
 def recipe_steps():
@@ -246,25 +253,25 @@ def tech_tree():
 
 def gear_table():
     steps = recipe_steps()
-    sled4 = tuple(map(int, re.search(r'Recipe SLED_LAST = \{([\d, ]+)\};', GAME)[1].split(',')))   # the sled's 4th step
     roe_lv = int(re.search(r'Recipe CELLAR_ROE = \{(\d+)', GAME)[1])      # the cellar's 4th to 7th step
     packs = [tuple(map(int, p.split(','))) for p in re.findall(r'\{([\d, ]+)\}', re.search(r'Recipe PACK_MORE\[NPACK - 2\] = \{(.*?)\};', GAME)[1])]   # its 3rd to 5th step
     axes = [tuple(map(int, a.split(','))) for a in re.findall(r'\{([\d, ]+)\}', re.search(r'Recipe AXE\[NAXE\] = \{(.*?)\};', GAME)[1])]
     axe_names = re.findall(r'"([^"]+)"', re.search(r'AXE_NAME\[NAXE\] = \{(.*?)\}', GAME)[1])
     out = []
-    silver = {'SILVER TIPS': tx('hõbe {silver_per_tips}, nooled {silver_tips}', 'silver {silver_per_tips}, arrows {silver_tips}').format(**TUNE)}
+    silver = {'SILVER ARROWHEADS': tx('hõbe {silver_per_tips}, nooled {silver_tips}', 'silver {silver_per_tips}, arrows {silver_tips}').format(**TUNE)}
     silver['CORD'] = tx('{cord_fibres} kiudu', '{cord_fibres} fibres').format(**TUNE)
     bow = tx(', {bow_cord} nöör', ', {bow_cord} cord').format(**TUNE) if TUNE['bow_cord'] else ''
     cords = {'LONGLINE': 'long', 'FISH NET': 'net'}
+    silver.update((n, f"{tx('raud', 'iron')} {TUNE[k]}") for n, k in IRON_COST.items())
     silver['SPOON LURE'] = tx('1 palk, mis tahes puit', '1 log of any wood')
     store = tx('hõbe {silver_per_store}', 'silver {silver_per_store}').format(**TUNE)   # the last cellar and woodshed step: logs and silver
-    sled = tx('hõbe {silver_per_sled}', 'silver {silver_per_sled}').format(**TUNE)
+    sled = [tx(', raud {sled3_iron}', ', iron {sled3_iron}').format(**TUNE), tx(', raud {sled4_iron}', ', iron {sled4_iron}').format(**TUNE)]
     for i, (name, gives) in enumerate(GEAR.items()):
         for t, g in enumerate(gives):
             if name == 'AXE':              # its own table, and Woodcutting levels
                 _, spruce, pine, birch, bones, _, maple = axes[t]
-                out.append((f'<b>{word(axe_names[t])}</b>', f"{tx('Puuraie', 'Woodcutting')} {TUNE[f'axe{t + 1}_lv']}",
-                            cost(spruce, pine, birch, maple, bones) + (tx(', hõbe {silver_per_axe}', ', silver {silver_per_axe}').format(**TUNE) if t == 4 else ''), tx(*g).format(**TUNE)))
+                out.append((f'<b>{word(axe_names[t])}</b>', f"{tx('Puuraie', 'Woodcutting')} {TUNE[f'axe{t + 1}_lv']}, {tx('Sepatöö', 'Smithing')} {axes[t][0]}",
+                            cost(spruce, pine, birch, maple, bones) + (tx(', hõbe {silver_per_axe}', ', silver {silver_per_axe}').format(**TUNE) if t == 4 else f", {tx('raud', 'iron')} {TUNE[f'axe{t + 1}_iron']}"), tx(*g).format(**TUNE)))
                 continue
             if name == 'PACK' and t > 1:   # these also take cords, the last one silver
                 lv, spruce, pine, birch, bones, _, maple = packs[t - 2]
@@ -274,9 +281,9 @@ def gear_table():
             if name == 'FISH CELLAR' and t > 2:   # only salmon roe
                 out.append((f'<b>{word(name)}</b> {t + 1}', roe_lv, tx('kalamari {roe_per_cellar}', 'salmon roe {roe_per_cellar}').format(**TUNE), tx(*g).format(**TUNE)))
                 continue
-            lv, spruce, pine, birch, bones, _, maple = steps[3 * i + t] if t < 3 else sled4
-            out.append((f'<b>{word(name)}</b>' + (f' {t + 1}' if len(gives) > 1 else ''), lv,
-                        (cost(spruce, pine, birch, maple, bones) or silver[name]) + (f', {store}' if t == 2 and name in ('FISH CELLAR', 'WOODSHED') else f', {sled}' if t == 3 else bow if name == 'BOW' else tx(', {%s_cord} nööri, Kalapüük {%s_lv}', ', {%s_cord} cords, Fishing {%s_lv}').replace('%s', cords[name]).format(**TUNE) if name in cords else ''), tx(*g).format(**TUNE)))
+            lv, spruce, pine, birch, bones, _, maple = steps[3 * i + t]
+            out.append((f'<b>{word(name)}</b>' + (f' {t + 1}' if len(gives) > 1 else ''), f"{tx('Sepatöö', 'Smithing')} {lv}" if name in IRON_COST or name == 'SILVER ARROWHEADS' else lv,
+                        (cost(spruce, pine, birch, maple, bones) or silver[name]) + (f', {store}' if t == 2 and name in ('FISH CELLAR', 'WOODSHED') else sled[t] if name == 'IRON SLED' else bow if name == 'BOW' else tx(', {%s_cord} nööri, Kalapüük {%s_lv}', ', {%s_cord} cords, Fishing {%s_lv}').replace('%s', cords[name]).format(**TUNE) if name in cords else ''), tx(*g).format(**TUNE)))
     return rows(out)
 
 

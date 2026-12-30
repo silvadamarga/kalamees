@@ -13,12 +13,18 @@ ICONS = {
               ['...kkkkkk....', '..kLLMMMkk...', '.kLWwMMMMDkk.', 'kLLwMMWwMMDDk', 'kLMMMMwMMMDDk', 'kMMWwMMMWwDDk', 'kDMwMMMMMDDDk', '.kDDMMDDDDDk.', '..kkkkkkkkk..']),
     'i_bar': ({'L': 'c6d2e4', 'M': '96a4ba', 'D': '5e6a80', 'W': 'f4f8ff'},
               ['...kkkkkkkk...', '..kWWWWWWWWk..', '.kWLLLLLLLLMk.', '.kLLLLLLLLLMk.', 'kMMMMMMMMMMDDk', 'kMMWWMMMMMMDDk', 'kDDDDDDDDDDDDk', '.kkkkkkkkkkkk.']),
+    'i_iron': ({'L': '8a8078', 'M': '625a58', 'D': '3e383c', 'W': 'b8aca0'},
+               ['...kkkkkkkk...', '..kWWWWWWWWk..', '.kWLLLLLLLLMk.', '.kLLLLLLLLLMk.', 'kMMMMMMMMMMDDk', 'kMMWWMMMMMMDDk', 'kDDDDDDDDDDDDk', '.kkkkkkkkkkkk.']),
     'i_cord': ({'L': 'dcb478', 'M': 'b48a52', 'D': '7e5a34'},
                ['...kkkkkkk...', '.kkLMLMLMLkk.', 'kLMDkkkkkMLDk', 'kMLk.....kLDk', 'kLMDkkkkkMLDk', 'kkLMLMLMLMDkk', 'kLkDMDMDMDkDk', 'kMLkkkkkkkLDk', '.kLMLMLMLMDk.', '..kkkkkkkkkMk', '..........kk.']),
     'i_fibre': ({'L': 'c8cc80', 'M': '98a054', 'D': '687038', **RED},
                 ['.kk.kk.kk..', 'kLMkLMkLMk.', 'kMLkMLkMLk.', '.kMLkMLkDk.', '.kLMLMLMDk.', '..kMLMLDk..', '..kRRRrrk..', '..kMLMLDk..', '.kLMLMLMDk.', '.kMLkMLkDk.', 'kLMkLMkLMk.', '.kk.kk.kk..']),
     'i_arrow': ({**SHAFT, **RED, 'W': 'c4cad4', 'w': '7c828e'}, ARROW),
     'i_tip': ({**SHAFT, 'R': '8eacd4', 'r': '54709c', 'W': 'ffffff', 'w': 'b4cce8'}, ARROW),
+    'i_head': ({**SHAFT, 'R': 'd8ccb0', 'r': '9a8c74', 'W': '8a8078', 'w': '4e484a'}, ARROW),
+    'i_hammer': ({'L': '9aa4b4', 'M': '6c7688', 'D': '444c5c', 'W': 'dce4f0', 'R': 'b88a58', 'r': '7e5a38'},
+                 ['.kkkkkkkkkkkkkkkk.', 'kWWWWWWWWWWWWWWWkk', 'kWLLLLLLLLLLLLLLMk', 'kLLLLLLLLLLLLLLLMk', 'kLMMMMMMMMMMMMMMDk', 'kMMMMMMMMMMMMMMMDk', 'kMDDDDDDDDDDDDDDDk', '.kkkkkkRRrkkkkkkk.']
+                 + ['......kRRrk.......'] * 11 + ['......krrrk.......', '.......kkk........']),
     'i_fat': ({'L': 'f0b0a4', 'M': 'd4847c', 'D': '9c5450', 'R': 'b86058'},
               ['.......kkkk..', '.kk...kLLLLk.', 'kLLkkkLMMMMLk', 'kLMLLLMMkkMMk', 'kMMRRMMk.kMMk', '.kDRRDk..kMDk', '..kkkk...kDk.', '..........k..']),
 }

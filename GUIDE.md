@@ -101,7 +101,7 @@ The easy winter is gone (Dec 30). One that was going on became a normal one.
 - **Bird's nests**: about one log in 40 brings a nest down. Press A by it within 8 minutes, then it is gone, also while the
   game is off. 1 nest in 10 has 1 silver (smelted, straight to your store), 3 in 10 have 3 bones, 3 in 10 have 3 worms, 3 in 20 have 3 fibres for cord, and the rest hold a treasure map, or nothing if you already carry one.
   With a full pack you can't pick a nest up: it stays there until you make room or its time is up.
-- **Christmas**: from December 1 to January 6 (your device's date) the spruces in the woods wear a star, baubles and lights. They chop as usual.
+- **Christmas**: from December 20 to 30 (your device's date) the spruces in the woods wear a star, baubles and lights. They chop as usual.
 - **Treasure maps**: about 1 nest in 7 has one, and every other bottle from the kirp (see Fishing), if you carry none. It is an item in the pack and takes one place.
   Pick it in the pack (TIME) to look at it: a picture of a place in the
   woods, one of six, with an X between the trees. Stand right on the X (5 px either way) and press A to dig; anywhere else you find nothing, but
@@ -117,6 +117,7 @@ The easy winter is gone (Dec 30). One that was going on became a normal one.
   so the better wood is safe for the workbench. B or an arrow (not DOWN) stops. Above 80% each press adds one log. A log you add yourself gives a fifth more heat than one the stove takes. The ice fishing tent's stove fills the same way, without the extra heat.
 - The stove holds at most 24 h of heat. The log box holds 30 logs, or 60 with the woodshed.
 - The sled holds 10 logs, and each sled upgrade adds 5. Logs that don't fit in the box stay on the sled, and digging a room uses those first.
+- The sled stays on the snow when you go into the bog, and follows you again when you come back past it. Birch you cut in the bog still goes on it.
 
 ## Fishing
 
@@ -207,13 +208,14 @@ The easy winter is gone (Dec 30). One that was going on became a normal one.
 
 ## Skills
 
-Fishing, Cooking, Woodcutting and Crafting go up to level 33. Level L needs 12 × (L−1)² XP: level 10 is
+Fishing, Cooking, Woodcutting, Crafting and Smithing go up to level 33. Level L needs 12 × (L−1)² XP: level 10 is
 972 XP, level 15 is 2352, level 30 is 10092, level 33 is 12288. What each one gives:
 
 - **Fishing**: faster bites, more lines, trout at 10.
 - **Cooking**: less burning (35% at level 1, 5% at level 10, nothing from level 25), and 2% more food from every meal per level.
-- **Woodcutting**: pine at 10, birch at 15, maple at 20, a better axe at 8, 13, 18, 23 and 28, faster chopping.
+- **Woodcutting**: pine at 10, birch at 15, maple at 20, a better axe (forged in the smithy) at 8, 13, 18, 23 and 28, faster chopping.
 - **Crafting**: gear tiers 2 and 3 need Crafting 3 and 6, skis 4, the maple bow 5.
+- **Smithing**: what you forge at the anvil in the smithy: spruce axe and iron arrowheads 1, pine axe 2, silver arrowheads 3, birch axe 4, ice auger 5, iron sled 6 and 14, iron spade 8, maple axe 10, stove plate 16, silver axe 18. Each iron you smelt gives 40 XP, each silver 20, and forging 20 to 255.
 
 ## The bunker, room by room
 
@@ -239,23 +241,15 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
   XP: spruce 3, pine 6, birch 9, maple 14. He carves on by himself until that wood runs out or 10 logs are left in the box; B stops at once, an arrow after the one in his hands.
   The lures stay at home, so no animal takes them, and a new winter starts without any.
 - **Rod** (the jig and lines bite 10% faster, then another 6%, then 3%): 4 spruce + 2 bones, then 4 pine + 6 bones, then 4 birch + 12 bones.
-- **Sled** (+5 logs a tier, 4 tiers, 10 → 15 → 20 → 25 → 30): 6 spruce, then 6 pine (Crafting 3), then 6 birch (Crafting 6), last 8 birch + 6 smelted silver (Crafting 8).
-- **Axes**, one after the other. Each chops 8% faster than the one before and adds 8% to the chance that a second log comes with the first
-  (40% with the last), with its XP. The blade has another colour each time. Kalev's hatchet comes on top.
-  - **Spruce axe** (Woodcutting 8): 6 spruce + 8 bones
-  - **Pine axe** (13): 8 pine + 30 bones
-  - **Birch axe** (18): 8 birch + 90 bones
-  - **Maple axe** (23): 6 maple + 180 bones
-  - **Silver axe** (28): 250 bones + 4 smelted silver
-- **Bone meal**: 20 bones a bag, as many as you like. It feeds the compost pile (more potatoes, sooner, and fat worms) or the worm bed (fat worms). You carry the bags, so the wolf and the bear take them.
+- **Sled** (+5 logs a tier, 4 tiers, 10 → 15 → 20 → 25 → 30): 6 spruce, then 6 pine (Crafting 3). The last two you forge at the anvil: see **Iron sled** under [Bog iron](#bog-iron).
+- **Bone meal**: 20 bones a bag, as many as you like. It feeds the compost pile (more potatoes than plain compost, and fat worms) or the worm bed (fat worms). You carry the bags, so the wolf and the bear take them.
 - **Cord**: 3 fibres, as many as you like. Each bow needs one for its string. The fibres come from the bark of the old
-  **willow** at the bog's west end (A, 6 fibres, enough for both bows, again after 8 hours), and 3 bird's nests in 20 have 3. The wolf and the bear take the fibres you carry; the cord stays at home.
+  **willow** in the bog, where the open bog ends and the birches begin (A, 6 fibres, enough for both bows, again after 8 hours), and 3 bird's nests in 20 have 3. The wolf and the bear take the fibres you carry; the cord stays at home.
 - **Longline** (Fishing 8): 10 bones + 3 cord. Made once, a line with 6 hooks between two holes, see [Fishing](#fishing).
 - **Net** (Fishing 12): 4 pine + 6 cord. Made once, it fishes by itself, see [Fishing](#fishing).
 - **Bow**: 4 spruce + 1 cord. Then the **maple bow** (level 2): 3 maple + 6 bones + 1 cord. A full draw takes 0.6 s
   instead of 1 s and the arrow flies about 185 px instead of 134.
-- **Arrows**: 5 for 1 spruce + 2 bones, up to 99.
-- **Silver tips** (1 silver for 10 plain arrows): see [Silver](#silver).
+- **Bone arrows**: 5 for 1 spruce + 2 bones, up to 99. Silver and iron arrowheads for them are forged in the smithy: see [Silver](#silver) and [Bog iron](#bog-iron).
 - **Skis**: 4 maple + 4 bones, made once. Outside on snow and ice you go 1.5 times as fast (not in the bog,
   it has no snow, and not underground).
 - **Tent**: 4 birch, made once. It stands on the far ice; with its stove lit you use no energy in it (see Energy).
@@ -276,13 +270,35 @@ when the food bar empties the next fish is eaten from the pack, then from the ce
 WOOD STOCK in the pack say how long that will last, so check them before you put the game away for the
 night.
 
+## Bog iron
+
+Six rusty lumps of iron ore lie just under the moss of the bog, far from each other. Stand by one and press A: three spadefuls, about 4 seconds, and the ore is in your pack. B stops it.
+A new lump is there after 4 hours. Lumps deeper in the peat are out of reach. The wolf and the bear take the ore you carry, but not what is at home.
+
+Smelt it in the **smithy** (see The lower floor): 1 bog iron and 2 logs make 1 iron. At the anvil there you forge the iron, which takes Smithing levels:
+
+- **Axes**, one after the other. Each chops 8% faster than the one before and adds 8% to the chance that a second log comes with the first
+  (40% with the last), with its XP. The blade has another colour each time. Kalev's hatchet comes on top. They need a Woodcutting level as well:
+  - **Spruce axe** (Woodcutting 8, Smithing 1): 6 spruce + 8 bones + 1 iron
+  - **Pine axe** (13, Smithing 2): 8 pine + 30 bones + 1 iron
+  - **Birch axe** (18, Smithing 4): 8 birch + 90 bones + 2 iron
+  - **Maple axe** (23, Smithing 10): 6 maple + 180 bones + 4 iron
+  - **Silver axe** (28, Smithing 18): 250 bones + 4 smelted silver
+- **Iron arrowheads** (Smithing 1): 1 iron for 10. The cave bear takes them: without iron or silver your arrows bounce off it. While you have some, 1 arrow in 10 breaks instead of 1 in 4, and only a broken arrow loses its head. Silver arrows don't use them. A beast that gets you takes them with your arrows.
+- **Ice auger** (Smithing 5): 3 iron. Drills a hole in 0.7 seconds instead of 3.
+- **Iron sled**, the sled's last two upgrades, once it has the two from the workbench: 6 birch + 3 iron (Smithing 6), 20 → 25 logs, then 8 birch + 5 iron (Smithing 14), 25 → 30. With the last one you see iron runners and bands on it.
+- **Iron spade** (Smithing 8): 4 iron. 2 bog iron from each lump instead of 1.
+- **Stove plate** (Smithing 16): 8 iron. Logs in the stove at home burn 15% longer.
+
+All but the arrowheads are made once and stay when a beast gets you.
+
 ## Potatoes, puskar and the neighbour
 
-Potatoes are not food. They are money and the base for puskar. They grow in the bog, where veins of lava glowing underground keep the snow away.
+Potatoes are not food. They are money and the base for puskar. They grow in the bog, where the warm peat keeps the snow away.
 
 - The 4 wild plants in the bog ripen in 6 h, also while the game is off, then grow again. Dug up, a plant
-  gives 2 potatoes, or 5 with compost. Dig out the compost pile next to them and you throw the compost on all 4 plants.
-  With **bone meal** in the pile a plant gives 8, and it is ripe after 4 h. With a bag on you, A at the empty pile puts it in, instead of the 5 bones; an hour later you dig it all out.
+  gives 2 potatoes. With compost it gives 4 and is ripe after 4 h: dig out the compost pile next to them and you throw the compost on all 4 plants.
+  With **bone meal** in the pile a plant gives 8, also after 4 h. With a bag on you, A at the empty pile puts it in, instead of the 5 bones; an hour later you dig it all out.
   It lasts until you dig the plant up. Bones on the plants are no longer needed.
 - **Puskar** heals 2 hearts and fills your energy at once, so keep a bottle or two before going hunting. Potatoes, puskar
   and roe have their own row at the bottom of the pack and take no place in it. To drink a bottle, open the pack, go
@@ -351,15 +367,17 @@ doesn't shoot. About 1 arrow in 4 breaks. Every other one stays where it landed,
 pick it up. One that hits the fox, the wolf or the bear sticks in it, and you get them all back where it falls. The pack shows how many arrows you have.
 
 Each big animal gives you what the next one takes. The winter's first **wolf** gives silver for 10 arrows. The **bear** sleeps until you lay out 3 fish,
-and 3 silver arrows bring it down. Behind its den lives the **werewolf**, which takes 13 more and a salmon.
+and takes the maple bow and iron arrowheads, or 3 silver arrows. Behind its den lives the **werewolf**, which takes 13 more and a salmon.
 
 | Game | Arrows | Bones | Comes back |
 |---|---|---|---|
 | Hare (3 around the woods) | 1 | 2 | 1 h |
 | Fox (deep woods, runs from you) | 2 | 4 | 1 h |
 | Wolf (dark forest) | 3 | 8 | 1 h |
-| Cave bear (maple bow only) | 8, or 3 with silver tips | 10 | 4 h |
+| Cave bear (maple bow only) | 8 with iron heads, or 3 with silver tips | 10 | 4 h |
 | Werewolf (behind the bear's den) | 13, silver only | 20 | 8 h |
+
+The **fox** stops to listen, noses in the snow and leaps after what it hears: shoot while it stands. Now and then it trots off with a hare in its teeth, which is not one of yours.
 
 The **wolf** stares at you until you shoot it. Then it charges (faster than you walk) and bites a heart
 every 1 s, so have 3 arrows ready and don't stop. Going underground or getting 250 px away makes it give
@@ -390,7 +408,7 @@ reaches it. **Lay 3 fish before the den** (A lays one, burnt and raw ones first,
 to back off before it comes out. The fish stay there if you leave, and a bear that is out stays out until you kill it. The next one sleeps again.
 
 Outside its den it pads about and notices you within 120 px. It rears up and roars, comes at you slower than you walk (run and you are faster still), and swipes a heart
-every 1.4 s once it reaches you. Eight arrows bring it down, or 3 with silver tips, and its wounds stay if you leave. So you can
+every 1.4 s once it reaches you. Eight arrows with **iron heads** bring it down (see [Bog iron](#bog-iron)), or 3 with silver tips; plain bone arrows bounce off. Its wounds stay if you leave. So you can
 shoot, back off, climb out to rest, and come back. The first kill gives the bear suit (GAME > CHARACTER).
 
 ## Silver
@@ -399,14 +417,12 @@ Bright veins of silver run in the wall of the bear's cave, just past where the b
 While it sleeps in its den you can't mine: lure it out and kill it first.
 A breaks off a piece of ore, which takes about 8 seconds, or half that if you hold A or keep tapping it; B or walking stops it. The veins give 3 pieces, then have silver again after 2 hours.
 
-Your first piece of silver comes from the first wolf (see Hunting). Take the ore to the **smoke sauna**: one heating (3 birch logs, a quarter of the home bucket) smelts all the ore you carry
-and gives you energy as usual, and with the sauna hot it costs nothing more. At the workshop bench the silver makes:
+Your first piece of silver comes from the first wolf (see Hunting). Smelt the ore in the **smithy**'s furnace (see The lower floor): 1 log and 10 minutes for each piece. The silver makes, at the workshop bench but for the arrowheads and the silver axe (4 silver, see [Bog iron](#bog-iron)):
 
-- **Silver tips**: 1 silver tips 10 of your plain arrows, or all of them if you have fewer. One hit fells the wolf, and on the cave bear one counts as 3,
+- **Silver arrowheads**, forged at the anvil in the smithy (Smithing 3): 1 silver tips 10 of your bone arrows, or all of them if you have fewer. One hit fells the wolf, and on the cave bear one counts as 3,
   so 3 fell it (the maple bow is still needed). The bow takes a silver arrow by itself when the wolf, the bear or the werewolf is in front of you, or when you have no others. The tip stays in the beast; an arrow that missed and didn't break can be picked up as it was.
 - **Silver lure**: comes by luck while you carve spoon lures and have smelted silver, 1% from maple, less from the other woods. It takes 1 silver, only when it comes out. All bites come 20% sooner with it, on the lines and the jig.
 - The **third upgrade of the fish cellar and the last of the woodshed**: 3 silver and 8 birch each (Crafting 8), 120 → 150.
-- The **last upgrade of the sled**: 6 silver and 8 birch (Crafting 8), 25 → 30 logs.
 
 If the wolf, the bear or the werewolf gets you, you lose the ore and the silver arrows you carry. Smelted silver and the lures stay.
 
@@ -470,6 +486,9 @@ The lower floor has four side rooms you can dig. Walk to the wall and press A: i
   at your fish and A gives the picked one to the worms, however it was made. 5 worms and one more for each bone in it: 6 from a perch, 8 from a pike, 9 from a salmon.
   With a bag of bone meal on you, A feeds the bed that first: 10 fat worms (see Worms).
   You can give one fish after another. Without food no new worms come, but the ones in the bed stay, and the wolf and the bear can't take them.
+- **Smithy** (left of the worm room once that is dug, 12 pine, 10 birch). On the left the clay furnace. A puts the bog iron you carry in the basket, where no beast gets it, and loads the furnace with what there is:
+  1 bog iron and 2 logs for 1 iron, an hour each, up to 6 in a row, and silver ore, 1 log and 10 minutes a piece, which goes first. It takes the plainest logs, and burns on while the game is off. A again takes out what is ready, with Smithing XP for each piece.
+  On the right the anvil: A forges axes, iron and silver (see Bog iron and Silver).
 
 **Sizes.** Most catches are of their kind's usual size. About one in 8 is smaller than that, sometimes by a third, and one in 17 a bit bigger.
 With a fat worm no small ones come, and twice as many big ones.

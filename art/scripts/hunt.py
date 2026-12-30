@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Game in the woods (Silver, Dec 18): white winter hares and one wolf with burning eyes.
+"""Not in use since Dec 30: these pictures come from art/scripts/wild.py now, and running this would put the old ones back.
+Game in the woods (Silver, Dec 18): white winter hares and one wolf with burning eyes.
 Shapes are built from ellipses and lines, then outlined, all in the game's base palette so they
 cost no new colours (the eyes' ember red/yellow are base colours too).
 Writes art/png/hare_sit.png (2 frames), hare_hop.png (4), hare_dead.png (1),
-wolf_trot.png (4), wolf_stand.png (2), wolf_bite.png (2), wolf_dead.png (1); the game now has the hop and the wolf from art/png/people. All face right; anchor = bottom middle."""
+wolf_trot.png (4), wolf_stand.png (2), wolf_bite.png (2), wolf_dead.png (1). All face right; anchor = bottom middle."""
 import math
 import os
 

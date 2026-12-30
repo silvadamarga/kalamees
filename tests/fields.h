@@ -59,3 +59,7 @@ A(spoon_sil, 2 + i)
 F(sroom, 1)
 /* the hardcore winter, in former pad bytes (Dec 30) */
 F(core, 0) F(core_best, 0)
+/* v57 */
+F(iron, 7) A(iron_wait, 20 + i)
+/* v58 */
+F(smithy, 1) F(sm_iron, 4) F(sm_sil, 0) F(sm_now, 1) F(got_iron, 2) F(got_sil, 1) F(sm_min, 25) F(ore_bin, 8) F(bars, 9) F(iron_heads, 13) F(auger, 1) F(spade, 1) F(runners, 0) F(plate, 1) F(smith_xp, 700)

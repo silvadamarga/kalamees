@@ -97,7 +97,7 @@ static void ui_hint(int xr, int y, const char *h)
 }
 
 /* ------------------------------------------------------------------ the pack: three tabs; the fish on the left, everything else a place with its picture and how many */
-enum { ST_LOG, ST_BONES = ST_LOG + NTR, ST_MEAL, ST_WORMS, ST_FAT, ST_ARROWS, ST_TIPS, ST_ORE, ST_SILVER, ST_FIBRES, ST_CORD, ST_FANGS, ST_BAKED, ST_SPUDS, ST_PUSKAR, ST_ROE, ST_THERMOS, ST_WATER, NST };
+enum { ST_LOG, ST_BONES = ST_LOG + NTR, ST_MEAL, ST_WORMS, ST_FAT, ST_ARROWS, ST_TIPS, ST_ORE, ST_SILVER, ST_IRON, ST_BARS, ST_HEADS, ST_FIBRES, ST_CORD, ST_FANGS, ST_BAKED, ST_SPUDS, ST_PUSKAR, ST_ROE, ST_THERMOS, ST_WATER, NST };
 enum { ST_COLS = 5, ST_ROWS = 4, UI_CARDS = 255 };       /* R.pack_sel 255: something that is no card of the old pack is picked, R.stuff_k */
 static const uint8_t ST_POCKET[NPOCKET] = {ST_SPUDS, ST_PUSKAR, ST_ROE, ST_THERMOS};
 static const uint8_t ST_WOOD[NTR] = {TR_SPRUCE, TR_PINE, TR_BIRCH, TR_MAPLE};
@@ -106,7 +106,7 @@ static int stuff_n(int k)                    /* how many; only what there is get
     if (k < ST_BONES) { int n = 0; for (int i = 0; i < S.nsled; i++) n += S.sled[i] == ST_WOOD[k]; return n; }
     switch (k) {
     case ST_BONES: return S.bones; case ST_MEAL: return S.bonemeal; case ST_WORMS: return imax(0, S.worms - S.fat); case ST_FAT: return S.fat;
-    case ST_ARROWS: return plain_arrows(); case ST_TIPS: return S.sil_arrows; case ST_ORE: return S.ore; case ST_SILVER: return S.silver;
+    case ST_ARROWS: return plain_arrows(); case ST_TIPS: return S.sil_arrows; case ST_ORE: return S.ore; case ST_SILVER: return S.silver; case ST_IRON: return S.iron; case ST_BARS: return S.bars; case ST_HEADS: return S.iron_heads;
     case ST_FIBRES: return S.fibres; case ST_CORD: return S.cord; case ST_FANGS: return S.fangs; case ST_BAKED: return S.baked;
     case ST_SPUDS: return S.potatoes; case ST_PUSKAR: return S.puskar; case ST_ROE: return S.roe; case ST_THERMOS: return S.thermos > 0;
     default: return S.water || S.sled_water;
@@ -121,7 +121,7 @@ static int stuff_sel(const uint8_t *k, int m)      /* the picked one's place in 
 }
 static const char *stuff_name(int k)
 {
-    static const char *const NAME[NST - ST_BONES] = {"BONES", "BONE MEAL", "WORMS", "FAT WORMS", "ARROWS", "SILVER ARROWS", "SILVER ORE", "SILVER", "FIBRES", "CORD", "WEREWOLF FANGS", "BAKED SPUDS", "SPUDS", "PUSKAR", "ROE", "THERMOS", "WATER"};
+    static const char *const NAME[NST - ST_BONES] = {"BONES", "BONE MEAL", "WORMS", "FAT WORMS", "ARROWS", "SILVER ARROWS", "SILVER ORE", "SILVER", "BOG IRON", "IRON", "IRON ARROWHEADS", "FIBRES", "CORD", "WEREWOLF FANGS", "BAKED SPUDS", "SPUDS", "PUSKAR", "ROE", "THERMOS", "WATER"};
     return k < ST_BONES ? TREE[ST_WOOD[k]].name : NAME[k - ST_BONES];
 }
 static void stuff_pick(const uint8_t *k, int m, int j)
@@ -163,7 +163,7 @@ static void ui_spr(const Sprite *s, int cx, int cy) { gfx_sprite(s, 0, cx - s->f
 static void stuff_icon(int k, int cx, int cy)
 {
     static const Sprite *const SPR[NST] = {[ST_BONES] = &SPR_c_bones, [ST_MEAL] = &SPR_i_meal, [ST_WORMS] = &SPR_i_worm, [ST_FAT] = &SPR_i_fat, [ST_ARROWS] = &SPR_i_arrow, [ST_TIPS] = &SPR_i_tip,
-        [ST_ORE] = &SPR_i_ore, [ST_SILVER] = &SPR_i_bar, [ST_FIBRES] = &SPR_i_fibre, [ST_CORD] = &SPR_i_cord, [ST_FANGS] = &SPR_i_fang, [ST_BAKED] = &SPR_i_baked, [ST_SPUDS] = &SPR_i_potato,
+        [ST_ORE] = &SPR_i_ore, [ST_SILVER] = &SPR_i_bar, [ST_IRON] = &SPR_bog_iron, [ST_BARS] = &SPR_i_iron, [ST_HEADS] = &SPR_i_head, [ST_FIBRES] = &SPR_i_fibre, [ST_CORD] = &SPR_i_cord, [ST_FANGS] = &SPR_i_fang, [ST_BAKED] = &SPR_i_baked, [ST_SPUDS] = &SPR_i_potato,
         [ST_PUSKAR] = &SPR_i_puskar, [ST_ROE] = &SPR_i_roe, [ST_THERMOS] = &SPR_i_thermos, [ST_WATER] = &SPR_bucket};
     if (k < ST_BONES) draw_log_icon(ST_WOOD[k], cx - 7, cy - 3); else ui_spr(SPR[k], cx, cy);
 }
@@ -187,7 +187,7 @@ static void ui_stuff(int x, int y, int w, int h, int k, int sel)
         int sled = k == ST_WATER && S.sled_water;
         stuff_icon(k, cx - 3, y + h / 2 - (sled ? 4 : 0));
         ui_level(x + w - 7, y + (sled ? 2 : 5), k == ST_WATER ? S.water * 100 / WATER_FULL : tea_pct(), k == ST_WATER ? C_I : S.thermos > 1 ? C_O : U_GRN);
-        if (sled) gfx_sprite(&SPR_sled_l, 0, cx - SPR_sled_l.fw / 2, y + h - 2 - SPR_sled_l.h, 0);
+        if (sled) gfx_sprite(sled_spr(0), 0, cx - SPR_sled_l.fw / 2, y + h - 2 - SPR_sled_l.h, 0);
         return;
     }
     if (k == ST_PUSKAR) stuff_icon(k, x + 7, y + h / 2); else stuff_icon(k, cx, y + 8);      /* the bottle is as tall as its place */
@@ -246,7 +246,10 @@ static void ui_about(int x, int y, const uint8_t *k, int m)
     case ST_FAT: ss(&b, "BAIT FOR BIGGER FISH"); break;
     case ST_ARROWS: ss(&b, "FOR THE BOW"); break;
     case ST_TIPS: ss(&b, "THEY HURT THE WEREWOLF"); break;
-    case ST_ORE: ss(&b, "SMELT IT IN THE SAUNA"); break;
+    case ST_ORE: ss(&b, "SMELT IT IN THE SMITHY"); break;
+    case ST_IRON: ss(&b, S.smithy == 1 ? "SMELT IT IN THE SMITHY" : "KEEP IT FOR SMELTING"); break;
+    case ST_BARS: ss(&b, "AT HOME, FOR THE ANVIL"); break;
+    case ST_HEADS: ss(&b, "ON YOUR ARROWS, THEY BREAK LESS"); break;
     case ST_SILVER: case ST_CORD: ss(&b, "AT HOME, FOR THE BENCH"); break;
     case ST_FIBRES: si(&b, TUN.cord_fibres); ss(&b, " MAKE A CORD"); break;
     case ST_FANGS: ss(&b, "SOMEONE MAY WANT IT"); break;
@@ -311,18 +314,19 @@ static void ui_tab_pack(int x, int y, int xr)
 }
 static void ui_tab_skills(int x, int y, int xr)
 {
-    static const char *const NAME[4] = {"FISHING", "COOKING", "WOODCUT", "CRAFTING"};
-    const int xp[4] = {S.fish_xp, S.cook_xp, S.wc_xp, S.craft_xp};
+    static const char *const NAME[5] = {"FISHING", "COOKING", "WOODCUT", "CRAFTING", "SMITHING"};
+    const int xp[5] = {S.fish_xp, S.cook_xp, S.wc_xp, S.craft_xp, S.smith_xp};
     char buf[16];
-    for (int i = 0; i < 4; i++) {
-        int ty = y + 2 + i * 42, pct = lv_pct(xp[i]);
-        ui_slot(x, ty, 44, 34, 0);
-        if (i == 0) draw_fish_item(IT_PR, x + 22, ty + 17);
-        else { const Sprite *p = i == 1 ? &SPR_food : i == 2 ? &SPR_a_hatchet : &SPR_bucket; gfx_sprite_parts(p, 0, 0, 0, x + 22 - p->fw, ty + 17 - p->h, 0, 2); }
-        gfx_text(x + 54, ty + 3, NAME[i], C_Y);
-        SB b = sb(buf, sizeof buf); ss(&b, "LV "); si(&b, lv(xp[i])); gfx_text_right(xr, ty + 3, buf, C_W);
-        ui_gauge(x + 54, ty + 15, xr - x - 54, 7, (xr - x - 56) * iclamp(pct, 0, 100) / 100, U_GRN);
-        b = sb(buf, sizeof buf); si(&b, pct); ss(&b, "%"); gfx_text_right(xr, ty + 26, buf, C_I);
+    for (int i = 0; i < 5; i++) {
+        int ty = y + 1 + i * 34, pct = lv_pct(xp[i]);
+        ui_slot(x, ty, 44, 30, 0);
+        if (i == 0) draw_fish_item(IT_PR, x + 22, ty + 15);
+        else if (i == 4) ui_spr(&SPR_i_hammer, x + 22, ty + 15);
+        else { const Sprite *p = i == 1 ? &SPR_food : i == 2 ? &SPR_a_hatchet : &SPR_bucket; gfx_sprite_parts(p, 0, 0, 0, x + 22 - p->fw, ty + 15 - p->h, 0, 2); }
+        gfx_text(x + 54, ty + 1, NAME[i], C_Y);
+        SB b = sb(buf, sizeof buf); ss(&b, "LV "); si(&b, lv(xp[i])); gfx_text_right(xr, ty + 1, buf, C_W);
+        ui_gauge(x + 54, ty + 12, xr - x - 54, 7, (xr - x - 56) * iclamp(pct, 0, 100) / 100, U_GRN);
+        b = sb(buf, sizeof buf); si(&b, pct); ss(&b, "%"); gfx_text_right(xr, ty + 21, buf, C_I);
     }
 }
 static void ui_tab_winter(int x, int y, int xr)

@@ -69,10 +69,10 @@ def draw(w):
     bow, maple = steps['BOW'][0], steps['BOW'][1]
     node('bow', 0, word('BOW'), cost(*bow[1:]) + (f", {cords(T['bow_cord'])}" if has('bow_cord') else ''))
     node('small', 1, tx('Jänes, rebane', 'Hare, fox'), f"1 {tx('ja', 'and')} {arrows(T['fox_arrows'])}")
-    node('wolf', 2, tx('Hunt', 'Wolf'), arrows(T['wolf_arrows']), w['raw_pic']('wolf_stand', 44),
+    node('wolf', 2, tx('Hunt', 'Wolf'), arrows(T['wolf_arrows']), w['raw_pic']('wolf_stand', 47),
          tx(f"esimeselt {T['wolf_silver']} hõbe", f"first gives {T['wolf_silver']} silver") if has('wolf_silver') else '')
     node('maplebow', 3, tx('Vahtravibu', 'Maple bow'), cost(*maple[1:]), more=cords(T['bow_cord']) if has('bow_cord') else '')
-    node('bear', 4, tx('Koopakaru', 'Cave bear'), arrows(T['bear_arrows']), w['raw_pic']('bear_stand', 96),
+    node('bear', 4, tx('Koopakaru', 'Cave bear'), tx(f"{T['bear_arrows']} raudotsa", f"{T['bear_arrows']} iron tips") if has('heads_iron') else arrows(T['bear_arrows']), w['raw_pic']('bear_stand', 96),
          tx(f"{T['bear_bait']} kala", f"{T['bear_bait']} fish") if has('bear_bait') else '')
     node('ore', 5, tx('Hõbemaak', 'Silver ore'), tx(f"{T['ore_pieces']} tükki", f"{T['ore_pieces']} pieces"), w['raw_pic']('c_ore'))
     node('silver', 6, tx('Hõbe', 'Silver'), tx('sulatatud', 'smelted'))
@@ -94,12 +94,12 @@ def draw(w):
              tx('esimeselt pealamp', 'first: headlamp'))
         down('bear', 'burrow')
         right('burrow', 'were')
-    node('tips', 6, tx('Hõbeotsad', 'Silver tips'), tx(f"{T['silver_tips']} noolt", f"{T['silver_tips']} arrows"))
+    node('tips', 6, tx('Hõbeotsad', 'Silver heads'), tx(f"{T['silver_tips']} noolt", f"{T['silver_tips']} arrows"),
+         more=f"{tx('sepatöö', 'Smithing')} {steps['SILVER ARROWHEADS'][0][0]}")
     down('silver', 'tips')
     if 'were' in at:
         right('tips', 'were')
     for i, (key, name, sub) in enumerate((('lure', word('SILVER LURE'), tx(f"{T['silver_per_lure']} hõbe, õnnega", f"{T['silver_per_lure']} silver, luck")),
-                                          ('sled', tx('Suurim kelk', 'Biggest sled'), tx(f"{T['silver_per_sled']} hõbedat", f"{T['silver_per_sled']} silver")),
                                           ('store', tx('Suurimad laod', 'Biggest stores'), tx(f"{T['silver_per_store']} hõbedat", f"{T['silver_per_store']} silver")))):
         node(key, 2 - i if 'were' in at else 5 - i, name, sub)
         bus = y + (RH - NH) / 2 - 8
@@ -113,14 +113,23 @@ def draw(w):
     lane(tx('Alumine korrus ja raadio', 'Lower floor and radio'))
     dug = lambda k: cost(*(T.get(f'{k}_{t}', 0) for t in ('spruce', 'pine', 'birch')))
     for col, key, name, k in ((0, 'radio', 'RADIO ROOM', 'radio'), (1, 'aqua', 'AQUARIUM', 'aqua'), (2, 'altar', 'BONE ALTAR', 'altar'),
-                              (3, 'sauna', 'SMOKE SAUNA', 'sauna'), (4, 'worms', 'WORM ROOM', 'wroom')):
+                              (3, 'sauna', 'SMOKE SAUNA', 'sauna'), (4, 'worms', 'WORM ROOM', 'wroom'), (5, 'smithy', 'SMITHY', 'smith')):
         node(key, col, word(name), dug(k))
-    right('altar', 'sauna', 'worms')
-    side = 7 * CW + 4                      # the ore is smelted in the sauna: up along the right edge
-    sauna = at['sauna']
-    path((sauna[0] + NW / 2, sauna[1]), (sauna[0] + NW / 2, sauna[1] - 14), (side, sauna[1] - 14),
+    right('altar', 'sauna', 'worms', 'smithy')
+    side = 7 * CW + 4                      # the ore is smelted in the smithy: up along the right edge
+    smithy = at['smithy']
+    path((smithy[0] + NW / 2, smithy[1]), (smithy[0] + NW / 2, smithy[1] - 14), (side, smithy[1] - 14),
          (side, at['silver'][1] + NH / 2), (at['silver'][0] + NW + 2, at['silver'][1] + NH / 2))
-    out.append(f'<text class="l" x="{side - 6}" y="{sauna[1] - 20}" text-anchor="end">{tx("maak sulab saunas", "the sauna smelts the ore")}</text>')
+    out.append(f'<text class="l" x="{side - 6}" y="{smithy[1] - 20}" text-anchor="end">{tx("maak sulab sepikojas", "the smithy smelts the ore")}</text>')
+
+    lane(tx('Rauast, sepikojas', 'Made of iron, in the smithy'))
+    node('bog', 0, word('BOG IRON'), tx('rabast', 'from the bog'), w['raw_pic']('bog_iron'))
+    node('iron', 1, word('IRON'), tx(f"{T['smelt_ore']} sooraud, {T['smelt_logs']} palki", f"{T['smelt_ore']} ore, {T['smelt_logs']} logs"))
+    right('bog', 'iron')
+    x, y = at['iron']
+    for i, (name, key) in enumerate(w['IRON_COST'].items()):
+        node(key, 2 + i, word(name), f"{tx('sepatöö', 'Smithing')} {steps[name][0][0]}", more=f"{T[key]} {tx('rauda', 'iron')}")
+        path((x + NW - 12, y), (x + NW - 12, y - 8), (at[key][0] + 14, y - 8), (at[key][0] + 14, y - 2))
 
     lane(tx('Kala', 'Fish'))
     node('lake', 0, tx('Järvekala', 'Lake fish'), start)
