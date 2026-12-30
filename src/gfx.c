@@ -267,7 +267,7 @@ void gfx_shaft(int cx, int y0, int h, int w0, int w1, int skew, int lvl, unsigne
 const char *(*gfx_tr)(const char *s);
 
 /* Next glyph of a UTF-8 string: ASCII as is, Õ Ä Ö Ü Š Ž (either case) as 128..133, ↑ ↓ ← → as 134..137, else '?'. */
-static int next_glyph(const char **ps)
+int next_glyph(const char **ps)
 {
     const unsigned char *s = (const unsigned char *)*ps;
     int ch = *s++;

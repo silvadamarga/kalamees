@@ -57,3 +57,5 @@ A(hook_cm, 10 + i) A(on_hook, 3)
 A(spoon_sil, 2 + i)
 /* v55 */
 F(sroom, 1)
+/* the hardcore winter, in former pad bytes (Dec 30) */
+F(core, 0) F(core_best, 0)

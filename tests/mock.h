@@ -5,6 +5,7 @@
 
 static uint32_t m_ms = 1000, m_btn, m_len;
 static int m_sent;        /* how often something was sent online */
+static int m_harsh, m_alive;   /* the last winter sent */
 static int64_t m_clock = 1797500000;
 static uint8_t m_save[4096];
 
@@ -22,7 +23,7 @@ void plat_tone(uint16_t f, uint16_t ms) { m_tone = f; (void)ms; }
 void plat_voice(int ch, uint16_t f, uint16_t ms, uint8_t vol) { (void)ch; (void)f; (void)ms; (void)vol; }
 void plat_send_record(int fish, const char *name, int cm, uint32_t g) { m_sent++; (void)fish; (void)name; (void)cm; (void)g; }
 int plat_world_record(int fish, char *name, int *cm, uint32_t *g) { (void)fish; (void)name; (void)cm; (void)g; return 0; }
-void plat_send_winter(uint32_t id, const char *name, int mode, int harsh, int32_t minutes, int alive, int32_t dies) { m_sent++; (void)id; (void)name; (void)mode; (void)harsh; (void)minutes; (void)alive; (void)dies; }
+void plat_send_winter(uint32_t id, const char *name, int mode, int harsh, int32_t minutes, int alive, int32_t dies) { m_sent++; m_harsh = harsh; m_alive = alive; (void)id; (void)name; (void)mode; (void)minutes; (void)dies; }
 int plat_online(void) { return 1; }
 int plat_top_winter(int list, int i, char *name, int32_t *minutes, int *mode, int *flags) { (void)list; (void)i; (void)name; (void)minutes; (void)mode; (void)flags; return 0; }
 void plat_send_bear(uint32_t id, const char *name, int mode, int32_t minutes) { m_sent++; (void)id; (void)name; (void)mode; (void)minutes; }

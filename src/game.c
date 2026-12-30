@@ -93,7 +93,7 @@ static const int16_t PLOT_X[NPLOTS] = {158, 174, 190, 206};
  * (art/bunker.py radio). Its aerial mast stands on the surface above it. */
 #define RADIO_X (OFS + 512)
 #define RADIO_W 56
-#define RADIO_PAGES 6                  /* R.radio_rec */
+#define RADIO_PAGES 7                  /* R.radio_rec */
 #define STOOL_X (RADIO_X + 44)
 #define STOOL_UP 7                /* its seat is this many rows above the bench's */    /* the radio room's stool (art/scripts/bunker.py draw_radio) */
 /* The lower floor (Silver, Dec 20): DOWN at the core's ladder goes on down to a second floor.
@@ -498,7 +498,7 @@ typedef struct {
     uint32_t best_roach_g, best_burbot_g;
     /* v17: energy (Silver): drains outside, comes back by the warm stove, in bed and by eating */
     int32_t energy;
-    /* v18: game mode (Silver): 0 medium (so a fresh save is medium), 1 easy, 2 hard; kept across winters */
+    /* v18: game mode (Silver): 0 normal, 1 was easy (until Dec 30), 2 harsh; kept across winters */
     uint8_t mode, thanks; uint16_t respect; /* thanks: the next so many fish you land get thanks_tries more tries at their size (let_go); respect (Silver, Dec 26; both were pad bytes, zero in every older save): undersized fish let go, kept across winters and sent to the hiscores (send_respect); every respect_every-th is rewarded (let_go) */
     /* v20: the forest cat (Silver): fed cat_offers times it moves in, then eats a fish a day */
     uint8_t cat_fed, cat_home, cat_missed, pad20;
@@ -539,7 +539,9 @@ typedef struct {
     uint16_t ever_cm[NFISH_V30];
     uint32_t ever_g[NFISH_V30];
     int32_t hard_record;
-    uint8_t hard_all, pad30; uint16_t hooks;   /* hooks (Dec 27; was pad bytes, zero in every older save): the bait on the longline, 2 bits a hook, the next to bite first: 0 none, else its place in BAITS + 1 */
+    /* core (Dec 30; was a pad byte, zero in every older save): a hardcore winter, one life (Silver): 0 no, 1 yes, and once a beast ended it CORE_WOLF, CORE_BEAR or
+     * CORE_WERE. Ask hardcore(): an old page that gives it a second chance or a softer winter ends it through second and hard_all */
+    uint8_t hard_all, core; uint16_t hooks;   /* hooks (Dec 27; was pad bytes, zero in every older save): the bait on the longline, 2 bits a hook, the next to bite first: 0 none, else its place in BAITS + 1 */
     int32_t order_day;                      /* calendar day + 1 of the last free swap of the neighbour's task (until Dec 26: his order was sold), 0 = never */
     /* v32: the player's name for the online records (Silver): 5 letters A-Z 0-9, space-padded, kept across winters */
     char name[5];
@@ -614,11 +616,13 @@ typedef struct {
     /* v54: the silver spoon lures carved this winter, by wood (Silver, Dec 27) */
     uint16_t spoon_sil[NTR];
     /* v55: the smoke sauna on the lower floor (Silver, Dec 28), 0/1/2 like aqua. Before, it was the fourth of rooms */
-    uint8_t sroom, pad55[3];
+    uint8_t sroom, pad55; uint16_t core_best;   /* core_best (Dec 30; was pad bytes, zero in every older save): the longest hardcore winter in hours, kept across winters */
 } Save;
 /* gw/main_kalamees.c keeps the save in a buffer of SAVE_MAX (4088) bytes: a 4 KB flash slot less its header of 8 */
 _Static_assert(MAX_PACK <= OLD_CELLAR, "the pack no longer fits the old cellar's place");
 _Static_assert(sizeof(Save) <= 4088, "the save no longer fits the Game & Watch save buffer");
+
+enum { CORE_WOLF = 2, CORE_BEAR, CORE_WERE };   /* Save.core: what ended a hardcore winter */
 
 static Save S;
 /* The headlamp (Silver, Dec 26): the winter's first werewolf leaves a glowing crystal, and that is its light. No field of its own: S.were tells. */
@@ -814,9 +818,10 @@ static struct {
     uint8_t radio_open; uint16_t news_k; uint32_t news_seed;   /* the radio's panel; news_k: how many times A turned to the next news; news_seed: their order, new each time you sit down */
     uint8_t radio_sel;            /* the picked row on the radio's record pages (Silver); UP/DOWN */
     uint32_t radio_rep;           /* when a held UP/DOWN next moves it */
-    uint8_t radio_rec;            /* the radio's page (Silver): 0 news, 1 record fish, 2 this week's biggest fish, 3 longest harsh winters, 4 speedrun, 5 respect; <> turns */
+    uint8_t radio_rec;            /* the radio's page (Silver): 0 news, 1 record fish, 2 this week's biggest fish, 3 longest harsh winters, 4 longest hardcore, 5 speedrun, 6 respect; <> turns */
     uint8_t winter_dead_sent;     /* this ended winter went to the online table */
-    uint8_t soft_min;             /* minutes in a row not played harsh, with the menu open (sim_minute) */
+    uint8_t soft_min;             /* minutes in a row not played harsh (or not hardcore, core_held), with the menu open (sim_minute) */
+    uint8_t core_held;            /* a hardcore winter whose menu is on another one: stepping round to it still goes back */
     int32_t winter_sent;          /* S.t when this winter was last sent (every 15 game minutes) */
     int32_t winter_dies;              /* the death forecast sent with it (winter_dies()) */
     uint32_t radio_on_ms;         /* R.now the radio was switched on (the dial warms up) */
@@ -1177,16 +1182,17 @@ static void pop_xp(int xp)
 /* ------------------------------------------------------------------ new game / save */
 static void clock_sync(int64_t now_s);
 static int hp_max(void);
+static int hardcore(void);
 static void new_winter(int64_t clock)
 {
     if (S.tampered) {                  /* an edited save's records don't come along (Dec 29) */
-        S.record = S.hard_record = 0; S.respect = 0;
+        S.record = S.hard_record = 0; S.core_best = 0; S.respect = 0;
         for (int f = F_NONE + 1; f < NFISH; f++) { *ever_cm(f) = 0; *ever_g(f) = 0; }
     }
     int32_t rec = S.record;
     uint16_t tips = S.tips;
     uint32_t seed = S.rng ^ (uint32_t)clock ^ R.now;
-    uint8_t look[4], lang = S.lang, mode = S.mode, notes = S.notes; uint16_t respect = S.respect;
+    uint8_t look[4], lang = S.lang, mode = S.mode, notes = S.notes, core = hardcore(); uint16_t respect = S.respect, core_best = S.core_best;
     char name[5]; mcpy(name, S.name, sizeof name);
     uint16_t ecm[NFISH_V30], esc = S.ever_salmon_cm, ewc = S.ever_whitefish_cm, edc[2] = {S.ever_deep_cm[0], S.ever_deep_cm[1]}, ebc[2] = {S.ever_black_cm[0], S.ever_black_cm[1]}; uint32_t eg[NFISH_V30], esg = S.ever_salmon_g, ewg = S.ever_whitefish_g, edg[2] = {S.ever_deep_g[0], S.ever_deep_g[1]}, ebg[2] = {S.ever_black_g[0], S.ever_black_g[1]}; int32_t hard_rec = S.hard_record;
     mcpy(look, S.look, sizeof look); mcpy(ecm, S.ever_cm, sizeof ecm); mcpy(eg, S.ever_g, sizeof eg);
@@ -1194,7 +1200,7 @@ static void new_winter(int64_t clock)
     mcpy(S.look, look, sizeof look); mcpy(S.name, name, sizeof name);   /* tampered is not kept: a new winter is a clean one (Silver, Dec 21; clearing storage did the same anyway) */
     S.lang = lang; S.mode = mode; S.notes = notes; S.respect = respect;
     mcpy(S.ever_cm, ecm, sizeof ecm); mcpy(S.ever_g, eg, sizeof eg); S.ever_salmon_cm = esc; S.ever_salmon_g = esg; S.ever_whitefish_cm = ewc; S.ever_whitefish_g = ewg; mcpy(S.ever_black_cm, ebc, sizeof ebc); mcpy(S.ever_black_g, ebg, sizeof ebg); mcpy(S.ever_deep_cm, edc, sizeof edc); mcpy(S.ever_deep_g, edg, sizeof edg); S.hard_record = hard_rec;
-    S.hard_all = mode == 2;
+    S.hard_all = mode == 2; S.core = core; S.core_best = core_best;
     S.tips = tips;
     S.magic = SAVE_MAGIC; S.version = SAVE_VERSION; S.size = sizeof S;
     S.rng = seed ? seed : 1;
@@ -1226,7 +1232,7 @@ static void new_winter(int64_t clock)
     R.act = ACT_NONE; R.chop = -1; R.chop_to = 0; R.falling = -1; R.flop_kind = 0; R.land_jig = 0; R.esc = 0; R.bottle = 0; R.jig_x = 0; R.jig_bottle = 0; R.jig_dep = DEP_TOP; R.bait_open = 0; R.bait_k = 0; R.arr_state = 0; R.act_hole = -1; R.sitting = 0; R.walking = 0; R.auto_dir = 0; R.run = 0;
     R.show_pack = 0; R.away = 0; R.craft_open = 0; R.shop_open = 0; R.radio_open = 0; R.menu_open = 0; R.char_open = 0; R.nest_pop = 0; R.fang_at = 0; R.crystal = 0; R.banner_until = 0; R.pop_until = 0; R.catch_until = 0;
     R.pxf = S.px << 8;
-    say("DAY 1. STAY WARM, STAY FED.");
+    say(core ? "HARDCORE WINTER: ONE LIFE" : "DAY 1. STAY WARM, STAY FED.");
     R.dirty = 1;
 }
 
@@ -1416,6 +1422,8 @@ static int load_save(void)
     save_counts();
     migrate(from, old + had);
     save_kinds();
+    if (S.mode != 2) S.mode = 0;            /* the easy winter (1) is gone (Silver, Dec 30): it goes on as a normal one */
+    if (!S.hard_all || S.second || S.core > CORE_WERE) S.core = 0;
     S.pad_trap = 0;
     kirp_back();
     S.net_min = (uint16_t)imin(S.net_min, 1 + net_every() * net_cap());   /* a full net from when it took longer has no more than it holds */
@@ -1445,11 +1453,24 @@ SMALL_CODE
 /* ------------------------------------------------------------------ simulation */
 typedef struct { int flags, lost, spoiled, went_out, cat, ate, logs, mice; } SimOut;
 
+/* The hardcore winter (Silver, Dec 30): harsh with one life, and food, energy and logs at core_pct. No second chance, and the wolf, the
+ * bear and the werewolf end it. Picked in a winter's first CORE_PICK_MIN minutes. */
+#define CORE_PICK_MIN 60
+static int hardcore(void) { return S.core && S.mode == 2 && S.hard_all && !S.second; }
+/* This winter is over: starved, killed in a hardcore one, or ended in the menu. */
+static void winter_over(void)
+{
+    int life = S.t - S.born;
+    S.dead = 1;
+    S.record = imax(S.record, life);
+    if (S.hard_all) S.hard_record = imax(S.hard_record, life);
+    if (hardcore()) S.core_best = (uint16_t)iclamp(life / 60, S.core_best, 65535);
+}
 /* Hearts you can have: the harsh winter (Silver, Dec 20) gives only 3 */
 static int hp_max(void) { return S.mode == 2 ? iclamp(TUN.hard_hearts, 1, 5) : 5; }
 static int wood_pct(int t);   /* the weather (Silver, Dec 20): stove burn % at clock time t, energy drain outside % now */
 static int out_pct(void);
-/* Silver: one number, the COLD of the winter (easy_pct / 100 / hard_pct), wears on everything:
+/* Silver: one number, the COLD of the winter (normal_pct / hard_pct / core_pct), wears on everything:
  * food, energy and the stove's logs */
 static int mode_pct(void);
 static int gt(void);
@@ -1470,8 +1491,8 @@ static int day_now(void) { return gt() / DAY + 1; }
 __attribute__((noinline)) static int stove_pct_at(int t) { return imax(10, wood_pct(t) * mode_pct() / 100 * TUN.wood_burn_pct / 100 * day_pct(t / DAY + 1) / 100); }   /* t like gt(), later is fine: the weather is known ahead */
 static int stove_pct(void) { return stove_pct_at(gt()); }
 static int burn_time(int heat) { return heat * 100 / stove_pct(); }   /* real minutes this much heat lasts in the weather of now */
-/* Game mode (Silver): food and energy drain this % of medium. */
-static int mode_pct(void) { return S.mode == 1 ? TUN.easy_pct : S.mode == 2 ? TUN.hard_pct : 100; }
+/* The winter you chose (S.mode: 0 normal, 2 harsh; 1 was the easy winter until Dec 30, load_save makes it normal): food, energy and logs go at this %. */
+static int mode_pct(void) { return hardcore() ? TUN.core_pct : S.mode == 2 ? TUN.hard_pct : TUN.normal_pct; }
 
 /* Food units eaten per game minute: more when the stove is cold, less asleep in bed. */
 static int food_rate(void)
@@ -1596,18 +1617,6 @@ static void home_upkeep(SimOut *o)
     got_bones(k, 1);   /* Silver (Dec 23): eating by itself gives 1 bone, whatever the fish, and it says so */
     o->ate++;
 }
-/* The easy winter (Silver, Dec 20): every morning at 6 the neighbour leaves something at the
- * hatch: 2 spruce logs into the box, or on odd days a smoked perch into the pack (logs if it is full). */
-static int pack_cap(void);
-static int box_cap(void);
-static void add_item(uint8_t k);
-static void neighbour_gift(void)
-{
-    if (S.mode != 1 || (S.t + S.t_ofs) % DAY != TUN.gift_hour * 60) return;
-    int day = (S.t + S.t_ofs) / DAY;
-    if ((day & 1) && S.npack < pack_cap()) { add_item(IT_PS); say("THE NEIGHBOUR LEFT A SMOKED PERCH"); SFX(SFX_GIFT); }
-    else if (box_total() < box_cap()) { S.box[TR_SPRUCE] = (uint16_t)(S.box[TR_SPRUCE] + imin(2, box_cap() - box_total())); say("THE NEIGHBOUR LEFT LOGS AT THE HATCH"); SFX(SFX_GIFT); }
-}
 /* Heat a fire uses up this minute: cold weather burns faster (Silver), stove_pct % of a minute, no fraction kept. */
 static int burn_min(void)
 {
@@ -1677,11 +1686,10 @@ static void worm_used(void)                /* the kirp's worm is gone */
 static void sim_minute(SimOut *o)
 {
     S.t++;
-    if (S.mode == 2) R.soft_min = 0;
-    else if (S.hard_all && ++R.soft_min > 1) S.hard_all = 0;   /* an easier winter with the menu left open; the minute may turn just as you step past */
+    if (S.mode == 2 && !R.core_held) R.soft_min = 0;
+    else if ((S.hard_all || R.core_held) && ++R.soft_min > 1) { R.core_held = 0; if (S.mode != 2) S.hard_all = 0; }   /* an easier winter with the menu left open; the minute may turn just as you step past */
     if (S.were == 2 && S.were_rest < 255 && S.t % WERE_REST_MIN == 0) S.were_rest++;
     if (!S.under) S.shut_at = S.t;
-    neighbour_gift();
     if (gt() % DAY == 0 && TUN.day_cold_pct > 0) {             /* midnight: a colder day (Silver) */
         int d = day_now();
         if (d == TUN.peak_day) say("THE HARDEST WEEKS OF THE WINTER BEGIN");
@@ -1773,9 +1781,7 @@ static void sim_minute(SimOut *o)
     }
     S.npack = (uint8_t)n;
     if (S.hp <= 0) {
-        S.dead = 1;
-        S.record = imax(S.record, S.t - S.born);
-        if (S.hard_all) S.hard_record = imax(S.hard_record, S.t - S.born);
+        winter_over();
     }
 #ifdef KALAMEES_DEV
     dev_sample();
@@ -2915,7 +2921,7 @@ static void send_winter(void)
     if (off_air()) return;
     if (!nm[0] || !plat_online()) return;
     R.winter_dies = S.dead ? 0 : winter_dies();
-    plat_send_winter(winter_id(), nm, S.hard_all ? 2 : S.mode % 3, S.hard_all, S.t - S.born, !S.dead, R.winter_dies);
+    plat_send_winter(winter_id(), nm, S.hard_all ? 2 : S.mode % 3, hardcore() ? 2 : S.hard_all, S.t - S.born, !S.dead, R.winter_dies);
     R.winter_sent = S.t;
 }
 /* The game is put away: the lists get the newest forecast. Phones say so twice, one is enough. */
@@ -3370,7 +3376,7 @@ __attribute__((noinline)) static int wx_harsh(int p)
     static const uint8_t SHAPE[12] = {0, 0, 1, 1, 2, 2, 3, 3, 2, 1, 1, 0};
     int per = imax(30, TUN.wx_period_min), len = imax(2, TUN.wx_wave);
     int wp = imax(0, p - wx_period(S.born + S.t_ofs)), day = p * per / DAY + 1;   /* the calendar's day */
-    day += S.mode == 1 ? -TUN.easy_wx_days : S.mode == 2 ? TUN.hard_wx_days : 0;   /* easy: the cold comes later, harsh: sooner */
+    if (S.mode == 2) day += TUN.hard_wx_days;   /* harsh: the cold comes sooner */
     int h = SHAPE[wp % len * 12 / len];
     int cap = day < TUN.wx_cold_day ? 1 : day < TUN.wx_harsh_day ? 2 :
               day >= TUN.wx_full_day || (wx_hash(S.wx_seed ^ (uint32_t)(wp / len) * 2654435761u) & 1) ? 3 : 2;
@@ -4096,7 +4102,7 @@ static int were_ahead(void)
     return in_cave() && were_out() && d > 0;
 }
 static void burrow_a(void);
-static void beast_got_you(const char *msg);
+static void beast_got_you(const char *msg, int who);
 static void were_update(uint32_t dt, int x);
 /* It sleeps deep in its den (Dec 25), where no arrow reaches, until you have laid bear_bait raw fish before it: bots
  * killed it on day 1 without fishing at all. bear_wake_ms after the last one it comes out, and stays out until it is
@@ -4178,7 +4184,7 @@ static void were_update(uint32_t dt, int x)
     R.were_swipe = R.now + (uint32_t)TUN.were_swipe_ms; R.were_hit_at = R.now;
     if (S.hp > 0) S.hp--;
     sfx(SFX_GROWL, 3);
-    if (S.hp <= 0) beast_got_you("THE WEREWOLF TOOK ALL YOU CARRIED");
+    if (S.hp <= 0) beast_got_you("THE WEREWOLF TOOK ALL YOU CARRIED", CORE_WERE);
     else say("THE WEREWOLF CLAWS! -1 HEART");
     R.dirty = 1;
 }
@@ -4222,19 +4228,25 @@ static int bear_ahead(void)
 }
 /* Silver: the wolf doesn't end the winter. You lose everything you carry (pack, sled, arrows,
  * potatoes, bones, bottles, v27: the skis you wore) and wake up in the bunker bed with one heart;
- * the winter, skills, the other upgrades, rooms and what is stored at home (cellar, log box) stay. */
-static void beast_got_you(const char *msg)
+ * the winter, skills, the other upgrades, rooms and what is stored at home (cellar, log box) stay.
+ * But a hardcore winter ends (Silver, Dec 30); who: CORE_*, 0 = the second chance. */
+static void beast_got_you(const char *msg, int who)
 {
+    int over = who && hardcore();
     arrow_drop();
-    S.npack = 0; S.nsled = 0; S.sled_water = 0; S.arrows = 0; S.sil_arrows = 0; S.ore = 0; S.potatoes = 0; S.bones = 0; S.puskar = 0; S.roe = 0; S.worms = 0; S.fat = 0; S.bonemeal = 0; S.fibres = 0; S.skis = 0;   /* the skis too: make them again */
-    S.tmap = 0;
-    mset(S.jar, 0, sizeof S.jar); R.leg = 0;             /* and the jars; the aquarium's fish are safe at home */
-    S.hp = 1; S.starve_acc = 0; S.regen_acc = 0; S.wolf_hits = 0;   /* one whole heart */
-    S.under = 2; S.asleep = 1; set_px(BED_SPOT); S.face = -1;
+    if (over) { S.core = (uint8_t)who; winter_over(); }
+    else {
+        S.npack = 0; S.nsled = 0; S.sled_water = 0; S.arrows = 0; S.sil_arrows = 0; S.ore = 0; S.potatoes = 0; S.bones = 0; S.puskar = 0; S.roe = 0; S.worms = 0; S.fat = 0; S.bonemeal = 0; S.fibres = 0; S.skis = 0;   /* the skis too: make them again */
+        S.tmap = 0;
+        mset(S.jar, 0, sizeof S.jar); R.leg = 0;             /* and the jars; the aquarium's fish are safe at home */
+        S.hp = 1; S.starve_acc = 0; S.regen_acc = 0; S.wolf_hits = 0;   /* one whole heart */
+        S.under = 2; S.asleep = 1; set_px(BED_SPOT); S.face = -1;
+    }
     R.wolf_mad = 0; R.wolf.xf = WOLF_HOME << 8; R.wolf.moving = 1; R.wolf.seen = 0;
     R.bear_mad = 0; R.bear.xf = BEAR_HOME << 8; R.bear.moving = 1; R.were_mad = 0; R.were.xf = LAIR_CX << 8;
     R.arr_state = 0; R.chop = -1; R.chop_to = 0; R.act = ACT_NONE; R.jig_x = 0; R.land_jig = 0; R.esc = 0; R.bottle = 0; R.flop_kind = 0; R.walking = 0; R.auto_dir = 0; R.sitting = 0;
     R.show_pack = 0; R.craft_open = 0; R.shop_open = 0; R.radio_open = 0; R.nest_pop = 0;
+    if (over) { R.msg[0] = 0; save_now(); return; }      /* at once: closing the page doesn't undo it */
     say(msg);
     sfx(SFX_BAD, 2);
     R.dirty = 1;
@@ -4242,13 +4254,13 @@ static void beast_got_you(const char *msg)
 /* Second chance (Silver, Dec 23): once a winter, starving is like being killed by the bear: you wake up in bed with
  * one heart and without what you carried, and the winter goes on. It no longer counts as harsh in the tables.
  * Offered on the death screen, so nobody uses it up with the game closed. */
-static int second_ok(void) { return S.dead && !S.second; }
+static int second_ok(void) { return S.dead && !S.second && !hardcore(); }
 static void second_chance(void)
 {
     if (!R.winter_dead_sent) send_winter();              /* the result up to here, still harsh if it was */
     S.dead = 0; S.second = 1; S.hard_all = 0; S.starve_acc = 0; S.regen_acc = 0;
     R.winter_dead_sent = 0; R.winter_sent = -100000;     /* the winter that goes on is sent at once */
-    beast_got_you("YOU LOST ALL YOU CARRIED");
+    beast_got_you("YOU LOST ALL YOU CARRIED", 0);
 }
 static void bear_update(uint32_t dt, int x)
 {
@@ -4280,7 +4292,7 @@ static void bear_update(uint32_t dt, int x)
             R.bear_swipe = R.now + (uint32_t)TUN.bear_swipe_ms; R.bear_hit_at = R.now;
             if (S.hp > 0) S.hp--;
             sfx(SFX_GROWL, 3);
-            if (S.hp <= 0) beast_got_you("BEAR TOOK ALL YOU CARRIED");
+            if (S.hp <= 0) beast_got_you("BEAR TOOK ALL YOU CARRIED", CORE_BEAR);
             else say("THE BEAR HITS! -1 HEART");
             R.dirty = 1;
         }
@@ -4389,7 +4401,7 @@ static void beasts_update(uint32_t dt)
             R.wolf_bite = R.now + (uint32_t)TUN.wolf_bite_ms;
             if (S.hp > 0) S.hp--;
             sfx(SFX_GROWL, 3);
-            if (S.hp <= 0) beast_got_you("WOLF TOOK ALL YOU CARRIED");
+            if (S.hp <= 0) beast_got_you("WOLF TOOK ALL YOU CARRIED", CORE_WOLF);
             else say("THE WOLF BITES! -1 HEART");
             R.dirty = 1;
         }
@@ -6278,15 +6290,17 @@ static void input(uint32_t dt)
             else if (it[R.menu_sel] == MI_CODE) R.code_pop = 1;   /* B comes back to the menu */
             else if (it[R.menu_sel] == MI_CHARACTER) { R.menu_open = 0; R.char_open = 1; R.char_sel = 0; }
             else if (it[R.menu_sel] == MI_LANG) game_set_lang(!S.lang);
-            else if (it[R.menu_sel] == MI_MODE) {   /* normal -> harsh -> easy, any time (Silver); it counts at once, the hearts when the menu shuts */
-                static const uint8_t NEXT[3] = {2, 0, 1};
-                S.mode = NEXT[S.mode % 3]; R.dirty = 1;
+            else if (it[R.menu_sel] == MI_MODE) {   /* normal -> harsh -> hardcore, any time (Silver), hardcore only as the winter begins; it counts at once, the hearts when the menu shuts */
+                int first = S.t - S.born < CORE_PICK_MIN && !S.second;
+                if (S.mode != 2) S.mode = 2;
+                else if (hardcore()) { S.core = 0; R.core_held = 1; R.soft_min = 0; S.mode = 0; }
+                else if (first || R.core_held) { S.core = 1; S.hard_all = 1; R.core_held = 0; }
+                else S.mode = 0;
+                R.dirty = 1;
             }
             else if (!R.menu_sure) R.menu_sure = 1;
             else {
-                S.record = imax(S.record, S.t - S.born);
-                if (S.hard_all) S.hard_record = imax(S.hard_record, S.t - S.born);
-                S.dead = 1; send_winter();       /* the winter you end goes to the tables as ended */
+                winter_over(); send_winter();       /* the winter you end goes to the tables as ended */
                 new_winter(plat_unix_time());
                 R.menu_open = 0;
             }
@@ -6297,8 +6311,9 @@ static void input(uint32_t dt)
         S.tips |= TIP_INTRO; R.dirty = 1;
         if (S.t - S.born < 60) { S.hp = (int8_t)hp_max(); R.w_hp = S.hp; S.hard_all = S.mode == 2; }   /* a winter picked there starts with all its hearts, and harsh all the way if it is */
     }
+    R.core_held = 0;                     /* the menu is shut on another winter: it is not hardcore any more */
     if (S.mode != 2) S.hard_all = 0;     /* the harsh record is for a winter played harsh all the way; stepping round to harsh again in the menu is that too (sim_minute) */
-    /* A harsh winter has fewer hearts. Only now that the menu is shut: stepping past harsh to easy costs none */
+    /* A harsh winter has fewer hearts. Only now that the menu is shut: stepping past harsh costs none */
     if (S.hp > hp_max()) { S.hp = (int8_t)hp_max(); R.w_hp = S.hp; R.dirty = 1; }   /* w_hp: not a wound, no sound */
     /* The death screen waits 1.5 s before a press starts a new winter, so the tap that opens
      * the app (or wakes its sound) can't skip past it unseen (iOS home screen reset, Dec 21). */
@@ -10361,6 +10376,9 @@ static void radio_dots(void)
 #define LIST_WERE 4
 #define LIST_WEEK 5
 #define LIST_RESPECT 6                 /* undersized fish let go (Silver, Dec 26), in the minutes of plat_top_winter */
+#define LIST_CORE 7                    /* longest hardcore winters (Silver, Dec 30) */
+/* A row's winter: S.mode as it was sent (1: easy, until Dec 30), 3 a hardcore one. */
+static const char *const WINTER_NAME[4] = {"NORMAL WINTER", "EASY WINTER", "HARSH WINTER", "HARDCORE WINTER"};
 static int winters_n(int list, int *own)
 {
     char nm[6]; int32_t min; int mode, fl, n = 0;
@@ -10368,11 +10386,11 @@ static int winters_n(int list, int *own)
     for (int r; n < TOP_MAX && (r = plat_top_winter(list, n, nm, &min, &mode, &fl)); n++) if (fl & 2) *own = r;
     return n;
 }
-/* The list on the radio's page. The fifth page is the werewolf speedrun; until somebody is on it, the bear's stays there. */
+/* The list on the radio's page. The sixth page is the werewolf speedrun; until somebody is on it, the bear's stays there. */
 static int radio_list(void)
 {
     int own;
-    return R.radio_rec == 2 ? LIST_WEEK : R.radio_rec == 3 ? 1 : R.radio_rec == 5 ? LIST_RESPECT : winters_n(LIST_WERE, &own) ? LIST_WERE : LIST_BEAR;
+    return R.radio_rec == 2 ? LIST_WEEK : R.radio_rec == 3 ? 1 : R.radio_rec == 4 ? LIST_CORE : R.radio_rec == 6 ? LIST_RESPECT : winters_n(LIST_WERE, &own) ? LIST_WERE : LIST_BEAR;
 }
 /* What UP/DOWN moves through on the radio's page. */
 static int radio_rows(void)
@@ -10382,18 +10400,18 @@ static int radio_rows(void)
 }
 static void winter_info(int list, int i, int mode, int fl)
 {
-    static const char *const MODE[3] = {"NORMAL WINTER", "EASY WINTER", "HARSH WINTER"};
     char buf[64];
     int32_t v[5];
     int known = plat_top_info(list, i, v);
     SB b = sb(buf, sizeof buf);
-    ss(&b, list == LIST_RESPECT ? "MOTHER NATURE SEES WHO IS KIND" : MODE[list == 1 ? 2 : mode % 3]);   /* only a hint at how to earn it */
-    if (list < LIST_BEAR) { ss_raw(&b, ", "); ss(&b, (fl & 1) ? "STILL GOING" : "ENDED"); }
+    ss(&b, list == LIST_RESPECT ? "MOTHER NATURE SEES WHO IS KIND" : WINTER_NAME[list == LIST_CORE ? 3 : list == 1 && mode != 3 ? 2 : mode & 3]);   /* only a hint at how to earn it */
+    int lived = list < LIST_BEAR || list == LIST_CORE;     /* a list of the longest winters */
+    if (lived) { ss_raw(&b, ", "); ss(&b, (fl & 1) ? "STILL GOING" : "ENDED"); }
     gfx_text(14, 170, buf, (fl & 1) ? C_G1 : C_W);
     if (!known) return;                          /* the server's older lists have no more to tell */
     b = sb(buf, sizeof buf);
     if (list == LIST_RESPECT) { ss(&b, "LAST EARNED "); ago(&b, v[1]); }
-    else if (list >= LIST_BEAR) { ss(&b, list == LIST_WERE ? "WEREWOLF KILLED " : "BEAR KILLED "); ago(&b, v[1]); }
+    else if (!lived) { ss(&b, list == LIST_WERE ? "WEREWOLF KILLED " : "BEAR KILLED "); ago(&b, v[1]); }
     else { ss(&b, "BEGAN "); ago(&b, v[0]); ss_raw(&b, ", "); ss(&b, "SEEN "); ago(&b, v[1]); }
     gfx_text(14, 183, buf, C_L);
     if (S.tampered || v[2] < 0) return;
@@ -10419,9 +10437,9 @@ static void week_row(int i, int y, const char *nm, uint8_t c, int sel)
 }
 static void draw_winters(int list)
 {
-    static const char MODE_C[3] = {'N', 'E', 'H'};
+    static const char MODE_C[3] = {'N', 'E', 'H'};     /* the server keeps a speedrun in a hardcore winter as harsh */
     char buf[24], nm[6];
-    gfx_text(14, 30, list == LIST_WERE ? "WEREWOLF SPEEDRUN" : list == LIST_BEAR ? "BEAR SPEEDRUN" : list == LIST_WEEK ? "BIGGEST THIS WEEK" : list == LIST_RESPECT ? "RESPECT" : "LONGEST HARSH", C_Y);
+    gfx_text(14, 30, list == LIST_WERE ? "WEREWOLF SPEEDRUN" : list == LIST_BEAR ? "BEAR SPEEDRUN" : list == LIST_WEEK ? "BIGGEST THIS WEEK" : list == LIST_RESPECT ? "RESPECT" : list == LIST_CORE ? "LONGEST HARDCORE" : "LONGEST HARSH", C_Y);
     int own, n = winters_n(list, &own);
     SB h = sb(buf, sizeof buf); ss(&h, "YOU: "); si(&h, own);
     gfx_text_right(306, 30, own ? buf : "KALAMEES FM", own ? C_Y : C_L);
@@ -10443,15 +10461,15 @@ static void draw_winters(int list)
         const char *(*keep)(const char *) = gfx_tr; gfx_tr = 0;   /* names and E/N/H are never translated */
         SB b = sb(buf, sizeof buf); si(&b, rank); ss_raw(&b, ".");
         gfx_text_right(46, y, buf, c);
-        gfx_text(56, y, nm, c);
+        gfx_text(56, y, nm, list == 1 && mode == 3 ? C_R : c);     /* a hardcore winter among the harsh ones */
         if (list == LIST_BEAR || list == LIST_WERE) { char m[2] = {MODE_C[mode % 3], 0}; gfx_text(290, y, m, c); }
         gfx_tr = keep;
         if (list == LIST_WEEK) { week_row(i, y, nm, c, i == sel); continue; }
         b = sb(buf, sizeof buf); if (list == LIST_RESPECT) si(&b, min); else dur(&b, min);
-        gfx_text_right(list == 1 || list == LIST_RESPECT ? 298 : 274, y, buf, c);
+        gfx_text_right(list == 1 || list == LIST_CORE || list == LIST_RESPECT ? 298 : 274, y, buf, c);
     }
     if (n) gfx_rect(14, 165, 292, 1, C_B1);
-    else gfx_text_center(160, 100, list == LIST_WEEK && winters_n(1, &own) ? "NO FISH YET THIS WEEK" : list == LIST_RESPECT && winters_n(1, &own) ? "NOBODY YET" : "NO SIGNAL. TRY LATER.", C_L);
+    else gfx_text_center(160, 100, list == LIST_WEEK && winters_n(1, &own) ? "NO FISH YET THIS WEEK" : (list == LIST_RESPECT || list == LIST_CORE) && winters_n(1, &own) ? "NOBODY YET" : "NO SIGNAL. TRY LATER.", C_L);
     if (S.tampered) gfx_text_center(160, 196, "YOUR SAVE WAS CHANGED: OFF THE AIR", C_R);
 }
 static void draw_radio(void)
@@ -10548,8 +10566,9 @@ static void text2x(int cx, int y, const char *s, uint8_t c)
 {
     /* draw at 1x off-screen-free into a temp row then scale: simple per-glyph 2x */
     int x = cx - gfx_text_w(s);
-    for (; *s; s++) {
-        int ch = (unsigned char)*s;
+    if (gfx_tr) s = gfx_tr(s);
+    while (*s) {
+        int ch = next_glyph(&s);
         const uint8_t *g = FONT8_DATA + (ch - 32) * 8;
         for (int r = 0; r < 8; r++)
             for (int bit = 0; bit < 8; bit++)
@@ -10601,7 +10620,8 @@ static void draw_dead(void)
     gfx_unpack(&SPR_starved, g_fb);     /* a whole screen (see the _Static_assert at world_pix) */
     int life = S.t - S.born;
     draw_box(32, 30, 256, 182, C_K, C_R);
-    text2x(160, 40, "YOU STARVED", C_R);
+    int core = hardcore();
+    text2x(160, 40, !core || S.core < CORE_WOLF ? "YOU STARVED" : S.core == CORE_WOLF ? "THE WOLF WON" : S.core == CORE_BEAR ? "THE BEAR WON" : "WEREWOLF WON", C_R);
     int lake4 = S.caught_whitefish || S.caught_black[0], black = S.caught_deep[0] || S.caught_black[1] || S.caught_deep[1], more = lake4 + black;   /* a 4th row when there were whitefish or ide, one more for the black river's */
     int st = 10 - more, cy = more > 1 ? 90 : more ? 97 : 100;
     gfx_rect(44, 62, 232, 2, C_B1);
@@ -10623,13 +10643,14 @@ static void draw_dead(void)
     fish_row(143, "BIG PIKE", S.best_pike_cm, S.best_pike_g, *ever_g(F_PIKE));
     if (S.caught_salmon) fish_row(154, "BIG SALMON", S.best_salmon_cm, S.best_salmon_g, S.ever_salmon_g);
     else fish_row(154, "BIG TROUT", S.best_trout_cm, S.best_trout_g, *ever_g(F_TROUT));
-    {   /* your place in the longest harsh winters (Silver); the radio shows them */
+    {   /* your place in the longest harsh winters (Silver), or the hardcore ones; the radio shows them */
         char nm[6]; int32_t min; int mode, fl, rank = 0;
-        for (int i = 0; i < TOP_MAX && !rank; i++) { int r = plat_top_winter(1, i, nm, &min, &mode, &fl); if (!r) break; if (fl & 2) rank = r; }
+        for (int i = 0; i < TOP_MAX && !rank; i++) { int r = plat_top_winter(core ? LIST_CORE : 1, i, nm, &min, &mode, &fl); if (!r) break; if (fl & 2) rank = r; }
         b = sb(buf, sizeof buf); if (rank) { si(&b, rank); ss_raw(&b, "."); } else ss(&b, "-");
-        row(44, 276, 166, "PLACE, HARSH WINTERS", buf, C_I);
+        row(44, 276, 166, core ? "PLACE, HARDCORE WINTERS" : "PLACE, HARSH WINTERS", buf, C_I);
     }
-    if (S.hard_record) { b = sb(buf, sizeof buf); dur(&b, S.hard_record); row(44, 276, 177, "HARSH WINTER BEST", buf, C_R); }
+    if (core) { b = sb(buf, sizeof buf); dur(&b, S.core_best * 60); row(44, 276, 177, "HARDCORE BEST", buf, C_R); }
+    else if (S.hard_record) { b = sb(buf, sizeof buf); dur(&b, S.hard_record); row(44, 276, 177, "HARSH WINTER BEST", buf, C_R); }
     panel_keys(192, second_ok() ? "A:SECOND CHANCE B:NEW WINTER" : "A:NEW WINTER");
 }
 
@@ -10639,8 +10660,8 @@ static void draw_menu(void)
     char buf[32];
     SB b;
     static const char *const ITEM[NMI] = {"CONTINUE", "CHARACTER", "NEW WINTER", "LANGUAGE: ENGLISH", "NORMAL WINTER", "HOW TO PLAY", "BACKUP CODE", "NAME"};
-    static const char *const MODE[3] = {"NORMAL WINTER", "EASY WINTER", "HARSH WINTER"};
-    static const char *const MODE_SAY[3] = {"THE WINTER AS IT IS", "NEIGHBOUR HELPS OUT", "3 HEARTS, COLDER"};
+    int mode = hardcore() ? 3 : S.mode & 3;
+    static const char *const MODE_SAY[4] = {"THE WINTER AS IT IS", "", "3 HEARTS, COLDER", "3 HEARTS AND ONE LIFE"};
     uint8_t it[NMI];
     int n = menu_items(it), st = n > 6 ? 18 : n > 5 ? 20 : 24, top = 58 - (n - 2) * st / 2;
     draw_box(70, top, 180, 86 + n * st, C_K, C_B1);
@@ -10659,10 +10680,10 @@ static void draw_menu(void)
             gfx_tr = keep;
             continue;
         }
-        gfx_text_center(160, y + (st - 8) / 2 - 1, sure ? "SURE? A:YES" : it[i] == MI_MODE ? MODE[S.mode % 3] : ITEM[it[i]], sure ? C_R : C_W);
+        gfx_text_center(160, y + (st - 8) / 2 - 1, sure ? "SURE? A:YES" : it[i] == MI_MODE ? WINTER_NAME[mode] : ITEM[it[i]], sure || (it[i] == MI_MODE && mode == 3) ? C_R : C_W);
     }
     int y = top + 30 + n * st;
-    gfx_text_center(160, y, R.menu_sure ? "THIS WINTER ENDS" : it[R.menu_sel] == MI_MODE ? MODE_SAY[S.mode % 3] : "TIME KEEPS RUNNING",
+    gfx_text_center(160, y, R.menu_sure ? "THIS WINTER ENDS" : it[R.menu_sel] == MI_MODE ? (R.core_held ? "HARDCORE ENDS HERE" : MODE_SAY[mode]) : "TIME KEEPS RUNNING",
                     it[R.menu_sel] == MI_MODE && !R.menu_sure ? C_Y : C_L);
     panel_keys(y + 12, "B:BACK");
 }

@@ -137,7 +137,7 @@ def day_table():
     n, p, e, s = 100, TUNE['peak_day'], TUNE['peak_end_day'], TUNE['spring_day']
     days = [1, 5, 8, 10, 12, p, 45, 60, 75, s]
     return rows((f'{d}–{e}' if d == p else d, f'+{day_cold(d)}%',
-                 *(f'{m * (100 + day_cold(d)) // n}%' for m in (TUNE['easy_pct'], 100, TUNE['hard_pct'])), frost(d))
+                 *(f'{m * (100 + day_cold(d)) // n}%' for m in (TUNE['normal_pct'], TUNE['hard_pct'], TUNE['core_pct'])), frost(d))
                 for d in days)
 
 
@@ -149,8 +149,8 @@ FISH = [  # name in tune.h, where, how
 
 
 def food(minutes):
-    """Food minutes in tune.h are before the general hunger; this is how long they last by a warm stove."""
-    return dur(minutes * 100 / TUNE['hunger_pct'])
+    """Food minutes in tune.h are before the general hunger; this is how long they last by a warm stove in a normal winter."""
+    return dur(minutes * 10000 / TUNE['hunger_pct'] / TUNE['normal_pct'])
 
 
 def fish_table():
@@ -169,7 +169,7 @@ def tree_table():
              'BIRCH': tx('raba, segamets, sügav mets', 'bog, mixed woods, deep woods'),
              'MAPLE': tx('pimeda metsa serv', 'edge of the dark forest')}
     return rows((f'<span class="ic">{pic("tree_" + n.lower(), scale=1)}</span><b>{word(n)}</b>', req,
-                 dur(heat * 100 / TUNE['wood_burn_pct']), f'{lo // 1000}–{hi // 1000} s', where[n])
+                 dur(heat * 10000 / TUNE['wood_burn_pct'] / TUNE['normal_pct']), f'{lo // 1000}–{hi // 1000} s', where[n])
                 for req, xp, heat, lo, hi, n in sorted(TREE))
 
 

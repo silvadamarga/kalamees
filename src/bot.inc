@@ -524,7 +524,7 @@ DEV_EXPORT(bot_start) void bot_start(uint32_t seed, int mode, int style, int ses
 {
     mset(&bt, 0, sizeof bt);
     bt.rng = seed * 2654435761u | 1; bt.st = &STYLE[iclamp(style, 0, NSTYLE - 1)]; bt.session = session_min * 60; bt.away = away_min * 60;
-    S.rng = bt.rng; S.mode = (uint8_t)iclamp(mode, 0, 2); S.tips = 0;
+    S.rng = bt.rng; S.mode = mode ? 2 : 0; S.second = 0; S.hard_all = S.core = mode == 3; S.tips = 0;   /* 3: hardcore, new_winter keeps it */
     new_winter(plat_unix_time());
     S.hp = (int8_t)hp_max(); R.menu_open = 1; dev_hist_n = 0;
     for (int i = 0; i < NBF; i++) bt.first_t[i] = bt.first_p[i] = -1;
