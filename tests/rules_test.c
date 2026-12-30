@@ -1747,6 +1747,33 @@ static void sled_waits_by_the_bog(void)
     CHECK(!sled_left(MIX_X + 100));
     S.under = 1; CHECK(!sled_left(BOG_W - 50));
 }
+
+/* The fox trots, listens, sniffs, leaps and sometimes has a hare then, none of yours; near you it runs, and out of sight the hare is gone. */
+static void fox_has_its_ways(void)
+{
+    winter();
+    S.under = 0; S.fox_dead = 0; set_px(FOX_HOME - FOX_RANGE - 100); frames(2);
+    int did = 0, caught = 0;
+    cam = FOX_HOME - SCREEN_W / 2;
+    for (int i = 0; i < 40000; i++) {                       /* ten minutes, you out of its way */
+        int x = R.fox.xf, had = R.fox_hare, was = R.fox_does;
+        R.now += 16; beasts_update(16);
+        did |= 1 << R.fox_does;
+        if (R.fox_hare && !had) { caught++; CHECK(was == FOX_LEAPS); }
+        if (R.fox_does == FOX_LISTENS || R.fox_does == FOX_SNIFFS) CHECK(R.fox.xf == x);
+        CHECK(iabs((R.fox.xf >> 8) - FOX_HOME) <= FOX_RANGE + 30);
+        CHECK(fox_sprite()->frames > 0);
+        if (i % 6000 == 5999) { cam = FOX_HOME + 2000; R.fox_next = R.now; R.now += 16; if (R.fox_does == FOX_TROTS) { beasts_update(16); CHECK(!R.fox_hare); } cam = FOX_HOME - SCREEN_W / 2; }
+    }
+    CHECK(did == (1 << FOX_TROTS | 1 << FOX_LISTENS | 1 << FOX_SNIFFS | 1 << FOX_LEAPS) && caught > 1);
+    for (int i = 0; i < NHARES; i++) CHECK(!S.hare_dead[i]);
+    R.fox.xf = FOX_HOME << 8; R.fox_hare = 1; set_px(FOX_HOME - 30);
+    R.now += 16; beasts_update(16);
+    CHECK(R.fox_does == FOX_RUNS && R.fox.dir == 1 && R.fox_hare && fox_sprite() == &SPR_a_fox_hare_run);
+    set_px(FOX_HOME - FOX_RANGE - 100);
+    for (int i = 0; i < 100; i++) { R.now += 16; beasts_update(16); }
+    CHECK(R.fox_does == FOX_TROTS && (R.fox.xf >> 8) > FOX_HOME + 100);
+}
 /* Each test runs in a process of its own, so none sees what another left behind, and as many side by side as there are cores (12 at most).
  *   rules_test [name]      only the tests with that in their name, and how long each took */
 #include <sys/wait.h>
@@ -1767,7 +1794,7 @@ static const struct { void (*run)(void); const char *name; } TEST[] = {
     T(fat_worms_big_fish), T(a_pulls_too), T(small_dry_big_smoke), T(smoke_sauna), T(bed_and_clothes), T(stove_by_hand), T(tent_by_hand),
     T(one_set_of_tips), T(bucket_in_three_steps), T(pack_in_five_steps), T(keep_or_let_go), T(b_stops), T(reel_tells_the_pull),
     T(home_meals_fill_less), T(hardcore_pick), T(hardcore_one_life), T(easy_becomes_normal), T(smithy_smelts), T(smithy_forges), T(sled_is_forged_on),
-    T(sled_waits_by_the_bog),
+    T(sled_waits_by_the_bog), T(fox_has_its_ways),
 };
 int main(int argc, char **argv)
 {

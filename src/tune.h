@@ -389,6 +389,7 @@
     X(bones_wolf,          8, "Hunting", "Bones from the wolf") \
     X(bones_fox,           4, "Hunting", "Bones from the fox") \
     X(fox_arrows,          2, "Hunting", "Arrows it takes to bring the fox down") \
+    X(fox_catch_pct,      45, "Hunting", "How often the fox comes up from its leap with a hare of its own in its teeth (%)") \
     X(fox_flee_px,        70, "Hunting", "The fox runs off when you come this close (px)") \
     X(fox_respawn_min,    60, "Hunting", "A new fox turns up after (game min) (Silver, Dec 21: 1 h)") \
     X(cord_fibres,          3, "Cord", "Fibres in one cord (all of this section: Dec 25, numbers Claude's)") \

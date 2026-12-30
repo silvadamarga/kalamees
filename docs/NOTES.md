@@ -477,8 +477,16 @@ colours untouched. Three redraws were tried that night and taken back: don't red
 (soft_lines in art/scripts/angler.py; PART_LINE, and look_build() makes them fit another clothes colour); the outline round him is still black. And he moves smoother, in the same time as before:
 idle, walk, run, ski (STEPS) and chop have 16 frames; climb, drill and pull 8; setline 10; addlog and eat 12, a pose halfway between each two of the old ones (smooth() in anim.py); the bow is drawn in 5 steps, was 3.
 art/scripts/angler.py draws all his poses from anim.py into art/png/people with their part maps and the golden blade. The atlas keeps his older strips, which only give the times.
-The neighbours and the animals (Dec 29): art/png/people has a strip for each animation, made from the big drawings and gone over by hand. The wolf, fox and raven trot and hop in 12. people.json has the frames; art/export.py puts them in the place of the older ones
-in the atlas and gives an animation the time it had, however many frames it got. The hare that sits and the cat are as they were.
+The neighbours and the animals (Dec 29): art/png/people has a strip for each animation, made from the big drawings and gone over by hand. The raven hops in 12. people.json has the frames; art/export.py puts them in the place of the older ones
+in the atlas and gives an animation the time it had, however many frames it got. The cat is as it was.
+The fox, the wolf and the hare (Silver, Dec 30: "everything for the low res should be hand drawn", then yes to a mock; the details are Claude's): art/scripts/wild.py, every pixel typed in, one letter a pixel, after the poses the HD game has. The hare is grey.
+When something is redrawn in HD, Low detail gets its own drawing at its own size, never a shrunk one. A strip's ms in art/export.py goes with the speed in beasts_update, so that a paw stays where it stands: change one and the other has to follow.
+The run strips are for the fleeing fox, the charging wolf and the bolting hare (h->seen). In the trot, the run and at rest the wolf's head moves a pixel, and draw_wolf_eyes has the rows of its eye.
+What the fox does (Silver: "make the fox's animations and movement better, and sometimes a hare in its teeth"; the times are Claude's): fox_update, as in HD. It trots 4 to 9 s, listens, mostly noses in the snow then, mostly leaps then, and comes up with a hare in
+fox_catch_pct 45 % of the leaps. That hare is its own: your three (S.hare_dead) are left alone. It is gone once the fox is out of sight; shoot the fox first and it lies beside it, for show. Near you, or hit, it runs as before (fox_flee_px, 100 px/s). Not saved.
+The snow on the ground (Silver, Dec 30: "make the low res snow a bit thicker and nicer"; the details are Claude's): art/scripts/snow.py paints it over the bands and the world picture, in five flat tones with edges set by hand, where it was nine dithered rows
+with a row of black dots behind. It is a bank from row 38-44 behind you down to row 56-58, three rows into the soil, and thins out at the bog and the water. The snow on the lakes is flat too; the ice under it is as before. Two of its tones have no name (SNOW_PALE, SNOW_SHADE):
+code that asks whether a pixel is snow (draw_haze, wx_drift) has to know them. After west.py, ground_rich.py or hatch.py run snow.py again.
 NAME_part.png says which of his clothes each pixel is (SPR_p_*: 1 hat, 2 coat, 3 scarf, 4 mittens, 5 trousers), found by drawing him again with that piece in another colour. Fish and tools keep theirs.
 look_build() makes the tables only when the clothes change. A woman to play as is shelved (PART_FEMALE 0; Save.look[3] is hers).
 In bed he wears the hat colour you picked (people/sleep.png and sleep_part.png, made by art/sleep.py from idle.png: run it
@@ -561,8 +569,7 @@ the rest are drawn in art/scripts/ideas_extra.py. A choice is saved in art/ideas
 ({slot: idea id}) and art/export.py swaps those animations in, so it reaches every build (web, dev,
 Game & Watch). Ideas that replace game art must keep the animation names and cell sizes. Extras use the
 names in OPTIONAL_ANIMS (art/export.py); when none is picked the sprite is empty (frames 0) and game.c skips
-it. Extras are scenery: the neighbour sits on the far ice (x 2290, no drilling at his hole), the fox trots
-in the deep woods, the raven hops on the bunker roof and keeps away from you (with a radio it flies up on the mast, draw_raven), burbot swim along the bottom
+it. Extras are scenery: the neighbour sits on the far ice (x 2290, no drilling at his hole), the raven hops on the bunker roof and keeps away from you (with a radio it flies up on the mast, draw_raven), burbot swim along the bottom
 and a few roach near the ice. They are not caught and not saved. Most schools became single fish on Dec 26 (Silver: too crowded).
 
 Add a knob: one `X(name, default, group, help)` line in src/tune.h, then use `TUN.name` in game.c.

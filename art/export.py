@@ -117,7 +117,7 @@ SPRITES = [
 ]
 # Extras the game draws only when a graphics idea for them is picked (art/ideas.py). Each is always
 # emitted; without an idea it is an empty sprite (frames 0) and costs no flash.
-OPTIONAL_ANIMS = ['neighbour_jig', 'fox_trot', 'raven_hop']
+OPTIONAL_ANIMS = ['neighbour_jig', 'raven_hop']
 EXTRA_ANIMS = [('river_npc', 'people/river_npc.png', 4, 700, 1, 12, 27),   # (Silver)
                ('sleep', 'people/sleep.png', 4, 700, 1, 0, 19),   # art/sleep.py
                ('potato', 'potato.png', 6, 1000, 0, 8, 15),
@@ -136,11 +136,13 @@ EXTRA_ANIMS = [('river_npc', 'people/river_npc.png', 4, 700, 1, 12, 27),   # (Si
                ('axe', 'people/axe.png', 8, 150, 1, 20, 40),
                ('kirp', 'kirp.png', 6, 1000, 0, 5, 0),   # art/scripts/kirps.py: a frame per kirp (Silver)
                ('cat_sit', 'cat_sit.png', 2, 700, 1, 12, 13), ('cat_sleep', 'cat_sleep.png', 2, 1100, 1, 8, 7),
-               # art/scripts/hunt.py (Silver, Dec 18): hares and the wolf
-               ('hare_sit', 'hare_sit.png', 2, 900, 1, 9, 13), ('hare_hop', 'people/hare_hop.png', 4, 90, 1, 9, 13),
-               ('hare_dead', 'hare_dead.png', 1, 1000, 0, 9, 13), ('wolf_trot', 'people/wolf_trot.png', 4, 140, 1, 22, 25),
-               ('wolf_stand', 'people/wolf_stand.png', 2, 260, 1, 22, 25), ('wolf_bite', 'people/wolf_bite.png', 2, 300, 1, 22, 25),
-               ('wolf_dead', 'people/wolf_dead.png', 1, 1000, 0, 22, 25), ('fox_dead', 'people/fox_dead.png', 1, 1000, 0, 20, 22),
+               # art/scripts/wild.py, by hand (Silver, Dec 30): hares, the wolf and the fox. The ms go with the speeds in src/game.c (beasts_update)
+               ('hare_sit', 'hare_sit.png', 2, 900, 1, 11, 18), ('hare_hop', 'hare_hop.png', 4, 110, 1, 11, 18), ('hare_run', 'hare_run.png', 4, 82, 1, 11, 18),
+               ('hare_dead', 'hare_dead.png', 1, 1000, 0, 11, 18), ('wolf_trot', 'wolf_trot.png', 4, 140, 1, 22, 24), ('wolf_run', 'wolf_run.png', 4, 76, 1, 23, 24),
+               ('wolf_stand', 'wolf_stand.png', 2, 950, 1, 22, 24), ('wolf_bite', 'wolf_bite.png', 2, 300, 1, 22, 24),
+               ('wolf_dead', 'wolf_dead.png', 1, 1000, 0, 22, 24), ('fox_dead', 'fox_dead.png', 1, 1000, 0, 25, 23),
+               ('fox_trot', 'fox_trot.png', 4, 105, 1, 25, 23), ('fox_run', 'fox_run.png', 4, 80, 1, 25, 23), ('fox_stand', 'fox_stand.png', 4, 450, 1, 25, 23),
+               ('fox_sniff', 'fox_sniff.png', 2, 800, 1, 25, 23), ('fox_leap', 'fox_leap.png', 10, 150, 1, 25, 34), ('fox_hare', 'fox_hare.png', 4, 105, 1, 25, 23), ('fox_hare_run', 'fox_hare_run.png', 4, 80, 1, 25, 23),
                # art/scripts/bear.py (Silver: the cave bear is a boss): walk, the bounding run, rear up + swipe
                ('bear_walk', 'bear_walk.png', 6, 230, 1, 48, 71), ('bear_run', 'bear_run.png', 6, 110, 1, 48, 71),
                ('bear_stand', 'bear_stand.png', 2, 700, 1, 48, 71), ('bear_swipe', 'bear_swipe.png', 3, 300, 0, 48, 71),

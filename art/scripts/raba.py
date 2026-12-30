@@ -482,5 +482,6 @@ for x, h in ((22, 1), (150, 1), (360, 1), (510, 1), (605, 1), (1022, 1)):      #
         for i in range(15 + (x + s) % 7):
             y += .16 + .2 * np.sin(i / 3 + x)
             dig(x + s * (i + 1), int(y), 'q' if i % 5 == 1 else 'U' if i < 11 else 'u'); dig(x + s * (i + 1), int(y) + 1, 'r')
+bed[:2, 1100:] = 0                                                # there the woods' snow goes down to (art/scripts/snow.py)
 Image.fromarray(bed[:46]).save(os.path.join(PNG, 'bed_bog.png'))
 Image.fromarray(bed[70:]).save(os.path.join(PNG, 'bed_bog_low.png'))

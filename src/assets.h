@@ -8,7 +8,7 @@
 extern const uint32_t PALETTE_RGB[256];
 enum { C_K, C_B2, C_B1, C_L, C_I, C_S, C_W, C_O, C_Q3, C_Q2, C_Q1, C_G2, C_G1, C_M, C_R, C_Y };
 enum { U_INK = 16, U_BG = 17, U_SLOT = 18, U_SEL = 19, U_WOOD = 20, U_LIT = 21, U_LOW = 22, U_IRON = 23, U_BONE = 24, U_AMB = 25, U_MUT = 26, U_RED = 27, U_GRN = 28, U_COLD = 29, U_PLATE = 30, U_CAP = 31 };      /* the interface */
-#define PAL_COLOURS 251
+#define PAL_COLOURS 252
 
 #define PIC_WORLD_W 1356
 #define PIC_WORLD_H 240
@@ -154,7 +154,6 @@ extern const Sprite SPR_a_dip;
 extern const Sprite SPR_a_sauna;
 extern const Sprite SPR_a_forge;
 extern const Sprite SPR_a_neighbour_jig;
-extern const Sprite SPR_a_fox_trot;
 extern const Sprite SPR_a_raven_hop;
 extern const Sprite SPR_fish_perch_0;
 extern const Sprite SPR_fish_perch_1;
@@ -307,12 +306,21 @@ extern const Sprite SPR_a_cat_sit;
 extern const Sprite SPR_a_cat_sleep;
 extern const Sprite SPR_a_hare_sit;
 extern const Sprite SPR_a_hare_hop;
+extern const Sprite SPR_a_hare_run;
 extern const Sprite SPR_a_hare_dead;
 extern const Sprite SPR_a_wolf_trot;
+extern const Sprite SPR_a_wolf_run;
 extern const Sprite SPR_a_wolf_stand;
 extern const Sprite SPR_a_wolf_bite;
 extern const Sprite SPR_a_wolf_dead;
 extern const Sprite SPR_a_fox_dead;
+extern const Sprite SPR_a_fox_trot;
+extern const Sprite SPR_a_fox_run;
+extern const Sprite SPR_a_fox_stand;
+extern const Sprite SPR_a_fox_sniff;
+extern const Sprite SPR_a_fox_leap;
+extern const Sprite SPR_a_fox_hare;
+extern const Sprite SPR_a_fox_hare_run;
 extern const Sprite SPR_a_bear_walk;
 extern const Sprite SPR_a_bear_run;
 extern const Sprite SPR_a_bear_stand;

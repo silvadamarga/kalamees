@@ -69,7 +69,7 @@ def draw(w):
     bow, maple = steps['BOW'][0], steps['BOW'][1]
     node('bow', 0, word('BOW'), cost(*bow[1:]) + (f", {cords(T['bow_cord'])}" if has('bow_cord') else ''))
     node('small', 1, tx('Jänes, rebane', 'Hare, fox'), f"1 {tx('ja', 'and')} {arrows(T['fox_arrows'])}")
-    node('wolf', 2, tx('Hunt', 'Wolf'), arrows(T['wolf_arrows']), w['raw_pic']('wolf_stand', 44),
+    node('wolf', 2, tx('Hunt', 'Wolf'), arrows(T['wolf_arrows']), w['raw_pic']('wolf_stand', 47),
          tx(f"esimeselt {T['wolf_silver']} hõbe", f"first gives {T['wolf_silver']} silver") if has('wolf_silver') else '')
     node('maplebow', 3, tx('Vahtravibu', 'Maple bow'), cost(*maple[1:]), more=cords(T['bow_cord']) if has('bow_cord') else '')
     node('bear', 4, tx('Koopakaru', 'Cave bear'), tx(f"{T['bear_arrows']} raudotsa", f"{T['bear_arrows']} iron tips") if has('heads_iron') else arrows(T['bear_arrows']), w['raw_pic']('bear_stand', 96),

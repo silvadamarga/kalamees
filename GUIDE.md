@@ -377,6 +377,8 @@ and takes the maple bow and iron arrowheads, or 3 silver arrows. Behind its den 
 | Cave bear (maple bow only) | 8 with iron heads, or 3 with silver tips | 10 | 4 h |
 | Werewolf (behind the bear's den) | 13, silver only | 20 | 8 h |
 
+The **fox** stops to listen, noses in the snow and leaps after what it hears: shoot while it stands. Now and then it trots off with a hare in its teeth, which is not one of yours.
+
 The **wolf** stares at you until you shoot it. Then it charges (faster than you walk) and bites a heart
 every 1 s, so have 3 arrows ready and don't stop. Going underground or getting 250 px away makes it give
 up.

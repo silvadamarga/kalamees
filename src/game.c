@@ -810,6 +810,7 @@ static struct {
     uint8_t arr_state; int8_t arr_dir; int16_t arr_x0, arr_px; uint32_t arr_t0; uint16_t arr_fly, arr_d;   /* arr_fly: ms in the air; arr_d: px of its way looked at for game */
     /* game in the woods: x in 1/256 px, facing, 1 = hopping/trotting, until = next change (ms) */
     Beast hare[3], wolf, fox, bear, were;
+    uint8_t fox_does, fox_hare; uint32_t fox_t, fox_next;   /* what it is at (FOX_*), a hare in its teeth, since when and until when (ms) */
     uint8_t beasts_ok, wolf_mad, sitting, catching;   /* sitting: on the bench by the fire; catching: catch_up runs */
     int64_t rest_at;                 /* rest_update() has counted the energy up to here (s), 0 = not resting */
     uint32_t stood_ms;               /* last time you walked or did something, outdoors too (the thing in the darkest forest) */
@@ -4473,12 +4474,55 @@ static void cat_update(void)
     else if (R.lap == LAP_DOWN && t >= LAP_LEAP_MS) next = LAP_FLOOR;
     if (next != R.lap) { R.lap = (uint8_t)next; R.lap_t = R.now; }
 }
+/* What the fox does (Silver, Dec 30: "make the fox's animations and movement better, and sometimes a hare in its teeth"; the times are Claude's): it trots to and
+ * fro, stops to listen, noses in the snow, springs up and comes down nose first, and sometimes has a hare then. That one is its own: yours are left alone.
+ * Come near, or hit it, and it gallops off, hare and all. The hare is gone once the fox is out of sight. The speeds go with the strides of its strips. */
+enum { FOX_TROTS, FOX_LISTENS, FOX_SNIFFS, FOX_LEAPS, FOX_RUNS };
+#define FOX_BREATH_MS 1800
+#define FOX_SNIFF_MS 1600
+#define FOX_LEAP_MS 1500
+static int cam;      /* the view's left edge, set with the picture */
+static void fox_do(int what, int ms) { R.fox_does = (uint8_t)what; R.fox_t = R.now; R.fox_next = R.now + (uint32_t)ms; }
+static void fox_update(uint32_t dt, int x, int out)
+{
+    if (S.fox_dead) { S.fox_dead = 0; S.fox_hits = 0; R.fox.xf = FOX_HOME << 8; R.fox_hare = 0; fox_do(FOX_TROTS, 3000); }
+    int fx = R.fox.xf >> 8, d = fx - x, t = (int)(R.now - R.fox_t);
+    if (out && iabs(d) < TUN.fox_flee_px) { R.fox.dir = (int8_t)(d < 0 ? -1 : 1); R.fox.until = R.now + 1500; }
+    int flees = (int32_t)(R.now - R.fox.until) < 0;
+    if (flees != (R.fox_does == FOX_RUNS)) fox_do(flees ? FOX_RUNS : FOX_TROTS, 3000 + rndn(4000));
+    else if (!flees && (int32_t)(R.now - R.fox_next) >= 0) switch (R.fox_does) {
+        case FOX_TROTS:
+            if (!R.fox_hare) fox_do(FOX_LISTENS, FOX_BREATH_MS);
+            else if (fx < cam - 60 || fx > cam + SCREEN_W + 60 || !out) { R.fox_hare = 0; R.fox_next = R.now + 8000; }
+            break;
+        case FOX_LISTENS: if (rndn(3)) fox_do(FOX_SNIFFS, FOX_SNIFF_MS); else fox_do(FOX_TROTS, 4000 + rndn(5000)); break;
+        case FOX_SNIFFS: if (rndn(4)) fox_do(FOX_LEAPS, FOX_LEAP_MS); else fox_do(FOX_TROTS, 4000 + rndn(5000)); break;
+        default: R.fox_hare = rndn(100) < TUN.fox_catch_pct; fox_do(FOX_TROTS, 6000 + rndn(5000));
+    }
+    int speed = R.fox_does == FOX_RUNS ? 100 : R.fox_does == FOX_TROTS ? 40 : R.fox_does == FOX_LEAPS && t > FOX_LEAP_MS * 22 / 100 && t < FOX_LEAP_MS * 66 / 100 ? 39 : 0;
+    R.fox.moving = speed > 0;
+    R.fox.xf += R.fox.dir * (int32_t)dt * speed * 256 / 1000;
+    if (R.fox_does == FOX_LEAPS) return;                                 /* it does not turn round in the air */
+    if (R.fox.xf < (FOX_HOME - FOX_RANGE) << 8) { R.fox.xf = (FOX_HOME - FOX_RANGE) << 8; R.fox.dir = 1; }
+    if (R.fox.xf > (FOX_HOME + FOX_RANGE) << 8) { R.fox.xf = (FOX_HOME + FOX_RANGE) << 8; R.fox.dir = -1; }
+}
+static const Sprite *fox_sprite(void)
+{
+    if (!fox_alive()) return &SPR_a_fox_dead;
+    switch (R.fox_does) {
+    case FOX_LISTENS: return &SPR_a_fox_stand;
+    case FOX_SNIFFS: return &SPR_a_fox_sniff;
+    case FOX_LEAPS: return &SPR_a_fox_leap;
+    case FOX_RUNS: return R.fox_hare ? &SPR_a_fox_hare_run : &SPR_a_fox_run;
+    default: return R.fox_hare ? &SPR_a_fox_hare : &SPR_a_fox_trot;
+    }
+}
 static void beasts_update(uint32_t dt)
 {
     if (!R.beasts_ok) {
         for (int i = 0; i < NHARES; i++) R.hare[i].xf = HARE_HOME[i] << 8, R.hare[i].dir = (int8_t)(i & 1 ? -1 : 1);
         R.wolf.xf = WOLF_HOME << 8; R.wolf.dir = 1;
-        R.fox.xf = FOX_HOME << 8; R.fox.dir = -1; R.fox.moving = 1;
+        R.fox.xf = FOX_HOME << 8; R.fox.dir = -1; R.fox_hare = 0; fox_do(FOX_TROTS, 5000);
         R.bear.xf = BEAR_HOME << 8; R.bear.dir = 1;
         R.were.xf = LAIR_CX << 8; R.were.dir = 1;
         R.beasts_ok = 1;
@@ -4489,8 +4533,9 @@ static void beasts_update(uint32_t dt)
         if (S.hare_dead[i]) { S.hare_dead[i] = 0; R.hare[i].xf = HARE_HOME[i] << 8; }
         Beast *h = &R.hare[i];
         int hx = h->xf >> 8, d = hx - x, speed;
+        h->seen = 0;                                             /* 1: it bolts (its strip) */
         if (out && iabs(d) < TUN.hare_flee_px) {                 /* bolt away from you */
-            h->moving = 1; h->dir = (int8_t)(d < 0 ? -1 : 1); speed = 80; h->target = (int16_t)(hx + h->dir * 60);
+            h->moving = h->seen = 1; h->dir = (int8_t)(d < 0 ? -1 : 1); speed = 80; h->target = (int16_t)(hx + h->dir * 60);
             h->until = R.now + 1200;
         } else if (h->moving) {
             speed = 34;
@@ -4508,16 +4553,7 @@ static void beasts_update(uint32_t dt)
             if (h->xf < lo << 8 || h->xf > hi << 8) { h->xf = iclamp(h->xf, lo << 8, hi << 8); h->moving = 0; h->until = R.now + 2000; }
         }
     }
-    if (fox_alive()) {                        /* the fox trots to and fro, and runs from you */
-        if (S.fox_dead) { S.fox_dead = 0; S.fox_hits = 0; R.fox.xf = FOX_HOME << 8; }
-        int fx = R.fox.xf >> 8, d = fx - x, speed = 40;
-        if (out && iabs(d) < TUN.fox_flee_px) { R.fox.dir = (int8_t)(d < 0 ? -1 : 1); R.fox.until = R.now + 1500; }
-        if ((int32_t)(R.now - R.fox.until) < 0) speed = 100;
-        R.fox.moving = 1;
-        R.fox.xf += R.fox.dir * (int32_t)dt * speed * 256 / 1000;
-        if (R.fox.xf < (FOX_HOME - FOX_RANGE) << 8) { R.fox.xf = (FOX_HOME - FOX_RANGE) << 8; R.fox.dir = 1; }
-        if (R.fox.xf > (FOX_HOME + FOX_RANGE) << 8) { R.fox.xf = (FOX_HOME + FOX_RANGE) << 8; R.fox.dir = -1; }
-    }
+    if (fox_alive()) fox_update(dt, x, out);
     bear_update(dt, x);
     were_update(dt, x);
     if (!wolf_alive()) return;
@@ -6124,6 +6160,8 @@ static void look_step(int p, int d)
 }
 static uint8_t look_map[PART_MAPS][256];    /* + the mittens, the trousers with the boots */
 static uint8_t pal_near(int r, int g, int b);
+#define SNOW_PALE 0xdde7f4            /* tones of the snow on the ground that have no name (art/scripts/snow.py) */
+#define SNOW_SHADE 0x96b2d6
 static uint8_t pal_find(uint32_t rgb)       /* a palette colour by its RGB (the bear's browns have no name) */
 {
     for (int c = 0; c < PAL_COLOURS; c++) if (PALETTE_RGB[c] == rgb) return (uint8_t)c;
@@ -7464,11 +7502,11 @@ static void draw_ground(void)
 
 /* Things buried under the western woods (art/scripts/under.py): x, picture row of the
  * sprite's top. Scenery only. Rows 102..125 are cut from the view and the woodcutting panel
- * covers the rows below, so everything sits in rows 56..101. */
+ * covers the rows below, so everything sits in rows 56..101; the snow goes down to 57-59. */
 static const struct { int16_t x, y; const Sprite *s; } UNDER[] = {
     {BOG_OLD + 446, 64, &SPR_u_frog}, {BOG_OLD + 120, 92, &SPR_u_sword}, {BOG_OLD + 396, 82, &SPR_u_hoard},
-    {MIX_X + 108, 56, &SPR_u_roots}, {MIX_X + 160, 74, &SPR_u_fox}, {MIX_X + 250, 84, &SPR_u_antler},
-    {OLD_X + 120, 56, &SPR_u_roots}, {OLD_X + 300, 70, &SPR_u_bear}, {OLD_X + 488, 56, &SPR_u_roots},
+    {MIX_X + 108, 58, &SPR_u_roots}, {MIX_X + 160, 74, &SPR_u_fox}, {MIX_X + 250, 84, &SPR_u_antler},
+    {OLD_X + 120, 58, &SPR_u_roots}, {OLD_X + 300, 70, &SPR_u_bear}, {OLD_X + 488, 58, &SPR_u_roots},
 };
 #define BEAR_I 7
 
@@ -7585,7 +7623,7 @@ static const Sprite *wolf_sprite(void)
 {
     if (!wolf_alive()) return &SPR_a_wolf_dead;
     if (R.wolf_mad && !R.wolf.moving && iabs(px() - (R.wolf.xf >> 8)) <= WOLF_REACH) return &SPR_a_wolf_bite;
-    return R.wolf.moving ? &SPR_a_wolf_trot : &SPR_a_wolf_stand;
+    return !R.wolf.moving ? &SPR_a_wolf_stand : R.wolf_mad ? &SPR_a_wolf_run : &SPR_a_wolf_trot;
 }
 /* The wolf slinks behind the trees, but once it comes for you (or lies near you) it is drawn in
  * front of you and the trees (Silver). */
@@ -7632,7 +7670,7 @@ static void draw_wolf(void)
     if (!R.beasts_ok || !(wolf_alive() || S.t - S.wolf_dead <= TUN.body_min)) return;
     int wx = R.wolf.xf >> 8, dead = !wolf_alive(), flip = R.wolf.dir < 0;
     const Sprite *s = dead ? &SPR_a_wolf_dead : wolf_sprite();
-    spr_anchor(s, anim_frame(s, R.wolf_mad && s == &SPR_a_wolf_trot ? 0u - R.now : 0), wx, GROUND_Y, flip);   /* charging: legs twice as fast */
+    spr_anchor(s, anim_frame(s, 0), wx, GROUND_Y, flip);
     draw_stuck(ST_WOLF, wx, GROUND_Y - 17, 3, flip);
 }
 /* The cave bear: on all fours, or reared up to swipe when it is at you; ember eyes like the
@@ -7784,13 +7822,13 @@ static void draw_wolf_eyes(void)
     if (!R.beasts_ok || !wolf_alive() || S.wolf_dead) return;
     int wx = R.wolf.xf >> 8, flip = R.wolf.dir < 0;
     if (wx < cam - 40 || wx > cam + SCREEN_W + 40) return;
-    /* eye pixels (column, row) in the 44x26 frames of art/png/people/wolf_*.png, anchor (22, 25) */
+    /* its eye (column, row) in the frames of art/scripts/wild.py: the painted one, which moves with the head. Anchor (22, 24), running (23, 24) */
     const Sprite *s = wolf_sprite();
-    int c = 35, row = 9;                                             /* standing, head low */
-    int glow = 40;
-    if (s == &SPR_a_wolf_trot) row = 7;
-    else if (s == &SPR_a_wolf_bite) { int shut = anim_frame(s, 0) > 2; c -= shut; row = 7 + shut; }
-    int y = GROUND_Y - 25 + row;
+    int f = anim_frame(s, 0), c = 37, row = 6, glow = 40;
+    if (s == &SPR_a_wolf_trot) row = 7 - (f & 1);
+    else if (s == &SPR_a_wolf_run) { c = 38; row = 9 - (f & 1); }
+    else if (s == &SPR_a_wolf_stand) { c = 40; row = 10 + f; }
+    int y = GROUND_Y - 24 + row;
     #define WOLF_EX(col) (flip ? wx + 22 - (col) : wx - 22 + (col))
     gfx_light(WOLF_EX(c) - cam, vy(y), 7, glow + sway(600, 30, 0), 0, 0, SCREEN_W, SCREEN_H);
     for (int k = 0; k < 2; k++) gfx_rect(WOLF_EX(c + k) - cam, vy(y), 1, 1, sway(450, 1, (uint32_t)k * 90u) >= 0 ? C_Y : C_O);
@@ -8697,6 +8735,7 @@ __attribute__((noinline)) static void wx_snow(int n, int fall, int wind, int gus
  * it: keep that well over walking (~90) or the snow hangs beside you as you walk (Silver) */
 __attribute__((noinline)) static void wx_drift(int n, int speed, int high)
 {
+    const uint8_t pale = pal_find(SNOW_PALE);
     int y1 = vy(GROUND_Y) + 1, t = (int)(R.now % 4000000u);
     for (int i = 0; i < n; i++) {
         uint32_t h = hash32((uint32_t)i * 40503u + 31u);
@@ -8710,7 +8749,7 @@ __attribute__((noinline)) static void wx_drift(int n, int speed, int high)
         int y = y1 - up * high / 64 - (wx_noise(x + cam + t * speed / 1000, 34, 5u) - 90) * high / 512;
         if (y > y1) continue;
         uint8_t u = g_fb[y * SCREEN_W + x];                                          /* over white snow a grain shows as its shadow */
-        int white = u == C_W || u == C_S;
+        int white = u == C_W || u == C_S || u == pale;
         wx_px(x, y, white ? C_I : up > 40 ? C_B1 : i % 3 ? C_L : C_S);
         if (!(i & 3) && !white) wx_px(x + 1, y, up > 40 ? C_B1 : C_L);
     }
@@ -8939,6 +8978,7 @@ static void draw_haze(void)
 {
     static uint8_t lut[256];
     static int had = -1;
+    const uint8_t pale = pal_find(SNOW_PALE), shade = pal_find(SNOW_SHADE);
     int k = TUN.wx_fx ? wx_kind(wx_now()) : -1;
     int pct = k == WX_BLIZZARD ? 55 : k == WX_SNOW ? 30 : k == WX_FOG ? 55 : k == WX_LOWP ? 15 : 0;
     if (!pct) return;
@@ -8947,10 +8987,12 @@ static void draw_haze(void)
     had = k * 100 + pct;
     uint8_t *p = g_fb + wx_top() * SCREEN_W, *low = g_fb + (LIFT + 33) * SCREEN_W, *end = g_fb + vy(GROUND_Y - 2) * SCREEN_W;
     for (int left = 0; p < end; p++) {                       /* the snow on the ground stays white, not the flecks on the trees */
-        int c = *p, white = c == C_S || c == C_W || c == C_I;
-        if (p < low || !white || !left || (p[1] != C_S && p[1] != C_W && p[1] != C_I)) { *p = lut[c]; }
+        #define SNOWY(c) ((c) == C_S || (c) == C_W || (c) == C_I || (c) == pale || (c) == shade)
+        int c = *p, white = SNOWY(c);
+        if (p < low || !white || !left || !SNOWY(p[1])) { *p = lut[c]; }
         else { }      /* snow in the small picture, but a bough in this one */
         left = white;
+        #undef SNOWY
     }
 }
 
@@ -9400,7 +9442,7 @@ static void draw_hatch(void)
         for (int d = -12; d <= 12; d++) {
             uint32_t h = hash32((uint32_t)(d / 3 + 40));
             int top = snow == 1 ? hash32((uint32_t)d + 90u) % 3 > 0 : imin(snow + (int)(h & 1), (12 - iabs(d)) * 3 / 2 + 1);
-            for (int i = 0; i < top; i++) gfx_rect(HATCH_X + d - cam, vy(42 - i), 1, 1, i < top - 2 && ((d + i) & 1) ? C_S : i == 0 && top > 1 ? C_S : C_W);
+            for (int i = 0; i < top; i++) gfx_rect(HATCH_X + d - cam, vy(42 - i), 1, 1, i == 0 && top > 1 ? C_S : i < top - 2 ? pal_find(SNOW_PALE) : C_W);
         }
     } else if (!S.under && R.now - R.lid_t < 1000u) {   /* it slides off as the lid goes up, the last of it when you are out */
         int t = (int)(R.now - R.lid_t);
@@ -9649,16 +9691,18 @@ static void draw_world(void)
     for (int i = 0; i < NHARES && R.beasts_ok; i++) {
         int hx = R.hare[i].xf >> 8, dead = S.hare_dead[i] && !hare_alive(i);
         if (dead && S.t - S.hare_dead[i] > TUN.body_min) continue;
-        const Sprite *s = dead ? &SPR_a_hare_dead : R.hare[i].moving ? &SPR_a_hare_hop : &SPR_a_hare_sit;
+        const Sprite *s = dead ? &SPR_a_hare_dead : !R.hare[i].moving ? &SPR_a_hare_sit : R.hare[i].seen ? &SPR_a_hare_run : &SPR_a_hare_hop;
         spr_anchor(s, anim_frame(s, (uint32_t)i * 300u), hx, GROUND_Y, R.hare[i].dir < 0);
     }
     if (S.under || !wolf_front()) draw_wolf();
     if (!bear_front()) draw_bear();
     /* fox in the deep woods, raven on the bunker roof or the radio's mast (extras) */
     if (R.beasts_ok && (fox_alive() || S.t - S.fox_dead <= TUN.body_min)) {
-        const Sprite *f = fox_alive() ? &SPR_a_fox_trot : &SPR_a_fox_dead;
-        if (f->frames) spr_anchor(f, anim_frame(f, (int32_t)(R.now - R.fox.until) < 0 ? 0u - R.now : 0), R.fox.xf >> 8, GROUND_Y, R.fox.dir < 0);
-        draw_stuck(ST_FOX, R.fox.xf >> 8, GROUND_Y - 11, 2, R.fox.dir < 0);
+        const Sprite *f = fox_sprite();
+        int fx = R.fox.xf >> 8;
+        if (!fox_alive() && R.fox_hare) spr_anchor(&SPR_a_hare_dead, 0, fx + (R.fox.dir < 0 ? -30 : 30), GROUND_Y, R.fox.dir < 0);   /* it let go of its hare */
+        spr_anchor(f, anim_frame(f, R.fox_t), fx, GROUND_Y, R.fox.dir < 0);
+        draw_stuck(ST_FOX, fx, GROUND_Y - 11, 2, R.fox.dir < 0);
     }
     draw_raven();
 
