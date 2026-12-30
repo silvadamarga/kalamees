@@ -36,7 +36,7 @@ When a rule or number changes, search for the old one and update every place tha
 - Hints and tips in `src/game.c`, with their Estonian in `lang/et.py`.
 
 ## Pull requests
-Pull requests go to `main`, and merging to `main` publishes the live game. The
+Pull requests go to `main`. The live game is at https://antifire.quest and is published from home; merging to `main` updates only the pages on GitHub (`web/moved.html`, the wiki, staging). The
 [staging page](https://silvadamarga.github.io/kalamees/staging/) opens the newest open pull request; the picker top left
 changes to another one or to main, and the yellow tag names the one you are playing. The page also shows the pull request's
 text, so write it for the people who play it.

@@ -7,7 +7,7 @@ You live in a dugout bunker between a forest and a frozen lake. Chop wood to kee
 through the ice to keep yourself fed, and dig out new rooms as the winter goes on. The game runs on the
 real clock: lines bite, potatoes grow and the stove burns down while the game is off.
 
-**[Play it in the browser](https://silvadamarga.github.io/kalamees/)** (works on phones too, and installs
+**[Play it in the browser](https://antifire.quest/)** (works on phones too, and installs
 as an app on Android).
 
 ![The bunker at night](docs/home.png) ![Jigging for perch on the lake](docs/lake.png)
@@ -26,7 +26,7 @@ as an app on Android).
 
 How the game's systems fit together, with the numbers behind them: **[GUIDE.md](GUIDE.md)**.
 The cold day by day, weather, temperatures and balance: **[docs/WINTER.md](docs/WINTER.md)**.
-Players get it on the wiki page, in **[Estonian](https://silvadamarga.github.io/kalamees/wiki.html)** and **[English](https://silvadamarga.github.io/kalamees/wiki-en.html)**, linked under the game.
+Players get it on the wiki page, in **[Estonian](https://antifire.quest/wiki.html)** and **[English](https://antifire.quest/wiki-en.html)**, linked under the game.
 
 ## Controls
 
@@ -49,7 +49,7 @@ No Emscripten.
 ./build_dev.sh        # build/dev.html, the tuning dashboard, and build/bot.html, bots playing the early game side by side
 ```
 
-Pushing to `main` publishes the browser build to GitHub Pages.
+The game is published at https://antifire.quest. The old address on GitHub Pages hands a winter over to it (`web/moved.html`).
 
 For the Game & Watch, patch the game into a retro-go checkout and build it as usual:
 
