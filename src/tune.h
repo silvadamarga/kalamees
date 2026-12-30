@@ -277,6 +277,8 @@
     X(hand_fill_pct,      80, "Stove & wood", "DOWN at the stove, at home or in the tent, goes on adding logs of the same wood till it is this % full (Silver, Dec 26)") \
     X(start_stove_min,   480, "Stove & wood", "Stove heat at the start of a winter (min)") \
     X(start_logs,          2, "Stove & wood", "Spruce logs in the box at the start") \
+    X(xmas_from,        1220, "Stove & wood", "The spruces wear Christmas lights from this date (month * 100 + day; Silver, Dec 30: Dec 20 to 30)") \
+    X(xmas_to,          1230, "Stove & wood", "The last day of the Christmas lights on the spruces (month * 100 + day)") \
     X(tree_logs,           3, "Stove & wood", "Logs per tree") \
     X(regrow_spruce,      15, "Stove & wood", "A spruce stump grows back after (game min; Silver, Dec 26: was 30, and 60 for all trees until Dec 24, the first hour was a 50 min wait)") \
     X(regrow_pine,        25, "Stove & wood", "A pine stump grows back after (game min; Silver, Dec 26: was 45, 60 until Dec 24)") \

@@ -411,7 +411,8 @@ Bottles (Silver, Dec 24: from fishing, a clue scroll or just a short message; od
 a bottle, R.bottle, decided when it bites, never in place of a legendary fish. The fish stays at the hole (kfish), the worm on the hook, the hole's count as it was. bottle_finish
 gives a map (bottle_map_pct 50, Silver, if you carry none) or the next post() (see TIPS); S.notes (v32's last pad byte, no save version bump) counts them, kept across winters. The popup is the nest's,
 NP_NOTE and NP_BOTTLE_MAP; A shuts a message only after note_pop_ms 3000, later when it is longer than two lines (note_ms). The box is as high as the text needs (draw_wrapped, 30 letters a line). Art: art/scripts/bottle.py. Cheats: DA_BOTTLE.
-The spruces wore Christmas stars, baubles and lights from Dec 24 to Dec 30; Silver had them taken off again.
+Christmas spruces (Silver, Dec 24): from xmas_from to xmas_to (Dec 20 to 30, Silver's dates; Dec 1 to Jan 6 until Dec 30, and a Game & Watch just flashed thinks it is Jan 1, 2000) by the device's own date, xmas(), draw_xmas puts a star, baubles
+and blinking lights over every spruce in TREE_POS. All in code, no pictures. When one falls they drop off it. Bare: the dark forest's spruces and those on the treasure map.
 Tiny birds in the trees (Silver, Dec 24): draw_birds, NBIRDS 12 over all the woods, great tits and bullfinches (art/scripts/birds.py).
 They flit between trees within 260 px and leave a tree you chop. Scenery only: R.bird is not saved and hash32 moves them, not S.rng.
 Cook all (Silver, Dec 24: the bigger fish first): ACT_COOK chains through cook_next, raw_big picks by weight. The lines over the stove and in the smoke sauna take them the same way.

@@ -101,6 +101,7 @@ The easy winter is gone (Dec 30). One that was going on became a normal one.
 - **Bird's nests**: about one log in 40 brings a nest down. Press A by it within 8 minutes, then it is gone, also while the
   game is off. 1 nest in 10 has 1 silver (smelted, straight to your store), 3 in 10 have 3 bones, 3 in 10 have 3 worms, 3 in 20 have 3 fibres for cord, and the rest hold a treasure map, or nothing if you already carry one.
   With a full pack you can't pick a nest up: it stays there until you make room or its time is up.
+- **Christmas**: from December 20 to 30 (your device's date) the spruces in the woods wear a star, baubles and lights. They chop as usual.
 - **Treasure maps**: about 1 nest in 7 has one, and every other bottle from the kirp (see Fishing), if you carry none. It is an item in the pack and takes one place.
   Pick it in the pack (TIME) to look at it: a picture of a place in the
   woods, one of six, with an X between the trees. Stand right on the X (5 px either way) and press A to dig; anywhere else you find nothing, but

@@ -9077,6 +9077,45 @@ static void draw_willow(void)
     gfx_clip_x0 = 0; gfx_clip_x1 = gfx_clip_y1 = 0x7fff;
 }
 
+/* Christmas (Silver, Dec 24): from xmas_from to xmas_to (month * 100 + day, by the device's own date) the spruces
+ * you can chop wear a star, baubles and lights. Drawn here, over the tree's picture: x, row in it. When the
+ * tree comes down they drop off it. The spruces of the dark forest stay bare. */
+static int xmas(void)
+{
+    int64_t z64 = (R.now_s + plat_utc_offset()) / 86400 + 719468;       /* days since March 1 of year 0 */
+    uint32_t doe = (uint32_t)(z64 % 146097), yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    uint32_t doy = doe - (365 * yoe + yoe / 4 - yoe / 100), mp = (5 * doy + 2) / 153;
+    int md = (int)((mp < 10 ? mp + 3 : mp - 9) * 100 + doy - (153 * mp + 2) / 5 + 1);
+    return TUN.xmas_from <= TUN.xmas_to ? md >= TUN.xmas_from && md <= TUN.xmas_to : md >= TUN.xmas_from || md <= TUN.xmas_to;
+}
+static const uint8_t XLIGHT[][2] = {{14, 11}, {16, 12}, {18, 11}, {12, 20}, {14, 22}, {17, 23}, {20, 21}, {9, 31}, {12, 33}, {15, 34}, {19, 34}, {22, 32},
+                                    {6, 42}, {9, 44}, {13, 46}, {17, 46}, {21, 45}, {25, 43}, {3, 53}, {7, 55}, {12, 56}, {17, 56}, {22, 55}, {27, 53}};
+static const uint8_t XBALL[][2] = {{15, 16}, {11, 27}, {18, 28}, {8, 38}, {15, 39}, {22, 37}, {5, 49}, {12, 51}, {19, 50}, {25, 48}};
+static void draw_xstar(int x, int y)       /* its middle, on the screen */
+{
+    gfx_rect(x, y - 3, 1, 7, C_Y); gfx_rect(x - 3, y, 7, 1, C_Y); gfx_rect(x - 1, y - 1, 3, 3, C_Y);
+    gfx_rect(x, y - 1, 1, 3, C_W); gfx_rect(x - 1, y, 3, 1, C_W);
+}
+static void draw_xmas(int i, int wx, int fall_ms)      /* tree i, its picture's left edge; fall_ms: since it started to fall, or -1 */
+{
+    const uint8_t BALL[3] = {C_R, C_Y, C_L}, LIGHT[4] = {C_Y, C_R, C_W, C_L};
+    int x0 = wx - cam;
+    if (x0 <= -40 || x0 >= SCREEN_W + 8) return;
+    int drop = fall_ms < 0 ? 0 : fall_ms * fall_ms / 6000;              /* px fallen */
+    for (int k = 0; k < (int)(sizeof XBALL / sizeof XBALL[0]); k++) {
+        int x = x0 + XBALL[k][0], y = -9 + XBALL[k][1] + drop;
+        if (drop && y > GROUND_Y - 1) { y = GROUND_Y - 1; x += (k & 1 ? 1 : -1) * imin(6, fall_ms / 160); }     /* they roll a little */
+        gfx_rect(x, vy(y), 2, 2, BALL[(k + i) % 3]);
+        gfx_rect(x, vy(y), 1, 1, C_W);
+    }
+    draw_xstar(x0 + 16, vy(imin(-7 + drop, GROUND_Y - 3)));
+    if (fall_ms >= 0) return;                                            /* the lights are out */
+    for (int k = 0; k < (int)(sizeof XLIGHT / sizeof XLIGHT[0]); k++) {
+        uint32_t ph = (R.now + hash32((uint32_t)(i * 64 + k)) % 2400u) % 2400u;     /* each blinks in its own time */
+        if (ph < 1700) gfx_rect(x0 + XLIGHT[k][0], vy(-9 + XLIGHT[k][1]), 1, 1, LIGHT[(k + i) & 3]);
+    }
+}
+
 /* The raven on the bunker's roof. With a radio it flies up on the aerial's upper crossbar when you come out or walk up to it, and now and then
  * by itself (out: climbing out, not before the lid flies open and its snow with it; Silver, the same day); it comes down again once you are gone (Silver, Dec 30: "when the player goes outside the crow flys on the antenna"; the times are
  * Claude's). Without a radio it is just not there when you are near. Scenery: not saved, and hash32, not the game's own dice, moves it. */
@@ -9126,9 +9165,10 @@ static int bird_ok(int b, int i)          /* may bird b land on tree i */
     for (int o = 0; o < NBIRDS; o++) if (o != b && R.bird[o].until && R.bird[o].on == i) return 0;
     return 1;
 }
-static int perch_y(int i, int p) { return -10 + PERCH[TREE_POS[i].kind][p][1]; }
+static int perch_y(int i, int p, int noel) { int k = TREE_POS[i].kind; return -10 + PERCH[k][p][1] - (noel && k == TR_SPRUCE && !p ? 3 : 0); }   /* up on the star at Christmas */
 static void draw_birds(void)
 {
+    int noel = xmas();
     for (int b = 0; b < NBIRDS; b++) {
         uint32_t h = hash32(R.now * 31u + (uint32_t)b * 7919u);
         if (!R.bird[b].until) {               /* spread over the woods at the start */
@@ -9136,8 +9176,8 @@ static void draw_birds(void)
             R.bird[b].pon = R.bird[b].pfrom = h & 1; R.bird[b].t = R.now - 60000u; R.bird[b].until = (R.now + 3000 + h % 15000) | 1;
         }
         int on = R.bird[b].on, shoo = R.chop == on || tree(on)->left <= 0;
-        int x1 = TREE_POS[on].x - 16 + PERCH[TREE_POS[on].kind][R.bird[b].pon][0], y1 = perch_y(on, R.bird[b].pon);
-        int from = R.bird[b].from, x0 = TREE_POS[from].x - 16 + PERCH[TREE_POS[from].kind][R.bird[b].pfrom][0], y0 = perch_y(from, R.bird[b].pfrom);
+        int x1 = TREE_POS[on].x - 16 + PERCH[TREE_POS[on].kind][R.bird[b].pon][0], y1 = perch_y(on, R.bird[b].pon, noel);
+        int from = R.bird[b].from, x0 = TREE_POS[from].x - 16 + PERCH[TREE_POS[from].kind][R.bird[b].pfrom][0], y0 = perch_y(from, R.bird[b].pfrom, noel);
         int ms = 300 + iabs(x1 - x0) * 9, el = (int)imin(60000, (int)(R.now - R.bird[b].t)), kind = b & 1 ? 4 : 0;
         if (el < ms) {                        /* in the air: up and over, wings going */
             int x = x0 + (x1 - x0) * el / ms, k = el * 256 / ms, y = y0 + (y1 - y0) * k / 256 - 12 * 4 * k * (256 - k) / 65536;
@@ -9668,6 +9708,7 @@ static void draw_world(void)
 
     spr_anchor(&SPR_a_river_npc, anim_frame(&SPR_a_river_npc, 0), RNPC_X, GROUND_Y, 0);   /* the river neighbour (Silver) */
     /* trees */
+    int noel = xmas();
     for (int i = 0; i < NTREES_ALL; i++) {
         Tree *tr = tree(i);
         int tx = TREE_POS[i].x;
@@ -9682,11 +9723,13 @@ static void draw_world(void)
             const Sprite *s = tr->kind == TR_SPRUCE ? &SPR_tree_spruce : tr->kind == TR_PINE ? &SPR_tree_pine :
                               tr->kind == TR_MAPLE ? &SPR_tree_maple : tx < BOG_W ? &SPR_tree_birch_bog : &SPR_tree_birch;   /* the bog has no snow */
             spr_world(s, 0, tx - 16 + shake, -9, 0);
+            if (noel && tr->kind == TR_SPRUCE) draw_xmas(i, tx - 16 + shake, -1);
         }
         if (falling) {
             const Sprite *s = tr->kind == TR_SPRUCE ? &SPR_a_fall_spruce : tr->kind == TR_BIRCH ? &SPR_a_fall_birch :
                               tr->kind == TR_MAPLE ? &SPR_a_fall_maple : &SPR_a_fall_pine;
             spr_world(s, anim_frame(s, R.fall_start), R.fall_left ? tx + 24 - s->fw : tx - 24, -12, R.fall_left);
+            if (noel && tr->kind == TR_SPRUCE) draw_xmas(i, tx - 16, (int)(R.now - R.fall_start));
         }
     }
     spr_anchor(&SPR_a_boat, 0, BOAT_X, GROUND_Y, 0);   /* in front of the spruce by it */

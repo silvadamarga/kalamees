@@ -21,6 +21,16 @@ static void menu_to(int what)
     CHECK(it[R.menu_sel] == what);
 }
 
+/* The spruces wear their stars and lights from December 20 to 30, by the local date, and not on a Game & Watch whose clock was just reset. */
+static void christmas_has_its_dates(void)
+{
+    winter();
+    static const struct { int64_t t; int on; } DAY_[] = {      /* local time is 2 h ahead (mock.h) */
+        {1797717599, 0}, {1797717600, 1}, {1798632000, 1}, {1798667999, 1}, {1798668000, 0},      /* 2026: Dec 19 23:59:59, Dec 20 0:00, Dec 30 14:00, Dec 30 23:59:59, Dec 31 0:00 */
+        {1829728800, 1}, {946684860, 0}};                                                         /* Dec 25, 2027; Jan 1, 2000 */
+    for (int i = 0; i < (int)(sizeof DAY_ / sizeof DAY_[0]); i++) { R.now_s = DAY_[i].t; CHECK(xmas() == DAY_[i].on); }
+}
+
 /* An old cached page can't read a newer save. The winter it plays instead is nobody's: not a word online. */
 static void newer_save_stays_offline(void)
 {
@@ -1783,7 +1793,7 @@ static void fox_has_its_ways(void)
 static const struct { void (*run)(void); const char *name; } TEST[] = {
     /* the slowest first, so that none runs on alone at the end */
     T(fight_perch), T(fight_ruff), T(fight_roach), T(fight_zander), T(fight_salmon), T(fight_trout), T(fight_eel), T(fight_asp), T(pull_or_lose),
-    T(bog_iron_is_dug), T(newer_save_stays_offline), T(harsh_and_back_is_harsh), T(easier_is_not_harsh), T(clock_set_back), T(lines_and_net_wait),
+    T(bog_iron_is_dug), T(christmas_has_its_dates), T(newer_save_stays_offline), T(harsh_and_back_is_harsh), T(easier_is_not_harsh), T(clock_set_back), T(lines_and_net_wait),
     T(net_takes_one_line), T(longline), T(longline_as_und), T(cellar_to_250), T(too_dark_without_lamp), T(wolf_gives_fur_and_head), T(werewolf_roams),
     T(headlamp_lights_itself), T(bats_wake_and_come_back), T(worms_without_limit), T(edited_records_end_with_the_winter), T(boat_hint_stays),
     T(slow_frames_hit_the_hare), T(forecast_keeps_up), T(catches_go_to_the_week), T(black_river_fish), T(black_river_kirp), T(depths_have_their_fish),
