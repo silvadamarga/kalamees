@@ -1897,7 +1897,7 @@ static const char *const INTRO[][6] = {
     {"KEEP WARM", "THE WOODS ARE WEST {<}.", "{A} AT A TREE: CHOP. TAP TAP TAP", "AND THE CHIPS REALLY FLY.", "{↓} AT THE HATCH TAKES YOU HOME.", "{↓} FEEDS THE STOVE. GREEDY THING."},
     {"KEEP FED", "THE LAKE IS EAST {>}. {A} DRILLS.", "{↓} JIGS UP SOMETHING SMALL.", "{↑} SETS A LINE. SMALL FISH ON,", "BIG FISH OFF. THAT'S THE IDEA.", "RED FLAG UP? RUN!"},
     {"DINNER", "{A} AT THE STOVE COOKS THE LOT.", "YOU WILL BURN SOME. WE ALL DO.", "{TIME} OPENS THE PACK, {A} EATS.", "KEEP THE BONES: THEY BUY GEAR.", "YES, SOMEBODY IS WATCHING."},
-    {"THE LOCALS", "CAT: 3 FISH AND IT MOVES IN.", "NEIGHBOUR: GIVES FISHING TASKS.", "WOLF: 3 ARROWS. HOLD {B}, LET GO.", "BEAR: BRING A MAPLE BOW.", "NO MAPLE BOW? BRING FAST LEGS."},
+    {"THE LOCALS", "CAT: 3 FISH AND IT MOVES IN.", "NEIGHBOUR: GIVES FISHING TASKS.", "WOLF: 3 ARROWS. HOLD {B}, LET GO.", "BEAR: MAPLE BOW, IRON TIPS.", "NO MAPLE BOW? BRING FAST LEGS."},
     {"BUTTONS", "{< >} WALK. 2 TAPS: GO, 3: RUN", "{A} DO IT. HOLD OR TAP: FASTER", "{↑ ↓} LINES, JIG, LADDERS", "{B} STOP, BOW, WHAT ROOM IS THIS?", "{TIME} PACK   {GAME} MENU"},
     {"TIME RUNS", "THE WINTER HAS NO PAUSE BUTTON.", "GAME OFF? FISH STILL BITE,", "LOGS BURN, YOUR STOMACH GROWLS.", "LEAVE YOUR ANGLER AT HOME", "AND LOOK IN NOW AND THEN."},
 };
@@ -2020,6 +2020,7 @@ static int nest_at(int x) { if (zone() == Z_WOODS) for (int i = 0; i < NTREES_AL
 /* Holes are hole_gap apart, 24+ in older saves. The tent's reaches less far to the left: there you are at its stove. */
 static int hole_at(int x) { for (int i = 0; i < S.nholes; i++) if (iabs(S.holes[i].x - x) <= 12 && !(S.tent && S.holes[i].x == TENT_X && x < TENT_X - 4)) return i; return -1; }
 static int busy(void) { return R.act != ACT_NONE; }
+static int half_drilled(int i) { return R.act == ACT_DRILL && i == S.nholes - 1; }   /* it is in the ice, and drawn, once he is through (Silver, Dec 30) */
 static int plot_at(int x) { for (int i = 0; i < NPLOTS; i++) if (iabs(PLOT_X[i] - x) <= 7) return i; return -1; }
 static int at_compost(int x) { return iabs(x - COMPOST_X) <= 26; }
 /* The pile (Silver, Dec 25: it needs bones or fish like the worm room): dug out it stays empty until you feed it, and
@@ -2029,7 +2030,7 @@ static int compost_empty(void) { return !S.heap; }
 static int worm_wait(void) { return S.worm_out && !compost_empty() ? imax(0, S.worm_out + TUN.worm_back_min - S.t) : 0; }   /* minutes till it is ready */
 static int worms_left(void) { return worm_wait() ? 0 : S.heap; }
 /* Potatoes grow wild in the bog (Silver): 1 sprout, 2 leafy, 3 flowering, 4 ripe; dug up, they start again. */
-static int plot_grow(const Plot *p) { return imax(1, p->fed > 1 ? TUN.potato_meal_min : TUN.potato_grow_min); }   /* Plot.fed: 1 compost, 2 with bone meal in it */
+static int plot_grow(const Plot *p) { return imax(1, p->fed ? TUN.potato_fed_min : TUN.potato_grow_min); }   /* Plot.fed: 1 compost, 2 with bone meal in it */
 static int plot_yield(int fed) { return fed > 1 ? TUN.potato_meal_yield : fed ? TUN.potato_fed_yield : TUN.potato_yield; }
 static int plot_stage(int i)
 {
@@ -3568,19 +3569,19 @@ static const char *const TIPS[] = {
     "THE FISH LIKE THE SHORE WELL, BUT THE BIGGEST KEEP TO THE DEEP UNDER THE FAR ICE. SO DO THE BREAM.",
     "TIRED? SIT ON THE BENCH BY A LIT STOVE, OR SLEEP.",
     "OUT IN THE COLD YOU GET HUNGRY TWICE AS FAST.",
-    "FEED THE COMPOST PILE 5 BONES OR SOME FISH. DIG OUT 5 WORMS FOR EACH FISH, AND THE POTATOES GIVE 5 EACH, NOT 2.",
+    "FEED THE COMPOST PILE 5 BONES OR SOME FISH. DIG OUT 5 WORMS FOR EACH FISH, AND THE POTATOES GIVE 4 EACH, NOT 2, AND SOONER.",
     "A BOW NEEDS A CORD. FIBRES FOR IT: BARK OF THE WILLOW IN THE BOG, OR LUCK WITH A BIRD'S NEST.",
     "A LONGLINE, AND BETTER STILL A NET, CATCHES FISH WHILE YOU ARE AWAY. MAKE THEM OF CORD AT THE WORKBENCH.",
     "A LONGLINE OR A NET HANGS BETWEEN TWO HOLES CLOSE TOGETHER. PRESS UP AT EACH. THE NET ONLY GOES IN THE LAKE.",
     "DIG WORMS FROM THE COMPOST PILE IN THE BOG. THE KIRP CATCHES TWICE AS FAST WITH ONE.",
     "WORMS EAT BONES. DIG A WORM ROOM BESIDE THE SAUNA AND GROW YOUR OWN.",
-    "MAKE BONE MEAL AT THE WORKBENCH. IN THE COMPOST PILE IT GIVES 8 POTATOES A PLANT AND RIPENS THEM SOONER.",
+    "MAKE BONE MEAL AT THE WORKBENCH. IN THE COMPOST PILE IT GIVES 8 POTATOES A PLANT, NOT 4.",
     "WORMS FED WITH BONE MEAL GROW FAT. A FAT WORM ON THE KIRP BRINGS BIGGER FISH.",
     "TROUT AND GRAYLING TAKE A FISHING LEVEL OF 10.",
     "A HOLE GIVES 10 FISH, THEN NEEDS AN HOUR OF REST.",
     "THE WOLF TAKES 3 ARROWS. GO UNDERGROUND AND IT GIVES UP.",
     "THE FIRST WOLF OF THE WINTER GIVES A PIECE OF SILVER. IT TIPS 10 ARROWS.",
-    "THE CAVE BEAR'S HIDE STOPS A SPRUCE ARROW. BRING A MAPLE BOW.",
+    "THE CAVE BEAR'S HIDE STOPS BONE ARROWS. BRING A MAPLE BOW AND IRON ARROWHEADS.",
     "THE CAVE BEAR SLEEPS DEEP IN ITS DEN. LAY 3 FISH BEFORE IT, THEN BACK OFF.",
     "THERE IS SILVER IN THE WALL OF THE BEAR'S CAVE. SMELT IT IN THE SMITHY. ONE SILVER ARROW FELLS A WOLF, THREE THE CAVE BEAR.",
     "A BURROW GOES ON BEHIND THE BEAR'S DEN. WHAT LIVES THERE LOVES SALMON AND FEARS ONLY SILVER.",
@@ -4609,8 +4610,9 @@ static int arrow_hits(int ax)
     if (R.arr_ug) {                           /* shot in the cave: else only the bear is down there */
         if (!bear_alive() || S.bear_dead || bear_asleep() || iabs((R.bear.xf >> 8) - ax) > 16) return 0;
         SB b = sb(R.msg, sizeof R.msg);
-        if (!maple_bow()) {                    /* Silver: the first bow can't take the bear, its arrows bounce off */
-            ss(&b, "BOUNCED OFF! THE BEAR NEEDS A MAPLE BOW");
+        int soft = !R.arr_sil && !S.iron_heads;    /* a bone arrow: it takes a head of iron (Silver, Dec 30), or of silver */
+        if (!maple_bow() || soft) {            /* Silver: the first bow can't take the bear, its arrows bounce off */
+            ss(&b, !maple_bow() ? "BOUNCED OFF! THE BEAR NEEDS A MAPLE BOW" : "BOUNCED OFF! IT TAKES IRON ARROWHEADS");
             if (!R.bear_mad) R.bear_mad = 1;
             sfx(SFX_GROWL, 3);
             return AH_FALLS;
@@ -6809,6 +6811,7 @@ static void water_light(void)
     int top = vy(62), h = vy(150) - top;
     for (int i = 0; i < S.nholes; i++) {
         int x = S.holes[i].x - cam;
+        if (half_drilled(i)) continue;
         if (x < -40 || x > SCREEN_W + 40) continue;
         gfx_shaft(x, top, h, 8, 36, sway(4300, 6, (uint32_t)i * 900), TUN.water_light * 3 / 2, R.now + (uint32_t)i * 700, cam);
     }
@@ -9072,18 +9075,18 @@ static void draw_xmas(int i, int wx, int fall_ms)      /* tree i, its picture's 
 }
 
 /* The raven on the bunker's roof. With a radio it flies up on the aerial's upper crossbar when you come out or walk up to it, and now and then
- * by itself; it comes down again once you are gone (Silver, Dec 30: "when the player goes outside the crow flys on the antenna"; the times are
+ * by itself (out: climbing out, not before the lid flies open and its snow with it; Silver, the same day); it comes down again once you are gone (Silver, Dec 30: "when the player goes outside the crow flys on the antenna"; the times are
  * Claude's). Without a radio it is just not there when you are near. Scenery: not saved, and hash32, not the game's own dice, moves it. */
 enum { RAVEN_MS = 1900 };
 static int raven_x(uint32_t t, int *back) { int off; *back = pingpong(t, 23000, 34, &off); return OFS + 404 + off; }
 static void draw_raven(void)
 {
     if (!SPR_a_raven_hop.frames) return;
-    int back, gx = raven_x(R.now, &back), near = !S.under && iabs(px() - (OFS + 421)) < 80, el = (int)imin(60000, (int)(R.now - R.raven.t));
+    int back, gx = raven_x(R.now, &back), out = !S.under && (int32_t)(R.now - R.lid_t) >= 50, near = out && iabs(px() - (OFS + 421)) < 80, el = (int)imin(60000, (int)(R.now - R.raven.t));
     uint32_t h = hash32(R.now * 37u + 11u);
     if (S.radio != 1) {
         R.raven.up = 0; R.raven.until = 0;
-        if (iabs(px() - gx) > 36 || S.under) spr_anchor(&SPR_a_raven_hop, anim_frame(&SPR_a_raven_hop, 0), gx, 46, back);
+        if (iabs(px() - gx) > 36 || !out) spr_anchor(&SPR_a_raven_hop, anim_frame(&SPR_a_raven_hop, 0), gx, 46, back);
         return;
     }
     if (!R.raven.until) { R.raven.t = R.now - 60000u; R.raven.until = (R.now + 12000 + h % 30000) | 1; el = 60000; }
@@ -9405,7 +9408,7 @@ static void draw_hatch(void)
         for (int i = 0; i < n; i++) {
             uint32_t h = hash32((uint32_t)i + 7u);
             int dir = i & 1 ? 1 : -1, y = 40 + HATCH_LOW - (int)(h >> 8 & 3) - (20 + (int)(h >> 12 & 31)) * t / 1000 + t * t / 9000;
-            if (y < 51) gfx_rect(HATCH_X + dir * (int)((h & 7) + 5 + (20 + (h >> 4 & 15)) * (uint32_t)t / 1000) - cam, vy(y), 1 + (int)(h >> 20 & 1), 1 + (int)(h >> 21 & 1), h >> 22 & 1 ? C_W : C_S);
+            if (y < 51) gfx_rect(HATCH_X + dir * (int)((h & 7) + 5 + (8 + (h >> 4 & 7)) * (uint32_t)t / 1000) - cam, vy(y), 1 + (int)(h >> 20 & 1), 1 + (int)(h >> 21 & 1), h >> 22 & 1 ? C_W : C_S);
         }
     }
 }
@@ -9724,6 +9727,7 @@ static void draw_world(void)
     for (int i = 0; i < S.nholes; i++) {
         Hole *h = &S.holes[i];
         int hx = h->x;
+        if (half_drilled(i)) continue;
         if (on_black(hx)) draw_black_hole(hx); else spr_world(&SPR_hole, 0, hx - 12, 44, 0);
         if (hole_resting(h) && !h->fish) draw_frozen(hx, (h->empty - S.t) * 100 / imax(1, TUN.hole_rest_min));
         else {   /* a glint drifting across the water in the hole's mouth */
@@ -10474,7 +10478,7 @@ static void draw_craft(void)
     char buf[40];
     SB b;
     static const char *const EFFECT[NUP] = {"", "+5 LOGS", "HOLD B", "+5 ARROWS", "FASTER WALK", "WATER", "+30 FISH", "+30 LOGS", "+3 PLACES", "+1 BOTTLE", "FELLS A WOLF", "SAVES ENERGY", "BITES SOONER", "", "FISHES BY ITSELF", "FISHES BY ITSELF", "", "FEEDS SPUDS AND WORMS",
-                                              "BREAK LESS OFTEN", "DRILLS 4.5X AS FAST", "+1 BOG IRON A LUMP", "LOGS LAST LONGER", "+5 LOGS"};   /* the rod's comes from tune.h */
+                                              "FOR THE BEAR", "DRILLS 4.5X AS FAST", "+1 BOG IRON A LUMP", "LOGS LAST LONGER", "+5 LOGS"};   /* the rod's comes from tune.h */
     int forge = R.craft_open == 3, all = craft_rows(), rows = imin(CRAFT_ROWS, all), at = forge ? R.forge_sel : R.craft_sel;
     int top = imax(0, imin(at - CRAFT_ROWS / 2, all - rows));
     draw_box(6, 22, 308, 198, C_K, C_B1);

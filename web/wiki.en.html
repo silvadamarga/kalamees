@@ -221,7 +221,7 @@
 <section id="kaubad">
 <h2>Potatoes, puskar and neighbours</h2>
 <div class="game">{{pic('potato', 16, 4, 64)}} {{pic('i_puskar', 0, 4)}} {{pic('river_npc', 26, 4)}}</div>
-<p><b>Potatoes are for puskar, not for eating.</b> 4 wild plants grow in the bog, where the warm peat keeps the snow away, and ripen in {{dur(potato_grow_min)}}. A plant gives {{potato_yield}} potatoes. With compost it gives {{potato_fed_yield}}: dig out the whole compost pile next to them, and you throw the compost on all 4 plants. With a bag of <b>bone meal</b> in the pile a plant gives {{potato_meal_yield}} and is ripe in {{dur(potato_meal_min)}}.</p>
+<p><b>Potatoes are for puskar, not for eating.</b> 4 wild plants grow in the bog, where the warm peat keeps the snow away, and ripen in {{dur(potato_grow_min)}}. A plant gives {{potato_yield}} potatoes. With compost it gives {{potato_fed_yield}} and is ripe in {{dur(potato_fed_min)}}: dig out the whole compost pile next to them, and you throw the compost on all 4 plants. With a bag of <b>bone meal</b> in the pile a plant gives {{potato_meal_yield}}, just as soon.</p>
 <p><b>Puskar</b>, the home-made moonshine, heals {{puskar_hearts}} hearts, fills your energy at once and is money at the river neighbour's. Keep a couple of bottles ready before you go hunting.</p>
 <h3>The neighbour on the far ice</h3>
 <p>He gives you <b>fishing tasks</b>, one at a time: bring him so many raw fish of one kind. There is no hurry, and you can bring a few at a time. When the task is done you get points and the next task at once. He asks only for fish you can catch at your Fishing level, and the radio reminds you what he wants.</p>
@@ -266,10 +266,10 @@
 ('<b>Werewolf</b>', 'a burrow behind the bear’s den', f'{were_arrows}, silver only', bones_were, dur(were_respawn_min)),
 ])}}
 </tbody></table></div>
-<p><b>Each big animal gives you what the next one takes.</b> The winter's first wolf gives silver for arrow tips, silver brings the cave bear down faster, and behind the bear's den lives the werewolf, which only silver hurts.</p>
+<p><b>Each big animal gives you what the next one takes.</b> The winter's first wolf gives silver for arrow tips, silver brings the cave bear down faster than iron, and behind the bear's den lives the werewolf, which only silver hurts.</p>
 <ul>
 <li><b>The wolf</b> attacks after the first arrow, is faster than you, and every bite takes a heart. Have {{wolf_arrows}} arrows ready or escape underground. The first wolf of a winter gives {{wolf_silver}} silver, a fur for the bed (sleep restores more) and its head to wear as a hat.</li>
-<li><b>The cave bear needs the maple bow.</b> Arrows from the plain bow bounce off. It is slower than you and its wounds stay, so shoot, back off and return. The first bear gives you the bear suit.</li>
+<li><b>The cave bear needs the maple bow and iron arrowheads.</b> Arrows from the plain bow bounce off, and so do bone ones without a head of iron or silver. It is slower than you and its wounds stay, so shoot, back off and return. The first bear gives you the bear suit.</li>
 <li><b>The cave bear sleeps deep in its den.</b> Lay {{bear_bait}} fish before it (A; any fish, raw or not) and back off: {{dec(bear_wake_ms)}} s after the last one it comes out. You can't mine silver while it sleeps there. Every new bear sleeps too.</li>
 <li><b>Silver.</b> {{pic('c_ore')}} The veins in the wall of the bear's cave give {{ore_pieces}} pieces of ore, then have more after {{dur(ore_regrow_min)}}. Smelt the ore in the smithy. The arrowheads and the silver axe are forged at the anvil there, the rest is made at the workbench. One arrow with a silver tip fells the wolf and counts as {{bear_silver_pts}} on the cave bear, so {{-(-bear_arrows // bear_silver_pts)}} bring it down. The bow picks it by itself when either of them or the werewolf is in front of you.</li>
 <li><b>Bog iron.</b> {{pic('bog_iron')}} Rusty lumps lie just under the moss in the bog. A digs one up and the ore goes in your pack; a new lump is there after {{dur(iron_back_min)}}. Smelt it in the smithy and forge gear of the iron. The wolf and the bear take the ore you carry, but not what is at home.</li>

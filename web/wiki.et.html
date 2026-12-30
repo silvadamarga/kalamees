@@ -221,7 +221,7 @@
 <section id="kaubad">
 <h2>Kartul, puskar ja naabrid</h2>
 <div class="game">{{pic('potato', 16, 4, 64)}} {{pic('i_puskar', 0, 4)}} {{pic('river_npc', 26, 4)}}</div>
-<p><b>Kartulist saab puskarit, süüa seda ei saa.</b> Rabas, kus soe turvas lume sulatab, kasvab 4 metsikut taime, mis valmivad {{dur(potato_grow_min)}} pärast. Taim annab {{potato_yield}} kartulit. Kompostiga annab {{potato_fed_yield}}: kaeva kõrval olev kompostihunnik tühjaks ja viskad komposti kõigile 4 taimele. Kui hunnikus on kotitäis <b>kondijahu</b>, annab taim {{potato_meal_yield}} kartulit ja valmib {{dur(potato_meal_min)}} pärast.</p>
+<p><b>Kartulist saab puskarit, süüa seda ei saa.</b> Rabas, kus soe turvas lume sulatab, kasvab 4 metsikut taime, mis valmivad {{dur(potato_grow_min)}} pärast. Taim annab {{potato_yield}} kartulit. Kompostiga annab {{potato_fed_yield}} ja valmib {{dur(potato_fed_min)}} pärast: kaeva kõrval olev kompostihunnik tühjaks ja viskad komposti kõigile 4 taimele. Kui hunnikus on kotitäis <b>kondijahu</b>, annab taim {{potato_meal_yield}} kartulit sama ajaga.</p>
 <p><b>Puskar</b> ravib kohe {{puskar_hearts}} südant, täidab energia ja on raha jõenaabri juures. Enne jahti tasub paar pudelit varuda.</p>
 <h3>Naaber kaugel jääl</h3>
 <p>Ta annab <b>kalaülesandeid</b>, ühe korraga: too talle nii mitu ühte liiki toorest kala. Kiiret pole ja võid tuua mitmes jaos. Kui ülesanne on täidetud, saad punktid ja kohe uue ülesande. Ta küsib ainult kalu, mida sinu kalapüügi tase lubab püüda, ja raadio tuletab meelde, mida ta tahab.</p>
@@ -266,10 +266,10 @@
 ('<b>Libahunt</b>', 'urg karupesa taga', f'{were_arrows}, ainult hõbe', bones_were, dur(were_respawn_min)),
 ])}}
 </tbody></table></div>
-<p><b>Iga suur loom annab sulle selle, mida järgmise jaoks vaja.</b> Talve esimene hunt annab hõbedat nooleotsteks, hõbedaga langeb koopakaru kiiremini ja karupesa taga elab libahunt, keda haavab ainult hõbe.</p>
+<p><b>Iga suur loom annab sulle selle, mida järgmise jaoks vaja.</b> Talve esimene hunt annab hõbedat nooleotsteks, hõbedaga langeb koopakaru kiiremini kui rauaga ja karupesa taga elab libahunt, keda haavab ainult hõbe.</p>
 <ul>
 <li><b>Hunt</b> ründab pärast esimest noolt, on sinust kiirem ja iga hammustus võtab ühe südame. Hoia {{wolf_arrows}} noolt valmis või põgene maa alla. Talve esimene hunt annab {{wolf_silver}} hõbeda, naha voodile (uni kosutab rohkem) ja pea peakatteks.</li>
-<li><b>Koopakarule on vaja vahtravibu,</b> tavalise vibu nooled põrkavad tagasi. Ta on sinust aeglasem ja haavad jäävad alles, nii et lase, tagane ja tule tagasi. Esimene karu annab karukostüümi.</li>
+<li><b>Koopakarule on vaja vahtravibu ja rauast nooleotsi.</b> Tavalise vibu nooled põrkavad tagasi, samuti luunooled, millel pole raud- ega hõbeotsa. Ta on sinust aeglasem ja haavad jäävad alles, nii et lase, tagane ja tule tagasi. Esimene karu annab karukostüümi.</li>
 <li><b>Koopakaru magab sügaval pesas.</b> Pane pesa ette {{bear_bait}} kala (A; sobib iga kala, toores või valmis) ja tagane: {{dec(bear_wake_ms)}} sekundit pärast viimast tuleb ta välja. Kuni ta seal magab, hõbedat kaevandada ei saa. Ka iga uus karu magab.</li>
 <li><b>Hõbe.</b> {{pic('c_ore')}} Karukoopa seina hõbesoontest saad {{ore_pieces}} tükki maaki, uut on seal {{dur(ore_regrow_min)}} pärast. Sulata maak sepikojas. Nooleotsad ja hõbekirve sepistad sealsamas alasil, muu teed töölaual. Üks hõbeotsaga nool tapab hundi ja loeb koopakaru puhul {{bear_silver_pts}} noole eest, nii et karuks piisab {{-(-bear_arrows // bear_silver_pts)}}-st. Vibu võtab selle ise, kui hunt, karu või libahunt on su ees.</li>
 <li><b>Sooraud.</b> {{pic('bog_iron')}} Rabas on otse sambla all roostes rauakamakad. A kaevab kamaka välja ja maak läheb seljakotti; uus on seal {{dur(iron_back_min)}} pärast. Sulata see sepikojas ja sepista rauast varustust. Hunt ja karu võtavad maagi, mis on sul kaasas, aga mitte seda, mis on kodus.</li>

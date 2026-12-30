@@ -72,7 +72,7 @@ def draw(w):
     node('wolf', 2, tx('Hunt', 'Wolf'), arrows(T['wolf_arrows']), w['raw_pic']('wolf_stand', 44),
          tx(f"esimeselt {T['wolf_silver']} hõbe", f"first gives {T['wolf_silver']} silver") if has('wolf_silver') else '')
     node('maplebow', 3, tx('Vahtravibu', 'Maple bow'), cost(*maple[1:]), more=cords(T['bow_cord']) if has('bow_cord') else '')
-    node('bear', 4, tx('Koopakaru', 'Cave bear'), arrows(T['bear_arrows']), w['raw_pic']('bear_stand', 96),
+    node('bear', 4, tx('Koopakaru', 'Cave bear'), tx(f"{T['bear_arrows']} raudotsa", f"{T['bear_arrows']} iron tips") if has('heads_iron') else arrows(T['bear_arrows']), w['raw_pic']('bear_stand', 96),
          tx(f"{T['bear_bait']} kala", f"{T['bear_bait']} fish") if has('bear_bait') else '')
     node('ore', 5, tx('Hõbemaak', 'Silver ore'), tx(f"{T['ore_pieces']} tükki", f"{T['ore_pieces']} pieces"), w['raw_pic']('c_ore'))
     node('silver', 6, tx('Hõbe', 'Silver'), tx('sulatatud', 'smelted'))

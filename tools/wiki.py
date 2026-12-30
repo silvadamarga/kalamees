@@ -218,7 +218,7 @@ GEAR = {  # RECIPE's order (the UP_ enum in game.c): what each step gives, in Es
              'chops {axe_fast_pct}% faster, {axe_log_pct}% more chance of a second log with each one')] * 5,
     'BONE MEAL': [('{meal_worms} paksu ussi kompostihunnikust või ussitoast; hunnikus ka rohkem kartuleid', '{meal_worms} fat worms from the compost pile or the worm room; in the pile also more potatoes')],
     # forged in the smithy, of iron only (IRON_COST)
-    'IRON ARROWHEADS': [('{heads_made} tükki; nool murdub {arrow_iron_pct}% lasudest, mitte {arrow_loss_pct}%', '{heads_made} at a time; an arrow breaks on {arrow_iron_pct}% of shots, not {arrow_loss_pct}%')],
+    'IRON ARROWHEADS': [('{heads_made} tükki, koopakaru jaoks vajalikud; nool murdub {arrow_iron_pct}% lasudest, mitte {arrow_loss_pct}%', '{heads_made} at a time, needed for the cave bear; an arrow breaks on {arrow_iron_pct}% of shots, not {arrow_loss_pct}%')],
     'ICE AUGER': [('augu puurimine võtab {auger_pct}% ajast', 'a hole takes {auger_pct}% of the time')],
     'IRON SPADE': [('igast kamakast {spade_ore} sooraud rohkem', '{spade_ore} more bog iron from each lump')],
     'STOVE PLATE': [('palgid põlevad koduahjus {plate_pct}% kauem', 'logs in the stove at home burn {plate_pct}% longer')],

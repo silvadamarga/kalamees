@@ -93,7 +93,8 @@ neighbour's lure shows in its own water (frames 1, 4 and 5 of kirp.png were the 
 Potatoes (v13, Silver: they grow wild in the bog, no seeds; compost for more): 4 wild plants on the bog field at
 x BOG_OLD + 158/174/190/206 (art/scripts/potato.py: mound, sprout, leafy, flowering, ripe + a compost overlay). They grow by
 themselves to ripe in 6 h of game time (also while the game is off) and start again after you dig them up.
-With compost (Plot.fed 1, from the pile; 2 bones a plant until Dec 25) 5 potatoes instead of 2, with bone meal in it (Plot.fed 2) 8. A when ripe digs them up.
+With compost (Plot.fed 1, from the pile; 2 bones a plant until Dec 25) 4 potatoes instead of 2 (5 until Dec 30), with bone meal in it (Plot.fed 2) 8. Fed, either way, a plant is ripe
+after potato_fed_min 240, as fast as bog iron is back (Silver, Dec 30: "as fast as the iron ore spawn by giving compost and reduce the amount a bit"; the 4 is Claude's). A when ripe digs them up.
 The potatoes show in the soil under each plant (draw_tubers): more and bigger as it grows, the whole harvest when ripe.
 Potatoes are for puskar only since the neighbour takes points (Dec 26; they were money in his lure shop too), not food: the stove no longer bakes them.
 Baked potatoes from older saves can still be eaten with B; the pack shows them only while you have some.
@@ -275,6 +276,7 @@ in the smithy (Dec 30; the sauna did it until then). UP_TIPS at the anvil; the s
 how many of S.arrows have tips; bow_update nocks one only with the wolf ahead (wolf_ahead), the bear out of its den and ahead of the maple bow (bear_ahead), the werewolf ahead (were_ahead) or no plain ones left, so there is no
 button for it. A tip that hits the wolf or the bear is used up (R.arr_sil), the arrow lands as a plain one.
 On the bear a silver arrow counts as bear_silver_pts (3; Silver, Dec 23), so 3 fell it instead of 8. It still needs the maple bow.
+Since Dec 30 (Silver: "iron arrowheads are needed to kill the bear") a plain arrow bounces off it unless there is an iron head left (iron_heads, arrow_hits), as from the first bow. That silver still goes in without iron is Claude's reading.
 More different sizes (Silver, Dec 26: "the actual sizes more diverse, not just classification"; numbers Claude's): in roll_size small_pct (12) % of catches are up to small_by_pct (35) % under the kind's
 usual smallest and large_pct (6) % up to large_by_pct (9) % over its biggest. With a fat worm or nature's thanks no small ones and twice the big. Trophies reach far past that, so the records stay rare. Not in the net.
 Trophy fish (Silver, Dec 21: the hiscores' top fish must be rare, not shared by everyone): sizes used to stop at a fixed
@@ -867,7 +869,7 @@ Plan okayed by Silver, which fish and all numbers Claude's. No new save version.
   Hands-free each fish takes about 4 s longer (not in the XP rates below).
 - While a fish is on (jig_bite), left and right do nothing (Silver: they walked away from it); B stops.
 - B always stops what he does (Silver, Dec 26; the exceptions are Claude's): act_stoppable() and act_stop() in game.c. The actions there take and give nothing until they are done, so they end at once, and the bar says B:STOP. A hole half drilled
-  is gone. During a kirp landing B sets R.jig_quit: the fish still comes, no new jig follows (at the question B lets it go, and B once more stops). Walking on by himself, B only stops, without the room's info or the bow, unless there is something to shoot.
+  is gone. It is in S.holes from the start, but not drawn, nor its light, until he is through (half_drilled; Silver, Dec 30). During a kirp landing B sets R.jig_quit: the fish still comes, no new jig follows (at the question B lets it go, and B once more stops). Walking on by himself, B only stops, without the room's info or the bow, unless there is something to shoot.
   Not stopped: cooking until the fish in the pan is done (by then you see whether it burns), climbing, and the short actions that have already happened when they start.
 - Reeling in is a little slower (Silver, Dec 26: a bit slower, then less than the first try; number Claude's): reel_ms 700 to 750. The XP rates below are from before that.
 - The fight (Silver: a meter, so you have to let go when the pull is too high, like actual fishing; the fish moves around and pulls the line; numbers Claude's): fight_step(). The fish rests and runs by turns.
@@ -947,7 +949,7 @@ every 4 h earned some 1,800 in a week and spent 152. Those who now feed a worm r
 - A bag is 20 bones at the workbench (UP_MEAL). S.bonemeal counts the bags you carry; the field had been 0 in every save since v19. The wolf and the bear take them.
 - A at the empty compost pile or the worm bed takes a bag first if you have one, else bones as before. A bag gives meal_worms 10 fat worms. So a fat worm costs 2 bones and a plain one 1: better, not cheaper, or bones would go even further.
 - Fat ones are counted inside the old numbers: S.fat of S.worms, S.heap_fat of S.heap, S.bed_fat of S.wbed + S.wgrow (former pad bytes, no new save version). They grow first and go on the hook first; the aquarium gets the plain ones first.
-- In the pile heap_fat also says that the compost has bone meal in it: spread_dig sets Plot.fed 2, potato_meal_yield 8 (compost 5) and ripe after potato_meal_min 240 (360). Plain compost on top doesn't make it worse. White specks on the plant's soil show it.
+- In the pile heap_fat also says that the compost has bone meal in it: spread_dig sets Plot.fed 2, potato_meal_yield 8 (plain compost 4), ripe after potato_fed_min 240 as with plain compost (360 without; until Dec 30 only bone meal made it sooner). Plain compost on top doesn't make it worse. White specks on the plant's soil show it.
 - On the kirp (R.jig_worm 2) the wait is the plain worm's. roll_size gives fat_tries 2 more tries at the size and fat_trophy_x 2 times the trophies: a perch is 28 to 29 cm on average, not 26, over half are big enough for the neighbour's
   big-fish tasks (a third without), and trophies are 1 in about 40, not 1 in 80 to 100. The altar's luck still counts on top. XP doesn't look at size, so none of this speeds up levels.
 

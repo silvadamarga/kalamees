@@ -242,7 +242,7 @@ Rooms are dug in a fixed order at the bare earth at the left end, and each one i
   The lures stay at home, so no animal takes them, and a new winter starts without any.
 - **Rod** (the jig and lines bite 10% faster, then another 6%, then 3%): 4 spruce + 2 bones, then 4 pine + 6 bones, then 4 birch + 12 bones.
 - **Sled** (+5 logs a tier, 4 tiers, 10 → 15 → 20 → 25 → 30): 6 spruce, then 6 pine (Crafting 3). The last two you forge at the anvil: see **Iron sled** under [Bog iron](#bog-iron).
-- **Bone meal**: 20 bones a bag, as many as you like. It feeds the compost pile (more potatoes, sooner, and fat worms) or the worm bed (fat worms). You carry the bags, so the wolf and the bear take them.
+- **Bone meal**: 20 bones a bag, as many as you like. It feeds the compost pile (more potatoes than plain compost, and fat worms) or the worm bed (fat worms). You carry the bags, so the wolf and the bear take them.
 - **Cord**: 3 fibres, as many as you like. Each bow needs one for its string. The fibres come from the bark of the old
   **willow** in the bog, where the open bog ends and the birches begin (A, 6 fibres, enough for both bows, again after 8 hours), and 3 bird's nests in 20 have 3. The wolf and the bear take the fibres you carry; the cord stays at home.
 - **Longline** (Fishing 8): 10 bones + 3 cord. Made once, a line with 6 hooks between two holes, see [Fishing](#fishing).
@@ -284,7 +284,7 @@ Smelt it in the **smithy** (see The lower floor): 1 bog iron and 2 logs make 1 i
   - **Birch axe** (18, Smithing 4): 8 birch + 90 bones + 2 iron
   - **Maple axe** (23, Smithing 10): 6 maple + 180 bones + 4 iron
   - **Silver axe** (28, Smithing 18): 250 bones + 4 smelted silver
-- **Iron arrowheads** (Smithing 1): 1 iron for 10. While you have some, 1 arrow in 10 breaks instead of 1 in 4, and only a broken arrow loses its head. Silver arrows don't use them. A beast that gets you takes them with your arrows.
+- **Iron arrowheads** (Smithing 1): 1 iron for 10. The cave bear takes them: without iron or silver your arrows bounce off it. While you have some, 1 arrow in 10 breaks instead of 1 in 4, and only a broken arrow loses its head. Silver arrows don't use them. A beast that gets you takes them with your arrows.
 - **Ice auger** (Smithing 5): 3 iron. Drills a hole in 0.7 seconds instead of 3.
 - **Iron sled**, the sled's last two upgrades, once it has the two from the workbench: 6 birch + 3 iron (Smithing 6), 20 → 25 logs, then 8 birch + 5 iron (Smithing 14), 25 → 30. With the last one you see iron runners and bands on it.
 - **Iron spade** (Smithing 8): 4 iron. 2 bog iron from each lump instead of 1.
@@ -297,8 +297,8 @@ All but the arrowheads are made once and stay when a beast gets you.
 Potatoes are not food. They are money and the base for puskar. They grow in the bog, where the warm peat keeps the snow away.
 
 - The 4 wild plants in the bog ripen in 6 h, also while the game is off, then grow again. Dug up, a plant
-  gives 2 potatoes, or 5 with compost. Dig out the compost pile next to them and you throw the compost on all 4 plants.
-  With **bone meal** in the pile a plant gives 8, and it is ripe after 4 h. With a bag on you, A at the empty pile puts it in, instead of the 5 bones; an hour later you dig it all out.
+  gives 2 potatoes. With compost it gives 4 and is ripe after 4 h: dig out the compost pile next to them and you throw the compost on all 4 plants.
+  With **bone meal** in the pile a plant gives 8, also after 4 h. With a bag on you, A at the empty pile puts it in, instead of the 5 bones; an hour later you dig it all out.
   It lasts until you dig the plant up. Bones on the plants are no longer needed.
 - **Puskar** heals 2 hearts and fills your energy at once, so keep a bottle or two before going hunting. Potatoes, puskar
   and roe have their own row at the bottom of the pack and take no place in it. To drink a bottle, open the pack, go
@@ -367,14 +367,14 @@ doesn't shoot. About 1 arrow in 4 breaks. Every other one stays where it landed,
 pick it up. One that hits the fox, the wolf or the bear sticks in it, and you get them all back where it falls. The pack shows how many arrows you have.
 
 Each big animal gives you what the next one takes. The winter's first **wolf** gives silver for 10 arrows. The **bear** sleeps until you lay out 3 fish,
-and 3 silver arrows bring it down. Behind its den lives the **werewolf**, which takes 13 more and a salmon.
+and takes the maple bow and iron arrowheads, or 3 silver arrows. Behind its den lives the **werewolf**, which takes 13 more and a salmon.
 
 | Game | Arrows | Bones | Comes back |
 |---|---|---|---|
 | Hare (3 around the woods) | 1 | 2 | 1 h |
 | Fox (deep woods, runs from you) | 2 | 4 | 1 h |
 | Wolf (dark forest) | 3 | 8 | 1 h |
-| Cave bear (maple bow only) | 8, or 3 with silver tips | 10 | 4 h |
+| Cave bear (maple bow only) | 8 with iron heads, or 3 with silver tips | 10 | 4 h |
 | Werewolf (behind the bear's den) | 13, silver only | 20 | 8 h |
 
 The **wolf** stares at you until you shoot it. Then it charges (faster than you walk) and bites a heart
@@ -406,7 +406,7 @@ reaches it. **Lay 3 fish before the den** (A lays one, burnt and raw ones first,
 to back off before it comes out. The fish stay there if you leave, and a bear that is out stays out until you kill it. The next one sleeps again.
 
 Outside its den it pads about and notices you within 120 px. It rears up and roars, comes at you slower than you walk (run and you are faster still), and swipes a heart
-every 1.4 s once it reaches you. Eight arrows bring it down, or 3 with silver tips, and its wounds stay if you leave. So you can
+every 1.4 s once it reaches you. Eight arrows with **iron heads** bring it down (see [Bog iron](#bog-iron)), or 3 with silver tips; plain bone arrows bounce off. Its wounds stay if you leave. So you can
 shoot, back off, climb out to rest, and come back. The first kill gives the bear suit (GAME > CHARACTER).
 
 ## Silver

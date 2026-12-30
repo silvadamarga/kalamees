@@ -1303,10 +1303,12 @@ static void bone_meal_feeds(void)
     CHECK(S.worms == 3 + TUN.meal_worms && S.fat == TUN.meal_worms && compost_empty() && !S.heap_fat);
     for (int i = 0; i < NPLOTS; i++) CHECK(S.plots[i].fed == 2 && plot_stage(i) < 4);
     spread_dig(0); CHECK(S.plots[NPLOTS - 1].fed == 2);                                /* plain compost on top doesn't make it worse */
-    S.food = FOOD_MAX; minutes(TUN.potato_meal_min);
+    S.food = FOOD_MAX; minutes(TUN.potato_fed_min);
     for (int i = 0; i < NPLOTS; i++) CHECK(plot_stage(i) == 4);
     int spuds = S.potatoes; plot_act(0); CHECK(S.potatoes == spuds + TUN.potato_meal_yield && !S.plots[0].fed);
-    S.plots[0].planted = S.t - TUN.potato_meal_min; CHECK(plot_stage(0) < 4);           /* a plain one takes its time */
+    S.plots[0].planted = S.t - TUN.potato_fed_min; CHECK(plot_stage(0) < 4);            /* a plain one takes its time */
+    CHECK(TUN.potato_fed_min == TUN.iron_back_min);                                     /* with plain compost too it is ripe as fast as bog iron is back, with fewer in it */
+    S.plots[0].fed = 1; CHECK(plot_stage(0) == 4); spuds = S.potatoes; plot_act(0); CHECK(S.potatoes == spuds + TUN.potato_fed_yield && TUN.potato_fed_yield > TUN.potato_yield);
 
     winter();
     S.altar = S.sroom = S.wroom = 1; S.under = 2; set_px(WBED_X + 40); S.bones = 5; S.bonemeal = 1;
@@ -1704,6 +1706,11 @@ static void smithy_forges(void)
     CHECK(iabs(day * (100 + TUN.plate_pct) - plain * 100) < plain * 2);
     int broke = 0; S.iron_heads = 99; for (int i = 0; i < 600; i++) { S.nlying = 0; arrow_end(OFS + 700, 0); } broke = 99 - S.iron_heads; CHECK(broke > 30 && broke < 95);
     R.arr_sil = 1; int heads = S.iron_heads; for (int i = 0; i < 40; i++) { R.arr_sil = 1; S.nlying = 0; arrow_end(OFS + 700, 0); } CHECK(S.iron_heads == heads);   /* silver tips are no iron */
+    winter(); S.tier[UP_BOW] = 2; S.bear_bait = (uint8_t)TUN.bear_bait; R.arr_ug = 1; R.bear.xf = BEAR_HOME << 8; CHECK(!bear_asleep());   /* the bear: a bone arrow bounces off, iron and silver go in */
+    S.iron_heads = 0; R.arr_sil = 0; CHECK(arrow_hits(BEAR_HOME) == AH_FALLS && !S.bear_hits && strstr(R.msg, "IRON ARROWHEADS"));
+    S.iron_heads = 1; CHECK(arrow_hits(BEAR_HOME) == AH_STUCK + ST_BEAR && S.bear_hits == 1);
+    S.iron_heads = 0; R.arr_sil = 1; CHECK(arrow_hits(BEAR_HOME) == AH_STUCK + ST_BEAR && S.bear_hits == 1 + TUN.bear_silver_pts);
+    S.iron_heads = 9; S.tier[UP_BOW] = 1; CHECK(arrow_hits(BEAR_HOME) == AH_FALLS && strstr(R.msg, "MAPLE BOW")); R.arr_ug = 0;
     for (int k = 0; k < 2; k++) {                                                                                                 /* a hole: slower by hand, with the auger as fast as before */
         winter(); S.auger = (uint8_t)k; S.nholes = 0; set_px(OFS + 950); press(BTN_A);
         CHECK(R.act == ACT_DRILL && iabs((int)R.phase_ms - (k ? 676 : 3076)) <= 1);

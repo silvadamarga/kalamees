@@ -486,7 +486,7 @@
     X(lamp_pct,           80, "Hunting", "Darkest forest: how bright the headlamp is (%) (Silver, Dec 26: just a little more than without; number Claude's)") \
     X(lamp_px,           124, "Hunting", "Darkest forest: the headlamp's beam reaches this far ahead where it begins (px; number Claude's)") \
     X(lamp_deep_px,       84, "Hunting", "...and this far from 700 px in (px; number Claude's)") \
-    X(bear_arrows,         8, "Hunting", "Arrows it takes to bring the cave bear down (Silver, Dec 25: 8, was 10)") \
+    X(bear_arrows,         8, "Hunting", "Arrows it takes to bring the cave bear down (Silver, Dec 25: 8, was 10), with iron heads (Silver, Dec 30; without they bounce off)") \
     X(bear_silver_pts,     3, "Hunting", "...a silver arrow counts as this many (Silver, Dec 23: 3, so 3 of them)") \
     X(bones_bear,         10, "Hunting", "Bones from the cave bear (Silver: 10)") \
     X(bear_bait,            3, "Hunting", "Fish to lay before the den until the cave bear wakes and comes out (0 = it is always out; number Claude's)") \
@@ -522,9 +522,9 @@
     /* potatoes in the bog (v13, Silver): they grow by themselves, compost for more (Dec 25; it was bones), dig up */ \
     X(potato_grow_min,   360, "Potatoes", "Wild potato plants are ripe after (game min), then grow again") \
     X(potato_yield,        2, "Potatoes", "Potatoes dug up from a plant") \
-    X(potato_fed_yield,    5, "Potatoes", "Potatoes dug up when it got compost") \
+    X(potato_fed_yield,    4, "Potatoes", "Potatoes dug up when it got compost (Silver, Dec 30: a bit fewer, as they ripen sooner; was 5; number Claude's)") \
     X(potato_meal_yield,   8, "Potatoes", "Potatoes dug up when its compost had bone meal in it (Silver, Dec 26: a stronger fertilizer; its numbers are Claude's)") \
-    X(potato_meal_min,   240, "Potatoes", "...and it is ripe after this (game min)") \
+    X(potato_fed_min,    240, "Potatoes", "With compost, bone meal in it or not, it is ripe after this (game min) (Silver, Dec 30: as fast as bog iron is back, iron_back_min)") \
     X(potato_food_min,    45, "Potatoes", "Baked potato = this many minutes of warm drain") \
     X(cook_potato_xp,      4, "Potatoes", "Cooking XP for baking a potato") \
     /* the compost pile in the bog (Silver, Dec 23: worms that make the kirp fast; 5 a pile and 1 h are Silver's numbers) */ \
