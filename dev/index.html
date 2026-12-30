@@ -807,18 +807,17 @@ function buildBalance() {
   const undPct = (l) => { const k = Math.max(0, T('wait_knee_lv') - 1); return Math.max(T('wait_floor_pct'), 100 - T('wait_lvl_pct') * Math.min(l - 1, k) - T('wait_late_pct') * Math.max(0, l - 1 - k)); };
   const waitPct = undPct(lf);
   const farF = far ? T('far_wait_pct') / 100 : 1, rodF = (100 - [1, 2, 3].reduce((a, t) => a + (t <= tier('rod') ? T(`rod_und${t}_pct`) : 0), 0)) / 100, lureF = (100 - T('lure_pct') * tier('lures')) / 100;
-  const perchW = Math.max(5, T('perch_wait_s') * waitPct / 100 * farF * rodF);
   const pikeW = Math.max(5, T('pike_wait_s') * waitPct / 100 * farF * rodF * lureF);
   const jigWait = (l) => Math.max(5, (T('jig_wait_s') - (T('jig_wait_s') - T('jig_top_s')) * (l - 1) / Math.max(1, T('max_lvl') - 1)) * farF * rodF);
   const jigW = jigWait(lf);
   const lines = linesAt(lf);
   const burn = Math.max(T('burn_floor_pct'), Math.floor((T('burn_start_pct10') - (lc - 1) * T('burn_lvl_pct10') + 5) / 10));
-  const eat = 1 + T('eat_lvl_pct') * (lc - 1) / 100;
   const warm = T('drain_warm_min'), cold = T('drain_cold_min');
-  const perchFood = T('perch_food_min') * eat, pikeFood = T('pike_food_min') * eat, burntFood = T('burnt_food_min') * eat;
+  const perchFood = T('perch_food_min'), pikeFood = T('pike_food_min'), burntFood = T('burnt_food_min');
   const avgPerch = perchFood * (1 - burn / 100) + burntFood * burn / 100;       /* warm minutes of food per perch cooked */
+  const avgPike = pikeFood * (1 - burn / 100) + burntFood * burn / 100;
   const perchDay = 1440 / avgPerch, perchDayCold = perchDay * warm / Math.max(1, cold);
-  const linePerHour = lines * 3600 / perchW, jigPerHour = 3600 / (jigW + 4.5);
+  const linePerHour = lines * 3600 / pikeW, jigPerHour = 3600 / (jigW + 4.5);
   const starveAll = 5 * T('starve_heart_min');
   const f0 = T('start_food') / 100, st0 = Math.min(T('start_stove_min'), T('stove_max_min'));
   const idleEmpty = f0 <= st0 / warm ? f0 * warm : st0 + (f0 - st0 / warm) * cold;
@@ -843,11 +842,11 @@ function buildBalance() {
     ['Cooked fish keeps', fmtMin(T('spoil_min'))],
   ]));
   box.append(sec('Fishing', [
-    ['Perch line wait', fmtSec(perchW), `pike ${fmtSec(pikeW)} · jig ${fmtSec(jigW)}`],
+    ['Line wait', fmtSec(pikeW), `jig ${fmtSec(jigW)}`],
     ['Lines at once', lines, (() => { for (let l = lf + 1; l <= T('max_lvl'); l++) if (linesAt(l) > lines) return `next at lv ${l}`; return 'max'; })()],
-    ['Perch/hour, all set lines', r1(linePerHour), `= ${r1(linePerHour * avgPerch / 60)} h of food per hour`],
+    ['Fish/hour, all set lines', r1(linePerHour), `= ${r1(linePerHour * avgPike / 60)} h of food per hour if all are pike`],
     ['Perch/hour, jigging', r1(jigPerHour), `= ${r1(jigPerHour * avgPerch / 60)} h of food per hour, if you stand there`],
-    ['Check-ins a day for food', r1(perchDay / lines), 'set-line rounds, landing every line each time'],
+    ['Check-ins a day for food', r1(1440 / avgPike / lines), 'set-line rounds, landing a pike on every line each time'],
     ['Hole', `${T('hole_catches')} fish, rest ${fmtMin(T('hole_rest_min'))}`, `freezes after ${fmtMin(T('hole_life_min'))} · fish escape after ${fmtSec(T('escape_s'))}`],
   ]));
   box.append(sec('Heat', trees.map((tr) => [tr.t[0].toUpperCase() + tr.t.slice(1) + (tr.locked ? ` (lv ${tr.req})` : ''),
@@ -872,11 +871,11 @@ function buildBalance() {
     ['Woodcut to pine / birch', `${Math.ceil(lvXp(T('pine.req')) / Math.max(1, T('spruce.xp')))} / ${Math.ceil(lvXp(T('birch.req')) / Math.max(1, T('spruce.xp')))} spruce logs`, 'counting spruce only'],
   ]));
   /* per-level table */
-  const lt = el('table', { class: 'grid' }, el('tr', {}, ...['lv', 'xp', 'lines', 'perch wait', 'pike wait', 'jig', 'burn'].map((h) => el('th', {}, h))));
+  const lt = el('table', { class: 'grid' }, el('tr', {}, ...['lv', 'xp', 'lines', 'line wait', 'jig', 'burn'].map((h) => el('th', {}, h))));
   for (let l = 1; l <= T('max_lvl'); l++) {
     const wp = undPct(l);
     lt.append(el('tr', {}, el('td', {}, l), el('td', {}, lvXp(l)), el('td', {}, linesAt(l)),
-      el('td', {}, fmtSec(Math.max(5, T('perch_wait_s') * wp / 100 * farF * rodF))), el('td', {}, fmtSec(Math.max(5, T('pike_wait_s') * wp / 100 * farF * rodF * lureF))),
+      el('td', {}, fmtSec(Math.max(5, T('pike_wait_s') * wp / 100 * farF * rodF * lureF))),
       el('td', {}, fmtSec(jigWait(l))),
       el('td', {}, Math.max(T('burn_floor_pct'), Math.floor((T('burn_start_pct10') - (l - 1) * T('burn_lvl_pct10') + 5) / 10)) + '%')));
   }

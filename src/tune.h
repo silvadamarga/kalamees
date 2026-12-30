@@ -12,7 +12,6 @@
 
 #define TUNE_LIST(X) \
     /* fishing: set lines are timed in real seconds */ \
-    X(perch_wait_s,     1200, "Fishing", "Set line: perch bites after (real s, fishing lv 1)") \
     X(pike_wait_s,      2880, "Fishing", "Tip-up: pike bites after (real s, fishing lv 1; Silver, Dec 23: a bit slower, was 2400)") \
     X(roach_pct,          60, "Fishing", "Kirp near the ice: % roach, the rest perch (the kirp's depths and what bites where: Dec 26, numbers Claude's)") \
     X(ruff_pct,           40, "Fishing", "Kirp at the bottom: % ruff (kiisk) of what the zander and bream leave, the rest perch") \
@@ -265,7 +264,6 @@
     X(raw_river_pct,      80, "Food", "River fish eaten raw: food as % of cooked (Silver: river fish can be eaten raw; number mine)") \
     X(trout_food_min,    180, "Food", "Cooked trout = this many minutes of warm drain (Silver, Dec 22: river fish feed a lot)") \
     X(burnt_food_min,      8, "Food", "Burnt fish = this many minutes of warm drain") \
-    X(eat_lvl_pct,         2, "Food", "Food from eating +% per cooking level") \
     X(home_eat_pct,       75, "Food", "A fish he eats by himself at home fills this % of one eaten by hand (Silver, Dec 26: less, so it takes more fish; number Claude's)") \
     X(spoil_min,        2880, "Food", "Cooked fish goes bad after (game min)") \
     X(start_food,         80, "Food", "Food at the start of a winter (of 100)") \
@@ -375,7 +373,6 @@
     X(puskar_energy,     100, "Bunker", "Puskar: energy points from drinking a bottle (Silver, Dec 23: all of it; was 40)") \
     X(puskar_below,       90, "Bunker", "Puskar: with full hearts you can drink only below this much energy (so none is wasted)") \
     X(puskar_hearts,       2, "Bunker", "Puskar: hearts a bottle gives back (nothing else heals)") \
-    X(puskar_auto_hp,      4, "Bunker", "Unused since Dec 20 (B is the bow now; it was: B drinks a bottle under this many hearts)") \
     X(sit_ms,           2000, "Bunker", "Stand still this long (ms) near the fire and you sit on the bench") \
     X(arrows_made,         5, "Bunker", "Bow: arrows made per craft (1 spruce + 2 bones)") \
     X(arrow_speed,       240, "Bunker", "Bow: arrow speed (px per second)") \
@@ -499,7 +496,6 @@
     X(potato_meal_yield,   8, "Potatoes", "Potatoes dug up when its compost had bone meal in it (Silver, Dec 26: a stronger fertilizer; its numbers are Claude's)") \
     X(potato_meal_min,   240, "Potatoes", "...and it is ripe after this (game min)") \
     X(potato_food_min,    45, "Potatoes", "Baked potato = this many minutes of warm drain") \
-    X(cook_potato_xp,      4, "Potatoes", "Cooking XP for baking a potato") \
     /* the compost pile in the bog (Silver, Dec 23: worms that make the kirp fast; 5 a pile and 1 h are Silver's numbers) */ \
     X(lava_glow,          75, "View", "Light the lava under the bog throws on the soil, % (0 = none)") \
     X(worm_dig,            5, "Fishing", "Worms in the compost pile for its bones, and for every fish (Silver, Dec 26: any number of fish)") \

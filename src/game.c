@@ -164,10 +164,7 @@ static TUNE_CONST Tune TUN = {
  * is given in minutes of warm drain: perch 60 = 1 h, pike 1152 = 80 points, burnt 15. */
 #define DRAIN_WARM (FOOD_MAX / (TUN.drain_warm_min > 0 ? TUN.drain_warm_min : 1))
 #define DRAIN_COLD (FOOD_MAX / (TUN.drain_cold_min > 0 ? TUN.drain_cold_min : 1))
-#define FOOD_PERCH (TUN.perch_food_min * DRAIN_WARM)
-#define FOOD_PIKE (TUN.pike_food_min * DRAIN_WARM)
 #define FOOD_BURNT (TUN.burnt_food_min * DRAIN_WARM)
-#define FOOD_TROUT (TUN.trout_food_min * DRAIN_WARM)
 #define FOOD_POTATO (TUN.potato_food_min * DRAIN_WARM)
 
 enum { IT_NONE, IT_PR, IT_PC, IT_KR, IT_KC, IT_B, IT_PS, IT_KS,    /* raw/cooked perch, raw/cooked pike, burnt, smoked perch/pike */
@@ -686,7 +683,7 @@ _Static_assert(PIC_STARVED_W == SCREEN_W && PIC_STARVED_H == SCREEN_H, "starved 
 /* An animal in the woods: x in 1/256 px, facing, 1 = hopping/trotting, until = next change (ms) */
 typedef struct { int32_t xf; int8_t dir; uint8_t moving, seen, pad; int16_t target; uint32_t until; } Beast;
 enum { ACT_NONE, ACT_DRILL, ACT_SETLINE, ACT_LAND, ACT_COOK, ACT_ADDLOG, ACT_EAT, ACT_CLIMB_DOWN, ACT_CLIMB_UP, ACT_FIBRE, ACT_LIFT, ACT_CRAFT,
-       ACT_DIG, ACT_SMOKE, ACT_FARM, ACT_BAKE, ACT_STILL, ACT_SHOOT, ACT_WATER, ACT_OFFER, ACT_RELEASE, ACT_SAUNA, ACT_MINE, ACT_TREASURE, ACT_FEED, ACT_HANG, ACT_SPREAD, ACT_BAIT };
+       ACT_DIG, ACT_SMOKE, ACT_FARM, ACT_STILL, ACT_SHOOT, ACT_WATER, ACT_OFFER, ACT_RELEASE, ACT_SAUNA, ACT_MINE, ACT_TREASURE, ACT_FEED, ACT_HANG, ACT_SPREAD, ACT_BAIT };
 
 #define NBIRDS 12                  /* tiny birds in the trees, scenery (Silver, Dec 24) */
 static struct {
@@ -704,7 +701,7 @@ static struct {
     /* action */
     uint8_t act, phase, act_flag;
     uint32_t act_start, phase_start;
-    uint32_t lid_t; int lid_snow, lid_deep; /* climbing out: when your head gets to the hatch's lid, the layers of snow on it then, and hatch_deep() */
+    uint32_t lid_t; int lid_snow; /* climbing out: when your head gets to the hatch's lid, the layers of snow on it then */
     uint32_t smoke_puff;          /* when a fish was last hung in the smoke sauna: a fresh billow of smoke */
     const Sprite *act_anim;
     uint32_t phase_ms;
@@ -772,7 +769,7 @@ static struct {
     uint8_t spoon_wood, spoon_stop;       /* WOOD_ORDER index picked at the bench; no more after this one */
     uint16_t spoon_n, spoon_new;          /* carved in this go, and how many of them were a new kind */
     uint8_t spoon_card, spoon_first; uint32_t spoon_until;   /* the card with the last one: its step on the ladder (LT_), a new kind, shown until */
-    uint8_t show_pack, craft_open /* 1 the bench, 2 the lure rack */, craft_sel, pack_sel, pad_r0, pack_card, shop_open, shop_sel;
+    uint8_t show_pack, craft_open /* 1 the bench, 2 the lure rack */, craft_sel, pack_sel, pack_card, shop_open, shop_sel;
     uint8_t pack_tab, stuff_k;    /* the pack's tab (0 pack, 1 skills, 2 winter), and what is picked among the stuff (ST_) */
     /* the arrow in the air (not saved): arr_state 1 = flying from arr_x0 since arr_t0; arr_px: where you were last frame, to pick up what you pass */
     uint8_t arr_state; int8_t arr_dir; int16_t arr_x0, arr_px; uint32_t arr_t0; uint16_t arr_fly, arr_d;   /* arr_fly: ms in the air; arr_d: px of its way looked at for game */
@@ -785,7 +782,7 @@ static struct {
     uint32_t heart_ms;               /* your heart was last heard, out there */
     uint32_t still_ms, sit_start;    /* last time a button was down or you were busy; sat down at */     /* wolf_mad: hit by an arrow, it comes for you */
     uint32_t wolf_bite;              /* when its next bite lands (ms) */
-    uint8_t bear_mad, arr_ug, arr_sil, pad_b;   /* bear_mad: it comes for you; arr_ug: the arrow was shot in the cave; arr_sil: it has a silver tip */
+    uint8_t bear_mad, arr_ug, arr_sil;   /* bear_mad: it comes for you; arr_ug: the arrow was shot in the cave; arr_sil: it has a silver tip */
     uint8_t were_mad, were_body;     /* the werewolf comes for you; it lies dead where it fell (not saved) */
     uint32_t were_wake, were_swipe, were_hit_at, were_howl;   /* as the bear's below */
     uint8_t crystal;                 /* the popup about the crystal comes after the fang's */
@@ -3275,17 +3272,6 @@ static void act_update(void)
         SFX(SFX_DONE);
         break;
     }
-    case ACT_BAKE: {
-        if (!S.potatoes) { say("NO POTATOES"); break; }
-        int l0 = lv(S.cook_xp);
-        S.potatoes--; S.baked = (uint16_t)imin(999, S.baked + 1);
-        S.cook_xp += TUN.cook_potato_xp;
-        say("BAKED A POTATO");
-        pop_xp(TUN.cook_potato_xp);
-        SFX(SFX_DONE);
-        if (lv(S.cook_xp) > l0) banner("COOKING", lv(S.cook_xp));
-        break;
-    }
     case ACT_HANG: {
         int i = raw_for(RAW_DRY);
         if (i < 0 || S.ndry >= MAX_DRY) break;
@@ -5483,7 +5469,7 @@ static void press_up(void)
     }
     if (z == Z_BUNKER) {
         if (iabs(x - HATCH_X) <= 8) {
-            R.lid_snow = hatch_snow(); R.lid_deep = hatch_deep();
+            R.lid_snow = hatch_snow();
             S.under = 0; set_px(HATCH_X);
             say("CLIMBING...");
             start_act(ACT_CLIMB_UP, &SPR_a_climb, 900);

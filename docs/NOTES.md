@@ -33,9 +33,9 @@ build_dev.sh       builds build/dev.wasm + build/dev.html (the dashboard)
 ```
 
 Rules the core follows so the port stays easy: no malloc, no libc, integer maths only,
-fixed-size state, one save struct (~490 bytes). Time: one game minute = 60 s of the
+fixed-size state, one save struct (3.7 KB, at most 4,088 bytes: the Game & Watch's save slot). Time: one game minute = 60 s of the
 device clock; everything keeps running while the game is off and fast-forwards on start.
-Fishing (Silver's check-in pace): set lines are timed in real seconds, perch 20 min, pike 48 min (40 until Dec 23, Silver: a bit slower; the 20 % is Claude's) at level 1
+Fishing (Silver's check-in pace): set lines are timed in real seconds, 48 min (40 until Dec 23, Silver: a bit slower; the 20 % is Claude's) at level 1
 (-4% per level). Jigging: DOWN at an empty hole, stay there, a perch in ~1 min; any button or moving stops it
 (not saved). All pace and balance numbers are in src/tune.h (one line each); trees and recipes are the
 TREE and RECIPE tables in src/game.c. The dev dashboard (below) changes them live.
@@ -643,11 +643,10 @@ On the device:
   DTCM 128 KB, AHB SRAM 128 KB and ITCM 64 KB; none of it can be added to. retro-go gives the first
   300 KB of the AXI SRAM to RAM_UC, which holds the LCD's two RGB565 framebuffers (framebuffer1 and 2,
   150 KB each, shown and drawn in turn), and the other 724 KB to RAM_EMU, the overlay every app
-  shares. The ways to get room back, cheapest first (none of them done yet):
-  - Build the game with -Os in place of -O2: about 63 KB less (measured by compiling kalamees_core.c both ways). It will
-    draw slower, by how much is not known; the drawing functions can keep -O2 with an attribute and give back part of it.
-  - The string literals (46 KB) to external flash, where the art is: a change to the linker script that gw/patch_retro_go.py
-    makes. Not tried. LANG_ET and the other big tables (about 10 KB) can go the same way with ART_DATA.
+  shares. The ways to get room back, cheapest first:
+  - Build all of the game with -Os (Dec 29: the rules and panels are; the rest would give about 24 KB more). It would draw slower, and the darkest
+    forest is near the limit already.
+  - The sprite records and frame offsets (about 16 KB) to external flash with ART_DATA, as the texts and LANG_ET are since Dec 29.
   - AHB SRAM: about 124 KB free (retro-go uses 0xF00 for audio). Uncached and slow, so only for data
     touched rarely; not g_fb. Use ahb_malloc() (gw_malloc.h; reset by emulator_start()).
   - ITCM: about 5 KB left after woods_keep and the fish's buffers, through the same allocator.
@@ -662,8 +661,8 @@ On the device:
   - One LCD framebuffer instead of two would give RAM_EMU 150 KB more, but means patching retro-go's
     linker script and LCD code for every app, and the screen would tear. Not recommended.
 
-Pack card: the large picture (draw_fish_big; cooked, smoked, burnt recoloured by fish_lut built in RAM) with a cm ruler under it when it has a size (Silver). art/scripts/fish_hd.py
-(detailed fish, Dec 17) is not used: Silver preferred the old pictures in the water and in the pack.
+Pack card: the large picture (draw_fish_big; cooked, smoked, burnt recoloured by fish_lut built in RAM) with a cm ruler under it when it has a size (Silver).
+Detailed fish (Dec 17) were tried and dropped: Silver preferred the old pictures in the water and in the pack.
 
 Lake catch (Silver, Dec 17, save v16): jigging (DOWN, "kirp") gives perch or roach (tune.h roach_pct); UP sets
 the line (Dec 20, Silver: UP und, DOWN kirp, A water; was A) ("und") baited with a raw roach (else perch) from the pack, pike or burbot. The kind is
