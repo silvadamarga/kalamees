@@ -379,6 +379,69 @@ static void catches_go_to_the_week(void)
     CHECK(m_catch_g == 2500);
 }
 
+/* The best fish of an edited save don't live on in the next winter; an honest one's do. */
+static void edited_records_end_with_the_winter(void)
+{
+    for (int t = 0; t < 2; t++) {
+        winter();
+        S.tampered = (uint8_t)t; S.record = 9000; S.respect = 7;
+        for (int f = 1; f < NFISH; f++) { *ever_g(f) = 5000; *ever_cm(f) = 80; }
+        new_winter(m_clock);
+        CHECK(!S.tampered && (S.record == 0) == t && (S.respect == 0) == t);
+        for (int f = 1; f < NFISH; f++) CHECK((*ever_g(f) == 0) == t && (*ever_cm(f) == 0) == t);
+    }
+}
+
+/* Walking past the boat: its hint stays a while before the area's name takes its place. */
+static void boat_hint_stays(void)
+{
+    winter();
+    S.under = 0; S.stove = 600; set_px(BOAT_X + 20); R.area = 3; R.at_boat = 0; R.boat_ms = 0;
+    m_btn = BTN_LEFT;
+    for (int i = 0; i < 200 && !R.at_boat; i++) frames(1);
+    CHECK(R.at_boat);
+    char hint[sizeof R.msg]; memcpy(hint, R.msg, sizeof hint);
+    R.area = 99;                          /* a new area right there */
+    frames(60);
+    CHECK(!R.at_boat && !strcmp(R.msg, hint));
+    frames(200);
+    CHECK(strcmp(R.msg, hint) != 0);
+    m_btn = 0;
+}
+
+/* Frames of 90 ms: a maple bow's arrow doesn't jump over a hare, wherever it sits. */
+static void slow_frames_hit_the_hare(void)
+{
+    for (int d = 30; d < 90; d++) {
+        winter();
+        S.under = 0; S.tier[UP_BOW] = 2; S.arrows = 5; S.born = S.t - 3 * DAY;
+        set_px(200); S.face = 1; frames(2);
+        S.wolf_dead = S.fox_dead = S.t;
+        for (int i = 0; i < NHARES; i++) S.hare_dead[i] = i ? S.t : 0;
+        R.hare[0].xf = (px() + 14 + d) << 8; R.now = m_ms;
+        R.arr_state = 1; R.arr_dir = 1; R.arr_ug = 0; R.arr_sil = 0; R.arr_d = 0;
+        R.arr_x0 = (int16_t)(px() + 14); R.arr_t0 = R.now; R.arr_fly = (uint16_t)TUN.arrow_ms;
+        for (int i = 0; i < 20 && R.arr_state; i++) { R.now += 90; arrow_update(); }
+        CHECK(S.hare_dead[0]);
+    }
+}
+
+/* The food forecast is only worked out again when something changed, and is right then. */
+static void forecast_keeps_up(void)
+{
+    winter();
+    CHECK(food_idle_min() == food_idle_work());
+    int was = food_idle_min();
+    S.cellar[0] = S.cellar[1] = (Stored){IT_KR, 80, {0, 0}, 0}; S.ncellar = 2;
+    CHECK(food_idle_min() == food_idle_work() && food_idle_min() > was);
+    S.cellar[1].k = IT_PR; CHECK(food_idle_min() == food_idle_work());
+    S.box[TR_BIRCH] += 9; CHECK(food_idle_min() == food_idle_work());
+    S.food /= 2; CHECK(food_idle_min() == food_idle_work());
+    S.mode = 1; CHECK(food_idle_min() == food_idle_work());
+    S.npack = 0; CHECK(food_idle_min() == food_idle_work());
+    for (int i = 0; i < 300; i++) { minutes(7); CHECK(food_idle_min() == food_idle_work()); }
+}
+
 /* The winter moved on to an hour whose weather has this fish. A pike never takes the kirp, so its weather is an ordinary one there. */
 static void weather_of(int f)
 {
@@ -1523,6 +1586,7 @@ int main(void)
     headlamp_lights_itself();
     bats_wake_and_come_back();
     worms_without_limit();
+    edited_records_end_with_the_winter(); boat_hint_stays(); slow_frames_hit_the_hare(); forecast_keeps_up();
     catches_go_to_the_week();
     black_river_fish();
     black_river_kirp();

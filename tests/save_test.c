@@ -117,6 +117,29 @@ static void test_broken(void)
     check("save_newer", 0, R.save_newer, 1);          /* so that the platform keeps it */
 }
 
+/* Bits gone wrong inside a save of the right length: whatever it says, the game starts, plays on and never reads past a list
+ * (the sanitizers stop the test if it does). First every count at its highest, then bytes at random. */
+static void test_damaged(void)
+{
+    for (int n = 0; n < 120; n++) {
+        load(SAVE_VERSION);
+        if (n == 0) {
+            Save *d = (Save *)(void *)m_save;
+            d->npack = d->nsled = d->nholes = d->ncellar = d->nlying = d->ndry = d->nsmoke = d->rooms = 255;
+            memset(d->tier, 255, sizeof d->tier); memset(d->sled, 255, sizeof d->sled);
+            for (int i = 0; i < MAX_HOLES; i++) d->holes[i].fish = d->holes[i].bait = d->holes[i].kfish = d->holes[i].kleg = 255;
+        } else {
+            srand((unsigned)n);
+            for (int i = n % 4 ? 12 : 300; i; i--) m_save[8 + rand() % (m_len - 8)] = (uint8_t)rand();
+        }
+        m_btn = 0; game_init();
+        for (int f = 0; f < 60; f++) { m_ms += 16; m_btn = f % 5 ? 0 : 1u << rand() % 8; game_frame(); }
+        checks++;
+        if (S.npack > MAX_PACK || S.nholes > MAX_HOLES || S.ncellar > MAX_CELLAR || S.rooms > NROOMS) { printf("damaged save %d: counts too high\n", n); bad++; }
+    }
+    m_btn = 0;
+}
+
 /* v5 is older than the git history: a v6 save without v6's fields. */
 static void test_v5(void)
 {
@@ -143,7 +166,7 @@ int main(void)
     }
     fclose(f);
     if (last != SAVE_VERSION) { printf("no test save for v%d: run tests/make_save.sh\n", SAVE_VERSION); bad++; }
-    else { test_v5(); test_broken(); }
+    else { test_v5(); test_broken(); test_damaged(); }
     printf("saves: %d versions, %d checks, %d wrong\n", n, checks, bad);
     return bad > 0;
 }

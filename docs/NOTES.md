@@ -428,16 +428,14 @@ und in about 12 min 45 s (was 5 min 20 s), a river one in 8 min (3 min 20 s). Lu
 Fixes from a code review of game.c (Dec 23): a dig face asks for itself (dig_sure, DF_*): the "A again" of one no longer digs
 another. A hole with a line or a hooked fish in it doesn't freeze over after hole_life_min; it does once that is out. The same for a fished-out hole until its rest ends (Dec 24). The death
 screen's * compares with ever_g(), as the rec_* fields have been 0 since v30. The hint while chopping and jigging is A:FAST B:STOP.
-Found and left alone: a maple bow arrow can pass a hare in a
-frame over ~40 ms; a salmon landed in a later hour uses up that hour's
-salmon; load_save doesn't check the counts in a damaged save.
+Found and left alone: a salmon landed in a later hour uses up that hour's salmon.
 
-Open from the code review of Dec 25 (its four about lost winters are fixed, see tests/rules_test.c and page_test.mjs). Take a line out when it is fixed:
-- Boat hint (input(), at_boat): the area's name replaces A BOAT, SNOWED IN TILL SPRING as soon as you are 12 px past it, about 0.3 s. Hold the name back a few seconds.
-- Records of an edited save: new_winter() clears S.tampered but keeps ever_cm / ever_g. Don't carry them over from a tampered save.
-- submit_were in docs/hiscores.sql has no lowest believable time and no limit on rows per player.
-- web/shell.html keydown: game keys are taken with Cmd, Ctrl or Alt held too. On a Mac no keyup follows Cmd + a letter, so he walks on by himself. Skip keys with a modifier.
-- web/shell.html keydown: Space and Enter pass only for `.dbg button`, so the Wiki link (`.dbg a`) and VÄRV (`#col`) don't work from the keyboard.
+Fixes from the code review before the Game & Watch (Dec 29; all that was open from Dec 23 and 25 is done, but for the salmon): a damaged save's counts and kinds
+are cut to what the lists hold (save_counts, save_kinds; test_damaged in tests/save_test.c), as reading past one was a crash at every start. The boat's hint stays 3 s before the area's
+name (R.boat_ms). A new winter after an edited save starts without its records and respect. An arrow looks for game every 8 px of its way, so a slow
+frame doesn't carry it past a hare. food_idle_min() keeps its answer until the minute or the stores change. The page leaves Cmd, Ctrl and Alt keys to the browser, and
+Enter and Space to Sound, VÄRV and the Wiki link when they are picked with Tab. submit_were takes no time under a day and 200 winters a player (docs/hiscores.sql, to be run on the server).
+The wiki promised more food per Cooking level (eat_lvl_pct), which the game never gave: the sentence is gone.
 
 Save format: Save in src/game.c is append-only. Add new fields at the end, bump SAVE_VERSION and give
 them defaults in migrate(); saves from SAVE_OLDEST (5) upward load and upgrade. A save newer than the
@@ -624,7 +622,10 @@ On the device:
   `FAST_CODE` in game.c mark where each part begins. All of it at -O2 is about 40 KB more code. New code that runs for every
   frame of the world belongs after a `FAST_CODE`.
 
-  Nearly full: 21 KB of the 724 is free (Dec 26, build of db6f485 with the darkest forest, which takes about 21 KB itself;
+  `tools/gw_size.sh` works out both sizes without retro-go (every pull request runs it) and fails when the game gets too big. Dec 29: about 673 KB of
+  RAM and 1160 of flash, so about 45 KB of RAM free with main_kalamees.c. Its flash limit is a guess from the free space of Dec 26, to be set right by a full build.
+
+  Before Dec 29 it was nearly full: 21 KB of the 724 is free (Dec 26, build of db6f485 with the darkest forest, which takes about 21 KB itself;
   Dec 18 had about 250 KB free). The web build has no such limit, so check the device build before merging anything big:
   `./deploy-kalamees.sh --no-pull --no-flash`, then on the Pi
   `grep -E "_OVERLAY_KALAMEES_BSS_END =" build/gw_retro_go.map`: it must stay below 0x24100000 (0x240fb220 with the faster drawing of the darkest forest, 19 KB free).
