@@ -8934,17 +8934,18 @@ static void bog_wisp(void)
  * later, stay clear. */
 static void draw_haze(void)
 {
-    static uint8_t lut[4][256];
+    static uint8_t lut[256];
     static int had = -1;
     int k = TUN.wx_fx ? wx_kind(wx_now()) : -1;
     int pct = k == WX_BLIZZARD ? 55 : k == WX_SNOW ? 30 : k == WX_FOG ? 55 : k == WX_LOWP ? 15 : 0;
     if (!pct) return;
-    if (had != k) for (int i = 0; i < 4; i++) for (int c = 0; c < PAL_COLOURS; c++) lut[i][c] = pal_mix(c, HAZE_RGB, k == WX_FOG ? pct - 10 * i : pct);      /* fog is thinner over the bog, where it lies in patches: bog_mist */
-    had = k;
+    if (k == WX_FOG) pct -= 3 * iclamp((BOG_W - SCREEN_W / 2 - cam) / 20, 0, 10);      /* thinner the further you walk into the bog, where it lies in patches: bog_mist */
+    if (had != k * 100 + pct) for (int c = 0; c < PAL_COLOURS; c++) lut[c] = pal_mix(c, HAZE_RGB, pct);
+    had = k * 100 + pct;
     uint8_t *p = g_fb + wx_top() * SCREEN_W, *low = g_fb + (LIFT + 33) * SCREEN_W, *end = g_fb + vy(GROUND_Y - 2) * SCREEN_W;
     for (int left = 0; p < end; p++) {                       /* the snow on the ground stays white, not the flecks on the trees */
         int c = *p, white = c == C_S || c == C_W || c == C_I;
-        if (p < low || !white || !left || (p[1] != C_S && p[1] != C_W && p[1] != C_I)) { *p = lut[iclamp((BOG_W - cam - (int)((p - g_fb) % SCREEN_W)) / 40, 0, 3)][c]; }
+        if (p < low || !white || !left || (p[1] != C_S && p[1] != C_W && p[1] != C_I)) { *p = lut[c]; }
         else { }      /* snow in the small picture, but a bough in this one */
         left = white;
     }
