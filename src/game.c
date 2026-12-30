@@ -559,8 +559,8 @@ typedef struct {
     uint16_t ever_cm[NFISH_V30];
     uint32_t ever_g[NFISH_V30];
     int32_t hard_record;
-    /* core (Dec 30; was a pad byte, zero in every older save): a hardcore winter, one life (Silver): 0 no, 1 yes, and once a beast ended it CORE_WOLF, CORE_BEAR or
-     * CORE_WERE. Ask hardcore(): an old page that gives it a second chance or a softer winter ends it through second and hard_all */
+    /* core (Dec 30; was a pad byte, zero in every older save): a hardcore winter, one life (Silver): 0 no, 1 yes (2 to 4 only in saves of Dec 30: the beast that
+     * ended it). Ask hardcore(): an old page that gives it a second chance or a softer winter ends it through second and hard_all */
     uint8_t hard_all, core; uint16_t hooks;   /* hooks (Dec 27; was pad bytes, zero in every older save): the bait on the longline, 2 bits a hook, the next to bite first: 0 none, else its place in BAITS + 1 */
     int32_t order_day;                      /* calendar day + 1 of the last free swap of the neighbour's task (until Dec 26: his order was sold), 0 = never */
     /* v32: the player's name for the online records (Silver): 5 letters A-Z 0-9, space-padded, kept across winters */
@@ -648,7 +648,8 @@ typedef struct {
 _Static_assert(MAX_PACK <= OLD_CELLAR, "the pack no longer fits the old cellar's place");
 _Static_assert(sizeof(Save) <= 4088, "the save no longer fits the Game & Watch save buffer");
 
-enum { CORE_WOLF = 2, CORE_BEAR, CORE_WERE };   /* Save.core: what ended a hardcore winter */
+enum { CORE_WOLF = 2, CORE_BEAR, CORE_WERE };   /* the beast that got you (beast_got_you) */
+#define NLOST 17
 
 static Save S;
 /* The headlamp (Silver, Dec 26): the winter's first werewolf leaves a glowing crystal, and that is its light. No field of its own: S.were tells. */
@@ -850,6 +851,8 @@ static struct {
     uint8_t radio_rec;            /* the radio's page (Silver): 0 news, 1 record fish, 2 this week's biggest fish, 3 longest harsh winters, 4 longest hardcore, 5 speedrun, 6 respect; <> turns */
     uint8_t winter_dead_sent;     /* this ended winter went to the online table */
     uint8_t soft_min;             /* minutes in a row not played harsh (or not hardcore, core_held), with the menu open (sim_minute) */
+    uint8_t core_pop, core_who; uint32_t core_pop_t;   /* the last screen of a hardcore winter (draw_core_dead): open, what took it (CORE_*, 0 hunger), since when */
+    uint16_t lost[NLOST];         /* ...and what you lost, as LOST_NAME */
     uint8_t core_held;            /* a hardcore winter whose menu is on another one: stepping round to it still goes back */
     int32_t winter_sent;          /* S.t when this winter was last sent (every 15 game minutes) */
     int32_t winter_dies;              /* the death forecast sent with it (winter_dies()) */
@@ -1221,15 +1224,15 @@ static void new_winter(int64_t clock)
     int32_t rec = S.record;
     uint16_t tips = S.tips;
     uint32_t seed = S.rng ^ (uint32_t)clock ^ R.now;
-    uint8_t look[4], lang = S.lang, mode = S.mode, notes = S.notes, core = hardcore(); uint16_t respect = S.respect, core_best = S.core_best;
+    uint8_t look[4], lang = S.lang, notes = S.notes; uint16_t respect = S.respect, core_best = S.core_best;
     char name[5]; mcpy(name, S.name, sizeof name);
     uint16_t ecm[NFISH_V30], esc = S.ever_salmon_cm, ewc = S.ever_whitefish_cm, edc[2] = {S.ever_deep_cm[0], S.ever_deep_cm[1]}, ebc[2] = {S.ever_black_cm[0], S.ever_black_cm[1]}; uint32_t eg[NFISH_V30], esg = S.ever_salmon_g, ewg = S.ever_whitefish_g, edg[2] = {S.ever_deep_g[0], S.ever_deep_g[1]}, ebg[2] = {S.ever_black_g[0], S.ever_black_g[1]}; int32_t hard_rec = S.hard_record;
     mcpy(look, S.look, sizeof look); mcpy(ecm, S.ever_cm, sizeof ecm); mcpy(eg, S.ever_g, sizeof eg);
     mset(&S, 0, sizeof S);             /* Silver: a new winter is a new game (the wolf only takes what you carry) */
     mcpy(S.look, look, sizeof look); mcpy(S.name, name, sizeof name);   /* tampered is not kept: a new winter is a clean one (Silver, Dec 21; clearing storage did the same anyway) */
-    S.lang = lang; S.mode = mode; S.notes = notes; S.respect = respect;
+    S.lang = lang; S.notes = notes; S.respect = respect;
     mcpy(S.ever_cm, ecm, sizeof ecm); mcpy(S.ever_g, eg, sizeof eg); S.ever_salmon_cm = esc; S.ever_salmon_g = esg; S.ever_whitefish_cm = ewc; S.ever_whitefish_g = ewg; mcpy(S.ever_black_cm, ebc, sizeof ebc); mcpy(S.ever_black_g, ebg, sizeof ebg); mcpy(S.ever_deep_cm, edc, sizeof edc); mcpy(S.ever_deep_g, edg, sizeof edg); S.hard_record = hard_rec;
-    S.hard_all = mode == 2; S.core = core; S.core_best = core_best;
+    S.mode = 2; S.hard_all = S.core = 1; S.core_best = core_best;   /* every new winter starts hardcore (Silver, Dec 30), whatever the last one was; the menu has the others */
     S.tips = tips;
     S.magic = SAVE_MAGIC; S.version = SAVE_VERSION; S.size = sizeof S;
     S.rng = seed ? seed : 1;
@@ -1261,7 +1264,7 @@ static void new_winter(int64_t clock)
     R.act = ACT_NONE; R.chop = -1; R.chop_to = 0; R.falling = -1; R.flop_kind = 0; R.land_jig = 0; R.esc = 0; R.bottle = 0; R.jig_x = 0; R.jig_bottle = 0; R.jig_dep = DEP_TOP; R.bait_open = 0; R.bait_k = 0; R.arr_state = 0; R.act_hole = -1; R.sitting = 0; R.walking = 0; R.auto_dir = 0; R.run = 0;
     R.show_pack = 0; R.away = 0; R.craft_open = 0; R.shop_open = 0; R.radio_open = 0; R.menu_open = 0; R.char_open = 0; R.nest_pop = 0; R.fang_at = 0; R.crystal = 0; R.banner_until = 0; R.pop_until = 0; R.catch_until = 0;
     R.pxf = S.px << 8;
-    say(core ? "HARDCORE WINTER: ONE LIFE" : "DAY 1. STAY WARM, STAY FED.");
+    say("HARDCORE WINTER: ONE LIFE");
     R.dirty = 1;
 }
 
@@ -1488,11 +1491,11 @@ SMALL_CODE
 /* ------------------------------------------------------------------ simulation */
 typedef struct { int flags, lost, spoiled, went_out, cat, ate, logs, mice, smelted; } SimOut;
 
-/* The hardcore winter (Silver, Dec 30): harsh with one life, and food, energy and logs at core_pct. No second chance, and the wolf, the
- * bear and the werewolf end it. Picked in a winter's first CORE_PICK_MIN minutes. */
+/* The hardcore winter (Silver, Dec 30): harsh with one life, and food, energy and logs at core_pct. The wolf, the
+ * bear and the werewolf end it, and the same winter goes on as a normal one (core_ends). Every winter starts so; after another one it can be picked again in the first CORE_PICK_MIN minutes. */
 #define CORE_PICK_MIN 60
 static int hardcore(void) { return S.core && S.mode == 2 && S.hard_all && !S.second; }
-/* This winter is over: starved, killed in a hardcore one, or ended in the menu. */
+/* This winter is over: starved, a hardcore one lost (core_ends), or ended in the menu. */
 static void winter_over(void)
 {
     int life = S.t - S.born;
@@ -3361,10 +3364,7 @@ static void act_update(void)
         SFX(SFX_DONE);
         break;
     case ACT_MINE: mine_finish(); break;
-    case ACT_TREASURE:                /* three spadefuls */
-        if (R.phase < 2) { R.phase++; sfx(SFX_LOG, 1); start_phase(&SPR_a_dig, 900); return; }
-        treasure_finish();
-        break;
+    case ACT_TREASURE: treasure_finish(); break;
     case ACT_SPREAD:                  /* a frame that took too long skips no spadeful */
         while (R.swings < NPLOTS) spread_dig(R.swings++);
         say("POTATOES FED");
@@ -4205,6 +4205,8 @@ static const int16_t HARE_HOME[NHARES] = {BOG_OLD + 70, MIX_X + 96, WEST + 300};
 #define WOLF_HOME (DARK_X + 320)   /* Silver: the wolf lives in the dark forest */
 #define FOX_HOME (WEST + 320)       /* the fox trots the deep woods (Silver: it can be shot too) */
 #define FOX_RANGE 230
+#define FOX_FAR_W (OLD_X + 30)      /* it runs from you this far, past its range (Silver, Dec 30: it galloped in place at the end of that), then doubles back past you */
+#define FOX_FAR_E (OFS + 200)
 #define BEAST_RANGE 150
 #define WOLF_REACH 23                /* it stops this far from you to bite: its snout (21 px ahead) reaches you */
 static int hare_alive(int i) { return !S.hare_dead[i] || S.t - S.hare_dead[i] >= TUN.hare_respawn_min; }
@@ -4367,38 +4369,62 @@ static int bear_ahead(void)
 /* Silver: the wolf doesn't end the winter. You lose everything you carry (pack, sled, arrows,
  * potatoes, bones, bottles, v27: the skis you wore) and wake up in the bunker bed with one heart;
  * the winter, skills, the other upgrades, rooms and what is stored at home (cellar, log box) stay.
- * But a hardcore winter ends (Silver, Dec 30); who: CORE_*, 0 = the second chance. */
+ * who: CORE_*, 0 = you starved. */
+static const char *const LOST_NAME[NLOST] = {"FISH", "LOGS", "BONES", "BONE MEAL", "ARROWS", "SILVER ARROWS", "IRON HEADS", "SILVER ORE", "BOG IRON", "FIBRES", "SPUDS", "PUSKAR", "ROE", "WORMS", "LEGENDARY FISH", "SKIS", "TREASURE MAP"};
+static void lost_count(void)
+{
+    const int n[NLOST] = {S.npack, S.nsled, S.bones, S.bonemeal, plain_arrows(), S.sil_arrows, S.iron_heads, S.ore, S.iron, S.fibres, S.potatoes, S.puskar, S.roe, S.worms, jars(), S.skis > 0, S.tmap > 0};
+    for (int i = 0; i < NLOST; i++) R.lost[i] = (uint16_t)n[i];
+}
+static void core_ends(int who);
 static void beast_got_you(const char *msg, int who)
 {
     int over = who && hardcore();
     arrow_drop();
-    if (over) { S.core = (uint8_t)who; winter_over(); }
-    else {
-        S.npack = 0; S.nsled = 0; S.sled_water = 0; S.arrows = 0; S.sil_arrows = 0; S.iron_heads = 0; S.ore = 0; S.iron = 0; S.potatoes = 0; S.bones = 0; S.puskar = 0; S.roe = 0; S.worms = 0; S.fat = 0; S.bonemeal = 0; S.fibres = 0; S.skis = 0;   /* the skis too: make them again */
-        S.tmap = 0;
-        mset(S.jar, 0, sizeof S.jar); R.leg = 0;             /* and the jars; the aquarium's fish are safe at home */
-        S.hp = 1; S.starve_acc = 0; S.regen_acc = 0; S.wolf_hits = 0;   /* one whole heart */
-        S.under = 2; S.asleep = 1; set_px(BED_SPOT); S.face = -1;
-    }
+    if (over) core_ends(who);
+    S.npack = 0; S.nsled = 0; S.sled_water = 0; S.arrows = 0; S.sil_arrows = 0; S.iron_heads = 0; S.ore = 0; S.iron = 0; S.potatoes = 0; S.bones = 0; S.puskar = 0; S.roe = 0; S.worms = 0; S.fat = 0; S.bonemeal = 0; S.fibres = 0; S.skis = 0;   /* the skis too: make them again */
+    S.tmap = 0;
+    mset(S.jar, 0, sizeof S.jar); R.leg = 0;             /* and the jars; the aquarium's fish are safe at home */
+    S.hp = 1; S.starve_acc = 0; S.regen_acc = 0; S.wolf_hits = 0;   /* one whole heart */
+    S.under = 2; S.asleep = 1; set_px(BED_SPOT); S.face = -1;
     R.wolf_mad = 0; R.wolf.xf = WOLF_HOME << 8; R.wolf.moving = 1; R.wolf.seen = 0;
     R.bear_mad = 0; R.bear.xf = BEAR_HOME << 8; R.bear.moving = 1; R.were_mad = 0; R.were.xf = LAIR_CX << 8;
     R.arr_state = 0; R.chop = -1; R.chop_to = 0; R.act = ACT_NONE; R.jig_x = 0; R.land_jig = 0; R.esc = 0; R.bottle = 0; R.flop_kind = 0; R.walking = 0; R.auto_dir = 0; R.sitting = 0;
     R.show_pack = 0; R.craft_open = 0; R.shop_open = 0; R.radio_open = 0; R.nest_pop = 0;
-    if (over) { R.msg[0] = 0; save_now(); return; }      /* at once: closing the page doesn't undo it */
     say(msg);
     sfx(SFX_BAD, 2);
     R.dirty = 1;
+    if (over) save_now();                /* at once: closing the page doesn't undo it */
 }
 /* Second chance (Silver, Dec 23): once a winter, starving is like being killed by the bear: you wake up in bed with
  * one heart and without what you carried, and the winter goes on. It no longer counts as harsh in the tables.
  * Offered on the death screen, so nobody uses it up with the game closed. */
-static int second_ok(void) { return S.dead && !S.second && !hardcore(); }
+static int second_ok(void) { return S.dead && !S.second; }
 static void second_chance(void)
 {
     if (!R.winter_dead_sent) send_winter();              /* the result up to here, still harsh if it was */
     S.dead = 0; S.second = 1; S.hard_all = 0; S.starve_acc = 0; S.regen_acc = 0;
     R.winter_dead_sent = 0; R.winter_sent = -100000;     /* the winter that goes on is sent at once */
     beast_got_you("YOU LOST ALL YOU CARRIED", 0);
+}
+/* You died in a hardcore winter (Silver, Dec 30: "after death you return to normal winter", "death screen should show what u lost and ask to continue harsh or normal"):
+ * the hardcore one goes to its list as ended, and the same winter goes on at once as a normal one, its second chance used. The last screen
+ * (draw_core_dead) lies over that: A makes it harsh, and whoever closes the game there has a normal one. */
+static void core_ends(int who)
+{
+    lost_count();
+    R.core_pop = 1; R.core_pop_t = R.now; R.core_who = (uint8_t)who; R.menu_open = 0;
+    winter_over(); send_winter();
+    S.dead = 0; S.second = 1; S.mode = 0; S.hard_all = S.core = 0;
+    R.winter_dead_sent = 0; R.winter_sent = -100000;     /* the winter that goes on is sent at once */
+}
+/* Starved in one, maybe with the game off: the time after that didn't count (catch_up), so you wake up now. */
+static void core_starved(void)
+{
+    if (!S.dead || !hardcore()) return;
+    core_ends(0);
+    beast_got_you("HUNGER TOOK ALL YOU CARRIED", 0);
+    save_now();
 }
 static void bear_update(uint32_t dt, int x)
 {
@@ -4487,8 +4513,13 @@ static void fox_update(uint32_t dt, int x, int out)
 {
     if (S.fox_dead) { S.fox_dead = 0; S.fox_hits = 0; R.fox.xf = FOX_HOME << 8; R.fox_hare = 0; fox_do(FOX_TROTS, 3000); }
     int fx = R.fox.xf >> 8, d = fx - x, t = (int)(R.now - R.fox_t);
-    if (out && iabs(d) < TUN.fox_flee_px) { R.fox.dir = (int8_t)(d < 0 ? -1 : 1); R.fox.until = R.now + 1500; }
+    if (out && iabs(d) < TUN.fox_flee_px) {
+        int away = d < 0 ? -1 : 1;
+        if (!R.fox.seen || away == R.fox.dir) { R.fox.dir = (int8_t)away; R.fox.seen = 0; }   /* seen: it doubles back past you */
+        R.fox.until = R.now + 1500;
+    }
     int flees = (int32_t)(R.now - R.fox.until) < 0;
+    if (!flees) R.fox.seen = 0;
     if (flees != (R.fox_does == FOX_RUNS)) fox_do(flees ? FOX_RUNS : FOX_TROTS, 3000 + rndn(4000));
     else if (!flees && (int32_t)(R.now - R.fox_next) >= 0) switch (R.fox_does) {
         case FOX_TROTS:
@@ -4503,8 +4534,9 @@ static void fox_update(uint32_t dt, int x, int out)
     R.fox.moving = speed > 0;
     R.fox.xf += R.fox.dir * (int32_t)dt * speed * 256 / 1000;
     if (R.fox_does == FOX_LEAPS) return;                                 /* it does not turn round in the air */
-    if (R.fox.xf < (FOX_HOME - FOX_RANGE) << 8) { R.fox.xf = (FOX_HOME - FOX_RANGE) << 8; R.fox.dir = 1; }
-    if (R.fox.xf > (FOX_HOME + FOX_RANGE) << 8) { R.fox.xf = (FOX_HOME + FOX_RANGE) << 8; R.fox.dir = -1; }
+    int lo = flees ? FOX_FAR_W : FOX_HOME - FOX_RANGE, hi = flees ? FOX_FAR_E : FOX_HOME + FOX_RANGE;   /* from farther off it trots back */
+    if (R.fox.xf < lo << 8) { R.fox.dir = 1; R.fox.seen = (uint8_t)flees; }
+    if (R.fox.xf > hi << 8) { R.fox.dir = -1; R.fox.seen = (uint8_t)flees; }
 }
 static const Sprite *fox_sprite(void)
 {
@@ -6430,6 +6462,10 @@ static void input(uint32_t dt)
         R.sitting = 1; R.sit_start = R.now; set_px(STOOL_X); S.face = -1;   /* onto the stool, facing the radio */
     }
 
+    if (R.core_pop) {   /* the last screen of a hardcore winter; it waits as the other one does, so that no tap skips it unseen */
+        if ((pr & (BTN_A | BTN_B)) && R.now - R.core_pop_t >= 1500) { S.mode = pr & BTN_A ? 2 : 0; R.core_pop = 0; R.dirty = 1; }
+        return;
+    }
     if (R.code_pop) {   /* the backup code; GAME types another one, to bring its winter back */
         if (pr & BTN_GAME) { R.name_open = R.code_mode = 1; R.name_pos = 0; mcpy(R.name_ed, "AAAAAA", 6); }
         if (pr & (BTN_A | BTN_B | BTN_GAME)) R.code_pop = 0;
@@ -6521,6 +6557,7 @@ static void input(uint32_t dt)
         if (S.t - S.born < 60) { S.hp = (int8_t)hp_max(); R.w_hp = S.hp; S.hard_all = S.mode == 2; }   /* a winter picked there starts with all its hearts, and harsh all the way if it is */
     }
     R.core_held = 0;                     /* the menu is shut on another winter: it is not hardcore any more */
+    if (S.mode != 2 && S.hard_all && S.t - S.born < CORE_PICK_MIN && S.hp == iclamp(TUN.hard_hearts, 1, 5)) { S.hp = (int8_t)hp_max(); R.w_hp = S.hp; R.dirty = 1; }   /* a normal winter picked as it begins, unhurt: all its hearts */
     if (S.mode != 2) S.hard_all = 0;     /* the harsh record is for a winter played harsh all the way; stepping round to harsh again in the menu is that too (sim_minute) */
     /* A harsh winter has fewer hearts. Only now that the menu is shut: stepping past harsh costs none */
     if (S.hp > hp_max()) { S.hp = (int8_t)hp_max(); R.w_hp = S.hp; R.dirty = 1; }   /* w_hp: not a wound, no sound */
@@ -7837,18 +7874,24 @@ static void draw_wolf_eyes(void)
 /* More eyes in the woods (Silver): pairs that glow between the trees, blink, come and go, and
  * slip away when you come near. Only scenery. {world x, height above the snow, kind}:
  * 0 ember (fox, lynx), 1 red (something small), 2 owl up in a tree (bigger, wider apart). */
-static const int16_t EYES[][3] = {
-    {150, 8, 1}, {372, 9, 0}, {468, 30, 2}, {586, 11, 1}, {1012, 10, 0}, {1094, 36, 2}, {1184, 12, 1},
-    {1302, 9, 0}, {1452, 28, 2}, {1534, 11, 1}, {1652, 10, 0}, {1762, 32, 2}, {1884, 12, 1}, {2024, 9, 0}, {2152, 13, 1},
-    {250, 10, 0}, {420, 12, 1}, {1140, 9, 1}, {1240, 14, 0}, {1580, 34, 2}, {1712, 9, 1}, {1950, 11, 0}, {2090, 30, 2},
-    {DARK_X + 196, 11, 0}, {DARK_X + 240, 33, 2}, {DARK_X + 318, 9, 1}, {DARK_X + 372, 12, 0}, {DARK_X + 410, 10, 1},
-    {DARK_X + 540, 12, 0}, {DARK_X + 585, 31, 2}, {DARK_X + 626, 9, 1}, {DARK_X + 668, 11, 0}, {DARK_X + 712, 13, 1}, {DARK_X + 756, 10, 0}, {DARK_X + 856, 11, 1}, {DARK_X + 924, 9, 0},
+static const int16_t EYES[][3] = {       /* the places go with the woods, not with the world's edge: the wider bog had left the owls in the open sky (Silver, Dec 30). An owl sits in a spruce */
+    {BOG_OLD + 150, 8, 1}, {BOG_OLD + 250, 10, 0}, {BOG_OLD + 372, 9, 0}, {BOG_OLD + 420, 12, 1},
+    {MIX_X + 20, 9, 1}, {MIX_X + 106, 11, 1}, {MIX_X + 132, 30, 2}, {MIX_X + 160, 14, 0},
+    {OLD_X + 29, 36, 2}, {OLD_X + 64, 12, 1}, {OLD_X + 120, 10, 0}, {OLD_X + 182, 9, 0}, {OLD_X + 327, 28, 2}, {OLD_X + 414, 11, 1}, {OLD_X + 513, 34, 2}, {OLD_X + 532, 10, 0}, {OLD_X + 592, 9, 1},
+    {WEST + 124, 12, 1}, {WEST + 140, 32, 2}, {WEST + 190, 11, 0}, {WEST + 264, 9, 0}, {WEST + 316, 30, 2}, {WEST + 392, 13, 1},
+    {DARK_X + 196, 11, 0}, {DARK_X + 294, 33, 2}, {DARK_X + 318, 9, 1}, {DARK_X + 372, 12, 0}, {DARK_X + 410, 10, 1},
+    {DARK_X + 540, 12, 0}, {DARK_X + 600, 31, 2}, {DARK_X + 626, 9, 1}, {DARK_X + 668, 11, 0}, {DARK_X + 712, 13, 1}, {DARK_X + 756, 10, 0}, {DARK_X + 856, 11, 1}, {DARK_X + 924, 9, 0},
 };
+static int owl_gone(int x)                  /* the tree an owl sat in is felled, or coming down */
+{
+    for (int i = 0; i < NTREES_ALL; i++) if (iabs(TREE_POS[i].x - 3 - x) < 8) return tree(i)->left <= 0 || R.falling == i;
+    return 0;
+}
 static void draw_forest_eyes(void)
 {
     for (int i = 0; i < (int)(sizeof EYES / sizeof EYES[0]); i++) {
         int x = EYES[i][0], k = EYES[i][2];
-        if (x < cam - 8 || x > cam + SCREEN_W + 8 || iabs(px() - x) < 70) continue;
+        if (x < cam - 8 || x > cam + SCREEN_W + 8 || iabs(px() - x) < 70 || (k == 2 && owl_gone(x))) continue;
         uint32_t t = (R.now + (uint32_t)i * 3777u) % (11000u + (uint32_t)i * 700u);
         if (t >= 9000 || t % 2900u < 130) continue;              /* gone for a while; a blink now and then */
         int y = vy(GROUND_Y - EYES[i][1]), sx = x - cam;
@@ -9118,7 +9161,7 @@ static void draw_xmas(int i, int wx, int fall_ms)      /* tree i, its picture's 
 
 /* The raven on the bunker's roof. With a radio it flies up on the aerial's upper crossbar when you come out or walk up to it, and now and then
  * by itself (out: climbing out, not before the lid flies open and its snow with it; Silver, the same day); it comes down again once you are gone (Silver, Dec 30: "when the player goes outside the crow flys on the antenna"; the times are
- * Claude's). Without a radio it is just not there when you are near. Scenery: not saved, and hash32, not the game's own dice, moves it. */
+ * Claude's). Without a radio it hops about on the roof and stays when you walk past (Silver, Dec 30; until then it was not there when you were near). Scenery: not saved, and hash32, not the game's own dice, moves it. */
 enum { RAVEN_MS = 1900 };
 static int raven_x(uint32_t t, int *back) { int off; *back = pingpong(t, 23000, 34, &off); return OFS + 404 + off; }
 static void draw_raven(void)
@@ -9128,7 +9171,7 @@ static void draw_raven(void)
     uint32_t h = hash32(R.now * 37u + 11u);
     if (S.radio != 1) {
         R.raven.up = 0; R.raven.until = 0;
-        if (iabs(px() - gx) > 36 || !out) spr_anchor(&SPR_a_raven_hop, anim_frame(&SPR_a_raven_hop, 0), gx, 46, back);
+        spr_anchor(&SPR_a_raven_hop, anim_frame(&SPR_a_raven_hop, 0), gx, 46, back);
         return;
     }
     if (!R.raven.until) { R.raven.t = R.now - 60000u; R.raven.until = (R.now + 12000 + h % 30000) | 1; el = 60000; }
@@ -11024,8 +11067,8 @@ static void draw_dead(void)
     gfx_unpack(&SPR_starved, g_fb);     /* a whole screen (see the _Static_assert at world_pix) */
     int life = S.t - S.born;
     draw_box(32, 30, 256, 182, C_K, C_R);
-    int core = hardcore();
-    text2x(160, 40, !core || S.core < CORE_WOLF ? "YOU STARVED" : S.core == CORE_WOLF ? "THE WOLF WON" : S.core == CORE_BEAR ? "THE BEAR WON" : "WEREWOLF WON", C_R);
+    int core = S.core_best && S.mode != 2;      /* a hardcore winter goes on as a normal one: its best is what counts here */
+    text2x(160, 40, "YOU STARVED", C_R);
     int lake4 = S.caught_whitefish || S.caught_black[0], black = S.caught_deep[0] || S.caught_black[1] || S.caught_deep[1], more = lake4 + black;   /* a 4th row when there were whitefish or ide, one more for the black river's */
     int st = 10 - more, cy = more > 1 ? 90 : more ? 97 : 100;
     gfx_rect(44, 62, 232, 2, C_B1);
@@ -11056,6 +11099,30 @@ static void draw_dead(void)
     if (core) { b = sb(buf, sizeof buf); dur(&b, S.core_best * 60); row(44, 276, 177, "HARDCORE BEST", buf, C_R); }
     else if (S.hard_record) { b = sb(buf, sizeof buf); dur(&b, S.hard_record); row(44, 276, 177, "HARSH WINTER BEST", buf, C_R); }
     panel_keys(192, second_ok() ? "A:SECOND CHANCE B:NEW WINTER" : "A:NEW WINTER");
+}
+
+/* The last screen of a hardcore winter: how long it was, what you carried and lost, and which winter goes on. */
+static void draw_core_dead(void)
+{
+    char buf[24];
+    SB b;
+    gfx_unpack(&SPR_starved, g_fb);
+    draw_box(10, 26, 300, 190, C_K, C_R);
+    text2x(160, 35, R.core_who == CORE_WOLF ? "THE WOLF WON" : R.core_who == CORE_BEAR ? "THE BEAR WON" : R.core_who == CORE_WERE ? "WEREWOLF WON" : "YOU STARVED", C_R);
+    gfx_rect(20, 56, 280, 2, C_B1);
+    b = sb(buf, sizeof buf); dur(&b, S.core_best * 60); row(20, 300, 74, "HARDCORE BEST", buf, C_R);
+    b = sb(buf, sizeof buf); dur(&b, S.t - S.born); row(20, 300, 63, "SURVIVED", buf, C_Y);
+    gfx_text(20, 88, "YOU LOST:", C_Y);
+    int n = 0;
+    for (int i = 0; i < NLOST; i++) {
+        if (!R.lost[i]) continue;
+        b = sb(buf, sizeof buf); si(&b, R.lost[i]);
+        row(n & 1 ? 165 : 20, n & 1 ? 300 : 155, 99 + n / 2 * 9, LOST_NAME[i], buf, C_W);
+        n++;
+    }
+    if (!n) gfx_text(20, 99, "NOTHING", C_W);
+    gfx_text_center(160, 187, "THE SAME WINTER GOES ON", C_I);
+    panel_keys(200, "A:HARSH B:NORMAL");
 }
 
 /* The GAME button menu. Time keeps running behind it: the clock is the device's. */
@@ -11370,6 +11437,7 @@ static const char *tank_hint(void)
 }
 static const char *hint(void)
 {
+    if (R.core_pop) return "A:HARSH B:NORMAL";
     if (S.dead) return second_ok() ? "A:SECOND CHANCE B:NEW WINTER" : "A:NEW WINTER";
     if (R.code_pop) return "A:OK";
     if (R.name_open) return "↑↓:LETTER <>:MOVE";
@@ -11504,6 +11572,8 @@ static void draw(void)
 {
     if (S.dead) {
         WOODEN(draw_dead());
+    } else if (R.core_pop) {
+        WOODEN(draw_core_dead());
     } else {
         draw_world();
         if (R.act == ACT_LAND && R.phase == 3 && R.now - R.phase_start < 90) gfx_rect(0, 0, SCREEN_W, SCREEN_H, C_W);   /* the camera's flash (let_go) */
@@ -11576,7 +11646,6 @@ void game_init(void)
         R.now_s = plat_unix_time();
         catch_up(R.now_s); clock_sync(R.now_s);
     } else {
-        S.mode = 2;                       /* Silver (Dec 20): a first game starts as a harsh winter */
         new_winter(plat_unix_time());
     }
     if (!plat_save_trusted()) { S.tampered = 1; R.dirty = 1; }   /* edited outside the game */
@@ -11603,6 +11672,7 @@ void game_frame(void)
 
     R.now_s = plat_unix_time();
     catch_up(R.now_s); clock_sync(R.now_s);
+    core_starved();
     lines_check(R.now_s);
     winter_online();
     input(dt);

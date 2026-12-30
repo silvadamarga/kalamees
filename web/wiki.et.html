@@ -70,7 +70,7 @@
 <p>Tavalisel talvel kestab täis energia õues {{dur(energy_out_min * 100 / normal_pct)}} ja punkris {{dur(energy_in_min * 100 / normal_pct)}}. Kui seda on alla {{energy_tired}}, kõnnid aeglasemalt. Tagasi tuleb see sooja ahju ees pingil ({{rest_x_stove}}x), voodis ({{rest_x_bed}}x, hundinaha all {{rest_x_fur}}x) ja kuumas suitsusaunas ({{rest_x_sauna}}x). Pingil võtab nullist {{rest_fast_to}}-ni {{dur(rest_fast_min // rest_x_stove)}} ja ülejäänu {{dur(rest_slow_min * (100 - rest_fast_to) // 100 // rest_x_stove)}}, saunas viis korda vähem. Energiat saad ka söögist (+{{energy_eat}}) ja puskarist (kohe täis).</p>
 <p><b>Telgi</b> teed töölaual kasepuust ja see seisab siis kaugel jääl, järve sügavas otsas. Telgis on väike ahi. Kuni see põleb, sul seal energiat ei kulu, ka siis, kui mäng on kinni. Too palgid kelguga otse metsast, sest luugist alla ronides lähevad need puukasti. Telgis paneb ▼ puid ahju, parema puu enne ja järjest nagu kodus (augu juures hakkad sellega kirptima, nii et astu vasakule ahju juurde). A puurib augu. Auk on alati telgi keskel. Põleva ahju juures praeb A kõik toored kalad. Need võivad kõrbeda nagu kodus ja suppi saab keeta ainult kodus. Kast telgist vasakul näitab, kui kaua tuli veel põleb. Seisa paigal ja istud selle kõrvale pingile, kus saad ka kirptida. Palk kestab seal {{tent_log_pct}}% sellest, mis kodus. Ahju mahub {{tent_heat_max // 15}} kuusepalki. Kõht läheb tühjaks sama kiiresti kui mujal õues.</p>
 <h3>Südamed</h3>
-<p>Südameid on 5, karmil ja ühe eluga talvel {{hard_hearts}}. Neid võtavad nälg, hunt ja karu. Kui puhkad voodis või sooja ahju ees, tuleb iga {{dur(heart_regen_min)}} järel üks kaotatud süda tagasi, aga alles siis, kui näljast tühjenenud süda on jälle täis. Pudel puskarit annab kohe {{puskar_hearts}}. Nälga surres saad igal talvel ühe teise võimaluse: ärkad voodis 1 südamega ja ilma kaasas olnud asjadeta, kõht endiselt tühi. Talv läheb edasi, aga edetabelis ei loeta seda enam karmiks. Kui sured uuesti nälga, on talv läbi. Ühe eluga talvel teist võimalust pole.</p>
+<p>Südameid on 5, karmil ja ühe eluga talvel {{hard_hearts}}. Neid võtavad nälg, hunt ja karu. Kui puhkad voodis või sooja ahju ees, tuleb iga {{dur(heart_regen_min)}} järel üks kaotatud süda tagasi, aga alles siis, kui näljast tühjenenud süda on jälle täis. Pudel puskarit annab kohe {{puskar_hearts}}. Nälga surres saad igal talvel ühe teise võimaluse: ärkad voodis 1 südamega ja ilma kaasas olnud asjadeta, kõht endiselt tühi. Talv läheb edasi, aga edetabelis ei loeta seda enam karmiks. Kui sured uuesti nälga, on talv läbi. Ühe eluga talv läheb pärast surma edasi karmi või tavalisena.</p>
 <h3>Kui mäng on kinni</h3>
 <p>Jäta kalamees koju. Siis paneb ta ise puid ahju ja sööb kotist ja keldrist kala, kuni varu jätkub. Nii söödud kala täidab kõhtu ainult {{home_eat_pct}}% sellest, mis ise kotist süües. Kotis näitavad TOIDUVARU ja PUUVARU, kui kauaks.</p>
 </section>
@@ -274,7 +274,7 @@
 <li><b>Hõbe.</b> {{pic('c_ore')}} Karukoopa seina hõbesoontest saad {{ore_pieces}} tükki maaki, uut on seal {{dur(ore_regrow_min)}} pärast. Sulata maak sepikojas. Nooleotsad ja hõbekirve sepistad sealsamas alasil, muu teed töölaual. Üks hõbeotsaga nool tapab hundi ja loeb koopakaru puhul {{bear_silver_pts}} noole eest, nii et karuks piisab {{-(-bear_arrows // bear_silver_pts)}}-st. Vibu võtab selle ise, kui hunt, karu või libahunt on su ees.</li>
 <li><b>Sooraud.</b> {{pic('bog_iron')}} Rabas on otse sambla all roostes rauakamakad. A kaevab kamaka välja ja maak läheb seljakotti; uus on seal {{dur(iron_back_min)}} pärast. Sulata see sepikojas ja sepista rauast varustust. Hunt ja karu võtavad maagi, mis on sul kaasas, aga mitte seda, mis on kodus.</li>
 <li>{{pic('libahunt', 48, 2)}} <b>Libahunt</b> elab karupesa taga urus. Kui talve esimene karu on lastud ja pesa tühi, pane sinna lõhe (A; toores või valmis) ja tagane: {{dec(were_wake_ms)}} sekundi pärast tuleb ta välja, ulub ja tormab siis sulle kallale. Teda haavavad ainult hõbeotsaga nooled. Neid kulub {{were_arrows}}, tagasi neid ei saa ja vähemaga teda välja meelitada ei saa. Ta on kiirem kui sina kõndides, aga joostes saad eest ära. Nool peatab ta ainult hetkeks: lase paar noolt, jookse köie juurde, roni välja ja tule tagasi. Tema haavad jäävad alles. Kui ta on kord väljas, hulgub ta läbi terve koopa, ka köie alt, ja sa näed teda ülevalt metsast: roni alla siis, kui ta on kaugel. Kuni esimese haavani püsib ta pesa lähedal, kui sa ise all oled. Hõbedat saad juurde kaevandada, kui ta on kaugel. {{dur(were_respawn_min)}} pärast surma on ta tagasi ja hulgub kogu koopas, lõhet pole enam vaja, ja uut karu sel talvel pessa ei koli. Saad {{bones_were}} konti ja kihva {{pic('i_fang')}}, mis jääb alles ka siis, kui mõni loom su maha murrab (kasu sellest veel pole). Esimesel korral saad ka helendava kristalli {{pic('i_crystal')}}, millest saab su pealamp pimedaima metsa jaoks, ning talve lõpuni hunt sind ei ründa.</li>
-<li><b>Kui hunt, karu või libahunt su maha murrab,</b> talv ei lõpe, välja arvatud ühe eluga talv. Ärkad voodis 1 südamega, aga kaotad kõik, mis kaasas oli: koti, palgid, nooled, kartulid, luud, puskari ja suusad. Vii varud enne jahti koju.</li>
+<li><b>Kui hunt, karu või libahunt su maha murrab,</b> talv ei lõpe, aga ühe eluga talv läheb edasi karmi või tavalisena. Ärkad voodis 1 südamega, aga kaotad kõik, mis kaasas oli: koti, palgid, nooled, kartulid, luud, puskari ja suusad. Vii varud enne jahti koju.</li>
 </ul>
 </section>
 
@@ -293,8 +293,8 @@
 <p>Raskust saad GAME-menüüst muuta igal ajal, aga ühe eluga talve saad valida ainult talve esimesel tunnil. Kui valid karmi või ühe eluga talve, kaovad üleliigsed südamed menüüd sulgedes.</p>
 <ul>
 <li><b>Tavaline talv:</b> kulu {{normal_pct}}%.</li>
-<li><b>Karm talv:</b> kulu {{hard_pct}}%, ainult {{hard_hearts}} südant ja oma rekorditabel. Esimene mäng algab karmina.</li>
-<li><b>Ühe eluga talv:</b> kulu {{core_pct}}%, {{hard_hearts}} südant ja üks elu. Teist võimalust pole ning hunt, karu ja libahunt lõpetavad talve. Kui sulged menüü mõne teise talvega, siis tagasi enam ei saa.</li>
+<li><b>Karm talv:</b> kulu {{hard_pct}}%, ainult {{hard_hearts}} südant ja oma rekorditabel.</li>
+<li><b>Ühe eluga talv:</b> kulu {{core_pct}}%, {{hard_hearts}} südant ja üks elu. Iga uus talv algab sellisena. Selle lõpetavad nälg, hunt, karu ja libahunt. Viimane ekraan näitab, mis kaduma läks, ja sama talv läheb edasi karmi või tavalisena, nagu valid: ärkad voodis 1 südamega ja ilma kaasas olnud asjadeta ning teist võimalust enam pole. Kui sulged menüü mõne teise talvega, siis tagasi enam ei saa.</li>
 </ul>
 <h3>Ilmad</h3>
 <p>Ilm vahetub iga {{dur(wx_period_min)}} järel ja käib {{wx_wave}}-tunniste lainetena. Iga ilmaga võtab üks kala eriti hästi: oma sügavusel on siis vähemalt {{hot_pct}}% saagist see kala.</p>
@@ -314,7 +314,7 @@
 <li>rekordkalad: iga liigi suurim sellel talvel ja kõigi mängijate seas</li>
 <li>nädala suurimad: iga mängija nädala raskeim kala, ükskõik mis liiki. Igal esmaspäeval algab uus nimekiri</li>
 <li>pikim karm talv: ainult algusest lõpuni karmid</li>
-<li>pikim ühe eluga talv: üks elu ja teist võimalust pole. Karmide talvede lehel on nende nimed punased</li>
+<li>pikim ühe eluga talv: üks elu, kuni esimese surmani. Karmide talvede lehel on nende nimed punased</li>
 <li>libahundi kiirjooks: kes tappis talve algusest kõige kiiremini libahundi. Kuni keegi pole seda teinud, on seal karu kiirjooks: sama esimese koopakaruga</li>
 <li>austus: need, keda emake loodus kõige rohkem austab</li>
 </ul>

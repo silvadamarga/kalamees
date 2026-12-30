@@ -10,8 +10,6 @@ static void press(uint32_t b) { m_btn = b; frames(2); m_btn = 0; frames(2); }
 static void minutes(int n) { while (n--) { m_clock += 60; frames(1); } }
 static void start(void) { m_btn = 0; m_sent = 0; memset(&S, 0, sizeof S); game_init(); frames(2); }
 static void first_start(void) { m_len = 0; start(); }
-/* A first winter with its first menu already shut. */
-static void winter(void) { first_start(); press(BTN_B); CHECK(!R.menu_open && S.hard_all && S.mode == 2); }
 static void menu_to(int what)
 {
     uint8_t it[NMI];
@@ -20,6 +18,15 @@ static void menu_to(int what)
     for (int i = 0; i < n && it[R.menu_sel] != what; i++) press(BTN_DOWN);
     CHECK(it[R.menu_sel] == what);
 }
+
+/* A in the menu until it is this winter: 0 normal, 2 harsh, 3 hardcore. How many presses it took, 0: never. */
+static int step_to(int mode)
+{
+    for (int i = 1; i <= 4; i++) { press(BTN_A); if ((hardcore() ? 3 : S.mode) == mode) return i; }
+    return 0;
+}
+/* A first winter, harsh, with its first menu already shut. */
+static void winter(void) { first_start(); menu_to(MI_MODE); CHECK(step_to(2) == 2); press(BTN_B); CHECK(!R.menu_open && S.hard_all && S.mode == 2 && !hardcore()); }
 
 /* The spruces wear their stars and lights from December 20 to 30, by the local date, and not on a Game & Watch whose clock was just reset. */
 static void christmas_has_its_dates(void)
@@ -48,18 +55,12 @@ static void newer_save_stays_offline(void)
     CHECK(m_sent == 0);
 }
 
-/* A in the menu until it is this winter: 0 normal, 2 harsh, 3 hardcore. How many presses it took, 0: never. */
-static int step_to(int mode)
-{
-    for (int i = 1; i <= 4; i++) { press(BTN_A); if ((hardcore() ? 3 : S.mode) == mode) return i; }
-    return 0;
-}
 static void menu_mode(void) { press(BTN_GAME); menu_to(MI_MODE); }
 /* Stepping through the winters in the menu and back to harsh is still a harsh winter, in the first menu and later. */
 static void harsh_and_back_is_harsh(void)
 {
     first_start();
-    menu_to(MI_MODE); CHECK(step_to(3) == 1 && step_to(0) == 1 && step_to(2) == 1);
+    menu_to(MI_MODE); CHECK(step_to(0) == 1 && step_to(2) == 1 && step_to(3) == 1 && step_to(2) == 2);
     press(BTN_B);
     CHECK(S.mode == 2 && S.hard_all && !hardcore());
 
@@ -88,10 +89,10 @@ static void easier_is_not_harsh(void)
     CHECK(S.mode == 2 && !S.hard_all);
 }
 
-/* The hardcore winter (Dec 30): picked in the first hour, left for good, and one life. */
+/* The hardcore winter (Dec 30): every winter starts so, it can be picked again in the first hour, is left for good, and has one life. */
 static void hardcore_winter(void)
 {
-    first_start(); menu_to(MI_MODE); CHECK(step_to(3) == 1); press(BTN_B);
+    first_start(); press(BTN_B);
     CHECK(hardcore() && S.hard_all && S.hp == TUN.hard_hearts && mode_pct() == TUN.core_pct);
     S.food = FOOD_MAX; S.stove = 500;
 }
@@ -124,22 +125,51 @@ static void hardcore_pick(void)
 static void hardcore_one_life(void)
 {
     static const char *const MSG = "GOT YOU";
-    for (int who = CORE_WOLF; who <= CORE_WERE; who++) {
-        hardcore_winter(); minutes(150); S.food = FOOD_MAX; S.hp = 0; S.npack = 2;
-        m_sent = 0; m_harsh = m_alive = -1;
-        beast_got_you(MSG, who);
-        CHECK(S.dead && S.core == who && S.npack == 2 && S.core_best == 2 && !second_ok());
-        memset(&S, 0, sizeof S); game_init(); frames(2);        /* the page closed at that moment: still over */
-        CHECK(S.dead && S.core == who && hardcore() && m_harsh == 2 && m_alive == 0);
-        frames(101); press(BTN_A);                              /* A is no second chance but a new winter, hardcore too */
-        CHECK(!S.dead && !S.second && S.t == S.born && hardcore() && S.core == 1 && S.core_best == 2 && S.hard_record >= 150);
+    for (int who = 0; who <= CORE_WERE; who += who ? 1 : CORE_WOLF) {          /* 0: starved; the same winter goes on, harsh or normal as you say on the last screen */
+        hardcore_winter(); minutes(150); S.food = FOOD_MAX; S.npack = 2; S.wc_xp = 500;
+        int32_t born = S.born; uint32_t id = winter_id();
+        frames(2); m_sent = 0; m_harsh = m_alive = -1;
+        if (who) {
+            S.hp = 0; S.nsled = 3; beast_got_you(MSG, who);
+            CHECK(m_harsh == 2 && m_alive == 0);                /* the hardcore one is in its list as ended */
+        } else { S.food = 0; S.hp = 1; S.npack = S.ncellar = 0; S.starve_acc = TUN.starve_heart_min - 1; minutes(1); }
+        frames(2);
+        CHECK(!S.dead && S.second && !hardcore() && !S.core && S.mode == 0 && !S.hard_all && S.hp == 1 && !S.npack && S.asleep && S.under == 2);
+        CHECK(S.born == born && S.t - S.born >= 150 && S.wc_xp == 500 && S.core_best == 2 && S.hard_record >= 150 && mode_pct() == TUN.normal_pct);
+        CHECK(winter_id() != id && m_harsh == 0 && m_alive == 1);
+        CHECK(R.core_pop && R.core_who == who && R.lost[0] == (who ? 2 : 0) && R.lost[1] == (who ? 3 : 0));
+        press(BTN_A); CHECK(R.core_pop && S.mode == 0);         /* too soon: a tap that was meant for the wolf */
+        if (who == CORE_BEAR) { memset(&S, 0, sizeof S); game_init(); frames(2); CHECK(!R.core_pop && S.mode == 0 && S.second && S.hp == 1 && !hardcore()); }   /* the game closed there: no way back, and a normal one */
+        else { frames(101); press(who == CORE_WOLF ? BTN_A : BTN_B); CHECK(!R.core_pop && S.mode == (who == CORE_WOLF ? 2 : 0) && !S.hard_all && S.asleep); }
+        press(BTN_B);                                           /* awake */
+        menu_mode(); CHECK(!step_to(3)); step_to(0); press(BTN_B);
+        S.dead = 1; S.hp = 0; CHECK(!second_ok());              /* once */
+        frames(101); press(BTN_A);                              /* and the winter after it is hardcore again */
+        CHECK(!S.dead && !S.second && S.t == S.born && hardcore() && S.core == 1 && S.hp == TUN.hard_hearts && S.core_best == 2);
+        press(BTN_B); menu_mode(); step_to(0); press(BTN_B); CHECK(S.mode == 0 && S.hp == 5);   /* a normal one picked as it begins has all its hearts */
     }
-    hardcore_winter(); S.food = 0; S.hp = 1; S.npack = S.ncellar = 0; S.starve_acc = TUN.starve_heart_min - 1;   /* starved */
-    minutes(1); CHECK(S.dead && S.core == 1 && !second_ok());
+    hardcore_winter(); S.food = 0; S.hp = 1; S.npack = S.ncellar = 0; S.starve_acc = TUN.starve_heart_min - 1;   /* starved with the game off: the days after it don't count */
+    int32_t t = S.t; m_clock += 5 * 24 * 3600; frames(3);
+    CHECK(!S.dead && S.second && S.hp == 1 && S.mode == 0 && S.t - t < 60);
+    hardcore_winter(); winter_over(); S.core = CORE_BEAR; save_now(); start(); CHECK(!S.dead && S.second && S.mode == 0 && S.hp == 1);   /* a save on the last screen of before */
 
     winter(); minutes(5); S.hp = 0; beast_got_you(MSG, CORE_WOLF);     /* any other winter goes on, as before */
-    CHECK(!S.dead && S.hp == 1 && !S.npack && !S.core && S.asleep);
+    CHECK(!S.dead && S.hp == 1 && !S.npack && S.mode == 2 && !S.second && S.asleep);
     winter(); S.dead = 1; S.hp = 0; CHECK(second_ok());
+}
+/* Owls' eyes are in a spruce that stands, no eyes are over a river or the lake. */
+static void eyes_are_in_the_woods(void)
+{
+    winter();
+    for (int i = 0; i < (int)(sizeof EYES / sizeof EYES[0]); i++) {
+        int x = EYES[i][0], on = -1, dark = 0;
+        CHECK((x >= BOG_OLD && x < RIVER_X) || (x >= OLD_X && x < OFS) || x > DARK_X + 41);
+        if (EYES[i][2] != 2) { CHECK(EYES[i][1] < 16); continue; }
+        for (int j = 0; j < NTREES_ALL; j++) if (TREE_POS[j].x - 3 == x) on = j;
+        for (int j = 0; j < (int)(sizeof DARK_TREES / sizeof DARK_TREES[0]); j++) dark |= DARK_X + DARK_TREES[j] - 3 == x && j % 3 != 1;
+        CHECK(dark || (on >= 0 && TREE_POS[on].kind == TR_SPRUCE));
+        if (on >= 0) { CHECK(!owl_gone(x)); tree(on)->left = 0; CHECK(owl_gone(x)); }
+    }
 }
 /* A winter being played on easy goes on as a normal one (Dec 30). */
 static void easy_becomes_normal(void)
@@ -1490,6 +1520,15 @@ static void keep_or_let_go(void)
     for (int i = 0; i < 1000 && R.act; i++) { frames(1); CHECK(!keep_ask()); }
 }
 
+/* A on the X is one dig, played once to its end, and there is the chest. */
+static void chest_in_one_dig(void)
+{
+    winter(); S.tmap = 1; set_px(TMAP[0].x); m_btn = BTN_A; frames(1); m_btn = 0;
+    CHECK(R.act == ACT_TREASURE && R.act_anim == &SPR_a_dig);
+    uint32_t t = R.now, from = R.phase_start, ms = SPR_a_dig.frames * SPR_a_dig.ms;
+    for (int i = 0; i < 1000 && R.act; i++) { CHECK(R.phase_start == from); frames(1); }
+    CHECK(!S.tmap && R.chest_t && S.hatchet && R.now - t >= ms - 32 && R.now - t < ms * 3 / 2);
+}
 /* B stops what he does: nothing is used up and nothing comes of it. */
 static void b_stops(void)
 {
@@ -1783,6 +1822,22 @@ static void fox_has_its_ways(void)
     set_px(FOX_HOME - FOX_RANGE - 100);
     for (int i = 0; i < 100; i++) { R.now += 16; beasts_update(16); }
     CHECK(R.fox_does == FOX_TROTS && (R.fox.xf >> 8) > FOX_HOME + 100);
+    for (int way = -1; way <= 1; way += 2) {                /* you at its heels all the way: it never gallops in place, and at the end it doubles back past you */
+        int x = FOX_HOME - way * 30, past = 0;
+        R.fox.xf = FOX_HOME << 8; R.fox.until = R.now; R.fox.seen = 0;
+        for (int i = 0; i < 2000 && !past; i++) {
+            int was = R.fox.xf;
+            set_px(x); R.now += 16; beasts_update(16);
+            CHECK(R.fox_does == FOX_RUNS && iabs(R.fox.xf - was) > 256 && ((R.fox.xf - was > 0) == (R.fox.dir > 0) || R.fox.seen));
+            CHECK(R.fox.xf >> 8 >= FOX_FAR_W - 3 && R.fox.xf >> 8 <= FOX_FAR_E + 3);
+            past = ((R.fox.xf >> 8) - x) * way < -100;
+            if (((R.fox.xf >> 8) - x) * way > 40) x += way * 2;
+        }
+        CHECK(past);
+    }
+    set_px(FOX_HOME + 3000);
+    for (int i = 0; i < 3000; i++) { R.now += 16; beasts_update(16); }
+    CHECK(iabs((R.fox.xf >> 8) - FOX_HOME) <= FOX_RANGE + 30);          /* and goes home when you are gone */
 }
 /* Each test runs in a process of its own, so none sees what another left behind, and as many side by side as there are cores (12 at most).
  *   rules_test [name]      only the tests with that in their name, and how long each took */
@@ -1803,7 +1858,7 @@ static const struct { void (*run)(void); const char *name; } TEST[] = {
     T(tasks_suit_you), T(task_is_paid), T(catch_tells_the_task), T(points_buy), T(strong_line_holds), T(held_is_tapped), T(bone_meal_feeds),
     T(fat_worms_big_fish), T(a_pulls_too), T(small_dry_big_smoke), T(smoke_sauna), T(bed_and_clothes), T(stove_by_hand), T(tent_by_hand),
     T(one_set_of_tips), T(bucket_in_three_steps), T(pack_in_five_steps), T(keep_or_let_go), T(b_stops), T(reel_tells_the_pull),
-    T(home_meals_fill_less), T(hardcore_pick), T(hardcore_one_life), T(easy_becomes_normal), T(smithy_smelts), T(smithy_forges), T(sled_is_forged_on),
+    T(home_meals_fill_less), T(hardcore_pick), T(hardcore_one_life), T(easy_becomes_normal), T(chest_in_one_dig), T(eyes_are_in_the_woods), T(smithy_smelts), T(smithy_forges), T(sled_is_forged_on),
     T(sled_waits_by_the_bog), T(fox_has_its_ways),
 };
 int main(int argc, char **argv)
