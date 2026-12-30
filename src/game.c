@@ -8882,24 +8882,30 @@ static void draw_stars(void)
     if (wx == WX_FROST || wx == WX_MOON) draw_sky_light(wx == WX_MOON);
 }
 
-/* Mist lies on the bog in patches (Silver, Dec 30: "too thick, make it patches of fog"), flat below and round above, with clear air between them. They slide over each other, more and
- * bigger in fog and thaw, torn by the wind; three flat tones, no dither. front: the low ones before your boots, drawn after you. And on dark and foggy nights a will-o'-the-wisp
+/* Mist lies on the bog in patches (Silver, Dec 30: "too thick, make it patches of fog"), flat below and round above, with clear air between them, more and
+ * bigger in fog and thaw. All go with the wind, the way the snow blows (left): slowly on a calm day, in gusts and fast in a storm, the near ones faster. Three flat tones, no dither. front: the low ones before your boots, drawn after you. And on dark and foggy nights a will-o'-the-wisp
  * (virvatuli) far out. */
 #define BOG_ROW(v) (LIFT + (v))
 static void bog_mist(int front)
 {
-    static const struct { uint8_t foot, tall, step; int8_t slow; } BANK[4] = {{35, 6, 210, 95}, {42, 8, 250, -70}, {48, 7, 190, 52}, {54, 5, 230, -38}};
+    static const struct { uint8_t foot, tall, step, pace; } BANK[4] = {{35, 6, 210, 55}, {42, 8, 250, 75}, {48, 7, 190, 100}, {54, 5, 230, 130}};      /* pace: % of the wind */
+    static uint32_t blown, last;                                 /* 1/1000 px so far, so a change of weather changes the speed and not the place */
     static uint8_t lut[3][256];
     static int had = -1;
     if (cam >= BOG_W || S.under || !TUN.wx_fx) return;
-    int wx = wx_kind(wx_now()), storm = wx == WX_BLIZZARD || wx == WX_NWIND, t = (int)(R.now % 100000000u), east = BOG_W - 30;
+    int wx = wx_kind(wx_now()), storm = wx == WX_BLIZZARD || wx == WX_NWIND, east = BOG_W - 30;
+    if (!front) {
+        int wind = wx == WX_BLIZZARD ? 80 : wx == WX_NWIND ? 55 : wx == WX_SNOW || wx == WX_LOWP ? 12 : wx == WX_FROST || wx == WX_MOON ? 5 : 8;      /* px/s */
+        blown += (uint32_t)(imin((int)(R.now - last), 100) * wind * (60 + wx_noise((int)(R.now % 4000000u), 3500, 71u) * 80 / 255) / 100);
+        last = R.now;
+    }
     int from = wx == WX_FOG ? 140 : wx == WX_THAW || wx == WX_LOWP ? 152 : storm ? 180 : 162;      /* of 255: how much of the bog is clear */
     if (had != wx) for (int i = 0; i < 3; i++) for (int c = 0; c < PAL_COLOURS; c++) lut[i][c] = pal_mix(c, wx == WX_SUN ? 0xd9a7ae : wx == WX_MOON || wx == WX_FROST ? 0x8fa3c8 : 0x98a6bc, 10 + 9 * i);
     had = wx;
     for (int i = front ? 3 : 0; i < (front ? 4 : 3); i++) for (int x = 0; x < SCREEN_W; x++) {
-        int at = cam + x, go = t / (storm ? BANK[i].slow / 6 : BANK[i].slow);
+        int at = cam + x, go = (int)(blown / 500u) * BANK[i].pace / 100;
         if (at >= east) break;
-        int n = (wx_noise(2 * at + go + 9000, BANK[i].step, 61u + (uint32_t)i) * 7 + wx_noise(2 * at + go * 3 / 2 + 9000, 30, 67u + (uint32_t)i)) / 8 - from;
+        int n = (wx_noise(2 * at + go + 9000, BANK[i].step, 61u + (uint32_t)i) * 7 + wx_noise(2 * at + go * 9 / 8 + 9000, 30, 67u + (uint32_t)i)) / 8 - from;
         if (n <= 0) continue;
         n = 70 - imin(n, 70);
         int h = imin(BANK[i].tall * (4900 - n * n) / 4900 + 1, (east - at) / 12), low = h / 4;      /* round, and it runs out towards the woods */
