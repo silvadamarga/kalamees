@@ -3,13 +3,12 @@
 
 band_old.png  OLD FOREST: giant old spruces close up, thick trunks, hanging lichen, deep snow.
 band_mix.png  MIXED WOODS: spruce and birch, white trunks among dark spruces.
-band_bog.png  THE BOG: open raised bog, low twilight sky, stunted bog pines, a watchtower,
-              mossy hummocks and warm open pools; its right end thickens into forest.
+(band_bog.png, THE BOG, is art/scripts/raba.py's since Dec 30.)
 
-Each is 320 x 56 (the bog 480, Dec 23: 160 more columns after its potato field): picture rows 0..55 (sky, treeline, snow). The game draws it over the
+Each is 320 x 56: picture rows 0..55 (sky, treeline, snow). The game draws it over the
 deep-woods strip, whose soil rows (56+) carry on below. Only the 16 base colours are used
 and dithering is kept to a few rows, so the sprites stay small.
-Run: python3 art/scripts/west.py   (writes art/png/band_old.png, band_bog.png)
+Run: python3 art/scripts/west.py   (writes art/png/band_old.png, band_mix.png, band_river.png)
 """
 import os
 import numpy as np
@@ -200,7 +199,6 @@ for cx in (47, 125, 235):
 
 # Silver (Dec 23): the bog a bit larger, in the same style.
 # 160 columns set in at x 216, right after the potato field; what was east of there moved 160 px east.
-# The lava that keeps the snow away glows in the soil below: art/scripts/lava.py.
 CUT, NEW = 216, 160
 river_rng, rng = rng, np.random.default_rng(1223)        # its own dice: the river below stays as it was
 mid = new()
@@ -284,7 +282,7 @@ for x in range(424, BW):
         if n < (x - 424) / 50 - max(0, y - 49) * .07:
             put(bog, x, y, 'W' if y < 47 or (y > 50 and (x * 7 + y * 3) % 5 < 2) else 'S')
 rng = river_rng
-Image.fromarray(bog).save(os.path.join(PNG, 'band_bog.png'))
+# Not saved any more: since Dec 30 the bog is art/scripts/raba.py's. What stands above only keeps the dice of the river below.
 
 # ---------------------------------------------------------------- THE RIVER (v12)
 # Silver (Dec 17): a river between the forests, iced over, for trout. The game draws the
@@ -314,7 +312,7 @@ for sx, sy in ((120, 50), (188, 52)):                     # snowy stones poking 
     for x in range(sx - 2, sx + 3):
         put(riv, x, sy, 'K'); put(riv, x, sy - 1, 'W' if abs(x - sx) < 2 else 'S')
 Image.fromarray(riv).save(os.path.join(PNG, 'band_river.png'))
-print('band_old.png, band_mix.png, band_bog.png, band_river.png', W, 'x', H)
+print('band_old.png, band_mix.png, band_river.png', W, 'x', H)
 
 # ---------------------------------------------------------------- bog birch without snow (v12)
 # The game's birch sprite with its snow turned to leaves and moss: drawn for the bog's trees.

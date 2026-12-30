@@ -617,7 +617,7 @@ function cheats() {
   };
   const act = (a, x = 0, y = 0) => ex.dev_action(a, x, y);
   const skip = (h) => { skew += h * 3600; store.set('kalamees.skew.v1', String(skew)); };
-  const PLACES = ['Bunker', 'Lake', 'Far ice', 'River', 'Wolf', 'Bear cave', 'Sauna', 'Bog', 'Worm room', 'Aquarium', 'Black river'];   /* DA_PLACE's order */
+  const PLACES = ['Bunker', 'Lake', 'Far ice', 'River', 'Wolf', 'Bear cave', 'Sauna', 'Bog', 'Worm room', 'Aquarium', 'Black river', 'Smithy'];   /* DA_PLACE's order */
   const FOOD = [['Raw perch', 1], ['Raw pike', 3], ['Raw trout', 8], ['Raw salmon', 29], ['Raw whitefish', 32], ['Raw ide', 46], ['Raw asp', 50], ['Raw eel', 54], ['Raw wels', 58], ['Cooked perch', 2]];   /* IT_ numbers */
   function show() {
     const top = box.scrollTop; box.textContent = '';
@@ -642,7 +642,7 @@ function cheats() {
     button(c, 'Bottle with a message', () => { if (act(23, 1)) box.hidden = true; });
     const lv = gridOf('Skill levels');
     let maxLv = 30; for (let i = 0, n = ex.dev_count(0); i < n; i++) if (str(ex.dev_name(0, i)) === 'max_lvl') maxLv = ex.dev_get(0, i);
-    ['Fishing', 'Cooking', 'Woodcutting', 'Crafting'].forEach((n, k) => number(lv, n, '', 1, maxLv, () => ex.dev_info(2 + k), (v) => act(18, k, v)));
+    ['Fishing', 'Cooking', 'Woodcutting', 'Crafting', 'Smithing'].forEach((n, k) => number(lv, n, '', 1, maxLv, () => ex.dev_info(k < 4 ? 2 + k : 15), (v) => act(18, k, v)));
     const groups = {};
     for (let i = 0, n = ex.dev_count(1); i < n; i++) if (!ex.dev_ro(1, i)) (groups[str(ex.dev_group(1, i))] ||= []).push(i);
     for (const g in groups) {

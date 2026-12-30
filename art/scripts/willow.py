@@ -7,7 +7,7 @@ import math, os, random
 import numpy as np
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
-HEX = {'K': '0b1020', 'M': '4a2f22', 'O': 'eba06a', 'Y': 'f2c46a', 'L': '8a88b4', 'g': '2f421c', 'G': '6f8a3a'}
+HEX = {'K': '0b1020', 'M': '4a2f22', 'O': 'eba06a', 'Y': 'f2c46a', 'L': '8a88b4', 'g': '3c423a', 'G': '696f49'}
 C = {k: tuple(int(v[i:i + 2], 16) for i in (0, 2, 4)) + (255,) for k, v in HEX.items()}
 W, H = 60, 64
 

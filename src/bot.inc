@@ -35,9 +35,6 @@ static const char *const BC_NAME[NBC] = {"Walking", "Chopping", "Fishing", "Cook
     X("Sled 2", S.tier[UP_SLED] > 1) \
     X("Woodcutting 15 (birch)", lv(S.wc_xp) >= TREE[TR_BIRCH].req) \
     X("Smoke sauna dug", S.sroom == 1) \
-    X("Spruce axe", S.axe > 0) \
-    X("Pine axe", S.axe > 1) \
-    X("Birch axe", S.axe > 2) \
     X("Woodcutting 20 (maple)", lv(S.wc_xp) >= TREE[TR_MAPLE].req) \
     X("Fishing 20 (one more line)", lv(S.fish_xp) >= TUN.line3_lv) \
     X("Cooking 25 (nothing burns)", lv(S.cook_xp) >= TUN.burn_zero_lv) \
@@ -68,11 +65,11 @@ enum { BT_NONE, BT_WOOD, BT_FISH };
 #define NBL 3
 #define FARM_BAGS 3                       /* bags of bone meal at a time */
 #define FARM_KEEP 60                      /* bones it keeps back from the worms */
-#define NWANT 19
-static const uint8_t WANT_NEW[NWANT][2] = {{BR, 0}, {UP_ROD, 1}, {UP_BUCKET, 1}, {UP_SLED, 1}, {BR + 1, 0}, {UP_AXE, 1}, {UP_SPOON, 1}, {UP_ROD, 2}, {BR + 2, 0}, {UP_SLED, 2}, {UP_AXE, 2}, {UP_PACK, 1}, {BL, 0}, {BL + 1, 0}, {UP_SHED, 1}, {BR + 3, 0}, {UP_AXE, 3}, {UP_ROD, 3}, {UP_SLED, 3}};
-static const uint8_t WANT_OLD[NWANT][2] = {{BR, 0}, {UP_SPOON, 1}, {UP_SLED, 1}, {UP_ROD, 1}, {UP_BUCKET, 1}, {BR + 1, 0}, {UP_AXE, 1}, {UP_SLED, 2}, {UP_ROD, 2}, {UP_AXE, 2}, {BR + 2, 0}, {UP_PACK, 1}, {BL, 0}, {BL + 1, 0}, {UP_SHED, 1}, {BR + 3, 0}, {UP_AXE, 3}, {UP_ROD, 3}, {UP_SLED, 3}};
-static const uint8_t WANT_ROOMS[NWANT][2] = {{BR, 0}, {BR + 1, 0}, {BR + 2, 0}, {BL, 0}, {BL + 1, 0}, {BR + 3, 0}, {UP_SLED, 1}, {UP_SPOON, 1}, {UP_ROD, 1}, {UP_BUCKET, 1}, {UP_AXE, 1}, {UP_SHED, 1}, {UP_SLED, 2}, {UP_ROD, 2}, {UP_AXE, 2}, {UP_PACK, 1}, {UP_SLED, 3}, {UP_AXE, 3}, {UP_ROD, 3}};
-static const uint8_t WANT_FISH[NWANT][2] = {{BR, 0}, {UP_ROD, 1}, {UP_SPOON, 1}, {UP_BUCKET, 1}, {UP_ROD, 2}, {UP_PACK, 1}, {UP_ROD, 3}, {UP_SLED, 1}, {UP_AXE, 1}, {BR + 1, 0}, {BR + 2, 0}, {BL, 0}, {BL + 1, 0}, {UP_SLED, 2}, {UP_AXE, 2}, {BR + 3, 0}, {UP_SHED, 1}, {UP_SLED, 3}, {UP_AXE, 3}};
+#define NWANT 15                          /* no smithy yet, so not the sled's last two */
+static const uint8_t WANT_NEW[NWANT][2] = {{BR, 0}, {UP_ROD, 1}, {UP_BUCKET, 1}, {UP_SLED, 1}, {BR + 1, 0}, {UP_SPOON, 1}, {UP_ROD, 2}, {BR + 2, 0}, {UP_SLED, 2}, {UP_PACK, 1}, {BL, 0}, {BL + 1, 0}, {UP_SHED, 1}, {BR + 3, 0}, {UP_ROD, 3}};
+static const uint8_t WANT_OLD[NWANT][2] = {{BR, 0}, {UP_SPOON, 1}, {UP_SLED, 1}, {UP_ROD, 1}, {UP_BUCKET, 1}, {BR + 1, 0}, {UP_SLED, 2}, {UP_ROD, 2}, {BR + 2, 0}, {UP_PACK, 1}, {BL, 0}, {BL + 1, 0}, {UP_SHED, 1}, {BR + 3, 0}, {UP_ROD, 3}};
+static const uint8_t WANT_ROOMS[NWANT][2] = {{BR, 0}, {BR + 1, 0}, {BR + 2, 0}, {BL, 0}, {BL + 1, 0}, {BR + 3, 0}, {UP_SLED, 1}, {UP_SPOON, 1}, {UP_ROD, 1}, {UP_BUCKET, 1}, {UP_SHED, 1}, {UP_SLED, 2}, {UP_ROD, 2}, {UP_PACK, 1}, {UP_ROD, 3}};
+static const uint8_t WANT_FISH[NWANT][2] = {{BR, 0}, {UP_ROD, 1}, {UP_SPOON, 1}, {UP_BUCKET, 1}, {UP_ROD, 2}, {UP_PACK, 1}, {UP_ROD, 3}, {UP_SLED, 1}, {BR + 1, 0}, {BR + 2, 0}, {BL, 0}, {BL + 1, 0}, {UP_SLED, 2}, {BR + 3, 0}, {UP_SHED, 1}};
 
 /* The play styles. A new one is one line here; the page and the tool find it by themselves. */
 enum { BF_NEED, BF_WOOD, BF_FISH, BF_LINES };   /* what it goes out for: what is short, wood first, fish first, only its baited lines */
@@ -216,7 +213,6 @@ static int bot_want(void)              /* UP_ or BR + room, -1 nothing left it c
         if (w[0] >= BL ? w[0] > BL && !low_dug(w[0] - BL - 1) : w[0] >= BR && S.rooms != w[0] - BR) continue;
         if (w[0] < BR && w[0] != UP_SPOON && (lv(S.craft_xp) < recipe(w[0])->lv || lv(S.wc_xp) < wood_need(w[0]))) continue;
         want_cost(w[0], need, &bones);
-        if (w[0] == UP_AXE && S.bones < bones) continue;   /* so many bones come with the meals: it doesn't eat its winter store for them */
         for (int k = 0; k < 3; k++) if (need[k] && lv(S.wc_xp) < TREE[k].req && room_logs(k) < need[k]) ok = 0;
         if (ok) return w[0];
     }

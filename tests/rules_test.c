@@ -337,7 +337,7 @@ static void werewolf_roams(void)
         CHECK(lo >= CAVE_L + 36 && lo < CAVE_L + 60);
         CHECK(k ? hi > CAVE_X && hi < CAVE_R - 36 : hi <= BEAR_HOME + BEAR_RANGE + 2);
     }
-    S.under = 1; set_px(CAVE_X); R.were.xf = CAVE_X << 8; R.were_mad = 0;
+    S.under = 1; set_px(CAVE_X); R.were.xf = CAVE_X << 8; R.were_mad = 0; R.were.moving = 0; R.were.until = R.now + 3000;      /* standing still, whatever the dice said before */
     R.act = ACT_CLIMB_DOWN; were_update(20, CAVE_X); CHECK(!R.were_mad);
     R.act = ACT_NONE; were_update(20, CAVE_X); CHECK(R.were_mad);
     S.under = 0; S.were = 1; S.were_hits = 0; were_update(20, CAVE_X); CHECK(!R.were_mad && R.were.xf >> 8 == CAVE_X && R.were.dir < 0);
@@ -1008,6 +1008,7 @@ static void ide_lives_in_the_lake(void)
     black_hole();
     S.nholes = 2; S.holes[1] = S.holes[0]; S.holes[1].x = OFS + 700;
     S.holes[0].kfish = S.holes[1].kfish = F_IDE;
+    for (int i = 0; i < 2; i++) S.holes[i].x = (int16_t)(S.holes[i].x - BOG_OLD);      /* where they were before the open raba (v56) */
     static const Item none[V51_PACK];
     migrate(50, none);
     CHECK(S.holes[0].kfish == F_EEL && S.holes[1].kfish == F_IDE);
@@ -1077,19 +1078,23 @@ static void tent_stove_fries(void)
 static void axes_one_by_one(void)
 {
     winter();
-    S.rooms = 1; S.box[TR_SPRUCE] = S.box[TR_PINE] = S.box[TR_BIRCH] = S.box_maple = 60; S.bones = 1000; S.silver = 0;
+    S.rooms = 1; S.box[TR_SPRUCE] = S.box[TR_PINE] = S.box[TR_BIRCH] = S.box_maple = 60; S.bones = 1000; S.silver = 0; S.bars = 20; S.craft_xp = 1000000;
     CHECK(S.axe == 0 && tier_max(UP_AXE) == NAXE && swing_pct() == 100);
     for (int t = 1; t <= NAXE; t++) {
         const Recipe *q = recipe(UP_AXE);
-        int l = axe_lv(t), bones = S.bones, logs = box_total();
+        int l = axe_lv(t), bones = S.bones, logs = box_total(), bars = S.bars, iron = iron_cost(UP_AXE), xp = LVL_XP * (q->lv - 1) * (q->lv - 1);
         CHECK(l > (t > 1 ? axe_lv(t - 1) : 1) && l <= TUN.max_lvl);
         S.wc_xp = LVL_XP * (l - 1) * (l - 1) - 1;
         CHECK(!can_craft(UP_AXE, 0));
         S.wc_xp++;
         if (t == NAXE) { CHECK(!can_craft(UP_AXE, 0)); S.silver = (uint8_t)TUN.silver_per_axe; }
-        CHECK(can_craft(UP_AXE, 0));
+        CHECK((iron > 0) == (t < NAXE));
+        if (q->lv > 1) { S.smith_xp = xp - 1; CHECK(!can_craft(UP_AXE, 0)); }
+        S.smith_xp = xp; CHECK(can_craft(UP_AXE, 0));      /* Smithing, not Crafting */
+        if (iron) { S.bars = (uint16_t)(iron - 1); CHECK(!can_craft(UP_AXE, 0)); S.bars = (uint16_t)bars; }
         S.bones = (uint16_t)(q->bones - 1); CHECK(!can_craft(UP_AXE, 0)); S.bones = (uint16_t)bones;
         craft_finish(UP_AXE);
+        CHECK(S.bars == bars - iron && S.smith_xp == xp + q->xp && S.craft_xp == 1000000);
         CHECK(S.axe == t && S.bones == bones - q->bones && box_total() == logs - q->spruce - q->pine - q->birch - q->maple);
         CHECK(swing_pct() == 100 + t * TUN.axe_fast_pct);
     }
@@ -1463,7 +1468,7 @@ static void keep_or_let_go(void)
 /* B stops what he does: nothing is used up and nothing comes of it. */
 static void b_stops(void)
 {
-    static const uint8_t ACT[] = {ACT_FIBRE, ACT_LIFT, ACT_CRAFT, ACT_SMOKE, ACT_HANG, ACT_WATER, ACT_MINE, ACT_TREASURE, ACT_FEED, ACT_BAIT};
+    static const uint8_t ACT[] = {ACT_FIBRE, ACT_LIFT, ACT_CRAFT, ACT_SMOKE, ACT_HANG, ACT_WATER, ACT_MINE, ACT_TREASURE, ACT_FEED, ACT_BAIT, ACT_IRON};
     winter(); S.fibres = 0; S.sled_water = 0; S.worms = 3; S.npack = 1; S.pack[0] = (Item){.k = IT_PR, .cm = 15};
     for (int i = 0; i < (int)sizeof ACT; i++) {
         Save was = S;
@@ -1582,8 +1587,8 @@ static void smoke_sauna(void)
     int logs = S.box[TR_BIRCH]; press(BTN_DOWN); CHECK(R.act == ACT_SAUNA && S.box[TR_BIRCH] == logs);   /* so back in costs nothing */
     S.energy = ENERGY_MAX - 1; ms_go(SAUNA_MS); m_clock += 2; frames(3); CHECK(!R.act && S.energy == ENERGY_MAX);
     press(BTN_DOWN); CHECK(!R.act);                                             /* not weary */
-    S.ore = 3; int had = S.silver; press(BTN_DOWN); CHECK(R.act == ACT_SAUNA && !S.ore && S.silver == had + 3);   /* until the smelting has its own room */
-    press(BTN_B); frames(2); minutes(TUN.sauna_min); CHECK(!S.sauna);
+    S.ore = 3; press(BTN_DOWN); CHECK(!R.act && S.ore == 3); S.ore = 0;         /* the ore is smelted in the smithy (Dec 30) */
+    minutes(TUN.sauna_min); CHECK(!S.sauna);
     put_raw(F_PIKE, 3000); S.box[TR_BIRCH] = 0; S.box[TR_SPRUCE] = 2;            /* the same room smokes */
     press(BTN_A); CHECK(R.act == ACT_SMOKE); ms_go(3000); CHECK(S.nsmoke == 1 && sauna_fire());
     S.energy = 0; press(BTN_DOWN); CHECK(!R.act);                               /* no birch */
@@ -1635,8 +1640,96 @@ static void tent_by_hand(void)
     press(BTN_DOWN); press(BTN_B); ms_go(5000); CHECK(!R.act && S.nsled == 2);
 }
 
+static void bog_iron_is_dug(void)
+{
+    winter(); set_px(IRON_X[1] - 5);
+    press(BTN_A); ms_go(1500); CHECK(R.act == ACT_IRON && px() == IRON_X[1] - IRON_SIDE && S.face == 1);
+    press(BTN_B); CHECK(!R.act && !S.iron && !S.iron_wait[1]);                                   /* stopped: nothing dug */
+    press(BTN_A); ms_go(TUN.iron_ms + 1500); CHECK(!R.act && S.iron == 1 && S.iron_wait[1] > TUN.iron_back_min - 5 && !S.iron_wait[0]);
+    press(BTN_A); ms_go(500); CHECK(!R.act && S.iron == 1);                                      /* none there now */
+    S.iron_wait[1] = 1; minutes(2); CHECK(!S.iron_wait[1]);
+    set_px(IRON_X[5] + 3); press(BTN_A); ms_go(TUN.iron_ms + 1500); CHECK(S.iron == 2 && S.iron_wait[5] && S.face == -1);
+    S.ore_bin = 4; S.bars = 5; beast_got_you("X", 0); CHECK(!S.iron && S.ore_bin == 4 && S.bars == 5);       /* what is at home stays */
+}
+static void smithy_smelts(void)
+{
+    winter(); S.under = 2; S.altar = S.sroom = S.wroom = 1; S.box[TR_PINE] = 40; S.box[TR_BIRCH] = 40; set_px(WORMS_X + 40);
+    CHECK(at_wbed(px()) && lroom_dig_at(px()) < 0); set_px(WORMS_X + 10); CHECK(lroom_dig_at(px()) == LR_SMITH);
+    press(BTN_A); press(BTN_A); CHECK(R.act == ACT_DIG && S.smithy == 2); ms_go(4000);
+    CHECK(S.smithy == 1 && S.box[TR_PINE] == 40 - TUN.smith_pine && S.box[TR_BIRCH] == 40 - TUN.smith_birch && low_left() < WORMS_X);
+    set_px(WORMS_X + 10); CHECK(lroom_dig_at(px()) < 0 && at_wbed(px())); set_px(SMITH_X + 40); CHECK(at_smith(px()) && !at_anvil(px()) && !at_wbed(px()));
+    S.box[TR_PINE] = S.box[TR_BIRCH] = S.box_maple = 0; S.box[TR_SPRUCE] = 5; S.iron = 11; S.ore = 0;
+    press(BTN_A); CHECK(R.act == ACT_SMELT && !S.iron && S.ore_bin == 11 - 2 * TUN.smelt_ore && S.sm_iron == 2 && S.box[TR_SPRUCE] == 5 - 2 * TUN.smelt_logs); ms_go(1500);
+    minutes(TUN.smelt_min - 1); CHECK(S.sm_iron == 2 && !S.got_iron); minutes(1); CHECK(S.sm_iron == 1 && S.got_iron == 1);
+    S.box[TR_SPRUCE] = 30; S.ore = 2; S.ore_bin = (uint16_t)TUN.smelt_ore; int silver = S.silver;
+    minutes(1); press(BTN_A); CHECK(!R.act && S.bars == 1 && !S.got_iron && S.smith_xp == TUN.smelt_xp && !S.craft_xp);             /* the ready one first */
+    press(BTN_A); CHECK(R.act == ACT_SMELT && !S.ore && S.sm_sil == 2 && S.sm_iron == 2 && S.sm_now == 1); ms_go(1500);           /* the iron in the fire is finished, then the silver */
+    int wait = smelt_wait(); minutes(TUN.smelt_min - 1); CHECK(S.got_iron == 1 && !S.got_sil); minutes(2 * TUN.smelt_sil_min); CHECK(S.got_sil == 2 && S.sm_iron == 1);
+    minutes(wait - TUN.smelt_min + 1 - 2 * TUN.smelt_sil_min); CHECK(!smelt_on() && S.got_iron == 2);
+    press(BTN_A); CHECK(S.bars == 3 && S.silver == silver + 2);
+    S.ore_bin = 100; S.box[TR_SPRUCE] = 60; press(BTN_A); CHECK(S.sm_iron == TUN.smelt_max); ms_go(1500); int bin = S.ore_bin; press(BTN_A); CHECK(!R.act && S.ore_bin == bin);   /* full */
+    S.sm_iron = 0; S.sm_now = 0; S.box[TR_SPRUCE] = 1; press(BTN_A); CHECK(!R.act && !S.sm_iron && S.box[TR_SPRUCE] == 1);        /* too few logs */
+}
+static void smithy_forges(void)
+{
+    winter(); S.under = 2; S.altar = S.sroom = S.wroom = S.smithy = 1; S.bars = 30; set_px(ANVIL_X); CHECK(at_anvil(px()));
+    press(BTN_A); CHECK(R.craft_open == 3); R.forge_sel = 3; press(BTN_A); CHECK(!R.act && S.bars == 30);                         /* the auger wants Smithing 5, */
+    S.craft_xp = 1000000; press(BTN_A); CHECK(!R.act); S.craft_xp = 0; S.smith_xp = 1000000; int left = 30;                       /* Crafting is no help */
+    S.arrows = 12; S.sil_arrows = 0; S.silver = 1; R.forge_sel = 2; press(BTN_A); CHECK(R.act == ACT_FORGE); ms_go(TUN.forge_ms + 1500);
+    CHECK(S.sil_arrows == TUN.silver_tips && !S.silver && !S.craft_xp && S.smith_xp > 1000000);                                    /* silver arrowheads here, */
+    for (int i = 0; i < NBENCH; i++) CHECK(!forged(CRAFT_ORDER[i]));                                                               /* not at the bench */
+    for (int i = 0; i < NFORGE; i++) { int u = FORGE_ORDER[i]; if (u == UP_TIPS || u == UP_AXE) continue;
+        int cost = iron_cost(u); if (u == UP_SLED2) S.tier[UP_SLED] = SLED_BENCH, S.box[TR_BIRCH] = 6;
+        R.craft_open = 0; press(BTN_A); R.forge_sel = (uint8_t)i; press(BTN_A); CHECK(R.act == ACT_FORGE && S.bars == left);
+        if (u == UP_AUGER) { press(BTN_B); CHECK(!R.act && S.bars == left && !S.auger); press(BTN_A); press(BTN_A); }             /* stopped: no iron used */
+        ms_go(TUN.forge_ms + 1500); left -= cost; CHECK(!R.act && S.bars == left);
+    }
+    CHECK(S.iron_heads == TUN.heads_made && S.auger && S.spade && S.plate);
+    press(BTN_A); R.forge_sel = NFORGE - 1; press(BTN_A); CHECK(!R.act && S.bars == left); press(BTN_B); CHECK(!R.craft_open);   /* once */
+    S.energy = 0; CHECK(tired_pct() == 50); S.energy = ENERGY_MAX;
+    int day = 0, plain = 0; for (int i = 0; i < 10000; i++) { S.t++; day += burn_min(home_pct(100)); plain += burn_min(100); }
+    CHECK(iabs(day * (100 + TUN.plate_pct) - plain * 100) < plain * 2);
+    int broke = 0; S.iron_heads = 99; for (int i = 0; i < 600; i++) { S.nlying = 0; arrow_end(OFS + 700, 0); } broke = 99 - S.iron_heads; CHECK(broke > 30 && broke < 95);
+    R.arr_sil = 1; int heads = S.iron_heads; for (int i = 0; i < 40; i++) { R.arr_sil = 1; S.nlying = 0; arrow_end(OFS + 700, 0); } CHECK(S.iron_heads == heads);   /* silver tips are no iron */
+    for (int k = 0; k < 2; k++) {                                                                                                 /* a hole: slower by hand, with the auger as fast as before */
+        winter(); S.auger = (uint8_t)k; S.nholes = 0; set_px(OFS + 950); press(BTN_A);
+        CHECK(R.act == ACT_DRILL && iabs((int)R.phase_ms - (k ? 676 : 3076)) <= 1);
+    }
+    winter(); S.spade = 1;
+    S.under = 0; S.iron = 0; set_px(IRON_X[1] - 5); press(BTN_A); ms_go(TUN.iron_ms + 2500); CHECK(S.iron == 1 + TUN.spade_ore);
+}
+
+/* The sled's first two tiers are the workbench's, the last two the anvil's, in that order and each paid its own way; a save with all four keeps them. */
+static void sled_is_forged_on(void)
+{
+    winter(); S.under = 1; S.rooms = NROOMS; S.box[TR_SPRUCE] = 6; S.box[TR_PINE] = 6; S.box[TR_BIRCH] = 14; S.bars = 8; S.silver = 6; S.smith_xp = 1000000;
+    CHECK(!can_craft(UP_SLED2, 0)); S.craft_xp = 1000000; int c = S.craft_xp;
+    for (int t = 1; t <= SLED_BENCH; t++) { craft_finish(UP_SLED); CHECK(S.tier[UP_SLED] == t && S.craft_xp > c && S.smith_xp == 1000000); c = S.craft_xp; }
+    CHECK(!can_craft(UP_SLED, 0) && S.bars == 8 && S.box[TR_BIRCH] == 14); craft_finish(UP_SLED); CHECK(S.tier[UP_SLED] == SLED_BENCH);
+    craft_finish(UP_SLED2); CHECK(S.tier[UP_SLED] == 3 && S.bars == 8 - TUN.sled3_iron && S.silver == 6 && S.box[TR_BIRCH] == 8 && S.craft_xp == c && S.smith_xp > 1000000);
+    craft_finish(UP_SLED2); CHECK(S.tier[UP_SLED] == NSLED && !S.bars && S.silver == 6 && !S.box[TR_BIRCH] && sled_cap() == MAX_SLED && !can_craft(UP_SLED2, 0));
+}
+/* Into the bog he goes without the sled: it stays at SLED_STOP, never jumps on the way there or back, and follows again once he is past it. */
+static void sled_waits_by_the_bog(void)
+{
+    winter(); S.under = 0;
+    S.face = -1;
+    for (int x = MIX_X + 100, was = sled_x(x); x > 20; x--) {
+        int at = sled_left(x) ? SLED_STOP : sled_x(x);
+        CHECK(at >= SLED_STOP && iabs(at - was) <= 1); was = at;
+        if (x < BOG_W) CHECK(sled_left(x));
+    }
+    S.face = 1;
+    for (int x = 20, was = SLED_STOP; x < MIX_X + 100; x++) {
+        int at = sled_left(x) ? SLED_STOP : sled_x(x);
+        CHECK(at >= SLED_STOP && iabs(at - was) <= 1); was = at;
+    }
+    CHECK(!sled_left(MIX_X + 100));
+    S.under = 1; CHECK(!sled_left(BOG_W - 50));
+}
 int main(void)
 {
+    bog_iron_is_dug();
     newer_save_stays_offline();
     harsh_and_back_is_harsh();
     easier_is_not_harsh();
@@ -1699,6 +1792,10 @@ int main(void)
     hardcore_pick();
     hardcore_one_life();
     easy_becomes_normal();
+    smithy_smelts();
+    smithy_forges();
+    sled_is_forged_on();
+    sled_waits_by_the_bog();
     printf("rules: %d checks, %d wrong\n", checks, bad);
     return bad > 0;
 }

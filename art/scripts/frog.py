@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The frog by the bog's warm pool (Silver, Dec 23: "add a frog to the bog"). Awake: the lava keeps its pool open.
+"""The frog by the bog's warm pool (Silver, Dec 23: "add a frog to the bog"). Awake: the pool never freezes.
 
 png/frog.png  5 frames of 16x10, facing right, bottom row = the ground line: sitting, blinking, croaking (throat out),
               leaping, and in the water with only the eyes and the back showing. game.c draw_frog picks them.

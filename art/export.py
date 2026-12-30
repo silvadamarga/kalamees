@@ -38,7 +38,7 @@ PAL += [(c >> 16, c >> 8 & 255, c & 255) for c in UI.values()]
 LUT = {c: i for i, c in enumerate(PAL)}
 # A colour nobody could tell from one the palette has becomes that one: CIE Lab, this far apart. Not the ones the game asks for (pal_find).
 SAME = 1.5
-ROUGH = {'i_%s.png' % n: 9 for n in ('meal', 'ore', 'bar', 'cord', 'fibre', 'arrow', 'tip', 'fat')}      # small ones make do with what is near
+ROUGH = {'i_%s.png' % n: 9 for n in ('meal', 'ore', 'bar', 'cord', 'fibre', 'arrow', 'tip', 'fat', 'iron', 'head', 'hammer')}      # small ones make do with what is near
 KEY = 255          # transparent sprite pixel (GFX_KEY); never a colour
 SHADE_LEVELS = 3   # gfx_light() steps each way
 MAX_COLOURS = 255
@@ -84,13 +84,13 @@ SPRITES = [
     ('tree_spruce', 'tree_spruce.png'), ('tree_birch', 'tree_birch.png'), ('tree_pine', 'tree_pine.png'),
     ('tree_maple', 'tree_maple.png'),   # art/scripts/maple.py (Silver: maple, Woodcutting 20)
     ('stump', 'stump.png'), ('hole', 'hole.png'), ('tipup_down', 'tipup_down.png'), ('tipup_up', 'tipup_up.png'),
-    ('sled_l', 'sled_l.png'), ('sled_r', 'sled_r.png'), ('log', 'log.png'),
+    ('sled_l', 'sled_l.png'), ('sled_r', 'sled_r.png'), ('sled4_l', 'sled4_l.png'), ('sled4_r', 'sled4_r.png'), ('log', 'log.png'),   # sled4: art/scripts/sled.py
     ('heart', 'heart.png'), ('heart_empty', 'heart_empty.png'), ('food', 'food.png'),
     ('flame', 'flame.png'), ('flame_out', 'flame_out.png'), ('energy', 'energy.png'),
     # bunker rooms (art/bunker.py), stamped into the world picture in dig order, and the dig face
     ('room_workshop', 'room_workshop.png'), ('room_shed', 'room_shed.png'), ('room_cellar', 'room_cellar.png'),
     ('room_smoke', 'room_smoke.png'), ('room_still', 'room_still.png'), ('room_face', 'room_face.png'), ('room_radio', 'room_radio.png'), ('room_bed', 'room_bed.png'),
-    ('room_aqua', 'room_aqua.png'), ('room_altar', 'room_altar.png'), ('room_worms', 'room_worms.png'),   # the lower floor's side rooms (art/bunker.py aqua)
+    ('room_aqua', 'room_aqua.png'), ('room_altar', 'room_altar.png'), ('room_worms', 'room_worms.png'), ('room_smithy', 'room_smithy.png'),   # the lower floor's side rooms (art/bunker.py aqua)
     # western woods backdrops (art/scripts/west.py), drawn over the deep-woods strip's top rows
     # art/scripts/cave.py: the cavern in pieces, its shaft and mouth, things placed in it
     ('cave_end_top', 'cave_end_top.png'), ('cave_end_bot', 'cave_end_bot.png'), ('cave_mid_top', 'cave_mid_top.png'),
@@ -106,9 +106,12 @@ SPRITES = [
     # things under the western woods (art/scripts/under.py)
     ('u_bear', 'u_bear.png'), ('u_fox', 'u_fox.png'), ('u_roots', 'u_roots.png'), ('u_antler', 'u_antler.png'),
     ('u_hoard', 'u_hoard.png'), ('u_sword', 'u_sword.png'), ('u_frog', 'u_frog.png'),
-    ('u_lava', 'u_lava.png'), ('i_worm', 'i_worm.png'),   # art/scripts/lava.py (Silver: lava under the bog, worms)
+    ('i_worm', 'i_worm.png'),   # art/scripts/compost.py
+    ('bed_bog', 'bed_bog.png'), ('bed_bog_low', 'bed_bog_low.png'),   # art/scripts/raba.py: the peat under the bog
+    ('bog_iron', 'bog_iron.png'),   # art/scripts/bog_iron.py
     ('i_meal', 'i_meal.png'), ('i_ore', 'i_ore.png'), ('i_bar', 'i_bar.png'), ('i_cord', 'i_cord.png'),
-    ('i_fibre', 'i_fibre.png'), ('i_arrow', 'i_arrow.png'), ('i_tip', 'i_tip.png'), ('i_fat', 'i_fat.png'),   # art/scripts/pack_icons.py
+    ('i_fibre', 'i_fibre.png'), ('i_arrow', 'i_arrow.png'), ('i_tip', 'i_tip.png'), ('i_fat', 'i_fat.png'),
+    ('i_iron', 'i_iron.png'), ('i_head', 'i_head.png'), ('i_hammer', 'i_hammer.png'),   # art/scripts/pack_icons.py
     ('tent', 'tent.png'),   # art/scripts/tent.py (Silver: the ice fishing tent)
     ('bucket', 'bucket.png'), ('bucket_e', 'bucket_e.png'), ('bucket_s', 'bucket_s.png'), ('bucket_se', 'bucket_se.png'),   # art/scripts/bucket.py (Silver: a tin bucket)
 ]
@@ -118,7 +121,8 @@ OPTIONAL_ANIMS = ['neighbour_jig', 'fox_trot', 'raven_hop']
 EXTRA_ANIMS = [('river_npc', 'people/river_npc.png', 4, 700, 1, 12, 27),   # (Silver)
                ('sleep', 'people/sleep.png', 4, 700, 1, 0, 19),   # art/sleep.py
                ('potato', 'potato.png', 6, 1000, 0, 8, 15),
-               ('compost', 'compost.png', 6, 1000, 0, 27, 22), ('worm', 'worm.png', 2, 600, 1, 0, 0),   # art/scripts/lava.py
+               ('compost', 'compost.png', 6, 1000, 0, 27, 22), ('worm', 'worm.png', 2, 600, 1, 0, 0),   # art/scripts/compost.py
+               ('iron_pit', 'iron_pit.png', 4, 1000, 0, 14, 3),   # art/scripts/bog_iron.py
                ('willow', 'willow.png', 2, 1000, 0, 30, 63),   # art/scripts/willow.py
                ('frog', 'frog.png', 5, 1000, 0, 7, 9),   # art/scripts/frog.py
                ('boat', 'boat.png', 1, 1000, 0, 24, 18),   # art/scripts/boat.py
@@ -126,6 +130,7 @@ EXTRA_ANIMS = [('river_npc', 'people/river_npc.png', 4, 700, 1, 12, 27),   # (Si
                ('bottle', 'bottle.png', 1, 1000, 0, 3, 0),   # art/scripts/bottle.py
                ('lure', 'lure.png', 8, 1000, 0, 0, 0), ('lure_line', 'lure_line.png', 24, 1000, 0, 4, 15), ('lures', 'lures.png', 9, 1000, 0, 0, 0),   # art/scripts/lure.py
                ('birds', 'birds.png', 8, 1000, 0, 4, 5),   # art/scripts/birds.py
+               ('raven_fly', 'raven_fly.png', 4, 90, 1, 13, 18),   # art/scripts/raven.py
                ('chest', 'chest.png', 1, 1000, 0, 9, 12), ('hatchet', 'hatchet.png', 1, 1000, 0, 6, 12),   # art/scripts/treasure.py
                ('hatch', 'hatch.png', 6, 1000, 0, 12, 27),   # art/scripts/hatch.py: the bunker's hatch, outside, open .. shut
                ('axe', 'people/axe.png', 8, 150, 1, 20, 40),

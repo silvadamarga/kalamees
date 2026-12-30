@@ -433,7 +433,32 @@
     X(ore_pieces,          3, "Silver", "Pieces of ore in the silver veins in the bear's cave") \
     X(ore_regrow_min,    120, "Silver", "Mined out veins have silver again after (game min; Silver, Dec 23: 2 h, was a day)") \
     X(mine_ms,         10400, "Silver", "Breaking off one piece of ore takes (ms, before act_speed_pct) (Silver, Dec 23: longer, was 2400)") \
-    X(silver_per_tips,     1, "Silver", "Silver one batch of arrow tips takes") \
+    X(iron_back_min,     240, "Bog iron", "A lump of bog iron dug up is there again after (game min; Claude's number)") \
+    X(iron_ms,          4200, "Bog iron", "Digging up a lump of bog iron takes (ms), three spadefuls (Claude's number)") \
+    X(smith_pine,         12, "Smithy", "Digging the smithy: pine logs (all of this section: Dec 30, numbers Claude's)") \
+    X(smith_birch,        10, "Smithy", "Digging the smithy: birch logs") \
+    X(smelt_ore,           1, "Smithy", "Bog iron in one iron (Silver, Dec 30: each ore gives one iron; was 3)") \
+    X(smelt_logs,          2, "Smithy", "Logs to smelt one iron, any wood") \
+    X(smelt_min,          60, "Smithy", "One iron takes (game min), also with the game off") \
+    X(smelt_max,           6, "Smithy", "Irons the furnace takes in a row") \
+    X(smelt_sil_logs,      1, "Smithy", "Logs to smelt one piece of silver ore") \
+    X(smelt_sil_min,      10, "Smithy", "One silver takes (game min); the silver goes first") \
+    X(smelt_xp,           40, "Smithy", "Smithing XP for each iron smelted, when you take it") \
+    X(smelt_sil_xp,       20, "Smithy", "...and for each silver") \
+    X(forge_ms,         5040, "Smithy", "Forging takes (ms), six blows") \
+    X(heads_iron,          1, "Smithy", "Iron for a batch of arrowheads") \
+    X(heads_made,         10, "Smithy", "Arrowheads in a batch") \
+    X(arrow_iron_pct,     10, "Smithy", "% of shot arrows with an iron head that break, and the head with them (arrow_loss_pct without)") \
+    X(auger_iron,          3, "Smithy", "Iron for the ice auger") \
+    X(drill_ms,         4000, "Smithy", "Drilling a hole takes (ms, before act_speed_pct) without the ice auger: 3.1 s on screen (Silver, Dec 30: slower, was 1760, 1.35 s; number Claude's)") \
+    X(auger_pct,          22, "Smithy", "With it a hole takes this % of the time: 0.7 s, as when drill_ms was 1760 and this 50") \
+    X(spade_iron,          4, "Smithy", "Iron for the spade") \
+    X(spade_ore,           1, "Smithy", "With it so much more bog iron from each lump") \
+    X(sled3_iron,          3, "Smithy", "Iron for the sled's 3rd upgrade (forged since Dec 30, Silver; how much iron is Claude's)") \
+    X(sled4_iron,          5, "Smithy", "...and the 4th (it took 6 silver too until Dec 30; Silver: too much)") \
+    X(plate_iron,          8, "Smithy", "Iron for the stove plate") \
+    X(plate_pct,          15, "Smithy", "With it the logs in the stove at home burn this % longer") \
+    X(silver_per_tips,     1, "Silver", "Silver one batch of arrowheads takes") \
     X(silver_tips,        10, "Silver", "Plain arrows one batch tips with silver, fewer if you have fewer (each fells a wolf; Silver, Dec 23: 10, was 3)") \
     X(silver_per_store,    3, "Silver", "Silver the last fish cellar and woodshed upgrades take, each (Silver, Dec 23; number Claude's)") \
     X(axe1_lv,             8, "Axe", "Woodcutting level for the spruce axe (the axes: Silver, Dec 26, an idea from RuneScape; numbers Claude's)") \
@@ -441,11 +466,14 @@
     X(axe3_lv,            18, "Axe", "...the birch axe") \
     X(axe4_lv,            23, "Axe", "...the maple axe") \
     X(axe5_lv,            28, "Axe", "...the silver axe") \
+    X(axe1_iron,           1, "Axe", "Iron the spruce axe takes (the axes are forged since Dec 30, Silver; how much iron is Claude's)") \
+    X(axe2_iron,           1, "Axe", "...the pine axe") \
+    X(axe3_iron,           2, "Axe", "...the birch axe") \
+    X(axe4_iron,           4, "Axe", "...the maple axe; the silver one takes silver") \
     X(axe_fast_pct,        8, "Axe", "Each axe swings this % faster, on top of Kalev's hatchet") \
     X(axe_log_pct,         8, "Axe", "Each axe adds this % chance that a log comes with another one, with its XP") \
     X(silver_per_axe,      4, "Silver", "Silver the silver axe takes") \
     X(silver_per_pack,     4, "Silver", "Silver the last pack upgrade takes (Dec 26; number Claude's)") \
-    X(silver_per_sled,     6, "Silver", "Silver the last sled upgrade takes (Silver, Dec 24)") \
     X(wolf_arrows,         3, "Hunting", "Arrows it takes to bring the wolf down") \
     X(hare_flee_px,       56, "Hunting", "A hare bolts when you come this close (px)") \
     X(wolf_stare_px,     100, "Hunting", "The wolf stops and stares when you are this close (px)") \
@@ -500,7 +528,6 @@
     X(potato_food_min,    45, "Potatoes", "Baked potato = this many minutes of warm drain") \
     X(cook_potato_xp,      4, "Potatoes", "Cooking XP for baking a potato") \
     /* the compost pile in the bog (Silver, Dec 23: worms that make the kirp fast; 5 a pile and 1 h are Silver's numbers) */ \
-    X(lava_glow,          75, "View", "Light the lava under the bog throws on the soil, % (0 = none)") \
     X(worm_dig,            5, "Fishing", "Worms in the compost pile for its bones, and for every fish (Silver, Dec 26: any number of fish)") \
     X(compost_bones,       5, "Fishing", "Bones the empty compost pile takes, or fish instead (Silver, Dec 25: it needs food like the worm room; number as there)") \
     X(meal_worms,         10, "Fishing", "Fat worms from a bag of bone meal, in the compost pile or the worm bed (Silver, Dec 26; numbers Claude's)") \
