@@ -1439,6 +1439,7 @@ static void winter_away(void);
 static void arrow_drop(void);
 void game_suspend(void) { arrow_drop(); save_now(); winter_away(); }
 int game_lang(void) { return S.lang; }
+void game_set_lang(int et) { S.lang = et != 0; R.msg[0] = 0; R.dirty = 1; }
 
 SMALL_CODE
 /* ------------------------------------------------------------------ simulation */
@@ -6276,7 +6277,7 @@ static void input(uint32_t dt)
             else if (it[R.menu_sel] == MI_NAME) name_open();      /* comes back to the menu too */
             else if (it[R.menu_sel] == MI_CODE) R.code_pop = 1;   /* B comes back to the menu */
             else if (it[R.menu_sel] == MI_CHARACTER) { R.menu_open = 0; R.char_open = 1; R.char_sel = 0; }
-            else if (it[R.menu_sel] == MI_LANG) { S.lang = !S.lang; R.msg[0] = 0; R.dirty = 1; }
+            else if (it[R.menu_sel] == MI_LANG) game_set_lang(!S.lang);
             else if (it[R.menu_sel] == MI_MODE) {   /* normal -> harsh -> easy, any time (Silver); it counts at once, the hearts when the menu shuts */
                 static const uint8_t NEXT[3] = {2, 0, 1};
                 S.mode = NEXT[S.mode % 3]; R.dirty = 1;
@@ -10925,7 +10926,7 @@ static void draw_name(void)
     if (st == 1) gfx_text_center(160, 152, "LOOKING...", C_Y);
     else if (st == 2) gfx_text_center(160, 152, "NO WINTER WITH THAT CODE", C_R);
     else panel_keys(152, R.name_pos < len - 1 ? "A:NEXT B:BACK" : "A:DONE B:BACK");
-    if (R.code_mode) gfx_text_center(160, 168, "IT REPLACES THIS WINTER", C_R);
+    if (R.code_mode) gfx_text_center(160, 168, "THIS WINTER IS KEPT TOO", C_L);
 }
 
 static const char *bunker_name(int x)

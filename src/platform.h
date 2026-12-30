@@ -73,6 +73,7 @@ int plat_save_trusted(void);
 void game_init(void);
 void game_frame(void);
 int game_lang(void);                  /* 0 English, 1 Estonian: the page around the game follows it */
+void game_set_lang(int et);           /* the page can change it too */
 void game_suspend(void);              /* about to power off / tab hidden: save now */
 
 #endif
