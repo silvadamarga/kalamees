@@ -1520,6 +1520,15 @@ static void keep_or_let_go(void)
     for (int i = 0; i < 1000 && R.act; i++) { frames(1); CHECK(!keep_ask()); }
 }
 
+/* A on the X is one dig, played once to its end, and there is the chest. */
+static void chest_in_one_dig(void)
+{
+    winter(); S.tmap = 1; set_px(TMAP[0].x); m_btn = BTN_A; frames(1); m_btn = 0;
+    CHECK(R.act == ACT_TREASURE && R.act_anim == &SPR_a_dig);
+    uint32_t t = R.now, from = R.phase_start, ms = SPR_a_dig.frames * SPR_a_dig.ms;
+    for (int i = 0; i < 1000 && R.act; i++) { CHECK(R.phase_start == from); frames(1); }
+    CHECK(!S.tmap && R.chest_t && S.hatchet && R.now - t >= ms - 32 && R.now - t < ms * 3 / 2);
+}
 /* B stops what he does: nothing is used up and nothing comes of it. */
 static void b_stops(void)
 {
@@ -1849,7 +1858,7 @@ static const struct { void (*run)(void); const char *name; } TEST[] = {
     T(tasks_suit_you), T(task_is_paid), T(catch_tells_the_task), T(points_buy), T(strong_line_holds), T(held_is_tapped), T(bone_meal_feeds),
     T(fat_worms_big_fish), T(a_pulls_too), T(small_dry_big_smoke), T(smoke_sauna), T(bed_and_clothes), T(stove_by_hand), T(tent_by_hand),
     T(one_set_of_tips), T(bucket_in_three_steps), T(pack_in_five_steps), T(keep_or_let_go), T(b_stops), T(reel_tells_the_pull),
-    T(home_meals_fill_less), T(hardcore_pick), T(hardcore_one_life), T(easy_becomes_normal), T(eyes_are_in_the_woods), T(smithy_smelts), T(smithy_forges), T(sled_is_forged_on),
+    T(home_meals_fill_less), T(hardcore_pick), T(hardcore_one_life), T(easy_becomes_normal), T(chest_in_one_dig), T(eyes_are_in_the_woods), T(smithy_smelts), T(smithy_forges), T(sled_is_forged_on),
     T(sled_waits_by_the_bog), T(fox_has_its_ways),
 };
 int main(int argc, char **argv)

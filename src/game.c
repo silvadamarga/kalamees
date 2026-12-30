@@ -3364,10 +3364,7 @@ static void act_update(void)
         SFX(SFX_DONE);
         break;
     case ACT_MINE: mine_finish(); break;
-    case ACT_TREASURE:                /* three spadefuls */
-        if (R.phase < 2) { R.phase++; sfx(SFX_LOG, 1); start_phase(&SPR_a_dig, 900); return; }
-        treasure_finish();
-        break;
+    case ACT_TREASURE: treasure_finish(); break;
     case ACT_SPREAD:                  /* a frame that took too long skips no spadeful */
         while (R.swings < NPLOTS) spread_dig(R.swings++);
         say("POTATOES FED");

@@ -401,7 +401,7 @@ Treasure maps (Silver, Dec 24: clues in the nests, a few maps, dig at the exact 
 odds and the 2 silver after that are Claude's): S.tmap (TMAP index + 1) and S.hatchet are in v32's pad bytes, no save version bump. A new
 winter starts without the hatchet (Silver, Dec 24). The map is an item in the pack like a jar (Silver, Dec 24): map_at, one place after the jars, lost to the wolf and the bear.
 R.nest_map: the nest the staging cheat put a map in. draw_tmap inks the map from TREE_POS, DARK_TREES and the landmarks at half size, so a moved tree moves on the map too: check
-the X is still on open ground (over 14 px from a tree). The dig is ACT_TREASURE. The golden blade is a_axe, a strip drawn over a_chop
+the X is still on open ground (over 14 px from a tree). The dig is ACT_TREASURE, one spadeful (Silver, Dec 30: "digging the treasure chest should be single dig animation"; it was three). The golden blade is a_axe, a strip drawn over a_chop
 (art/png/people/axe.png, made by art/scripts/angler.py: the golden blade for each frame of the chop, drawn over it). hatchet_pct shortens SWING_MS, the swings a log takes stay.
 lang_hash went to 2048 slots, up to 1800 texts.
 Kalev's things (Silver, Dec 24): the chests give the hatchet, the mittens, the thermos, in this order, then something by luck (chest_*, odds and amounts Claude's; a golden lure
